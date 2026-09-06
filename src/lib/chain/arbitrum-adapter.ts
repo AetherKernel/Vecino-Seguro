@@ -12,7 +12,7 @@ import {
 import { arbitrumSepolia, arbitrum } from "viem/chains";
 import type { CONFIG } from "../config";
 import type { ReciboCadena } from "../tipos";
-import { ABI_REPORT_REGISTRY, ABI_TOKEN_REWARD } from "./abis";
+import { ABI_IDENTITY_ESCROW, ABI_REPORT_REGISTRY, ABI_TOKEN_REWARD } from "./abis";
 import { obtenerProveedorInyectado } from "./proveedor-inyectado";
 import { obtenerRed, urlTransaccion } from "./redes";
 import type { AdaptadorCadena, EntradaAnclaje } from "./types";
@@ -31,6 +31,7 @@ import type { AdaptadorCadena, EntradaAnclaje } from "./types";
 
 const ABI_REGISTRY = parseAbi(ABI_REPORT_REGISTRY);
 const ABI_TOKEN = parseAbi(ABI_TOKEN_REWARD);
+const ABI_ESCROW = parseAbi(ABI_IDENTITY_ESCROW);
 
 const CADENA_VIEM_POR_ID: Record<number, typeof arbitrumSepolia | typeof arbitrum> = {
   421614: arbitrumSepolia,
@@ -57,8 +58,62 @@ export function crearAdaptadorArbitrum(config: Config): AdaptadorCadena {
   const direccionToken = config.direcciones.tokenReward
     ? requerirDireccion(config.direcciones.tokenReward, "TokenReward")
     : null;
+  const direccionEscrow = config.direcciones.identityEscrow
+    ? requerirDireccion(config.direcciones.identityEscrow, "IdentityEscrow")
+    : null;
 
   const publicClient = createPublicClient({ chain: cadenaViem, transport: http(red.rpcPublico) });
+
+  /** Misma wallet, misma resolucion, para cualquier escritura del adaptador (submitReport, bindIdentity). */
+  async function crearWalletClient() {
+    const proveedor = obtenerProveedorInyectado();
+    if (!proveedor) {
+      throw new Error(
+        "No se encontro una wallet compatible en el navegador. Instala MetaMask (u otra wallet " +
+          "inyectada) y conectala a Arbitrum Sepolia para continuar.",
+      );
+    }
+
+    const [cuenta] = await proveedor.request({ method: "eth_requestAccounts" });
+    if (!cuenta) {
+      throw new Error("La wallet no devolvio ninguna cuenta. Desbloqueala e intenta de nuevo.");
+    }
+
+    return createWalletClient({
+      chain: cadenaViem,
+      transport: custom(proveedor),
+      account: cuenta as Address,
+    });
+  }
+
+  /** Espera confirmacion y arma el recibo comun a cualquier escritura del adaptador. */
+  async function confirmarRecibo(
+    txHash: `0x${string}`,
+    mensajeRevertido: string,
+  ): Promise<ReciboCadena> {
+    const recibo = await publicClient.waitForTransactionReceipt({ hash: txHash });
+    if (recibo.status !== "success") {
+      throw new Error(mensajeRevertido);
+    }
+
+    let costoGasUsd = red.costoAnclajeUsd;
+    if (recibo.effectiveGasPrice) {
+      const gasEth = Number(formatUnits(recibo.gasUsed * recibo.effectiveGasPrice, 18));
+      // Estimacion de precio de ETH solo para mostrar un numero de referencia en la UI;
+      // se reemplaza por la medicion real del equipo de contratos (ver checklist del handoff).
+      costoGasUsd = gasEth * 2500;
+    }
+
+    return {
+      txHash,
+      bloque: Number(recibo.blockNumber),
+      chainId: red.chainId,
+      urlExplorador: urlTransaccion(red.chainId, txHash),
+      costoGasUsd,
+      confirmadoEn: Date.now(),
+      simulado: false,
+    };
+  }
 
   return {
     id: "arbitrum",
@@ -67,24 +122,7 @@ export function crearAdaptadorArbitrum(config: Config): AdaptadorCadena {
     explicacion: `Anclando de verdad en ${red.nombre}.`,
 
     async anclarReporte(entrada: EntradaAnclaje): Promise<ReciboCadena> {
-      const proveedor = obtenerProveedorInyectado();
-      if (!proveedor) {
-        throw new Error(
-          "No se encontro una wallet compatible en el navegador. Instala MetaMask (u otra wallet " +
-            "inyectada) y conectala a Arbitrum Sepolia para anclar tu reporte.",
-        );
-      }
-
-      const [cuenta] = await proveedor.request({ method: "eth_requestAccounts" });
-      if (!cuenta) {
-        throw new Error("La wallet no devolvio ninguna cuenta. Desbloqueala e intenta de nuevo.");
-      }
-
-      const walletClient = createWalletClient({
-        chain: cadenaViem,
-        transport: custom(proveedor),
-        account: cuenta as Address,
-      });
+      const walletClient = await crearWalletClient();
 
       let txHash: `0x${string}`;
       try {
@@ -113,28 +151,7 @@ export function crearAdaptadorArbitrum(config: Config): AdaptadorCadena {
         );
       }
 
-      const recibo = await publicClient.waitForTransactionReceipt({ hash: txHash });
-      if (recibo.status !== "success") {
-        throw new Error("La transaccion se revirtio en Arbitrum. El reporte no quedo anclado.");
-      }
-
-      let costoGasUsd = red.costoAnclajeUsd;
-      if (recibo.effectiveGasPrice) {
-        const gasEth = Number(formatUnits(recibo.gasUsed * recibo.effectiveGasPrice, 18));
-        // Estimacion de precio de ETH solo para mostrar un numero de referencia en la UI;
-        // se reemplaza por la medicion real del equipo de contratos (ver checklist del handoff).
-        costoGasUsd = gasEth * 2500;
-      }
-
-      return {
-        txHash,
-        bloque: Number(recibo.blockNumber),
-        chainId: red.chainId,
-        urlExplorador: urlTransaccion(red.chainId, txHash),
-        costoGasUsd,
-        confirmadoEn: Date.now(),
-        simulado: false,
-      };
+      return confirmarRecibo(txHash, "La transaccion se revirtio en Arbitrum. El reporte no quedo anclado.");
     },
 
     async saldoRecompensas(direccion: string): Promise<number> {
@@ -146,6 +163,37 @@ export function crearAdaptadorArbitrum(config: Config): AdaptadorCadena {
         args: [direccion as Address],
       });
       return Number(formatUnits(monto, 18));
+    },
+
+    async vincularIdentidad(vinculoHash: string): Promise<ReciboCadena> {
+      if (!direccionEscrow) {
+        throw new Error(
+          "IdentityEscrow no esta configurado (NEXT_PUBLIC_IDENTITY_ESCROW_ADDRESS vacio).",
+        );
+      }
+
+      const walletClient = await crearWalletClient();
+
+      let txHash: `0x${string}`;
+      try {
+        txHash = await walletClient.writeContract({
+          address: direccionEscrow,
+          abi: ABI_ESCROW,
+          functionName: "bindIdentity",
+          args: [vinculoHash as `0x${string}`],
+        });
+      } catch (error) {
+        throw new Error(
+          error instanceof Error
+            ? `La wallet rechazo o no pudo enviar la transaccion: ${error.message}`
+            : "La wallet rechazo o no pudo enviar la transaccion.",
+        );
+      }
+
+      return confirmarRecibo(
+        txHash,
+        "La transaccion se revirtio en Arbitrum. El vinculo no quedo registrado.",
+      );
     },
   };
 }

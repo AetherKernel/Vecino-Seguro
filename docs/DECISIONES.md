@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**53 decisiones registradas · 28 esperan validacion humana**
+**54 decisiones registradas · 29 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -38,6 +38,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-049 | Sin wallet inyectada, el modo arbitrum ancla con comprobante simulado en vez de romper el reporte | Tres cosas. 1) Falta una variable en Vercel que no esta en tu lista: NEXT_PUBLIC_REPORT_REGISTRY_DEPLOY_BLOCK=295929385 (el bloque real del despliegue, verificado en Blockscout) — sin ella la primera carga del indice compartido pagina desde el bloque 0 y puede ser lenta o fallar con el RPC publico. 2) Confirmar con el equipo que la demo acepta las dos verdades etiquetadas (anclado real con wallet / comprobante simulado sin wallet) mientras el hueco de firma se cierra con relevo o Privy. 3) El anti-Sybil on-chain solo aplica a quien firma de verdad; el resto sigue bajo la politica del cliente. |
 | ADR-050 | Privy con wallet embebida cierra el hueco de firma: quien entra con Google ancla de verdad | Cuatro pasos que solo el equipo puede dar. 1) Cargar NEXT_PUBLIC_PRIVY_APP_ID en Vercel (no sensible) y redesplegar. 2) En el panel de Privy: Embedded wallets -> create on login, y Allowed domains con vecino-seguro.vercel.app y localhost:3000; en Google, credenciales vacias, Return OAuth tokens apagado, sin scopes extra. 3) GAS: gotear ~0.001 ETH de Sepolia desde la wallet del despliegue a cada wallet embebida de probador (la direccion sale en Cuenta -> Firma digital). 4) Probar el ciclo completo con una cuenta real: activar firma -> reportar -> ver el reporte en Arbiscan y en un segundo telefono. La app de Privy esta en modo development: suficiente para la demo, migrar a production despues. |
 | ADR-051 | Grifo automatico de gas de testnet: la app deposita sola la primera carga al activar la firma | El grifo necesita su wallet: crear una NUEVA (jamas reutilizar la del despliegue ni una con fondos reales), fondearla con ETH de Sepolia de un faucet (con ~0.05 alcanza para cien probadores), y cargar su clave privada como GAS_DRIP_PRIVATE_KEY en .env.local (para la prueba local) y en Vercel como Sensitive (Production y Preview). Yo no debo ver ni manejar esa clave: pegarla directamente. Sin ella todo sigue funcionando en modo simulado. |
+| ADR-052 | bindIdentity real en la pantalla de revelacion selectiva; requestDisclosure/approveDisclosure siguen siendo demo | Esto no integra un custodio legal real ni las firmas de plataforma/autoridad: sigue faltando para que la revelacion bajo orden judicial deje de ser un mecanismo de demostracion. Antes de usar esto mas alla del hackathon, decidir quien custodia la clave de descifrado y como se ejercen las otras dos firmas. |
 
 ## Indice
 
@@ -96,6 +97,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-049](#adr-049) | Sin wallet inyectada, el modo arbitrum ancla con comprobante simulado en vez de romper el reporte | IA+Humano | aceptada | alta | Ecosistema Arbitrum, Producto y UX, Implementacion tecnica |
 | [ADR-050](#adr-050) | Privy con wallet embebida cierra el hueco de firma: quien entra con Google ancla de verdad | IA+Humano | aceptada | media | Ecosistema Arbitrum, Producto y UX, Implementacion tecnica |
 | [ADR-051](#adr-051) | Grifo automatico de gas de testnet: la app deposita sola la primera carga al activar la firma | IA+Humano | aceptada | alta | Producto y UX, Ecosistema Arbitrum, Implementacion tecnica |
+| [ADR-052](#adr-052) | bindIdentity real en la pantalla de revelacion selectiva; requestDisclosure/approveDisclosure siguen siendo demo | IA+Humano | aceptada | alta | Ecosistema Arbitrum, Producto y UX, Implementacion tecnica |
 
 ---
 
@@ -1769,3 +1771,36 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/gas-goteo.ts`, `src/lib/gas-goteo.test.ts`, `src/app/api/gas/route.ts`, `src/components/proveedores/ProveedorPrivy.tsx`
 
 > **Necesita decision humana:** El grifo necesita su wallet: crear una NUEVA (jamas reutilizar la del despliegue ni una con fondos reales), fondearla con ETH de Sepolia de un faucet (con ~0.05 alcanza para cien probadores), y cargar su clave privada como GAS_DRIP_PRIVATE_KEY en .env.local (para la prueba local) y en Vercel como Sensitive (Production y Preview). Yo no debo ver ni manejar esa clave: pegarla directamente. Sin ella todo sigue funcionando en modo simulado.
+
+---
+
+## ADR-052
+
+### bindIdentity real en la pantalla de revelacion selectiva; requestDisclosure/approveDisclosure siguen siendo demo
+
+`2026-08-09` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** IdentityEscrow.sol esta desplegado y verificado en Arbitrum Sepolia, pero RevelacionSelectiva.tsx seguia siendo 100% client-side: ninguna de sus tres funciones (bindIdentity, requestDisclosure, approveDisclosure) se llamaba de verdad. Revisando el contrato, las tres no cuestan lo mismo: bindIdentity(bytes32) es de acceso abierto, cualquier wallet vincula la suya. requestDisclosure/approveDisclosure estan restringidas on-chain a 3 direcciones (subject, owner(), autoridad) — un vecino en el navegador solo podria firmar como subject; las otras dos claves no existen en el frontend. El equipo confirmo el alcance: no se toca ni redespliega ningun .sol, ya estan desplegados.
+
+**Alternativas descartadas.**
+
+- *Conectar las tres funciones, simulando en la UI las firmas de plataforma y autoridad* — Firmar como 'plataforma' o 'autoridad' de verdad exigiria custodiar esas claves privadas en un servidor — un cambio de arquitectura y de superficie de riesgo sobre el mecanismo mas sensible del producto (revelacion de identidad), que no se toma sin validacion humana y sin diseño de custodia real.
+- *Dejar toda la pantalla como demo conceptual, sin tocar nada* — Deja pasar la unica pieza que si se puede volver real hoy sin ambiguedad ni riesgo nuevo: bindIdentity es de acceso abierto y usa exactamente el mismo mecanismo de firma que ya ancla reportes.
+- *Ademas de bindIdentity, disparar un requestDisclosure real cuando el propio vecino marca 'usuario' (el contrato si lo permite)* — Mezclaria una firma real con dos casillas ('plataforma', 'autoridad') que siguen siendo puro teatro en la misma pantalla — mas confuso para el jurado que una demo declarada de principio a fin. Descartada por decision explicita, no por limite tecnico.
+
+**Decision.** AdaptadorCadena gana vincularIdentidad(vinculoHash), implementado en el adaptador real (bindIdentity via la misma wallet — Privy embebida o inyectada — que ya firma submitReport) y en el simulado (mismo patron determinista de anclarReporte), con el mismo respaldo sin-wallet de ADR-049 en conRespaldoDeFirma. El vinculo se construye en src/lib/vinculo-identidad.ts: cifra {correo, direccionFirmante} con una clave AES-128-GCM nueva (circulo-cifrado.ts) y hashea el sobre con SHA-256 para obtener el bytes32. El panel de guardianes (usuario/plataforma/autoridad) de RevelacionSelectiva.tsx no cambia de logica, solo de texto: queda explicito que es la demostracion del mecanismo de revelacion, separada de la vinculacion (que ya es real).
+
+**Consecuencias.**
+
+- El vecino que activa su firma y vincula su identidad genera una transaccion real en Arbitrum Sepolia, visible en Arbiscan, con el mismo comprobante simulado como respaldo si no tiene wallet activa.
+- La custodia de la clave de descifrado sigue siendo local a este dispositivo (localStorage), no un tercero acreditado — limite declarado en la propia pantalla, no oculto.
+- requestDisclosure/approveDisclosure siguen sin conectarse: no es deuda de frontend pendiente, es un limite de arquitectura del MVP (faltan las claves de plataforma/autoridad, que no deben vivir en el navegador).
+- El correo de Google es la unica senal de identidad real que la app ya recolectaba (ADR-035); no se agrega ninguna recoleccion de datos nueva.
+
+**Costo de revertir.** Quitar vincularIdentidad de los tres adaptadores y la seccion nueva de RevelacionSelectiva.tsx; el contrato no se toca en ningun sentido.
+
+**Sirve a.** Ecosistema Arbitrum, Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/lib/vinculo-identidad.ts`, `src/lib/vinculo-identidad.test.ts`, `src/lib/chain/arbitrum-adapter.ts`, `src/lib/chain/mock-adapter.ts`, `src/lib/chain/index.ts`, `src/components/cuenta/RevelacionSelectiva.tsx`
+
+> **Necesita decision humana:** Esto no integra un custodio legal real ni las firmas de plataforma/autoridad: sigue faltando para que la revelacion bajo orden judicial deje de ser un mecanismo de demostracion. Antes de usar esto mas alla del hackathon, decidir quien custodia la clave de descifrado y como se ejercen las otras dos firmas.

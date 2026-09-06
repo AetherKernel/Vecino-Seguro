@@ -35,6 +35,15 @@ function conRespaldoDeFirma(real: AdaptadorCadena): AdaptadorCadena {
       }
       return real.anclarReporte(entrada);
     },
+    async vincularIdentidad(vinculoHash) {
+      if (!obtenerProveedorInyectado()) {
+        console.warn(
+          "[vecino-seguro] sin wallet inyectada: el vinculo de identidad lleva comprobante simulado (ADR-049).",
+        );
+        return respaldo.vincularIdentidad(vinculoHash);
+      }
+      return real.vincularIdentidad(vinculoHash);
+    },
   };
 }
 

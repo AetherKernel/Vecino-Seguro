@@ -83,10 +83,10 @@ Ruta API que valida el aviso y genera folio para serenazgo, policía o ambulanci
 
 ### Identidad, acceso y revelación selectiva `identidad` — Simulado
 
-Puerta de acceso selectiva con Google (ADR-035, amend de ADR-027): navegar la app es libre, reportar y el circulo exigen sesion. El alias publico se deriva de la cuenta, asi que entrar desde otro telefono devuelve el mismo. La cuenta nunca se muestra a la red ni toca la cadena: es la identidad real que IdentityEscrow custodiaria bajo 2-de-3.
+Puerta de acceso selectiva con Google (ADR-035, amend de ADR-027): navegar la app es libre, reportar y el circulo exigen sesion. El alias publico se deriva de la cuenta, asi que entrar desde otro telefono devuelve el mismo. La cuenta nunca se muestra a la red ni toca la cadena. bindIdentity() ya es real (ADR-052): el correo se cifra en el dispositivo y solo el hash del sobre se ancla en IdentityEscrow.sol. requestDisclosure/approveDisclosure siguen siendo demo: estan restringidas on-chain a 3 direcciones y las de plataforma/autoridad no viven en el navegador.
 
-- Tecnologias: Auth.js v5 (Google), JWT en cookie, sin base de datos, Privy — wallet embebida integrada (ADR-050), IdentityEscrow.sol
-- Codigo: `src/auth.ts`, `src/lib/identidad.ts`, `src/components/cuenta/AccesoGoogle.tsx`, `src/components/cuenta/RevelacionSelectiva.tsx`
+- Tecnologias: Auth.js v5 (Google), JWT en cookie, sin base de datos, Privy — wallet embebida integrada (ADR-050), IdentityEscrow.sol, AES-128-GCM (WebCrypto)
+- Codigo: `src/auth.ts`, `src/lib/identidad.ts`, `src/lib/vinculo-identidad.ts`, `src/components/cuenta/AccesoGoogle.tsx`, `src/components/cuenta/RevelacionSelectiva.tsx`
 
 ### Agregado comunitario de sismos `sismos` — Listo
 
@@ -138,10 +138,10 @@ Registro inmutable de reportes: hash de contenido, coordenadas en microgrados, c
 
 Red: Arbitrum Sepolia — 0x322a2862C2218136124DF6f1d030E9942aBe43Ba (verificado en Arbiscan)
 
-- `submitReport(bytes32 contentHash, int32 latE6, int32 lngE6, uint8 category, bytes32 zoneId)`
-  <br>El frontend ya construye exactamente este payload. category: 0 actividad sospechosa, 1 infraestructura, 2 sismo sentido. Los índices ya escritos en cadena no se reordenan.
-- `event ReportSubmitted(uint256 indexed id, address indexed reporter, bytes32 contentHash, int32 latE6, int32 lngE6, uint8 category, uint64 timestamp)`
-  <br>Fuente de verdad del índice compartido entre dispositivos.
+- `submitReport(bytes32 contentHash, int32 latE6, int32 lngE6, uint8 category, bytes32 zoneId, string cid) returns (uint256 reportId)`
+  <br>El frontend ya construye exactamente este payload, incluido cid (ADR-031): CID de IPFS o cadena vacía si el reporte no lleva evidencia. category: 0 actividad sospechosa, 1 infraestructura, 2 sismo sentido. Los índices ya escritos en cadena no se reordenan. El límite anti-Sybil (por wallet y por zona) se revalida aquí mismo, no en TokenReward.
+- `event ReportSubmitted(uint256 indexed reportId, address indexed reporter, bytes32 contentHash, int32 latE6, int32 lngE6, uint8 category, uint64 timestamp, string cid)`
+  <br>Fuente de verdad del índice compartido entre dispositivos (ADR-032): sin el cid aquí, un reporte anclado desde otro teléfono no tendría de dónde leer su evidencia.
 
 ### `TokenReward.sol` — Listo
 
@@ -150,9 +150,9 @@ ERC-20 que mintea la recompensa con los límites anti-Sybil. La especificación 
 Red: Arbitrum Sepolia — 0x6E1B4747913431343196FD1D4b6772c5d43E9Fa5 (verificado en Arbiscan)
 
 - `claim(uint256 reportId)`
-  <br>Revalida en cadena los mismos límites que el cliente ya verificó.
+  <br>Solo el autor, solo una vez, solo si corroborate() ya liberó el monto (patrón pull en dos pasos, ADR-034): es la única función que de verdad mintea VSG y emite RewardMinted. Un reporte que nunca se corrobora nunca paga nada, ni la base.
 - `corroborate(uint256 reportId)`
-  <br>Un pseudónimo distinto confirma el hecho: activa el multiplicador de presencia.
+  <br>Un pseudónimo distinto confirma el hecho dentro de 30 minutos: fija el monto final (1.5x) pero no mintea nada todavía — eso lo hace claim(). No repite el chequeo de 300 m que sí hace el cliente (límite declarado, ADR-034).
 
 ### `IdentityEscrow.sol` — Listo
 
@@ -183,11 +183,11 @@ Red: Arbitrum Sepolia — 0x84F39967863b42D4041988ADc9a88F8D32729eF2 (verificado
 
 | Tema | Que hace hoy | Que falta |
 | --- | --- | --- |
-| Anclaje on-chain | Anclaje REAL en Arbitrum Sepolia: contratos desplegados y verificados, la wallet embebida de Privy firma (ADR-050), el gas llega solo (ADR-051) y hay reportes reales de la prueba de campo en el contrato. Quien no active la firma conserva el comprobante simulado, etiquetado (ADR-049). | Producción: cargar en Vercel NEXT_PUBLIC_PRIVY_APP_ID, NEXT_PUBLIC_REPORT_REGISTRY_DEPLOY_BLOCK y GAS_DRIP_PRIVATE_KEY, y hacer push (bloqueado hoy por la conexión a GitHub del equipo). La app de Privy sigue en modo development. |
+| Anclaje on-chain | Anclaje REAL en Arbitrum Sepolia: contratos desplegados y verificados, la wallet embebida de Privy firma (ADR-050), el gas llega solo (ADR-051) y hay reportes reales de la prueba de campo en el contrato. Quien no active la firma conserva el comprobante simulado, etiquetado (ADR-049). | Producción: cargar en Vercel NEXT_PUBLIC_PRIVY_APP_ID, NEXT_PUBLIC_REPORT_REGISTRY_DEPLOY_BLOCK y GAS_DRIP_PRIVATE_KEY, y redesplegar. El push ya no bloquea: los commits están en origin/main (verificado 2026-08-09). La app de Privy sigue en modo development, hay que pasarla a production en su dashboard. |
 | Anti-Sybil | Límite por wallet y por zona, más multiplicador por corroboración independiente. | Un adversario con varios dispositivos todavía puede farmear. La prueba de presencia criptográfica es roadmap y así se dice en el pitch. |
 | Círculo de cuidado | Vinculo por QR o enlace con consentimiento explicito (ADR-046): quien comparte elige el plazo (15 min a indefinido) y corta cuando quiere. La posicion viaja cifrada de extremo a extremo — la clave va dentro del QR/enlace y el servidor solo ve sobres opacos con TTL de minutos. Geometria, avisos de cercania y deduplicacion, con tests. | Solo publica con la app abierta: sin proceso de fondo no hay avisos con el telefono bloqueado. En Vercel el canal necesita un Redis de Upstash (dos variables); sin el, cada telefono puede caer en una instancia distinta. Los contactos de demo siguen simulados y etiquetados, solo con NEXT_PUBLIC_DATOS_DEMO=1. |
 | Acceso con Google | Puerta de acceso selectiva con Auth.js (ADR-035): navegar no pide sesion, reportar y el circulo si. El alias se deriva de la cuenta, asi que entrar desde otro telefono devuelve el mismo seudonimo. Sin base de datos: la sesion es una cookie firmada en el dispositivo. Con Privy (ADR-050), la misma cuenta de Google activa una wallet embebida que firma los anclajes de verdad, con el gas goteado por la plataforma (ADR-051). | Si el despliegue no tiene credenciales de Google, tambien reportar y el circulo se abren solos para no dejar esas rutas inaccesibles. La derivacion del alias es de demostracion, no una KDF. |
-| Revelación selectiva | Demostración del mecanismo 2-de-3 y del rastro público de cada solicitud. | Integración legal real con el Poder Judicial y custodia de claves por un tercero acreditado. |
+| Revelación selectiva | bindIdentity() ya es real (ADR-052): el vecino cifra su correo con una clave que nace en su dispositivo y ancla en IdentityEscrow.sol solo el hash de ese sobre, firmando con la misma wallet que ancla reportes. El panel de guardianes demuestra el umbral 2-de-3 y el rastro público de cada solicitud. | requestDisclosure/approveDisclosure siguen sin conectarse: están restringidas on-chain a 3 direcciones (sujeto, plataforma, autoridad) y solo la del sujeto vive en el navegador — no es tarea de frontend pendiente, es un límite de arquitectura del MVP. Integración legal real con el Poder Judicial y custodia de la clave de descifrado por un tercero acreditado (hoy vive en localStorage del dispositivo). |
 | Escalamiento a la autoridad | Ruta API que valida y emite folio; reenvía a un webhook real si está configurado. | Convenio con un municipio y su endpoint de recepción. |
 | Índice compartido | Lee los eventos ReportSubmitted del contrato real y los fusiona con lo local: dos teléfonos en modo arbitrum ven los mismos reportes anclados. | Las corroboraciones aún no se sincronizan: un reporte reconstruido desde el evento llega sin descripción ni conteo de corroboraciones de otros dispositivos. |
 | Detección de distrito | 49 distritos de referencia de Lima y Callao, resueltos en el dispositivo. Si el punto no cae claramente dentro de uno, se dice 'Cerca de X' en vez de afirmarlo, y el vecino puede corregirlo a mano. | Cerca del borde de un distrito grande la estimación puede apuntar al vecino de al lado. No se usa geocoding externo a propósito: enviaría la coordenada del vecino a un tercero. |
@@ -196,12 +196,12 @@ Red: Arbitrum Sepolia — 0x84F39967863b42D4041988ADc9a88F8D32729eF2 (verificado
 
 ## Siguientes pasos
 
-- **Activar el modo arbitrum en producción** (Equipo (Vercel + push)) — El código y los contratos ya están: falta push de los commits en cola (bloqueado por la conexión a GitHub) y cargar en Vercel NEXT_PUBLIC_PRIVY_APP_ID, NEXT_PUBLIC_REPORT_REGISTRY_DEPLOY_BLOCK=295929385 y GAS_DRIP_PRIVATE_KEY (Sensitive).
+- **Activar el modo arbitrum en producción** (Equipo (Vercel)) — El código y los contratos ya están, y los commits ya están en origin/main (verificado 2026-08-09: nada en cola). Solo falta cargar en Vercel NEXT_PUBLIC_PRIVY_APP_ID, NEXT_PUBLIC_REPORT_REGISTRY_DEPLOY_BLOCK=295929385 y GAS_DRIP_PRIVATE_KEY (sensible), redesplegar, y sacar la app de Privy de modo development en su dashboard. Ninguno de los tres pasos requiere escribir código.
   <br>Desbloquea: La prueba multi-teléfono en producción: hoy el anclaje real solo corre en local.
-- **Conectar IdentityEscrow a la pantalla de revelación selectiva** (Frontend) — El contrato está desplegado pero RevelacionSelectiva.tsx sigue siendo una demo client-side: nada llama a bindIdentity, requestDisclosure ni approveDisclosure. No bloquea reportar/recompensar.
+- **Custodia real de la clave de descifrado y firmas de plataforma/autoridad** (Equipo (decisión de producto, no de frontend)) — bindIdentity() ya es real (ADR-052): RevelacionSelectiva.tsx ancla el hash del vínculo cifrado firmando con la wallet del vecino. Lo que queda es distinto a un TODO de código: requestDisclosure/approveDisclosure exigen firmas de 'plataforma' y 'autoridad' que on-chain están restringidas a direcciones específicas — conectarlas de verdad implica decidir quién custodia esas claves privadas, no una tarea de UI.
   <br>Desbloquea: Que la revelación bajo orden judicial deje de ser demo conceptual.
-- **Sincronizar corroboraciones desde TokenReward.corroborate()** (Frontend) — El índice compartido reconstruye reportes remotos sin corroboraciones ni descripción. Leer también estos eventos para que la recompensa mostrada coincida entre dispositivos.
-  <br>Desbloquea: Que el multiplicador x1.5 se vea igual en todos los teléfonos.
+- **Sincronizar la lista de corroboradores desde TokenReward** (Frontend (parcial) + equipo de contratos (evento nuevo)) — El monto y si ya se liberó (pendingReward) ya se leen por dispositivo — el multiplicador x1.5 ya coincide entre teléfonos. Lo que falta es la lista de quién corroboró: TokenReward.sol no emite ningún evento en corroborate() ni expone getter para el conteo (Estado.corroboraciones es private), así que hoy no hay nada que leer desde el frontend. Cerrarlo del todo pide agregar un evento (p. ej. Corroborated(address, uint256)) al contrato ya desplegado y verificado, y volver a desplegar — decisión del equipo de contratos, no un cambio solo de frontend.
+  <br>Desbloquea: Que la lista de corroboradores (no solo el monto) se vea igual en todos los teléfonos.
 - **Unificar la sesión y la firma en un solo login** (Frontend (post-demo)) — Hoy conviven NextAuth (sesión) y Privy (firma): dos consentimientos de Google. Unificarlos toca la puerta de acceso y la identidad — decisión de después del 12 (ADR-050).
   <br>Desbloquea: Nada de la demo; es deuda de experiencia.
 - **Evaluar Stylus para verificación geoespacial** (Equipo de contratos) — Sigue siendo candidato de roadmap: medir el gas de corroborate() con coordenadas contra una versión Stylus antes de prometer nada en el pitch.

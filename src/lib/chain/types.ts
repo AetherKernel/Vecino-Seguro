@@ -34,4 +34,7 @@ export interface AdaptadorCadena {
 
   /** Saldo de VSG de una direccion. */
   saldoRecompensas(direccion: string): Promise<number>;
+
+  /** Vincula en IdentityEscrow el hash del sobre cifrado wallet<->identidad (ADR-052). */
+  vincularIdentidad(vinculoHash: string): Promise<ReciboCadena>;
 }

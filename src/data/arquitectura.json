@@ -154,17 +154,19 @@
     {
       "id": "identidad",
       "nombre": "Identidad, acceso y revelación selectiva",
-      "rol": "Puerta de acceso selectiva con Google (ADR-035, amend de ADR-027): navegar la app es libre, reportar y el circulo exigen sesion. El alias publico se deriva de la cuenta, asi que entrar desde otro telefono devuelve el mismo. La cuenta nunca se muestra a la red ni toca la cadena: es la identidad real que IdentityEscrow custodiaria bajo 2-de-3.",
+      "rol": "Puerta de acceso selectiva con Google (ADR-035, amend de ADR-027): navegar la app es libre, reportar y el circulo exigen sesion. El alias publico se deriva de la cuenta, asi que entrar desde otro telefono devuelve el mismo. La cuenta nunca se muestra a la red ni toca la cadena. bindIdentity() ya es real (ADR-052): el correo se cifra en el dispositivo y solo el hash del sobre se ancla en IdentityEscrow.sol. requestDisclosure/approveDisclosure siguen siendo demo: estan restringidas on-chain a 3 direcciones y las de plataforma/autoridad no viven en el navegador.",
       "estado": "simulado",
       "tecnologias": [
         "Auth.js v5 (Google)",
         "JWT en cookie, sin base de datos",
         "Privy — wallet embebida integrada (ADR-050)",
-        "IdentityEscrow.sol"
+        "IdentityEscrow.sol",
+        "AES-128-GCM (WebCrypto)"
       ],
       "archivos": [
         "src/auth.ts",
         "src/lib/identidad.ts",
+        "src/lib/vinculo-identidad.ts",
         "src/components/cuenta/AccesoGoogle.tsx",
         "src/components/cuenta/RevelacionSelectiva.tsx"
       ]
@@ -306,12 +308,12 @@
       "responsabilidad": "Registro inmutable de reportes: hash de contenido, coordenadas en microgrados, categoría y timestamp. Emite el evento que alimenta el mapa compartido.",
       "funciones": [
         {
-          "firma": "submitReport(bytes32 contentHash, int32 latE6, int32 lngE6, uint8 category, bytes32 zoneId)",
-          "nota": "El frontend ya construye exactamente este payload. category: 0 actividad sospechosa, 1 infraestructura, 2 sismo sentido. Los índices ya escritos en cadena no se reordenan."
+          "firma": "submitReport(bytes32 contentHash, int32 latE6, int32 lngE6, uint8 category, bytes32 zoneId, string cid) returns (uint256 reportId)",
+          "nota": "El frontend ya construye exactamente este payload, incluido cid (ADR-031): CID de IPFS o cadena vacía si el reporte no lleva evidencia. category: 0 actividad sospechosa, 1 infraestructura, 2 sismo sentido. Los índices ya escritos en cadena no se reordenan. El límite anti-Sybil (por wallet y por zona) se revalida aquí mismo, no en TokenReward."
         },
         {
-          "firma": "event ReportSubmitted(uint256 indexed id, address indexed reporter, bytes32 contentHash, int32 latE6, int32 lngE6, uint8 category, uint64 timestamp)",
-          "nota": "Fuente de verdad del índice compartido entre dispositivos."
+          "firma": "event ReportSubmitted(uint256 indexed reportId, address indexed reporter, bytes32 contentHash, int32 latE6, int32 lngE6, uint8 category, uint64 timestamp, string cid)",
+          "nota": "Fuente de verdad del índice compartido entre dispositivos (ADR-032): sin el cid aquí, un reporte anclado desde otro teléfono no tendría de dónde leer su evidencia."
         }
       ]
     },
@@ -323,11 +325,11 @@
       "funciones": [
         {
           "firma": "claim(uint256 reportId)",
-          "nota": "Revalida en cadena los mismos límites que el cliente ya verificó."
+          "nota": "Solo el autor, solo una vez, solo si corroborate() ya liberó el monto (patrón pull en dos pasos, ADR-034): es la única función que de verdad mintea VSG y emite RewardMinted. Un reporte que nunca se corrobora nunca paga nada, ni la base."
         },
         {
           "firma": "corroborate(uint256 reportId)",
-          "nota": "Un pseudónimo distinto confirma el hecho: activa el multiplicador de presencia."
+          "nota": "Un pseudónimo distinto confirma el hecho dentro de 30 minutos: fija el monto final (1.5x) pero no mintea nada todavía — eso lo hace claim(). No repite el chequeo de 300 m que sí hace el cliente (límite declarado, ADR-034)."
         }
       ]
     },
@@ -385,7 +387,7 @@
     {
       "tema": "Anclaje on-chain",
       "queHacemos": "Anclaje REAL en Arbitrum Sepolia: contratos desplegados y verificados, la wallet embebida de Privy firma (ADR-050), el gas llega solo (ADR-051) y hay reportes reales de la prueba de campo en el contrato. Quien no active la firma conserva el comprobante simulado, etiquetado (ADR-049).",
-      "queFaltaria": "Producción: cargar en Vercel NEXT_PUBLIC_PRIVY_APP_ID, NEXT_PUBLIC_REPORT_REGISTRY_DEPLOY_BLOCK y GAS_DRIP_PRIVATE_KEY, y hacer push (bloqueado hoy por la conexión a GitHub del equipo). La app de Privy sigue en modo development."
+      "queFaltaria": "Producción: cargar en Vercel NEXT_PUBLIC_PRIVY_APP_ID, NEXT_PUBLIC_REPORT_REGISTRY_DEPLOY_BLOCK y GAS_DRIP_PRIVATE_KEY, y redesplegar. El push ya no bloquea: los commits están en origin/main (verificado 2026-08-09). La app de Privy sigue en modo development, hay que pasarla a production en su dashboard."
     },
     {
       "tema": "Anti-Sybil",
@@ -404,8 +406,8 @@
     },
     {
       "tema": "Revelación selectiva",
-      "queHacemos": "Demostración del mecanismo 2-de-3 y del rastro público de cada solicitud.",
-      "queFaltaria": "Integración legal real con el Poder Judicial y custodia de claves por un tercero acreditado."
+      "queHacemos": "bindIdentity() ya es real (ADR-052): el vecino cifra su correo con una clave que nace en su dispositivo y ancla en IdentityEscrow.sol solo el hash de ese sobre, firmando con la misma wallet que ancla reportes. El panel de guardianes demuestra el umbral 2-de-3 y el rastro público de cada solicitud.",
+      "queFaltaria": "requestDisclosure/approveDisclosure siguen sin conectarse: están restringidas on-chain a 3 direcciones (sujeto, plataforma, autoridad) y solo la del sujeto vive en el navegador — no es tarea de frontend pendiente, es un límite de arquitectura del MVP. Integración legal real con el Poder Judicial y custodia de la clave de descifrado por un tercero acreditado (hoy vive en localStorage del dispositivo)."
     },
     {
       "tema": "Escalamiento a la autoridad",
@@ -436,21 +438,21 @@
   "siguientesPasos": [
     {
       "titulo": "Activar el modo arbitrum en producción",
-      "responsable": "Equipo (Vercel + push)",
-      "detalle": "El código y los contratos ya están: falta push de los commits en cola (bloqueado por la conexión a GitHub) y cargar en Vercel NEXT_PUBLIC_PRIVY_APP_ID, NEXT_PUBLIC_REPORT_REGISTRY_DEPLOY_BLOCK=295929385 y GAS_DRIP_PRIVATE_KEY (Sensitive).",
+      "responsable": "Equipo (Vercel)",
+      "detalle": "El código y los contratos ya están, y los commits ya están en origin/main (verificado 2026-08-09: nada en cola). Solo falta cargar en Vercel NEXT_PUBLIC_PRIVY_APP_ID, NEXT_PUBLIC_REPORT_REGISTRY_DEPLOY_BLOCK=295929385 y GAS_DRIP_PRIVATE_KEY (sensible), redesplegar, y sacar la app de Privy de modo development en su dashboard. Ninguno de los tres pasos requiere escribir código.",
       "bloquea": "La prueba multi-teléfono en producción: hoy el anclaje real solo corre en local."
     },
     {
-      "titulo": "Conectar IdentityEscrow a la pantalla de revelación selectiva",
-      "responsable": "Frontend",
-      "detalle": "El contrato está desplegado pero RevelacionSelectiva.tsx sigue siendo una demo client-side: nada llama a bindIdentity, requestDisclosure ni approveDisclosure. No bloquea reportar/recompensar.",
+      "titulo": "Custodia real de la clave de descifrado y firmas de plataforma/autoridad",
+      "responsable": "Equipo (decisión de producto, no de frontend)",
+      "detalle": "bindIdentity() ya es real (ADR-052): RevelacionSelectiva.tsx ancla el hash del vínculo cifrado firmando con la wallet del vecino. Lo que queda es distinto a un TODO de código: requestDisclosure/approveDisclosure exigen firmas de 'plataforma' y 'autoridad' que on-chain están restringidas a direcciones específicas — conectarlas de verdad implica decidir quién custodia esas claves privadas, no una tarea de UI.",
       "bloquea": "Que la revelación bajo orden judicial deje de ser demo conceptual."
     },
     {
-      "titulo": "Sincronizar corroboraciones desde TokenReward.corroborate()",
-      "responsable": "Frontend",
-      "detalle": "El índice compartido reconstruye reportes remotos sin corroboraciones ni descripción. Leer también estos eventos para que la recompensa mostrada coincida entre dispositivos.",
-      "bloquea": "Que el multiplicador x1.5 se vea igual en todos los teléfonos."
+      "titulo": "Sincronizar la lista de corroboradores desde TokenReward",
+      "responsable": "Frontend (parcial) + equipo de contratos (evento nuevo)",
+      "detalle": "El monto y si ya se liberó (pendingReward) ya se leen por dispositivo — el multiplicador x1.5 ya coincide entre teléfonos. Lo que falta es la lista de quién corroboró: TokenReward.sol no emite ningún evento en corroborate() ni expone getter para el conteo (Estado.corroboraciones es private), así que hoy no hay nada que leer desde el frontend. Cerrarlo del todo pide agregar un evento (p. ej. Corroborated(address, uint256)) al contrato ya desplegado y verificado, y volver a desplegar — decisión del equipo de contratos, no un cambio solo de frontend.",
+      "bloquea": "Que la lista de corroboradores (no solo el monto) se vea igual en todos los teléfonos."
     },
     {
       "titulo": "Unificar la sesión y la firma en un solo login",

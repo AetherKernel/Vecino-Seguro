@@ -61,5 +61,20 @@ export function crearAdaptadorSimulado(chainId: number): AdaptadorCadena {
       // la app sumando las recompensas otorgadas, para no inventar un numero aparte.
       return 0;
     },
+
+    async vincularIdentidad(vinculoHash: string): Promise<ReciboCadena> {
+      await dormir(LATENCIA_MS);
+      const txHash = txDerivado(vinculoHash);
+
+      return {
+        txHash,
+        bloque: bloqueDerivado(vinculoHash),
+        chainId: red.chainId,
+        urlExplorador: urlTransaccion(red.chainId, txHash),
+        costoGasUsd: red.esTestnet ? 0 : red.costoAnclajeUsd,
+        confirmadoEn: Date.now(),
+        simulado: true,
+      };
+    },
   };
 }

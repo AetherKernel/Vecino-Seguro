@@ -118,4 +118,20 @@ describe("obtenerAdaptadorDeCadena — activacion por configuracion", { timeout:
     expect(warn).toHaveBeenCalledOnce();
     warn.mockRestore();
   });
+
+  it("sin wallet inyectada, vincularIdentidad tambien cae a comprobante simulado (ADR-052)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubEnv("NEXT_PUBLIC_CHAIN_MODE", "arbitrum");
+    vi.stubEnv("NEXT_PUBLIC_CHAIN_ID", "421614");
+    vi.stubEnv("NEXT_PUBLIC_REPORT_REGISTRY_ADDRESS", "0x1111111111111111111111111111111111111111");
+    vi.stubEnv("NEXT_PUBLIC_IDENTITY_ESCROW_ADDRESS", "0x2222222222222222222222222222222222222222");
+
+    const adaptador = await cargarAdaptador();
+    const recibo = await adaptador.vincularIdentidad(`0x${"cd".repeat(32)}`);
+
+    expect(recibo.simulado).toBe(true);
+    expect(recibo.txHash).toMatch(/^0x/);
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
+  });
 });

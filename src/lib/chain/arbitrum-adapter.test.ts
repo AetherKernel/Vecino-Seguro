@@ -12,6 +12,7 @@ import { crearAdaptadorArbitrum } from "./arbitrum-adapter";
  */
 
 const DIRECCION_VALIDA = "0x1111111111111111111111111111111111111111";
+const DIRECCION_ESCROW = "0x2222222222222222222222222222222222222222";
 
 const configBase = (): typeof CONFIG => ({
   ...CONFIG,
@@ -21,6 +22,11 @@ const configBase = (): typeof CONFIG => ({
     tokenReward: "",
     identityEscrow: "",
   },
+});
+
+const configConEscrow = (): typeof CONFIG => ({
+  ...configBase(),
+  direcciones: { ...configBase().direcciones, identityEscrow: DIRECCION_ESCROW },
 });
 
 describe("crearAdaptadorArbitrum — construccion", () => {
@@ -107,5 +113,40 @@ describe("anclarReporte con una wallet inyectada simulada", () => {
 
     const adaptador = crearAdaptadorArbitrum(configBase());
     await expect(adaptador.anclarReporte(entradaDePrueba)).rejects.toThrow(/rechazo o no pudo enviar/i);
+  });
+});
+
+describe("vincularIdentidad", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const HASH_DE_PRUEBA = "0x" + "cd".repeat(32);
+
+  it("sin IdentityEscrow configurado, lanza un error claro sin tocar la wallet", async () => {
+    const adaptador = crearAdaptadorArbitrum(configBase());
+    await expect(adaptador.vincularIdentidad(HASH_DE_PRUEBA)).rejects.toThrow(/IdentityEscrow no esta configurado/);
+  });
+
+  it("con IdentityEscrow configurado pero sin wallet inyectada, pide instalar una wallet", async () => {
+    const adaptador = crearAdaptadorArbitrum(configConEscrow());
+    await expect(adaptador.vincularIdentidad(HASH_DE_PRUEBA)).rejects.toThrow(/wallet compatible/i);
+  });
+
+  it("si la wallet no devuelve ninguna cuenta, lanza un error claro", async () => {
+    vi.stubGlobal("window", { ethereum: { request: vi.fn().mockResolvedValue([]) } });
+    const adaptador = crearAdaptadorArbitrum(configConEscrow());
+    await expect(adaptador.vincularIdentidad(HASH_DE_PRUEBA)).rejects.toThrow(/ninguna cuenta/i);
+  });
+
+  it("si la wallet rechaza firmar, envuelve el error en espanol", async () => {
+    const request = vi.fn(async ({ method }: { method: string }) => {
+      if (method === "eth_requestAccounts") return [DIRECCION_VALIDA];
+      throw new Error("User rejected the request");
+    });
+    vi.stubGlobal("window", { ethereum: { request } });
+
+    const adaptador = crearAdaptadorArbitrum(configConEscrow());
+    await expect(adaptador.vincularIdentidad(HASH_DE_PRUEBA)).rejects.toThrow(/rechazo o no pudo enviar/i);
   });
 });
