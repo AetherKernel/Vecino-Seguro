@@ -1,0 +1,71 @@
+/* (gen) Generado por `py run.py ds-generar` (Estudio-Contenido) desde tokens/tokens.json. No lo edites: cambia la fuente y vuelve a generar. */
+:root {
+  --color-fondo: #F2F4F7;  /* Fondo de página (oscuro = asfalto nocturno, azulado, no negro) */
+  --color-superficie: #FFFFFF;  /* Paneles y tablas */
+  --color-tinta: #152036;  /* Texto principal */
+  --color-texto: #152036;  /* Texto de lectura: el mismo que la tinta */
+  --color-texto-suave: #56637F;  /* Texto secundario */
+  --color-linea: #D3DAE5;  /* Reglas y bordes */
+  --color-acento: #A9620C;  /* Ámbar de farola de sodio: la única acción que importa, pestaña activa, foco */
+  --color-sobre-acento: #FFFFFF;  /* Texto sobre el ámbar */
+  --color-accion: #A9620C;
+  --color-sobre-accion: #FFFFFF;
+  --color-exito: #1B7F66;  /* Verificado, aprobado, confirmado */
+  --color-aviso: #A9620C;  /* El aviso usa el mismo ámbar */
+  --color-peligro: #B8362D;  /* Incidente, falla, crítico */
+  --color-info: #5B5FC7;  /* Propuesto, pendiente */
+  --tipo-display: "Archivo", sans-serif;  /* wdth 112–125, peso 700–800, tracking -0.01em: señalética; solo títulos */
+  --tipo-cuerpo: "Public Sans", sans-serif;  /* 400 / 600, 16 px, interlineado 1,6, medida de ~68 caracteres */
+  --tipo-datos: "JetBrains Mono", monospace;  /* Índices H3, hashes, direcciones, gas; tabular-nums */
+  --radio-s: 6px;  /* controles */
+  --radio-m: 10px;  /* paneles */
+  --radio-l: 10px;  /* paneles grandes */
+  --marca-hex: #9FB0CC;  /* Trazos de la rejilla hexagonal H3, el motivo de marca */
+  /* Alias con los nombres que ya usa el producto */
+  --vs-ground: var(--color-fondo);
+  --vs-surface: var(--color-superficie);
+  --vs-ink: var(--color-tinta);
+  --vs-muted: var(--color-texto-suave);
+  --vs-line: var(--color-linea);
+  --vs-sodium: var(--color-acento);
+  --vs-verified: var(--color-exito);
+  --vs-incident: var(--color-peligro);
+  --vs-pending: var(--color-info);
+  --vs-hex: var(--marca-hex);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-fondo: #0F1729;  /* Fondo de página (oscuro = asfalto nocturno, azulado, no negro) */
+    --color-superficie: #16213A;  /* Paneles y tablas */
+    --color-tinta: #E6EAF2;  /* Texto principal */
+    --color-texto: #E6EAF2;  /* Texto de lectura: el mismo que la tinta */
+    --color-texto-suave: #97A3BC;  /* Texto secundario */
+    --color-linea: #2A3753;  /* Reglas y bordes */
+    --color-acento: #F0A73A;  /* Ámbar de farola de sodio: la única acción que importa, pestaña activa, foco */
+    --color-sobre-acento: #0F1729;  /* Texto sobre el ámbar */
+    --color-accion: #F0A73A;
+    --color-sobre-accion: #0F1729;
+    --color-exito: #46C29D;  /* Verificado, aprobado, confirmado */
+    --color-aviso: #F0A73A;  /* El aviso usa el mismo ámbar */
+    --color-peligro: #F06A5E;  /* Incidente, falla, crítico */
+    --color-info: #9A9DF5;  /* Propuesto, pendiente */
+    --marca-hex: #3C4E73;  /* Trazos de la rejilla hexagonal H3, el motivo de marca */
+  }
+}
+:root[data-theme="dark"] {
+  --color-fondo: #0F1729;  /* Fondo de página (oscuro = asfalto nocturno, azulado, no negro) */
+  --color-superficie: #16213A;  /* Paneles y tablas */
+  --color-tinta: #E6EAF2;  /* Texto principal */
+  --color-texto: #E6EAF2;  /* Texto de lectura: el mismo que la tinta */
+  --color-texto-suave: #97A3BC;  /* Texto secundario */
+  --color-linea: #2A3753;  /* Reglas y bordes */
+  --color-acento: #F0A73A;  /* Ámbar de farola de sodio: la única acción que importa, pestaña activa, foco */
+  --color-sobre-acento: #0F1729;  /* Texto sobre el ámbar */
+  --color-accion: #F0A73A;
+  --color-sobre-accion: #0F1729;
+  --color-exito: #46C29D;  /* Verificado, aprobado, confirmado */
+  --color-aviso: #F0A73A;  /* El aviso usa el mismo ámbar */
+  --color-peligro: #F06A5E;  /* Incidente, falla, crítico */
+  --color-info: #9A9DF5;  /* Propuesto, pendiente */
+  --marca-hex: #3C4E73;  /* Trazos de la rejilla hexagonal H3, el motivo de marca */
+}
