@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { calcularContentHash, serializarCanonico, type EntradaHash } from "./hash";
 
@@ -41,6 +42,11 @@ describe("contentHash", () => {
   it("produce 32 bytes con prefijo 0x", async () => {
     const hash = await calcularContentHash(BASE);
     expect(hash).toMatch(/^0x[0-9a-f]{64}$/);
+  });
+
+  it("es el SHA-256 de la serializacion canonica (mismo valor que node:crypto)", async () => {
+    const esperado = createHash("sha256").update(serializarCanonico(BASE)).digest("hex");
+    expect(await calcularContentHash(BASE)).toBe(`0x${esperado}`);
   });
 
   it("es determinista", async () => {

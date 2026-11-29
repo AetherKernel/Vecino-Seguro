@@ -4,21 +4,15 @@
 
 ## Hoy: no hay base de datos propia
 
-| Dónde | Qué guarda | Notas |
+| Dónde | Qué guarda | Código |
 |---|---|---|
-| `localStorage` del dispositivo | Reportes propios, alias, vínculos y claves del círculo | Se pierde al borrar el navegador |
-| Upstash Redis | Sobres cifrados del círculo de cuidado | TTL de minutos; sin las variables, un `Map` en memoria |
-| IPFS (Pinata) | Evidencia multimedia sin metadatos | Público y permanente: solo lo que el vecino decide subir |
-| Arbitrum Sepolia | Hash del reporte, recompensas VSG, vínculo de identidad | Se retira (VS-01) |
-| Cookie JWT (Auth.js) | Sesión de Google | Sin base de datos |
+| `localStorage` del dispositivo | Reportes propios, alias, vínculos y claves del círculo | `src/lib/repositorio.ts`, `src/lib/circulo-repositorio.ts` |
+| Upstash Redis (o un `Map` en memoria sin sus variables) | Sobres cifrados del círculo, con TTL | `src/app/api/circulo/[vinculoId]/route.ts` |
+| IPFS | Evidencia sin metadatos | `src/lib/storage/index.ts` |
+| Arbitrum (si `NEXT_PUBLIC_CHAIN_MODE=arbitrum`) | Hash del reporte, recompensas VSG, vínculo de identidad | `contracts/contracts/` |
+| Cookie JWT (Auth.js) | Sesión de Google | `src/auth.ts` |
 
-## Propuesto: Postgres
+## Propuesta (no construida)
 
-Esquema por definir en el ADR del backend (VS-02). Tablas mínimas acordadas:
-
-| Tabla | Para qué |
-|---|---|
-| `reportes` | Hash canónico, categoría, zona, coordenada truncada, CID, fecha |
-| `corroboraciones` | Quién corroboró qué reporte (cierra el hueco de la lista de corroboradores) |
-| `registro_hashes` | Cadena de hashes encadenados, reemplazo del anclaje en blockchain |
-| `pagos` | Más adelante: libro contable con claves de idempotencia |
+Postgres, si se formaliza el backend propuesto en [02](02-arquitectura.md). Tablas candidatas, sin esquema acordado: `reportes`, `corroboraciones`,
+`registro_hashes` (reemplazo del anclaje) y, más adelante, `pagos`.

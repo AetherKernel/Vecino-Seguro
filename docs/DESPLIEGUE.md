@@ -2,8 +2,8 @@
 
 Todo lo que hay que saber para publicar Vecino Seguro y para no romperlo el día de la demo.
 
-**Regla de oro del 11 y 12 de agosto:** ningún cambio de configuración que no se haya probado
-en un deploy de preview. Un build que falla a las 3 p.m. cuesta más que cualquier mejora.
+**Regla de oro antes de una demo:** ningún cambio de configuración que no se haya probado
+en un deploy de preview. Un build que falla una hora antes cuesta más que cualquier mejora.
 
 ### Dónde vive el proyecto
 
@@ -32,7 +32,7 @@ QR o diapositiva que lo mencione hay que rehacerlo.
 | `next.config.ts` | Cabeceras de seguridad y CSP. Van aquí y no en `vercel.json` para que apliquen también en `next start` y se puedan probar antes de desplegar (ADR-016). |
 | `scripts/preflight-env.mjs` | Corre antes de cada build. **Aborta** si hay un secreto con prefijo `NEXT_PUBLIC_` o una `NEXT_PUBLIC_SITE_URL` malformada. Todo lo demás son avisos. |
 | `.vercelignore` | Recorta lo que se sube al build: `node_modules`, `.next`, `.git`, tests, `.env*`. |
-| `.github/workflows/ci.yml` | Corre `npm run check` y `npm run build` en cada push y PR. **No bloquea el despliegue** a propósito. |
+| `.github/workflows/ci.yml` | Dos jobs en cada push y PR a `main` y `staging`: "Verificación completa" (`npm run check` + `npm run build`) y "Contratos" (`contracts/`). Bloquean un merge solo si se marcan como requeridos en GitHub. |
 | `.gitattributes` | Normaliza finales de línea entre Windows (equipo) y Linux (Vercel/CI). |
 
 El build que corre Vercel es `npm run build`, que equivale a:
@@ -120,7 +120,7 @@ Qué implica para el equipo:
 
 | Variable | Ámbito | Notas |
 | --- | --- | --- |
-| `NEXT_PUBLIC_CHAIN_MODE` | Production, Preview | `simulado` por defecto. `arbitrum` requiere además que exista `ArbitrumChainAdapter`. |
+| `NEXT_PUBLIC_CHAIN_MODE` | Production, Preview | `simulado` por defecto. `arbitrum` necesita además las direcciones de contratos. |
 | `NEXT_PUBLIC_CHAIN_ID` | Production, Preview | `421614` Sepolia, `42161` One. |
 | `NEXT_PUBLIC_*_ADDRESS` | Production, Preview | Las publica el equipo de contratos. |
 | `NEXT_PUBLIC_SITE_URL` | Production | Solo si se estrena dominio propio. URL absoluta con `https`, sin barra final. |
@@ -217,19 +217,17 @@ Para el ensayo con los compañeros, cada uno con su cuenta de Google:
 
 ## 4. Publicar un cambio
 
-Vercel despliega automáticamente en cada push a `main`.
+Vercel despliega producción en cada push a `main` y una URL de preview para cada rama y PR. El flujo de ramas está en
+[CLAUDE.md](../CLAUDE.md#ramas-y-pr): rama de tarea → PR a `staging` → PR `staging` → `main`.
 
 ```bash
 npm run check
 npm run build
-git add -A
-git commit -m "descripcion del cambio"
-git push origin main
+git push origin <rama-de-tarea>     # y abrir el PR hacia staging
 ```
 
-Si `npm run check` falla, no se hace push: es exactamente el fallo que Vercel iba a encontrar.
-
-Para probar antes sin tocar producción: push a una rama y abrir su URL de preview.
+Si `npm run check` falla, no se abre el PR: es exactamente el fallo que Vercel iba a encontrar. La preview de
+`staging` es la marcha blanca antes de fusionar a `main`.
 
 ---
 
@@ -260,13 +258,10 @@ plataformas de hackathon suelen incrustar la demo en un iframe), `Cross-Origin-E
 
 ## 6. Checklist antes de la demo
 
-Hacerlo con **días** de anticipación, no la mañana del 12.
+Hacerlo con **días** de anticipación, no la mañana de la demo.
 
 - [ ] `npm run check` y `npm run build` en verde en local
 - [ ] Último commit pusheado y su deploy en Vercel marcado **Ready**
-- [ ] **Redeploy hecho después del rename** (ADR-036), y comprobado que la tarjeta de enlace
-      ya no apunta al dominio muerto:
-      `curl -s https://vecino-seguro.vercel.app | grep 'og:url'` debe decir `vecino-seguro`
 - [ ] `https://vecino-seguro.vercel.app/api/auth/callback/google` registrada en Google Cloud
       Console, y login probado de verdad una vez
 - [ ] Abrir el **dominio corto de producción** en un celular con datos móviles e incógnito
@@ -276,7 +271,7 @@ Hacerlo con **días** de anticipación, no la mañana del 12.
 - [ ] Abrir la pestaña **Arquitectura** una vez, para que quede en caché
 - [ ] Cuenta > **Reiniciar datos de demostración** (deja la red sembrada y el panel de sismos activo)
 - [ ] Grabar un video de respaldo de la demo completa
-- [ ] Congelar `main`: nada de merges el 11 y el 12
+- [ ] Congelar `main` y `staging`: nada de merges los dos días previos
 - [ ] Tener ubicado **Deployments > ⋯ > Instant Rollback** por si acaso
 
 > El panel comunitario de sismos se apaga solo cuando los reportes sembrados superan los

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
   abreviarDireccion,
@@ -14,6 +15,13 @@ describe("identidad derivada de la cuenta (ADR-021)", () => {
 
     expect(a.direccion).toBe(b.direccion);
     expect(a.seudonimo).toBe(b.seudonimo);
+  });
+
+  it("la direccion son los primeros 20 bytes del SHA-256 de la cuenta con su sal (formato congelado)", async () => {
+    const id = "117459302847561029384";
+    const esperado = createHash("sha256").update(`vecino-seguro:identidad:v1:${id}`).digest("hex");
+    const { direccion } = await derivarIdentidadDeCuenta(id, CREADO_EN);
+    expect(direccion).toBe(`0x${esperado.slice(0, 40)}`);
   });
 
   it("cuentas distintas producen identidades distintas", async () => {

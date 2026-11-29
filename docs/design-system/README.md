@@ -24,7 +24,7 @@ logo y tokens viven aquí; las aplicaciones por medio (social, video, web…) vi
 | `tokens/tokens.css` (gen) | Variables para el código: roles (`--color-fondo`) y alias con los nombres del producto |
 | `DESIGN.md` (gen) | Resumen para agentes de código y Google Stitch |
 | [marca/](marca/) | Esencia, voz y tono, logo, color, tipografía, iconografía e imagen |
-| [CHANGELOG.md](CHANGELOG.md) | Cambios con fecha y motivo |
+| Historial | En los commits de este repo (`git log -- docs/design-system`) |
 
 Aplicaciones por medio en el hub: `Estudio-Contenido/docs/design-system/proyectos/vecino-seguro/` (medios activos: social, video, web).
 Después de cambiar `tokens/tokens.json` o un `.md` de `marca/`, corre `py run.py ds-generar` en Estudio-Contenido: regenera

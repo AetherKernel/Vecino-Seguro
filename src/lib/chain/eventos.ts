@@ -10,7 +10,7 @@ import { ABI_TOKEN_REWARD, EVENTO_REPORT_SUBMITTED } from "./abis";
 import { obtenerRed, urlTransaccion } from "./redes";
 
 /**
- * Indice compartido via eventos (ADR-032, docs/SIGUIENTES-PASOS-ARBITRUM.md §6).
+ * Indice compartido via eventos (ADR-032).
  *
  * `leerReportesDesdeCadena` hace la parte con IO (getLogs + lectura de recompensa).
  * `fusionarConCadena` es pura y con test: decide que se muestra cuando el mismo

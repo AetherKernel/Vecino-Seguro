@@ -2,13 +2,16 @@
 
 > Red vecinal de reportes de seguridad para Lima y Callao (Next.js en Vercel). Código solo en GitHub: AetherKernel/Vecino-Seguro.
 
+## Reglas
+- [CLAUDE.md](../CLAUDE.md): reglas de trabajo, ramas, decisiones y checks
+
 ## Contexto AI-First
-- [01 Lógica](01-logica.md): reglas del dominio e invariantes
-- [02 Arquitectura](02-arquitectura.md): capas, despliegue y backend propuesto
-- [03 Base de datos](03-base-de-datos.md): almacenamiento actual y esquema propuesto
-- [04 ADRs](04-adrs.md): índice de decisiones (fuente: src/data/decisiones.json)
-- [05 Pendientes](05-pendientes.md): deuda técnica con ID y prioridad
+- [01 Lógica](01-logica.md): invariantes
+- [02 Arquitectura](02-arquitectura.md): entorno actual y lo propuesto
+- [03 Base de datos](03-base-de-datos.md): dónde se guarda cada dato
+- [04 ADRs](04-adrs.md): dónde viven las decisiones
+- [05 Pendientes y riesgos](05-pendientes.md): deuda, riesgos vigentes y hechos
 - [06 API y MCP](06-api-mcp.md): rutas del servidor
 
-## Reglas del repo
-- [CLAUDE.md](../CLAUDE.md) y [docs/REGLAS-IA.md](../docs/REGLAS-IA.md)
+## Índice de funcionalidades
+- [docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md): cada funcionalidad con su código y sus tests (generado)

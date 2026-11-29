@@ -8,7 +8,7 @@ import { crearAdaptadorArbitrum } from "./arbitrum-adapter";
  * entorno de vitest no tiene `window`, igual que un render en servidor).
  *
  * Lo que SI necesita una cadena real (una transaccion de verdad, un contrato desplegado) esta
- * fuera de este archivo — ver docs/PLAN-DE-PRUEBAS-ARBITRUM.md.
+ * fuera de este archivo — ver "Prueba manual contra un nodo local" en contracts/README.md.
  */
 
 const DIRECCION_VALIDA = "0x1111111111111111111111111111111111111111";

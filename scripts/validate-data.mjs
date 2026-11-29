@@ -2,12 +2,12 @@
 /**
  * Valida las fuentes de verdad del proyecto antes de que compilen o se generen docs.
  *
- *   src/data/decisiones.json   -> bitacora auditable de decisiones (ver docs/REGLAS-IA.md)
+ *   src/data/decisiones.json   -> bitacora auditable de decisiones (ver CLAUDE.md, "Registro de decisiones")
  *   src/data/arquitectura.json -> unica fuente de la pestana Arquitectura y de docs/ARQUITECTURA.md
  *
  * Corre con `npm run validate` y dentro de `npm run check`. Sin dependencias.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
@@ -140,6 +140,11 @@ const validarArquitectura = (datos) => {
     if (!ESTADOS_MODULO.has(capa.estado)) {
       fallo(donde, `estado invalido: ${capa.estado} (validos: ${[...ESTADOS_MODULO].join(", ")})`);
     }
+    // El indice de docs/ARQUITECTURA.md y la pestana muestran estas rutas como "el codigo":
+    // una ruta que ya no existe es documentacion que contradice al repo.
+    for (const archivo of capa.archivos ?? []) {
+      if (!existsSync(resolve(raiz, archivo))) fallo(donde, `la ruta de codigo no existe: ${archivo}`);
+    }
   }
 
   const pasos = (datos.flujo ?? []).map((p) => p.n);
@@ -168,7 +173,7 @@ validarArquitectura(leerJson("src/data/arquitectura.json"));
 if (errores.length > 0) {
   console.error(`\n✗ ${errores.length} problema(s) en las fuentes de verdad:\n`);
   for (const e of errores) console.error(`  - ${e}`);
-  console.error("\nRevisa docs/REGLAS-IA.md para el formato esperado.\n");
+  console.error("\nRevisa CLAUDE.md, seccion Registro de decisiones, para el formato esperado.\n");
   process.exit(1);
 }
 

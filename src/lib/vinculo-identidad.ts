@@ -1,4 +1,5 @@
 import { cifrarSobre, generarClave, type SobreCifrado } from "./circulo-cifrado";
+import { bytesAHex } from "./codificacion";
 
 /**
  * Vinculo wallet<->identidad para IdentityEscrow.sol (ADR-052).
@@ -31,12 +32,6 @@ export interface VinculoIdentidad {
   recibo?: ReciboVinculo;
 }
 
-function aHex(buffer: ArrayBuffer): string {
-  return Array.from(new Uint8Array(buffer))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
 /** Cifra `contenido` y devuelve el bytes32 que espera bindIdentity(), mas el sobre y su clave. */
 export async function construirVinculo(
   contenido: unknown,
@@ -47,7 +42,7 @@ export async function construirVinculo(
     "SHA-256",
     new TextEncoder().encode(`${sobre.iv}:${sobre.datos}`),
   );
-  return { hash: `0x${aHex(digest)}`, sobre, claveB64 };
+  return { hash: `0x${bytesAHex(digest)}`, sobre, claveB64 };
 }
 
 function esVinculo(valor: unknown): valor is VinculoIdentidad {

@@ -13,7 +13,7 @@ import { COSTO_ANCLAJE_L1_USD, obtenerRed } from "@/lib/chain/redes";
  * Landing auto explicativa — la URL que se comparte con el jurado y con un vecino
  * que nunca oyo hablar del proyecto (ADR-037).
  *
- * El orden de las secciones no es estetico, sale de docs/CAPACITACINES.md:
+ * El orden de las secciones no es estetico, sale de los talleres del hackathon (ADR-037):
  *
  *   Workshop 1 ("Como ganar en una Hackathon Web3")
  *     - "Gana el equipo que resuelve un problema y que lo resuelva bien", no el que
