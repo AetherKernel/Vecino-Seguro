@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**58 decisiones registradas · 28 esperan validacion humana**
+**59 decisiones registradas · 29 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -38,6 +38,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-049 | Sin wallet inyectada, el modo arbitrum ancla con comprobante simulado en vez de romper el reporte | Tres cosas. 1) Falta una variable en Vercel que no esta en tu lista: NEXT_PUBLIC_REPORT_REGISTRY_DEPLOY_BLOCK=295929385 (el bloque real del despliegue, verificado en Blockscout) — sin ella la primera carga del indice compartido pagina desde el bloque 0 y puede ser lenta o fallar con el RPC publico. 2) Confirmar con el equipo que la demo acepta las dos verdades etiquetadas (anclado real con wallet / comprobante simulado sin wallet) mientras el hueco de firma se cierra con relevo o Privy. 3) El anti-Sybil on-chain solo aplica a quien firma de verdad; el resto sigue bajo la politica del cliente. |
 | ADR-050 | Privy con wallet embebida cierra el hueco de firma: quien entra con Google ancla de verdad | Cuatro pasos que solo el equipo puede dar. 1) Cargar NEXT_PUBLIC_PRIVY_APP_ID en Vercel (no sensible) y redesplegar. 2) En el panel de Privy: Embedded wallets -> create on login, y Allowed domains con vecino-seguro.vercel.app y localhost:3000; en Google, credenciales vacias, Return OAuth tokens apagado, sin scopes extra. 3) GAS: gotear ~0.001 ETH de Sepolia desde la wallet del despliegue a cada wallet embebida de probador (la direccion sale en Cuenta -> Firma digital). 4) Probar el ciclo completo con una cuenta real: activar firma -> reportar -> ver el reporte en Arbiscan y en un segundo telefono. La app de Privy esta en modo development: suficiente para la demo, migrar a production despues. |
 | ADR-051 | Grifo automatico de gas de testnet: la app deposita sola la primera carga al activar la firma | El grifo necesita su wallet: crear una NUEVA (jamas reutilizar la del despliegue ni una con fondos reales), fondearla con ETH de Sepolia de un faucet (con ~0.05 alcanza para cien probadores), y cargar su clave privada como GAS_DRIP_PRIVATE_KEY en .env.local (para la prueba local) y en Vercel como Sensitive (Production y Preview). Yo no debo ver ni manejar esa clave: pegarla directamente. Sin ella todo sigue funcionando en modo simulado. |
+| ADR-103 | El vinculo cifrado de identidad entra como funcion pura, sin conectarlo a la cadena ni a la pantalla | Definir la custodia de la clave de descifrado (por ejemplo un servicio de claves con umbral 2-de-3) y la regla de inmutabilidad del vinculo antes de conectar esta funcion al backend o a la pantalla. |
 
 ## Indice
 
@@ -101,6 +102,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-054](#adr-054) | La red publica solo muestra reportes de personas: purga de semillas persistidas y recompensa etiquetada como simulacion | IA+Humano | aceptada | alta | Problema e impacto, Producto y UX, Pitch y demo |
 | [ADR-055](#adr-055) | Campania de votos del hackathon y redes sociales visibles en la app | Humano | aceptada | alta | Pitch y demo |
 | [ADR-056](#adr-056) | La evidencia fotografica se limpia de metadatos y se comprime en el dispositivo antes de subir | IA+Humano | aceptada | alta | Problema e impacto, Implementacion tecnica, Producto y UX |
+| [ADR-103](#adr-103) | El vinculo cifrado de identidad entra como funcion pura, sin conectarlo a la cadena ni a la pantalla | IA+Humano | aceptada | alta | Implementacion tecnica |
 
 ---
 
@@ -1926,3 +1928,34 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Sirve a.** Problema e impacto, Implementacion tecnica, Producto y UX
 
 **Evidencia en el codigo.** `src/lib/imagen.ts`, `src/lib/imagen.test.ts`, `src/components/reportar/FlujoReporte.tsx`
+
+---
+
+## ADR-103
+
+### El vinculo cifrado de identidad entra como funcion pura, sin conectarlo a la cadena ni a la pantalla
+
+`2026-11-29` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** La rama resolve/missings (Alexis, 2026-09-06) hacia real bindIdentity() en IdentityEscrow.sol desde RevelacionSelectiva.tsx. La revision del 2026-11-29 encontro que: (1) el equipo decidio retirar Arbitrum Sepolia, asi que el cableado al contrato y a los adaptadores de cadena se iba a borrar enseguida; (2) la clave de descifrado quedaba en localStorage junto al sobre, de modo que ningun guardian podia abrirlo y cualquiera con el telefono si; (3) bindIdentity sobrescribe el vinculo sin restriccion y el boton 'Actualizar vinculo' invitaba a hacerlo; (4) la rama reutilizaba el numero ADR-052, que en main ya es Vercel Analytics, y tenia conflictos con main. La pieza que no depende de nada de eso es construirVinculo: cifrar el vinculo con AES-128-GCM (circulo-cifrado.ts) y obtener su compromiso SHA-256.
+
+**Alternativas descartadas.**
+
+- *Fusionar la rama completa* — Agrega codigo de cadena que se retira, conecta en la pantalla una custodia que no protege la identidad y expone la sobrescritura del vinculo antes de decidir quien custodia la clave.
+- *Descartar la rama entera* — Pierde una funcion pura, ya probada, que el backend sin cadena va a necesitar para guardar el compromiso del vinculo.
+
+**Decision.** Se incorporan solo src/lib/vinculo-identidad.ts y su test, tal como los escribio Alexis. No se agrega vincularIdentidad a AdaptadorCadena ni se toca RevelacionSelectiva.tsx: la pantalla sigue siendo la demostracion declarada. La funcion queda lista para que el backend guarde el compromiso del vinculo cuando exista.
+
+**Consecuencias.**
+
+- No cambia nada visible para el vecino: ninguna pantalla importa todavia vinculo-identidad.ts.
+- guardarVinculoLocal/cargarVinculoLocal guardan la clave junto al sobre en el dispositivo; no deben usarse para custodia real.
+- Antes de conectarla hay que decidir quien custodia la clave de descifrado y que el vinculo no pueda cambiarse con una solicitud de revelacion abierta.
+
+**Costo de revertir.** Borrar los dos archivos; nada los importa.
+
+**Sirve a.** Implementacion tecnica
+
+**Evidencia en el codigo.** `src/lib/vinculo-identidad.ts`, `src/lib/vinculo-identidad.test.ts`
+
+> **Necesita decision humana:** Definir la custodia de la clave de descifrado (por ejemplo un servicio de claves con umbral 2-de-3) y la regla de inmutabilidad del vinculo antes de conectar esta funcion al backend o a la pantalla.

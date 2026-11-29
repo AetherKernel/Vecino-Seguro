@@ -2318,6 +2318,41 @@
         "src/components/reportar/FlujoReporte.tsx"
       ],
       "requiere_validacion_humana": false
+    },
+    {
+      "id": "ADR-103",
+      "titulo": "El vinculo cifrado de identidad entra como funcion pura, sin conectarlo a la cadena ni a la pantalla",
+      "fecha": "2026-11-29",
+      "autor": "IA+Humano",
+      "estado": "aceptada",
+      "contexto": "La rama resolve/missings (Alexis, 2026-09-06) hacia real bindIdentity() en IdentityEscrow.sol desde RevelacionSelectiva.tsx. La revision del 2026-11-29 encontro que: (1) el equipo decidio retirar Arbitrum Sepolia, asi que el cableado al contrato y a los adaptadores de cadena se iba a borrar enseguida; (2) la clave de descifrado quedaba en localStorage junto al sobre, de modo que ningun guardian podia abrirlo y cualquiera con el telefono si; (3) bindIdentity sobrescribe el vinculo sin restriccion y el boton 'Actualizar vinculo' invitaba a hacerlo; (4) la rama reutilizaba el numero ADR-052, que en main ya es Vercel Analytics, y tenia conflictos con main. La pieza que no depende de nada de eso es construirVinculo: cifrar el vinculo con AES-128-GCM (circulo-cifrado.ts) y obtener su compromiso SHA-256.",
+      "opciones": [
+        {
+          "nombre": "Fusionar la rama completa",
+          "descartada_porque": "Agrega codigo de cadena que se retira, conecta en la pantalla una custodia que no protege la identidad y expone la sobrescritura del vinculo antes de decidir quien custodia la clave."
+        },
+        {
+          "nombre": "Descartar la rama entera",
+          "descartada_porque": "Pierde una funcion pura, ya probada, que el backend sin cadena va a necesitar para guardar el compromiso del vinculo."
+        }
+      ],
+      "decision": "Se incorporan solo src/lib/vinculo-identidad.ts y su test, tal como los escribio Alexis. No se agrega vincularIdentidad a AdaptadorCadena ni se toca RevelacionSelectiva.tsx: la pantalla sigue siendo la demostracion declarada. La funcion queda lista para que el backend guarde el compromiso del vinculo cuando exista.",
+      "consecuencias": [
+        "No cambia nada visible para el vecino: ninguna pantalla importa todavia vinculo-identidad.ts.",
+        "guardarVinculoLocal/cargarVinculoLocal guardan la clave junto al sobre en el dispositivo; no deben usarse para custodia real.",
+        "Antes de conectarla hay que decidir quien custodia la clave de descifrado y que el vinculo no pueda cambiarse con una solicitud de revelacion abierta."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Borrar los dos archivos; nada los importa.",
+      "criterios_rubrica": [
+        "tecnica"
+      ],
+      "evidencia": [
+        "src/lib/vinculo-identidad.ts",
+        "src/lib/vinculo-identidad.test.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Definir la custodia de la clave de descifrado (por ejemplo un servicio de claves con umbral 2-de-3) y la regla de inmutabilidad del vinculo antes de conectar esta funcion al backend o a la pantalla."
     }
   ]
 }
