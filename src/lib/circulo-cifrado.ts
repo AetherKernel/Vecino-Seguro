@@ -12,30 +12,14 @@
  * a null y se descarta.
  */
 
+import { aBase64url, desdeBase64url } from "./codificacion";
+
 export interface SobreCifrado {
   /** IV de 12 bytes, base64url. Uno nuevo por sobre: reutilizarlo rompe GCM. */
   iv: string;
   /** Ciphertext + tag GCM, base64url. */
   datos: string;
 }
-
-const aBase64url = (bytes: Uint8Array): string => {
-  let binario = "";
-  for (const b of bytes) binario += String.fromCharCode(b);
-  return btoa(binario).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-};
-
-const desdeBase64url = (texto: string): Uint8Array | null => {
-  try {
-    const base64 = texto.replace(/-/g, "+").replace(/_/g, "/");
-    const binario = atob(base64);
-    const bytes = new Uint8Array(binario.length);
-    for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
-    return bytes;
-  } catch {
-    return null;
-  }
-};
 
 /** Clave AES-128-GCM nueva, exportada como base64url (22 caracteres). */
 export async function generarClave(): Promise<string> {

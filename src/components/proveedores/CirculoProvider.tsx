@@ -539,7 +539,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
               timestamp: ahora,
             });
             // TTL maximo del canal: si el observador esta sin conexion mas de 15 min,
-            // vera "sin senal" en vez de "dejo de compartir" — anotado en REVISION-PENDIENTE.
+            // vera "sin senal" en vez de "dejo de compartir" — riesgo R-04 en .ai-context/05-pendientes.md.
             await publicarSobre(vinculoId, tumba, 900);
           } catch {
             // Si la tumba no sale, el silencio hace el mismo trabajo mas lento:

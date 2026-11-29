@@ -1,18 +1,16 @@
 name: CI
 
-# Vercel despliega en cada push a main. Esto corre en paralelo y deja constancia de si
-# el commit pasa la verificacion completa, para que un fallo se vea en el commit y no
-# se descubra abriendo la app cinco minutos antes del pitch.
+# Dos paquetes, dos jobs: el frontend (lo que despliega Vercel) y contracts/ (Hardhat,
+# que Vercel no compila). Corren en paralelo en cada push y PR a staging y main.
 #
-# No bloquea el despliegue a proposito: un build roto ya no llega a produccion (Vercel
-# conserva el deployment anterior), y bloquear el deploy con un check de Actions es una
-# via mas de fallo justo el 12 de agosto.
+# No bloquea el despliegue de Vercel por si solo: para exigir estos checks antes de
+# fusionar hay que marcarlos como requeridos en GitHub (Settings -> Branches).
 
 on:
   push:
-    branches: [main]
+    branches: [main, staging]
   pull_request:
-    branches: [main]
+    branches: [main, staging]
   workflow_dispatch:
 
 concurrency:
@@ -48,3 +46,31 @@ jobs:
         run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+
+  contratos:
+    name: Contratos
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: contracts
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: contracts/package-lock.json
+
+      - name: Instalar dependencias del paquete
+        run: npm ci
+
+      - name: Compilar
+        run: npm run compile
+
+      - name: Tests de Solidity y de integracion
+        run: npm test

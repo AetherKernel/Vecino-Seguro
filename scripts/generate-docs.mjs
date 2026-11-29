@@ -38,6 +38,19 @@ const NOMBRE_CRITERIO = {
 };
 
 // --- ARQUITECTURA.md --------------------------------------------------------
+//
+// Indice conciso: cada funcionalidad (capa) con su estado, su codigo y los tests que
+// existen junto a ese codigo. Solo se automatiza lo que se extrae de forma confiable:
+// un test es `<archivo>.test.ts(x)` al lado del archivo citado. El problema, el flujo,
+// los limites y la rubrica se ven en la pestana Arquitectura de la app (mismo JSON) y
+// no se repiten aqui.
+
+const testsDe = (archivo) =>
+  [".test.ts", ".test.tsx"]
+    .map((sufijo) => archivo.replace(/\.(tsx?|mjs)$/, sufijo))
+    .filter((t) => t !== archivo && existsSync(resolve(raiz, t)));
+
+const codigo = (rutas) => rutas.map((r) => `\`${r}\``).join("<br>");
 
 const generarArquitectura = () => {
   const l = [];
@@ -47,101 +60,37 @@ const generarArquitectura = () => {
   l.push("");
   l.push(`**Version:** ${arq.meta.version} · **Actualizado:** ${arq.meta.actualizado}`);
   l.push("");
-  l.push(arq.meta.resumen);
+  l.push(
+    "Indice de funcionalidades con su codigo y sus tests. El detalle (problema, flujo de un " +
+      "reporte, limites, siguientes pasos) se ve en la pestana Arquitectura de la app, que lee el " +
+      "mismo `src/data/arquitectura.json`. Las decisiones estan en [DECISIONES.md](DECISIONES.md).",
+  );
   l.push("");
 
-  l.push("## El problema");
+  l.push("## Funcionalidades");
   l.push("");
-  l.push(`> ${arq.problema.tesis}`);
-  l.push("");
-  for (const e of arq.problema.evidencia) {
-    l.push(`- **${e.dato}** — ${e.detalle}`);
-    l.push(`  <br>Fuente: ${e.fuente}`);
-  }
-  l.push("");
-  l.push("### Para quien");
-  l.push("");
-  l.push("| Perfil | Que necesita |");
-  l.push("| --- | --- |");
-  for (const u of arq.problema.usuarios) l.push(`| ${u.perfil} | ${u.necesidad} |`);
-  l.push("");
-
-  l.push("## Principios");
-  l.push("");
-  for (const p of arq.principios) l.push(`- ${p}`);
-  l.push("");
-
-  l.push("## Capas");
-  l.push("");
+  l.push("| Funcionalidad | Estado | Codigo | Tests |");
+  l.push("| --- | --- | --- | --- |");
   for (const c of arq.capas) {
-    l.push(`### ${c.nombre} \`${c.id}\` — ${ETIQUETA_ESTADO[c.estado]}`);
-    l.push("");
-    l.push(c.rol);
-    l.push("");
-    l.push(`- Tecnologias: ${c.tecnologias.join(", ")}`);
-    l.push(`- Codigo: ${c.archivos.map((a) => `\`${a}\``).join(", ")}`);
-    l.push("");
-  }
-
-  l.push("## Flujo de un reporte");
-  l.push("");
-  l.push("| # | Paso | Detalle | Capa | On-chain |");
-  l.push("| --- | --- | --- | --- | --- |");
-  for (const p of arq.flujo) {
-    l.push(`| ${p.n} | ${p.titulo} | ${p.detalle} | \`${p.capa}\` | ${p.onchain ? "si" : "no"} |`);
+    const tests = c.archivos.flatMap(testsDe);
+    l.push(
+      `| ${c.nombre} \`${c.id}\` | ${ETIQUETA_ESTADO[c.estado]} | ${codigo(c.archivos)} | ${
+        tests.length > 0 ? codigo(tests) : "—"
+      } |`,
+    );
   }
   l.push("");
 
   l.push("## Contratos");
   l.push("");
+  l.push("Paquete aparte en `contracts/` (ver [contracts/README.md](../contracts/README.md)).");
+  l.push("");
+  l.push("| Contrato | Estado | Red |");
+  l.push("| --- | --- | --- |");
   for (const c of arq.contratos) {
-    l.push(`### \`${c.nombre}\` — ${ETIQUETA_ESTADO[c.estado]}`);
-    l.push("");
-    l.push(`${c.responsabilidad}`);
-    l.push("");
-    l.push(`Red: ${c.red}`);
-    l.push("");
-    for (const f of c.funciones) {
-      l.push(`- \`${f.firma}\``);
-      l.push(`  <br>${f.nota}`);
-    }
-    l.push("");
-  }
-
-  l.push("## Por que Arbitrum");
-  l.push("");
-  l.push(`> ${arq.arbitrum.porQue}`);
-  l.push("");
-  for (const u of arq.arbitrum.usos) l.push(`- **${u.titulo}** — ${u.detalle}`);
-  l.push("");
-  l.push("| Red | chainId | Uso |");
-  l.push("| --- | --- | --- |");
-  for (const r of arq.arbitrum.redes) l.push(`| ${r.nombre} | ${r.chainId} | ${r.uso} |`);
-  l.push("");
-
-  l.push("## Limites honestos de la beta");
-  l.push("");
-  l.push("| Tema | Que hace hoy | Que falta |");
-  l.push("| --- | --- | --- |");
-  for (const x of arq.limites) l.push(`| ${x.tema} | ${x.queHacemos} | ${x.queFaltaria} |`);
-  l.push("");
-
-  l.push("## Siguientes pasos");
-  l.push("");
-  for (const s of arq.siguientesPasos) {
-    l.push(`- **${s.titulo}** (${s.responsable}) — ${s.detalle}`);
-    l.push(`  <br>Desbloquea: ${s.bloquea}`);
+    l.push(`| \`${c.nombre}\` | ${ETIQUETA_ESTADO[c.estado]} | ${c.red} |`);
   }
   l.push("");
-
-  l.push("## Como responde a la rubrica");
-  l.push("");
-  for (const c of arq.rubrica) {
-    l.push(`### ${c.criterio} — ${c.peso}%`);
-    l.push("");
-    for (const e of c.evidencia) l.push(`- ${e}`);
-    l.push("");
-  }
 
   return l.join("\n");
 };

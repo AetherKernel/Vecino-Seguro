@@ -19,7 +19,7 @@ let cache: AdaptadorCadena | null = null;
  *
  * La decision se toma por llamada, no al construir: si la persona instala la wallet a
  * mitad de sesion, el siguiente reporte ya ancla de verdad. Cerrar el hueco de verdad
- * (relevo del servidor o Privy) esta en docs/SIGUIENTES-PASOS-ARBITRUM.md §8.
+ * (relevo del servidor o Privy) se resolvio con Privy en ADR-050.
  */
 function conRespaldoDeFirma(real: AdaptadorCadena): AdaptadorCadena {
   const respaldo = crearAdaptadorSimulado(CONFIG.chainId);

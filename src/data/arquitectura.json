@@ -85,7 +85,10 @@
         "src/lib/tipos.ts",
         "src/lib/hash.ts",
         "src/lib/geo.ts",
-        "src/lib/antisybil.ts"
+        "src/lib/antisybil.ts",
+        "src/lib/categorias.ts",
+        "src/lib/zonas.ts",
+        "src/lib/codificacion.ts"
       ]
     },
     {
@@ -100,7 +103,8 @@
       "archivos": [
         "src/lib/repositorio.ts",
         "src/lib/seed.ts",
-        "src/components/proveedores/AppProvider.tsx"
+        "src/components/proveedores/AppProvider.tsx",
+        "src/lib/flujo-reporte.ts"
       ]
     },
     {
@@ -135,8 +139,8 @@
         "Pinata (a integrar)"
       ],
       "archivos": [
-        "src/lib/storage/types.ts",
-        "src/lib/storage/mock-adapter.ts"
+        "src/lib/storage/index.ts",
+        "src/lib/imagen.ts"
       ]
     },
     {
@@ -166,7 +170,9 @@
         "src/auth.ts",
         "src/lib/identidad.ts",
         "src/components/cuenta/AccesoGoogle.tsx",
-        "src/components/cuenta/RevelacionSelectiva.tsx"
+        "src/components/cuenta/RevelacionSelectiva.tsx",
+        "src/lib/acceso.ts",
+        "src/lib/vinculo-identidad.ts"
       ]
     },
     {
@@ -180,7 +186,11 @@
       ],
       "archivos": [
         "src/lib/sismos.ts",
-        "src/components/sismos/AvisoSismo.tsx"
+        "src/lib/sismos-oficiales.ts",
+        "src/lib/sismos-repositorio.ts",
+        "src/app/api/sismos/route.ts",
+        "src/components/sismos/AlarmaSismo.tsx",
+        "src/components/sismos/ListaSismos.tsx"
       ]
     },
     {
@@ -196,7 +206,12 @@
       "archivos": [
         "src/lib/circulo.ts",
         "src/lib/circulo-simulacion.ts",
-        "src/components/circulo/PanelCirculo.tsx"
+        "src/components/circulo/PanelCirculo.tsx",
+        "src/lib/circulo-cifrado.ts",
+        "src/lib/circulo-vinculos.ts",
+        "src/lib/circulo-transporte.ts",
+        "src/lib/circulo-repositorio.ts",
+        "src/app/api/circulo/[vinculoId]/route.ts"
       ]
     },
     {

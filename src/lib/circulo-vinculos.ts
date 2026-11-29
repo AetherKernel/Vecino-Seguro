@@ -1,3 +1,4 @@
+import { aBase64url, desdeBase64url } from "./codificacion";
 import type { Coordenada } from "./tipos";
 
 /**
@@ -69,10 +70,7 @@ export function esInvitacionValida(valor: unknown): valor is InvitacionCirculo {
 export function codificarInvitacion(invitacion: InvitacionCirculo): string {
   const json = JSON.stringify(invitacion);
   // btoa espera latin1; el alias puede traer no-ASCII, asi que se pasa por UTF-8.
-  const utf8 = new TextEncoder().encode(json);
-  let binario = "";
-  for (const b of utf8) binario += String.fromCharCode(b);
-  return btoa(binario).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return aBase64url(new TextEncoder().encode(json));
 }
 
 /**
@@ -90,11 +88,10 @@ export function decodificarInvitacion(texto: string): InvitacionCirculo | null {
   if (marca !== -1) token = limpio.slice(marca + 3);
   if (!B64URL.test(token)) return null;
 
+  const bytes = desdeBase64url(token);
+  if (!bytes) return null;
+
   try {
-    const base64 = token.replace(/-/g, "+").replace(/_/g, "/");
-    const binario = atob(base64);
-    const bytes = new Uint8Array(binario.length);
-    for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
     const parseado: unknown = JSON.parse(new TextDecoder().decode(bytes));
     return esInvitacionValida(parseado) ? parseado : null;
   } catch {

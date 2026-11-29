@@ -1,3 +1,4 @@
+import { bytesAHex } from "./codificacion";
 import { aMicrogrados } from "./geo";
 import type { Coordenada, IdCategoria } from "./tipos";
 
@@ -41,21 +42,15 @@ export function serializarCanonico(entrada: EntradaHash): string {
   return campos.map(([clave, valor]) => `${clave}=${valor}`).join("|");
 }
 
-function aHex(buffer: ArrayBuffer): string {
-  return Array.from(new Uint8Array(buffer))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
 /** SHA-256 del payload canonico, con prefijo 0x. 32 bytes exactos. */
 export async function calcularContentHash(entrada: EntradaHash): Promise<string> {
   const datos = new TextEncoder().encode(serializarCanonico(entrada));
   const digest = await crypto.subtle.digest("SHA-256", datos);
-  return `0x${aHex(digest)}`;
+  return `0x${bytesAHex(digest)}`;
 }
 
 /** SHA-256 de un archivo, base del CID en el adaptador de evidencia simulado. */
 export async function hashDeArchivo(archivo: ArrayBuffer): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", archivo);
-  return aHex(digest);
+  return bytesAHex(digest);
 }

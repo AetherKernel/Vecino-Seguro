@@ -26,7 +26,7 @@ import type { AdaptadorCadena, EntradaAnclaje } from "./types";
  * reemplazo tocaria — ninguna pantalla, ni este archivo mas alla de esa
  * llamada.
  *
- * Guia de origen: docs/SIGUIENTES-PASOS-ARBITRUM.md
+ * Despliegue y trampas conocidas: contracts/README.md (ADR-030).
  */
 
 const ABI_REGISTRY = parseAbi(ABI_REPORT_REGISTRY);
@@ -99,7 +99,7 @@ export function crearAdaptadorArbitrum(config: Config): AdaptadorCadena {
             entrada.categoriaIndice,
             // El zonaId del cliente es un string ("z2391_-15409"); bytes32 necesita
             // longitud fija, asi que se hashea. Es la opcion que el propio handoff
-            // deja abierta (docs/SIGUIENTES-PASOS-ARBITRUM.md) — el equipo de
+            // deja abierta (contracts/README.md, "Trampas conocidas") — el equipo de
             // contratos puede pedir un formato distinto, ver ADR-030.
             keccak256(stringToHex(entrada.zonaId)),
             entrada.cid ?? "",

@@ -1,3 +1,4 @@
+import { bytesAHex } from "./codificacion";
 import type { Identidad } from "./tipos";
 
 /**
@@ -19,9 +20,7 @@ const SAL_DERIVACION = "vecino-seguro:identidad:v1:";
 function hexAleatorio(bytes: number): string {
   const buffer = new Uint8Array(bytes);
   crypto.getRandomValues(buffer);
-  return Array.from(buffer)
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
+  return bytesAHex(buffer);
 }
 
 /** Alias legible a partir de una direccion. Mismo formato para todas las identidades. */
@@ -59,9 +58,7 @@ export async function derivarIdentidadDeCuenta(
 ): Promise<Identidad> {
   const datos = new TextEncoder().encode(`${SAL_DERIVACION}${idCuenta}`);
   const digest = await crypto.subtle.digest("SHA-256", datos);
-  const hex = Array.from(new Uint8Array(digest))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
+  const hex = bytesAHex(digest);
   const direccion = `0x${hex.slice(0, 40)}`;
 
   return {

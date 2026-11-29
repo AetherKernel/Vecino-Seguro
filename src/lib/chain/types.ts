@@ -8,7 +8,7 @@ import type { RedArbitrum } from "./redes";
  * no cambia una linea. Ninguna pantalla importa un adaptador concreto: todas
  * llaman a `obtenerAdaptadorDeCadena()`.
  *
- * Guia de implementacion: docs/SIGUIENTES-PASOS-ARBITRUM.md
+ * Implementacion real: arbitrum-adapter.ts (ADR-030); despliegue: contracts/README.md.
  */
 
 /** Payload exacto de ReportRegistry.submitReport(). */

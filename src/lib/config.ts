@@ -5,7 +5,7 @@
  * modo simulado.
  *
  * Para pasar a Arbitrum hacen falta DOS cosas, no una: que exista
- * `ArbitrumChainAdapter` (ver docs/SIGUIENTES-PASOS-ARBITRUM.md) y que se ponga
+ * `ArbitrumChainAdapter` (ADR-030, ya existe) y que se ponga
  * NEXT_PUBLIC_CHAIN_MODE=arbitrum con las direcciones en Vercel, seguido de un
  * redeploy. Solo con las variables, la app sigue en simulado y avisa por consola.
  *
