@@ -364,35 +364,155 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
     });
   });
 
-  describe("buzon del circulo", () => {
-    const sobre = (publicadoEn: number, expiraEn: number) => ({ iv: "iv-1", datos: "cifrado-1", publicadoEn, expiraEn });
+  describe("buzon del circulo (ADR-107)", () => {
+    const DIA = 24 * 60 * MIN;
+    const TOKEN_A = "a".repeat(64);
+    const TOKEN_B = "b".repeat(64);
+    const sobre = (publicadoEn: number, expiraEn: number, datos = "cifrado-1") => ({ iv: "iv-1", datos, publicadoEn, expiraEn });
 
-    it("guarda, lee, reemplaza y borra", async () => {
-      expect(await repo.leerSobre("v1", T0)).toBeNull();
-
-      await repo.guardarSobre("v1", sobre(T0, T0 + 5 * MIN));
-      expect(await repo.leerSobre("v1", T0 + MIN)).toEqual(sobre(T0, T0 + 5 * MIN));
-
-      await repo.guardarSobre("v1", { iv: "iv-2", datos: "cifrado-2", publicadoEn: T0 + MIN, expiraEn: T0 + 9 * MIN });
-      expect(await repo.leerSobre("v1", T0 + 2 * MIN)).toEqual({ iv: "iv-2", datos: "cifrado-2", publicadoEn: T0 + MIN, expiraEn: T0 + 9 * MIN });
-
-      await repo.borrarSobre("v1");
-      expect(await repo.leerSobre("v1", T0 + 2 * MIN)).toBeNull();
-      await repo.borrarSobre("v1"); // borrar lo que no existe no falla
+    it("registrarInvitacion: true la primera vez, false si el vinculo ya existe", async () => {
+      expect(await repo.registrarInvitacion("v1", T0 + DIA, T0)).toBe(true);
+      expect(await repo.registrarInvitacion("v1", T0 + 2 * DIA, T0 + MIN)).toBe(false);
+      expect(await repo.registrarInvitacion("v2", T0 + DIA, T0)).toBe(true);
+      expect(await repo.leerSobre("v1", T0)).toEqual({ sobre: null, revocado: false });
+      expect(await repo.leerSobre("desconocido", T0)).toEqual({ sobre: null, revocado: false });
     });
 
-    it("leerSobre ignora (y retira) los vencidos", async () => {
-      await repo.guardarSobre("v1", sobre(T0, T0 + 5 * MIN));
-      expect(await repo.leerSobre("v1", T0 + 5 * MIN - 1)).not.toBeNull();
-      expect(await repo.leerSobre("v1", T0 + 5 * MIN)).toBeNull(); // vence exactamente en expiraEn
-      expect((await esquema.consultar("SELECT 1 FROM buzon_circulo")).rowCount).toBe(0);
+    it("sin invitacion no se puede escribir", async () => {
+      expect(await repo.guardarSobre("v1", sobre(T0, T0 + 5 * MIN), TOKEN_A, T0)).toBe("sin_invitacion");
+      expect(await repo.leerSobre("v1", T0)).toEqual({ sobre: null, revocado: false });
     });
 
-    it("el propio repositorio purga los sobres vencidos de otros vinculos", async () => {
-      await repo.guardarSobre("viejo", sobre(T0, T0 + MIN));
-      await repo.guardarSobre("vivo", sobre(T0 + 10 * MIN, T0 + 20 * MIN)); // la limpieza corre en esta llamada
-      const { rows } = await esquema.consultar<{ vinculo_id: string }>("SELECT vinculo_id FROM buzon_circulo");
-      expect(rows.map((fila) => fila.vinculo_id)).toEqual(["vivo"]);
+    it("la primera escritura reclama el buzon; despues se lee, se reemplaza y se exige el mismo token", async () => {
+      await repo.registrarInvitacion("v1", T0 + DIA, T0);
+
+      expect(await repo.guardarSobre("v1", sobre(T0 + MIN, T0 + 5 * MIN), TOKEN_A, T0 + MIN)).toBe("ok");
+      expect(await repo.leerSobre("v1", T0 + 2 * MIN)).toEqual({ sobre: sobre(T0 + MIN, T0 + 5 * MIN), revocado: false });
+
+      expect(await repo.guardarSobre("v1", sobre(T0 + 3 * MIN, T0 + 9 * MIN, "cifrado-2"), TOKEN_A, T0 + 3 * MIN)).toBe("ok");
+      expect(await repo.leerSobre("v1", T0 + 4 * MIN)).toEqual({ sobre: sobre(T0 + 3 * MIN, T0 + 9 * MIN, "cifrado-2"), revocado: false });
+
+      // Un token ajeno ni escribe ni deja huella.
+      expect(await repo.guardarSobre("v1", sobre(T0 + 5 * MIN, T0 + 9 * MIN, "intruso"), TOKEN_B, T0 + 5 * MIN)).toBe("token_invalido");
+      expect((await repo.leerSobre("v1", T0 + 6 * MIN)).sobre?.datos).toBe("cifrado-2");
+    });
+
+    it("solo se guarda el hash del token, y una vez reclamado la invitacion vencida ya no importa", async () => {
+      await repo.registrarInvitacion("v1", T0 + 10 * MIN, T0);
+      await repo.guardarSobre("v1", sobre(T0, T0 + 5 * MIN), TOKEN_A, T0 + MIN);
+      const { rows } = await esquema.consultar<{ token_hash: string }>("SELECT token_hash FROM buzon_circulo");
+      expect(rows).toEqual([{ token_hash: TOKEN_A }]);
+
+      // Pasado el plazo de la invitacion, quien ya reclamo el buzon sigue pudiendo escribir.
+      expect(await repo.guardarSobre("v1", sobre(T0 + DIA, T0 + DIA + 5 * MIN), TOKEN_A, T0 + DIA)).toBe("ok");
+    });
+
+    it("invitacion vencida: la primera escritura llega tarde", async () => {
+      await repo.registrarInvitacion("v1", T0 + 10 * MIN, T0);
+      expect(await repo.guardarSobre("v1", sobre(T0 + 10 * MIN, T0 + 20 * MIN), TOKEN_A, T0 + 10 * MIN - 1)).toBe("ok");
+
+      await repo.registrarInvitacion("v2", T0 + 10 * MIN, T0);
+      expect(await repo.guardarSobre("v2", sobre(T0, T0 + 20 * MIN), TOKEN_A, T0 + 10 * MIN)).toBe("invitacion_vencida");
+      expect(await repo.leerSobre("v2", T0 + 11 * MIN)).toEqual({ sobre: null, revocado: false });
+      // Un buzon vencido sin reclamar sigue sin reclamar: nadie queda con el token.
+      const { rows } = await esquema.consultar<{ token_hash: string | null }>("SELECT token_hash FROM buzon_circulo WHERE vinculo_id = 'v2'");
+      expect(rows).toEqual([{ token_hash: null }]);
+    });
+
+    it("dos escrituras simultaneas con tokens distintos: solo una reclama el buzon", async () => {
+      const otra = abrir(5);
+      await repo.registrarInvitacion("v1", T0 + DIA, T0);
+      const intentos = Array.from({ length: 20 }, (_, i) =>
+        (i % 2 === 0 ? repo : otra).guardarSobre("v1", sobre(T0, T0 + 5 * MIN, `datos-${i}`), i % 2 === 0 ? TOKEN_A : TOKEN_B, T0 + MIN),
+      );
+      const resultados = await Promise.all(intentos);
+
+      const ganador = resultados[0] === "ok" ? TOKEN_A : TOKEN_B;
+      const pares = resultados.filter((_, i) => (i % 2 === 0) === (ganador === TOKEN_A));
+      const ajenos = resultados.filter((_, i) => (i % 2 === 0) !== (ganador === TOKEN_A));
+      expect(pares.every((r) => r === "ok")).toBe(true);
+      expect(ajenos.every((r) => r === "token_invalido")).toBe(true);
+      const { rows } = await esquema.consultar<{ token_hash: string }>("SELECT token_hash FROM buzon_circulo");
+      expect(rows).toEqual([{ token_hash: ganador }]);
+    });
+
+    it("leerSobre ignora los sobres vencidos y su contenido se purga", async () => {
+      await repo.registrarInvitacion("v1", T0 + DIA, T0);
+      await repo.guardarSobre("v1", sobre(T0, T0 + 5 * MIN), TOKEN_A, T0);
+      expect((await repo.leerSobre("v1", T0 + 5 * MIN - 1)).sobre).not.toBeNull();
+      expect(await repo.leerSobre("v1", T0 + 5 * MIN)).toEqual({ sobre: null, revocado: false }); // vence exactamente en expiraEn
+
+      // La limpieza periodica borra el contenido vencido (no el reclamo): se dispara con otra operacion mas tarde.
+      await repo.registrarInvitacion("v2", T0 + DIA, T0 + 10 * MIN);
+      const { rows } = await esquema.consultar<{ datos: string | null; token_hash: string }>(
+        "SELECT datos, token_hash FROM buzon_circulo WHERE vinculo_id = 'v1'",
+      );
+      expect(rows).toEqual([{ datos: null, token_hash: TOKEN_A }]);
+    });
+
+    it("revocar: exige el token, borra el sobre y la revocacion persiste aunque el sobre hubiera caducado", async () => {
+      await repo.registrarInvitacion("v1", T0 + DIA, T0);
+      expect(await repo.revocarBuzon("v1", TOKEN_A, T0)).toBe("no_existe"); // sin reclamar no hay nada que revocar
+      expect(await repo.revocarBuzon("fantasma", TOKEN_A, T0)).toBe("no_existe");
+
+      await repo.guardarSobre("v1", sobre(T0, T0 + 5 * MIN), TOKEN_A, T0);
+      expect(await repo.revocarBuzon("v1", TOKEN_B, T0 + MIN)).toBe("token_invalido");
+      expect((await repo.leerSobre("v1", T0 + MIN)).sobre).not.toBeNull();
+
+      expect(await repo.revocarBuzon("v1", TOKEN_A, T0 + 2 * MIN)).toBe("ok");
+      expect(await repo.revocarBuzon("v1", TOKEN_A, T0 + 3 * MIN)).toBe("ok"); // idempotente
+      expect(await repo.revocarBuzon("v1", TOKEN_B, T0 + 3 * MIN)).toBe("token_invalido");
+
+      // Se ve "dejo de compartir" justo despues y mucho despues de lo que habria durado el sobre.
+      expect(await repo.leerSobre("v1", T0 + 3 * MIN)).toEqual({ sobre: null, revocado: true });
+      expect(await repo.leerSobre("v1", T0 + 3 * DIA)).toEqual({ sobre: null, revocado: true });
+
+      // Un vinculo revocado no se reabre, ni con el mismo token ni con otro, ni re-invitando.
+      expect(await repo.guardarSobre("v1", sobre(T0 + 4 * MIN, T0 + 9 * MIN), TOKEN_A, T0 + 4 * MIN)).toBe("revocado");
+      expect(await repo.guardarSobre("v1", sobre(T0 + 4 * MIN, T0 + 9 * MIN), TOKEN_B, T0 + 4 * MIN)).toBe("revocado");
+      expect(await repo.registrarInvitacion("v1", T0 + 5 * DIA, T0 + 5 * MIN)).toBe(false);
+      const { rows } = await esquema.consultar("SELECT 1 FROM buzon_circulo WHERE vinculo_id = 'v1' AND (datos IS NOT NULL OR iv IS NOT NULL)");
+      expect(rows).toEqual([]);
+    });
+
+    it("las filas se borran a los 30 dias sin actividad; la actividad reciente las mantiene", async () => {
+      await repo.registrarInvitacion("inactivo", T0 + DIA, T0);
+      await repo.guardarSobre("inactivo", sobre(T0, T0 + 5 * MIN), TOKEN_A, T0);
+      await repo.registrarInvitacion("activo", T0 + DIA, T0);
+      await repo.guardarSobre("activo", sobre(T0, T0 + 5 * MIN), TOKEN_A, T0);
+      await repo.registrarInvitacion("revocado", T0 + DIA, T0);
+      await repo.guardarSobre("revocado", sobre(T0, T0 + 5 * MIN), TOKEN_A, T0);
+      await repo.revocarBuzon("revocado", TOKEN_A, T0 + MIN);
+
+      const dia29 = T0 + 29 * DIA;
+      await repo.guardarSobre("activo", sobre(dia29, dia29 + 5 * MIN), TOKEN_A, dia29); // actividad: reinicia los 30 dias
+      const ids = async () => (await esquema.consultar<{ vinculo_id: string }>("SELECT vinculo_id FROM buzon_circulo ORDER BY 1")).rows.map((f) => f.vinculo_id);
+      expect(await ids()).toEqual(["activo", "inactivo", "revocado"]);
+
+      const dia31 = T0 + 31 * DIA; // cualquier operacion de buzon dispara la limpieza
+      expect(await repo.registrarInvitacion("nuevo", dia31 + DIA, dia31)).toBe(true);
+      expect(await ids()).toEqual(["activo", "nuevo"]);
+
+      // Y un vinculo borrado por inactividad vuelve a ser invitable y deja de figurar como revocado.
+      expect(await repo.leerSobre("revocado", dia31)).toEqual({ sobre: null, revocado: false });
+      expect(await repo.registrarInvitacion("revocado", dia31 + DIA, dia31)).toBe(true);
+    });
+
+    it("una fila inactiva mas de 30 dias se trata como inexistente aunque la limpieza no haya pasado", async () => {
+      await repo.registrarInvitacion("v1", T0 + DIA, T0);
+      await repo.guardarSobre("v1", sobre(T0, T0 + 5 * MIN), TOKEN_A, T0);
+      const dia31 = T0 + 31 * DIA;
+      // `aparte` no ha limpiado nunca; por eso lo consulta tal cual esta la tabla.
+      const aparte = abrir(2);
+      expect(await aparte.leerSobre("v1", dia31)).toEqual({ sobre: null, revocado: false });
+      expect(await aparte.guardarSobre("v1", sobre(dia31, dia31 + MIN), TOKEN_B, dia31)).toBe("sin_invitacion");
+      expect(await aparte.revocarBuzon("v1", TOKEN_A, dia31)).toBe("no_existe");
+    });
+
+    it("rechaza un hash de token que no es SHA-256 hex", async () => {
+      await repo.registrarInvitacion("v1", T0 + DIA, T0);
+      await expect(repo.guardarSobre("v1", sobre(T0, T0 + MIN), "token-en-claro", T0)).rejects.toThrow(/check/i);
+      expect((await repo.leerSobre("v1", T0)).sobre).toBeNull();
     });
   });
 

@@ -9,7 +9,8 @@ import type {
   Repositorio,
   ResultadoCorroboracionGuardada,
   ResultadoCuota,
-  SobreGuardado,
+  EstadoBuzon,
+  ResultadoEscrituraBuzon,
 } from "../puertos";
 import {
   calcularCompromiso,
@@ -37,6 +38,9 @@ const CANDADO_REGISTRO = 7_405_190_002;
 
 /** Cada cuanto, como maximo, esta instancia purga cuotas y sobres vencidos. */
 const INTERVALO_LIMPIEZA_MS = 60_000;
+
+/** Una fila del buzon (invitacion, reclamo, revocacion) se conserva 30 dias desde su ultima actividad (ADR-107). */
+export const RETENCION_BUZON_MS = 30 * 24 * 60 * 60 * 1000;
 
 export interface OpcionesPostgres {
   urlConexion: string;
@@ -170,12 +174,15 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
     console.error("[postgres] error en una conexion ociosa:", error.message);
   });
 
-  /** Transaccion que empieza tomando el candado del registro (ver el comentario del modulo). */
-  async function transaccionConRegistro<T>(trabajo: (db: pg.PoolClient) => Promise<T>): Promise<T> {
+  /** Ejecuta `trabajo` en una transaccion; `alInicio` (opcional) corre justo tras el BEGIN. */
+  async function transaccion<T>(
+    trabajo: (db: pg.PoolClient) => Promise<T>,
+    alInicio?: (db: pg.PoolClient) => Promise<void>,
+  ): Promise<T> {
     const cliente = await pool.connect();
     try {
       await cliente.query("BEGIN");
-      await cliente.query("SELECT pg_advisory_xact_lock($1::bigint)", [CANDADO_REGISTRO]);
+      if (alInicio) await alInicio(cliente);
       const resultado = await trabajo(cliente);
       await cliente.query("COMMIT");
       return resultado;
@@ -187,15 +194,30 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
     }
   }
 
+  /** Transaccion que empieza tomando el candado del registro (ver el comentario del modulo). */
+  function transaccionConRegistro<T>(trabajo: (db: pg.PoolClient) => Promise<T>): Promise<T> {
+    return transaccion(trabajo, async (db) => {
+      await db.query("SELECT pg_advisory_xact_lock($1::bigint)", [CANDADO_REGISTRO]);
+    });
+  }
+
   let ultimaLimpieza = Number.NEGATIVE_INFINITY;
 
-  /** Purga cuotas y sobres vencidos, como mucho una vez por minuto por instancia. */
+  /**
+   * Mantenimiento, como mucho una vez por minuto por instancia: cuotas vencidas, sobres del circulo que ya
+   * caducaron (se borra su contenido, no su reclamo ni su revocacion) y buzones con 30 dias sin actividad.
+   */
   async function limpiarSiToca(ahora: number): Promise<void> {
     if (Math.abs(ahora - ultimaLimpieza) < INTERVALO_LIMPIEZA_MS) return;
     ultimaLimpieza = ahora;
     try {
       await pool.query("DELETE FROM limites_tasa WHERE expira_en <= $1", [ahora]);
-      await pool.query("DELETE FROM buzon_circulo WHERE expira_en <= $1", [ahora]);
+      await pool.query(
+        `UPDATE buzon_circulo SET iv = NULL, datos = NULL, publicado_en = NULL, sobre_expira_en = NULL
+         WHERE sobre_expira_en <= $1`,
+        [ahora],
+      );
+      await pool.query("DELETE FROM buzon_circulo WHERE ultima_actividad <= $1", [ahora - RETENCION_BUZON_MS]);
     } catch (error) {
       // La limpieza es de mantenimiento: si falla, la operacion del vecino no debe fallar con ella.
       console.error("[postgres] no se pudo limpiar lo vencido:", error instanceof Error ? error.message : error);
@@ -382,39 +404,100 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
 
     /* --- Buzon del circulo --------------------------------------------------------- */
 
-    async leerSobre(vinculoId, ahora): Promise<SobreGuardado | null> {
-      const { rows } = await pool.query<{ iv: string; datos: string; publicado_en: string; expira_en: string }>(
-        "SELECT iv, datos, publicado_en, expira_en FROM buzon_circulo WHERE vinculo_id = $1 AND expira_en > $2",
-        [vinculoId, ahora],
+    async registrarInvitacion(vinculoId, expiraEn, ahora) {
+      await limpiarSiToca(ahora);
+      // Una fila inactiva mas de 30 dias ya no existe para nadie, aunque la limpieza periodica aun no pase.
+      await pool.query("DELETE FROM buzon_circulo WHERE vinculo_id = $1 AND ultima_actividad <= $2", [
+        vinculoId,
+        ahora - RETENCION_BUZON_MS,
+      ]);
+      const { rowCount } = await pool.query(
+        `INSERT INTO buzon_circulo (vinculo_id, invitacion_expira_en, ultima_actividad)
+         VALUES ($1, $2, $3) ON CONFLICT (vinculo_id) DO NOTHING`,
+        [vinculoId, expiraEn, ahora],
+      );
+      return rowCount === 1;
+    },
+
+    async leerSobre(vinculoId, ahora): Promise<EstadoBuzon> {
+      const { rows } = await pool.query<{
+        revocado: boolean;
+        iv: string | null;
+        datos: string | null;
+        publicado_en: string | null;
+        sobre_expira_vigente: string | null;
+      }>(
+        `SELECT revocado, iv, datos, publicado_en,
+                CASE WHEN sobre_expira_en > $2 THEN sobre_expira_en END AS sobre_expira_vigente
+         FROM buzon_circulo WHERE vinculo_id = $1 AND ultima_actividad > $3`,
+        [vinculoId, ahora, ahora - RETENCION_BUZON_MS],
       );
       const fila = rows[0];
-      if (!fila) {
-        // Si lo que hay esta vencido, se retira ya: no espera a la limpieza periodica.
-        await pool.query("DELETE FROM buzon_circulo WHERE vinculo_id = $1 AND expira_en <= $2", [vinculoId, ahora]);
-        return null;
-      }
+      if (!fila) return { sobre: null, revocado: false };
+      // Un sobre vencido sale como null; la marca de revocado sobrevive a su caducidad.
+      const vigente = fila.iv !== null && fila.datos !== null && fila.publicado_en !== null && fila.sobre_expira_vigente !== null;
       return {
-        iv: fila.iv,
-        datos: fila.datos,
-        publicadoEn: Number(fila.publicado_en),
-        expiraEn: Number(fila.expira_en),
+        revocado: fila.revocado,
+        sobre: vigente
+          ? {
+              iv: fila.iv as string,
+              datos: fila.datos as string,
+              publicadoEn: Number(fila.publicado_en),
+              expiraEn: Number(fila.sobre_expira_vigente),
+            }
+          : null,
       };
     },
 
-    async guardarSobre(vinculoId, sobre) {
-      await limpiarSiToca(sobre.publicadoEn);
-      await pool.query(
-        `INSERT INTO buzon_circulo (vinculo_id, iv, datos, publicado_en, expira_en)
-         VALUES ($1, $2, $3, $4, $5)
-         ON CONFLICT (vinculo_id) DO UPDATE SET
-           iv = EXCLUDED.iv, datos = EXCLUDED.datos,
-           publicado_en = EXCLUDED.publicado_en, expira_en = EXCLUDED.expira_en`,
-        [vinculoId, sobre.iv, sobre.datos, sobre.publicadoEn, sobre.expiraEn],
-      );
+    /**
+     * Escribe el sobre. El `SELECT ... FOR UPDATE` bloquea la fila: si dos escrituras llegan a la vez con tokens
+     * distintos para un buzon sin reclamar, la segunda espera, ve el hash de la primera y recibe "token_invalido".
+     */
+    async guardarSobre(vinculoId, sobre, tokenEscrituraHash, ahora): Promise<ResultadoEscrituraBuzon> {
+      await limpiarSiToca(ahora);
+      return transaccion(async (db) => {
+        const { rows } = await db.query<{ token_hash: string | null; invitacion_expira_en: string; revocado: boolean }>(
+          `SELECT token_hash, invitacion_expira_en, revocado FROM buzon_circulo
+           WHERE vinculo_id = $1 AND ultima_actividad > $2 FOR UPDATE`,
+          [vinculoId, ahora - RETENCION_BUZON_MS],
+        );
+        const fila = rows[0];
+        if (!fila) return "sin_invitacion";
+        if (fila.revocado) return "revocado";
+        if (fila.token_hash === null) {
+          if (Number(fila.invitacion_expira_en) <= ahora) return "invitacion_vencida";
+        } else if (fila.token_hash !== tokenEscrituraHash) {
+          return "token_invalido";
+        }
+        await db.query(
+          `UPDATE buzon_circulo SET token_hash = $2, iv = $3, datos = $4, publicado_en = $5, sobre_expira_en = $6,
+                                    ultima_actividad = $7
+           WHERE vinculo_id = $1`,
+          [vinculoId, tokenEscrituraHash, sobre.iv, sobre.datos, sobre.publicadoEn, sobre.expiraEn, ahora],
+        );
+        return "ok";
+      });
     },
 
-    async borrarSobre(vinculoId) {
-      await pool.query("DELETE FROM buzon_circulo WHERE vinculo_id = $1", [vinculoId]);
+    /** Borra el sobre y deja `revocado = true`. Idempotente con el mismo token; un buzon sin reclamar no tiene que revocar. */
+    async revocarBuzon(vinculoId, tokenEscrituraHash, ahora) {
+      await limpiarSiToca(ahora);
+      return transaccion(async (db): Promise<"ok" | "token_invalido" | "no_existe"> => {
+        const { rows } = await db.query<{ token_hash: string | null }>(
+          "SELECT token_hash FROM buzon_circulo WHERE vinculo_id = $1 AND ultima_actividad > $2 FOR UPDATE",
+          [vinculoId, ahora - RETENCION_BUZON_MS],
+        );
+        const fila = rows[0];
+        if (!fila || fila.token_hash === null) return "no_existe";
+        if (fila.token_hash !== tokenEscrituraHash) return "token_invalido";
+        await db.query(
+          `UPDATE buzon_circulo SET revocado = true, iv = NULL, datos = NULL, publicado_en = NULL, sobre_expira_en = NULL,
+                                    ultima_actividad = $2
+           WHERE vinculo_id = $1`,
+          [vinculoId, ahora],
+        );
+        return "ok";
+      });
     },
 
     /* --- Operacion ----------------------------------------------------------------- */
