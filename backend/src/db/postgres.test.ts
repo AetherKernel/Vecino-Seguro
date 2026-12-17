@@ -1,0 +1,430 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { NuevoReporte, Repositorio } from "../puertos";
+import { sembrarDemo } from "./demo";
+import { crearRepositorioPostgres } from "./postgres";
+import { URL_PRUEBAS, crearEsquemaDePrueba, type EsquemaDePrueba } from "./pruebas-bd";
+import { HASH_GENESIS, verificarCadena } from "./registro";
+
+const T0 = 1_760_000_000_000;
+const MIN = 60_000;
+
+const ANA = `0x${"a1".repeat(20)}`;
+const BETO = `0x${"b2".repeat(20)}`;
+const CARO = `0x${"c3".repeat(20)}`;
+
+function hashDe(n: number): string {
+  return `0x${n.toString(16).padStart(64, "0")}`;
+}
+
+function reporte(id: string, extra: Partial<NuevoReporte> = {}): NuevoReporte {
+  return {
+    id,
+    categoria: "actividad_sospechosa",
+    descripcion: `descripcion de ${id}`,
+    coordenada: { lat: -12.0464, lng: -77.0428 },
+    zonaId: "z-2409_-15409",
+    zonaNombre: "Cercado de Lima",
+    creadoEn: T0,
+    autorDireccion: ANA,
+    autorSeudonimo: "vecino-0001",
+    contentHash: hashDe(id.length * 7919 + id.charCodeAt(id.length - 1)),
+    evidenciaCid: null,
+    evidenciaBytes: null,
+    ...extra,
+  };
+}
+
+describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
+  let esquema: EsquemaDePrueba;
+  const abiertos: Repositorio[] = [];
+
+  function abrir(maxConexiones = 10): Repositorio {
+    const repo = crearRepositorioPostgres({ urlConexion: esquema.url, maxConexiones });
+    abiertos.push(repo);
+    return repo;
+  }
+
+  let repo: Repositorio;
+
+  beforeEach(async () => {
+    esquema = await crearEsquemaDePrueba();
+    repo = abrir();
+  });
+
+  afterEach(async () => {
+    await Promise.all(abiertos.splice(0).map((r) => r.cerrar()));
+    await esquema.eliminar();
+  });
+
+  /** Lee TODO el registro y comprueba que la cadena sea contigua y verificable. */
+  async function verificarRegistro(r: Repositorio = repo) {
+    const cabeza = await r.cabezaRegistro();
+    const entradas = await r.listarRegistro({ desde: 1, limite: 100_000 });
+    expect(entradas.length).toBe(cabeza);
+    const resultado = verificarCadena(entradas);
+    expect(resultado).toEqual({ valida: true, revisadas: cabeza });
+    return entradas;
+  }
+
+  describe("reportes y registro", () => {
+    it("salud responde y el registro arranca vacio", async () => {
+      expect(await repo.salud()).toBe(true);
+      expect(await repo.cabezaRegistro()).toBe(0);
+      expect(await repo.listarRegistro({ desde: 1, limite: 10 })).toEqual([]);
+    });
+
+    it("inserta un reporte con su entrada del registro, a partir de la genesis", async () => {
+      const guardado = await repo.insertarReporte(
+        reporte("r1", { evidenciaCid: "bafyx", evidenciaBytes: 1234, categoria: "infraestructura" }),
+        T0 + 5,
+      );
+
+      expect(guardado).toMatchObject({
+        id: "r1",
+        categoria: "infraestructura",
+        coordenada: { lat: -12.0464, lng: -77.0428 },
+        creadoEn: T0,
+        autorDireccion: ANA,
+        evidenciaCid: "bafyx",
+        evidenciaBytes: 1234,
+        corroboradores: [],
+      });
+      expect(guardado.registro).toMatchObject({ secuencia: 1, hashAnterior: HASH_GENESIS, registradoEn: T0 + 5, simulado: false });
+
+      const entradas = await verificarRegistro();
+      expect(entradas[0]).toMatchObject({ tipo: "reporte", hashEntrada: guardado.registro.hashEntrada });
+      expect(await repo.obtenerReporte("r1")).toEqual(guardado);
+      expect(await repo.obtenerReporte("no-existe")).toBeNull();
+    });
+
+    it("la cadena sigue integra tras insertar, corroborar y borrar", async () => {
+      await repo.insertarReporte(reporte("r1"), T0);
+      await repo.insertarReporte(reporte("r2", { autorDireccion: BETO }), T0 + MIN);
+      await repo.agregarCorroboracion("r1", BETO, T0 + 2 * MIN);
+      await repo.agregarCorroboracion("r1", CARO, T0 + 3 * MIN);
+      await repo.borrarReporte("r2", BETO, T0 + 4 * MIN);
+
+      const entradas = await verificarRegistro();
+      expect(entradas.map((e) => e.tipo)).toEqual(["reporte", "reporte", "corroboracion", "corroboracion", "supresion"]);
+      expect(entradas.map((e) => e.secuencia)).toEqual([1, 2, 3, 4, 5]);
+    });
+
+    it("corroborar: no duplica, devuelve null si el reporte no existe y conserva el orden", async () => {
+      await repo.insertarReporte(reporte("r1"), T0);
+
+      const primera = await repo.agregarCorroboracion("r1", BETO, T0 + MIN);
+      expect(primera?.insertada).toBe(true);
+      expect(primera?.reporte.corroboradores).toEqual([BETO]);
+
+      const repetida = await repo.agregarCorroboracion("r1", BETO, T0 + 2 * MIN);
+      expect(repetida?.insertada).toBe(false);
+      expect(repetida?.reporte.corroboradores).toEqual([BETO]);
+
+      const otra = await repo.agregarCorroboracion("r1", CARO, T0 + 3 * MIN);
+      expect(otra?.reporte.corroboradores).toEqual([BETO, CARO]);
+
+      expect(await repo.agregarCorroboracion("fantasma", BETO, T0)).toBeNull();
+      // La repetida y la fantasma no anexan nada: reporte + 2 corroboraciones.
+      expect(await repo.cabezaRegistro()).toBe(3);
+      await verificarRegistro();
+    });
+
+    it("un fallo a mitad de la escritura no deja una entrada huerfana en la cadena", async () => {
+      await repo.insertarReporte(reporte("r1"), T0);
+      const antes = await repo.cabezaRegistro();
+
+      await expect(repo.insertarReporte(reporte("r1"), T0 + MIN)).rejects.toThrow(); // id repetido
+      await expect(repo.insertarReporte(reporte("r2", { contentHash: "0xno-es-hash" }), T0 + MIN)).rejects.toThrow();
+      await expect(
+        repo.insertarReporte(reporte("r3", { categoria: "otra" as never }), T0 + MIN),
+      ).rejects.toThrow();
+
+      expect(await repo.cabezaRegistro()).toBe(antes);
+      await verificarRegistro();
+      // Y la cadena sigue aceptando escrituras con la secuencia correcta.
+      const siguiente = await repo.insertarReporte(reporte("r4"), T0 + 2 * MIN);
+      expect(siguiente.registro.secuencia).toBe(antes + 1);
+      await verificarRegistro();
+    });
+
+    it("rechaza coordenadas sin truncar a 4 decimales (CHECK en la base)", async () => {
+      await expect(
+        repo.insertarReporte(reporte("exacta", { coordenada: { lat: -12.04641, lng: -77.0428 } }), T0),
+      ).rejects.toThrow(/check/i);
+      await expect(
+        repo.insertarReporte(reporte("exacta2", { coordenada: { lat: -12.0464, lng: -77.04281 } }), T0),
+      ).rejects.toThrow(/check/i);
+      expect(await repo.cabezaRegistro()).toBe(0);
+
+      // La base misma lo rechaza aunque alguien escriba SQL a mano.
+      await expect(
+        esquema.consultar(
+          `INSERT INTO reportes (id, categoria, descripcion, lat_micro, lng_micro, zona_id, zona_nombre, creado_en,
+             autor_direccion, autor_seudonimo, content_hash, sal, secuencia)
+           VALUES ('x', 'infraestructura', 'x', -12046412, -77042800, 'z', 'z', 0, 'a', 'a', $1, $2, 1)`,
+          [hashDe(1), Buffer.alloc(32)],
+        ),
+      ).rejects.toThrow();
+    });
+
+    it("guarda coordenadas como microgrados enteros y las devuelve identicas", async () => {
+      await repo.insertarReporte(reporte("sur", { coordenada: { lat: -12.1211, lng: -77.0297 } }), T0);
+      const { rows } = await esquema.consultar<{ lat_micro: number; lng_micro: number }>(
+        "SELECT lat_micro, lng_micro FROM reportes WHERE id = 'sur'",
+      );
+      expect(rows[0]).toEqual({ lat_micro: -12121100, lng_micro: -77029700 });
+      expect((await repo.obtenerReporte("sur"))?.coordenada).toEqual({ lat: -12.1211, lng: -77.0297 });
+    });
+
+    it("listarReportes: mas nuevos primero, con desde y limite; reportesDesde: cronologico", async () => {
+      await repo.insertarReporte(reporte("a", { creadoEn: T0 }), T0);
+      await repo.insertarReporte(reporte("b", { creadoEn: T0 + MIN }), T0 + MIN);
+      await repo.insertarReporte(reporte("c", { creadoEn: T0 + 2 * MIN }), T0 + 2 * MIN);
+
+      expect((await repo.listarReportes({ desde: 0, limite: 10 })).map((r) => r.id)).toEqual(["c", "b", "a"]);
+      expect((await repo.listarReportes({ desde: 0, limite: 2 })).map((r) => r.id)).toEqual(["c", "b"]);
+      expect((await repo.listarReportes({ desde: T0 + MIN, limite: 10 })).map((r) => r.id)).toEqual(["c", "b"]);
+      expect((await repo.reportesDesde(T0 + MIN)).map((r) => r.id)).toEqual(["b", "c"]);
+      expect(await repo.reportesDesde(T0 + 10 * MIN)).toEqual([]);
+    });
+
+    it("listarRegistro: desde es inclusivo y respeta el limite", async () => {
+      for (const id of ["a", "b", "c", "d"]) await repo.insertarReporte(reporte(id), T0);
+      expect((await repo.listarRegistro({ desde: 3, limite: 10 })).map((e) => e.secuencia)).toEqual([3, 4]);
+      expect((await repo.listarRegistro({ desde: 1, limite: 2 })).map((e) => e.secuencia)).toEqual([1, 2]);
+      expect((await repo.listarRegistro({ desde: 0, limite: 1 })).map((e) => e.secuencia)).toEqual([1]);
+    });
+
+    it("el registro es de solo anexar: la base rechaza UPDATE, DELETE y TRUNCATE", async () => {
+      await repo.insertarReporte(reporte("r1"), T0);
+      await expect(esquema.consultar("UPDATE registro_hashes SET registrado_en = 1")).rejects.toThrow(/solo anexar/);
+      await expect(esquema.consultar("DELETE FROM registro_hashes")).rejects.toThrow(/solo anexar/);
+      // Con reportes que lo referencian, la llave foranea ya lo impide; el disparador cubre el resto.
+      await expect(esquema.consultar("TRUNCATE registro_hashes")).rejects.toThrow();
+      await verificarRegistro();
+    });
+  });
+
+  describe("concurrencia del registro", () => {
+    it("escrituras simultaneas desde una instancia no rompen la cadena", async () => {
+      await repo.insertarReporte(reporte("base"), T0);
+      const trabajos: Array<Promise<unknown>> = [];
+      for (let i = 0; i < 25; i++) trabajos.push(repo.insertarReporte(reporte(`p${i}`, { autorDireccion: BETO }), T0 + i));
+      for (let i = 0; i < 15; i++) trabajos.push(repo.agregarCorroboracion("base", `0x${i.toString(16).padStart(40, "0")}`, T0 + i));
+      await Promise.all(trabajos);
+
+      const entradas = await verificarRegistro();
+      expect(entradas.length).toBe(1 + 25 + 15);
+      expect(new Set(entradas.map((e) => e.secuencia)).size).toBe(entradas.length);
+      expect((await repo.obtenerReporte("base"))?.corroboradores.length).toBe(15);
+    });
+
+    it("dos instancias (dos pools, como dos contenedores de Cloud Run) anexan sin bifurcar la cadena", async () => {
+      const otra = abrir(5);
+      const trabajos: Array<Promise<unknown>> = [];
+      for (let i = 0; i < 20; i++) {
+        trabajos.push(repo.insertarReporte(reporte(`a${i}`), T0 + i));
+        trabajos.push(otra.insertarReporte(reporte(`b${i}`, { autorDireccion: BETO }), T0 + i));
+      }
+      // Mezcla borrados con altas para que compitan por el mismo candado.
+      await Promise.all(trabajos);
+      await Promise.all([
+        repo.borrarReporte("a0", ANA, T0 + 100),
+        otra.borrarReporte("b0", BETO, T0 + 100),
+        repo.insertarReporte(reporte("c1"), T0 + 101),
+        otra.agregarCorroboracion("a1", CARO, T0 + 102),
+      ]);
+
+      const entradas = await verificarRegistro(otra);
+      expect(entradas.length).toBe(40 + 4);
+      expect(await repo.cabezaRegistro()).toBe(await otra.cabezaRegistro());
+    });
+  });
+
+  describe("derechos ARCO", () => {
+    it("borrarReporte: solo el autor; borra fila, corroboraciones y sal; la cadena sigue verificable", async () => {
+      await repo.insertarReporte(reporte("r1"), T0);
+      await repo.agregarCorroboracion("r1", BETO, T0 + MIN);
+      const antes = await verificarRegistro();
+      expect((await esquema.consultar("SELECT 1 FROM reportes WHERE sal IS NOT NULL")).rowCount).toBe(1);
+
+      expect(await repo.borrarReporte("r1", BETO, T0 + 2 * MIN)).toBe(false); // no es el autor
+      expect(await repo.borrarReporte("fantasma", ANA, T0 + 2 * MIN)).toBe(false);
+      expect(await repo.cabezaRegistro()).toBe(antes.length);
+
+      expect(await repo.borrarReporte("r1", ANA, T0 + 3 * MIN)).toBe(true);
+      expect(await repo.obtenerReporte("r1")).toBeNull();
+      expect((await esquema.consultar("SELECT 1 FROM reportes")).rowCount).toBe(0);
+      expect((await esquema.consultar("SELECT 1 FROM corroboraciones")).rowCount).toBe(0);
+      expect(await repo.exportarDatosDeAutor(ANA)).toEqual({ reportes: [], corroboraciones: [] });
+
+      // Las entradas originales siguen intactas, mas una constancia de supresion; la cadena verifica.
+      const despues = await verificarRegistro();
+      expect(despues.slice(0, antes.length)).toEqual(antes);
+      expect(despues.at(-1)?.tipo).toBe("supresion");
+      expect(despues.at(-1)?.registradoEn).toBe(T0 + 3 * MIN);
+    });
+
+    it("tras borrar, el registro no contiene nada que apunte a la persona ni al lugar", async () => {
+      await repo.insertarReporte(reporte("r1"), T0);
+      await repo.agregarCorroboracion("r1", BETO, T0 + MIN);
+      await repo.borrarReporte("r1", ANA, T0 + 2 * MIN);
+
+      // Ninguna tabla conserva la sal ni el contenido; solo queda la cadena de hashes.
+      for (const tabla of ["reportes", "corroboraciones"]) {
+        expect((await esquema.consultar(`SELECT 1 FROM ${tabla}`)).rowCount).toBe(0);
+      }
+      const { rows } = await esquema.consultar("SELECT * FROM registro_hashes");
+      const volcado = JSON.stringify(rows).toLowerCase();
+      for (const secreto of [ANA, BETO, "-12.0464", "-12046400", "77.0428", "77042800", "r1", "descripcion"]) {
+        expect(volcado).not.toContain(secreto.toLowerCase());
+      }
+      expect(Object.keys(rows[0] ?? {}).sort()).toEqual(
+        ["compromiso", "hash_anterior", "hash_entrada", "registrado_en", "secuencia", "tipo"],
+      );
+    });
+
+    it("exportarDatosDeAutor devuelve sus reportes y lo que corroboro", async () => {
+      await repo.insertarReporte(reporte("mio1", { creadoEn: T0 }), T0);
+      await repo.insertarReporte(reporte("mio2", { creadoEn: T0 + MIN }), T0 + MIN);
+      await repo.insertarReporte(reporte("ajeno", { autorDireccion: BETO }), T0 + 2 * MIN);
+      await repo.agregarCorroboracion("ajeno", ANA, T0 + 3 * MIN);
+      await repo.agregarCorroboracion("mio1", BETO, T0 + 4 * MIN);
+
+      const datos = await repo.exportarDatosDeAutor(ANA);
+      expect(datos.reportes.map((r) => r.id)).toEqual(["mio1", "mio2"]);
+      expect(datos.reportes[0]?.corroboradores).toEqual([BETO]);
+      expect(datos.corroboraciones).toEqual([{ reporteId: "ajeno", creadoEn: T0 + 3 * MIN }]);
+    });
+
+    it("borrarDatosDeAutor borra reportes y corroboraciones ajenas; la cadena sigue verificable", async () => {
+      await repo.insertarReporte(reporte("ana1"), T0);
+      await repo.insertarReporte(reporte("ana2"), T0 + MIN);
+      await repo.insertarReporte(reporte("beto1", { autorDireccion: BETO }), T0 + 2 * MIN);
+      await repo.agregarCorroboracion("beto1", ANA, T0 + 3 * MIN); // Ana corrobora a Beto
+      await repo.agregarCorroboracion("beto1", CARO, T0 + 4 * MIN);
+      await repo.agregarCorroboracion("ana1", BETO, T0 + 5 * MIN); // Beto corrobora a Ana
+      const antes = await verificarRegistro();
+
+      expect(await repo.borrarDatosDeAutor(ANA, T0 + 6 * MIN)).toEqual({ reportes: 2, corroboraciones: 1 });
+
+      expect(await repo.exportarDatosDeAutor(ANA)).toEqual({ reportes: [], corroboraciones: [] });
+      expect(await repo.obtenerReporte("ana1")).toBeNull();
+      const beto = await repo.obtenerReporte("beto1");
+      expect(beto?.corroboradores).toEqual([CARO]); // la de Ana desaparecio, la de Caro no
+      expect((await esquema.consultar("SELECT 1 FROM corroboraciones WHERE reporte_id LIKE 'ana%'")).rowCount).toBe(0);
+      expect((await esquema.consultar("SELECT 1 FROM corroboraciones WHERE corroborador = $1", [ANA])).rowCount).toBe(0);
+
+      const despues = await verificarRegistro();
+      expect(despues.slice(0, antes.length)).toEqual(antes);
+      expect(despues.length).toBe(antes.length + 1); // una sola constancia de supresion por solicitud
+      expect(despues.at(-1)?.tipo).toBe("supresion");
+
+      // Repetirlo no hace nada ni agrega constancias.
+      expect(await repo.borrarDatosDeAutor(ANA, T0 + 7 * MIN)).toEqual({ reportes: 0, corroboraciones: 0 });
+      expect(await repo.cabezaRegistro()).toBe(despues.length);
+    });
+  });
+
+  describe("cuotas", () => {
+    it("permite hasta el maximo por ventana, informa cuando se libera y vuelve a permitir despues", async () => {
+      const ventana = 10 * MIN;
+      for (let i = 0; i < 3; i++) {
+        expect(await repo.consumirCuota("rep:ana", ventana, 3, T0 + i * 1000)).toEqual({ permitido: true, reintentarEn: null });
+      }
+      expect(await repo.consumirCuota("rep:ana", ventana, 3, T0 + 5000)).toEqual({ permitido: false, reintentarEn: T0 + ventana });
+      expect(await repo.consumirCuota("rep:ana", ventana, 3, T0 + ventana - 1)).toEqual({ permitido: false, reintentarEn: T0 + ventana });
+
+      // Otra clave no se ve afectada.
+      expect((await repo.consumirCuota("rep:beto", ventana, 3, T0 + 5000)).permitido).toBe(true);
+
+      // Al vencer la ventana, empieza otra.
+      expect(await repo.consumirCuota("rep:ana", ventana, 3, T0 + ventana)).toEqual({ permitido: true, reintentarEn: null });
+    });
+
+    it("maximo 0 siempre niega", async () => {
+      expect((await repo.consumirCuota("cerrada", MIN, 0, T0)).permitido).toBe(false);
+    });
+
+    it("es atomica y global: 40 intentos simultaneos desde dos instancias dejan pasar exactamente el maximo", async () => {
+      const otra = abrir(5);
+      const intentos = Array.from({ length: 40 }, (_, i) =>
+        (i % 2 === 0 ? repo : otra).consumirCuota("global", 10 * MIN, 7, T0),
+      );
+      const resultados = await Promise.all(intentos);
+      expect(resultados.filter((r) => r.permitido).length).toBe(7);
+      expect(resultados.filter((r) => !r.permitido).every((r) => r.reintentarEn === T0 + 10 * MIN)).toBe(true);
+    });
+
+    it("limpia las cuotas vencidas", async () => {
+      await repo.consumirCuota("vieja", MIN, 5, T0);
+      await repo.consumirCuota("nueva", MIN, 5, T0 + 10 * MIN); // la limpieza corre en esta llamada
+      const { rows } = await esquema.consultar<{ clave: string }>("SELECT clave FROM limites_tasa ORDER BY clave");
+      expect(rows.map((fila) => fila.clave)).toEqual(["nueva"]);
+    });
+  });
+
+  describe("buzon del circulo", () => {
+    const sobre = (publicadoEn: number, expiraEn: number) => ({ iv: "iv-1", datos: "cifrado-1", publicadoEn, expiraEn });
+
+    it("guarda, lee, reemplaza y borra", async () => {
+      expect(await repo.leerSobre("v1", T0)).toBeNull();
+
+      await repo.guardarSobre("v1", sobre(T0, T0 + 5 * MIN));
+      expect(await repo.leerSobre("v1", T0 + MIN)).toEqual(sobre(T0, T0 + 5 * MIN));
+
+      await repo.guardarSobre("v1", { iv: "iv-2", datos: "cifrado-2", publicadoEn: T0 + MIN, expiraEn: T0 + 9 * MIN });
+      expect(await repo.leerSobre("v1", T0 + 2 * MIN)).toEqual({ iv: "iv-2", datos: "cifrado-2", publicadoEn: T0 + MIN, expiraEn: T0 + 9 * MIN });
+
+      await repo.borrarSobre("v1");
+      expect(await repo.leerSobre("v1", T0 + 2 * MIN)).toBeNull();
+      await repo.borrarSobre("v1"); // borrar lo que no existe no falla
+    });
+
+    it("leerSobre ignora (y retira) los vencidos", async () => {
+      await repo.guardarSobre("v1", sobre(T0, T0 + 5 * MIN));
+      expect(await repo.leerSobre("v1", T0 + 5 * MIN - 1)).not.toBeNull();
+      expect(await repo.leerSobre("v1", T0 + 5 * MIN)).toBeNull(); // vence exactamente en expiraEn
+      expect((await esquema.consultar("SELECT 1 FROM buzon_circulo")).rowCount).toBe(0);
+    });
+
+    it("el propio repositorio purga los sobres vencidos de otros vinculos", async () => {
+      await repo.guardarSobre("viejo", sobre(T0, T0 + MIN));
+      await repo.guardarSobre("vivo", sobre(T0 + 10 * MIN, T0 + 20 * MIN)); // la limpieza corre en esta llamada
+      const { rows } = await esquema.consultar<{ vinculo_id: string }>("SELECT vinculo_id FROM buzon_circulo");
+      expect(rows.map((fila) => fila.vinculo_id)).toEqual(["vivo"]);
+    });
+  });
+
+  describe("demo", () => {
+    it("siembra datos sinteticos con cadena verificable y es idempotente", async () => {
+      const resumen = await sembrarDemo(repo, T0);
+      expect(resumen.reportes).toBe(12);
+      expect(resumen.corroboraciones).toBeGreaterThan(5);
+
+      const entradas = await verificarRegistro();
+      expect(entradas.length).toBe(resumen.reportes + resumen.corroboraciones);
+
+      const reportes = await repo.reportesDesde(0);
+      expect(reportes.length).toBe(12);
+      for (const r of reportes) {
+        expect(r.id).toMatch(/^demo-/);
+        expect(r.autorDireccion).toMatch(/^0x[0-9a-f]{40}$/);
+        expect(r.creadoEn).toBeLessThanOrEqual(T0);
+        // Coordenadas truncadas a 4 decimales.
+        expect(Math.round(r.coordenada.lat * 1e4) / 1e4).toBe(r.coordenada.lat);
+        expect(Math.round(r.coordenada.lng * 1e4) / 1e4).toBe(r.coordenada.lng);
+      }
+
+      expect(await sembrarDemo(repo, T0)).toEqual({ reportes: 0, corroboraciones: 0 });
+      expect(await repo.cabezaRegistro()).toBe(entradas.length);
+    });
+  });
+
+  it("cerrar libera el pool", async () => {
+    const aparte = crearRepositorioPostgres({ urlConexion: esquema.url, maxConexiones: 2 });
+    expect(await aparte.salud()).toBe(true);
+    await aparte.cerrar();
+    expect(await aparte.salud()).toBe(false);
+  });
+});
