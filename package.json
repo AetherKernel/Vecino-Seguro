@@ -19,9 +19,7 @@
     "validate": "node scripts/validate-data.mjs",
     "preflight": "node scripts/preflight-env.mjs",
     "check": "npm run preflight && npm run validate && npm run docs:check && npm run typecheck && npm run lint && npm run test",
-    "contracts:compile": "npm --prefix contracts run compile",
-    "contracts:test": "npm --prefix contracts test",
-    "contracts:deploy:sepolia": "npm --prefix contracts run deploy:sepolia"
+    "backend:check": "npm --prefix backend run check"
   },
   "dependencies": {
     "@privy-io/react-auth": "^3.37.0",

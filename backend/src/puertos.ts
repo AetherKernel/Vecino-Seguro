@@ -1,0 +1,106 @@
+import type { EntradaRegistro, ReciboRegistro } from "../../src/lib/api/contrato";
+import type { Coordenada, IdCategoria } from "../../src/lib/tipos";
+
+/**
+ * Puerto de persistencia del backend (ADR-105).
+ *
+ * La capa HTTP (`src/http/`) solo conoce esta interfaz. La implementacion con Postgres
+ * vive en `src/db/` y la de memoria para pruebas en `src/pruebas/`. Ninguna de las dos
+ * decide reglas de negocio: eso lo hacen las funciones puras de `../../src/lib`
+ * (`antisybil.ts`, `geo.ts`, `hash.ts`), que se llaman desde la capa HTTP.
+ *
+ * Reglas que toda implementacion cumple:
+ *  - Las coordenadas llegan ya truncadas (~11 m). Nunca se guarda una exacta.
+ *  - `autorDireccion` es la direccion pseudonima derivada de la cuenta, nunca el correo.
+ *  - Insertar un reporte o una corroboracion y agregar su entrada al registro encadenado
+ *    es UNA transaccion: o quedan las dos cosas o ninguna.
+ *  - Borrar es borrar de verdad (Ley 29733): la fila, sus corroboraciones y la sal de su
+ *    compromiso. El registro conserva solo hashes que ya no se pueden asociar a nada.
+ *  - Todos los instantes son epoch ms y los fija quien llama (`ahora`), no la base.
+ */
+
+/** Reporte guardado, en la forma que necesita la capa HTTP. */
+export interface FilaReporte {
+  id: string;
+  categoria: IdCategoria;
+  descripcion: string;
+  coordenada: Coordenada;
+  zonaId: string;
+  zonaNombre: string;
+  creadoEn: number;
+  autorDireccion: string;
+  autorSeudonimo: string;
+  contentHash: string;
+  evidenciaCid: string | null;
+  evidenciaBytes: number | null;
+  /** Direcciones pseudonimas de quienes corroboraron. Nunca sale tal cual por la API. */
+  corroboradores: string[];
+  registro: ReciboRegistro;
+}
+
+export type NuevoReporte = Omit<FilaReporte, "corroboradores" | "registro">;
+
+export interface ResultadoCorroboracionGuardada {
+  /** false si esa direccion ya habia corroborado ese reporte (no se duplica). */
+  insertada: boolean;
+  reporte: FilaReporte;
+}
+
+export interface DatosDeAutor {
+  reportes: FilaReporte[];
+  corroboraciones: Array<{ reporteId: string; creadoEn: number }>;
+}
+
+export interface ResultadoCuota {
+  permitido: boolean;
+  /** Epoch ms en que se libera la cuota, si se agoto. */
+  reintentarEn: number | null;
+}
+
+/** Sobre cifrado del circulo de cuidado (ADR-046). El servidor no puede leerlo. */
+export interface SobreGuardado {
+  iv: string;
+  datos: string;
+  publicadoEn: number;
+  expiraEn: number;
+}
+
+export interface Repositorio {
+  /* Reportes */
+  listarReportes(opciones: { desde: number; limite: number }): Promise<FilaReporte[]>;
+  obtenerReporte(id: string): Promise<FilaReporte | null>;
+  /** Todos los reportes (de cualquier autor) creados desde `desde`: alimenta la politica anti-Sybil. */
+  reportesDesde(desde: number): Promise<FilaReporte[]>;
+  insertarReporte(nuevo: NuevoReporte, ahora: number): Promise<FilaReporte>;
+  agregarCorroboracion(
+    reporteId: string,
+    corroborador: string,
+    ahora: number,
+  ): Promise<ResultadoCorroboracionGuardada | null>;
+  /** Borra si `autorDireccion` es el autor. false si no existe o no es suyo. */
+  borrarReporte(id: string, autorDireccion: string, ahora: number): Promise<boolean>;
+
+  /* Derechos ARCO */
+  exportarDatosDeAutor(autorDireccion: string): Promise<DatosDeAutor>;
+  borrarDatosDeAutor(
+    autorDireccion: string,
+    ahora: number,
+  ): Promise<{ reportes: number; corroboraciones: number }>;
+
+  /* Registro encadenado */
+  listarRegistro(opciones: { desde: number; limite: number }): Promise<EntradaRegistro[]>;
+  /** Ultima secuencia del registro; 0 si esta vacio. */
+  cabezaRegistro(): Promise<number>;
+
+  /* Limite de frecuencia global (todas las instancias de Cloud Run comparten la base) */
+  consumirCuota(clave: string, ventanaMs: number, maximo: number, ahora: number): Promise<ResultadoCuota>;
+
+  /* Buzon del circulo: reemplaza a Upstash Redis */
+  leerSobre(vinculoId: string, ahora: number): Promise<SobreGuardado | null>;
+  guardarSobre(vinculoId: string, sobre: SobreGuardado): Promise<void>;
+  borrarSobre(vinculoId: string): Promise<void>;
+
+  /* Operacion */
+  salud(): Promise<boolean>;
+  cerrar(): Promise<void>;
+}

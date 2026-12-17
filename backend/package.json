@@ -1,0 +1,31 @@
+{
+  "name": "vecino-seguro-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "API de Vecino Seguro en contenedor (Cloud Run) con Postgres y registro encadenado por hashes. ADR-105.",
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "build": "node scripts/empaquetar.mjs",
+    "start": "node dist/servidor.js",
+    "migrar": "node dist/migrar.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "check": "npm run typecheck && npm run test"
+  },
+  "dependencies": {
+    "@auth/core": "0.41.3",
+    "@hono/node-server": "^2.1.13",
+    "hono": "^5.0.3",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**59 decisiones registradas · 29 esperan validacion humana**
+**62 decisiones registradas · 31 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -39,6 +39,8 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-050 | Privy con wallet embebida cierra el hueco de firma: quien entra con Google ancla de verdad | Cuatro pasos que solo el equipo puede dar. 1) Cargar NEXT_PUBLIC_PRIVY_APP_ID en Vercel (no sensible) y redesplegar. 2) En el panel de Privy: Embedded wallets -> create on login, y Allowed domains con vecino-seguro.vercel.app y localhost:3000; en Google, credenciales vacias, Return OAuth tokens apagado, sin scopes extra. 3) GAS: gotear ~0.001 ETH de Sepolia desde la wallet del despliegue a cada wallet embebida de probador (la direccion sale en Cuenta -> Firma digital). 4) Probar el ciclo completo con una cuenta real: activar firma -> reportar -> ver el reporte en Arbiscan y en un segundo telefono. La app de Privy esta en modo development: suficiente para la demo, migrar a production despues. |
 | ADR-051 | Grifo automatico de gas de testnet: la app deposita sola la primera carga al activar la firma | El grifo necesita su wallet: crear una NUEVA (jamas reutilizar la del despliegue ni una con fondos reales), fondearla con ETH de Sepolia de un faucet (con ~0.05 alcanza para cien probadores), y cargar su clave privada como GAS_DRIP_PRIVATE_KEY en .env.local (para la prueba local) y en Vercel como Sensitive (Production y Preview). Yo no debo ver ni manejar esa clave: pegarla directamente. Sin ella todo sigue funcionando en modo simulado. |
 | ADR-103 | El vinculo cifrado de identidad entra como funcion pura, sin conectarlo a la cadena ni a la pantalla | Definir la custodia de la clave de descifrado (por ejemplo un servicio de claves con umbral 2-de-3) y la regla de inmutabilidad del vinculo antes de conectar esta funcion al backend o a la pantalla. |
+| ADR-104 | Se retira Arbitrum Sepolia: los contratos, Privy, el grifo de gas y el anclaje en cadena salen de la app (VS-01) | Validar con Alexis (responsable de backend) y Kiara (privacidad): (1) que los ADR reemplazados sean 012, 030, 031, 033, 034, 038, 049, 050 y 051, y no el 052 que cita el Plan Inicial, porque el 052 de main es Vercel Analytics; (2) que el codigo de contratos quede solo en la rama archive/arbitrum-hardhat; (3) que la Politica de Privacidad (LEG-002) deje de mencionar blockchain. Cerrar el PR #1 y publicar la rama de archivo en GitHub los hace una persona del equipo. |
+| ADR-105 | Backend propio en contenedor para Cloud Run, con Postgres y un registro encadenado por hashes que se puede borrar (VS-02) | Validar con Alexis: el esquema del registro con compromiso y sal, que AUTH_SECRET se comparta con Cloud Run y la region southamerica-east1. Con Kiara: que la base cuenta como banco de datos personales y requiere la inscripcion y la declaracion del flujo transfronterizo antes de la beta. Activar la facturacion, crear los proyectos de Google Cloud y encender el workflow lo hace una persona del equipo en la Fase 2. |
 
 ## Indice
 
@@ -52,10 +54,10 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-006](#adr-006) | La arquitectura es un dato, no un dibujo | IA | aceptada | alta | Implementacion tecnica, Pitch y demo |
 | [ADR-007](#adr-007) | Los estados simulados se etiquetan como simulados dentro del producto | IA | aceptada | alta | Pitch y demo, Problema e impacto |
 | [ADR-008](#adr-008) | Dos categorías de reporte, ni una más | IA+Humano | reemplazada | alta | Producto y UX, Problema e impacto |
-| [ADR-009](#adr-009) | Persistencia local en el dispositivo, sin base de datos | IA | aceptada | media | Implementacion tecnica, Producto y UX |
+| [ADR-009](#adr-009) | Persistencia local en el dispositivo, sin base de datos | IA | reemplazada | media | Implementacion tecnica, Producto y UX |
 | [ADR-010](#adr-010) | El escalamiento a autoridad es una ruta API real con destino simulado | IA | aceptada | alta | Problema e impacto, Implementacion tecnica |
 | [ADR-011](#adr-011) | Interfaz en español peruano y diseño mobile-first oscuro | IA | aceptada | alta | Producto y UX |
-| [ADR-012](#adr-012) | Arbitrum como capa de asentamiento, no como adorno | IA | aceptada | baja | Ecosistema Arbitrum, Pitch y demo, Implementacion tecnica |
+| [ADR-012](#adr-012) | Arbitrum como capa de asentamiento, no como adorno | IA | reemplazada | baja | Ecosistema Arbitrum, Pitch y demo, Implementacion tecnica |
 | [ADR-013](#adr-013) | Toda decisión de la IA queda registrada aquí antes de escribir el código | IA | aceptada | alta | Implementacion tecnica, Pitch y demo |
 | [ADR-014](#adr-014) | Prueba de presencia: la beta mide corroboración, no tiempo de app abierta | IA | aceptada | alta | Implementacion tecnica, Problema e impacto, Ecosistema Arbitrum |
 | [ADR-015](#adr-015) | El nombre del distrito se resuelve en el dispositivo, sin servicio de geocoding | IA | aceptada | alta | Producto y UX, Implementacion tecnica, Problema e impacto |
@@ -75,15 +77,15 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-027](#adr-027) | El acceso pasa a ser una puerta: sin cuenta no se entra | IA+Humano | reemplazada | alta | Producto y UX, Pitch y demo, Problema e impacto |
 | [ADR-028](#adr-028) | Version de escritorio: la misma app con barra lateral, no un rediseño | IA+Humano | aceptada | alta | Producto y UX, Pitch y demo |
 | [ADR-029](#adr-029) | Ronda de mejoras de experiencia guiada por auditoria | IA+Humano | aceptada | alta | Producto y UX, Problema e impacto |
-| [ADR-030](#adr-030) | ArbitrumChainAdapter se construye ahora, firmando con wallet inyectada como paso intermedio | IA | aceptada | alta | Implementacion tecnica, Ecosistema Arbitrum |
-| [ADR-031](#adr-031) | El evento ReportSubmitted necesita llevar el CID: el ABI esperado original no lo tenia | IA | aceptada | alta | Implementacion tecnica, Ecosistema Arbitrum |
-| [ADR-032](#adr-032) | El indice compartido fusiona lo local completo con lo remoto best-effort, por contentHash | IA | aceptada | alta | Implementacion tecnica, Ecosistema Arbitrum, Producto y UX |
-| [ADR-033](#adr-033) | Los tres contratos se escriben ahora, con Hardhat 3 aislado en contracts/ como proyecto propio | IA | aceptada | alta | Implementacion tecnica, Ecosistema Arbitrum |
-| [ADR-034](#adr-034) | Donde vive el limite de frecuencia, y por que corroborate() no revalida geometria on-chain | IA | aceptada | media | Implementacion tecnica, Ecosistema Arbitrum, Problema e impacto |
+| [ADR-030](#adr-030) | ArbitrumChainAdapter se construye ahora, firmando con wallet inyectada como paso intermedio | IA | reemplazada | alta | Implementacion tecnica, Ecosistema Arbitrum |
+| [ADR-031](#adr-031) | El evento ReportSubmitted necesita llevar el CID: el ABI esperado original no lo tenia | IA | reemplazada | alta | Implementacion tecnica, Ecosistema Arbitrum |
+| [ADR-032](#adr-032) | El indice compartido fusiona lo local completo con lo remoto best-effort, por contentHash | IA | reemplazada | alta | Implementacion tecnica, Ecosistema Arbitrum, Producto y UX |
+| [ADR-033](#adr-033) | Los tres contratos se escriben ahora, con Hardhat 3 aislado en contracts/ como proyecto propio | IA | reemplazada | alta | Implementacion tecnica, Ecosistema Arbitrum |
+| [ADR-034](#adr-034) | Donde vive el limite de frecuencia, y por que corroborate() no revalida geometria on-chain | IA | reemplazada | media | Implementacion tecnica, Ecosistema Arbitrum, Problema e impacto |
 | [ADR-035](#adr-035) | El acceso vuelve a ser mixto: navegar es libre, reportar exige cuenta real | IA+Humano | aceptada | alta | Producto y UX, Problema e impacto, Pitch y demo |
 | [ADR-036](#adr-036) | Renombrar el repositorio y el proyecto de Vercel a Vecino Seguro | IA+Humano | aceptada | alta | Pitch y demo, Implementacion tecnica |
 | [ADR-037](#adr-037) | Una landing auto explicativa en /landing, fuera de la barra de pestanas | IA+Humano | aceptada | alta | Pitch y demo, Problema e impacto, Producto y UX |
-| [ADR-038](#adr-038) | El despliegue guardado en chain-421614 es de un nodo local, no de Arbitrum Sepolia | IA+Humano | aceptada | alta | Ecosistema Arbitrum, Pitch y demo, Implementacion tecnica |
+| [ADR-038](#adr-038) | El despliegue guardado en chain-421614 es de un nodo local, no de Arbitrum Sepolia | IA+Humano | reemplazada | alta | Ecosistema Arbitrum, Pitch y demo, Implementacion tecnica |
 | [ADR-039](#adr-039) | La vista agregada de eventos se abre al visitante sin cuenta, como gancho de registro | IA+Humano | aceptada | alta | Producto y UX, Problema e impacto, Pitch y demo |
 | [ADR-040](#adr-040) | Los datos de demostracion quedan detras de NEXT_PUBLIC_DATOS_DEMO, apagados por defecto | IA+Humano | aceptada | alta | Producto y UX, Implementacion tecnica |
 | [ADR-041](#adr-041) | Confirmar el reporte de otro exige estar a menos de 300 m del hecho | IA+Humano | aceptada | media | Implementacion tecnica, Ecosistema Arbitrum, Problema e impacto |
@@ -94,15 +96,18 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-046](#adr-046) | El circulo se vincula por QR o enlace, con consentimiento, plazo y revocacion, cifrado de extremo a extremo | IA+Humano | aceptada | media | Producto y UX, Problema e impacto, Implementacion tecnica |
 | [ADR-047](#adr-047) | Dependencia nueva: qrcode para generar el codigo del vinculo | IA+Humano | aceptada | alta | Implementacion tecnica, Producto y UX |
 | [ADR-048](#adr-048) | La ruta protegida sin sesion muestra un aviso con boton de entrar, no un rebote mudo | IA+Humano | aceptada | alta | Producto y UX |
-| [ADR-049](#adr-049) | Sin wallet inyectada, el modo arbitrum ancla con comprobante simulado en vez de romper el reporte | IA+Humano | aceptada | alta | Ecosistema Arbitrum, Producto y UX, Implementacion tecnica |
-| [ADR-050](#adr-050) | Privy con wallet embebida cierra el hueco de firma: quien entra con Google ancla de verdad | IA+Humano | aceptada | media | Ecosistema Arbitrum, Producto y UX, Implementacion tecnica |
-| [ADR-051](#adr-051) | Grifo automatico de gas de testnet: la app deposita sola la primera carga al activar la firma | IA+Humano | aceptada | alta | Producto y UX, Ecosistema Arbitrum, Implementacion tecnica |
+| [ADR-049](#adr-049) | Sin wallet inyectada, el modo arbitrum ancla con comprobante simulado en vez de romper el reporte | IA+Humano | reemplazada | alta | Ecosistema Arbitrum, Producto y UX, Implementacion tecnica |
+| [ADR-050](#adr-050) | Privy con wallet embebida cierra el hueco de firma: quien entra con Google ancla de verdad | IA+Humano | reemplazada | media | Ecosistema Arbitrum, Producto y UX, Implementacion tecnica |
+| [ADR-051](#adr-051) | Grifo automatico de gas de testnet: la app deposita sola la primera carga al activar la firma | IA+Humano | reemplazada | alta | Producto y UX, Ecosistema Arbitrum, Implementacion tecnica |
 | [ADR-052](#adr-052) | Medicion de trafico con Vercel Analytics, sin cookies | IA+Humano | aceptada | alta | Implementacion tecnica, Pitch y demo |
 | [ADR-053](#adr-053) | Cloudflare delante del despliegue en Vercel | Humano | aceptada | alta | Implementacion tecnica |
 | [ADR-054](#adr-054) | La red publica solo muestra reportes de personas: purga de semillas persistidas y recompensa etiquetada como simulacion | IA+Humano | aceptada | alta | Problema e impacto, Producto y UX, Pitch y demo |
 | [ADR-055](#adr-055) | Campania de votos del hackathon y redes sociales visibles en la app | Humano | aceptada | alta | Pitch y demo |
 | [ADR-056](#adr-056) | La evidencia fotografica se limpia de metadatos y se comprime en el dispositivo antes de subir | IA+Humano | aceptada | alta | Problema e impacto, Implementacion tecnica, Producto y UX |
 | [ADR-103](#adr-103) | El vinculo cifrado de identidad entra como funcion pura, sin conectarlo a la cadena ni a la pantalla | IA+Humano | aceptada | alta | Implementacion tecnica |
+| [ADR-104](#adr-104) | Se retira Arbitrum Sepolia: los contratos, Privy, el grifo de gas y el anclaje en cadena salen de la app (VS-01) | IA+Humano | aceptada | media | Implementacion tecnica, Ecosistema Arbitrum, Problema e impacto |
+| [ADR-105](#adr-105) | Backend propio en contenedor para Cloud Run, con Postgres y un registro encadenado por hashes que se puede borrar (VS-02) | IA+Humano | aceptada | media | Implementacion tecnica, Problema e impacto |
+| [ADR-106](#adr-106) | Stack del backend: Hono sobre Node 22, node-postgres, migraciones SQL propias y lectura de la cookie con @auth/core | IA | aceptada | alta | Implementacion tecnica |
 
 ---
 
@@ -341,7 +346,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ### Persistencia local en el dispositivo, sin base de datos
 
-`2026-08-06` · autor: **IA** · estado: **aceptada** · reversibilidad: **media**
+`2026-08-06` · autor: **IA** · estado: **reemplazada** · reversibilidad: **media**
 
 **Contexto.** La beta necesita que los reportes sobrevivan a recargar la página durante la demo. Montar Postgres o Supabase añade infraestructura, credenciales y un punto de fallo.
 
@@ -426,7 +431,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ### Arbitrum como capa de asentamiento, no como adorno
 
-`2026-08-06` · autor: **IA** · estado: **aceptada** · reversibilidad: **baja**
+`2026-08-06` · autor: **IA** · estado: **reemplazada** · reversibilidad: **baja**
 
 **Contexto.** El criterio 'Uso del ecosistema Arbitrum' pesa 20% y exige que la tecnología sea parte esencial, no decorativa. Esa integración la ejecuta el equipo de contratos.
 
@@ -1067,7 +1072,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ### ArbitrumChainAdapter se construye ahora, firmando con wallet inyectada como paso intermedio
 
-`2026-08-07` · autor: **IA** · estado: **aceptada** · reversibilidad: **alta**
+`2026-08-07` · autor: **IA** · estado: **reemplazada** · reversibilidad: **alta**
 
 **Contexto.** docs/SIGUIENTES-PASOS-ARBITRUM.md asignaba `ArbitrumChainAdapter` al equipo de contratos porque dependia de que ellos definieran el patron de firma. Pero la interfaz `AdaptadorCadena` ya estaba cerrada (ADR-001) y esperar bloquea la activacion el dia que entreguen las direcciones: ese dia deberia ser solo cargar variables de entorno.
 
@@ -1098,7 +1103,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ### El evento ReportSubmitted necesita llevar el CID: el ABI esperado original no lo tenia
 
-`2026-08-07` · autor: **IA** · estado: **aceptada** · reversibilidad: **alta**
+`2026-08-07` · autor: **IA** · estado: **reemplazada** · reversibilidad: **alta**
 
 **Contexto.** docs/SIGUIENTES-PASOS-ARBITRUM.md §6 pide 'resolver el CID de cada reporte contra el gateway de IPFS' al leer el indice compartido desde eventos, pero el ABI esperado en src/lib/chain/abis.ts (y la interfaz EntradaAnclaje que ya recibe `cid`) nunca lo enviaba a `submitReport` ni lo emitia en `ReportSubmitted`. Sin ese campo, un reporte de otro dispositivo no puede mostrar su evidencia: no hay ningun otro lugar on-chain de donde leerlo.
 
@@ -1129,7 +1134,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ### El indice compartido fusiona lo local completo con lo remoto best-effort, por contentHash
 
-`2026-08-07` · autor: **IA** · estado: **aceptada** · reversibilidad: **alta**
+`2026-08-07` · autor: **IA** · estado: **reemplazada** · reversibilidad: **alta**
 
 **Contexto.** docs/SIGUIENTES-PASOS-ARBITRUM.md §6 pide reconstruir el mapa multi-dispositivo leyendo `ReportSubmitted` con `getLogs`. El evento (incluso corregido por ADR-031) no lleva descripcion ni corroboraciones — esos datos solo existen en el dispositivo que reporto o en eventos de TokenReward que esta version no lee.
 
@@ -1159,7 +1164,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ### Los tres contratos se escriben ahora, con Hardhat 3 aislado en contracts/ como proyecto propio
 
-`2026-08-07` · autor: **IA** · estado: **aceptada** · reversibilidad: **alta**
+`2026-08-07` · autor: **IA** · estado: **reemplazada** · reversibilidad: **alta**
 
 **Contexto.** Verificado: cero archivos .sol existian en el repo. Las tres interfaces (ABIs, constantes de antisybil.ts, indices de categoria) ya estaban cerradas, asi que no hacia falta esperar a nadie mas para escribirlas. `npm install` de Hardhat resolvio a la version 3, que es ESM puro y no puede compartir el package.json de la raiz (CommonJS, usado por Next.js).
 
@@ -1191,7 +1196,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ### Donde vive el limite de frecuencia, y por que corroborate() no revalida geometria on-chain
 
-`2026-08-07` · autor: **IA** · estado: **aceptada** · reversibilidad: **media**
+`2026-08-07` · autor: **IA** · estado: **reemplazada** · reversibilidad: **media**
 
 **Contexto.** src/lib/antisybil.ts dice literalmente 'ESTE ARCHIVO ES LA ESPECIFICACION DE TokenReward.sol', pero TokenReward no tiene ninguna funcion que se llame al momento de reportar — submitReport vive en ReportRegistry. Si el limite de 3 reportes/hora y 15 min/zona no se aplica en algun punto de la cadena, la frase 'el cliente valida antes de gastar gas; la cadena revalida y tiene la ultima palabra' (comentario del propio antisybil.ts) seria falsa: cualquiera podria llamar submitReport sin pasar por el frontend. Ademas, el ABI de corroborate(reportId) (src/lib/chain/abis.ts) no recibe coordenadas del corroborador, asi que el contrato no puede repetir el chequeo de radio de 300 m que si hace buscarCorroboraciones() en el cliente.
 
@@ -1324,7 +1329,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ### El despliegue guardado en chain-421614 es de un nodo local, no de Arbitrum Sepolia
 
-`2026-08-07` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
+`2026-08-07` · autor: **IA+Humano** · estado: **reemplazada** · reversibilidad: **alta**
 
 **Contexto.** contracts/ignition/deployments/chain-421614/deployed_addresses.json contiene tres direcciones y el nombre de la carpeta es el chainId de Arbitrum Sepolia, lo que se lee como que los contratos ya estan en la testnet. No lo estan. Verificado contra el RPC publico de Arbitrum Sepolia (eth_chainId devuelve 0x66eee): eth_getCode de las tres direcciones devuelve 0x, y las tres transacciones del journal devuelven null por hash. La cuenta firmante es 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266, la Account #0 publica de Hardhat, y las direcciones son las deterministas de un nodo recien arrancado. La causa esta documentada en el propio hardhat.config.ts: la red `arbitrumLocal` es un `hardhat node --chain-id 421614`, asi que Ignition archivo el despliegue bajo ese chainId aunque apuntara a 127.0.0.1:8545.
 
@@ -1680,7 +1685,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ### Sin wallet inyectada, el modo arbitrum ancla con comprobante simulado en vez de romper el reporte
 
-`2026-08-09` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
+`2026-08-09` · autor: **IA+Humano** · estado: **reemplazada** · reversibilidad: **alta**
 
 **Contexto.** Los tres contratos ya estan desplegados y verificados en Arbitrum Sepolia (merge de feature/arbitrum-imp, direcciones cargadas en Vercel). Pero ArbitrumChainAdapter firma con wallet inyectada, y la identidad de la app no tiene clave privada (SIGUIENTES-PASOS §8.1): en cuanto NEXT_PUBLIC_CHAIN_MODE=arbitrum llegara a produccion, cada usuario de solo-Google — casi todos en la prueba — veria morir el boton de publicar con 'instala MetaMask'. El hueco de firma estaba documentado; este es el parche minimo para que la activacion no rompa la prueba.
 
@@ -1713,7 +1718,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ### Privy con wallet embebida cierra el hueco de firma: quien entra con Google ancla de verdad
 
-`2026-08-09` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **media**
+`2026-08-09` · autor: **IA+Humano** · estado: **reemplazada** · reversibilidad: **media**
 
 **Contexto.** El hueco de firma (SIGUIENTES-PASOS §8.1-8.2) era el ultimo bloqueante real del producto: contratos desplegados y verificados en Sepolia, lecturas funcionando, pero ningun usuario de solo-Google podia firmar submitReport — sus reportes caian al comprobante simulado del ADR-049 y no se compartian entre telefonos. El equipo creo la app de Privy (App ID publico cmsjnlr3900eq0cl9g9jcxw5s) y CLAUDE.md siempre tuvo la wallet abstraction como decision pendiente entre Privy y Web3Auth.
 
@@ -1749,7 +1754,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ### Grifo automatico de gas de testnet: la app deposita sola la primera carga al activar la firma
 
-`2026-08-09` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
+`2026-08-09` · autor: **IA+Humano** · estado: **reemplazada** · reversibilidad: **alta**
 
 **Contexto.** La primera prueba real del anclaje con wallet embebida murio dos veces: primero por la CSP (proxy RPC de Privy) y despues porque la wallet nace con 0 ETH. El flujo exigia que el equipo goteara gas a mano a cada probador — el paso cripto manual que la wallet embebida existe para eliminar. El equipo lo dijo con claridad: el gas debe llegar solo, apenas te logeas, sin pasos adicionales.
 
@@ -1959,3 +1964,104 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/vinculo-identidad.ts`, `src/lib/vinculo-identidad.test.ts`
 
 > **Necesita decision humana:** Definir la custodia de la clave de descifrado (por ejemplo un servicio de claves con umbral 2-de-3) y la regla de inmutabilidad del vinculo antes de conectar esta funcion al backend o a la pantalla.
+
+---
+
+## ADR-104
+
+### Se retira Arbitrum Sepolia: los contratos, Privy, el grifo de gas y el anclaje en cadena salen de la app (VS-01)
+
+`2026-12-16` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **media**
+
+**Contexto.** El 2026-11-29 el equipo decidio retirar Arbitrum Sepolia (Plan Inicial, Fase 1; item del Project 'Formalizar decisiones VS-01 y VS-02'). Tres motivos: (1) escribir en una cadena publica el hash de un reporte que incluye coordenadas y la direccion del autor es permanente, y choca con el derecho de supresion de la Ley 29733; (2) en la practica la persistencia nunca dejo de ser local: casi nadie tenia wallet, el anclaje caia al comprobante simulado (ADR-049) y los reportes no se compartian entre telefonos; (3) mantener Privy, el grifo de gas (con una clave privada de servidor) y tres contratos cuesta mas de lo que aporta a una beta de testnet. Esta decision reemplaza a los ADR de cadena 012, 030, 031, 033, 034, 038, 049, 050 y 051. El Plan Inicial menciona tambien el ADR-052, pero en main ese numero es la medicion con Vercel Analytics, que no tiene relacion con la cadena y sigue vigente: el 052 de cadena era la version de la rama resolve/missings, ya resuelta por el ADR-103.
+
+**Alternativas descartadas.**
+
+- *Mantener Arbitrum Sepolia en paralelo al backend nuevo* — Duplica la fuente de verdad, conserva el problema legal (lo escrito en cadena no se borra) y obliga a seguir manteniendo Privy, viem, el grifo y los contratos sin ningun usuario que dependa de ellos.
+- *Pasar a Arbitrum One (mainnet) con paymaster* — Agrega costo real por reporte y no resuelve la supresion: un hash con coordenadas en una cadena publica sigue siendo imborrable.
+- *Borrar los contratos sin guardar una copia* — Pierde trabajo del equipo que puede servir de referencia. Se archiva en la rama archive/arbitrum-hardhat, como ya se hizo con archive/foundry-semaphore.
+
+**Decision.** Sale de la app todo lo que dependia de Arbitrum: el paquete contracts/ (Hardhat, ReportRegistry, TokenReward, IdentityEscrow), src/lib/chain/ con el adaptador de viem y la lectura de eventos, Privy (@privy-io/react-auth y su .npmrc), viem, la ruta /api/gas, src/lib/gas-goteo.ts y los scripts *-grifo.mjs. El codigo queda archivado en la rama archive/arbitrum-hardhat (apunta al commit d6f56e5 de main). En su lugar entra el registro encadenado por hashes del backend propio (ADR-105). La recompensa VSG sigue siendo una simulacion etiquetada (ADR-054): sin token en cadena no hay saldo real que leer. Las reglas anti-Sybil de src/lib/antisybil.ts dejan de ser la especificacion de un contrato y pasan a ser la regla que el servidor aplica (ADR-002 sigue vigente en ese sentido). La vista del vecino deja de mencionar la cadena: nada de 'Arb Sepolia', 'prueba en cadena' ni enlaces a Arbiscan.
+
+**Consecuencias.**
+
+- Un reporte borrado se borra de verdad: no queda en ninguna cadena publica.
+- Desaparece la unica clave privada de servidor del proyecto (GAS_DRIP_PRIVATE_KEY) y el riesgo de drenaje del grifo.
+- Bajan dos dependencias pesadas del frontend (Privy y viem) y el CI deja de necesitar el job de contratos.
+- El pitch del hackathon ('anclaje en Arbitrum') deja de describir el producto; docs/PITCH.md queda como historico.
+- Las direcciones NEXT_PUBLIC_* de los contratos y NEXT_PUBLIC_PRIVY_APP_ID dejan de tener uso y deben quitarse de Vercel.
+- La rama resolve/missings (PR #1) queda sin nada que traer: su cableado a IdentityEscrow ya no aplica y la pieza util entro con el ADR-103.
+
+**Costo de revertir.** Medio: restaurar contracts/, src/lib/chain/ y Privy desde archive/arbitrum-hardhat, volver a instalar viem y Privy y redesplegar los contratos. El registro por hashes podria convivir como respaldo.
+
+**Sirve a.** Implementacion tecnica, Ecosistema Arbitrum, Problema e impacto
+
+**Evidencia en el codigo.** `src/lib/api/contrato.ts`, `backend/src/puertos.ts`
+
+> **Necesita decision humana:** Validar con Alexis (responsable de backend) y Kiara (privacidad): (1) que los ADR reemplazados sean 012, 030, 031, 033, 034, 038, 049, 050 y 051, y no el 052 que cita el Plan Inicial, porque el 052 de main es Vercel Analytics; (2) que el codigo de contratos quede solo en la rama archive/arbitrum-hardhat; (3) que la Politica de Privacidad (LEG-002) deje de mencionar blockchain. Cerrar el PR #1 y publicar la rama de archivo en GitHub los hace una persona del equipo.
+
+---
+
+## ADR-105
+
+### Backend propio en contenedor para Cloud Run, con Postgres y un registro encadenado por hashes que se puede borrar (VS-02)
+
+`2026-12-16` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **media**
+
+**Contexto.** Sin cadena (ADR-104) hace falta una fuente de verdad compartida: hoy cada telefono guarda sus reportes en localStorage (ADR-009) y la red no se comparte. El equipo eligio Google Cloud para el backend (item 'Definir alojamiento del backend', 2026-11-29) y el Plan Inicial fija la ruta: Fase 1 sin facturacion (US$0), Fase 2 con el trial. Las rutas /api de Next.js (circulo, escalamiento, sismos, gas) corren hoy como funciones de Vercel sin base de datos; el buzon del circulo usa Upstash Redis y sus limites de frecuencia cuentan por instancia (riesgo R-07).
+
+**Alternativas descartadas.**
+
+- *Seguir con las rutas /api de Next.js en Vercel y una base gestionada* — Las funciones de Vercel abren una conexion por invocacion y el plan elegido es Google Cloud. Ademas mezcla el despliegue del frontend con el del backend.
+- *Mover tambien el login de Google al backend* — Auth.js ya funciona en Vercel con su cookie; moverlo cambia el dominio de la cookie y el flujo OAuth sin ganar nada. El backend solo necesita leer esa cookie.
+- *Firebase o Firestore* — Las reglas anti-Sybil y el registro encadenado necesitan transacciones y consultas por ventana de tiempo; con Postgres son SQL estandar y se pueden mover a cualquier proveedor.
+- *Registro con los hashes del contenido tal cual* — El contentHash se calcula sobre coordenadas, hora y autor: con el alias a la vista se podria confirmar una suposicion por fuerza bruta incluso despues de borrar el reporte. Por eso el registro guarda un compromiso con sal.
+
+**Decision.** El backend sale de Next.js a un contenedor propio en backend/ (Dockerfile, paquete aislado como lo era contracts/). Vercel conserva el frontend y Auth.js con Google; next.config.ts reenvia /api/... (salvo /api/auth/...) al backend cuando existe BACKEND_URL, asi la cookie de sesion llega igual. El backend lee esa cookie con el mismo AUTH_SECRET y deriva la direccion pseudonima con derivarIdentidadDeCuenta, de modo que el cliente no puede elegir el autor. Postgres guarda reportes (coordenada truncada a ~11 m, nunca la exacta), corroboraciones con la lista de quien corroboro, el registro encadenado, los limites de frecuencia (globales, cierra R-07) y el buzon del circulo con caducidad (reemplaza a Upstash). Cada entrada del registro guarda compromiso = SHA-256(sal || contentHash) y hashEntrada = SHA-256(hashAnterior || tipo || compromiso || hora); la sal vive en la fila del reporte. Borrar un reporte (o todos los datos de una persona, derechos ARCO) borra la fila, sus corroboraciones y la sal: la cadena sigue verificable y el compromiso ya no se puede asociar a nada. Las reglas de negocio no se duplican: el backend importa las funciones puras de src/lib y el contrato de la API vive en src/lib/api/contrato.ts. El frontend habla con la API mediante un adaptador detras de una interfaz, y sin backend sigue en modo simulado local. Entornos: staging local con docker compose; Fase 2, staging en Cloud Run escalando a cero con Neon Free y produccion en Cloud Run con Cloud SQL, region southamerica-east1. La infraestructura como codigo y el workflow de despliegue con Workload Identity Federation quedan escritos pero apagados hasta que exista la facturacion.
+
+**Consecuencias.**
+
+- La red se comparte entre telefonos por primera vez: el reporte de un vecino lo ve otro.
+- El servidor aplica la politica anti-Sybil con todos los reportes recientes, no solo los del telefono.
+- El derecho de supresion es real: DELETE /api/reportes/:id y DELETE /api/mis-datos borran de verdad.
+- Mientras no exista el backend desplegado (Fase 2), fusionar esto a main deja a produccion sin circulo, escalamiento ni sismos: el frontend en Vercel ya no tiene esas rutas. Hasta entonces el cambio vive en staging.
+- Aparece una base con datos personales (seudonimos y coordenadas truncadas): exige inscribir el banco de datos y declarar el flujo a Brasil (Ley 29733, LEG-005) antes de la beta con usuarios.
+- AUTH_SECRET pasa a ser un secreto compartido entre Vercel y Cloud Run (Secret Manager en Fase 2).
+
+**Costo de revertir.** Medio: volver a las rutas /api de Next.js desde git y al modo local; los datos de Postgres se exportan con /api/mis-datos o un volcado.
+
+**Sirve a.** Implementacion tecnica, Problema e impacto
+
+**Evidencia en el codigo.** `src/lib/api/contrato.ts`, `backend/src/puertos.ts`, `backend/package.json`
+
+> **Necesita decision humana:** Validar con Alexis: el esquema del registro con compromiso y sal, que AUTH_SECRET se comparta con Cloud Run y la region southamerica-east1. Con Kiara: que la base cuenta como banco de datos personales y requiere la inscripcion y la declaracion del flujo transfronterizo antes de la beta. Activar la facturacion, crear los proyectos de Google Cloud y encender el workflow lo hace una persona del equipo en la Fase 2.
+
+---
+
+## ADR-106
+
+### Stack del backend: Hono sobre Node 22, node-postgres, migraciones SQL propias y lectura de la cookie con @auth/core
+
+`2026-12-16` · autor: **IA** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** El backend del ADR-105 necesita servidor HTTP, cliente de Postgres, migraciones versionadas, validacion de la sesion de Auth.js y un empaquetado para la imagen. CLAUDE.md exige un ADR por dependencia nueva. Las rutas que se mudan desde Next.js ya estan escritas con Request y Response estandar.
+
+**Alternativas descartadas.**
+
+- *Express o Fastify* — Usan su propio objeto de peticion; portar las rutas actuales, escritas con Request/Response de la plataforma web, obligaria a reescribirlas. Hono las acepta casi tal cual.
+- *Un ORM (Prisma, Drizzle) o una herramienta de migraciones (Flyway, node-pg-migrate)* — Agregan binarios o un DSL para cuatro tablas. Las migraciones son archivos SQL numerados que aplica un script propio dentro de una transaccion y anota en schema_migrations.
+- *Reimplementar el descifrado del JWT de Auth.js con jose* — El formato (JWE con clave derivada por HKDF y la sal del nombre de la cookie) es un detalle interno de Auth.js; usar su propia funcion decode de @auth/core, en la misma version que trae next-auth, evita romperlo en silencio.
+
+**Decision.** Dependencias de backend/package.json: hono y @hono/node-server (HTTP), pg (Postgres), @auth/core fijado en 0.41.3, la misma version que usa next-auth 5.0.0-beta.32 (solo para decode de la cookie). De desarrollo: typescript, vitest, @types/node, @types/pg y esbuild, que empaqueta el servidor y las funciones puras de ../src/lib en dist/ para una imagen sin TypeScript. Las migraciones viven en backend/migrations/NNNN_nombre.sql y solo avanzan; la limpieza de sobres y cuotas vencidas la hace el propio servidor. Ninguna variable del backend lleva prefijo NEXT_PUBLIC_.
+
+**Consecuencias.**
+
+- El backend es un paquete aislado con su propio lockfile; ni el lint ni el build de Vercel lo incluyen.
+- Si next-auth sube de version, hay que subir @auth/core en backend/ a la misma: un test de lectura de cookie lo detecta.
+- vitest 3 arrastra avisos de npm audit en tinypool y @vitest/mocker, igual que el frontend: son dependencias de desarrollo y no entran en la imagen.
+
+**Costo de revertir.** Bajo: el puerto Repositorio aisla a pg y las rutas son funciones Request a Response; cambiar de framework toca solo backend/src/http.
+
+**Sirve a.** Implementacion tecnica
+
+**Evidencia en el codigo.** `backend/package.json`, `backend/src/puertos.ts`
