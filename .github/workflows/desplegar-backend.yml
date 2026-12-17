@@ -1,0 +1,110 @@
+name: Desplegar backend
+
+# Despliegue del backend en Cloud Run con Workload Identity Federation (ADR-105).
+#
+# APAGADO EN LA FASE 1, con dos candados:
+#   1. Solo se dispara a mano (workflow_dispatch): ningun push lo ejecuta.
+#   2. El job solo corre si la variable de repositorio DESPLIEGUE_ACTIVO vale "true".
+#      No existe hasta la Fase 2 (facturacion activa, `terraform apply` hecho y topes puestos).
+#
+# Variables de repositorio que hace falta crear en la Fase 2 (Settings -> Secrets and
+# variables -> Actions -> Variables), una por entorno, con los outputs de infra/terraform:
+#   GCP_PROYECTO_STAGING, GCP_WIF_PROVIDER_STAGING, GCP_CUENTA_DESPLIEGUE_STAGING
+#   GCP_PROYECTO_PROD,    GCP_WIF_PROVIDER_PROD,    GCP_CUENTA_DESPLIEGUE_PROD
+# Ninguna es un secreto: WIF no usa llaves JSON.
+
+on:
+  workflow_dispatch:
+    inputs:
+      entorno:
+        description: "Entorno de destino"
+        required: true
+        type: choice
+        options: [staging, prod]
+
+concurrency:
+  group: desplegar-backend-${{ inputs.entorno }}
+  cancel-in-progress: false
+
+env:
+  REGION: southamerica-east1
+  SERVICIO: vecino-api
+  JOB_MIGRAR: vecino-migrar
+
+jobs:
+  desplegar:
+    name: Desplegar en ${{ inputs.entorno }}
+    if: vars.DESPLIEGUE_ACTIVO == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.entorno }}
+
+    # id-token: write es lo que permite pedir el token OIDC que Google canjea por WIF.
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Comprobar la rama
+        # La condicion del proveedor WIF ya lo impide; esto falla antes y con un mensaje claro.
+        run: |
+          esperada=${{ inputs.entorno == 'prod' && 'refs/heads/main' || 'refs/heads/staging' }}
+          if [ "$GITHUB_REF" != "$esperada" ]; then
+            echo "Este entorno solo se despliega desde $esperada (se pidio desde $GITHUB_REF)." >&2
+            exit 1
+          fi
+
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Elegir el proyecto del entorno
+        id: gcp
+        run: |
+          if [ "${{ inputs.entorno }}" = "prod" ]; then
+            echo "proyecto=${{ vars.GCP_PROYECTO_PROD }}" >> "$GITHUB_OUTPUT"
+            echo "proveedor=${{ vars.GCP_WIF_PROVIDER_PROD }}" >> "$GITHUB_OUTPUT"
+            echo "cuenta=${{ vars.GCP_CUENTA_DESPLIEGUE_PROD }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "proyecto=${{ vars.GCP_PROYECTO_STAGING }}" >> "$GITHUB_OUTPUT"
+            echo "proveedor=${{ vars.GCP_WIF_PROVIDER_STAGING }}" >> "$GITHUB_OUTPUT"
+            echo "cuenta=${{ vars.GCP_CUENTA_DESPLIEGUE_STAGING }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Autenticar con Workload Identity Federation
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ steps.gcp.outputs.proveedor }}
+          service_account: ${{ steps.gcp.outputs.cuenta }}
+
+      - name: Preparar gcloud
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Construir y publicar la imagen
+        id: imagen
+        run: |
+          imagen="${REGION}-docker.pkg.dev/${{ steps.gcp.outputs.proyecto }}/vecino-seguro/api:${GITHUB_SHA}"
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+          docker build -f backend/Dockerfile -t "$imagen" .
+          docker push "$imagen"
+          echo "imagen=$imagen" >> "$GITHUB_OUTPUT"
+
+      - name: Migrar la base
+        # Las migraciones corren antes que el servicio nuevo, con la misma imagen.
+        run: |
+          gcloud run jobs update "$JOB_MIGRAR" --region "$REGION" \
+            --project "${{ steps.gcp.outputs.proyecto }}" \
+            --image "${{ steps.imagen.outputs.imagen }}"
+          gcloud run jobs execute "$JOB_MIGRAR" --region "$REGION" \
+            --project "${{ steps.gcp.outputs.proyecto }}" --wait
+
+      - name: Desplegar el servicio
+        run: |
+          gcloud run deploy "$SERVICIO" --region "$REGION" \
+            --project "${{ steps.gcp.outputs.proyecto }}" \
+            --image "${{ steps.imagen.outputs.imagen }}"
+
+      - name: Comprobar salud
+        run: |
+          url=$(gcloud run services describe "$SERVICIO" --region "$REGION" \
+            --project "${{ steps.gcp.outputs.proyecto }}" --format 'value(status.url)')
+          curl --fail --silent --show-error --max-time 15 "$url/api/salud"
