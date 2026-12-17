@@ -3,9 +3,9 @@ import type { IdCategoria } from "./tipos";
 /**
  * Catalogo cerrado de categorias.
  *
- * `indiceContrato` es el `uint8 category` que recibe ReportRegistry.submitReport().
- * Si se agrega una categoria, el indice nuevo va al final: los indices ya usados
- * estan escritos en la cadena y no se pueden reordenar.
+ * `indiceContrato` es el indice numerico estable de cada categoria (el nombre viene de
+ * cuando existian contratos, ADR-104; el backend lo sigue usando). Si se agrega una
+ * categoria, el indice nuevo va al final: los ya usados no se reordenan.
  *
  * Historia del catalogo: arranco con dos categorias (ADR-008) y se sumo "sismo sentido"
  * como tercera (ADR-019), en la version liviana que docs/PROYECTO.md seccion 6 declara

@@ -6,18 +6,17 @@ import { googleConfigurado, secretoAuth } from "@/lib/auth/config";
  * Login con Google (ADR-021).
  *
  * QUE ES Y QUE NO ES. Iniciar sesion NO te identifica ante la red vecinal: tu alias
- * publico sigue siendo `vecino-1234` y es lo unico que ven los demas y lo unico que
- * toca la cadena. La cuenta de Google cumple dos funciones:
+ * publico sigue siendo `vecino-1234` y es lo unico que ven los demas. La cuenta de
+ * Google cumple dos funciones:
  *
  *   1. Continuidad: tu alias se deriva de tu cuenta, asi que entrar desde otro
  *      telefono te devuelve el MISMO seudonimo y tus reportes siguen siendo tuyos.
- *      Es la "wallet abstraction" del diseno, sin seed phrases ni Privy todavia.
- *   2. Es la identidad real que IdentityEscrow custodiaria cifrada, y que solo se
- *      abriria con las 2 de 3 firmas. Encaja con ADR-005, no lo contradice.
+ *   2. Es la identidad real: ni el nombre ni el correo llegan a la red (ADR-005).
  *
- * DONDE VIVE. No hay base de datos (ADR-009). La sesion es un JWT en una cookie
- * firmada, en el dispositivo del usuario. Ni el correo ni el nombre se guardan en
- * ningun servidor nuestro, porque no hay servidor nuestro donde guardarlos.
+ * DONDE VIVE. La sesion es un JWT en una cookie firmada. El backend (ADR-105) lee esa
+ * misma cookie con el mismo AUTH_SECRET y deriva el alias de ella, asi que Vercel
+ * conserva este login y reenvia el resto de `/api/...` sin tocar `/api/auth/...`.
+ * Ni el correo ni el nombre se guardan en ninguna base de datos.
  *
  * El login es OPCIONAL. Sin AUTH_GOOGLE_ID no se muestra el boton y la app funciona
  * igual con el seudonimo generado en el dispositivo.

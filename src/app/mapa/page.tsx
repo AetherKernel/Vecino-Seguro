@@ -7,7 +7,7 @@ export default function PaginaMapa() {
     <div>
       <Encabezado
         titulo="Mapa vecinal"
-        bajada="Lo que esta pasando cerca, por categoria. Toca un reporte para ver su prueba en cadena."
+        bajada="Lo que esta pasando cerca, por categoria. Toca un reporte para ver su detalle."
         accion={<IndicadorRed />}
       />
       <MapaReportes />

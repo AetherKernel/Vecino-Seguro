@@ -4,14 +4,14 @@ import type { Coordenada, IdCategoria, Recompensa } from "./tipos";
 /**
  * Politica anti-Sybil y de recompensa.
  *
- * ESTE ARCHIVO ES LA ESPECIFICACION DE TokenReward.sol (ADR-002).
- * Las constantes de abajo son las que el equipo de contratos porta a Solidity, y los
- * tests de `antisybil.test.ts` describen los casos limite que el contrato debe respetar.
- * El cliente valida antes de gastar gas; la cadena revalida y tiene la ultima palabra.
+ * Esta es la regla que aplica el servidor (ADR-002, ADR-105): el backend importa estas
+ * funciones puras y no las reescribe. El cliente las usa para avisar antes de subir
+ * nada; el servidor revalida con todos los reportes de la red y tiene la ultima palabra.
+ * Los tests de `antisybil.test.ts` describen los casos limite.
  *
  * Que problema resuelve: el equipo descarto explicitamente recompensar "tiempo de app
  * abierta" porque se farmea sin salir de casa. La aproximacion a prueba de presencia que
- * si cabe antes del 12 de agosto es esta: limitar frecuencia por wallet y por zona, y
+ * si cabe antes del 12 de agosto es esta: limitar frecuencia por cuenta y por zona, y
  * pagar completo solo cuando otro vecino distinto corrobora el hecho cerca y a tiempo
  * (ADR-014). Estar presente es caro de falsificar; tener la app abierta no.
  */
@@ -20,11 +20,11 @@ export const POLITICA_RECOMPENSA = {
   simbolo: "VSG",
   /** Recompensa base por reporte valido, antes de multiplicadores. */
   recompensaBase: 10,
-  /** Maximo de reportes de una misma wallet dentro de la ventana. */
+  /** Maximo de reportes de una misma cuenta dentro de la ventana. */
   maxReportesPorVentana: 3,
-  /** Ventana del limite por wallet: 1 hora. */
+  /** Ventana del limite por cuenta: 1 hora. */
   ventanaMs: 60 * 60 * 1000,
-  /** Espera obligatoria entre dos reportes de la misma wallet en la misma zona: 15 min. */
+  /** Espera obligatoria entre dos reportes de la misma cuenta en la misma zona: 15 min. */
   esperaMismaZonaMs: 15 * 60 * 1000,
   /** Radio dentro del cual otro reporte cuenta como corroboracion. */
   radioCorroboracionM: 300,
@@ -136,8 +136,8 @@ export interface ResultadoCorroboracion {
  *
  * OJO con la precision: la coordenada del reporte esta truncada a ~11 m (ADR de geo) y
  * el GPS del navegador tiene su propio error. Cerca del limite de 300 m la decision es
- * borrosa por construccion. Se acepta: es el mismo dato que vera el contrato, que solo
- * conoce las coordenadas truncadas en microgrados.
+ * borrosa por construccion. Se acepta: el servidor solo conoce las coordenadas
+ * truncadas.
  *
  * Pura: recibe la ubicacion, no la lee de `navigator`.
  */
@@ -216,7 +216,7 @@ const recompensaRechazada = (motivo: string): Recompensa => ({
 
 /**
  * Decide si el reporte entra y cuanto paga. Pura: mismo input, mismo output.
- * El orden de las reglas importa — primero el limite duro por wallet, luego la zona.
+ * El orden de las reglas importa — primero el limite duro por cuenta, luego la zona.
  */
 export function evaluarReporte(entrada: EntradaEvaluacion): ResultadoEvaluacion {
   const { ahora, autorDireccion, zonaId, reportesPrevios } = entrada;
@@ -225,7 +225,7 @@ export function evaluarReporte(entrada: EntradaEvaluacion): ResultadoEvaluacion 
     (r) => mismaDireccion(r.autorDireccion, autorDireccion) && r.creadoEn <= ahora,
   );
 
-  // Regla 1 — frecuencia por wallet.
+  // Regla 1 — frecuencia por cuenta.
   const enVentana = propios.filter((r) => ahora - r.creadoEn < POLITICA_RECOMPENSA.ventanaMs);
   if (enVentana.length >= POLITICA_RECOMPENSA.maxReportesPorVentana) {
     const masAntiguo = Math.min(...enVentana.map((r) => r.creadoEn));
@@ -240,7 +240,7 @@ export function evaluarReporte(entrada: EntradaEvaluacion): ResultadoEvaluacion 
     };
   }
 
-  // Regla 2 — espera por zona: evita repetir la misma esquina para acumular tokens.
+  // Regla 2 — espera por zona: evita repetir la misma esquina para acumular puntos.
   const enZona = propios.filter((r) => r.zonaId === zonaId);
   const ultimoEnZona = enZona.length > 0 ? Math.max(...enZona.map((r) => r.creadoEn)) : null;
   if (ultimoEnZona !== null && ahora - ultimoEnZona < POLITICA_RECOMPENSA.esperaMismaZonaMs) {
@@ -272,7 +272,7 @@ export function evaluarReporte(entrada: EntradaEvaluacion): ResultadoEvaluacion 
 
 /**
  * Recalcula la recompensa de un reporte ya publicado cuando llega una corroboracion
- * posterior. En cadena esto corresponde a TokenReward.corroborate().
+ * posterior.
  */
 export function recompensaTrasCorroborar(corroboraciones: number): Recompensa {
   return construirRecompensa(corroboraciones);

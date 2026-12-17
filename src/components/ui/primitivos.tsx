@@ -25,7 +25,7 @@ export function EtiquetaEstado({ estado }: { estado: "listo" | "simulado" | "pen
     listo: { texto: "Listo", clase: "border-marca/40 bg-marca/10 text-marca" },
     simulado: { texto: "Simulado", clase: "border-ambar/40 bg-ambar/10 text-ambar" },
     "pendiente-equipo": {
-      texto: "Pendiente · equipo de contratos",
+      texto: "Pendiente de despliegue",
       clase: "border-info/40 bg-info/10 text-info",
     },
   } as const;

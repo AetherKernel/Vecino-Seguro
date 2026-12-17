@@ -17,7 +17,8 @@ import { nombreDeZona } from "@/lib/zonas";
 /**
  * Sismos oficiales del IGP mas las respuestas de intensidad del vecino (ADR-042).
  *
- * Consulta /api/sismos, que hace de puente con el IGP (ver esa ruta para el por que).
+ * Consulta /api/sismos, que hace de puente con el IGP y vive en el backend (ADR-105).
+ * Sin backend la ruta no existe: se avisa con honestidad y la pantalla sigue.
  * Refresca cada 2 minutos: el IGP tarda minutos en publicar, pedirlo mas seguido no
  * adelanta nada y castiga a un servicio publico.
  */
@@ -43,6 +44,8 @@ export function useSismosOficiales() {
   const [respuestas, setRespuestas] = useState<RespuestaIntensidad[]>([]);
   const [cargando, setCargando] = useState(true);
   const [degradado, setDegradado] = useState(false);
+  /** El servicio no existe en esta version (sin backend): no tiene sentido reintentar. */
+  const [noDisponible, setNoDisponible] = useState(false);
   /**
    * Se fija al montar y NO se actualiza con cada render: si `ahora` cambiara sin parar,
    * la lista se reordenaria sola y las alertas parpadearian. Se refresca con los datos.
@@ -59,11 +62,16 @@ export function useSismosOficiales() {
     const consultar = async () => {
       try {
         const r = await fetch("/api/sismos");
+        if (r.status === 404) {
+          if (vigente) setNoDisponible(true);
+          throw new Error("HTTP 404");
+        }
         if (!r.ok) throw new Error(`HTTP ${r.status.toString()}`);
         const datos = (await r.json()) as RespuestaApi;
         if (!vigente) return;
         setSismos(datos.sismos);
         setDegradado(datos.degradado);
+        setNoDisponible(false);
         setAhora(Date.now());
       } catch (error) {
         if (!vigente) return;
@@ -125,5 +133,14 @@ export function useSismosOficiales() {
     [respuestas],
   );
 
-  return { sismos: conContexto, alertaActiva, cargando, degradado, responder, mapaDe, ahora };
+  return {
+    sismos: conContexto,
+    alertaActiva,
+    cargando,
+    degradado,
+    noDisponible,
+    responder,
+    mapaDe,
+    ahora,
+  };
 }

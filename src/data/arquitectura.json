@@ -2,8 +2,8 @@
   "meta": {
     "nombre": "Vecino Seguro",
     "version": "0.1.0-beta.2",
-    "actualizado": "2026-08-09",
-    "resumen": "Red vecinal de reporte de seguridad. El vecino reporta en 3 toques desde el celular; la evidencia se sube a IPFS, su hash se ancla en Arbitrum y la red vecinal se entera al instante. Un botón aparte escala a serenazgo o policía. Nadie ve quién reportó salvo que el propio usuario lo autorice o exista una orden judicial verificable."
+    "actualizado": "2026-12-16",
+    "resumen": "Red vecinal de reporte de seguridad. El vecino reporta en 3 toques desde el celular; la foto se sube a IPFS (simulado hoy), el reporte queda en un registro encadenado por hashes y la red vecinal se entera. Un botón aparte escala a serenazgo o policía. Hoy el registro corre en el propio teléfono; el backend propio existe en código pero no está desplegado (Fase 2). Nadie ve quién reportó: la red solo ve un alias."
   },
   "problema": {
     "tesis": "Complementamos al serenazgo donde no llega o no genera confianza. No lo reemplazamos.",
@@ -24,7 +24,7 @@
         "fuente": "docs/PROYECTO.md — panorama competitivo"
       },
       {
-        "dato": "Ningún producto combina geolocalización + evidencia inmutable + validación sin institución única",
+        "dato": "Ningún producto combina geolocalización + evidencia verificable + validación sin institución única",
         "detalle": "ResPública Seguridad (Argentina), AnonReport y las redes DePIN tipo Hivemapper resuelven piezas sueltas del problema.",
         "fuente": "docs/PROYECTO.md — análisis de alternativas"
       }
@@ -49,8 +49,9 @@
     ]
   },
   "principios": [
-    "Pseudónimo por defecto: la identidad real nunca toca la cadena.",
-    "El reporte vale porque es verificable, no porque lo firme una institución.",
+    "Pseudónimo por defecto: la red solo ve un alias; el nombre y el correo no se publican.",
+    "El reporte queda en un registro encadenado por hashes: cambiar una entrada a escondidas rompe la cadena.",
+    "El vecino puede borrar lo suyo de verdad (derechos ARCO, Ley 29733).",
     "Doble ruta: la red vecinal y la autoridad son caminos paralelos, no excluyentes.",
     "Lo simulado se etiqueta como simulado, dentro del producto.",
     "Toda pieza que otro equipo va a reemplazar vive detrás de una interfaz.",
@@ -75,7 +76,7 @@
     {
       "id": "dominio",
       "nombre": "Dominio y reglas",
-      "rol": "Tipos del reporte, catálogo de categorías, hash canónico, geometría de zonas y política anti-Sybil. Funciones puras, con tests, sin dependencias.",
+      "rol": "Tipos del reporte, catálogo de categorías, hash canónico, geometría de zonas y política anti-Sybil. Funciones puras, con tests, sin dependencias. El backend importa estas mismas funciones: no se reescriben.",
       "estado": "listo",
       "tecnologias": [
         "TypeScript estricto",
@@ -94,45 +95,58 @@
     {
       "id": "estado",
       "nombre": "Estado y persistencia",
-      "rol": "Repositorio de reportes con persistencia en el dispositivo, más el índice compartido leído de la cadena en modo arbitrum. Los datos sembrados de demostración existen solo con NEXT_PUBLIC_DATOS_DEMO=1 (ADR-040): en la prueba real la red muestra únicamente reportes reales.",
-      "estado": "simulado",
+      "rol": "Estado de la app en React Context. Los reportes llegan del adaptador de registro, con la misma forma sea cual sea su origen. Los datos sembrados de demostración existen solo con NEXT_PUBLIC_DATOS_DEMO=1 (ADR-040): en la prueba real la red muestra únicamente reportes reales.",
+      "estado": "listo",
       "tecnologias": [
         "React Context",
         "localStorage"
       ],
       "archivos": [
-        "src/lib/repositorio.ts",
         "src/lib/seed.ts",
         "src/components/proveedores/AppProvider.tsx",
-        "src/lib/flujo-reporte.ts"
+        "src/lib/flujo-reporte.ts",
+        "src/lib/escalamientos-repositorio.ts"
       ]
     },
     {
-      "id": "cadena",
-      "nombre": "Capa de cadena (Arbitrum)",
-      "rol": "Interfaz ChainAdapter: anclar reporte, consultar recompensa, resolver enlaces al explorador, leer el índice compartido. Los tres contratos están desplegados y verificados en Arbitrum Sepolia (2026-08-08) y ya registran reportes reales de la prueba de campo. ArbitrumChainAdapter firma con la wallet embebida de Privy (ADR-050) — o con una inyectada si existe — y el gas llega solo por el grifo automático (ADR-051). Gas medido del anclaje: 216,804 por submitReport. En producción (Vercel) el modo arbitrum se activa al cargar las variables y redesplegar; hasta entonces solo producción sigue en simulado, con el respaldo etiquetado del ADR-049 para quien no tenga firma.",
-      "estado": "listo",
+      "id": "registro",
+      "nombre": "Registro de reportes",
+      "rol": "Interfaz AdaptadorRegistro (ADR-105) con dos implementaciones. «api» habla con el backend por /api/... con los tipos de src/lib/api/contrato.ts y comparte los reportes entre teléfonos. «simulado» (el modo por defecto) guarda todo en el dispositivo, aplica las mismas reglas y sella cada hecho en un registro encadenado local con comprobante marcado como simulado. Se elige con NEXT_PUBLIC_REGISTRO_MODO. La cadena pública de pruebas se retiró (ADR-104).",
+      "estado": "simulado",
       "tecnologias": [
-        "Arbitrum Sepolia (421614)",
-        "Arbitrum One (42161)",
-        "viem",
-        "Privy (wallet embebida)"
+        "fetch a /api",
+        "localStorage",
+        "SHA-256 (Web Crypto)"
       ],
       "archivos": [
-        "src/lib/chain/types.ts",
-        "src/lib/chain/mock-adapter.ts",
-        "src/lib/chain/arbitrum-adapter.ts",
-        "src/lib/chain/proveedor-inyectado.ts",
-        "src/lib/chain/eventos.ts",
-        "src/lib/chain/redes.ts",
-        "src/lib/chain/abis.ts",
-        "src/components/proveedores/ProveedorPrivy.tsx"
+        "src/lib/registro/index.ts",
+        "src/lib/registro/adaptador.ts",
+        "src/lib/registro/api.ts",
+        "src/lib/registro/simulado.ts",
+        "src/lib/registro/local.ts",
+        "src/lib/registro/cadena-local.ts",
+        "src/lib/api/contrato.ts"
+      ]
+    },
+    {
+      "id": "backend",
+      "nombre": "Backend propio (Fase 2)",
+      "rol": "Servidor en contenedor para Cloud Run con Postgres (ADR-105, ADR-106): reportes, corroboraciones, registro encadenado con compromiso con sal, límites de frecuencia globales y derechos ARCO. Existe en código pero NO está desplegado: mientras no lo esté, la app corre en modo simulado y las funciones que dependen de él lo dicen.",
+      "estado": "pendiente-equipo",
+      "tecnologias": [
+        "Hono (Node 22)",
+        "node-postgres",
+        "Docker"
+      ],
+      "archivos": [
+        "backend/package.json",
+        "backend/src/puertos.ts"
       ]
     },
     {
       "id": "storage",
       "nombre": "Evidencia (IPFS)",
-      "rol": "Sube foto o video y devuelve un CID. La beta usa un adaptador local que produce un CID determinista desde el hash del archivo.",
+      "rol": "Sube foto o video y devuelve un CID. La beta usa un adaptador local que produce un CID determinista desde el hash del archivo; el registro guarda solo ese CID, nunca la foto.",
       "estado": "simulado",
       "tecnologias": [
         "IPFS",
@@ -146,25 +160,25 @@
     {
       "id": "escalamiento",
       "nombre": "Puente con la autoridad",
-      "rol": "Ruta API que valida el aviso y genera folio para serenazgo, policía o ambulancia. Reenvía a un webhook real si está configurado.",
-      "estado": "simulado",
+      "rol": "El botón de escalar envía el aviso a una ruta del backend que valida y genera folio para serenazgo, policía o ambulancia, y reenvía a un webhook real si está configurado. Esa ruta se mudó del frontend al backend (ADR-105): sin backend desplegado el botón lo dice con honestidad y el reporte sigue publicado.",
+      "estado": "pendiente-equipo",
       "tecnologias": [
-        "Next.js Route Handler"
+        "fetch a /api/escalamiento",
+        "Backend (Hono)"
       ],
       "archivos": [
-        "src/app/api/escalamiento/route.ts"
+        "src/components/proveedores/AppProvider.tsx",
+        "src/components/reportes/HojaDetalle.tsx"
       ]
     },
     {
       "id": "identidad",
-      "nombre": "Identidad, acceso y revelación selectiva",
-      "rol": "Puerta de acceso selectiva con Google (ADR-035, amend de ADR-027): navegar la app es libre, reportar y el circulo exigen sesion. El alias publico se deriva de la cuenta, asi que entrar desde otro telefono devuelve el mismo. La cuenta nunca se muestra a la red ni toca la cadena: es la identidad real que IdentityEscrow custodiaria bajo 2-de-3.",
+      "nombre": "Identidad y acceso",
+      "rol": "Puerta de acceso selectiva con Google (ADR-035, amend de ADR-027): navegar la app es libre, reportar y el círculo exigen sesión. El alias público se deriva de la cuenta, así que entrar desde otro teléfono devuelve el mismo. El nombre y el correo no se publican. El backend lee la misma cookie de sesión y deriva el alias de ella: el cliente no elige quién es. La revelación selectiva de la identidad es solo una demostración conceptual.",
       "estado": "simulado",
       "tecnologias": [
         "Auth.js v5 (Google)",
-        "JWT en cookie, sin base de datos",
-        "Privy — wallet embebida integrada (ADR-050)",
-        "IdentityEscrow.sol"
+        "JWT en cookie, sin base de datos de cuentas"
       ],
       "archivos": [
         "src/auth.ts",
@@ -178,7 +192,7 @@
     {
       "id": "sismos",
       "nombre": "Agregado comunitario de sismos",
-      "rol": "Cuando dos o más vecinos distintos reportan un sismo en 30 minutos, se muestra el agregado por zona y la intensidad más repetida. Cuenta reportes, no mide sismos: no hay acelerómetros ni detección propia.",
+      "rol": "Cuando dos o más vecinos distintos reportan un sismo en 30 minutos, se muestra el agregado por zona y la intensidad más repetida. Cuenta reportes, no mide sismos: no hay acelerómetros ni detección propia. El puente con el IGP (/api/sismos) se mudó al backend: sin él, la app avisa que los sismos oficiales no están disponibles.",
       "estado": "listo",
       "tecnologias": [
         "Función pura con tests",
@@ -188,7 +202,6 @@
         "src/lib/sismos.ts",
         "src/lib/sismos-oficiales.ts",
         "src/lib/sismos-repositorio.ts",
-        "src/app/api/sismos/route.ts",
         "src/components/sismos/AlarmaSismo.tsx",
         "src/components/sismos/ListaSismos.tsx"
       ]
@@ -196,7 +209,7 @@
     {
       "id": "circulo",
       "nombre": "Círculo de cuidado",
-      "rol": "Si alguien comparte su ubicación contigo, avisa cuando ocurre un reporte cerca de esa persona y deja su teléfono a un toque. Es la única parte de la app que exige cuenta, porque maneja teléfonos y ubicaciones de terceros.",
+      "rol": "Si alguien comparte su ubicación contigo, avisa cuando ocurre un reporte cerca de esa persona y deja su teléfono a un toque. Es la única parte de la app que exige cuenta, porque maneja teléfonos y ubicaciones de terceros. El buzón de sobres cifrados se mudó al backend (ADR-105); sin él, compartir ubicación no llega a nadie y la pantalla lo dice.",
       "estado": "simulado",
       "tecnologias": [
         "Funciones puras con tests",
@@ -210,14 +223,13 @@
         "src/lib/circulo-cifrado.ts",
         "src/lib/circulo-vinculos.ts",
         "src/lib/circulo-transporte.ts",
-        "src/lib/circulo-repositorio.ts",
-        "src/app/api/circulo/[vinculoId]/route.ts"
+        "src/lib/circulo-repositorio.ts"
       ]
     },
     {
       "id": "despliegue",
       "nombre": "Despliegue y cabeceras",
-      "rol": "Vercel con detección automática de Next.js. Cabeceras de seguridad y CSP declaradas en next.config.ts para poder probarlas en local. Un preflight aborta el build si alguien expone un secreto con prefijo NEXT_PUBLIC_.",
+      "rol": "Vercel con detección automática de Next.js. Cabeceras de seguridad y CSP declaradas en next.config.ts para poder probarlas en local. Con BACKEND_URL (variable de servidor), next.config.ts reenvía /api/... al backend, salvo /api/auth/..., que sigue en Auth.js. Un preflight aborta el build si alguien expone un secreto con prefijo NEXT_PUBLIC_.",
       "estado": "listo",
       "tecnologias": [
         "Vercel",
@@ -254,183 +266,187 @@
       "titulo": "El vecino elige categoría",
       "detalle": "Tres opciones grandes: actividad sospechosa, infraestructura en riesgo o sismo sentido. Un toque.",
       "capa": "ui",
-      "onchain": false
+      "enRegistro": false
     },
     {
       "n": 2,
       "titulo": "Adjunta evidencia y describe",
       "detalle": "Foto opcional desde la cámara del teléfono; descripción corta. Nada obligatorio que frene el reporte urgente.",
       "capa": "ui",
-      "onchain": false
+      "enRegistro": false
     },
     {
       "n": 3,
       "titulo": "Se captura la ubicación",
       "detalle": "GPS del navegador. Las coordenadas se truncan a ~11 m antes de salir del dispositivo: suficiente para el mapa, insuficiente para señalar una puerta. Se muestra el margen de precisión y el distrito estimado, que el vecino puede corregir a mano.",
       "capa": "dominio",
-      "onchain": false
+      "enRegistro": false
     },
     {
       "n": 4,
-      "titulo": "La evidencia va a IPFS",
-      "detalle": "El archivo se sube y devuelve un CID. La foto nunca pasa por un servidor nuestro.",
+      "titulo": "La foto va a IPFS",
+      "detalle": "El archivo se sube y devuelve un CID (simulado hoy). La foto nunca pasa por un servidor nuestro.",
       "capa": "storage",
-      "onchain": false
+      "enRegistro": false
     },
     {
       "n": 5,
-      "titulo": "Se calcula el hash canónico",
-      "detalle": "SHA-256 sobre el JSON canónico (CID + coordenadas en microgrados + categoría + timestamp). Es el bytes32 que verá el contrato.",
-      "capa": "dominio",
-      "onchain": false
+      "titulo": "Se envía al registro",
+      "detalle": "El registro recibe categoría, descripción, coordenada truncada y CID. Con backend, el servidor deriva el autor de la sesión y calcula la hora y el hash canónico (SHA-256 sobre CID + coordenadas en microgrados + categoría + hora); sin backend, lo hace el propio teléfono.",
+      "capa": "registro",
+      "enRegistro": true
     },
     {
       "n": 6,
-      "titulo": "Se ancla en Arbitrum",
-      "detalle": "ReportRegistry.submitReport() guarda el hash y emite ReportSubmitted. Es lo único que toca la cadena: ni foto, ni nombre, ni dirección exacta.",
-      "capa": "cadena",
-      "onchain": true
+      "titulo": "Se sella en el registro encadenado",
+      "detalle": "Cada entrada guarda un compromiso con sal del hash y el hash de la entrada anterior. Ni foto, ni nombre, ni coordenadas. Borrar el reporte borra su sal: la cadena sigue siendo verificable y el compromiso ya no se asocia a nada.",
+      "capa": "registro",
+      "enRegistro": true
     },
     {
       "n": 7,
       "titulo": "Se evalúa la recompensa",
-      "detalle": "La política anti-Sybil revisa límites por wallet y por zona. Si hay corroboración independiente cerca, la recompensa se multiplica; si no, queda pendiente.",
+      "detalle": "La política anti-Sybil revisa límites por cuenta y por zona con los reportes de toda la red. Si hay corroboración independiente cerca, la recompensa de prueba se multiplica; si no, queda pendiente.",
       "capa": "dominio",
-      "onchain": true
+      "enRegistro": true
     },
     {
       "n": 8,
       "titulo": "La red vecinal ve el reporte",
-      "detalle": "El mapa se actualiza con el marcador y el vecindario recibe el aviso.",
+      "detalle": "El mapa se actualiza con el marcador. Con backend, otros teléfonos lo ven al volver a la app o en el siguiente minuto.",
       "capa": "ui",
-      "onchain": false
+      "enRegistro": false
     },
     {
       "n": 9,
       "titulo": "Opcional: escalar a la autoridad",
-      "detalle": "Botón aparte. Genera un folio con las coordenadas y el enlace a la evidencia para serenazgo, policía o ambulancia.",
+      "detalle": "Botón aparte. Genera un folio con las coordenadas y el enlace a la foto para serenazgo, policía o ambulancia.",
       "capa": "escalamiento",
-      "onchain": false
+      "enRegistro": false
     }
   ],
-  "contratos": [
+  "backend": [
     {
-      "nombre": "ReportRegistry.sol",
-      "red": "Arbitrum Sepolia — 0x322a2862C2218136124DF6f1d030E9942aBe43Ba (verificado en Arbiscan)",
-      "estado": "listo",
-      "responsabilidad": "Registro inmutable de reportes: hash de contenido, coordenadas en microgrados, categoría y timestamp. Emite el evento que alimenta el mapa compartido.",
-      "funciones": [
+      "nombre": "API de reportes",
+      "despliegue": "Cloud Run (Fase 2). No desplegada; hoy corre solo en local con docker compose.",
+      "estado": "pendiente-equipo",
+      "responsabilidad": "Lista, publica, corrobora y borra reportes. El servidor deriva el autor de la sesión, vuelve a truncar la coordenada y aplica la política anti-Sybil de src/lib/antisybil.ts con todos los reportes de la red.",
+      "rutas": [
         {
-          "firma": "submitReport(bytes32 contentHash, int32 latE6, int32 lngE6, uint8 category, bytes32 zoneId)",
-          "nota": "El frontend ya construye exactamente este payload. category: 0 actividad sospechosa, 1 infraestructura, 2 sismo sentido. Los índices ya escritos en cadena no se reordenan."
+          "ruta": "GET /api/reportes",
+          "nota": "Público, sin sesión. Devuelve alias y conteos; con sesión, además esMio y corroboradoPorMi."
         },
         {
-          "firma": "event ReportSubmitted(uint256 indexed id, address indexed reporter, bytes32 contentHash, int32 latE6, int32 lngE6, uint8 category, uint64 timestamp)",
-          "nota": "Fuente de verdad del índice compartido entre dispositivos."
+          "ruta": "POST /api/reportes",
+          "nota": "Exige sesión. El cliente no elige autor ni hora."
+        },
+        {
+          "ruta": "POST /api/reportes/:id/corroboraciones",
+          "nota": "Exige sesión y estar a menos de 300 m del hecho (ADR-041)."
+        },
+        {
+          "ruta": "DELETE /api/reportes/:id",
+          "nota": "Solo el autor. Borrado real."
         }
       ]
     },
     {
-      "nombre": "TokenReward.sol",
-      "red": "Arbitrum Sepolia — 0x6E1B4747913431343196FD1D4b6772c5d43E9Fa5 (verificado en Arbiscan)",
-      "estado": "listo",
-      "responsabilidad": "ERC-20 que mintea la recompensa con los límites anti-Sybil. La especificación ejecutable está en src/lib/antisybil.ts.",
-      "funciones": [
+      "nombre": "Registro encadenado y derechos ARCO",
+      "despliegue": "Cloud Run + Postgres (Fase 2). No desplegado.",
+      "estado": "pendiente-equipo",
+      "responsabilidad": "Guarda cada hecho como una entrada con compromiso con sal y el hash de la anterior. Entrega y borra todos los datos de una persona (Ley 29733).",
+      "rutas": [
         {
-          "firma": "claim(uint256 reportId)",
-          "nota": "Revalida en cadena los mismos límites que el cliente ya verificó."
+          "ruta": "GET /api/registro",
+          "nota": "Público. Entradas del registro: sin datos personales ni coordenadas."
         },
         {
-          "firma": "corroborate(uint256 reportId)",
-          "nota": "Un pseudónimo distinto confirma el hecho: activa el multiplicador de presencia."
+          "ruta": "GET /api/mis-datos",
+          "nota": "Exige sesión. Todo lo que el servidor guarda de quien consulta."
+        },
+        {
+          "ruta": "DELETE /api/mis-datos",
+          "nota": "Exige sesión. Borra reportes, confirmaciones y sales de verdad."
         }
       ]
     },
     {
-      "nombre": "IdentityEscrow.sol",
-      "red": "Arbitrum Sepolia — 0x84F39967863b42D4041988ADc9a88F8D32729eF2 (verificado en Arbiscan)",
-      "estado": "listo",
-      "responsabilidad": "Custodia el vínculo cifrado wallet↔identidad. Libera solo con 2 de 3 firmas (usuario, plataforma, autoridad judicial).",
-      "funciones": [
+      "nombre": "Sismos, escalamiento y círculo",
+      "despliegue": "Se mudan desde Next.js al backend con la misma forma (ADR-105). Hoy sin respuesta.",
+      "estado": "pendiente-equipo",
+      "responsabilidad": "Puente con el IGP, aviso a la autoridad con folio y buzón efímero de sobres cifrados del círculo.",
+      "rutas": [
         {
-          "firma": "requestDisclosure(address subject, bytes32 caseHash)",
-          "nota": "Deja rastro público de que alguien pidió revelar una identidad."
+          "ruta": "GET /api/sismos",
+          "nota": "Sismos oficiales del IGP; si la fuente no responde, degrada con aviso."
         },
         {
-          "firma": "approveDisclosure(uint256 requestId)",
-          "nota": "Umbral 2-de-3 simplificado para el MVP; sin circuitos ZK."
+          "ruta": "POST /api/escalamiento",
+          "nota": "Valida y emite folio; reenvía a un webhook si está configurado."
+        },
+        {
+          "ruta": "GET|PUT|DELETE /api/circulo/:vinculoId",
+          "nota": "Sobres cifrados de extremo a extremo con caducidad: el servidor no puede leer ninguna posición."
         }
       ]
     }
   ],
-  "arbitrum": {
-    "porQue": "Un reporte por vecino por día solo cierra si anclar cuesta fracciones de centavo. Ya no es una estimación: medido en Sepolia, submitReport consume 216,804 de gas — alrededor de un centavo en Arbitrum One y varios dólares en Ethereum L1. En L1 el producto no existe.",
+  "registro": {
+    "porQue": "Un registro encadenado por hashes da fecha y orden a cada reporte —cambiar una entrada a escondidas rompe la cadena— y, a diferencia de una cadena pública, se puede borrar: el registro guarda un compromiso con sal, y borrar un reporte borra su sal. Es lo que permite cumplir el derecho de supresión de la Ley 29733, que una cadena pública no permite (ADR-104).",
     "usos": [
       {
-        "titulo": "Asentamiento de evidencia",
-        "detalle": "El hash del reporte vive en Arbitrum. Es lo que convierte un aviso en una prueba con fecha cierta que ninguna institución puede editar."
+        "titulo": "Orden y fecha de cada hecho",
+        "detalle": "Cada entrada incluye el hash de la anterior: quien tenga la cadena puede verificar que nada se reordenó ni se alteró."
       },
       {
-        "titulo": "Economía del token",
-        "detalle": "El costo de gas por mint tiene que ser menor que el valor de la recompensa. Con Arbitrum lo es; con L1 no."
+        "titulo": "Supresión real",
+        "detalle": "DELETE /api/reportes/:id y DELETE /api/mis-datos borran la fila, las confirmaciones y la sal. El compromiso que queda ya no se puede asociar a nada."
       },
       {
-        "titulo": "Índice compartido vía eventos",
-        "detalle": "El mapa multi-dispositivo se reconstruye leyendo ReportSubmitted, sin servidor propio ni base de datos."
+        "titulo": "Red compartida",
+        "detalle": "Con una sola fuente de verdad en el servidor, el reporte de un vecino lo ve otro. Hoy, sin backend desplegado, cada teléfono ve solo lo suyo."
       },
       {
-        "titulo": "Stylus (candidato de roadmap)",
-        "detalle": "La verificación geoespacial (distancia entre reportes, pertenencia a zona) es cómputo pesado para la EVM. En Stylus, con Rust, es barato. Anotado como siguiente paso, no como promesa cumplida."
-      }
-    ],
-    "redes": [
-      {
-        "nombre": "Arbitrum Sepolia",
-        "chainId": 421614,
-        "uso": "Red del hackathon"
-      },
-      {
-        "nombre": "Arbitrum One",
-        "chainId": 42161,
-        "uso": "Destino de producción"
+        "titulo": "Lo que NO garantiza",
+        "detalle": "No prueba que el reporte sea cierto ni impide que el servidor borre o rechace entradas: la confianza está en quien opera el servidor, no en una cadena pública. Se declara así."
       }
     ]
   },
   "limites": [
     {
-      "tema": "Anclaje on-chain",
-      "queHacemos": "Anclaje REAL en Arbitrum Sepolia: contratos desplegados y verificados, la wallet embebida de Privy firma (ADR-050), el gas llega solo (ADR-051) y hay reportes reales de la prueba de campo en el contrato. Quien no active la firma conserva el comprobante simulado, etiquetado (ADR-049).",
-      "queFaltaria": "Producción: cargar en Vercel NEXT_PUBLIC_PRIVY_APP_ID, NEXT_PUBLIC_REPORT_REGISTRY_DEPLOY_BLOCK y GAS_DRIP_PRIVATE_KEY, y hacer push (bloqueado hoy por la conexión a GitHub del equipo). La app de Privy sigue en modo development."
+      "tema": "Registro de reportes y red compartida",
+      "queHacemos": "Modo simulado por defecto: los reportes quedan en el teléfono, con un registro encadenado local y comprobante etiquetado como simulado. El adaptador «api» y el backend existen en código, con contrato y tests.",
+      "queFaltaria": "Desplegar el backend (Cloud Run con Postgres, Fase 2), definir BACKEND_URL y NEXT_PUBLIC_REGISTRO_MODO=api. Hasta entonces dos teléfonos no ven los mismos reportes."
     },
     {
-      "tema": "Anti-Sybil",
-      "queHacemos": "Límite por wallet y por zona, más multiplicador por corroboración independiente.",
-      "queFaltaria": "Un adversario con varios dispositivos todavía puede farmear. La prueba de presencia criptográfica es roadmap y así se dice en el pitch."
+      "tema": "Derechos ARCO (Ley 29733)",
+      "queHacemos": "Con backend, Cuenta ofrece descargar y borrar todos los datos, y cada reporte propio se puede borrar. En modo simulado todo vive en el teléfono y se borra reporte por reporte.",
+      "queFaltaria": "Inscribir el banco de datos personales y declarar el flujo transfronterizo antes de abrir la beta con usuarios (ADR-105); actualizar la política de privacidad."
+    },
+    {
+      "tema": "Anti-Sybil y recompensa",
+      "queHacemos": "Límite por cuenta y por zona, más multiplicador por corroboración independiente. La recompensa son puntos de prueba etiquetados como simulados: no hay token ni saldo real (ADR-054, ADR-104).",
+      "queFaltaria": "Un adversario con varios dispositivos todavía puede juntar puntos de más. La prueba de presencia criptográfica es roadmap."
     },
     {
       "tema": "Círculo de cuidado",
-      "queHacemos": "Vinculo por QR o enlace con consentimiento explicito (ADR-046): quien comparte elige el plazo (15 min a indefinido) y corta cuando quiere. La posicion viaja cifrada de extremo a extremo — la clave va dentro del QR/enlace y el servidor solo ve sobres opacos con TTL de minutos. Geometria, avisos de cercania y deduplicacion, con tests.",
-      "queFaltaria": "Solo publica con la app abierta: sin proceso de fondo no hay avisos con el telefono bloqueado. En Vercel el canal necesita un Redis de Upstash (dos variables); sin el, cada telefono puede caer en una instancia distinta. Los contactos de demo siguen simulados y etiquetados, solo con NEXT_PUBLIC_DATOS_DEMO=1."
+      "queHacemos": "Vínculo por QR o enlace con consentimiento explícito (ADR-046): quien comparte elige el plazo (15 min a indefinido) y corta cuando quiere. La posición viaja cifrada de extremo a extremo — la clave va dentro del QR/enlace y el servidor solo ve sobres opacos con caducidad. Geometría, avisos de cercanía y deduplicación, con tests.",
+      "queFaltaria": "El buzón de sobres se mudó al backend: sin él desplegado, compartir ubicación no llega a nadie. Solo publica con la app abierta: sin proceso de fondo no hay avisos con el teléfono bloqueado. Los contactos de demo siguen simulados y etiquetados, solo con NEXT_PUBLIC_DATOS_DEMO=1."
     },
     {
       "tema": "Acceso con Google",
-      "queHacemos": "Puerta de acceso selectiva con Auth.js (ADR-035): navegar no pide sesion, reportar y el circulo si. El alias se deriva de la cuenta, asi que entrar desde otro telefono devuelve el mismo seudonimo. Sin base de datos: la sesion es una cookie firmada en el dispositivo. Con Privy (ADR-050), la misma cuenta de Google activa una wallet embebida que firma los anclajes de verdad, con el gas goteado por la plataforma (ADR-051).",
-      "queFaltaria": "Si el despliegue no tiene credenciales de Google, tambien reportar y el circulo se abren solos para no dejar esas rutas inaccesibles. La derivacion del alias es de demostracion, no una KDF."
+      "queHacemos": "Puerta de acceso selectiva con Auth.js (ADR-035): navegar no pide sesión, reportar y el círculo sí. El alias se deriva de la cuenta, así que entrar desde otro teléfono devuelve el mismo seudónimo. La sesión es una cookie firmada; el backend la lee con el mismo secreto.",
+      "queFaltaria": "Si el despliegue no tiene credenciales de Google, también reportar y el círculo se abren solos para no dejar esas rutas inaccesibles. La derivación del alias es de demostración, no una KDF."
     },
     {
-      "tema": "Revelación selectiva",
-      "queHacemos": "Demostración del mecanismo 2-de-3 y del rastro público de cada solicitud.",
-      "queFaltaria": "Integración legal real con el Poder Judicial y custodia de claves por un tercero acreditado."
+      "tema": "Revelación selectiva de la identidad",
+      "queHacemos": "Solo una demostración conceptual del umbral 2-de-3, etiquetada como simulada. Hoy no existe ningún mecanismo que revele una identidad.",
+      "queFaltaria": "Diseñar de verdad la custodia, la integración legal con el Poder Judicial y un tercero acreditado. El contrato que la sostenía se retiró junto con la cadena pública (ADR-104)."
     },
     {
       "tema": "Escalamiento a la autoridad",
-      "queHacemos": "Ruta API que valida y emite folio; reenvía a un webhook real si está configurado.",
-      "queFaltaria": "Convenio con un municipio y su endpoint de recepción."
-    },
-    {
-      "tema": "Índice compartido",
-      "queHacemos": "Lee los eventos ReportSubmitted del contrato real y los fusiona con lo local: dos teléfonos en modo arbitrum ven los mismos reportes anclados.",
-      "queFaltaria": "Las corroboraciones aún no se sincronizan: un reporte reconstruido desde el evento llega sin descripción ni conteo de corroboraciones de otros dispositivos."
+      "queHacemos": "La ruta del backend valida y emite folio; reenvía a un webhook real si está configurado. Sin backend, el botón avisa que aún no está activo.",
+      "queFaltaria": "Desplegar el backend y firmar un convenio con un municipio y su endpoint de recepción."
     },
     {
       "tema": "Detección de distrito",
@@ -439,45 +455,13 @@
     },
     {
       "tema": "Detección de sismos",
-      "queHacemos": "Los sismos llegan del Centro Sismológico Nacional del IGP (ADR-042): la app alerta a quien está dentro del radio de esa magnitud, con distancia y rumbo, y el vecino responde cómo lo sintió. Esas respuestas, agregadas por zona, dan el mapa de intensidad.",
-      "queFaltaria": "Seguimos sin medir nada: la detección es del IGP y la app lo dice. Las respuestas de intensidad son locales al dispositivo hasta que haya contrato; el IGP no publica SLA para su endpoint, así que si no responde la app se degrada con aviso."
+      "queHacemos": "Los sismos llegan del Centro Sismológico Nacional del IGP (ADR-042) a través del backend: la app alerta a quien está dentro del radio de esa magnitud, con distancia y rumbo, y el vecino responde cómo lo sintió. Esas respuestas, agregadas por zona, dan el mapa de intensidad.",
+      "queFaltaria": "Seguimos sin medir nada: la detección es del IGP y la app lo dice. Sin backend desplegado no hay sismos oficiales y la app lo avisa. Las respuestas de intensidad son locales al dispositivo; el IGP no publica SLA para su endpoint."
     },
     {
       "tema": "Evidencia en IPFS",
       "queHacemos": "CID determinista calculado desde el hash del archivo.",
       "queFaltaria": "Pinata con JWT en variables de entorno de Vercel."
-    }
-  ],
-  "siguientesPasos": [
-    {
-      "titulo": "Activar el modo arbitrum en producción",
-      "responsable": "Equipo (Vercel + push)",
-      "detalle": "El código y los contratos ya están: falta push de los commits en cola (bloqueado por la conexión a GitHub) y cargar en Vercel NEXT_PUBLIC_PRIVY_APP_ID, NEXT_PUBLIC_REPORT_REGISTRY_DEPLOY_BLOCK=295929385 y GAS_DRIP_PRIVATE_KEY (Sensitive).",
-      "bloquea": "La prueba multi-teléfono en producción: hoy el anclaje real solo corre en local."
-    },
-    {
-      "titulo": "Conectar IdentityEscrow a la pantalla de revelación selectiva",
-      "responsable": "Frontend",
-      "detalle": "El contrato está desplegado pero RevelacionSelectiva.tsx sigue siendo una demo client-side: nada llama a bindIdentity, requestDisclosure ni approveDisclosure. No bloquea reportar/recompensar.",
-      "bloquea": "Que la revelación bajo orden judicial deje de ser demo conceptual."
-    },
-    {
-      "titulo": "Sincronizar corroboraciones desde TokenReward.corroborate()",
-      "responsable": "Frontend",
-      "detalle": "El índice compartido reconstruye reportes remotos sin corroboraciones ni descripción. Leer también estos eventos para que la recompensa mostrada coincida entre dispositivos.",
-      "bloquea": "Que el multiplicador x1.5 se vea igual en todos los teléfonos."
-    },
-    {
-      "titulo": "Unificar la sesión y la firma en un solo login",
-      "responsable": "Frontend (post-demo)",
-      "detalle": "Hoy conviven NextAuth (sesión) y Privy (firma): dos consentimientos de Google. Unificarlos toca la puerta de acceso y la identidad — decisión de después del 12 (ADR-050).",
-      "bloquea": "Nada de la demo; es deuda de experiencia."
-    },
-    {
-      "titulo": "Evaluar Stylus para verificación geoespacial",
-      "responsable": "Equipo de contratos",
-      "detalle": "Sigue siendo candidato de roadmap: medir el gas de corroborate() con coordenadas contra una versión Stylus antes de prometer nada en el pitch.",
-      "bloquea": "Nada: es roadmap honesto."
     }
   ],
   "rubrica": [
@@ -496,27 +480,26 @@
       "evidencia": [
         "Reporte en 3 pasos, sin campos obligatorios que frenen la urgencia.",
         "Mobile-first real: barra inferior, áreas táctiles grandes, safe-area, tema oscuro.",
-        "Sin seed phrase ni wallet que gestionar: se entra con Google y el alias se deriva solo."
+        "Sin claves ni wallets que gestionar: se entra con Google y el alias se deriva solo."
       ]
     },
     {
       "criterio": "Implementación técnica",
       "peso": 25,
       "evidencia": [
-        "Adaptadores con interfaz para cadena, storage e identidad.",
-        "Reglas de dominio como funciones puras con 112 tests en Vitest, incluidos el adaptador de Arbitrum y la lectura de eventos.",
+        "Adaptadores con interfaz para registro, storage e identidad.",
+        "Reglas de dominio como funciones puras con tests en Vitest, incluidos los dos adaptadores de registro.",
         "npm run check: preflight de entorno, validación de datos, docs sincronizados, tipos, lint y tests.",
         "CSP y cabeceras de seguridad verificadas contra el build real, no asumidas.",
         "El build aborta si alguien expone un secreto con prefijo NEXT_PUBLIC_."
       ]
     },
     {
-      "criterio": "Uso del ecosistema Arbitrum",
+      "criterio": "Uso del ecosistema del hackathon",
       "peso": 20,
       "evidencia": [
-        "Argumento económico de por qué el producto solo existe en L2.",
-        "Redes, ABIs y formato de enlaces al explorador ya cableados.",
-        "Stylus evaluado con criterio, no mencionado por moda."
+        "La cadena pública de pruebas se probó con contratos desplegados y se retiró (ADR-104): un reporte con coordenadas en una cadena pública no se puede borrar y choca con la Ley 29733.",
+        "El código de los contratos queda archivado en una rama del repositorio (ADR-104)."
       ]
     },
     {
@@ -525,8 +508,13 @@
       "evidencia": [
         "Pestaña Arquitectura que expone el estado real de cada módulo ante el jurado.",
         "Límites de la beta declarados dentro del producto.",
-        "docs/PITCH.md con guion, tiempos y respuestas a las preguntas difíciles."
+        "docs/PITCH.md queda como histórico: describe la versión con la cadena pública (ADR-104)."
       ]
     }
-  ]
+  ],
+  "seguimiento": {
+    "texto": "Los pasos, los responsables y los plazos viven en el Project de GitHub, no en este archivo. Aquí solo se describe lo que existe hoy.",
+    "enlace": "https://github.com/orgs/AetherKernel/projects/3",
+    "etiqueta": "PY-Vecino-Seguro"
+  }
 }

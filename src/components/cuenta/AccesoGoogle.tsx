@@ -14,9 +14,8 @@ import { Aviso, EtiquetaSimulado } from "@/components/ui/primitivos";
  *
  * El mensaje que hay que dejar claro en pantalla, porque es lo que un jurado va a
  * preguntar: iniciar sesion NO te identifica ante la red. Tu alias publico no cambia
- * y sigue siendo lo unico que ven los demas y lo unico que llega a la cadena. Google
- * sirve para dos cosas: recuperar tu cuenta en otro telefono, y ser la identidad real
- * que solo se abriria con las 2 de 3 firmas de IdentityEscrow.
+ * y sigue siendo lo unico que ven los demas. Google sirve para recuperar tu alias y tus
+ * reportes en otro telefono; tu nombre y tu correo no se publican.
  */
 
 function LogoGoogle() {
@@ -131,8 +130,8 @@ export function AccesoGoogle() {
             <Icono nombre="candado" className="mt-0.5 h-4 w-4 shrink-0 text-marca" />
             <p className="text-[11px] leading-relaxed text-texto/90">
               Nadie en la red ve esto. Tu alias publico sigue siendo el de arriba, y es lo
-              unico que llega a la cadena. Estos datos viven cifrados en una cookie de tu
-              dispositivo — no hay servidor nuestro que los guarde.
+              unico que ven los demas. Tu nombre y tu correo viven cifrados en una cookie de
+              tu dispositivo: no se publican ni se guardan en la red.
             </p>
           </div>
 
@@ -182,8 +181,7 @@ export function AccesoGoogle() {
         </button>
 
         <p className="mt-3 text-[11px] leading-relaxed text-tenue">
-          Tu correo no se publica, no se comparte y no toca la cadena. Es la identidad real
-          que solo se abriria con las 2 de 3 firmas de la revelacion selectiva.
+          Tu correo no se publica ni se comparte. La red solo ve tu alias.
         </p>
       </div>
     </section>

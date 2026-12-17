@@ -28,11 +28,14 @@ import type { NextConfig } from "next";
  * - img-src data:               -> miniaturas generadas con canvas.toDataURL.
  * - tile.openstreetmap.org      -> teselas del mapa.
  *
- * Los origenes de Arbitrum y Pinata ya estan permitidos aunque todavia no se usen: cuando
- * el equipo conecte el RPC o el storage real, la CSP no les va a fallar en silencio.
+ * Los origenes de Pinata ya estan permitidos aunque todavia no se usen: cuando el equipo
+ * conecte el storage real, la CSP no les va a fallar en silencio.
+ * - connect-src 'self'          -> la API vive en el mismo origen: /api/... se reenvia al
+ *   backend desde el servidor de Next (ver `rewrites`), asi el navegador nunca habla con
+ *   otro dominio y la cookie de sesion viaja igual.
  *
- * Si conectas algo nuevo (Privy, Web3Auth, otro RPC) y deja de cargar: mira la consola,
- * la CSP dice exactamente que origen bloqueo, y se agrega aqui.
+ * Si conectas algo nuevo y deja de cargar: mira la consola, la CSP dice exactamente que
+ * origen bloqueo, y se agrega aqui.
  */
 const CSP = [
   "default-src 'self'",
@@ -41,16 +44,12 @@ const CSP = [
   // accounts.google.com: el login redirige alli tras el POST a /api/auth/signin.
   "form-action 'self' https://accounts.google.com",
   "script-src 'self' 'unsafe-inline'",
-  // auth.privy.io (ADR-050): el iframe donde vive la wallet embebida. Sin frame-src y
-  // child-src, la firma muere en produccion con la consola llena de violaciones CSP.
-  "frame-src 'self' https://auth.privy.io https://verify.walletconnect.com https://verify.walletconnect.org",
-  "child-src 'self' https://auth.privy.io",
   "style-src 'self' 'unsafe-inline'",
   // lh3.googleusercontent.com: foto de perfil de quien entra con Google.
   "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://gateway.pinata.cloud https://*.mypinata.cloud https://lh3.googleusercontent.com",
   "font-src 'self' data:",
-  // Arbitrum Sepolia y One, mas los gateways de Pinata: preparados para el siguiente paso.
-  "connect-src 'self' https://sepolia-rollup.arbitrum.io https://arb1.arbitrum.io https://*.arbitrum.io https://api.pinata.cloud https://gateway.pinata.cloud https://*.mypinata.cloud https://auth.privy.io https://*.rpc.privy.systems wss://relay.walletconnect.com wss://relay.walletconnect.org https://pulse.walletconnect.org https://api.web3modal.org https://explorer-api.walletconnect.com",
+  // Solo el propio origen y los gateways de Pinata (preparados para el storage real).
+  "connect-src 'self' https://api.pinata.cloud https://gateway.pinata.cloud https://*.mypinata.cloud",
   "manifest-src 'self'",
   "worker-src 'self' blob:",
   "upgrade-insecure-requests",
@@ -71,15 +70,35 @@ const nextConfig: NextConfig = {
   // como data URL en el adaptador de storage simulado (ver src/lib/storage).
   images: { remotePatterns: [] },
 
+  /**
+   * Reenvio de la API al backend en contenedor (ADR-105).
+   *
+   * Con BACKEND_URL (variable de SERVIDOR, sin NEXT_PUBLIC_: no viaja al navegador), toda
+   * peticion a /api/... se reenvia alli EXCEPTO /api/auth/..., que sigue en Auth.js dentro
+   * de Vercel. Como el navegador solo habla con este origen, la cookie de sesion llega al
+   * backend igual que antes. Sin la variable no hay reenvio: las rutas no existen y las
+   * pantallas lo dicen en vez de romperse.
+   *
+   * El lookahead negativo deja pasar /api/authors pero no /api/auth ni /api/auth/...
+   */
+  async rewrites() {
+    const backend = process.env.BACKEND_URL?.trim().replace(/\/+$/, "");
+    if (!backend) return [];
+    return [
+      {
+        source: "/api/:ruta((?!auth(?:/|$)).*)",
+        destination: `${backend}/api/:ruta`,
+      },
+    ];
+  },
+
   async headers() {
     const seguras = [
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-      // same-origin-allow-popups y no same-origin: el login de Google de Privy (ADR-050)
-      // vive en un popup que necesita hablar con window.opener al volver. Con same-origin
-      // estricto, la persona se autentica en Google y el modal se queda esperando para
-      // siempre. La proteccion contra ventanas AJENAS se mantiene.
-      { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+      // same-origin: ya no hay popups de wallet que hablen con window.opener (Privy se
+      // retiro, ADR-104); el login de Google es una redireccion, no un popup.
+      { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
       // geolocation y camara EXPLICITAMENTE permitidas en same-origin: la app las necesita
       // en el flujo de reporte. `(self)` es el valor por defecto de la spec, o sea que esto
       // no cambia el comportamiento propio; lo que hace es negarselas a cualquier iframe.

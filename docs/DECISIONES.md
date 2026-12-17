@@ -46,9 +46,9 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 | ID | Decision | Autor | Estado | Reversibilidad | Rubrica |
 | --- | --- | --- | --- | --- | --- |
-| [ADR-001](#adr-001) | La beta se construye como app Next.js sin dependencia de red blockchain | IA | aceptada | alta | Implementacion tecnica, Ecosistema Arbitrum, Pitch y demo |
-| [ADR-002](#adr-002) | Las reglas anti-Sybil viven en TypeScript puro y son la especificación del contrato | IA | aceptada | alta | Implementacion tecnica, Ecosistema Arbitrum |
-| [ADR-003](#adr-003) | El hash on-chain es SHA-256 sobre JSON canónico | IA | aceptada | media | Implementacion tecnica, Ecosistema Arbitrum |
+| [ADR-001](#adr-001) | La beta se construye como app Next.js sin dependencia de red blockchain | IA | aceptada | alta | Implementacion tecnica, Ecosistema del hackathon, Pitch y demo |
+| [ADR-002](#adr-002) | Las reglas anti-Sybil viven en TypeScript puro y son la especificación del contrato | IA | aceptada | alta | Implementacion tecnica, Ecosistema del hackathon |
+| [ADR-003](#adr-003) | El hash on-chain es SHA-256 sobre JSON canónico | IA | aceptada | media | Implementacion tecnica, Ecosistema del hackathon |
 | [ADR-004](#adr-004) | Mapa con Leaflet + OpenStreetMap, sin API key | IA | aceptada | alta | Producto y UX, Pitch y demo |
 | [ADR-005](#adr-005) | Identidad pseudónima local en la beta; wallet abstraction queda como costura | IA | aceptada | alta | Producto y UX, Implementacion tecnica |
 | [ADR-006](#adr-006) | La arquitectura es un dato, no un dibujo | IA | aceptada | alta | Implementacion tecnica, Pitch y demo |
@@ -57,9 +57,9 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-009](#adr-009) | Persistencia local en el dispositivo, sin base de datos | IA | reemplazada | media | Implementacion tecnica, Producto y UX |
 | [ADR-010](#adr-010) | El escalamiento a autoridad es una ruta API real con destino simulado | IA | aceptada | alta | Problema e impacto, Implementacion tecnica |
 | [ADR-011](#adr-011) | Interfaz en español peruano y diseño mobile-first oscuro | IA | aceptada | alta | Producto y UX |
-| [ADR-012](#adr-012) | Arbitrum como capa de asentamiento, no como adorno | IA | reemplazada | baja | Ecosistema Arbitrum, Pitch y demo, Implementacion tecnica |
+| [ADR-012](#adr-012) | Arbitrum como capa de asentamiento, no como adorno | IA | reemplazada | baja | Ecosistema del hackathon, Pitch y demo, Implementacion tecnica |
 | [ADR-013](#adr-013) | Toda decisión de la IA queda registrada aquí antes de escribir el código | IA | aceptada | alta | Implementacion tecnica, Pitch y demo |
-| [ADR-014](#adr-014) | Prueba de presencia: la beta mide corroboración, no tiempo de app abierta | IA | aceptada | alta | Implementacion tecnica, Problema e impacto, Ecosistema Arbitrum |
+| [ADR-014](#adr-014) | Prueba de presencia: la beta mide corroboración, no tiempo de app abierta | IA | aceptada | alta | Implementacion tecnica, Problema e impacto, Ecosistema del hackathon |
 | [ADR-015](#adr-015) | El nombre del distrito se resuelve en el dispositivo, sin servicio de geocoding | IA | aceptada | alta | Producto y UX, Implementacion tecnica, Problema e impacto |
 | [ADR-016](#adr-016) | Cabeceras de seguridad en next.config.ts, con una CSP honesta sobre lo que no protege | IA | aceptada | alta | Implementacion tecnica, Producto y UX |
 | [ADR-017](#adr-017) | Sin analítica de terceros, aunque Vercel la ofrezca en un clic | IA | aceptada | alta | Problema e impacto, Pitch y demo, Implementacion tecnica |
@@ -77,18 +77,18 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-027](#adr-027) | El acceso pasa a ser una puerta: sin cuenta no se entra | IA+Humano | reemplazada | alta | Producto y UX, Pitch y demo, Problema e impacto |
 | [ADR-028](#adr-028) | Version de escritorio: la misma app con barra lateral, no un rediseño | IA+Humano | aceptada | alta | Producto y UX, Pitch y demo |
 | [ADR-029](#adr-029) | Ronda de mejoras de experiencia guiada por auditoria | IA+Humano | aceptada | alta | Producto y UX, Problema e impacto |
-| [ADR-030](#adr-030) | ArbitrumChainAdapter se construye ahora, firmando con wallet inyectada como paso intermedio | IA | reemplazada | alta | Implementacion tecnica, Ecosistema Arbitrum |
-| [ADR-031](#adr-031) | El evento ReportSubmitted necesita llevar el CID: el ABI esperado original no lo tenia | IA | reemplazada | alta | Implementacion tecnica, Ecosistema Arbitrum |
-| [ADR-032](#adr-032) | El indice compartido fusiona lo local completo con lo remoto best-effort, por contentHash | IA | reemplazada | alta | Implementacion tecnica, Ecosistema Arbitrum, Producto y UX |
-| [ADR-033](#adr-033) | Los tres contratos se escriben ahora, con Hardhat 3 aislado en contracts/ como proyecto propio | IA | reemplazada | alta | Implementacion tecnica, Ecosistema Arbitrum |
-| [ADR-034](#adr-034) | Donde vive el limite de frecuencia, y por que corroborate() no revalida geometria on-chain | IA | reemplazada | media | Implementacion tecnica, Ecosistema Arbitrum, Problema e impacto |
+| [ADR-030](#adr-030) | ArbitrumChainAdapter se construye ahora, firmando con wallet inyectada como paso intermedio | IA | reemplazada | alta | Implementacion tecnica, Ecosistema del hackathon |
+| [ADR-031](#adr-031) | El evento ReportSubmitted necesita llevar el CID: el ABI esperado original no lo tenia | IA | reemplazada | alta | Implementacion tecnica, Ecosistema del hackathon |
+| [ADR-032](#adr-032) | El indice compartido fusiona lo local completo con lo remoto best-effort, por contentHash | IA | reemplazada | alta | Implementacion tecnica, Ecosistema del hackathon, Producto y UX |
+| [ADR-033](#adr-033) | Los tres contratos se escriben ahora, con Hardhat 3 aislado en contracts/ como proyecto propio | IA | reemplazada | alta | Implementacion tecnica, Ecosistema del hackathon |
+| [ADR-034](#adr-034) | Donde vive el limite de frecuencia, y por que corroborate() no revalida geometria on-chain | IA | reemplazada | media | Implementacion tecnica, Ecosistema del hackathon, Problema e impacto |
 | [ADR-035](#adr-035) | El acceso vuelve a ser mixto: navegar es libre, reportar exige cuenta real | IA+Humano | aceptada | alta | Producto y UX, Problema e impacto, Pitch y demo |
 | [ADR-036](#adr-036) | Renombrar el repositorio y el proyecto de Vercel a Vecino Seguro | IA+Humano | aceptada | alta | Pitch y demo, Implementacion tecnica |
 | [ADR-037](#adr-037) | Una landing auto explicativa en /landing, fuera de la barra de pestanas | IA+Humano | aceptada | alta | Pitch y demo, Problema e impacto, Producto y UX |
-| [ADR-038](#adr-038) | El despliegue guardado en chain-421614 es de un nodo local, no de Arbitrum Sepolia | IA+Humano | reemplazada | alta | Ecosistema Arbitrum, Pitch y demo, Implementacion tecnica |
+| [ADR-038](#adr-038) | El despliegue guardado en chain-421614 es de un nodo local, no de Arbitrum Sepolia | IA+Humano | reemplazada | alta | Ecosistema del hackathon, Pitch y demo, Implementacion tecnica |
 | [ADR-039](#adr-039) | La vista agregada de eventos se abre al visitante sin cuenta, como gancho de registro | IA+Humano | aceptada | alta | Producto y UX, Problema e impacto, Pitch y demo |
 | [ADR-040](#adr-040) | Los datos de demostracion quedan detras de NEXT_PUBLIC_DATOS_DEMO, apagados por defecto | IA+Humano | aceptada | alta | Producto y UX, Implementacion tecnica |
-| [ADR-041](#adr-041) | Confirmar el reporte de otro exige estar a menos de 300 m del hecho | IA+Humano | aceptada | media | Implementacion tecnica, Ecosistema Arbitrum, Problema e impacto |
+| [ADR-041](#adr-041) | Confirmar el reporte de otro exige estar a menos de 300 m del hecho | IA+Humano | aceptada | media | Implementacion tecnica, Ecosistema del hackathon, Problema e impacto |
 | [ADR-042](#adr-042) | Los sismos llegan del IGP y el vecino responde la intensidad, en vez de reportarlos | IA+Humano | aceptada | media | Problema e impacto, Producto y UX, Implementacion tecnica |
 | [ADR-043](#adr-043) | Sin sesion, la app es la vitrina: historia en Inicio y mapa de incidentes con filtros | IA+Humano | aceptada | alta | Producto y UX, Pitch y demo, Problema e impacto |
 | [ADR-044](#adr-044) | La pestana Arquitectura vuelve a ser publica, sin sesion | Humano | aceptada | alta | Pitch y demo, Implementacion tecnica, Producto y UX |
@@ -96,16 +96,16 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-046](#adr-046) | El circulo se vincula por QR o enlace, con consentimiento, plazo y revocacion, cifrado de extremo a extremo | IA+Humano | aceptada | media | Producto y UX, Problema e impacto, Implementacion tecnica |
 | [ADR-047](#adr-047) | Dependencia nueva: qrcode para generar el codigo del vinculo | IA+Humano | aceptada | alta | Implementacion tecnica, Producto y UX |
 | [ADR-048](#adr-048) | La ruta protegida sin sesion muestra un aviso con boton de entrar, no un rebote mudo | IA+Humano | aceptada | alta | Producto y UX |
-| [ADR-049](#adr-049) | Sin wallet inyectada, el modo arbitrum ancla con comprobante simulado en vez de romper el reporte | IA+Humano | reemplazada | alta | Ecosistema Arbitrum, Producto y UX, Implementacion tecnica |
-| [ADR-050](#adr-050) | Privy con wallet embebida cierra el hueco de firma: quien entra con Google ancla de verdad | IA+Humano | reemplazada | media | Ecosistema Arbitrum, Producto y UX, Implementacion tecnica |
-| [ADR-051](#adr-051) | Grifo automatico de gas de testnet: la app deposita sola la primera carga al activar la firma | IA+Humano | reemplazada | alta | Producto y UX, Ecosistema Arbitrum, Implementacion tecnica |
+| [ADR-049](#adr-049) | Sin wallet inyectada, el modo arbitrum ancla con comprobante simulado en vez de romper el reporte | IA+Humano | reemplazada | alta | Ecosistema del hackathon, Producto y UX, Implementacion tecnica |
+| [ADR-050](#adr-050) | Privy con wallet embebida cierra el hueco de firma: quien entra con Google ancla de verdad | IA+Humano | reemplazada | media | Ecosistema del hackathon, Producto y UX, Implementacion tecnica |
+| [ADR-051](#adr-051) | Grifo automatico de gas de testnet: la app deposita sola la primera carga al activar la firma | IA+Humano | reemplazada | alta | Producto y UX, Ecosistema del hackathon, Implementacion tecnica |
 | [ADR-052](#adr-052) | Medicion de trafico con Vercel Analytics, sin cookies | IA+Humano | aceptada | alta | Implementacion tecnica, Pitch y demo |
 | [ADR-053](#adr-053) | Cloudflare delante del despliegue en Vercel | Humano | aceptada | alta | Implementacion tecnica |
 | [ADR-054](#adr-054) | La red publica solo muestra reportes de personas: purga de semillas persistidas y recompensa etiquetada como simulacion | IA+Humano | aceptada | alta | Problema e impacto, Producto y UX, Pitch y demo |
 | [ADR-055](#adr-055) | Campania de votos del hackathon y redes sociales visibles en la app | Humano | aceptada | alta | Pitch y demo |
 | [ADR-056](#adr-056) | La evidencia fotografica se limpia de metadatos y se comprime en el dispositivo antes de subir | IA+Humano | aceptada | alta | Problema e impacto, Implementacion tecnica, Producto y UX |
 | [ADR-103](#adr-103) | El vinculo cifrado de identidad entra como funcion pura, sin conectarlo a la cadena ni a la pantalla | IA+Humano | aceptada | alta | Implementacion tecnica |
-| [ADR-104](#adr-104) | Se retira Arbitrum Sepolia: los contratos, Privy, el grifo de gas y el anclaje en cadena salen de la app (VS-01) | IA+Humano | aceptada | media | Implementacion tecnica, Ecosistema Arbitrum, Problema e impacto |
+| [ADR-104](#adr-104) | Se retira Arbitrum Sepolia: los contratos, Privy, el grifo de gas y el anclaje en cadena salen de la app (VS-01) | IA+Humano | aceptada | media | Implementacion tecnica, Ecosistema del hackathon, Problema e impacto |
 | [ADR-105](#adr-105) | Backend propio en contenedor para Cloud Run, con Postgres y un registro encadenado por hashes que se puede borrar (VS-02) | IA+Humano | aceptada | media | Implementacion tecnica, Problema e impacto |
 | [ADR-106](#adr-106) | Stack del backend: Hono sobre Node 22, node-postgres, migraciones SQL propias y lectura de la cookie con @auth/core | IA | aceptada | alta | Implementacion tecnica |
 
@@ -134,7 +134,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Costo de revertir.** Bajo: borrar el adaptador simulado y dejar solo el real.
 
-**Sirve a.** Implementacion tecnica, Ecosistema Arbitrum, Pitch y demo
+**Sirve a.** Implementacion tecnica, Ecosistema del hackathon, Pitch y demo
 
 **Evidencia en el codigo.** `src/lib/chain/types.ts`, `src/lib/chain/mock-adapter.ts`, `src/lib/chain/index.ts`
 
@@ -163,7 +163,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Costo de revertir.** Bajo.
 
-**Sirve a.** Implementacion tecnica, Ecosistema Arbitrum
+**Sirve a.** Implementacion tecnica, Ecosistema del hackathon
 
 **Evidencia en el codigo.** `src/lib/antisybil.ts`, `src/lib/antisybil.test.ts`
 
@@ -194,7 +194,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Costo de revertir.** Medio: cambia el hash de los reportes ya anclados.
 
-**Sirve a.** Implementacion tecnica, Ecosistema Arbitrum
+**Sirve a.** Implementacion tecnica, Ecosistema del hackathon
 
 **Evidencia en el codigo.** `src/lib/hash.ts`, `src/lib/hash.test.ts`
 
@@ -449,7 +449,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Costo de revertir.** Alto: es la premisa del proyecto.
 
-**Sirve a.** Ecosistema Arbitrum, Pitch y demo, Implementacion tecnica
+**Sirve a.** Ecosistema del hackathon, Pitch y demo, Implementacion tecnica
 
 **Evidencia en el codigo.** `src/lib/chain/redes.ts`, `src/lib/chain/abis.ts`, `docs/SIGUIENTES-PASOS-ARBITRUM.md`
 
@@ -509,7 +509,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Costo de revertir.** Bajo.
 
-**Sirve a.** Implementacion tecnica, Problema e impacto, Ecosistema Arbitrum
+**Sirve a.** Implementacion tecnica, Problema e impacto, Ecosistema del hackathon
 
 **Evidencia en el codigo.** `src/lib/antisybil.ts`, `src/lib/antisybil.test.ts`
 
@@ -1091,7 +1091,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Costo de revertir.** Bajo: borrar arbitrum-adapter.ts y la rama de chain/index.ts que lo invoca; el simulado sigue funcionando igual.
 
-**Sirve a.** Implementacion tecnica, Ecosistema Arbitrum
+**Sirve a.** Implementacion tecnica, Ecosistema del hackathon
 
 **Evidencia en el codigo.** `src/lib/chain/arbitrum-adapter.ts`, `src/lib/chain/proveedor-inyectado.ts`, `src/lib/chain/index.ts`
 
@@ -1122,7 +1122,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Costo de revertir.** Bajo mientras no haya contratos desplegados: es cambiar 3 lineas en abis.ts. Alto despues del despliegue.
 
-**Sirve a.** Implementacion tecnica, Ecosistema Arbitrum
+**Sirve a.** Implementacion tecnica, Ecosistema del hackathon
 
 **Evidencia en el codigo.** `src/lib/chain/abis.ts`, `docs/SIGUIENTES-PASOS-ARBITRUM.md`
 
@@ -1154,7 +1154,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Costo de revertir.** Bajo: quitar la llamada en AppProvider deja el mapa solo con reportes locales, como hoy.
 
-**Sirve a.** Implementacion tecnica, Ecosistema Arbitrum, Producto y UX
+**Sirve a.** Implementacion tecnica, Ecosistema del hackathon, Producto y UX
 
 **Evidencia en el codigo.** `src/lib/chain/eventos.ts`, `src/lib/chain/eventos.test.ts`, `src/components/proveedores/AppProvider.tsx`
 
@@ -1184,7 +1184,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Costo de revertir.** Bajo mientras no haya deploy real: borrar la carpeta contracts/ y las tres lineas de exclusion en tsconfig/eslint.
 
-**Sirve a.** Implementacion tecnica, Ecosistema Arbitrum
+**Sirve a.** Implementacion tecnica, Ecosistema del hackathon
 
 **Evidencia en el codigo.** `contracts/hardhat.config.ts`, `contracts/package.json`, `contracts/contracts/ReportRegistry.sol`, `contracts/contracts/TokenReward.sol`, `contracts/contracts/IdentityEscrow.sol`, `contracts/ignition/modules/VecinoSeguro.ts`, `tsconfig.json`, `eslint.config.mjs`
 
@@ -1216,7 +1216,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Costo de revertir.** Medio si ya hay contratos desplegados con vecinos usandolos (migrar balances y estado de reportes); bajo mientras siga sin desplegar.
 
-**Sirve a.** Implementacion tecnica, Ecosistema Arbitrum, Problema e impacto
+**Sirve a.** Implementacion tecnica, Ecosistema del hackathon, Problema e impacto
 
 **Evidencia en el codigo.** `contracts/contracts/ReportRegistry.sol`, `contracts/contracts/TokenReward.sol`, `contracts/contracts/IdentityEscrow.sol`, `contracts/contracts/ReportRegistry.t.sol`, `contracts/contracts/TokenReward.t.sol`, `contracts/contracts/IdentityEscrow.t.sol`
 
@@ -1350,7 +1350,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Costo de revertir.** Ninguno: es documentacion. Cuando el despliegue real ocurra, se actualiza el limite y se cargan las direcciones.
 
-**Sirve a.** Ecosistema Arbitrum, Pitch y demo, Implementacion tecnica
+**Sirve a.** Ecosistema del hackathon, Pitch y demo, Implementacion tecnica
 
 **Evidencia en el codigo.** `contracts/ignition/deployments/chain-421614/deployed_addresses.json`, `contracts/hardhat.config.ts`, `src/data/arquitectura.json`
 
@@ -1447,7 +1447,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Costo de revertir.** Quitar la llamada en AppProvider. Pero revertirlo reabre el farmeo, asi que el costo real es de producto, no de codigo.
 
-**Sirve a.** Implementacion tecnica, Ecosistema Arbitrum, Problema e impacto
+**Sirve a.** Implementacion tecnica, Ecosistema del hackathon, Problema e impacto
 
 **Evidencia en el codigo.** `src/lib/antisybil.ts`, `src/lib/antisybil.test.ts`, `src/components/proveedores/AppProvider.tsx`, `src/components/reportes/HojaDetalle.tsx`
 
@@ -1706,7 +1706,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Costo de revertir.** Quitar el envoltorio conRespaldoDeFirma: una funcion y un test.
 
-**Sirve a.** Ecosistema Arbitrum, Producto y UX, Implementacion tecnica
+**Sirve a.** Ecosistema del hackathon, Producto y UX, Implementacion tecnica
 
 **Evidencia en el codigo.** `src/lib/chain/index.ts`, `src/lib/chain/index.test.ts`, `docs/SIGUIENTES-PASOS-ARBITRUM.md`
 
@@ -1742,7 +1742,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Costo de revertir.** Quitar ProveedorPrivy del layout, la tarjeta de Cuenta y la dependencia; proveedor-inyectado vuelve a solo window.ethereum. Las wallets embebidas ya creadas viven en Privy, no en el repo.
 
-**Sirve a.** Ecosistema Arbitrum, Producto y UX, Implementacion tecnica
+**Sirve a.** Ecosistema del hackathon, Producto y UX, Implementacion tecnica
 
 **Evidencia en el codigo.** `src/components/proveedores/ProveedorPrivy.tsx`, `src/components/cuenta/FirmaDigital.tsx`, `src/lib/chain/proveedor-inyectado.ts`, `next.config.ts`, `.npmrc`
 
@@ -1776,7 +1776,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Costo de revertir.** Borrar la ruta y el disparo del puente; volver al goteo manual.
 
-**Sirve a.** Producto y UX, Ecosistema Arbitrum, Implementacion tecnica
+**Sirve a.** Producto y UX, Ecosistema del hackathon, Implementacion tecnica
 
 **Evidencia en el codigo.** `src/lib/gas-goteo.ts`, `src/lib/gas-goteo.test.ts`, `src/app/api/gas/route.ts`, `src/components/proveedores/ProveedorPrivy.tsx`
 
@@ -1994,7 +1994,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Costo de revertir.** Medio: restaurar contracts/, src/lib/chain/ y Privy desde archive/arbitrum-hardhat, volver a instalar viem y Privy y redesplegar los contratos. El registro por hashes podria convivir como respaldo.
 
-**Sirve a.** Implementacion tecnica, Ecosistema Arbitrum, Problema e impacto
+**Sirve a.** Implementacion tecnica, Ecosistema del hackathon, Problema e impacto
 
 **Evidencia en el codigo.** `src/lib/api/contrato.ts`, `backend/src/puertos.ts`
 

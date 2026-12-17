@@ -64,13 +64,8 @@ const definida = (clave) => {
 
 /** Variables NEXT_PUBLIC_* legitimas del proyecto (ver .env.example). */
 const PUBLICAS_CONOCIDAS = new Set([
-  "NEXT_PUBLIC_CHAIN_MODE",
-  "NEXT_PUBLIC_CHAIN_ID",
-  "NEXT_PUBLIC_REPORT_REGISTRY_ADDRESS",
-  "NEXT_PUBLIC_TOKEN_REWARD_ADDRESS",
-  "NEXT_PUBLIC_IDENTITY_ESCROW_ADDRESS",
-  "NEXT_PUBLIC_REPORT_REGISTRY_DEPLOY_BLOCK",
-  "NEXT_PUBLIC_PRIVY_APP_ID",
+  "NEXT_PUBLIC_REGISTRO_MODO",
+  "NEXT_PUBLIC_DATOS_DEMO",
   "NEXT_PUBLIC_IPFS_GATEWAY",
   "NEXT_PUBLIC_SITE_URL",
   // Vercel expone estas por su cuenta en el build; no son nuestras.
@@ -105,7 +100,7 @@ for (const clave of Object.keys(entorno)) {
       `${clave} lleva el prefijo NEXT_PUBLIC_ y su nombre parece un secreto.\n` +
         `      Next incrusta toda variable NEXT_PUBLIC_* en el JavaScript del navegador:\n` +
         `      su valor quedaria publicado. Quita el prefijo y leela solo desde el servidor\n` +
-        `      (por ejemplo dentro de src/app/api/...), como se hace con ESCALATION_WEBHOOK_URL.`,
+        `      (por ejemplo en el backend, como se hace con ESCALATION_WEBHOOK_URL).`,
     );
   } else {
     avisos.push(
@@ -154,32 +149,45 @@ if (googleId && googleSecret && !definida("AUTH_SECRET")) {
   );
 }
 
-// --- 4. coherencia de la configuracion de cadena (AVISOS) --------------------
+// --- 4. registro de reportes y backend (ERROR / AVISOS) ----------------------
 
-const modo = (entorno.NEXT_PUBLIC_CHAIN_MODE ?? "simulado").trim();
+const modo = (entorno.NEXT_PUBLIC_REGISTRO_MODO ?? "simulado").trim() || "simulado";
 
-if (modo !== "simulado" && modo !== "arbitrum") {
+if (modo !== "simulado" && modo !== "api") {
   avisos.push(
-    `NEXT_PUBLIC_CHAIN_MODE="${modo}" no se reconoce. Valores validos: simulado | arbitrum. ` +
-      `Se usara el adaptador simulado.`,
+    `NEXT_PUBLIC_REGISTRO_MODO="${modo}" no se reconoce. Valores validos: simulado | api. ` +
+      `Se usara el registro simulado, en el dispositivo.`,
   );
 }
 
-if (modo === "arbitrum" && !definida("NEXT_PUBLIC_REPORT_REGISTRY_ADDRESS")) {
-  avisos.push(
-    "NEXT_PUBLIC_CHAIN_MODE=arbitrum pero falta NEXT_PUBLIC_REPORT_REGISTRY_ADDRESS. " +
-      "La app seguira con el adaptador simulado.",
-  );
-}
-
-if (definida("NEXT_PUBLIC_CHAIN_ID")) {
-  const id = Number(entorno.NEXT_PUBLIC_CHAIN_ID);
-  if (id !== 421614 && id !== 42161) {
-    avisos.push(
-      `NEXT_PUBLIC_CHAIN_ID=${entorno.NEXT_PUBLIC_CHAIN_ID} no es una red conocida ` +
-        `(421614 Arbitrum Sepolia, 42161 Arbitrum One). Se usara Arbitrum Sepolia.`,
+// next.config.ts hace new URL() con BACKEND_URL para reenviar /api/...: una URL invalida
+// reventaria el build sin decir cual variable es.
+if (definida("BACKEND_URL")) {
+  const valor = entorno.BACKEND_URL.trim();
+  try {
+    const url = new URL(valor);
+    if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("protocolo");
+  } catch {
+    errores.push(
+      `BACKEND_URL="${valor}" no es una URL http(s) valida.\n` +
+        `      next.config.ts reenvia /api/... a esa direccion. Formato esperado:\n` +
+        `      https://mi-backend-xxxx.a.run.app (sin barra final ni ruta).`,
     );
   }
+}
+
+if (modo === "api" && !definida("BACKEND_URL")) {
+  avisos.push(
+    "NEXT_PUBLIC_REGISTRO_MODO=api pero falta BACKEND_URL: las llamadas a /api/... no llegan a " +
+      "ningun backend y la app mostrara que no puede conectarse.",
+  );
+}
+
+if (modo === "simulado" && definida("BACKEND_URL")) {
+  avisos.push(
+    "Hay BACKEND_URL pero NEXT_PUBLIC_REGISTRO_MODO no es api: los reportes seguiran en el " +
+      "dispositivo (solo sismos, escalamiento y circulo usaran el backend).",
+  );
 }
 
 // --- salida ------------------------------------------------------------------
@@ -200,5 +208,5 @@ if (errores.length > 0) {
 }
 
 console.log(
-  `✓ entorno coherente (modo de cadena: ${modo}${avisos.length > 0 ? `, ${avisos.length} aviso(s)` : ""})`,
+  `✓ entorno coherente (registro: ${modo}${avisos.length > 0 ? `, ${avisos.length} aviso(s)` : ""})`,
 );

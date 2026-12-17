@@ -1,10 +1,12 @@
+import type { ReciboRegistro } from "./api/contrato";
+
 /**
  * Modelo de dominio de Vecino Seguro.
  *
- * Estos tipos son el vocabulario compartido entre el frontend y los contratos.
- * Lo que aqui se llama `contentHash` es literalmente el `bytes32` que recibe
- * ReportRegistry.submitReport(). Cambiar un nombre aqui implica hablar con el
- * equipo de contratos, no solo refactorizar.
+ * Estos tipos son el vocabulario compartido entre el frontend y el backend
+ * (`src/lib/api/contrato.ts`, ADR-105). `contentHash` es la huella del contenido que el
+ * servidor calcula y guarda en el registro encadenado. Cambiar un nombre aqui implica
+ * hablar con quien mantiene el backend, no solo refactorizar.
  */
 
 export type IdCategoria = "actividad_sospechosa" | "infraestructura" | "sismo_sentido";
@@ -15,22 +17,6 @@ export type DestinoEscalamiento = "serenazgo" | "policia" | "ambulancia";
 export interface Coordenada {
   lat: number;
   lng: number;
-}
-
-/** Estado del reporte respecto de la cadena. */
-export type EstadoAnclaje = "local" | "anclando" | "anclado" | "error";
-
-/** Comprobante devuelto por el adaptador de cadena tras anclar un reporte. */
-export interface ReciboCadena {
-  txHash: string;
-  bloque: number;
-  chainId: number;
-  urlExplorador: string;
-  /** Costo estimado del anclaje. En Arbitrum son fracciones de centavo: ese es el punto. */
-  costoGasUsd: number;
-  confirmadoEn: number;
-  /** true mientras corra el adaptador simulado. Se muestra en la UI. */
-  simulado: boolean;
 }
 
 export type EstadoRecompensa = "pendiente_corroboracion" | "otorgada" | "rechazada";
@@ -73,14 +59,17 @@ export interface Reporte {
   zonaNombre: string;
   creadoEn: number;
   autorSeudonimo: string;
-  autorDireccion: string;
   contentHash: string;
   evidencia: Evidencia | null;
-  cadena: ReciboCadena | null;
-  estadoAnclaje: EstadoAnclaje;
+  /** Comprobante de que el reporte quedo en el registro (ADR-105). */
+  registro: ReciboRegistro;
   recompensa: Recompensa;
-  /** Direcciones de otros vecinos que confirmaron el hecho. */
-  corroboraciones: string[];
+  /** Cuantos vecinos distintos del autor lo confirmaron. */
+  corroboraciones: number;
+  /** El reporte es de quien mira la pantalla. Lo calcula quien lo entrega, no el cliente. */
+  esMio: boolean;
+  /** Quien mira la pantalla ya lo confirmo. */
+  corroboradoPorMi: boolean;
   escalamiento: Escalamiento | null;
   /** Dato sembrado para que la red se vea activa en la demo. */
   esSemilla: boolean;
@@ -90,6 +79,9 @@ export interface Identidad {
   seudonimo: string;
   direccion: string;
   creadoEn: number;
-  /** true mientras no este integrado Privy/Web3Auth: la wallet no firma de verdad. */
+  /**
+   * true mientras la direccion sea un identificador de demostracion derivado en el
+   * dispositivo. Nunca es una llave con la que firmar ni se muestra al vecino.
+   */
   simulado: boolean;
 }

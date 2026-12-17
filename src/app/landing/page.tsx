@@ -3,67 +3,45 @@ import Link from "next/link";
 import { VistaEventosPublica } from "@/components/landing/VistaEventosPublica";
 import { Icono } from "@/components/ui/Icono";
 import { EtiquetaEstado, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
-import { ARQUITECTURA } from "@/lib/arquitectura";
-// Directo a redes.ts y no al barrel `@/lib/chain`: el barrel reexporta el adaptador de
-// Arbitrum y con el todo el grafo de viem, que esta pagina no necesita para dos constantes.
-// redes.ts es un modulo hoja, sin dependencias.
-import { COSTO_ANCLAJE_L1_USD, obtenerRed } from "@/lib/chain/redes";
+import { ARQUITECTURA, DECISIONES } from "@/lib/arquitectura";
+import { CONFIG } from "@/lib/config";
 
 /**
- * Landing auto explicativa — la URL que se comparte con el jurado y con un vecino
- * que nunca oyo hablar del proyecto (ADR-037).
+ * Landing auto explicativa — la URL que se comparte con quien nunca oyo hablar del
+ * proyecto (ADR-037).
  *
- * El orden de las secciones no es estetico, sale de los talleres del hackathon (ADR-037):
+ * El orden de las secciones no es estetico: el problema va antes que la tecnologia, la
+ * primera frase no tiene ni una palabra tecnica, las preguntas incomodas se contestan de
+ * frente y lo que es real y lo que esta simulado se lee de arquitectura.json.
  *
- *   Workshop 1 ("Como ganar en una Hackathon Web3")
- *     - "Gana el equipo que resuelve un problema y que lo resuelva bien", no el que
- *       tiene mas lineas de codigo. Por eso el problema va antes que la tecnologia.
- *     - "La idea mas facil de explicar en 2 minutos gana" y "que lo entienda tu mama":
- *       la primera frase de la pagina no tiene ni una palabra tecnica.
- *     - Estructura del pitch: problema -> solucion -> demo -> impacto.
- *     - "Nadie premia lo que no lograste explicar": se anticipan las preguntas tecnicas
- *       que el taller dice que el jurado hace (cuantos contratos, version de Solidity,
- *       cuantos metodos, reentrancy).
- *     - Slides sin mucho texto -> aqui, secciones cortas y datos con su fuente.
- *
- *   Workshop 4 ("Ideacion + Prototipado")
- *     - "Blockchain Fit: determinar si blockchain es realmente necesaria" -> seccion propia
- *       que responde la pregunta esceptica en vez de esquivarla.
- *     - "MVP: distinguir entre funcionalidades esenciales y elementos simulados" -> la
- *       seccion de que es real y que no, leida de arquitectura.json.
- *
- *   Workshop 5 ("De lo tecnico a producto")
- *     - Vender el valor y la solucion, no el tecnicismo; justificar blockchain sin perder
- *       el foco en el impacto.
- *
- * Todo dato numerico sale de src/data/arquitectura.json y de src/lib/chain — nada se
- * escribe a mano aqui, para que la landing no pueda contradecir a la app ni al pitch.
+ * Todo dato numerico sale de src/data/arquitectura.json — nada se escribe a mano aqui,
+ * para que la landing no pueda contradecir a la app.
  */
 
 export const metadata: Metadata = {
   title: "Que es Vecino Seguro",
   description:
-    "Reportar lo que pasa en tu cuadra en tres toques, sin dar tu nombre y sin que nadie pueda borrarlo despues. Que problema resuelve, por que en Arbitrum y que esta construido de verdad.",
+    "Reportar lo que pasa en tu cuadra en tres toques y sin dar tu nombre. Que problema resuelve, como guarda los reportes y que esta construido de verdad.",
   alternates: { canonical: "/landing" },
 };
 
-/** Preguntas que el Workshop 1 dice que el jurado hace, con la respuesta ya lista. */
-const PREGUNTAS_JURADO = [
+/** Preguntas que se hacen siempre, con la respuesta ya lista. */
+const PREGUNTAS = [
   {
-    p: "¿Cuantos contratos son y que hace cada uno?",
-    r: "Tres. ReportRegistry ancla el hash del reporte, TokenReward mintea la recompensa con los limites anti-Sybil, IdentityEscrow custodia el vinculo wallet-identidad bajo multisig 2-de-3.",
+    p: "¿Donde se guardan mis reportes?",
+    r: "Hoy, en tu telefono: el servidor propio ya esta escrito pero todavia no esta desplegado, y la app lo dice en cada pantalla. Cuando lo este, los reportes se compartiran entre vecinos y podras descargar o borrar tus datos desde Cuenta.",
   },
   {
-    p: "¿Que version de Solidity y con que optimizador?",
-    r: "Solidity 0.8.28. El perfil de produccion compila con el optimizador activo a 200 runs. Hardhat 3 aislado en contracts/, como proyecto propio.",
+    p: "¿Se puede borrar un reporte?",
+    r: "Si. Quien lo publico puede borrarlo cuando quiera. En el servidor, borrarlo elimina tambien la sal de su compromiso en el registro: la cadena sigue siendo verificable y ya no se puede asociar a nada.",
   },
   {
-    p: "¿Y la reentrancy?",
-    r: "El mint es conservador y en dos pasos, con patron pull: el vecino reclama, el contrato no empuja. No hay callback a una direccion arbitraria dentro del flujo de recompensa.",
+    p: "¿Por que no usan una cadena publica?",
+    r: "Lo probamos: escribimos contratos y los desplegamos en una red de pruebas. Lo retiramos (ADR-104) porque lo que se escribe en una cadena publica no se puede borrar, y un reporte con ubicacion no deberia ser permanente. Hoy el registro es encadenado por hashes, pero vive en un servidor nuestro.",
   },
   {
-    p: "¿Estan desplegados en Arbitrum Sepolia?",
-    r: "Todavia no. Estan escritos, compilados y con sus tests en verde; el despliegue necesita una wallet con ETH de testnet. Lo decimos aqui y no en la letra chica: mientras tanto la app corre con el adaptador simulado.",
+    p: "¿Los puntos valen algo?",
+    r: "No. Son puntos de prueba que premian estar donde pasan las cosas, no tener la app abierta. No hay token ni saldo real, y la app lo etiqueta como simulado.",
   },
   {
     p: "¿Que pasa si me roban el telefono y ven la app?",
@@ -76,11 +54,7 @@ const PREGUNTAS_JURADO = [
 ] as const;
 
 export default function PaginaLanding() {
-  const { meta, problema, arbitrum, limites } = ARQUITECTURA;
-  const arbitrumOne = obtenerRed(42161);
-  // Cuantas veces mas barato es anclar en L2 que en L1. Se calcula, no se escribe:
-  // si manana cambia el costo en redes.ts, esta cifra cambia sola.
-  const vecesMasBarato = Math.round(COSTO_ANCLAJE_L1_USD / arbitrumOne.costoAnclajeUsd);
+  const { meta, problema, registro, limites } = ARQUITECTURA;
 
   return (
     <div className="space-y-10 pb-4">
@@ -95,12 +69,11 @@ export default function PaginaLanding() {
         </h1>
 
         {/*
-          La prueba de la abuelita del Workshop 1: si esta frase necesita que expliques
-          una palabra, la frase esta mal. Ni "blockchain" ni "hash" ni "on-chain".
+          La prueba de la abuelita: si esta frase necesita que expliques una palabra, la
+          frase esta mal. Ni "registro encadenado" ni "hash".
         */}
         <p className="mt-3 text-lg leading-relaxed text-texto">
-          Avisa a tu cuadra de lo que acaba de pasar, en tres toques, sin dar tu nombre
-          y sin que nadie pueda borrarlo despues.
+          Avisa a tu cuadra de lo que acaba de pasar, en tres toques y sin dar tu nombre.
         </p>
 
         <p className="mt-3 text-sm leading-relaxed text-suave">{problema.tesis}</p>
@@ -157,9 +130,9 @@ export default function PaginaLanding() {
               d: "Eliges que paso, adjuntas una foto si puedes y la ubicacion se toma sola. Sin formularios, sin registro.",
             },
             {
-              icono: "cadena" as const,
-              t: "Queda como prueba con fecha cierta",
-              d: "La huella digital del reporte se graba en Arbitrum. Ni nosotros ni un municipio podemos editarla o borrarla despues.",
+              icono: "registro" as const,
+              t: "Queda guardado con fecha y hora",
+              d: "Tu reporte entra en un registro donde cada entrada enlaza con la anterior, asi que nadie lo cambia a escondidas. Y tu puedes borrarlo cuando quieras.",
             },
             {
               icono: "personas" as const,
@@ -188,50 +161,15 @@ export default function PaginaLanding() {
         </ol>
       </section>
 
-      {/* --- 4. Blockchain Fit: la pregunta esceptica, de frente ----------- */}
+      {/* --- 4. El registro: la pregunta esceptica, de frente --------------- */}
       <section className="px-4">
-        <TituloSeccion>¿Por que blockchain, y no una base de datos?</TituloSeccion>
+        <TituloSeccion>¿Por que un registro encadenado?</TituloSeccion>
 
         <Tarjeta className="p-4">
-          <p className="text-sm leading-relaxed text-texto">
-            Porque el valor del producto es exactamente lo que una base de datos no puede
-            dar: que <strong className="font-semibold">nadie</strong> —ni el municipio
-            denunciado, ni nosotros— pueda borrar un reporte incomodo. Si el registro lo
-            guarda una sola institucion, el vecino que desconfia de esa institucion no
-            tiene motivo para creerle.
-          </p>
-
-          <div className="mt-4 rounded-xl border border-borde bg-superficie-alta p-3.5">
-            <p className="etiqueta-seccion mb-2">Y por que en Arbitrum</p>
-            <p className="text-sm leading-relaxed text-texto">{arbitrum.porQue}</p>
-
-            <div className="mt-3 flex items-end gap-3">
-              <div className="flex-1 rounded-lg border border-borde bg-fondo p-2.5">
-                <p className="text-[11px] text-tenue">Anclar en Ethereum L1</p>
-                <p className="mt-0.5 font-mono text-base text-alerta">
-                  ${COSTO_ANCLAJE_L1_USD.toFixed(2)}
-                </p>
-              </div>
-              <div className="flex-1 rounded-lg border border-marca/40 bg-marca/8 p-2.5">
-                <p className="text-[11px] text-tenue">Anclar en {arbitrumOne.nombre}</p>
-                <p className="mt-0.5 font-mono text-base text-marca">
-                  ${arbitrumOne.costoAnclajeUsd.toFixed(4)}
-                </p>
-              </div>
-            </div>
-
-            <p className="mt-2.5 text-xs leading-relaxed text-suave">
-              <strong className="font-semibold text-texto">
-                {vecesMasBarato.toLocaleString("es-PE")} veces mas barato.
-              </strong>{" "}
-              Un reporte por vecino por dia solo cierra a este precio. En L1 el mismo gesto
-              cuesta dolares y el producto sencillamente no existe. Estimacion, no medicion:
-              la cifra real se fija cuando el contrato este desplegado.
-            </p>
-          </div>
+          <p className="text-sm leading-relaxed text-texto">{registro.porQue}</p>
 
           <ul className="mt-4 space-y-2.5">
-            {arbitrum.usos.map((uso) => (
+            {registro.usos.map((uso) => (
               <li key={uso.titulo} className="flex gap-2.5">
                 <Icono nombre="check" className="mt-0.5 h-4 w-4 shrink-0 text-marca" />
                 <p className="text-xs leading-relaxed text-suave">
@@ -243,12 +181,12 @@ export default function PaginaLanding() {
           </ul>
         </Tarjeta>
 
-        {/* El reality check del Workshop 4, dicho por nosotros antes que por el jurado. */}
+        {/* El reality check, dicho por nosotros antes que por quien nos lee. */}
         <Tarjeta className="mt-2 border-ambar/30 bg-ambar/5 p-3.5">
           <p className="text-xs leading-relaxed text-suave">
-            <strong className="font-semibold text-ambar">Lo que blockchain NO resuelve aqui:</strong>{" "}
-            que el reporte sea cierto. La cadena garantiza que nadie lo edito despues, no que
-            haya pasado. Para eso esta la corroboracion de vecinos y el limite anti-Sybil — y
+            <strong className="font-semibold text-ambar">Lo que el registro NO resuelve aqui:</strong>{" "}
+            que el reporte sea cierto. Garantiza el orden y que nadie lo cambio a escondidas, no
+            que haya pasado. Para eso esta la corroboracion de vecinos y el limite anti-Sybil — y
             aun asi es parcial, como decimos abajo.
           </p>
         </Tarjeta>
@@ -258,9 +196,8 @@ export default function PaginaLanding() {
       <section className="px-4">
         <TituloSeccion>Que funciona de verdad hoy</TituloSeccion>
         <p className="mb-2 text-xs leading-relaxed text-suave">
-          Un jurado que descubre solo que algo era simulado castiga mas que uno al que se lo
-          advirtieron. Esta es la lista completa, sin filtrar, y es la misma que ve el equipo
-          en el repositorio.
+          Quien descubre solo que algo era simulado desconfia de todo lo demas. Esta es la
+          lista completa, sin filtrar, y es la misma que ve el equipo en el repositorio.
         </p>
         <Tarjeta className="divide-y divide-borde p-0">
           {limites.map((l) => (
@@ -277,11 +214,11 @@ export default function PaginaLanding() {
         </Tarjeta>
       </section>
 
-      {/* --- 6. Preguntas del jurado, ya contestadas ----------------------- */}
+      {/* --- 6. Preguntas frecuentes, ya contestadas ----------------------- */}
       <section className="px-4">
-        <TituloSeccion>Si eres del jurado, esto es lo que ibas a preguntar</TituloSeccion>
+        <TituloSeccion>Lo que seguro te estas preguntando</TituloSeccion>
         <div className="space-y-2">
-          {PREGUNTAS_JURADO.map((q) => (
+          {PREGUNTAS.map((q) => (
             <details key={q.p} className="tarjeta group p-0">
               <summary className="toque flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-texto">
                 {q.p}
@@ -323,8 +260,8 @@ export default function PaginaLanding() {
               Como esta construido, en detalle
             </span>
             <span className="block text-xs text-tenue">
-              Capas, contratos, las 38 decisiones con sus alternativas descartadas y los
-              limites declarados
+              Capas, backend, las {DECISIONES.length} decisiones con sus alternativas
+              descartadas y los limites declarados
             </span>
           </span>
           <Icono nombre="flecha" className="h-4 w-4 shrink-0 text-tenue" />
@@ -340,8 +277,8 @@ export default function PaginaLanding() {
           <span>Hackathon Ethereum Lima 2026</span>
           <span aria-hidden>·</span>
           <span className="inline-flex items-center gap-1">
-            Estado de la cadena
-            <EtiquetaEstado estado="simulado" />
+            Registro de reportes
+            <EtiquetaEstado estado={CONFIG.modoRegistro === "api" ? "listo" : "simulado"} />
           </span>
         </div>
       </footer>

@@ -6,7 +6,6 @@ import { BarraPestanas } from "@/components/navegacion/BarraPestanas";
 import { AvisoVotacion } from "@/components/promocion/AvisoVotacion";
 import { RedesSociales } from "@/components/promocion/RedesSociales";
 import { AppProvider } from "@/components/proveedores/AppProvider";
-import { ProveedorPrivy } from "@/components/proveedores/ProveedorPrivy";
 import { CirculoProvider } from "@/components/proveedores/CirculoProvider";
 import { SesionProvider } from "@/components/proveedores/SesionProvider";
 import { UbicacionProvider } from "@/components/proveedores/UbicacionProvider";
@@ -14,7 +13,7 @@ import { googleConfigurado } from "@/lib/auth/config";
 import { urlBase } from "@/lib/url-base";
 
 const DESCRIPCION =
-  "Reporta lo que pasa en tu cuadra en tres toques. Evidencia anclada en Arbitrum, identidad pseudonima y escalamiento directo a la autoridad cuando hace falta.";
+  "Reporta lo que pasa en tu cuadra en tres toques. Foto como evidencia, identidad pseudonima y escalamiento directo a la autoridad cuando hace falta.";
 
 export const metadata: Metadata = {
   // Sin metadataBase, Next resuelve la imagen de Open Graph contra localhost y el
@@ -61,9 +60,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-dvh bg-fondo text-texto antialiased">
         {/* El layout es server component: aqui se decide si hay login sin exponer credenciales. */}
         <SesionProvider googleDisponible={googleConfigurado()}>
-          {/* Privy (ADR-050): passthrough puro sin App ID. Va antes de AppProvider para
-              que la wallet embebida ya este registrada cuando alguien ancle un reporte. */}
-          <ProveedorPrivy>
           {/* Fuera de la sesion a proposito: la ubicacion no depende de tener cuenta. */}
           <UbicacionProvider>
             <AppProvider>
@@ -97,7 +93,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </CirculoProvider>
             </AppProvider>
           </UbicacionProvider>
-          </ProveedorPrivy>
         </SesionProvider>
         {/* Metricas agregadas sin cookies; solo emite en produccion sobre Vercel (ADR-052). */}
         <Analytics />

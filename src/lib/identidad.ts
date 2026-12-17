@@ -4,12 +4,12 @@ import type { Identidad } from "./tipos";
 /**
  * Identidad pseudonima (ADR-005).
  *
- * El vecino no ve nunca una seed phrase: abre la app y ya tiene un alias.
- * Hoy ese alias se genera en el dispositivo y se guarda localmente; cuando entre
- * Privy o Web3Auth, esta funcion se reemplaza y las pantallas no se enteran.
+ * El vecino no crea ni recuerda nada: abre la app y ya tiene un alias. Sin cuenta, el
+ * alias se genera en el dispositivo y se guarda localmente. Con cuenta de Google, se
+ * deriva de ella (`derivarIdentidadDeCuenta`); el backend hace la misma derivacion con
+ * la cookie de sesion, asi que el cliente nunca elige quien es ante la red (ADR-105).
  *
- * La identidad real NUNCA vive aqui. El vinculo cifrado wallet-persona lo custodia
- * IdentityEscrow.sol y solo se abre con 2 de 3 firmas.
+ * La identidad real NUNCA vive aqui: ni el nombre ni el correo de la cuenta llegan a la red.
  */
 
 const CLAVE = "vecino-seguro:identidad:v1";
@@ -49,8 +49,6 @@ function crearIdentidad(): Identidad {
  *
  * Limite declarado: esto es una derivacion de demostracion, no una funcion de derivacion
  * de claves. No produce una llave con la que firmar — produce un identificador estable.
- * La version de produccion usa wallet abstraction (Privy/Web3Auth) y el vinculo cifrado
- * lo custodia IdentityEscrow.
  */
 export async function derivarIdentidadDeCuenta(
   idCuenta: string,

@@ -1,8 +1,9 @@
-import { obtenerAdaptadorDeCadena } from "./chain";
 import { truncarCoordenada, zonaIdDe } from "./geo";
 import { calcularContentHash } from "./hash";
 import { recompensaTrasCorroborar } from "./antisybil";
-import type { Coordenada, IdCategoria, Reporte } from "./tipos";
+import { CABEZA_INICIAL, cabezaDe, sellarEntrada, type CabezaRegistro } from "./registro/cadena-local";
+import type { ReporteLocal } from "./registro/local";
+import type { Coordenada, IdCategoria } from "./tipos";
 import { nombreDeZona } from "./zonas";
 
 /**
@@ -139,62 +140,56 @@ const SEMILLAS: readonly Semilla[] = [
 const folioDemo = (indice: number) => `VS-DEMO-${(1000 + indice).toString()}`;
 
 /** Construye los reportes sembrados. Async porque el hash es el real, no uno inventado. */
-export async function construirReportesSembrados(ahora: number): Promise<Reporte[]> {
-  const cadena = obtenerAdaptadorDeCadena();
-
-  const reportes = await Promise.all(
-    SEMILLAS.map(async (semilla, indice): Promise<Reporte> => {
-      const creadoEn = ahora - semilla.minutosAtras * 60_000;
-      const coordenada = truncarCoordenada(semilla.coordenada);
-      const corroboraciones = semilla.corroboradaPor ?? [];
-
-      const contentHash = await calcularContentHash({
-        cid: null,
-        coordenada,
-        categoria: semilla.categoria,
-        creadoEnSegundos: Math.floor(creadoEn / 1000),
-        autor: semilla.autorDireccion,
-      });
-
-      const recibo = {
-        txHash: `0x${contentHash.slice(2).split("").reverse().join("")}`,
-        bloque: 90_000_000 + indice * 137,
-        chainId: cadena.red.chainId,
-        urlExplorador: `${cadena.red.explorador}/tx/0x${contentHash.slice(2, 66)}`,
-        costoGasUsd: cadena.red.esTestnet ? 0 : cadena.red.costoAnclajeUsd,
-        confirmadoEn: creadoEn + 2000,
-        simulado: true,
-      };
-
-      return {
-        id: `semilla-${indice}`,
-        categoria: semilla.categoria,
-        descripcion: semilla.descripcion,
-        coordenada,
-        zonaId: zonaIdDe(coordenada),
-        zonaNombre: nombreDeZona(coordenada),
-        creadoEn,
-        autorSeudonimo: semilla.autorSeudonimo,
-        autorDireccion: semilla.autorDireccion,
-        contentHash,
-        evidencia: null,
-        cadena: recibo,
-        estadoAnclaje: "anclado",
-        recompensa: recompensaTrasCorroborar(corroboraciones.length),
-        corroboraciones,
-        escalamiento: semilla.escalada
-          ? {
-              folio: folioDemo(indice),
-              destino: "serenazgo",
-              creadoEn: creadoEn + 60_000,
-              simulado: true,
-              mensaje: "Aviso enviado al canal municipal (simulado).",
-            }
-          : null,
-        esSemilla: true,
-      };
-    }),
+export async function construirReportesSembrados(ahora: number): Promise<ReporteLocal[]> {
+  // Los comprobantes forman una cadena local, de la mas antigua a la mas reciente.
+  const ordenadas = SEMILLAS.map((semilla, indice) => ({ semilla, indice })).sort(
+    (a, b) => b.semilla.minutosAtras - a.semilla.minutosAtras,
   );
+  let cabeza: CabezaRegistro = CABEZA_INICIAL;
+  const reportes: ReporteLocal[] = [];
+
+  for (const { semilla, indice } of ordenadas) {
+    const creadoEn = ahora - semilla.minutosAtras * 60_000;
+    const coordenada = truncarCoordenada(semilla.coordenada);
+    const corroboradores = semilla.corroboradaPor ?? [];
+
+    const contentHash = await calcularContentHash({
+      cid: null,
+      coordenada,
+      categoria: semilla.categoria,
+      creadoEnSegundos: Math.floor(creadoEn / 1000),
+      autor: semilla.autorDireccion,
+    });
+    const registro = await sellarEntrada(cabeza, "reporte", contentHash, creadoEn);
+    cabeza = cabezaDe(registro);
+
+    reportes.push({
+      id: `semilla-${indice}`,
+      categoria: semilla.categoria,
+      descripcion: semilla.descripcion,
+      coordenada,
+      zonaId: zonaIdDe(coordenada),
+      zonaNombre: nombreDeZona(coordenada),
+      creadoEn,
+      autorSeudonimo: semilla.autorSeudonimo,
+      autorDireccion: semilla.autorDireccion,
+      contentHash,
+      evidencia: null,
+      registro,
+      recompensa: recompensaTrasCorroborar(corroboradores.length),
+      corroboradores,
+      escalamiento: semilla.escalada
+        ? {
+            folio: folioDemo(indice),
+            destino: "serenazgo",
+            creadoEn: creadoEn + 60_000,
+            simulado: true,
+            mensaje: "Aviso enviado al canal municipal (simulado).",
+          }
+        : null,
+      esSemilla: true,
+    });
+  }
 
   return reportes.sort((a, b) => b.creadoEn - a.creadoEn);
 }

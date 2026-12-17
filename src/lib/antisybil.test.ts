@@ -13,7 +13,7 @@ import { zonaIdDe } from "./geo";
 
 /**
  * Estos tests son la especificacion ejecutable de TokenReward.sol.
- * Si un caso de aqui cambia, el contrato tiene que cambiar con el.
+ * Si un caso de aqui cambia, el servidor (que usa estas mismas funciones) cambia con el.
  */
 
 const AHORA = 1_754_500_000_000; // instante fijo: nada aqui lee el reloj
@@ -42,7 +42,7 @@ const entrada = (over: Partial<EntradaEvaluacion> = {}): EntradaEvaluacion => ({
   ...over,
 });
 
-describe("limite por wallet", () => {
+describe("limite por cuenta", () => {
   it("acepta el primer reporte de una cuenta nueva", () => {
     const r = evaluarReporte(entrada());
     expect(r.permitido).toBe(true);

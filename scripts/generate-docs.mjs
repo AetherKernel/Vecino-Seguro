@@ -26,14 +26,14 @@ const AVISO = (origen) =>
 const ETIQUETA_ESTADO = {
   listo: "Listo",
   simulado: "Simulado",
-  "pendiente-equipo": "Pendiente (equipo de contratos)",
+  "pendiente-equipo": "Pendiente de despliegue",
 };
 
 const NOMBRE_CRITERIO = {
   problema: "Problema e impacto",
   ux: "Producto y UX",
   tecnica: "Implementacion tecnica",
-  arbitrum: "Ecosistema Arbitrum",
+  arbitrum: "Ecosistema del hackathon",
   pitch: "Pitch y demo",
 };
 
@@ -62,7 +62,7 @@ const generarArquitectura = () => {
   l.push("");
   l.push(
     "Indice de funcionalidades con su codigo y sus tests. El detalle (problema, flujo de un " +
-      "reporte, limites, siguientes pasos) se ve en la pestana Arquitectura de la app, que lee el " +
+      "reporte, limites, seguimiento) se ve en la pestana Arquitectura de la app, que lee el " +
       "mismo `src/data/arquitectura.json`. Las decisiones estan en [DECISIONES.md](DECISIONES.md).",
   );
   l.push("");
@@ -81,14 +81,18 @@ const generarArquitectura = () => {
   }
   l.push("");
 
-  l.push("## Contratos");
+  l.push("## Backend");
   l.push("");
-  l.push("Paquete aparte en `contracts/` (ver [contracts/README.md](../contracts/README.md)).");
+  l.push("Paquete aparte en `backend/` (ADR-105). Existe en codigo; no esta desplegado.");
   l.push("");
-  l.push("| Contrato | Estado | Red |");
-  l.push("| --- | --- | --- |");
-  for (const c of arq.contratos) {
-    l.push(`| \`${c.nombre}\` | ${ETIQUETA_ESTADO[c.estado]} | ${c.red} |`);
+  l.push("| Servicio | Estado | Despliegue | Rutas |");
+  l.push("| --- | --- | --- | --- |");
+  for (const s of arq.backend) {
+    l.push(
+      `| ${s.nombre} | ${ETIQUETA_ESTADO[s.estado]} | ${s.despliegue} | ${s.rutas
+        .map((r) => `\`${r.ruta}\``)
+        .join("<br>")} |`,
+    );
   }
   l.push("");
 

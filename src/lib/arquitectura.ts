@@ -25,15 +25,17 @@ export interface PasoFlujo {
   titulo: string;
   detalle: string;
   capa: string;
-  onchain: boolean;
+  /** El paso toca el registro de reportes (ADR-105). */
+  enRegistro: boolean;
 }
 
-export interface Contrato {
+/** Una pieza del backend propio y las rutas que ofrece. */
+export interface ServicioBackend {
   nombre: string;
-  red: string;
+  despliegue: string;
   estado: EstadoModulo;
   responsabilidad: string;
-  funciones: { firma: string; nota: string }[];
+  rutas: { ruta: string; nota: string }[];
 }
 
 export interface Decision {
@@ -64,14 +66,14 @@ interface Arquitectura {
   principios: string[];
   capas: Capa[];
   flujo: PasoFlujo[];
-  contratos: Contrato[];
-  arbitrum: {
+  backend: ServicioBackend[];
+  registro: {
     porQue: string;
     usos: { titulo: string; detalle: string }[];
-    redes: { nombre: string; chainId: number; uso: string }[];
   };
   limites: { tema: string; queHacemos: string; queFaltaria: string }[];
-  siguientesPasos: { titulo: string; responsable: string; detalle: string; bloquea: string }[];
+  /** Los pendientes viven en el Project de GitHub, no en el repo. */
+  seguimiento: { texto: string; enlace: string; etiqueta: string };
   rubrica: { criterio: string; peso: number; evidencia: string[] }[];
 }
 
@@ -85,6 +87,6 @@ export const NOMBRE_CRITERIO: Record<string, string> = {
   problema: "Problema e impacto",
   ux: "Producto y UX",
   tecnica: "Implementacion tecnica",
-  arbitrum: "Ecosistema Arbitrum",
+  arbitrum: "Ecosistema del hackathon",
   pitch: "Pitch y demo",
 };

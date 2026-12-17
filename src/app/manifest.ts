@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Vecino Seguro",
     short_name: "Vecino Seguro",
     description:
-      "Red vecinal de reporte de seguridad con evidencia anclada en Arbitrum e identidad pseudonima.",
+      "Red vecinal de reporte de seguridad con foto como evidencia e identidad pseudonima.",
     lang: "es-PE",
     // `id` estable: si cambia, Android trata la PWA como una app distinta y se duplica.
     id: "/",

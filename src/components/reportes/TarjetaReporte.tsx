@@ -44,11 +44,11 @@ export function TarjetaReporte({
           </div>
 
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            {reporte.corroboraciones.length > 0 ? (
+            {reporte.corroboraciones > 0 ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-marca/12 px-2 py-0.5 text-[10px] font-medium text-marca">
                 <Icono nombre="check" className="h-3 w-3" />
-                {reporte.corroboraciones.length} corrobora
-                {reporte.corroboraciones.length > 1 ? "n" : ""}
+                {reporte.corroboraciones} corrobora
+                {reporte.corroboraciones > 1 ? "n" : ""}
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 rounded-full bg-superficie-alta px-2 py-0.5 text-[10px] text-tenue">
@@ -63,12 +63,10 @@ export function TarjetaReporte({
               </span>
             ) : null}
 
-            {reporte.estadoAnclaje === "anclado" ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-superficie-alta px-2 py-0.5 text-[10px] text-suave">
-                <Icono nombre="cadena" className="h-3 w-3" />
-                En cadena
-              </span>
-            ) : null}
+            <span className="inline-flex items-center gap-1 rounded-full bg-superficie-alta px-2 py-0.5 text-[10px] text-suave">
+              <Icono nombre="registro" className="h-3 w-3" />
+              {reporte.registro.simulado ? "Guardado en tu telefono" : "Registrado"}
+            </span>
           </div>
         </div>
       </div>

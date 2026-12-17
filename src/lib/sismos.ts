@@ -30,7 +30,8 @@ export interface ReporteSismoEvaluable {
   creadoEn: number;
   zonaNombre: string;
   descripcion: string;
-  autorDireccion: string;
+  /** Alias del autor: distingue personas sin necesitar su direccion. */
+  autorSeudonimo: string;
 }
 
 export interface ZonaSismo {
@@ -43,7 +44,7 @@ export interface ResumenSismo {
   activo: boolean;
   /** Reportes dentro de la ventana. */
   reportes: number;
-  /** Direcciones distintas: es el numero que se le muestra al vecino. */
+  /** Personas distintas: es el numero que se le muestra al vecino. */
   personas: number;
   primeroEn: number | null;
   ultimoEn: number | null;
@@ -89,7 +90,7 @@ export function resumirSismosRecientes(
 
   if (recientes.length === 0) return VACIO;
 
-  const personas = new Set(recientes.map((r) => r.autorDireccion.toLowerCase()));
+  const personas = new Set(recientes.map((r) => r.autorSeudonimo.toLowerCase()));
 
   const porZona = new Map<string, number>();
   for (const r of recientes) {

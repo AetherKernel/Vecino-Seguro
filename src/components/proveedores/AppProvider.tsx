@@ -11,37 +11,36 @@ import {
 } from "react";
 import { useSession } from "next-auth/react";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
+import type { RespuestaMisDatos } from "@/lib/api/contrato";
 import {
-  POLITICA_RECOMPENSA,
-  evaluarCorroboracion,
-  recompensaTrasCorroborar,
-  type ResultadoCorroboracion,
-} from "@/lib/antisybil";
-import { obtenerAdaptadorDeCadena } from "@/lib/chain";
-import { fusionarConCadena, leerReportesDesdeCadena } from "@/lib/chain/eventos";
-import { CONFIG } from "@/lib/config";
-import { distanciaMetros } from "@/lib/geo";
-import { cargarOCrearIdentidad, derivarIdentidadDeCuenta } from "@/lib/identidad";
+  cargarEscalamientos,
+  guardarEscalamientos,
+  limpiarEscalamientos,
+  type MapaEscalamientos,
+} from "@/lib/escalamientos-repositorio";
 import {
   crearReporte,
   type EtapaFlujo,
   type ResultadoFlujo,
   type SolicitudReporte,
 } from "@/lib/flujo-reporte";
-import { cargarReportes, guardarReportes, limpiarReportes } from "@/lib/repositorio";
-import { construirReportesSembrados } from "@/lib/seed";
+import { cargarOCrearIdentidad, derivarIdentidadDeCuenta } from "@/lib/identidad";
+import { obtenerAdaptadorDeRegistro, type AdaptadorRegistro } from "@/lib/registro";
 import { obtenerAdaptadorDeEvidencia } from "@/lib/storage";
 import type { DestinoEscalamiento, Identidad, Reporte } from "@/lib/tipos";
 
 /**
  * Estado de la aplicacion.
  *
- * Es deliberadamente delgado: guarda reportes e identidad y delega toda la logica
- * a las funciones puras de src/lib. Cuando el mapa se hidrate desde eventos de
- * ReportRegistry, lo unico que cambia es de donde salen los reportes.
+ * Es deliberadamente delgado: guarda reportes e identidad y delega toda la logica a las
+ * funciones puras de src/lib y al adaptador de registro (ADR-105). Sea que los reportes
+ * vengan del servidor o del dispositivo, aqui llegan con la misma forma.
  */
 
 type SolicitudUI = Omit<SolicitudReporte, "identidad" | "reportesPrevios">;
+
+/** Con un servidor de por medio, la red de otros vecinos cambia sola: se refresca cada tanto. */
+const INTERVALO_REFRESCO_MS = 60_000;
 
 /**
  * Resultado del escalamiento. Se devuelve siempre un objeto, nunca null:
@@ -57,14 +56,28 @@ export interface ResultadoEscalamiento {
   mensaje: string;
 }
 
+/** Veredicto de una accion del vecino sobre un reporte, con un texto para mostrarle. */
+export interface ResultadoAccion {
+  ok: boolean;
+  mensaje: string;
+}
+
 /** El servidor ya se corta a los 4 s; el cliente espera un poco mas por el arranque en frio. */
 const TIMEOUT_ESCALAMIENTO_MS = 10_000;
 
-/** Cuenta de Google vinculada. Privada: nunca se muestra a la red ni toca la cadena. */
+/** Cuenta de Google vinculada. Privada: nunca se muestra a la red. */
 export interface CuentaVinculada {
   nombre: string | null;
   correo: string | null;
   imagen: string | null;
+}
+
+/** Que registro esta en uso y que ofrece, para que las pantallas lo cuenten sin jerga. */
+export interface InfoRegistro {
+  simulado: boolean;
+  explicacion: string;
+  ofreceDerechosArco: boolean;
+  puedeReiniciarDemo: boolean;
 }
 
 interface EstadoApp {
@@ -73,6 +86,9 @@ interface EstadoApp {
   cuenta: CuentaVinculada | null;
   reportes: Reporte[];
   cargando: boolean;
+  /** Mensaje cuando no se pudo leer la red de vecinos; null si todo va bien. */
+  errorRed: string | null;
+  registro: InfoRegistro;
   saldo: number;
   saldoPendiente: number;
   misReportes: Reporte[];
@@ -81,90 +97,41 @@ interface EstadoApp {
     onEtapa?: (etapa: EtapaFlujo) => void,
   ) => Promise<ResultadoFlujo>;
   /** Devuelve el veredicto: si no se permitio, dice por que (ADR-041). */
-  corroborar: (idReporte: string) => ResultadoCorroboracion;
+  corroborar: (idReporte: string) => Promise<ResultadoAccion>;
+  borrarReporte: (idReporte: string) => Promise<ResultadoAccion>;
   escalar: (idReporte: string, destino: DestinoEscalamiento) => Promise<ResultadoEscalamiento>;
+  /** Derechos ARCO: solo con servidor (`registro.ofreceDerechosArco`). */
+  descargarMisDatos: () => Promise<
+    { ok: true; datos: RespuestaMisDatos } | { ok: false; mensaje: string }
+  >;
+  borrarMisDatos: () => Promise<ResultadoAccion>;
   reiniciarDemo: () => Promise<void>;
 }
 
 const Contexto = createContext<EstadoApp | null>(null);
 
-/** Reportes previos que el reporte nuevo confirma (mismo hecho, cerca y a tiempo). */
-function reportesCorroboradosPor(nuevo: Reporte, previos: readonly Reporte[]): Set<string> {
-  const ids = new Set<string>();
-  for (const previo of previos) {
-    if (previo.autorDireccion.toLowerCase() === nuevo.autorDireccion.toLowerCase()) continue;
-    if (previo.categoria !== nuevo.categoria) continue;
-    if (nuevo.creadoEn - previo.creadoEn > POLITICA_RECOMPENSA.ventanaCorroboracionMs) continue;
-    if (
-      distanciaMetros(previo.coordenada, nuevo.coordenada) > POLITICA_RECOMPENSA.radioCorroboracionM
-    ) {
-      continue;
-    }
-    ids.add(previo.id);
-  }
-  return ids;
-}
-
-function agregarCorroboracion(reporte: Reporte, direccion: string): Reporte {
-  const yaEsta = reporte.corroboraciones.some(
-    (d) => d.toLowerCase() === direccion.toLowerCase(),
-  );
-  if (yaEsta) return reporte;
-
-  const corroboraciones = [...reporte.corroboraciones, direccion.toLowerCase()];
-  return { ...reporte, corroboraciones, recompensa: recompensaTrasCorroborar(corroboraciones.length) };
-}
+const infoDe = (registro: AdaptadorRegistro): InfoRegistro => ({
+  simulado: registro.simulado,
+  explicacion: registro.explicacion,
+  ofreceDerechosArco: registro.ofreceDerechosArco,
+  puedeReiniciarDemo: registro.reiniciarDemo !== undefined,
+});
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const { data: sesion, status } = useSession();
   // AppProvider vive dentro de UbicacionProvider (ver layout.tsx), asi que puede leerla.
   const ubicacion = useUbicacion();
+  const registro = obtenerAdaptadorDeRegistro();
   const [identidad, setIdentidad] = useState<Identidad | null>(null);
-  const [reportes, setReportes] = useState<Reporte[]>([]);
+  const [base, setBase] = useState<Reporte[]>([]);
+  const [escalamientos, setEscalamientos] = useState<MapaEscalamientos>({});
   const [cargando, setCargando] = useState(true);
+  const [errorRed, setErrorRed] = useState<string | null>(null);
 
   const idCuenta = sesion?.user?.id ?? null;
 
-  // Carga de reportes: independiente de la sesion.
   useEffect(() => {
-    let vigente = true;
-
-    const iniciar = async () => {
-      const guardados = cargarReportes();
-      // Sin datos de demo (ADR-040) la red arranca vacia y solo se llena con lo que
-      // reporte gente de verdad. Es lo que hace legible una prueba entre varias cuentas.
-      // Las semillas que un dispositivo persistio cuando los sembrados venian encendidos
-      // se purgan aqui (ADR-054): lo unico que sobrevive es lo reportado por personas.
-      const depurados =
-        guardados && !CONFIG.datosDemo ? guardados.filter((r) => !r.esSemilla) : guardados;
-      const iniciales =
-        depurados ?? (CONFIG.datosDemo ? await construirReportesSembrados(Date.now()) : []);
-
-      if (!vigente) return;
-      setReportes(iniciales);
-      setCargando(false);
-      if (!guardados) guardarReportes(iniciales);
-      else if (depurados && depurados.length !== guardados.length) guardarReportes(depurados);
-
-      // Indice compartido (ADR-032): solo cuando el adaptador ya no es el simulado.
-      // Nunca bloquea la carga inicial ni se persiste — se vuelve a leer en cada
-      // montaje, la cadena es la fuente de verdad, no el dispositivo.
-      const cadena = obtenerAdaptadorDeCadena();
-      if (cadena.simulado) return;
-
-      try {
-        const remotos = await leerReportesDesdeCadena(CONFIG);
-        if (!vigente) return;
-        setReportes((actuales) => fusionarConCadena(actuales, remotos));
-      } catch (error) {
-        console.warn("[vecino-seguro] no se pudo leer el indice compartido desde Arbitrum", error);
-      }
-    };
-
-    void iniciar();
-    return () => {
-      vigente = false;
-    };
+    setEscalamientos(cargarEscalamientos());
   }, []);
 
   // Identidad: derivada de la cuenta si entro con Google, local si no (ADR-021).
@@ -186,10 +153,50 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
   }, [idCuenta, status]);
 
-  const persistir = useCallback((siguiente: Reporte[]) => {
-    setReportes(siguiente);
-    guardarReportes(siguiente);
-  }, []);
+  const direccion = identidad?.direccion ?? null;
+
+  /** Lee los reportes del registro. Si falla, deja los que ya habia y dice por que. */
+  const recargar = useCallback(async () => {
+    const resultado = await registro.listarReportes(identidad);
+    if (resultado.ok) {
+      setBase(resultado.reportes);
+      setErrorRed(null);
+    } else {
+      setErrorRed(resultado.mensaje);
+    }
+    setCargando(false);
+  }, [identidad, registro]);
+
+  // Primera lectura (y cada vez que cambia quien mira): hay que esperar la identidad,
+  // porque la implementacion local la necesita para saber cuales reportes son tuyos.
+  useEffect(() => {
+    if (direccion === null) return;
+    void recargar();
+  }, [direccion, recargar]);
+
+  // Con servidor, la red cambia sola: se vuelve a leer al volver a la app y cada minuto.
+  useEffect(() => {
+    if (registro.simulado) return;
+
+    const alVolver = () => {
+      if (document.visibilityState === "visible") void recargar();
+    };
+    document.addEventListener("visibilitychange", alVolver);
+    const id = setInterval(alVolver, INTERVALO_REFRESCO_MS);
+    return () => {
+      document.removeEventListener("visibilitychange", alVolver);
+      clearInterval(id);
+    };
+  }, [recargar, registro.simulado]);
+
+  const reportes = useMemo(
+    () =>
+      base.map((r) => {
+        const aviso = escalamientos[r.id];
+        return aviso ? { ...r, escalamiento: aviso } : r;
+      }),
+    [base, escalamientos],
+  );
 
   const enviarReporte = useCallback<EstadoApp["enviarReporte"]>(
     async (solicitud, onEtapa) => {
@@ -197,7 +204,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return {
           ok: false,
           codigo: "error",
-          mensaje: "Todavia no hay identidad en este dispositivo.",
+          mensaje: "Todavia estamos preparando tu cuenta. Intenta en un momento.",
           proximoPermitidoEn: null,
         };
       }
@@ -205,72 +212,72 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const resultado = await crearReporte(
         { ...solicitud, identidad, reportesPrevios: reportes },
         {
-          cadena: obtenerAdaptadorDeCadena(),
+          registro,
           evidencia: obtenerAdaptadorDeEvidencia(),
           ahora: () => Date.now(),
         },
         onEtapa,
       );
 
-      if (!resultado.ok) return resultado;
-
-      // El reporte nuevo tambien corrobora a los que ya estaban: la senal va en
-      // los dos sentidos, igual que hara TokenReward.corroborate() en cadena.
-      const corroborados = reportesCorroboradosPor(resultado.reporte, reportes);
-      const actualizados = reportes.map((r) =>
-        corroborados.has(r.id) ? agregarCorroboracion(r, identidad.direccion) : r,
-      );
-
-      persistir([resultado.reporte, ...actualizados]);
+      if (resultado.ok) {
+        // El reporte nuevo tambien pudo confirmar otros: se vuelve a leer todo.
+        // La miniatura de la foto solo existe aqui, asi que se pone en lo recien leido.
+        const nuevo = resultado.reporte;
+        const lectura = await registro.listarReportes(identidad);
+        if (lectura.ok) {
+          setBase(
+            lectura.reportes.map((r) =>
+              r.id === nuevo.id && nuevo.evidencia?.miniatura
+                ? { ...r, evidencia: nuevo.evidencia }
+                : r,
+            ),
+          );
+          setErrorRed(null);
+        } else {
+          setBase((previos) => [nuevo, ...previos.filter((r) => r.id !== nuevo.id)]);
+        }
+      }
       return resultado;
     },
-    [identidad, persistir, reportes],
+    [identidad, registro, reportes],
   );
 
   /**
    * Confirmar el reporte de otro exige estar a menos de 300 m del hecho (ADR-041).
-   * La decision vive en `evaluarCorroboracion`, que es pura y tiene tests; aqui solo
-   * se le pasa la ubicacion actual y se aplica el resultado.
+   * La decision vive en `evaluarCorroboracion`, que es pura y tiene tests, y la toma
+   * el registro; aqui solo se le pasa la ubicacion actual.
    */
   const corroborar = useCallback<EstadoApp["corroborar"]>(
-    (idReporte) => {
+    async (idReporte) => {
       if (!identidad) {
-        return {
-          permitido: false,
-          codigo: "sin_ubicacion",
-          mensaje: "Todavia estamos preparando tu identidad. Intenta en un momento.",
-          distanciaM: null,
-        };
+        return { ok: false, mensaje: "Todavia estamos preparando tu cuenta. Intenta en un momento." };
       }
+      const resultado = await registro.corroborar(idReporte, ubicacion.coordenada, identidad);
+      if (!resultado.ok) return { ok: false, mensaje: resultado.mensaje };
 
-      const reporte = reportes.find((r) => r.id === idReporte);
-      if (!reporte) {
-        return {
-          permitido: false,
-          codigo: "sin_ubicacion",
-          mensaje: "Ese reporte ya no esta disponible.",
-          distanciaM: null,
-        };
-      }
-
-      const veredicto = evaluarCorroboracion({
-        corroborador: identidad.direccion,
-        ubicacionCorroborador: ubicacion.coordenada,
-        reporte: {
-          autorDireccion: reporte.autorDireccion,
-          coordenada: reporte.coordenada,
-          corroboraciones: reporte.corroboraciones,
-        },
-      });
-
-      if (!veredicto.permitido) return veredicto;
-
-      persistir(
-        reportes.map((r) => (r.id === idReporte ? agregarCorroboracion(r, identidad.direccion) : r)),
+      const actualizado = resultado.reporte;
+      setBase((previos) =>
+        previos.map((r) =>
+          r.id === actualizado.id ? { ...actualizado, evidencia: r.evidencia ?? actualizado.evidencia } : r,
+        ),
       );
-      return veredicto;
+      return { ok: true, mensaje: "Listo, confirmaste este reporte." };
     },
-    [identidad, persistir, reportes, ubicacion.coordenada],
+    [identidad, registro, ubicacion.coordenada],
+  );
+
+  const borrarReporte = useCallback<EstadoApp["borrarReporte"]>(
+    async (idReporte) => {
+      if (!identidad) {
+        return { ok: false, mensaje: "Todavia estamos preparando tu cuenta. Intenta en un momento." };
+      }
+      const resultado = await registro.borrarReporte(idReporte, identidad);
+      if (!resultado.ok) return { ok: false, mensaje: resultado.mensaje };
+
+      setBase((previos) => previos.filter((r) => r.id !== idReporte));
+      return { ok: true, mensaje: "Tu reporte se borro." };
+    },
+    [identidad, registro],
   );
 
   const escalar = useCallback<EstadoApp["escalar"]>(
@@ -302,8 +309,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         });
 
         if (!respuesta.ok) {
+          // Sin backend desplegado la ruta no existe: se dice tal cual, sin culpar al vecino.
           return fallo(
-            `El servicio de escalamiento respondio ${respuesta.status}. Tu reporte sigue publicado en la red vecinal.`,
+            respuesta.status === 404
+              ? "El aviso a la autoridad todavia no esta activo en esta version. Tu reporte sigue publicado."
+              : `El servicio de avisos respondio ${respuesta.status}. Tu reporte sigue publicado.`,
           );
         }
 
@@ -326,32 +336,51 @@ export function AppProvider({ children }: { children: ReactNode }) {
           mensaje: cuerpo.mensaje ?? "",
         };
 
-        persistir(
-          reportes.map((r) =>
-            r.id === idReporte
-              ? {
-                  ...r,
-                  escalamiento: {
-                    folio: resultado.folio ?? "",
-                    destino,
-                    creadoEn: Date.now(),
-                    simulado: resultado.simulado,
-                    mensaje: resultado.mensaje,
-                  },
-                }
-              : r,
-          ),
-        );
+        setEscalamientos((previos) => {
+          const siguientes: MapaEscalamientos = {
+            ...previos,
+            [idReporte]: {
+              folio: resultado.folio ?? "",
+              destino,
+              creadoEn: Date.now(),
+              simulado: resultado.simulado,
+              mensaje: resultado.mensaje,
+            },
+          };
+          guardarEscalamientos(siguientes);
+          return siguientes;
+        });
         return resultado;
       } catch {
         // Incluye el corte por AbortSignal: red del movil caida o funcion sin responder.
         return fallo(
-          "No hubo respuesta del canal de la autoridad. Tu reporte sigue publicado en la red vecinal.",
+          "No hubo respuesta del canal de la autoridad. Tu reporte sigue publicado.",
         );
       }
     },
-    [persistir, reportes],
+    [reportes],
   );
+
+  const descargarMisDatos = useCallback<EstadoApp["descargarMisDatos"]>(async () => {
+    const resultado = await registro.misDatos();
+    return resultado.ok
+      ? { ok: true, datos: resultado.datos }
+      : { ok: false, mensaje: resultado.mensaje };
+  }, [registro]);
+
+  const borrarMisDatos = useCallback<EstadoApp["borrarMisDatos"]>(async () => {
+    const resultado = await registro.borrarMisDatos();
+    if (!resultado.ok) return { ok: false, mensaje: resultado.mensaje };
+
+    // Tambien se va lo que este telefono recordaba de esa persona.
+    limpiarEscalamientos();
+    setEscalamientos({});
+    await recargar();
+    return {
+      ok: true,
+      mensaje: `Borramos ${resultado.reportesBorrados} reporte(s) y ${resultado.corroboracionesBorradas} confirmacion(es).`,
+    };
+  }, [recargar, registro]);
 
   /**
    * Con datos de demo encendidos, vuelve a sembrar la red con reportes frescos.
@@ -359,19 +388,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
    * justo lo que hace falta entre dos rondas de prueba con cuentas reales.
    */
   const reiniciarDemo = useCallback(async () => {
+    if (!registro.reiniciarDemo) return;
     setCargando(true);
-    limpiarReportes();
-    const frescos = CONFIG.datosDemo ? await construirReportesSembrados(Date.now()) : [];
-    persistir(frescos);
-    setCargando(false);
-  }, [persistir]);
+    limpiarEscalamientos();
+    setEscalamientos({});
+    await registro.reiniciarDemo();
+    await recargar();
+  }, [recargar, registro]);
 
   const valor = useMemo<EstadoApp>(() => {
-    const mios = identidad
-      ? reportes.filter(
-          (r) => r.autorDireccion.toLowerCase() === identidad.direccion.toLowerCase(),
-        )
-      : [];
+    const mios = reportes.filter((r) => r.esMio);
 
     const sumar = (estado: "otorgada" | "pendiente_corroboracion") =>
       mios
@@ -391,15 +417,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
       cuenta,
       reportes,
       cargando,
+      errorRed,
+      registro: infoDe(registro),
       saldo: sumar("otorgada"),
       saldoPendiente: sumar("pendiente_corroboracion"),
       misReportes: mios,
       enviarReporte,
       corroborar,
+      borrarReporte,
       escalar,
+      descargarMisDatos,
+      borrarMisDatos,
       reiniciarDemo,
     };
-  }, [cargando, corroborar, enviarReporte, escalar, identidad, reiniciarDemo, reportes, sesion]);
+  }, [
+    borrarMisDatos,
+    borrarReporte,
+    cargando,
+    corroborar,
+    descargarMisDatos,
+    enviarReporte,
+    errorRed,
+    escalar,
+    identidad,
+    registro,
+    reiniciarDemo,
+    reportes,
+    sesion,
+  ]);
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
