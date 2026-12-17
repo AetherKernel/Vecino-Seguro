@@ -1,0 +1,218 @@
+import { createHash, randomBytes } from "node:crypto";
+import type {
+  EntradaRegistro,
+  ReciboRegistro,
+  TipoEntradaRegistro,
+} from "../../../src/lib/api/contrato";
+import type {
+  DatosDeAutor,
+  FilaReporte,
+  NuevoReporte,
+  Repositorio,
+  ResultadoCorroboracionGuardada,
+  ResultadoCuota,
+  SobreGuardado,
+} from "../puertos";
+
+/**
+ * Repositorio en memoria para las pruebas de la capa HTTP. Cumple las mismas reglas del
+ * puerto que la version de Postgres (borrado real, registro encadenado, cuotas), sin
+ * base de datos. No se empaqueta en la imagen.
+ */
+
+const CERO = `0x${"0".repeat(64)}`;
+const sha256 = (texto: string) => `0x${createHash("sha256").update(texto).digest("hex")}`;
+
+interface Guardado {
+  fila: Omit<FilaReporte, "registro">;
+  sal: string;
+  reciboRegistro: ReciboRegistro;
+}
+
+export class RepositorioMemoria implements Repositorio {
+  readonly reportes = new Map<string, Guardado>();
+  readonly corroboraciones: Array<{ reporteId: string; direccion: string; creadoEn: number }> = [];
+  readonly registro: EntradaRegistro[] = [];
+  readonly sobres = new Map<string, SobreGuardado>();
+  private readonly cuotas = new Map<string, { inicio: number; cuenta: number }>();
+
+  /** Para probar el fallo de la base. */
+  saludable = true;
+  cerrado = false;
+
+  /* --- Registro encadenado --- */
+
+  private encadenar(tipo: TipoEntradaRegistro, compromiso: string, ahora: number): ReciboRegistro {
+    const anterior = this.registro.at(-1);
+    const hashAnterior = anterior?.hashEntrada ?? CERO;
+    const hashEntrada = sha256(`${hashAnterior}|${tipo}|${compromiso}|${ahora.toString()}`);
+    const secuencia = (anterior?.secuencia ?? 0) + 1;
+    this.registro.push({ secuencia, tipo, compromiso, hashAnterior, hashEntrada, registradoEn: ahora });
+    return { secuencia, hashEntrada, hashAnterior, registradoEn: ahora, simulado: false };
+  }
+
+  private aFila(g: Guardado): FilaReporte {
+    return {
+      ...g.fila,
+      corroboradores: this.corroboraciones.filter((c) => c.reporteId === g.fila.id).map((c) => c.direccion),
+      registro: g.reciboRegistro,
+    };
+  }
+
+  /* --- Reportes --- */
+
+  async listarReportes(o: { desde: number; limite: number }): Promise<FilaReporte[]> {
+    return [...this.reportes.values()]
+      .filter((g) => g.fila.creadoEn >= o.desde)
+      .sort((a, b) => b.fila.creadoEn - a.fila.creadoEn)
+      .slice(0, o.limite)
+      .map((g) => this.aFila(g));
+  }
+
+  async obtenerReporte(id: string): Promise<FilaReporte | null> {
+    const g = this.reportes.get(id);
+    return g ? this.aFila(g) : null;
+  }
+
+  async reportesDesde(desde: number): Promise<FilaReporte[]> {
+    return [...this.reportes.values()].filter((g) => g.fila.creadoEn >= desde).map((g) => this.aFila(g));
+  }
+
+  async insertarReporte(nuevo: NuevoReporte, ahora: number): Promise<FilaReporte> {
+    const sal = randomBytes(16).toString("hex");
+    const reciboRegistro = this.encadenar("reporte", sha256(`${sal}|${nuevo.contentHash}`), ahora);
+    const guardado: Guardado = { fila: { ...nuevo, corroboradores: [] }, sal, reciboRegistro };
+    this.reportes.set(nuevo.id, guardado);
+    return this.aFila(guardado);
+  }
+
+  async agregarCorroboracion(
+    reporteId: string,
+    corroborador: string,
+    ahora: number,
+  ): Promise<ResultadoCorroboracionGuardada | null> {
+    const g = this.reportes.get(reporteId);
+    if (!g) return null;
+    const existe = this.corroboraciones.some(
+      (c) => c.reporteId === reporteId && c.direccion.toLowerCase() === corroborador.toLowerCase(),
+    );
+    if (!existe) {
+      this.corroboraciones.push({ reporteId, direccion: corroborador, creadoEn: ahora });
+      this.encadenar("corroboracion", sha256(`${g.sal}|${corroborador}|${ahora.toString()}`), ahora);
+    }
+    return { insertada: !existe, reporte: this.aFila(g) };
+  }
+
+  async borrarReporte(id: string, autorDireccion: string, ahora: number): Promise<boolean> {
+    const g = this.reportes.get(id);
+    if (!g || g.fila.autorDireccion.toLowerCase() !== autorDireccion.toLowerCase()) return false;
+    this.suprimir(g, ahora);
+    return true;
+  }
+
+  private suprimir(g: Guardado, ahora: number): number {
+    const quitadas = this.corroboraciones.filter((c) => c.reporteId === g.fila.id);
+    for (const c of quitadas) this.corroboraciones.splice(this.corroboraciones.indexOf(c), 1);
+    this.reportes.delete(g.fila.id);
+    this.encadenar("supresion", sha256(`supresion|${g.reciboRegistro.hashEntrada}`), ahora);
+    return quitadas.length;
+  }
+
+  /* --- ARCO --- */
+
+  async exportarDatosDeAutor(autorDireccion: string): Promise<DatosDeAutor> {
+    const minuscula = autorDireccion.toLowerCase();
+    return {
+      reportes: [...this.reportes.values()]
+        .filter((g) => g.fila.autorDireccion.toLowerCase() === minuscula)
+        .map((g) => this.aFila(g)),
+      corroboraciones: this.corroboraciones
+        .filter((c) => c.direccion.toLowerCase() === minuscula)
+        .map((c) => ({ reporteId: c.reporteId, creadoEn: c.creadoEn })),
+    };
+  }
+
+  async borrarDatosDeAutor(
+    autorDireccion: string,
+    ahora: number,
+  ): Promise<{ reportes: number; corroboraciones: number }> {
+    const minuscula = autorDireccion.toLowerCase();
+    let corroboracionesBorradas = 0;
+    let reportesBorrados = 0;
+    for (const g of [...this.reportes.values()]) {
+      if (g.fila.autorDireccion.toLowerCase() !== minuscula) continue;
+      corroboracionesBorradas += this.suprimir(g, ahora);
+      reportesBorrados += 1;
+    }
+    for (let i = this.corroboraciones.length - 1; i >= 0; i -= 1) {
+      if (this.corroboraciones[i]?.direccion.toLowerCase() === minuscula) {
+        this.corroboraciones.splice(i, 1);
+        corroboracionesBorradas += 1;
+      }
+    }
+    return { reportes: reportesBorrados, corroboraciones: corroboracionesBorradas };
+  }
+
+  /* --- Registro --- */
+
+  async listarRegistro(o: { desde: number; limite: number }): Promise<EntradaRegistro[]> {
+    return this.registro.filter((e) => e.secuencia >= o.desde).slice(0, o.limite);
+  }
+
+  async cabezaRegistro(): Promise<number> {
+    return this.registro.at(-1)?.secuencia ?? 0;
+  }
+
+  /* --- Cuotas --- */
+
+  async consumirCuota(
+    clave: string,
+    ventanaMs: number,
+    maximo: number,
+    ahora: number,
+  ): Promise<ResultadoCuota> {
+    const actual = this.cuotas.get(clave);
+    if (!actual || ahora - actual.inicio >= ventanaMs) {
+      this.cuotas.set(clave, { inicio: ahora, cuenta: 1 });
+      return { permitido: true, reintentarEn: null };
+    }
+    if (actual.cuenta >= maximo) return { permitido: false, reintentarEn: actual.inicio + ventanaMs };
+    actual.cuenta += 1;
+    return { permitido: true, reintentarEn: null };
+  }
+
+  /** Claves de cuota vistas: sirve para comprobar que no llevan IP ni correo en claro. */
+  clavesDeCuota(): string[] {
+    return [...this.cuotas.keys()];
+  }
+
+  /* --- Buzon --- */
+
+  async leerSobre(vinculoId: string, ahora: number): Promise<SobreGuardado | null> {
+    const s = this.sobres.get(vinculoId);
+    if (!s) return null;
+    if (s.expiraEn <= ahora) {
+      this.sobres.delete(vinculoId);
+      return null;
+    }
+    return s;
+  }
+
+  async guardarSobre(vinculoId: string, sobre: SobreGuardado): Promise<void> {
+    this.sobres.set(vinculoId, sobre);
+  }
+
+  async borrarSobre(vinculoId: string): Promise<void> {
+    this.sobres.delete(vinculoId);
+  }
+
+  /* --- Operacion --- */
+
+  async salud(): Promise<boolean> {
+    return this.saludable;
+  }
+
+  async cerrar(): Promise<void> {
+    this.cerrado = true;
+  }
+}

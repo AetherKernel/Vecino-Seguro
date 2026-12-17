@@ -1,0 +1,128 @@
+import { LIMITES_API, type SolicitudCorroborar, type SolicitudPublicarReporte } from "../../../src/lib/api/contrato";
+import type { Coordenada, IdCategoria } from "../../../src/lib/tipos";
+import { ErrorHttp } from "./errores";
+
+/**
+ * Validacion estricta de lo que llega por la red. Nada de lo que escribe el cliente se
+ * acepta sin pasar por aqui; los campos desconocidos se rechazan en vez de ignorarse.
+ */
+
+const CATEGORIAS: ReadonlySet<string> = new Set<IdCategoria>([
+  "actividad_sospechosa",
+  "infraestructura",
+  "sismo_sentido",
+]);
+
+const CID_VALIDO = /^[A-Za-z0-9]{8,128}$/;
+export const ID_REPORTE_VALIDO = /^[A-Za-z0-9_-]{1,64}$/;
+export const VINCULO_VALIDO = /^[A-Za-z0-9_-]{16,64}$/;
+export const B64URL = /^[A-Za-z0-9_-]+$/;
+
+/** Una evidencia es una foto reducida: 10 MB ya es otra cosa. */
+const EVIDENCIA_BYTES_MAX = 10 * 1024 * 1024;
+
+function invalida(mensaje: string): never {
+  throw new ErrorHttp("entrada_invalida", mensaje);
+}
+
+function esObjeto(valor: unknown): valor is Record<string, unknown> {
+  return typeof valor === "object" && valor !== null && !Array.isArray(valor);
+}
+
+function soloClaves(objeto: Record<string, unknown>, permitidas: readonly string[], donde: string): void {
+  for (const clave of Object.keys(objeto)) {
+    if (!permitidas.includes(clave)) invalida(`Campo desconocido en ${donde}: ${clave}.`);
+  }
+}
+
+export function validarCoordenada(valor: unknown, donde: string): Coordenada {
+  if (!esObjeto(valor)) return invalida(`${donde} debe ser {lat, lng}.`);
+  soloClaves(valor, ["lat", "lng"], donde);
+  const { lat, lng } = valor;
+  if (typeof lat !== "number" || !Number.isFinite(lat) || lat < -90 || lat > 90) {
+    return invalida(`${donde}.lat fuera de rango.`);
+  }
+  if (typeof lng !== "number" || !Number.isFinite(lng) || lng < -180 || lng > 180) {
+    return invalida(`${donde}.lng fuera de rango.`);
+  }
+  return { lat, lng };
+}
+
+/** Caracteres de control (salvo salto de linea y tabulacion) no tienen sitio en un reporte. */
+function sinControl(texto: string): boolean {
+  // eslint-disable-next-line no-control-regex
+  return !/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(texto);
+}
+
+export function validarSolicitudPublicar(cuerpo: unknown): SolicitudPublicarReporte {
+  if (!esObjeto(cuerpo)) return invalida("El cuerpo debe ser un objeto JSON.");
+  soloClaves(cuerpo, ["categoria", "descripcion", "coordenada", "zonaNombreManual", "evidencia"], "el reporte");
+
+  const { categoria, descripcion, zonaNombreManual, evidencia } = cuerpo;
+
+  if (typeof categoria !== "string" || !CATEGORIAS.has(categoria)) {
+    return invalida("Categoria desconocida.");
+  }
+
+  if (typeof descripcion !== "string") return invalida("La descripcion es obligatoria.");
+  const texto = descripcion.trim();
+  if (texto.length === 0) return invalida("La descripcion no puede estar vacia.");
+  if (texto.length > LIMITES_API.descripcionMax) {
+    return invalida(`La descripcion admite hasta ${LIMITES_API.descripcionMax.toString()} caracteres.`);
+  }
+  if (!sinControl(texto)) return invalida("La descripcion tiene caracteres no permitidos.");
+
+  const coordenada = validarCoordenada(cuerpo.coordenada, "coordenada");
+
+  let zona: string | null = null;
+  if (zonaNombreManual !== null && zonaNombreManual !== undefined) {
+    if (typeof zonaNombreManual !== "string") return invalida("zonaNombreManual debe ser texto o null.");
+    const nombre = zonaNombreManual.trim();
+    if (nombre.length > LIMITES_API.zonaNombreMax) {
+      return invalida(`El nombre de zona admite hasta ${LIMITES_API.zonaNombreMax.toString()} caracteres.`);
+    }
+    if (!sinControl(nombre)) return invalida("El nombre de zona tiene caracteres no permitidos.");
+    zona = nombre.length > 0 ? nombre : null;
+  }
+
+  let ev: SolicitudPublicarReporte["evidencia"] = null;
+  if (evidencia !== null && evidencia !== undefined) {
+    if (!esObjeto(evidencia)) return invalida("evidencia debe ser {cid, bytes} o null.");
+    soloClaves(evidencia, ["cid", "bytes"], "evidencia");
+    const { cid, bytes } = evidencia;
+    if (typeof cid !== "string" || !CID_VALIDO.test(cid)) return invalida("CID de evidencia invalido.");
+    if (typeof bytes !== "number" || !Number.isInteger(bytes) || bytes < 1 || bytes > EVIDENCIA_BYTES_MAX) {
+      return invalida("Tamano de evidencia invalido.");
+    }
+    ev = { cid, bytes };
+  }
+
+  return {
+    categoria: categoria as IdCategoria,
+    descripcion: texto,
+    coordenada,
+    zonaNombreManual: zona,
+    evidencia: ev,
+  };
+}
+
+export function validarSolicitudCorroborar(cuerpo: unknown): SolicitudCorroborar {
+  if (!esObjeto(cuerpo)) return invalida("El cuerpo debe ser un objeto JSON.");
+  soloClaves(cuerpo, ["ubicacion"], "la corroboracion");
+  const { ubicacion } = cuerpo;
+  if (ubicacion === null || ubicacion === undefined) return { ubicacion: null };
+  return { ubicacion: validarCoordenada(ubicacion, "ubicacion") };
+}
+
+/** Entero opcional de la query, con valor por defecto y tope. */
+export function enteroDeQuery(
+  crudo: string | undefined,
+  nombre: string,
+  { porDefecto, minimo, maximo }: { porDefecto: number; minimo: number; maximo: number },
+): number {
+  if (crudo === undefined || crudo === "") return porDefecto;
+  if (!/^\d{1,16}$/.test(crudo)) return invalida(`${nombre} debe ser un entero.`);
+  const n = Number(crudo);
+  if (!Number.isSafeInteger(n)) return invalida(`${nombre} debe ser un entero.`);
+  return Math.min(maximo, Math.max(minimo, n));
+}

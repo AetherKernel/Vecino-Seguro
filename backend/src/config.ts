@@ -1,0 +1,69 @@
+/**
+ * Configuracion del backend, leida del entorno una sola vez al arrancar.
+ *
+ * Ninguna variable lleva prefijo NEXT_PUBLIC_: todo esto vive solo en el servidor
+ * (en Cloud Run vendra de Secret Manager, ADR-105).
+ */
+
+export interface Config {
+  /** Secreto de Auth.js compartido con Vercel. null = no hay sesiones reales. */
+  authSecret: string | null;
+  /** Acepta la cabecera `x-vecino-demo` como sesion. SOLO staging local. */
+  sesionDemo: boolean;
+  /** Webhook de la autoridad (ADR-010). null = el escalamiento es simulado. */
+  escalamientoWebhookUrl: string | null;
+  /** Version que informa /api/salud. */
+  version: string;
+}
+
+type Entorno = Record<string, string | undefined>;
+
+/** Error de configuracion: el proceso no debe arrancar. */
+export class ErrorConfiguracion extends Error {}
+
+export function cargarConfig(env: Entorno): Config {
+  const sesionDemo = env.SESION_DEMO === "1";
+
+  // La sesion demo cree en una cabecera que cualquiera puede escribir: en un entorno
+  // real equivale a dejar la puerta abierta. K_SERVICE lo define Cloud Run.
+  if (sesionDemo && (env.K_SERVICE || env.NODE_ENV === "production")) {
+    throw new ErrorConfiguracion(
+      "SESION_DEMO=1 no se permite en Cloud Run (K_SERVICE) ni con NODE_ENV=production.",
+    );
+  }
+
+  const authSecret = env.AUTH_SECRET?.trim() || null;
+  if (!authSecret && !sesionDemo) {
+    throw new ErrorConfiguracion(
+      "Falta AUTH_SECRET: sin el no se puede leer la cookie de sesion de Auth.js.",
+    );
+  }
+
+  const webhook = env.ESCALATION_WEBHOOK_URL?.trim() || null;
+
+  return {
+    authSecret,
+    sesionDemo,
+    escalamientoWebhookUrl: webhook,
+    version: env.APP_VERSION?.trim() || "dev",
+  };
+}
+
+/** Limites de frecuencia por ruta y por actor, en el registro global de la base. */
+export const LIMITES_TASA = {
+  ventanaMs: 60_000,
+  lectura: { ip: 120 },
+  publicar: { sesion: 10, ip: 30 },
+  corroborar: { sesion: 20, ip: 60 },
+  borrar: { sesion: 10, ip: 30 },
+  misDatos: { sesion: 10, ip: 30 },
+  circuloEscribir: { sesion: 12, ip: 60 },
+  circuloLeer: { sesion: 60, ip: 120 },
+  escalamiento: { ip: 10 },
+} as const;
+
+/** Topes de tamano de cuerpo, en bytes. */
+export const TOPES_CUERPO = {
+  json: 8 * 1024,
+  sobreCirculo: 4096,
+} as const;
