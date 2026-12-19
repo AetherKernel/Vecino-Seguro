@@ -31,4 +31,4 @@ Paquete aparte en `backend/` (ADR-105). Existe en codigo; no esta desplegado.
 | --- | --- | --- | --- |
 | API de reportes | Pendiente de despliegue | Cloud Run (Fase 2). No desplegada; hoy corre solo en local con docker compose. | `GET /api/reportes`<br>`POST /api/reportes`<br>`POST /api/reportes/:id/corroboraciones`<br>`DELETE /api/reportes/:id` |
 | Registro encadenado y derechos ARCO | Pendiente de despliegue | Cloud Run + Postgres (Fase 2). No desplegado. | `GET /api/registro`<br>`GET /api/mis-datos`<br>`DELETE /api/mis-datos` |
-| Sismos, escalamiento y círculo | Pendiente de despliegue | Se mudan desde Next.js al backend con la misma forma (ADR-105). Hoy sin respuesta. | `GET /api/sismos`<br>`POST /api/escalamiento`<br>`GET|PUT|DELETE /api/circulo/:vinculoId` |
+| Sismos, escalamiento y círculo | Pendiente de despliegue | Se mudan desde Next.js al backend con la misma forma (ADR-105). Hoy sin respuesta. | `GET /api/sismos`<br>`POST /api/escalamiento`<br>`GET|PUT|DELETE /api/circulo/:vinculoId`<br>`POST /api/circulo/:vinculoId/invitacion` |

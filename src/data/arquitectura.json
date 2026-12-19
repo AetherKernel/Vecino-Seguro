@@ -209,7 +209,7 @@
     {
       "id": "circulo",
       "nombre": "Círculo de cuidado",
-      "rol": "Si alguien comparte su ubicación contigo, avisa cuando ocurre un reporte cerca de esa persona y deja su teléfono a un toque. Es la única parte de la app que exige cuenta, porque maneja teléfonos y ubicaciones de terceros. El buzón de sobres cifrados se mudó al backend (ADR-105); sin él, compartir ubicación no llega a nadie y la pantalla lo dice.",
+      "rol": "Si alguien comparte su ubicación contigo, avisa cuando ocurre un reporte cerca de esa persona y deja su teléfono a un toque. Es la única parte de la app que exige cuenta, porque maneja teléfonos y ubicaciones de terceros. El buzón de sobres cifrados se mudó al backend (ADR-105, ADR-107): invitaciones que caducan a las 24 h, escritura con token y revocación que persiste. Sin backend desplegado, compartir ubicación no llega a nadie y la pantalla lo dice.",
       "estado": "simulado",
       "tecnologias": [
         "Funciones puras con tests",
@@ -386,7 +386,11 @@
         },
         {
           "ruta": "GET|PUT|DELETE /api/circulo/:vinculoId",
-          "nota": "Sobres cifrados de extremo a extremo con caducidad: el servidor no puede leer ninguna posición."
+          "nota": "Sobres cifrados de extremo a extremo con caducidad: el servidor no puede leer ninguna posición. Escribir y revocar exigen la cabecera x-vecino-escritura."
+        },
+        {
+          "ruta": "POST /api/circulo/:vinculoId/invitacion",
+          "nota": "Registra el plazo de la invitación, 24 h como máximo (ADR-107)."
         }
       ]
     }
@@ -430,8 +434,8 @@
     },
     {
       "tema": "Círculo de cuidado",
-      "queHacemos": "Vínculo por QR o enlace con consentimiento explícito (ADR-046): quien comparte elige el plazo (15 min a indefinido) y corta cuando quiere. La posición viaja cifrada de extremo a extremo — la clave va dentro del QR/enlace y el servidor solo ve sobres opacos con caducidad. Geometría, avisos de cercanía y deduplicación, con tests.",
-      "queFaltaria": "El buzón de sobres se mudó al backend: sin él desplegado, compartir ubicación no llega a nadie. Solo publica con la app abierta: sin proceso de fondo no hay avisos con el teléfono bloqueado. Los contactos de demo siguen simulados y etiquetados, solo con NEXT_PUBLIC_DATOS_DEMO=1."
+      "queHacemos": "Vínculo por QR o enlace con consentimiento explícito (ADR-046): quien comparte elige el plazo (15 min a indefinido) y corta cuando quiere; quien observa lo ve en unos segundos. El código de invitación se puede aceptar durante 24 h (ADR-107). La posición viaja cifrada de extremo a extremo — la clave va dentro del QR/enlace y el servidor solo ve sobres opacos con caducidad. Geometría, avisos de cercanía y deduplicación, con tests.",
+      "queFaltaria": "El buzón de sobres se mudó al backend: sin él desplegado, compartir ubicación no llega a nadie. El servidor conserva 30 días cuándo hubo actividad en un vínculo, sin su contenido. Solo publica con la app abierta: sin proceso de fondo no hay avisos con el teléfono bloqueado. Los contactos de demo siguen simulados y etiquetados, solo con NEXT_PUBLIC_DATOS_DEMO=1."
     },
     {
       "tema": "Acceso con Google",

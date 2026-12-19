@@ -83,3 +83,30 @@ export async function descifrarSobre<T>(claveB64: string, sobre: SobreCifrado): 
 export function generarVinculoId(): string {
   return aBase64url(crypto.getRandomValues(new Uint8Array(16)));
 }
+
+/** Etiqueta del HMAC: la fija ADR-107 (ver `CIRCULO_API` en el contrato). */
+const ETIQUETA_ESCRITURA = "vecino-seguro:circulo:escritura:v1";
+
+/**
+ * Token que prueba que quien escribe en el buzon tiene la clave del vinculo (ADR-107):
+ * base64url de HMAC-SHA256(clave, etiqueta). El servidor solo guarda su hash. Solo lo
+ * pueden calcular los dos telefonos, y lo manda unicamente quien comparte.
+ */
+export async function tokenDeEscritura(claveB64: string): Promise<string> {
+  const cruda = desdeBase64url(claveB64);
+  if (!cruda || cruda.length !== 16) throw new Error("Clave de circulo invalida");
+
+  const hmac = await crypto.subtle.importKey(
+    "raw",
+    cruda as BufferSource,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const firma = await crypto.subtle.sign(
+    "HMAC",
+    hmac,
+    new TextEncoder().encode(ETIQUETA_ESCRITURA) as BufferSource,
+  );
+  return aBase64url(new Uint8Array(firma));
+}
