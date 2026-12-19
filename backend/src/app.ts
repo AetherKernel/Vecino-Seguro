@@ -504,7 +504,12 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
       autorSeudonimo: sesion.seudonimo,
       reportes: datos.reportes.map((f) => aReportePublico(f, sesion.direccion)),
       corroboraciones: datos.corroboraciones.map((x) => ({ reporteId: x.reporteId, creadoEn: x.creadoEn })),
-      denuncias: datos.denuncias.map((x) => ({ reporteId: x.reporteId, motivo: x.motivo, creadoEn: x.creadoEn })),
+      denuncias: datos.denuncias.map((x) => ({
+        reporteId: x.reporteId,
+        motivo: x.motivo,
+        detalle: x.detalle,
+        creadoEn: x.creadoEn,
+      })),
       consentimiento: datos.consentimiento,
     };
     return c.json(cuerpo);

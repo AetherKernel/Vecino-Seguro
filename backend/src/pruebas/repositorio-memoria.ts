@@ -189,7 +189,7 @@ export class RepositorioMemoria implements Repositorio {
         .map((c) => ({ reporteId: c.reporteId, creadoEn: c.creadoEn })),
       denuncias: this.denuncias
         .filter((d) => d.denunciante.toLowerCase() === minuscula)
-        .map((d) => ({ reporteId: d.reporteId, motivo: d.motivo, creadoEn: d.creadoEn })),
+        .map((d) => ({ reporteId: d.reporteId, motivo: d.motivo, detalle: d.detalle, creadoEn: d.creadoEn })),
       consentimiento: this.consentimientos.get(minuscula) ?? null,
     };
   }

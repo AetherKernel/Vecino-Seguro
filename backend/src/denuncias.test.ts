@@ -127,10 +127,12 @@ describe("mis-datos incluye denuncias y consentimiento", () => {
         correoNovedades: false,
       },
     });
-    await denunciar(m, id, "beto", { motivo: "spam" });
+    await denunciar(m, id, "beto", { motivo: "spam", detalle: "Publicidad repetida" });
 
     const antes = await pedir(m, "GET", "/api/mis-datos", { como: "beto" });
-    expect(antes.json.denuncias).toEqual([{ reporteId: id, motivo: "spam", creadoEn: T0 }]);
+    expect(antes.json.denuncias).toEqual([
+      { reporteId: id, motivo: "spam", detalle: "Publicidad repetida", creadoEn: T0 },
+    ]);
     expect(antes.json.consentimiento).toMatchObject({ notificaciones: true, aceptadoEn: T0 });
 
     expect((await pedir(m, "DELETE", "/api/mis-datos", { como: "beto" })).status).toBe(200);
