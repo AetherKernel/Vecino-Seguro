@@ -1,6 +1,6 @@
 # 05 · Pendientes y riesgos
 
-> Actualizado: 2026-11-29
+> Actualizado: 2026-12-19
 
 ## Pendientes
 
@@ -9,20 +9,19 @@ Los pasos, próximos pasos y responsables están en el Project
 
 ## Riesgos vigentes
 
-"Vigente" = confirmado leyendo el código el 2026-11-29. "Verificar" = viene de la auditoría del 9 de agosto y no se
-pudo confirmar solo leyendo el código.
+"Vigente" = confirmado leyendo el código. "Verificar" = falta comprobarlo en ejecución.
 
 | ID | Riesgo | Estado |
 |---|---|---|
-| R-01 | El anti-Sybil es un rate-limit más corroboración: alguien con varios dispositivos todavía puede farmear | Vigente |
-| R-02 | La revelación selectiva es una demostración: no hay custodio legal ni firmas reales de plataforma y autoridad | Vigente |
-| R-03 | El buzón del círculo no exige prueba de propiedad: quien capture un `vinculoId` puede sobrescribir o borrar sobres (no leerlos). Propuesta: token de escritura HMAC | Vigente |
-| R-04 | La revocación del círculo dura el TTL del canal (15 min): pasado ese tiempo el observador ve "sin señal" en vez de "dejó de compartir" | Vigente |
-| R-05 | Las invitaciones del círculo no caducan | Vigente |
-| R-06 | Claves del círculo y del vínculo en `localStorage`: un XSS se las llevaría. Mitigado por la CSP estricta | Vigente |
-| R-07 | El rate-limit del buzón cuenta por instancia de Vercel, no globalmente | Vigente |
-| R-08 | Sin credenciales de Google, el buzón del círculo queda abierto: no desplegar el canal a producción sin login | Verificar |
-| R-09 | La revocación llega al observador en su siguiente consulta (≤ 20 s), aunque el texto dice "de inmediato" | Verificar |
-| R-10 | Sobres sin AAD que los ate a su vínculo (teórico: cada vínculo tiene clave propia) | Vigente |
+| R-01 | El anti-Sybil es un límite de frecuencia más corroboración: con varios dispositivos se puede confirmar a uno mismo | Vigente |
+| R-02 | La revelación selectiva es una demostración: no hay custodio legal ni firmas reales | Vigente |
+| R-06 | Claves del círculo en `localStorage`: un XSS se las llevaría. Mitigado por la CSP estricta | Vigente |
+| R-10 | Sobres del círculo sin AAD que los ate a su vínculo (teórico: cada vínculo tiene clave propia) | Vigente |
+| R-11 | Sin backend desplegado, producción no tendría círculo, escalamiento ni sismos: no fusionar a `main` antes | Vigente |
+| R-12 | La imagen, el `docker compose` y el Terraform no se han ejecutado | Verificar |
+| R-13 | El límite por IP toma el primer salto de `x-forwarded-for`: quien llame a Cloud Run sin pasar por Vercel puede falsearlo | Vigente |
+| R-14 | La cola de moderación no tiene pantalla: rehabilitar un aviso oculto es SQL manual | Vigente |
+| R-15 | Quien administre la base podría reescribir la cadena de hashes entera: su último eslabón no se publica fuera | Vigente |
+| R-16 | Los términos y la política son borradores sin revisión legal; el banco de datos no está inscrito (Ley 29733) | Vigente |
 
 Lo resuelto se borra de esta pestaña: su registro es el commit que lo resolvió (`git log`).

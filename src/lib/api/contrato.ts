@@ -64,7 +64,7 @@ export interface ErrorApi {
 
 /**
  * Comprobante de que un hecho quedo en el registro encadenado. Reemplaza al recibo de
- * transaccion de Arbitrum (ADR-104). Los hashes son `0x` + 64 hex.
+ * transaccion en una cadena publica (ADR-104). Los hashes son `0x` + 64 hex.
  */
 export interface ReciboRegistro {
   /** Posicion en la cadena, desde 1. */

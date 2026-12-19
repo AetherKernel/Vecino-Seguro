@@ -1,22 +1,23 @@
 # 02 · Arquitectura
 
-> Actualizado: 2026-11-29. Funcionalidades, código y tests: [docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md)
-> (generado). Despliegue: [docs/DESPLIEGUE.md](../docs/DESPLIEGUE.md). Aquí va solo el entorno y lo propuesto.
+> Actualizado: 2026-12-19. Funcionalidades, código y tests: [docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md)
+> (generado). Despliegue: [docs/DESPLIEGUE.md](../docs/DESPLIEGUE.md). Aquí va solo el entorno.
 
 ## Hoy (verificable en el repo)
 
 | Pieza | Dónde |
 |---|---|
-| Frontend y rutas `/api` | Next.js en Vercel, desplegado desde `main` (`vercel.json`) |
-| Contratos | Paquete Hardhat aparte en `contracts/`; Vercel no lo compila |
-| CI | `.github/workflows/ci.yml`: job "Verificación completa" (frontend) y job "Contratos", en push y PR a `main` y `staging` |
+| Frontend | Next.js en Vercel (`vercel.json`); la única ruta propia es `/api/auth` |
+| Registro de reportes | `src/lib/registro`: `simulado` (en el dispositivo, por defecto) o `api`, según `NEXT_PUBLIC_REGISTRO_MODO` |
+| Reenvío al backend | `next.config.ts`: con `BACKEND_URL`, `/api/...` salvo `/api/auth/...` |
+| Backend | `backend/` (Hono sobre Node 22, `pg`, esbuild), paquete aislado. En código, **no desplegado** (ADR-105, ADR-106) |
+| Staging local | `docker-compose.yml`: Postgres, migraciones y API con límites parecidos a Cloud Run |
+| Infraestructura | `infra/terraform` y `.github/workflows/desplegar-backend.yml`: escritos y apagados |
+| Android | `android/` (Trusted Web Activity con Bubblewrap, ADR-110); sin firmar ni publicar |
+| CI | `.github/workflows/ci.yml`: "Verificación completa" (frontend) y "Backend" (Postgres 16 e imagen), en push y PR a `main` y `staging` |
 | Ramas | `main` estable, `staging` integración, ramas `feat/` y `fix/` por tarea (CLAUDE.md) |
-| Código | Solo en GitHub (`AetherKernel/Vecino-Seguro`). La rama `archive/foundry-semaphore` guarda el diseño anterior |
+| Contratos | No hay (ADR-104) |
 
-## Propuesto, no decidido en el repo
-
-Sin ADR todavía; su formalización es un ítem del Project ([05](05-pendientes.md)):
-
-- Retirar Arbitrum Sepolia. Hoy el código lo sigue usando cuando `NEXT_PUBLIC_CHAIN_MODE=arbitrum`.
-- Backend propio en Cloud Run con Postgres (Neon en Staging, Cloud SQL en Producción), con el frontend en Vercel
-  reenviando `/api/...`.
+`crearApp({ repo, ahora, config })` (`backend/src/app.ts`) recibe la persistencia por el puerto `Repositorio`
+(`backend/src/puertos.ts`): Postgres en `backend/src/db/` y una versión en memoria solo para pruebas. El contrato entre
+frontend y backend es `src/lib/api/contrato.ts`.
