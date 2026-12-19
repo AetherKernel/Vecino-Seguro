@@ -13,7 +13,6 @@ const {
   esperaMismaZonaMs,
   ventanaCorroboracionMs,
   maxReportesPorVentana,
-  multiplicadorCorroborado,
 } = POLITICA_RECOMPENSA;
 
 /** Zonas distintas: ~1,1 km entre una y otra. */
@@ -82,7 +81,7 @@ describe("limite por zona: espera de 15 minutos", () => {
 });
 
 describe("corroboracion automatica entre reportes", () => {
-  it("un reporte de otro autor cerca y a tiempo corrobora al previo y cobra completo", async () => {
+  it("un reporte de otro autor cerca y a tiempo corrobora al previo y queda confirmado", async () => {
     const m = montar();
     const idAna = idDe(await publicar(m, "ana"));
     m.avanzar(ventanaCorroboracionMs); // el limite exacto todavia cuenta
@@ -90,10 +89,8 @@ describe("corroboracion automatica entre reportes", () => {
     const b = await publicar(m, "beto", { coordenada: DENTRO });
     expect(b.status).toBe(201);
     expect(b.json.corroboro).toEqual([idAna]);
-    expect(b.json.reporte).toMatchObject({
-      corroboraciones: 1,
-      recompensa: { estado: "otorgada", multiplicador: multiplicadorCorroborado },
-    });
+    expect(b.json.reporte).toMatchObject({ corroboraciones: 1 });
+    expect(b.json.reporte).not.toHaveProperty("recompensa");
 
     const lista = await pedir(m, "GET", "/api/reportes", { como: "ana" });
     const deAna = (lista.json.reportes as Array<{ id: string }>).find((r) => r.id === idAna);
@@ -111,7 +108,7 @@ describe("corroboracion automatica entre reportes", () => {
     const b = await publicar(m, "beto", extra);
     expect(b.status).toBe(201);
     expect(b.json.corroboro).toEqual([]);
-    expect(b.json.reporte).toMatchObject({ corroboraciones: 0, recompensa: { estado: "pendiente_corroboracion" } });
+    expect(b.json.reporte).toMatchObject({ corroboraciones: 0 });
     expect(m.repo.corroboraciones).toHaveLength(0);
   });
 

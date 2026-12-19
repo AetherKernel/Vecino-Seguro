@@ -17,7 +17,7 @@ describe("POST /api/reportes", () => {
     expect(reporte.zonaNombre).toBe("Miraflores");
     expect(reporte.zonaId).toMatch(/^z-?\d+_-?\d+$/);
     expect(reporte.contentHash).toMatch(/^0x[0-9a-f]{64}$/);
-    expect(reporte.autorSeudonimo).toMatch(/^vecino-\d{4}$/);
+    expect(reporte.autorSeudonimo).toMatch(/^vecino-\d{4}(-\d{4})?$/);
     expect(reporte.esMio).toBe(true);
     expect(reporte.corroboraciones).toBe(0);
     expect((reporte.registro as { secuencia: number }).secuencia).toBe(1);

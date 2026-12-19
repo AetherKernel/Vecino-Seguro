@@ -14,6 +14,8 @@ export const STATUS_POR_CODIGO: Record<CodigoErrorApi, number> = {
   ya_corroboraste: 409,
   sin_ubicacion: 422,
   demasiado_lejos: 422,
+  sin_consentimiento: 403,
+  denuncia_repetida: 409,
 };
 
 export interface OpcionesError {

@@ -1,6 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import type {
+  Consentimiento,
   EntradaRegistro,
+  MotivoDenuncia,
   ReciboRegistro,
   TipoEntradaRegistro,
 } from "../../../src/lib/api/contrato";
@@ -12,6 +14,7 @@ import type {
   Repositorio,
   ResultadoCorroboracionGuardada,
   ResultadoCuota,
+  ResultadoDenuncia,
   ResultadoEscrituraBuzon,
   SobreGuardado,
 } from "../puertos";
@@ -47,6 +50,16 @@ export class RepositorioMemoria implements Repositorio {
   readonly corroboraciones: Array<{ reporteId: string; direccion: string; creadoEn: number }> = [];
   readonly registro: EntradaRegistro[] = [];
   readonly buzones = new Map<string, Buzon>();
+  readonly denuncias: Array<{
+    reporteId: string;
+    denunciante: string;
+    motivo: MotivoDenuncia;
+    detalle: string | null;
+    creadoEn: number;
+  }> = [];
+  readonly consentimientos = new Map<string, Consentimiento>();
+  /** Solo para pruebas: lo que ve quien nunca acepto. Evita repetir el paso en cada caso. */
+  consentimientoPorDefecto: Consentimiento | null = null;
   private readonly cuotas = new Map<string, { inicio: number; cuenta: number }>();
 
   /** Para probar el fallo de la base. */
@@ -94,7 +107,7 @@ export class RepositorioMemoria implements Repositorio {
   async insertarReporte(nuevo: NuevoReporte, ahora: number): Promise<FilaReporte> {
     const sal = randomBytes(16).toString("hex");
     const reciboRegistro = this.encadenar("reporte", sha256(`${sal}|${nuevo.contentHash}`), ahora);
-    const guardado: Guardado = { fila: { ...nuevo, corroboradores: [] }, sal, reciboRegistro };
+    const guardado: Guardado = { fila: { ...nuevo, corroboradores: [], oculto: false }, sal, reciboRegistro };
     this.reportes.set(nuevo.id, guardado);
     return this.aFila(guardado);
   }
@@ -127,8 +140,40 @@ export class RepositorioMemoria implements Repositorio {
     const quitadas = this.corroboraciones.filter((c) => c.reporteId === g.fila.id);
     for (const c of quitadas) this.corroboraciones.splice(this.corroboraciones.indexOf(c), 1);
     this.reportes.delete(g.fila.id);
+    for (let i = this.denuncias.length - 1; i >= 0; i -= 1) {
+      if (this.denuncias[i]?.reporteId === g.fila.id) this.denuncias.splice(i, 1);
+    }
     this.encadenar("supresion", sha256(`supresion|${g.reciboRegistro.hashEntrada}`), ahora);
     return quitadas.length;
+  }
+
+  /* --- Denuncias y consentimiento --- */
+
+  async registrarDenuncia(
+    reporteId: string,
+    denunciante: string,
+    motivo: MotivoDenuncia,
+    detalle: string | null,
+    umbralOcultar: number,
+    ahora: number,
+  ): Promise<ResultadoDenuncia> {
+    const g = this.reportes.get(reporteId);
+    if (!g) return { estado: "no_existe" };
+    const delReporte = this.denuncias.filter((d) => d.reporteId === reporteId);
+    if (delReporte.some((d) => d.denunciante.toLowerCase() === denunciante.toLowerCase())) {
+      return { estado: "repetida" };
+    }
+    this.denuncias.push({ reporteId, denunciante, motivo, detalle, creadoEn: ahora });
+    if (delReporte.length + 1 >= umbralOcultar) g.fila.oculto = true;
+    return { estado: "ok", oculto: g.fila.oculto };
+  }
+
+  async obtenerConsentimiento(autorDireccion: string): Promise<Consentimiento | null> {
+    return this.consentimientos.get(autorDireccion.toLowerCase()) ?? this.consentimientoPorDefecto;
+  }
+
+  async guardarConsentimiento(autorDireccion: string, consentimiento: Consentimiento): Promise<void> {
+    this.consentimientos.set(autorDireccion.toLowerCase(), consentimiento);
   }
 
   /* --- ARCO --- */
@@ -142,6 +187,10 @@ export class RepositorioMemoria implements Repositorio {
       corroboraciones: this.corroboraciones
         .filter((c) => c.direccion.toLowerCase() === minuscula)
         .map((c) => ({ reporteId: c.reporteId, creadoEn: c.creadoEn })),
+      denuncias: this.denuncias
+        .filter((d) => d.denunciante.toLowerCase() === minuscula)
+        .map((d) => ({ reporteId: d.reporteId, motivo: d.motivo, creadoEn: d.creadoEn })),
+      consentimiento: this.consentimientos.get(minuscula) ?? null,
     };
   }
 
@@ -163,6 +212,10 @@ export class RepositorioMemoria implements Repositorio {
         corroboracionesBorradas += 1;
       }
     }
+    for (let i = this.denuncias.length - 1; i >= 0; i -= 1) {
+      if (this.denuncias[i]?.denunciante.toLowerCase() === minuscula) this.denuncias.splice(i, 1);
+    }
+    this.consentimientos.delete(minuscula);
     return { reportes: reportesBorrados, corroboraciones: corroboracionesBorradas };
   }
 

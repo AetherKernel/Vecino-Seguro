@@ -3,9 +3,13 @@ import { routePath } from "hono/route";
 import {
   CIRCULO_API,
   LIMITES_API,
+  MODERACION_API,
+  VERSION_TERMINOS,
   type EntradaRegistro,
   type RespuestaBorrar,
   type RespuestaBorrarMisDatos,
+  type RespuestaConsentimiento,
+  type RespuestaDenunciar,
   type RespuestaCorroborar,
   type RespuestaLeerSobre,
   type RespuestaListarReportes,
@@ -37,7 +41,9 @@ import {
   B64URL,
   enteroDeQuery,
   ID_REPORTE_VALIDO,
+  validarSolicitudConsentimiento,
   validarSolicitudCorroborar,
+  validarSolicitudDenunciar,
   validarSolicitudInvitacion,
   validarSolicitudPublicar,
   VINCULO_VALIDO,
@@ -148,6 +154,17 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     return sesion;
   };
 
+  /** Publicar, corroborar y denunciar exigen la version vigente de los Terminos (ADR-108). */
+  const exigirConsentimiento = async (sesion: Sesion): Promise<void> => {
+    const consentimiento = await repo.obtenerConsentimiento(sesion.direccion);
+    if (consentimiento?.versionTerminos !== VERSION_TERMINOS) {
+      throw new ErrorHttp(
+        "sin_consentimiento",
+        "Acepta los Terminos y la Politica de Privacidad vigentes para continuar.",
+      );
+    }
+  };
+
   const idDeRuta = (c: Contexto): string => {
     const id = c.req.param("id") ?? "";
     if (!ID_REPORTE_VALIDO.test(id)) throw new ErrorHttp("entrada_invalida", "Id de reporte invalido.");
@@ -255,7 +272,8 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     const mi = c.get("sesion")?.direccion ?? null;
     const cuerpo: RespuestaListarReportes = {
       ok: true,
-      reportes: filas.map((f) => aReportePublico(f, mi)),
+      // Un aviso oculto por denuncias (ADR-108) solo se devuelve a su autor.
+      reportes: filas.map((f) => aReportePublico(f, mi)).filter((r) => !r.oculto || r.esMio),
     };
     return c.json(cuerpo);
   });
@@ -264,6 +282,7 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     const sesion = exigirSesion(c);
     await cuotaIp(c, "publicar", LIMITES_TASA.publicar.ip);
     await cuotaSesion(sesion, "publicar", LIMITES_TASA.publicar.sesion);
+    await exigirConsentimiento(sesion);
 
     const solicitud = validarSolicitudPublicar(await leerJson(c, TOPES_CUERPO.json));
 
@@ -328,7 +347,8 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
           ahora: t,
           reportesPrevios: [aEvaluable(previo)],
         }).length > 0;
-      if (!coincide) continue;
+      // Un aviso en revision ni se confirma ni confirma (pero si cuenta para los limites).
+      if (!coincide || previo.oculto) continue;
 
       const sobrePrevio = await repo.agregarCorroboracion(previo.id, sesion.direccion, t);
       if (sobrePrevio?.insertada) corroboro.push(previo.id);
@@ -349,10 +369,13 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     const id = idDeRuta(c);
     await cuotaIp(c, "corroborar", LIMITES_TASA.corroborar.ip);
     await cuotaSesion(sesion, "corroborar", LIMITES_TASA.corroborar.sesion);
+    await exigirConsentimiento(sesion);
 
     const solicitud = validarSolicitudCorroborar(await leerJson(c, TOPES_CUERPO.json));
     const fila = await repo.obtenerReporte(id);
-    if (!fila) throw new ErrorHttp("no_encontrado", "Ese reporte no existe o ya fue borrado.");
+    // Un aviso oculto no existe para quien no es su autor: corroborarlo lo mostraria.
+    const oculto = fila?.oculto && fila.autorDireccion.toLowerCase() !== sesion.direccion.toLowerCase();
+    if (!fila || oculto) throw new ErrorHttp("no_encontrado", "Ese reporte no existe o ya fue borrado.");
 
     const evaluacion = evaluarCorroboracion({
       corroborador: sesion.direccion,
@@ -379,6 +402,39 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     return c.json(cuerpo);
   });
 
+  app.post("/api/reportes/:id/denuncias", async (c) => {
+    const sesion = exigirSesion(c);
+    const id = idDeRuta(c);
+    await cuotaIp(c, "denunciar", LIMITES_TASA.denunciar.ip);
+    await cuotaSesion(sesion, "denunciar", LIMITES_TASA.denunciar.sesion);
+    await exigirConsentimiento(sesion);
+
+    const solicitud = validarSolicitudDenunciar(await leerJson(c, TOPES_CUERPO.json));
+    const fila = await repo.obtenerReporte(id);
+    if (!fila) throw new ErrorHttp("no_encontrado", "Ese reporte no existe o ya fue borrado.");
+    if (fila.autorDireccion.toLowerCase() === sesion.direccion.toLowerCase()) {
+      throw new ErrorHttp("denuncia_repetida", "No puedes denunciar tu propio aviso. Si quieres, borralo.");
+    }
+
+    const resultado = await repo.registrarDenuncia(
+      id,
+      sesion.direccion,
+      solicitud.motivo,
+      solicitud.detalle,
+      MODERACION_API.umbralOcultar,
+      ahora(),
+    );
+    if (resultado.estado === "no_existe") {
+      throw new ErrorHttp("no_encontrado", "Ese reporte no existe o ya fue borrado.");
+    }
+    if (resultado.estado === "repetida") {
+      throw new ErrorHttp("denuncia_repetida", "Ya denunciaste este aviso.");
+    }
+
+    const cuerpo: RespuestaDenunciar = { ok: true, oculto: resultado.oculto };
+    return c.json(cuerpo, 201);
+  });
+
   app.delete("/api/reportes/:id", async (c) => {
     const sesion = exigirSesion(c);
     const id = idDeRuta(c);
@@ -399,6 +455,42 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     return c.json(cuerpo);
   });
 
+  /* --- Consentimiento (ADR-108) ----------------------------------------------------- */
+
+  const cuotaConsentimiento = async (c: Contexto, sesion: Sesion) => {
+    await cuotaIp(c, "consentimiento", LIMITES_TASA.consentimiento.ip);
+    await cuotaSesion(sesion, "consentimiento", LIMITES_TASA.consentimiento.sesion);
+  };
+
+  app.get("/api/consentimiento", async (c) => {
+    const sesion = exigirSesion(c);
+    await cuotaConsentimiento(c, sesion);
+    const cuerpo: RespuestaConsentimiento = {
+      ok: true,
+      consentimiento: await repo.obtenerConsentimiento(sesion.direccion),
+      versionVigente: VERSION_TERMINOS,
+    };
+    return c.json(cuerpo);
+  });
+
+  app.put("/api/consentimiento", async (c) => {
+    const sesion = exigirSesion(c);
+    await cuotaConsentimiento(c, sesion);
+    const solicitud = validarSolicitudConsentimiento(await leerJson(c, TOPES_CUERPO.json));
+
+    // La fecha la pone el servidor y es la de cuando se acepto ESA version: cambiar las
+    // casillas opcionales despues no la mueve.
+    const previo = await repo.obtenerConsentimiento(sesion.direccion);
+    const consentimiento = {
+      ...solicitud,
+      aceptadoEn: previo?.versionTerminos === solicitud.versionTerminos ? previo.aceptadoEn : ahora(),
+    };
+    await repo.guardarConsentimiento(sesion.direccion, consentimiento);
+
+    const cuerpo: RespuestaConsentimiento = { ok: true, consentimiento, versionVigente: VERSION_TERMINOS };
+    return c.json(cuerpo);
+  });
+
   /* --- Derechos ARCO ---------------------------------------------------------------- */
 
   app.get("/api/mis-datos", async (c) => {
@@ -412,6 +504,8 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
       autorSeudonimo: sesion.seudonimo,
       reportes: datos.reportes.map((f) => aReportePublico(f, sesion.direccion)),
       corroboraciones: datos.corroboraciones.map((x) => ({ reporteId: x.reporteId, creadoEn: x.creadoEn })),
+      denuncias: datos.denuncias.map((x) => ({ reporteId: x.reporteId, motivo: x.motivo, creadoEn: x.creadoEn })),
+      consentimiento: datos.consentimiento,
     };
     return c.json(cuerpo);
   });

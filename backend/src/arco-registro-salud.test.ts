@@ -13,7 +13,7 @@ describe("GET/DELETE /api/mis-datos", () => {
 
     const ana = await pedir(m, "GET", "/api/mis-datos", { como: "ana" });
     expect(ana.status).toBe(200);
-    expect(ana.json.autorSeudonimo).toMatch(/^vecino-\d{4}$/);
+    expect(ana.json.autorSeudonimo).toMatch(/^vecino-\d{4}(-\d{4})?$/);
     expect(ana.json.reportes).toHaveLength(1);
     expect(ana.json.corroboraciones).toEqual([]);
     expect(ana.texto).not.toMatch(DIRECCION_EN_TEXTO);

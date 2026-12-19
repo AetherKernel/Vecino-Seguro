@@ -1,6 +1,12 @@
 import {
   LIMITES_API,
+  MODERACION_API,
+  MOTIVOS_DENUNCIA,
+  VERSION_TERMINOS,
+  type MotivoDenuncia,
+  type SolicitudConsentimiento,
   type SolicitudCorroborar,
+  type SolicitudDenunciar,
   type SolicitudPublicarReporte,
   type SolicitudRegistrarInvitacion,
 } from "../../../src/lib/api/contrato";
@@ -127,6 +133,41 @@ export function validarSolicitudInvitacion(cuerpo: unknown): SolicitudRegistrarI
     return invalida("expiraEn debe ser un instante en milisegundos.");
   }
   return { expiraEn };
+}
+
+export function validarSolicitudConsentimiento(cuerpo: unknown): SolicitudConsentimiento {
+  if (!esObjeto(cuerpo)) return invalida("El cuerpo debe ser un objeto JSON.");
+  soloClaves(cuerpo, ["versionTerminos", "notificaciones", "correoNovedades"], "el consentimiento");
+  const { versionTerminos, notificaciones, correoNovedades } = cuerpo;
+  if (versionTerminos !== VERSION_TERMINOS) {
+    return invalida("Esa no es la version vigente de los Terminos. Actualiza la app e intenta de nuevo.");
+  }
+  if (typeof notificaciones !== "boolean" || typeof correoNovedades !== "boolean") {
+    return invalida("notificaciones y correoNovedades deben ser verdadero o falso.");
+  }
+  return { versionTerminos, notificaciones, correoNovedades };
+}
+
+export function validarSolicitudDenunciar(cuerpo: unknown): SolicitudDenunciar {
+  if (!esObjeto(cuerpo)) return invalida("El cuerpo debe ser un objeto JSON.");
+  soloClaves(cuerpo, ["motivo", "detalle"], "la denuncia");
+  const { motivo, detalle } = cuerpo;
+  if (typeof motivo !== "string" || !(MOTIVOS_DENUNCIA as readonly string[]).includes(motivo)) {
+    return invalida("Motivo de denuncia desconocido.");
+  }
+
+  let texto: string | null = null;
+  if (detalle !== null && detalle !== undefined) {
+    if (typeof detalle !== "string") return invalida("detalle debe ser texto o null.");
+    const limpio = detalle.trim();
+    if (limpio.length > MODERACION_API.detalleMax) {
+      return invalida(`El detalle admite hasta ${MODERACION_API.detalleMax.toString()} caracteres.`);
+    }
+    if (!sinControl(limpio)) return invalida("El detalle tiene caracteres no permitidos.");
+    texto = limpio.length > 0 ? limpio : null;
+  }
+
+  return { motivo: motivo as MotivoDenuncia, detalle: texto };
 }
 
 /** Entero opcional de la query, con valor por defecto y tope. */

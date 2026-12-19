@@ -1,5 +1,4 @@
 import type { ReportePublico } from "../../../src/lib/api/contrato";
-import { recompensaTrasCorroborar } from "../../../src/lib/antisybil";
 import type { FilaReporte } from "../puertos";
 
 const mismaDireccion = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -10,7 +9,6 @@ const mismaDireccion = (a: string, b: string) => a.toLowerCase() === b.toLowerCa
  * `esMio` y `corroboradoPorMi` se calculan en el servidor para quien consulta con sesion.
  */
 export function aReportePublico(fila: FilaReporte, miDireccion: string | null): ReportePublico {
-  const corroboraciones = fila.corroboradores.length;
   return {
     id: fila.id,
     categoria: fila.categoria,
@@ -22,8 +20,8 @@ export function aReportePublico(fila: FilaReporte, miDireccion: string | null): 
     autorSeudonimo: fila.autorSeudonimo,
     contentHash: fila.contentHash,
     evidenciaCid: fila.evidenciaCid,
-    corroboraciones,
-    recompensa: recompensaTrasCorroborar(corroboraciones),
+    corroboraciones: fila.corroboradores.length,
+    oculto: fila.oculto,
     registro: fila.registro,
     esMio: miDireccion !== null && mismaDireccion(fila.autorDireccion, miDireccion),
     corroboradoPorMi:

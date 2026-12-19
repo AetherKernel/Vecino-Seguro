@@ -1,3 +1,4 @@
+import { VERSION_TERMINOS } from "../../../src/lib/api/contrato";
 import { crearApp, type RegistroLog } from "../app";
 import type { Config } from "../config";
 import { RepositorioMemoria } from "./repositorio-memoria";
@@ -26,9 +27,22 @@ export interface Montaje {
 }
 
 export function montar(
-  opciones: { config?: Partial<Config>; peticion?: typeof fetch } = {},
+  opciones: {
+    config?: Partial<Config>;
+    peticion?: typeof fetch;
+    /** false = nadie acepto los Terminos todavia. Por defecto todos los aceptaron. */
+    consentimiento?: boolean;
+  } = {},
 ): Montaje {
   const repo = new RepositorioMemoria();
+  if (opciones.consentimiento !== false) {
+    repo.consentimientoPorDefecto = {
+      versionTerminos: VERSION_TERMINOS,
+      aceptadoEn: T0,
+      notificaciones: false,
+      correoNovedades: false,
+    };
+  }
   const logs: RegistroLog[] = [];
   let t = T0;
   const app = crearApp({

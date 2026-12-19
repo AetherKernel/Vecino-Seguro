@@ -7,7 +7,7 @@ async function publicarComoAna(m: Montaje): Promise<string> {
 }
 
 describe("POST /api/reportes/:id/corroboraciones", () => {
-  it("corrobora a menos de 300 m y sube el conteo y la recompensa", async () => {
+  it("corrobora a menos de 300 m y sube el conteo", async () => {
     const m = montar();
     const id = await publicarComoAna(m);
     const r = await pedir(m, "POST", `/api/reportes/${id}/corroboraciones`, {
@@ -15,9 +15,8 @@ describe("POST /api/reportes/:id/corroboraciones", () => {
       cuerpo: { ubicacion: { lat: -12.1225, lng: -77.0301 } },
     });
     expect(r.status).toBe(200);
-    const reporte = r.json.reporte as { corroboraciones: number; corroboradoPorMi: boolean; esMio: boolean; recompensa: { estado: string } };
+    const reporte = r.json.reporte as { corroboraciones: number; corroboradoPorMi: boolean; esMio: boolean };
     expect(reporte).toMatchObject({ corroboraciones: 1, corroboradoPorMi: true, esMio: false });
-    expect(reporte.recompensa.estado).toBe("otorgada");
     expect(r.texto).not.toContain("corroboradores");
   });
 
