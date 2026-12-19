@@ -2132,6 +2132,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - Al borrar la cuenta se borra tambien la prueba del consentimiento: no queda nada que probar. Kiara debe confirmar con el abogado si hay que conservarla aparte.
 - Tres cuentas coordinadas pueden ocultar un aviso verdadero hasta la revision: es el costo de no moderar antes. Falta una pantalla de revision para el equipo.
 - Las paginas /terminos y /privacidad muestran el estado de borrador hasta que el abogado apruebe los textos; Play exige una URL fija y activa.
+- Hasta que el abogado apruebe el texto, VERSION_TERMINOS vale 'borrador-v0.3': lo aceptado consta como borrador. Publicar la version final en la URL del dominio y reemplazar la constante es un paso de lanzamiento, y obliga a todos a volver a aceptar.
 
 **Costo de revertir.** Medio: quitar las rutas y las tablas nuevas; el consentimiento ya otorgado se pierde.
 

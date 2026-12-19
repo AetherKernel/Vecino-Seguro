@@ -201,10 +201,16 @@ export interface RespuestaBorrarMisDatos {
 /* --- Consentimiento (ADR-108, Parte D de la Politica de Privacidad v0.2) ---------- */
 
 /**
- * Version vigente de los Terminos y la Politica. Cambiarla obliga a todos a volver a
- * aceptar antes de publicar o corroborar.
+ * Version de los Terminos y la Politica que se acepta. Cambiarla obliga a todos a volver
+ * a aceptar antes de publicar, corroborar o denunciar.
+ *
+ * Mientras el abogado no apruebe el texto, el valor empieza por "borrador-": la prueba
+ * guardada dice que se acepto un borrador, no un texto final. El dia que se publique la
+ * version aprobada en la URL fija del dominio, se reemplaza por su identificador (por
+ * ejemplo "2027-01-15") en un commit que cite la publicacion. Es una constante y no una
+ * variable de entorno a proposito: frontend y backend la leen de aqui y no pueden diferir.
  */
-export const VERSION_TERMINOS = "2026-12-16-v0.2";
+export const VERSION_TERMINOS = "borrador-v0.3";
 
 export interface Consentimiento {
   versionTerminos: string;

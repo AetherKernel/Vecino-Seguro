@@ -2553,7 +2553,8 @@
         "Se guardan datos nuevos por persona seudonima: version y fecha de aceptacion, preferencias opcionales y denuncias hechas. Entran en el banco de datos 'Usuarios' y en la exportacion de mis-datos.",
         "Al borrar la cuenta se borra tambien la prueba del consentimiento: no queda nada que probar. Kiara debe confirmar con el abogado si hay que conservarla aparte.",
         "Tres cuentas coordinadas pueden ocultar un aviso verdadero hasta la revision: es el costo de no moderar antes. Falta una pantalla de revision para el equipo.",
-        "Las paginas /terminos y /privacidad muestran el estado de borrador hasta que el abogado apruebe los textos; Play exige una URL fija y activa."
+        "Las paginas /terminos y /privacidad muestran el estado de borrador hasta que el abogado apruebe los textos; Play exige una URL fija y activa.",
+        "Hasta que el abogado apruebe el texto, VERSION_TERMINOS vale 'borrador-v0.3': lo aceptado consta como borrador. Publicar la version final en la URL del dominio y reemplazar la constante es un paso de lanzamiento, y obliga a todos a volver a aceptar."
       ],
       "reversibilidad": "media",
       "costo_de_revertir": "Medio: quitar las rutas y las tablas nuevas; el consentimiento ya otorgado se pierde.",
