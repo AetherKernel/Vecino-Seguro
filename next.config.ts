@@ -96,8 +96,8 @@ const nextConfig: NextConfig = {
     const seguras = [
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-      // same-origin: ya no hay popups de wallet que hablen con window.opener (Privy se
-      // retiro, ADR-104); el login de Google es una redireccion, no un popup.
+      // same-origin: nada de la app habla con una ventana emergente a traves de
+      // window.opener; el login de Google es una redireccion, no un popup.
       { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
       // geolocation y camara EXPLICITAMENTE permitidas en same-origin: la app las necesita
       // en el flujo de reporte. `(self)` es el valor por defecto de la spec, o sea que esto
