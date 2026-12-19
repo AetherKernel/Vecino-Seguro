@@ -202,7 +202,7 @@ export function VistaEventosPublica() {
             <ul className="mt-2.5 space-y-1.5">
               {[
                 "Reportar lo que ves, con tu alias y sin dar tu nombre",
-                "Confirmar el aviso de un vecino y sumar puntos de prueba",
+                "Confirmar el aviso de un vecino cuando estuviste ahi",
                 "Avisar a tu familia cuando pasa algo cerca de ellos",
               ].map((t) => (
                 <li key={t} className="flex gap-2">
@@ -233,7 +233,7 @@ export function VistaEventosPublica() {
 
             <p className="mt-2 text-[11px] leading-relaxed text-tenue">
               El vecino nunca paga. Entrar con Google solo sirve para recuperar tu mismo alias
-              en otro telefono — la red te sigue viendo como <code>vecino-1234</code>.
+              en otro telefono — la red te sigue viendo como <code>vecino-1234-5678</code>.
             </p>
           </>
         )}

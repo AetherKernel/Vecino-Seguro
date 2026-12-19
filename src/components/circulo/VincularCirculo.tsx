@@ -14,6 +14,7 @@ import {
   vigenciaDe,
   type InvitacionCirculo,
 } from "@/lib/circulo-vinculos";
+import { TEXTO_UBICACION_CIRCULO } from "@/lib/textos-consentimiento";
 
 /**
  * Vincular el circulo (ADR-046): el modelo de WhatsApp.
@@ -400,6 +401,7 @@ function Consentimiento({
       <p className="text-sm font-medium text-texto">
         <span className="font-mono text-marca">{invitacion.alias}</span> quiere ver tu ubicacion
       </p>
+      <p className="text-sm leading-relaxed text-texto">{TEXTO_UBICACION_CIRCULO}</p>
       <p className="text-xs leading-relaxed text-suave">
         Si aceptas, tu posicion viajara cifrada y solo esa persona podra abrirla. Tu eliges
         por cuanto tiempo, y puedes cortar cuando quieras con &ldquo;Dejar de

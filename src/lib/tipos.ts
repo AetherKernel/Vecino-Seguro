@@ -19,17 +19,6 @@ export interface Coordenada {
   lng: number;
 }
 
-export type EstadoRecompensa = "pendiente_corroboracion" | "otorgada" | "rechazada";
-
-export interface Recompensa {
-  monto: number;
-  simbolo: string;
-  multiplicador: number;
-  estado: EstadoRecompensa;
-  /** Explicacion en lenguaje llano de por que ese monto. Se muestra al vecino. */
-  motivo: string;
-}
-
 export interface Evidencia {
   /** CID de IPFS. En modo simulado se deriva del hash del archivo. */
   cid: string;
@@ -63,9 +52,10 @@ export interface Reporte {
   evidencia: Evidencia | null;
   /** Comprobante de que el reporte quedo en el registro (ADR-105). */
   registro: ReciboRegistro;
-  recompensa: Recompensa;
   /** Cuantos vecinos distintos del autor lo confirmaron. */
   corroboraciones: number;
+  /** Oculto por denuncias (ADR-108): solo lo ve su autor, como "en revision". */
+  oculto: boolean;
   /** El reporte es de quien mira la pantalla. Lo calcula quien lo entrega, no el cliente. */
   esMio: boolean;
   /** Quien mira la pantalla ya lo confirmo. */

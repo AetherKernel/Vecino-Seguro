@@ -44,6 +44,13 @@ export function TarjetaReporte({
           </div>
 
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            {reporte.oculto ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-alerta/12 px-2 py-0.5 text-[10px] font-semibold text-alerta">
+                <Icono nombre="alerta" className="h-3 w-3" />
+                En revision
+              </span>
+            ) : null}
+
             {reporte.corroboraciones > 0 ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-marca/12 px-2 py-0.5 text-[10px] font-medium text-marca">
                 <Icono nombre="check" className="h-3 w-3" />

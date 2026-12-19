@@ -1,6 +1,7 @@
 import {
   LIMITES_API,
   PREFIJO_API,
+  type Consentimiento,
   type ErrorApi,
   type ReportePublico,
   type RespuestaMisDatos,
@@ -59,8 +60,8 @@ export function reporteDesdeApi(p: ReportePublico): Reporte {
       ? { cid: p.evidenciaCid, miniatura: null, bytes: 0, simulado: true }
       : null,
     registro: p.registro,
-    recompensa: p.recompensa,
     corroboraciones: p.corroboraciones,
+    oculto: p.oculto === true,
     esMio: p.esMio,
     corroboradoPorMi: p.corroboradoPorMi,
     escalamiento: null,
@@ -82,13 +83,20 @@ function mensajeDeEstado(status: number): string {
   return MENSAJE_RESPUESTA_INCOMPLETA;
 }
 
+const esConsentimiento = (valor: unknown): valor is Consentimiento =>
+  esObjeto(valor) &&
+  typeof valor.versionTerminos === "string" &&
+  typeof valor.aceptadoEn === "number" &&
+  typeof valor.notificaciones === "boolean" &&
+  typeof valor.correoNovedades === "boolean";
+
 export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): AdaptadorRegistro {
   const ahora = opciones.ahora ?? (() => Date.now());
   const llamar: typeof fetch = opciones.fetchFn ?? ((...args) => fetch(...args));
 
   /** Una llamada: devuelve el cuerpo JSON si el servidor dijo `ok: true`, o el fallo. */
   async function pedir(
-    metodo: "GET" | "POST" | "DELETE",
+    metodo: "GET" | "POST" | "PUT" | "DELETE",
     ruta: string,
     cuerpo?: unknown,
   ): Promise<{ ok: true; datos: Record<string, unknown> } | FalloRegistro> {
@@ -137,7 +145,6 @@ export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): Adaptado
     simulado: false,
     explicacion:
       "Tus reportes se guardan en la red de vecinos y los ven los demas. Puedes borrarlos cuando quieras.",
-    ofreceDerechosArco: true,
 
     async listarReportes() {
       const desde = ahora() - LIMITES_API.ventanaListadoMaxMs;
@@ -184,14 +191,39 @@ export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): Adaptado
       return r.ok ? { ok: true } : r;
     },
 
+    async denunciar(idReporte, solicitud) {
+      const r = await pedir(
+        "POST",
+        `/reportes/${encodeURIComponent(idReporte)}/denuncias`,
+        { motivo: solicitud.motivo, detalle: solicitud.detalle },
+      );
+      return r.ok ? { ok: true, oculto: r.datos.oculto === true } : r;
+    },
+
+    async consentimiento() {
+      const r = await pedir("GET", "/consentimiento");
+      if (!r.ok) return r;
+      const { consentimiento } = r.datos;
+      if (consentimiento === null) return { ok: true, consentimiento };
+      return esConsentimiento(consentimiento) ? { ok: true, consentimiento } : incompleto();
+    },
+
+    async guardarConsentimiento(solicitud) {
+      const r = await pedir("PUT", "/consentimiento", solicitud);
+      if (!r.ok) return r;
+      const { consentimiento } = r.datos;
+      return esConsentimiento(consentimiento) ? { ok: true, consentimiento } : incompleto();
+    },
+
     async misDatos() {
       const r = await pedir("GET", "/mis-datos");
       if (!r.ok) return r;
-      const { autorSeudonimo, reportes, corroboraciones } = r.datos;
+      const { autorSeudonimo, reportes, corroboraciones, denuncias } = r.datos;
       if (
         typeof autorSeudonimo !== "string" ||
         !Array.isArray(reportes) ||
-        !Array.isArray(corroboraciones)
+        !Array.isArray(corroboraciones) ||
+        !Array.isArray(denuncias)
       ) {
         return incompleto();
       }

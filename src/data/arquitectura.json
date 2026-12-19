@@ -55,7 +55,7 @@
     "Doble ruta: la red vecinal y la autoridad son caminos paralelos, no excluyentes.",
     "Lo simulado se etiqueta como simulado, dentro del producto.",
     "Toda pieza que otro equipo va a reemplazar vive detrás de una interfaz.",
-    "La recompensa premia presencia verificable, no tiempo de app abierta."
+    "Un aviso vale por cuántos vecinos lo confirman estando cerca: no hay puntos ni premios (ADR-109)."
   ],
   "capas": [
     {
@@ -305,8 +305,8 @@
     },
     {
       "n": 7,
-      "titulo": "Se evalúa la recompensa",
-      "detalle": "La política anti-Sybil revisa límites por cuenta y por zona con los reportes de toda la red. Si hay corroboración independiente cerca, la recompensa de prueba se multiplica; si no, queda pendiente.",
+      "titulo": "Se cuentan las confirmaciones",
+      "detalle": "La política anti-Sybil revisa límites por cuenta y por zona con los reportes de toda la red. Si otro vecino reportó lo mismo cerca y a tiempo, ambos avisos quedan confirmados.",
       "capa": "dominio",
       "enRegistro": true
     },
@@ -424,13 +424,18 @@
     },
     {
       "tema": "Derechos ARCO (Ley 29733)",
-      "queHacemos": "Con backend, Cuenta ofrece descargar y borrar todos los datos, y cada reporte propio se puede borrar. En modo simulado todo vive en el teléfono y se borra reporte por reporte.",
+      "queHacemos": "Cuenta permite descargar los datos y borrar la cuenta, y /borrar-cuenta lo hace desde la web (ADR-108). Cada reporte propio se puede borrar. En modo simulado todo vive en el teléfono.",
       "queFaltaria": "Inscribir el banco de datos personales y declarar el flujo transfronterizo antes de abrir la beta con usuarios (ADR-105); actualizar la política de privacidad."
     },
     {
-      "tema": "Anti-Sybil y recompensa",
-      "queHacemos": "Límite por cuenta y por zona, más multiplicador por corroboración independiente. La recompensa son puntos de prueba etiquetados como simulados: no hay token ni saldo real (ADR-054, ADR-104).",
-      "queFaltaria": "Un adversario con varios dispositivos todavía puede juntar puntos de más. La prueba de presencia criptográfica es roadmap."
+      "tema": "Consentimiento y moderación",
+      "queHacemos": "Casillas separadas con versión guardada y avisos ajenos que se pueden reportar; con tres denunciantes distintos el aviso se oculta y solo lo ve su autor (ADR-108). En modo simulado el consentimiento y las denuncias quedan en el teléfono y no llegan a nadie.",
+      "queFaltaria": "Los Términos y la Política están en borrador, en revisión legal; falta una pantalla para que el equipo revise la cola de moderación, y todavía no se envían notificaciones ni correos."
+    },
+    {
+      "tema": "Anti-Sybil y confirmaciones",
+      "queHacemos": "Límite por cuenta y por zona. Cada aviso muestra cuántos vecinos lo confirmaron; no hay puntos, token ni saldo (ADR-109).",
+      "queFaltaria": "Un adversario con varios dispositivos todavía puede confirmarse a sí mismo. La prueba de presencia criptográfica es roadmap."
     },
     {
       "tema": "Círculo de cuidado",

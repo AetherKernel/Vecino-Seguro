@@ -51,13 +51,25 @@ describe("identidad derivada de la cuenta (ADR-021)", () => {
 });
 
 describe("alias legible", () => {
-  it("siempre tiene cuatro digitos", () => {
-    expect(seudonimoDeDireccion("0x0000000000000000000000000000000000000001")).toBe("vecino-0001");
-    expect(seudonimoDeDireccion("0xabcdefabcdefabcdefabcdefabcdefabcdef270f")).toBe("vecino-9999");
+  it("siempre tiene dos grupos de cuatro digitos (ADR-109)", () => {
+    expect(seudonimoDeDireccion("0x0000000000000000000000000000000000000001")).toBe(
+      "vecino-0000-0001",
+    );
+    // 0x05f5e0ff = 99999999, el mayor alias posible.
+    expect(seudonimoDeDireccion("0xabcdefabcdefabcdefabcdefabcdefab05f5e0ff")).toBe(
+      "vecino-9999-9999",
+    );
+  });
+
+  it("toma los 8 ultimos digitos hex modulo 10^8", () => {
+    // 0x05f5e100 = 10^8 vuelve a cero; 0xffffffff = 4294967295.
+    expect(seudonimoDeDireccion("0x1111111105f5e100")).toBe("vecino-0000-0000");
+    expect(seudonimoDeDireccion("0x11111111ffffffff")).toBe("vecino-9496-7295");
+    expect(seudonimoDeDireccion("0xaaaaaaaa00bc614e")).toBe("vecino-1234-5678");
   });
 
   it("no revienta con una direccion malformada", () => {
-    expect(seudonimoDeDireccion("0x")).toBe("vecino-0000");
+    expect(seudonimoDeDireccion("0x")).toBe("vecino-0000-0000");
   });
 });
 

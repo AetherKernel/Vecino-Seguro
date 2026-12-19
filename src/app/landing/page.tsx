@@ -40,12 +40,12 @@ const PREGUNTAS = [
     r: "Lo probamos: escribimos contratos y los desplegamos en una red de pruebas. Lo retiramos (ADR-104) porque lo que se escribe en una cadena publica no se puede borrar, y un reporte con ubicacion no deberia ser permanente. Hoy el registro es encadenado por hashes, pero vive en un servidor nuestro.",
   },
   {
-    p: "¿Los puntos valen algo?",
-    r: "No. Son puntos de prueba que premian estar donde pasan las cosas, no tener la app abierta. No hay token ni saldo real, y la app lo etiqueta como simulado.",
+    p: "¿Gano algo por reportar?",
+    r: "No. No hay puntos, token ni premios. Cada aviso muestra cuantos vecinos lo confirmaron: es la señal de que paso de verdad.",
   },
   {
     p: "¿Que pasa si me roban el telefono y ven la app?",
-    r: "No hay nombre, ni telefono, ni correo en lo que se publica: solo un alias tipo vecino-1234. Iniciar sesion con Google sirve para recuperar ese mismo alias en otro telefono, no para identificarte ante los vecinos.",
+    r: "No hay nombre, ni telefono, ni correo en lo que se publica: solo un alias tipo vecino-1234-5678. Iniciar sesion con Google sirve para recuperar ese mismo alias en otro telefono, no para identificarte ante los vecinos.",
   },
   {
     p: "¿Esto reemplaza al serenazgo?",

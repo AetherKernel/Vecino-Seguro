@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { POLITICA_RECOMPENSA } from "../antisybil";
+import { LIMITES_ANTISYBIL } from "../antisybil";
+import { VERSION_TERMINOS } from "../api/contrato";
 import { CABEZA_INICIAL, HASH_ANTERIOR_INICIAL } from "./cadena-local";
 import type { AlmacenLocal, EstadoLocal, ReporteLocal } from "./local";
 import { crearAdaptadorSimulado } from "./simulado";
@@ -83,13 +84,6 @@ function semilla(): ReporteLocal {
       registradoEn: AHORA - 10 * MINUTO,
       simulado: true,
     },
-    recompensa: {
-      monto: 10,
-      simbolo: "VSG",
-      multiplicador: 1,
-      estado: "pendiente_corroboracion",
-      motivo: "",
-    },
     corroboradores: [],
     escalamiento: null,
     esSemilla: true,
@@ -165,7 +159,7 @@ describe("registro simulado: publicar", () => {
     expect(segundo.ok).toBe(false);
     if (segundo.ok) return;
     expect(segundo.codigo).toBe("zona_en_espera");
-    expect(segundo.proximoPermitidoEn).toBe(AHORA + POLITICA_RECOMPENSA.esperaMismaZonaMs);
+    expect(segundo.proximoPermitidoEn).toBe(AHORA + LIMITES_ANTISYBIL.esperaMismaZonaMs);
   });
 
   it("un reporte rechazado no deja rastro en el almacen", async () => {
@@ -191,7 +185,6 @@ describe("registro simulado: publicar", () => {
     const lista = await adaptador.listarReportes(ANA);
     const delPrimero = lista.ok ? lista.reportes.find((x) => x.id === primero.reporte.id) : undefined;
     expect(delPrimero?.corroboraciones).toBe(1);
-    expect(delPrimero?.recompensa.multiplicador).toBe(POLITICA_RECOMPENSA.multiplicadorCorroborado);
   });
 });
 
@@ -244,7 +237,6 @@ describe("registro simulado: corroborar", () => {
     if (!r.ok) return;
     expect(r.reporte.corroboraciones).toBe(1);
     expect(r.reporte.corroboradoPorMi).toBe(true);
-    expect(r.reporte.recompensa.estado).toBe("otorgada");
   });
 
   it("rechaza al autor, a quien ya confirmo, a quien esta lejos y a quien no da ubicacion", async () => {
@@ -309,17 +301,134 @@ describe("registro simulado: borrar", () => {
   });
 });
 
-describe("registro simulado: lo que no ofrece", () => {
-  it("los derechos ARCO dicen con honestidad que no aplican sin servidor", async () => {
-    const { adaptador } = crear();
-    const datos = await adaptador.misDatos();
-    const borrar = await adaptador.borrarMisDatos();
+const CARLA: Identidad = {
+  seudonimo: "vecino-0003",
+  direccion: `0x${"c".repeat(40)}`,
+  creadoEn: AHORA,
+  simulado: true,
+};
+const DANI: Identidad = {
+  seudonimo: "vecino-0004",
+  direccion: `0x${"d".repeat(40)}`,
+  creadoEn: AHORA,
+  simulado: true,
+};
 
-    expect(adaptador.ofreceDerechosArco).toBe(false);
-    expect(!datos.ok && datos.codigo).toBe("no_disponible");
-    expect(!borrar.ok && borrar.codigo).toBe("no_disponible");
+const SPAM = { motivo: "spam" as const, detalle: null };
+
+async function publicarDeAna() {
+  const contexto = crear();
+  const p = await contexto.adaptador.publicarReporte(solicitud(), ANA);
+  if (!p.ok) throw new Error("no publico");
+  return { ...contexto, id: p.reporte.id };
+}
+
+describe("registro simulado: denunciar (ADR-108)", () => {
+  it("al tercer denunciante distinto el aviso queda oculto para todos menos su autor", async () => {
+    const { adaptador, id } = await publicarDeAna();
+    const primera = await adaptador.denunciar(id, SPAM, BETO);
+    const segunda = await adaptador.denunciar(id, SPAM, CARLA);
+    const tercera = await adaptador.denunciar(id, SPAM, DANI);
+
+    expect(primera).toEqual({ ok: true, oculto: false });
+    expect(segunda).toEqual({ ok: true, oculto: false });
+    expect(tercera).toEqual({ ok: true, oculto: true });
+
+    const ajeno = await adaptador.listarReportes(BETO);
+    expect(ajeno.ok && ajeno.reportes).toEqual([]);
+    const anonimo = await adaptador.listarReportes(null);
+    expect(anonimo.ok && anonimo.reportes).toEqual([]);
+    const propio = await adaptador.listarReportes(ANA);
+    expect(propio.ok && propio.reportes.map((r) => r.oculto)).toEqual([true]);
   });
 
+  it("no admite el aviso propio, la repeticion ni un detalle demasiado largo", async () => {
+    const { adaptador, id } = await publicarDeAna();
+    const propio = await adaptador.denunciar(id, SPAM, ANA);
+    await adaptador.denunciar(id, SPAM, BETO);
+    const repetido = await adaptador.denunciar(id, SPAM, BETO);
+    const largo = await adaptador.denunciar(id, { motivo: "otro", detalle: "x".repeat(281) }, CARLA);
+    const inexistente = await adaptador.denunciar("no-existe", SPAM, CARLA);
+
+    expect(!propio.ok && propio.codigo).toBe("denuncia_repetida");
+    expect(!repetido.ok && repetido.codigo).toBe("denuncia_repetida");
+    expect(!largo.ok && largo.codigo).toBe("entrada_invalida");
+    expect(!inexistente.ok && inexistente.codigo).toBe("no_encontrado");
+  });
+});
+
+describe("registro simulado: consentimiento (ADR-108)", () => {
+  const casillas = {
+    versionTerminos: VERSION_TERMINOS,
+    notificaciones: false,
+    correoNovedades: false,
+  };
+
+  it("se guarda por persona y la fecha es la de cuando acepto esa version", async () => {
+    const { adaptador, reloj } = crear();
+    const antes = await adaptador.consentimiento(ANA);
+    await adaptador.guardarConsentimiento(casillas, ANA);
+    reloj.t += MINUTO;
+    await adaptador.guardarConsentimiento({ ...casillas, notificaciones: true }, ANA);
+
+    expect(antes).toEqual({ ok: true, consentimiento: null });
+    expect(await adaptador.consentimiento(ANA)).toEqual({
+      ok: true,
+      consentimiento: { ...casillas, notificaciones: true, aceptadoEn: AHORA },
+    });
+    expect(await adaptador.consentimiento(BETO)).toEqual({ ok: true, consentimiento: null });
+  });
+
+  it("rechaza una version que no es la vigente", async () => {
+    const { adaptador } = crear();
+    const r = await adaptador.guardarConsentimiento(
+      { ...casillas, versionTerminos: "anterior" },
+      ANA,
+    );
+    expect(!r.ok && r.codigo).toBe("entrada_invalida");
+  });
+});
+
+describe("registro simulado: mis datos y borrar la cuenta", () => {
+  it("entrega solo lo de quien pregunta", async () => {
+    const { adaptador, id } = await publicarDeAna();
+    await adaptador.denunciar(id, SPAM, BETO);
+    await adaptador.corroborar(id, CENTRO, BETO);
+
+    const deAna = await adaptador.misDatos(ANA);
+    const deBeto = await adaptador.misDatos(BETO);
+
+    expect(deAna.ok && deAna.datos.reportes.map((r) => r.id)).toEqual([id]);
+    expect(deAna.ok && deAna.datos.denuncias).toEqual([]);
+    expect(deBeto.ok && deBeto.datos.reportes).toEqual([]);
+    expect(deBeto.ok && deBeto.datos.corroboraciones.map((c) => c.reporteId)).toEqual([id]);
+    expect(deBeto.ok && deBeto.datos.denuncias.map((d) => d.motivo)).toEqual(["spam"]);
+  });
+
+  it("borra sus avisos, confirmaciones, denuncias y consentimiento, y nada ajeno", async () => {
+    const { adaptador, id, reloj } = await publicarDeAna();
+    reloj.t += 20 * MINUTO;
+    const deBeto = await adaptador.publicarReporte(solicitud({ coordenada: LEJOS }), BETO);
+    if (!deBeto.ok) throw new Error("no publico");
+    await adaptador.corroborar(id, CENTRO, BETO);
+    await adaptador.denunciar(id, SPAM, BETO);
+    await adaptador.guardarConsentimiento(
+      { versionTerminos: VERSION_TERMINOS, notificaciones: true, correoNovedades: true },
+      BETO,
+    );
+
+    const r = await adaptador.borrarMisDatos(BETO);
+
+    expect(r).toEqual({ ok: true, reportesBorrados: 1, corroboracionesBorradas: 1 });
+    const lista = await adaptador.listarReportes(ANA);
+    expect(lista.ok && lista.reportes.map((x) => [x.id, x.corroboraciones])).toEqual([[id, 0]]);
+    expect(await adaptador.consentimiento(BETO)).toEqual({ ok: true, consentimiento: null });
+    const restos = await adaptador.misDatos(BETO);
+    expect(restos.ok && restos.datos.denuncias).toEqual([]);
+  });
+});
+
+describe("registro simulado: la demo", () => {
   it("reiniciar la demo deja el dispositivo como nuevo", async () => {
     const { adaptador, memoria } = crear({ semillas: true });
     await adaptador.publicarReporte(solicitud(), ANA);

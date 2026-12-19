@@ -10,7 +10,7 @@ import type { IdCategoria } from "./tipos";
  * Historia del catalogo: arranco con dos categorias (ADR-008) y se sumo "sismo sentido"
  * como tercera (ADR-019), en la version liviana que docs/PROYECTO.md seccion 6 declara
  * viable: reporte comunitario tipo "Did You Feel It?" del USGS, sin motor de deteccion
- * propio y sin tocar la economia del token.
+ * propio.
  */
 export interface Categoria {
   id: IdCategoria;

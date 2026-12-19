@@ -1,6 +1,9 @@
 import type {
   CodigoErrorApi,
+  Consentimiento,
   RespuestaMisDatos,
+  SolicitudConsentimiento,
+  SolicitudDenunciar,
   SolicitudPublicarReporte,
 } from "../api/contrato";
 import type { ModoRegistro } from "../config";
@@ -9,8 +12,9 @@ import type { Coordenada, Identidad, Reporte } from "../tipos";
 /**
  * LA COSTURA CON EL REGISTRO (ADR-105).
  *
- * Todo lo que el vecino hace con los reportes (verlos, publicar, confirmar, borrar y
- * ejercer sus derechos ARCO) pasa por esta interfaz. Hay dos implementaciones:
+ * Todo lo que el vecino hace con los reportes (verlos, publicar, confirmar, denunciar,
+ * borrar), su consentimiento y sus derechos ARCO pasan por esta interfaz. Hay dos
+ * implementaciones:
  *
  *  - `api`: habla con el backend propio por `/api/...` con los tipos de
  *    `src/lib/api/contrato.ts`. Los reportes se comparten entre telefonos.
@@ -27,9 +31,7 @@ export type { ModoRegistro };
 export type CodigoFalloRegistro =
   | CodigoErrorApi
   /** El navegador no pudo hablar con el servidor (sin red, caido o sin responder). */
-  | "sin_conexion"
-  /** Esta implementacion no ofrece la funcion (por ejemplo, ARCO en modo simulado). */
-  | "no_disponible";
+  | "sin_conexion";
 
 export interface FalloRegistro {
   ok: false;
@@ -56,8 +58,6 @@ export interface AdaptadorRegistro {
   readonly simulado: boolean;
   /** Frase para el vecino que explica donde queda lo que publica. */
   readonly explicacion: string;
-  /** Hay un servidor que puede entregar y borrar todos los datos de la persona. */
-  readonly ofreceDerechosArco: boolean;
 
   /**
    * Reportes visibles para quien mira. `identidad` solo la usa la implementacion local
@@ -80,13 +80,31 @@ export interface AdaptadorRegistro {
   /** Borrado real, solo del autor. */
   borrarReporte(idReporte: string, identidad: Identidad): Promise<ResultadoRegistro<object>>;
 
-  /** Derecho de acceso: todo lo que el servidor guarda de la persona. */
-  misDatos(): Promise<ResultadoRegistro<{ datos: RespuestaMisDatos }>>;
+  /** "Reportar este aviso" (ADR-108): uno por persona y aviso, nunca el propio. */
+  denunciar(
+    idReporte: string,
+    solicitud: SolicitudDenunciar,
+    identidad: Identidad,
+  ): Promise<ResultadoRegistro<{ oculto: boolean }>>;
 
-  /** Derecho de supresion: borra de verdad todo lo anterior. */
-  borrarMisDatos(): Promise<
-    ResultadoRegistro<{ reportesBorrados: number; corroboracionesBorradas: number }>
-  >;
+  /** Lo que la persona acepto, o null si todavia nada (ADR-108). */
+  consentimiento(
+    identidad: Identidad,
+  ): Promise<ResultadoRegistro<{ consentimiento: Consentimiento | null }>>;
+
+  /** Acepta la version vigente o cambia las casillas opcionales. */
+  guardarConsentimiento(
+    solicitud: SolicitudConsentimiento,
+    identidad: Identidad,
+  ): Promise<ResultadoRegistro<{ consentimiento: Consentimiento }>>;
+
+  /** Derecho de acceso: todo lo que se guarda de la persona. */
+  misDatos(identidad: Identidad): Promise<ResultadoRegistro<{ datos: RespuestaMisDatos }>>;
+
+  /** "Borrar mi cuenta" (ADR-108): borra de verdad todo lo anterior. */
+  borrarMisDatos(
+    identidad: Identidad,
+  ): Promise<ResultadoRegistro<{ reportesBorrados: number; corroboracionesBorradas: number }>>;
 
   /**
    * Solo la implementacion local: vuelve a dejar el dispositivo como recien instalado

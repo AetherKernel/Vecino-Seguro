@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  POLITICA_RECOMPENSA,
+  LIMITES_ANTISYBIL,
   buscarCorroboraciones,
   evaluarCorroboracion,
   evaluarReporte,
-  recompensaTrasCorroborar,
   type EntradaCorroboracion,
   type EntradaEvaluacion,
   type ReporteEvaluable,
@@ -60,8 +59,7 @@ describe("limite por cuenta", () => {
     expect(r.permitido).toBe(false);
     expect(r.codigo).toBe("limite_horario");
     // Se libera cuando el mas antiguo sale de la ventana de una hora.
-    expect(r.proximoPermitidoEn).toBe(AHORA - 50 * MINUTO + POLITICA_RECOMPENSA.ventanaMs);
-    expect(r.recompensa.monto).toBe(0);
+    expect(r.proximoPermitidoEn).toBe(AHORA - 50 * MINUTO + LIMITES_ANTISYBIL.ventanaMs);
   });
 
   it("vuelve a aceptar cuando los reportes viejos salen de la ventana", () => {
@@ -128,22 +126,19 @@ describe("espera por zona", () => {
 });
 
 describe("corroboracion como prueba de presencia", () => {
-  it("sin corroboracion la recompensa queda pendiente", () => {
+  it("sin otros reportes cerca, entra sin corroboraciones", () => {
     const r = evaluarReporte(entrada());
-    expect(r.recompensa.estado).toBe("pendiente_corroboracion");
-    expect(r.recompensa.monto).toBe(POLITICA_RECOMPENSA.recompensaBase);
-    expect(r.recompensa.multiplicador).toBe(1);
+    expect(r.permitido).toBe(true);
+    expect(r.corroboraciones).toEqual([]);
   });
 
-  it("otro vecino cerca y a tiempo activa el multiplicador", () => {
+  it("otro vecino cerca y a tiempo lo corrobora", () => {
     const previos = [
       reporte({ autorDireccion: "0xotro", coordenada: A_150_M, creadoEn: AHORA - 10 * MINUTO }),
     ];
     const r = evaluarReporte(entrada({ reportesPrevios: previos, zonaId: "zLibre" }));
 
     expect(r.corroboraciones).toEqual(["0xotro"]);
-    expect(r.recompensa.estado).toBe("otorgada");
-    expect(r.recompensa.monto).toBe(15);
   });
 
   it("no cuenta corroboraciones de la propia cuenta", () => {
@@ -193,19 +188,11 @@ describe("corroboracion como prueba de presencia", () => {
   });
 });
 
-describe("recompensa tras corroboracion posterior", () => {
-  it("pasa de pendiente a otorgada", () => {
-    expect(recompensaTrasCorroborar(0).estado).toBe("pendiente_corroboracion");
-    expect(recompensaTrasCorroborar(1).estado).toBe("otorgada");
-    expect(recompensaTrasCorroborar(1).monto).toBe(15);
-  });
-});
-
 /**
  * Corroboracion manual: el boton "Yo tambien lo vi" (ADR-041).
  *
  * Es la unica senal de presencia del MVP. Sin la comprobacion de distancia, confirmar
- * era gratis desde cualquier sitio y el multiplicador x1.5 se farmeaba entre conocidos.
+ * era gratis desde cualquier sitio y un aviso se daba por cierto entre conocidos.
  */
 describe("evaluarCorroboracion — quien puede confirmar el reporte de otro", () => {
   const reporteBase = {
@@ -231,14 +218,14 @@ describe("evaluarCorroboracion — quien puede confirmar el reporte de otro", ()
   it("permite confirmar dentro del radio, a 150 m", () => {
     const r = evaluarCorroboracion(corroboracion({ ubicacionCorroborador: A_150_M }));
     expect(r.permitido).toBe(true);
-    expect(r.distanciaM).toBeLessThan(POLITICA_RECOMPENSA.radioCorroboracionM);
+    expect(r.distanciaM).toBeLessThan(LIMITES_ANTISYBIL.radioCorroboracionM);
   });
 
   it("RECHAZA a quien esta a 2 km: es el caso que antes pasaba", () => {
     const r = evaluarCorroboracion(corroboracion({ ubicacionCorroborador: A_2_KM }));
     expect(r.permitido).toBe(false);
     expect(r.codigo).toBe("demasiado_lejos");
-    expect(r.distanciaM).toBeGreaterThan(POLITICA_RECOMPENSA.radioCorroboracionM);
+    expect(r.distanciaM).toBeGreaterThan(LIMITES_ANTISYBIL.radioCorroboracionM);
     // El mensaje dice la distancia real: sin eso, el rechazo parece un fallo de la app.
     expect(r.mensaje).toContain(`${r.distanciaM} m`);
   });
@@ -285,6 +272,6 @@ describe("evaluarCorroboracion — quien puede confirmar el reporte de otro", ()
   });
 
   it("usa el mismo radio que la corroboracion automatica: la regla es una sola", () => {
-    expect(POLITICA_RECOMPENSA.radioCorroboracionM).toBe(300);
+    expect(LIMITES_ANTISYBIL.radioCorroboracionM).toBe(300);
   });
 });

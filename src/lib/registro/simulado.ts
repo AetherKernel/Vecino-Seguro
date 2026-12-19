@@ -1,13 +1,20 @@
 import {
-  POLITICA_RECOMPENSA,
+  LIMITES_ANTISYBIL,
   evaluarCorroboracion,
   evaluarReporte,
-  recompensaTrasCorroborar,
   type ReporteEvaluable,
 } from "../antisybil";
-import { LIMITES_API } from "../api/contrato";
+import {
+  LIMITES_API,
+  MODERACION_API,
+  MOTIVOS_DENUNCIA,
+  VERSION_TERMINOS,
+  type Consentimiento,
+  type ReportePublico,
+} from "../api/contrato";
 import { distanciaMetros, truncarCoordenada, zonaIdDe } from "../geo";
 import { calcularContentHash } from "../hash";
+import { seudonimoDeDireccion } from "../identidad";
 import type { Reporte } from "../tipos";
 import { nombreDeZona } from "../zonas";
 import { fallo, type AdaptadorRegistro, type SolicitudRegistro } from "./adaptador";
@@ -18,7 +25,7 @@ import type { AlmacenLocal, EstadoLocal, ReporteLocal } from "./local";
  * Implementacion `simulado`: todo queda en este dispositivo.
  *
  * Aplica las mismas reglas que el servidor (anti-Sybil, distancia para confirmar,
- * borrado del autor) con las mismas funciones puras de `src/lib`, y entrega
+ * denuncias que ocultan, borrado del autor) con las mismas funciones puras de `src/lib`, y entrega
  * comprobantes con la forma real pero `simulado: true`, que la interfaz etiqueta.
  * Sirve para desarrollar y para la demo sin backend.
  */
@@ -53,6 +60,28 @@ function cabezaDeSemillas(reportes: readonly ReporteLocal[]) {
   return ultima ? cabezaDe(ultima.registro) : CABEZA_INICIAL;
 }
 
+const estaOculto = (denuncias: ReporteLocal["denuncias"]) =>
+  (denuncias?.length ?? 0) >= MODERACION_API.umbralOcultar;
+
+/** Misma forma que devuelve la API, para la exportacion de "mis datos". */
+const comoPublico = (r: ReporteLocal): ReportePublico => ({
+  id: r.id,
+  categoria: r.categoria,
+  descripcion: r.descripcion,
+  coordenada: r.coordenada,
+  zonaId: r.zonaId,
+  zonaNombre: r.zonaNombre,
+  creadoEn: r.creadoEn,
+  autorSeudonimo: seudonimoDeDireccion(r.autorDireccion),
+  contentHash: r.contentHash,
+  evidenciaCid: r.evidencia?.cid ?? null,
+  corroboraciones: r.corroboradores.length,
+  oculto: estaOculto(r.denuncias),
+  registro: r.registro,
+  esMio: true,
+  corroboradoPorMi: false,
+});
+
 export function crearAdaptadorSimulado(opciones: OpcionesAdaptadorSimulado): AdaptadorRegistro {
   const { almacen, sembrar, permitirSemillas = false } = opciones;
   const ahora = opciones.ahora ?? (() => Date.now());
@@ -81,22 +110,33 @@ export function crearAdaptadorSimulado(opciones: OpcionesAdaptadorSimulado): Ada
     const depurados = permitirSemillas
       ? guardado.reportes
       : guardado.reportes.filter((r) => !r.esSemilla);
-    estado = { reportes: depurados, cabeza: guardado.cabeza };
+    estado = {
+      reportes: depurados,
+      cabeza: guardado.cabeza,
+      consentimientos: guardado.consentimientos ?? {},
+    };
     if (depurados.length !== guardado.reportes.length) almacen.guardar(estado);
     return estado;
   }
 
-  function guardar(reportes: ReporteLocal[], cabeza = estado?.cabeza ?? CABEZA_INICIAL) {
-    estado = { reportes, cabeza };
+  function guardar(
+    reportes: ReporteLocal[],
+    cabeza = estado?.cabeza ?? CABEZA_INICIAL,
+    consentimientos = estado?.consentimientos ?? {},
+  ) {
+    estado = { reportes, cabeza, consentimientos };
     almacen.guardar(estado);
   }
 
   /** Lo que la pantalla ve: sin direcciones, con `esMio` y `corroboradoPorMi` ya resueltos. */
   const vistaDe = (r: ReporteLocal, direccion: string | null): Reporte => {
-    const { autorDireccion, corroboradores, ...publico } = r;
+    const { autorDireccion, corroboradores, denuncias, ...publico } = r;
     return {
       ...publico,
+      // El alias sale siempre de la direccion, aunque se guardara con otro formato.
+      autorSeudonimo: seudonimoDeDireccion(autorDireccion),
       corroboraciones: corroboradores.length,
+      oculto: estaOculto(denuncias),
       esMio: direccion !== null && mismaDireccion(autorDireccion, direccion),
       corroboradoPorMi: direccion !== null && corroboradores.some((d) => mismaDireccion(d, direccion)),
     };
@@ -107,14 +147,19 @@ export function crearAdaptadorSimulado(opciones: OpcionesAdaptadorSimulado): Ada
     simulado: true,
     explicacion:
       "Tus reportes se guardan solo en este telefono. Aun no se comparten con otros vecinos.",
-    ofreceDerechosArco: false,
 
     async listarReportes(identidad) {
       const { reportes } = await cargar();
       const direccion = identidad?.direccion ?? null;
       return {
         ok: true,
-        reportes: [...reportes]
+        // Como el listado publico: un aviso oculto solo lo ve su autor (ADR-108).
+        reportes: reportes
+          .filter(
+            (r) =>
+              !estaOculto(r.denuncias) ||
+              (direccion !== null && mismaDireccion(r.autorDireccion, direccion)),
+          )
           .sort((a, b) => b.creadoEn - a.creadoEn)
           .map((r) => vistaDe(r, direccion)),
       };
@@ -182,7 +227,6 @@ export function crearAdaptadorSimulado(opciones: OpcionesAdaptadorSimulado): Ada
             }
           : null,
         registro,
-        recompensa: evaluacion.recompensa,
         corroboradores: evaluacion.corroboraciones,
         escalamiento: null,
         esSemilla: false,
@@ -194,14 +238,14 @@ export function crearAdaptadorSimulado(opciones: OpcionesAdaptadorSimulado): Ada
       const previos = actual.reportes.map((previo) => {
         if (mismaDireccion(previo.autorDireccion, identidad.direccion)) return previo;
         if (previo.categoria !== nuevo.categoria) return previo;
-        if (t - previo.creadoEn > POLITICA_RECOMPENSA.ventanaCorroboracionMs) return previo;
-        if (distanciaMetros(previo.coordenada, coordenada) > POLITICA_RECOMPENSA.radioCorroboracionM) {
+        if (t - previo.creadoEn > LIMITES_ANTISYBIL.ventanaCorroboracionMs) return previo;
+        if (distanciaMetros(previo.coordenada, coordenada) > LIMITES_ANTISYBIL.radioCorroboracionM) {
           return previo;
         }
         if (previo.corroboradores.some((d) => mismaDireccion(d, identidad.direccion))) return previo;
         corroboro.push(previo.id);
         const corroboradores = [...previo.corroboradores, identidad.direccion.toLowerCase()];
-        return { ...previo, corroboradores, recompensa: recompensaTrasCorroborar(corroboradores.length) };
+        return { ...previo, corroboradores };
       });
 
       guardar([nuevo, ...previos], cabezaDe(registro));
@@ -231,11 +275,7 @@ export function crearAdaptadorSimulado(opciones: OpcionesAdaptadorSimulado): Ada
 
       const registro = await sellarEntrada(actual.cabeza, "corroboracion", reporte.contentHash, ahora());
       const corroboradores = [...reporte.corroboradores, identidad.direccion.toLowerCase()];
-      const actualizado: ReporteLocal = {
-        ...reporte,
-        corroboradores,
-        recompensa: recompensaTrasCorroborar(corroboradores.length),
-      };
+      const actualizado: ReporteLocal = { ...reporte, corroboradores };
       guardar(
         actual.reportes.map((r) => (r.id === idReporte ? actualizado : r)),
         cabezaDe(registro),
@@ -259,18 +299,132 @@ export function crearAdaptadorSimulado(opciones: OpcionesAdaptadorSimulado): Ada
       return { ok: true };
     },
 
-    async misDatos() {
-      return fallo(
-        "no_disponible",
-        "Tus reportes viven solo en este telefono: puedes borrarlos uno por uno desde su detalle.",
+    async denunciar(idReporte, solicitud, identidad) {
+      const actual = await cargar();
+      const reporte = actual.reportes.find((r) => r.id === idReporte);
+      if (!reporte) return fallo("no_encontrado", "Ese reporte ya no esta disponible.");
+
+      const detalle = solicitud.detalle?.trim() || null;
+      if (
+        !MOTIVOS_DENUNCIA.includes(solicitud.motivo) ||
+        (detalle?.length ?? 0) > MODERACION_API.detalleMax
+      ) {
+        return fallo(
+          "entrada_invalida",
+          `Elige un motivo y escribe como maximo ${MODERACION_API.detalleMax} caracteres.`,
+        );
+      }
+      if (mismaDireccion(reporte.autorDireccion, identidad.direccion)) {
+        return fallo("denuncia_repetida", "No puedes reportar tu propio aviso. Si quieres, borralo.");
+      }
+      const denuncias = reporte.denuncias ?? [];
+      if (denuncias.some((d) => mismaDireccion(d.direccion, identidad.direccion))) {
+        return fallo("denuncia_repetida", "Ya reportaste este aviso.");
+      }
+
+      const siguientes = [
+        ...denuncias,
+        {
+          direccion: identidad.direccion.toLowerCase(),
+          motivo: solicitud.motivo,
+          detalle,
+          creadoEn: ahora(),
+        },
+      ];
+      guardar(
+        actual.reportes.map((r) => (r.id === idReporte ? { ...r, denuncias: siguientes } : r)),
       );
+      return { ok: true, oculto: estaOculto(siguientes) };
     },
 
-    async borrarMisDatos() {
-      return fallo(
-        "no_disponible",
-        "Tus reportes viven solo en este telefono: puedes borrarlos uno por uno desde su detalle.",
-      );
+    async consentimiento(identidad) {
+      const { consentimientos } = await cargar();
+      return {
+        ok: true,
+        consentimiento: consentimientos?.[identidad.direccion.toLowerCase()] ?? null,
+      };
+    },
+
+    async guardarConsentimiento(solicitud, identidad) {
+      const actual = await cargar();
+      if (solicitud.versionTerminos !== VERSION_TERMINOS) {
+        return fallo("entrada_invalida", "Esa version de los terminos ya no es la vigente.");
+      }
+
+      const clave = identidad.direccion.toLowerCase();
+      const previo = actual.consentimientos?.[clave];
+      const consentimiento: Consentimiento = {
+        versionTerminos: solicitud.versionTerminos,
+        notificaciones: solicitud.notificaciones,
+        correoNovedades: solicitud.correoNovedades,
+        // La fecha es la de cuando se acepto ESA version, como en el servidor.
+        aceptadoEn:
+          previo?.versionTerminos === solicitud.versionTerminos ? previo.aceptadoEn : ahora(),
+      };
+      guardar(actual.reportes, actual.cabeza, {
+        ...actual.consentimientos,
+        [clave]: consentimiento,
+      });
+      return { ok: true, consentimiento };
+    },
+
+    async misDatos(identidad) {
+      const { reportes, consentimientos } = await cargar();
+      const mia = (direccion: string) => mismaDireccion(direccion, identidad.direccion);
+
+      return {
+        ok: true,
+        datos: {
+          ok: true,
+          autorSeudonimo: identidad.seudonimo,
+          reportes: reportes.filter((r) => mia(r.autorDireccion)).map(comoPublico),
+          // El dispositivo no guarda cuando se confirmo cada uno: se informa la fecha del aviso.
+          corroboraciones: reportes
+            .filter((r) => r.corroboradores.some(mia))
+            .map((r) => ({ reporteId: r.id, creadoEn: r.creadoEn })),
+          denuncias: reportes.flatMap((r) =>
+            (r.denuncias ?? [])
+              .filter((d) => mia(d.direccion))
+              .map(({ motivo, detalle, creadoEn }) => ({
+                reporteId: r.id,
+                motivo,
+                detalle,
+                creadoEn,
+              })),
+          ),
+          consentimiento: consentimientos?.[identidad.direccion.toLowerCase()] ?? null,
+        },
+      };
+    },
+
+    async borrarMisDatos(identidad) {
+      const actual = await cargar();
+      const mia = (direccion: string) => mismaDireccion(direccion, identidad.direccion);
+
+      let cabeza = actual.cabeza;
+      let reportesBorrados = 0;
+      let corroboracionesBorradas = 0;
+      const quedan: ReporteLocal[] = [];
+
+      for (const r of actual.reportes) {
+        if (mia(r.autorDireccion)) {
+          cabeza = cabezaDe(await sellarEntrada(cabeza, "supresion", r.contentHash, ahora()));
+          reportesBorrados++;
+          continue;
+        }
+        const corroboradores = r.corroboradores.filter((d) => !mia(d));
+        corroboracionesBorradas += r.corroboradores.length - corroboradores.length;
+        quedan.push({
+          ...r,
+          corroboradores,
+          denuncias: r.denuncias?.filter((d) => !mia(d.direccion)),
+        });
+      }
+
+      const consentimientos = { ...actual.consentimientos };
+      delete consentimientos[identidad.direccion.toLowerCase()];
+      guardar(quedan, cabeza, consentimientos);
+      return { ok: true, reportesBorrados, corroboracionesBorradas };
     },
 
     async reiniciarDemo() {

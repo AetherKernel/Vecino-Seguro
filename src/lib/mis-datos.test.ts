@@ -9,6 +9,13 @@ const datos: RespuestaMisDatos = {
   autorSeudonimo: "vecino-0042",
   reportes: [],
   corroboraciones: [{ reporteId: "r1", creadoEn: AHORA - 1000 }],
+  denuncias: [{ reporteId: "r2", motivo: "spam", detalle: "repetido", creadoEn: AHORA - 500 }],
+  consentimiento: {
+    versionTerminos: "borrador-v0.3",
+    aceptadoEn: AHORA - 2000,
+    notificaciones: false,
+    correoNovedades: false,
+  },
 };
 
 describe("archivo de mis datos", () => {
@@ -22,6 +29,8 @@ describe("archivo de mis datos", () => {
     expect(parseado.autorSeudonimo).toBe("vecino-0042");
     expect(parseado.reportes).toEqual([]);
     expect(parseado.corroboraciones).toEqual(datos.corroboraciones);
+    expect(parseado.denuncias).toEqual(datos.denuncias);
+    expect(parseado.consentimiento).toEqual(datos.consentimiento);
     expect(parseado.descargadoEn).toBe("2026-12-16T15:30:00.000Z");
   });
 

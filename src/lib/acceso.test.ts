@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rutaRequiereSesion } from "./acceso";
+import { rutaExigeConsentimiento, rutaRequiereSesion } from "./acceso";
 
 describe("rutaRequiereSesion (ADR-043 + ADR-044)", () => {
   it("la vitrina publica no exige sesion: inicio, mapa, landing y arquitectura", () => {
@@ -29,5 +29,19 @@ describe("rutaRequiereSesion (ADR-043 + ADR-044)", () => {
 
   it("no confunde una ruta que solo empieza igual", () => {
     expect(rutaRequiereSesion("/reportaralgomasqueno")).toBe(false);
+  });
+});
+
+describe("rutas sin consentimiento (ADR-108)", () => {
+  it("deja leer los documentos y borrar la cuenta sin haber aceptado", () => {
+    expect(rutaExigeConsentimiento("/terminos")).toBe(false);
+    expect(rutaExigeConsentimiento("/privacidad")).toBe(false);
+    expect(rutaExigeConsentimiento("/borrar-cuenta")).toBe(false);
+  });
+
+  it("el resto de la app pide aceptar", () => {
+    expect(rutaExigeConsentimiento("/")).toBe(true);
+    expect(rutaExigeConsentimiento("/reportar")).toBe(true);
+    expect(rutaExigeConsentimiento("/terminos-falsos")).toBe(true);
   });
 });

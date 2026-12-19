@@ -8,11 +8,9 @@ import type { IdCategoria } from "./tipos";
  * nucleo. Lo que si hace, reutilizando la infraestructura que ya existe: si varios
  * vecinos reportan "lo senti" en la misma media hora, se muestra el agregado por zonas.
  *
- * Es DEDUCTIVO y solo informativo: no toca la economia del token. La recompensa de un
- * reporte de sismo se calcula con las mismas reglas que cualquier otro (src/lib/antisybil.ts),
- * sin radio especial. Ensanchar el radio de corroboracion para sismos habria hecho que dos
- * cuentas cualesquiera de Lima se corroboraran entre si — un agujero anti-Sybil a cambio de
- * nada, porque este panel no reparte tokens.
+ * Es DEDUCTIVO y solo informativo. Un reporte de sismo se corrobora con las mismas reglas
+ * que cualquier otro (src/lib/antisybil.ts), sin radio especial: ensancharlo habria hecho
+ * que dos cuentas cualesquiera de Lima se corroboraran entre si, un agujero anti-Sybil.
  *
  * Funcion pura: recibe `ahora`, no lee el reloj.
  */

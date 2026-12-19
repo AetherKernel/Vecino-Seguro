@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import Link from "next/link";
+import { LIMITES_ANTISYBIL } from "@/lib/antisybil";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp, type ResultadoEscalamiento } from "@/components/proveedores/AppProvider";
@@ -516,7 +517,7 @@ export function FlujoReporte() {
           </div>
           {esLimite ? (
             <p className="text-xs leading-relaxed text-tenue">
-              Este limite evita que una sola cuenta inunde la red para juntar puntos. Lo aplica
+              Este limite evita que una sola cuenta inunde la red. Lo aplica
               el servidor, no solo la app.
             </p>
           ) : null}
@@ -618,30 +619,21 @@ export function FlujoReporte() {
         </section>
 
         <section>
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="etiqueta-seccion">Recompensa</h2>
-            <EtiquetaSimulado titulo="Puntos de demostracion: todavia no valen nada" />
-          </div>
+          <h2 className="etiqueta-seccion mb-2">Confirmaciones</h2>
           <div className="tarjeta p-4">
-            <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-semibold tabular-nums text-marca">
-                {reporte.recompensa.monto}
-              </span>
-              <span className="text-sm text-suave">{reporte.recompensa.simbolo}</span>
-              {reporte.recompensa.multiplicador > 1 ? (
-                <span className="rounded-full bg-marca/12 px-2 py-0.5 text-[10px] font-semibold text-marca">
-                  x{reporte.recompensa.multiplicador}
-                </span>
-              ) : null}
-            </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-suave">{reporte.recompensa.motivo}</p>
-            <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-              Son puntos de prueba: la aplicacion aun esta en demo y todavia no se pueden
-              canjear por nada.
+            <p className="text-sm leading-relaxed text-texto">
+              {reporte.corroboraciones === 0
+                ? "Todavia nadie lo confirmo."
+                : reporte.corroboraciones === 1
+                  ? "1 vecino ya lo confirmo."
+                  : `${reporte.corroboraciones} vecinos ya lo confirmaron.`}
+            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-suave">
+              Otro vecino puede confirmarlo si esta a menos de{" "}
+              {LIMITES_ANTISYBIL.radioCorroboracionM} m del hecho.
             </p>
           </div>
         </section>
-
 
         <div className="flex gap-2">
           <Link

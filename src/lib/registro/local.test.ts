@@ -16,7 +16,6 @@ const viejo = (id: string, creadoEn: number) => ({
   evidencia: null,
   cadena: { txHash: "0x1", bloque: 1, chainId: 1, urlExplorador: "x", costoGasUsd: 0, confirmadoEn: 1, simulado: true },
   estadoAnclaje: "anclado",
-  recompensa: { monto: 10, simbolo: "VSG", multiplicador: 1, estado: "pendiente_corroboracion", motivo: "" },
   corroboraciones: ["0xdef"],
   escalamiento: null,
   esSemilla: false,

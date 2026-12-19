@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { LIMITES_API, type ReportePublico } from "../api/contrato";
+import { LIMITES_API, VERSION_TERMINOS, type ReportePublico } from "../api/contrato";
 import type { Identidad } from "../tipos";
 import { crearAdaptadorApi, reporteDesdeApi } from "./api";
 
@@ -23,7 +23,7 @@ const publico = (over: Partial<ReportePublico> = {}): ReportePublico => ({
   contentHash: `0x${"1".repeat(64)}`,
   evidenciaCid: null,
   corroboraciones: 2,
-  recompensa: { monto: 10, simbolo: "VSG", multiplicador: 1.5, estado: "otorgada", motivo: "" },
+  oculto: false,
   registro: {
     secuencia: 7,
     hashEntrada: `0x${"2".repeat(64)}`,
@@ -53,11 +53,10 @@ const llamada = (fetchFn: ReturnType<typeof crear>["fetchFn"]) => {
 };
 
 describe("adaptador api", () => {
-  it("se declara real y ofrece los derechos ARCO", () => {
+  it("se declara real", () => {
     const { adaptador } = crear(json({}));
     expect(adaptador.id).toBe("api");
     expect(adaptador.simulado).toBe(false);
-    expect(adaptador.ofreceDerechosArco).toBe(true);
   });
 
   it("lista pidiendo la ventana maxima y el limite del contrato", async () => {
@@ -169,17 +168,69 @@ describe("adaptador api", () => {
   });
 
   it("descarga mis datos", async () => {
-    const datos = { ok: true, autorSeudonimo: "vecino-0001", reportes: [publico()], corroboraciones: [] };
+    const datos = {
+      ok: true,
+      autorSeudonimo: "vecino-0000-0001",
+      reportes: [publico()],
+      corroboraciones: [],
+      denuncias: [],
+      consentimiento: null,
+    };
     const { adaptador, fetchFn } = crear(json(datos));
-    const r = await adaptador.misDatos();
+    const r = await adaptador.misDatos(IDENTIDAD);
     expect(llamada(fetchFn).url).toBe("/api/mis-datos");
-    expect(r.ok && r.datos.autorSeudonimo).toBe("vecino-0001");
+    expect(r.ok && r.datos.autorSeudonimo).toBe("vecino-0000-0001");
   });
 
-  it("borra mis datos y devuelve los conteos", async () => {
+  it("borra la cuenta y devuelve los conteos", async () => {
     const { adaptador, fetchFn } = crear(json({ ok: true, reportesBorrados: 3, corroboracionesBorradas: 1 }));
-    const r = await adaptador.borrarMisDatos();
+    const r = await adaptador.borrarMisDatos(IDENTIDAD);
     expect(llamada(fetchFn).init.method).toBe("DELETE");
+    expect(llamada(fetchFn).url).toBe("/api/mis-datos");
     expect(r.ok && [r.reportesBorrados, r.corroboracionesBorradas]).toEqual([3, 1]);
+  });
+
+  it("denuncia un aviso con motivo y detalle, sin mandar la identidad", async () => {
+    const { adaptador, fetchFn } = crear(json({ ok: true, oculto: true }, 201));
+    const r = await adaptador.denunciar("a/b", { motivo: "spam", detalle: null }, IDENTIDAD);
+
+    const { url, init } = llamada(fetchFn);
+    expect(url).toBe("/api/reportes/a%2Fb/denuncias");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(String(init.body))).toEqual({ motivo: "spam", detalle: null });
+    expect(r).toEqual({ ok: true, oculto: true });
+  });
+
+  it("consulta el consentimiento, tambien cuando no hay ninguno", async () => {
+    const { adaptador, fetchFn } = crear(
+      json({ ok: true, consentimiento: null, versionVigente: VERSION_TERMINOS }),
+    );
+    const r = await adaptador.consentimiento(IDENTIDAD);
+    expect(llamada(fetchFn).url).toBe("/api/consentimiento");
+    expect(r).toEqual({ ok: true, consentimiento: null });
+  });
+
+  it("guarda el consentimiento con PUT y devuelve la fecha del servidor", async () => {
+    const solicitud = {
+      versionTerminos: VERSION_TERMINOS,
+      notificaciones: false,
+      correoNovedades: true,
+    };
+    const consentimiento = { ...solicitud, aceptadoEn: AHORA };
+    const { adaptador, fetchFn } = crear(
+      json({ ok: true, consentimiento, versionVigente: VERSION_TERMINOS }),
+    );
+    const r = await adaptador.guardarConsentimiento(solicitud, IDENTIDAD);
+
+    const { init } = llamada(fetchFn);
+    expect(init.method).toBe("PUT");
+    expect(JSON.parse(String(init.body))).toEqual(solicitud);
+    expect(r).toEqual({ ok: true, consentimiento });
+  });
+
+  it("un consentimiento sin forma no se da por bueno", async () => {
+    const { adaptador } = crear(json({ ok: true, consentimiento: { versionTerminos: 1 } }));
+    const r = await adaptador.consentimiento(IDENTIDAD);
+    expect(r.ok).toBe(false);
   });
 });

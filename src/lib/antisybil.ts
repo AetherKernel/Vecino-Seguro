@@ -1,25 +1,21 @@
 import { distanciaMetros } from "./geo";
-import type { Coordenada, IdCategoria, Recompensa } from "./tipos";
+import type { Coordenada, IdCategoria } from "./tipos";
 
 /**
- * Politica anti-Sybil y de recompensa.
+ * Politica anti-Sybil.
  *
  * Esta es la regla que aplica el servidor (ADR-002, ADR-105): el backend importa estas
  * funciones puras y no las reescribe. El cliente las usa para avisar antes de subir
  * nada; el servidor revalida con todos los reportes de la red y tiene la ultima palabra.
  * Los tests de `antisybil.test.ts` describen los casos limite.
  *
- * Que problema resuelve: el equipo descarto explicitamente recompensar "tiempo de app
- * abierta" porque se farmea sin salir de casa. La aproximacion a prueba de presencia que
- * si cabe antes del 12 de agosto es esta: limitar frecuencia por cuenta y por zona, y
- * pagar completo solo cuando otro vecino distinto corrobora el hecho cerca y a tiempo
- * (ADR-014). Estar presente es caro de falsificar; tener la app abierta no.
+ * Que problema resuelve: que nadie pueda inundar la red ni confirmar un hecho sin haber
+ * estado ahi. Se limita la frecuencia por cuenta y por zona, y la corroboracion exige que
+ * otro vecino coincida cerca y a tiempo (ADR-014). No hay puntos ni premios (ADR-109):
+ * un aviso muestra cuantos vecinos lo confirmaron.
  */
 
-export const POLITICA_RECOMPENSA = {
-  simbolo: "VSG",
-  /** Recompensa base por reporte valido, antes de multiplicadores. */
-  recompensaBase: 10,
+export const LIMITES_ANTISYBIL = {
   /** Maximo de reportes de una misma cuenta dentro de la ventana. */
   maxReportesPorVentana: 3,
   /** Ventana del limite por cuenta: 1 hora. */
@@ -30,8 +26,6 @@ export const POLITICA_RECOMPENSA = {
   radioCorroboracionM: 300,
   /** Ventana temporal para que dos reportes se corroboren entre si: 30 min. */
   ventanaCorroboracionMs: 30 * 60 * 1000,
-  /** Multiplicador cuando hay al menos una corroboracion independiente. */
-  multiplicadorCorroborado: 1.5,
 } as const;
 
 /** Proyeccion minima de un reporte: lo unico que la politica necesita mirar. */
@@ -62,7 +56,6 @@ export interface ResultadoEvaluacion {
   mensaje: string;
   /** Epoch en el que el autor podra volver a reportar, si fue rechazado. */
   proximoPermitidoEn: number | null;
-  recompensa: Recompensa;
   /** Direcciones distintas que corroboran este reporte. */
   corroboraciones: string[];
 }
@@ -80,9 +73,9 @@ export function buscarCorroboraciones(entrada: EntradaEvaluacion): string[] {
   for (const previo of reportesPrevios) {
     if (mismaDireccion(previo.autorDireccion, autorDireccion)) continue;
     if (previo.categoria !== categoria) continue;
-    if (ahora - previo.creadoEn > POLITICA_RECOMPENSA.ventanaCorroboracionMs) continue;
+    if (ahora - previo.creadoEn > LIMITES_ANTISYBIL.ventanaCorroboracionMs) continue;
     if (previo.creadoEn > ahora) continue;
-    if (distanciaMetros(previo.coordenada, coordenada) > POLITICA_RECOMPENSA.radioCorroboracionM) {
+    if (distanciaMetros(previo.coordenada, coordenada) > LIMITES_ANTISYBIL.radioCorroboracionM) {
       continue;
     }
     encontradas.add(previo.autorDireccion.toLowerCase());
@@ -126,7 +119,7 @@ export interface ResultadoCorroboracion {
  * La corroboracion es la unica senal de presencia que tiene el MVP: es lo que separa
  * "confirmo desde el sofa" de "estuve ahi". Sin la comprobacion de distancia, el boton
  * de confirmar era exactamente el farmeo que ADR-014 dice evitar — cualquiera podia
- * inflar la recompensa de un conocido sin moverse de casa.
+ * dar por cierto el aviso de un conocido sin moverse de casa.
  *
  * Usa el MISMO radio que la corroboracion automatica entre reportes
  * (`radioCorroboracionM`, 300 m): la regla es una sola, aplicada por dos caminos.
@@ -174,11 +167,11 @@ export function evaluarCorroboracion(entrada: EntradaCorroboracion): ResultadoCo
 
   const distanciaM = Math.round(distanciaMetros(ubicacionCorroborador, reporte.coordenada));
 
-  if (distanciaM > POLITICA_RECOMPENSA.radioCorroboracionM) {
+  if (distanciaM > LIMITES_ANTISYBIL.radioCorroboracionM) {
     return {
       permitido: false,
       codigo: "demasiado_lejos",
-      mensaje: `Estas a ${distanciaM} m del hecho. Solo puede confirmar quien este a menos de ${POLITICA_RECOMPENSA.radioCorroboracionM} m: es la prueba de que estuviste ahi.`,
+      mensaje: `Estas a ${distanciaM} m del hecho. Solo puede confirmar quien este a menos de ${LIMITES_ANTISYBIL.radioCorroboracionM} m: es la prueba de que estuviste ahi.`,
       distanciaM,
     };
   }
@@ -191,31 +184,8 @@ export function evaluarCorroboracion(entrada: EntradaCorroboracion): ResultadoCo
   };
 }
 
-function construirRecompensa(corroboraciones: number): Recompensa {
-  const corroborado = corroboraciones > 0;
-  const multiplicador = corroborado ? POLITICA_RECOMPENSA.multiplicadorCorroborado : 1;
-
-  return {
-    monto: Math.round(POLITICA_RECOMPENSA.recompensaBase * multiplicador),
-    simbolo: POLITICA_RECOMPENSA.simbolo,
-    multiplicador,
-    estado: corroborado ? "otorgada" : "pendiente_corroboracion",
-    motivo: corroborado
-      ? `${corroboraciones} vecino(s) confirmaron el hecho cerca y a tiempo: recompensa completa x${multiplicador}.`
-      : "Se libera cuando otro vecino confirme el hecho a menos de 300 m dentro de 30 minutos.",
-  };
-}
-
-const recompensaRechazada = (motivo: string): Recompensa => ({
-  monto: 0,
-  simbolo: POLITICA_RECOMPENSA.simbolo,
-  multiplicador: 0,
-  estado: "rechazada",
-  motivo,
-});
-
 /**
- * Decide si el reporte entra y cuanto paga. Pura: mismo input, mismo output.
+ * Decide si el reporte entra. Pura: mismo input, mismo output.
  * El orden de las reglas importa — primero el limite duro por cuenta, luego la zona.
  */
 export function evaluarReporte(entrada: EntradaEvaluacion): ResultadoEvaluacion {
@@ -226,34 +196,32 @@ export function evaluarReporte(entrada: EntradaEvaluacion): ResultadoEvaluacion 
   );
 
   // Regla 1 — frecuencia por cuenta.
-  const enVentana = propios.filter((r) => ahora - r.creadoEn < POLITICA_RECOMPENSA.ventanaMs);
-  if (enVentana.length >= POLITICA_RECOMPENSA.maxReportesPorVentana) {
+  const enVentana = propios.filter((r) => ahora - r.creadoEn < LIMITES_ANTISYBIL.ventanaMs);
+  if (enVentana.length >= LIMITES_ANTISYBIL.maxReportesPorVentana) {
     const masAntiguo = Math.min(...enVentana.map((r) => r.creadoEn));
-    const mensaje = `Llegaste al limite de ${POLITICA_RECOMPENSA.maxReportesPorVentana} reportes por hora. Es el freno anti-bots.`;
+    const mensaje = `Llegaste al limite de ${LIMITES_ANTISYBIL.maxReportesPorVentana} reportes por hora. Es el freno anti-bots.`;
     return {
       permitido: false,
       codigo: "limite_horario",
       mensaje,
-      proximoPermitidoEn: masAntiguo + POLITICA_RECOMPENSA.ventanaMs,
-      recompensa: recompensaRechazada(mensaje),
+      proximoPermitidoEn: masAntiguo + LIMITES_ANTISYBIL.ventanaMs,
       corroboraciones: [],
     };
   }
 
-  // Regla 2 — espera por zona: evita repetir la misma esquina para acumular puntos.
+  // Regla 2 — espera por zona: evita inundar la misma esquina.
   const enZona = propios.filter((r) => r.zonaId === zonaId);
   const ultimoEnZona = enZona.length > 0 ? Math.max(...enZona.map((r) => r.creadoEn)) : null;
-  if (ultimoEnZona !== null && ahora - ultimoEnZona < POLITICA_RECOMPENSA.esperaMismaZonaMs) {
+  if (ultimoEnZona !== null && ahora - ultimoEnZona < LIMITES_ANTISYBIL.esperaMismaZonaMs) {
     const minutos = Math.ceil(
-      (POLITICA_RECOMPENSA.esperaMismaZonaMs - (ahora - ultimoEnZona)) / 60000,
+      (LIMITES_ANTISYBIL.esperaMismaZonaMs - (ahora - ultimoEnZona)) / 60000,
     );
     const mensaje = `Ya reportaste en esta zona hace poco. Puedes volver a reportar aqui en ${minutos} min.`;
     return {
       permitido: false,
       codigo: "zona_en_espera",
       mensaje,
-      proximoPermitidoEn: ultimoEnZona + POLITICA_RECOMPENSA.esperaMismaZonaMs,
-      recompensa: recompensaRechazada(mensaje),
+      proximoPermitidoEn: ultimoEnZona + LIMITES_ANTISYBIL.esperaMismaZonaMs,
       corroboraciones: [],
     };
   }
@@ -265,26 +233,16 @@ export function evaluarReporte(entrada: EntradaEvaluacion): ResultadoEvaluacion 
     codigo: "ok",
     mensaje: "Reporte valido.",
     proximoPermitidoEn: null,
-    recompensa: construirRecompensa(corroboraciones.length),
     corroboraciones,
   };
-}
-
-/**
- * Recalcula la recompensa de un reporte ya publicado cuando llega una corroboracion
- * posterior.
- */
-export function recompensaTrasCorroborar(corroboraciones: number): Recompensa {
-  return construirRecompensa(corroboraciones);
 }
 
 /** Texto de la politica para mostrarla al vecino sin que tenga que leer el codigo. */
 export function describirPolitica(): string[] {
   return [
-    `Recompensa base: ${POLITICA_RECOMPENSA.recompensaBase} ${POLITICA_RECOMPENSA.simbolo} por reporte valido.`,
-    `Maximo ${POLITICA_RECOMPENSA.maxReportesPorVentana} reportes por hora desde la misma cuenta.`,
-    `Una misma cuenta espera ${POLITICA_RECOMPENSA.esperaMismaZonaMs / 60000} minutos para volver a reportar en la misma zona.`,
-    `Si otro vecino confirma el hecho a menos de ${POLITICA_RECOMPENSA.radioCorroboracionM} m dentro de ${POLITICA_RECOMPENSA.ventanaCorroboracionMs / 60000} minutos, la recompensa se multiplica por ${POLITICA_RECOMPENSA.multiplicadorCorroborado}.`,
-    "Sin corroboracion la recompensa queda pendiente: se premia estar donde pasan las cosas, no tener la app abierta.",
+    `Maximo ${LIMITES_ANTISYBIL.maxReportesPorVentana} reportes por hora desde la misma cuenta.`,
+    `Una misma cuenta espera ${LIMITES_ANTISYBIL.esperaMismaZonaMs / 60000} minutos para volver a reportar en la misma zona.`,
+    `Un aviso queda confirmado cuando otro vecino reporta lo mismo a menos de ${LIMITES_ANTISYBIL.radioCorroboracionM} m dentro de ${LIMITES_ANTISYBIL.ventanaCorroboracionMs / 60000} minutos, o pulsa "Yo tambien lo vi" estando ahi.`,
+    "No hay puntos ni premios: cada aviso muestra cuantos vecinos lo confirmaron.",
   ];
 }

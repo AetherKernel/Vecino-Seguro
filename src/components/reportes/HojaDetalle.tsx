@@ -4,16 +4,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
+import { ReportarAviso } from "@/components/reportes/ReportarAviso";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato, EtiquetaSimulado } from "@/components/ui/primitivos";
-import { POLITICA_RECOMPENSA } from "@/lib/antisybil";
+import { LIMITES_ANTISYBIL } from "@/lib/antisybil";
 import { obtenerCategoria } from "@/lib/categorias";
 import { abreviarHash, formatearBytes, tiempoRelativo } from "@/lib/formato";
 import { formatearCoordenada } from "@/lib/geo";
 import type { DestinoEscalamiento, Reporte } from "@/lib/tipos";
 
 /**
- * Detalle de un reporte: que paso, que quedo registrado, cuanto suma y como escalar.
+ * Detalle de un reporte: que paso, que quedo registrado, quien lo confirmo y como escalar.
  *
  * La seccion "Registro" es deliberadamente explicita — es la diferencia entre este
  * producto y un grupo de WhatsApp: cada reporte tiene un numero y un codigo propios.
@@ -128,6 +129,13 @@ export function HojaDetalle({
         </div>
 
         <div className="space-y-5 px-4 pt-4">
+          {reporte.oculto ? (
+            <Aviso tono="alerta" icono="alerta">
+              En revision: otros vecinos reportaron este aviso y nadie mas lo ve mientras el
+              equipo lo revisa.
+            </Aviso>
+          ) : null}
+
           <p className="text-sm leading-relaxed text-texto">{reporte.descripcion}</p>
 
           {reporte.evidencia?.miniatura ? (
@@ -163,33 +171,12 @@ export function HojaDetalle({
           </section>
 
           <section>
-            <div className="mb-2 flex items-center justify-between">
-              <h3 className="etiqueta-seccion">Recompensa</h3>
-              <EtiquetaSimulado titulo="Puntos de demostracion: todavia no valen nada" />
-            </div>
-            <div className="tarjeta p-4">
-              <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-semibold tabular-nums text-marca">
-                  {reporte.recompensa.monto}
-                </span>
-                <span className="text-sm text-suave">{reporte.recompensa.simbolo}</span>
-                {reporte.recompensa.multiplicador > 1 ? (
-                  <span className="rounded-full bg-marca/12 px-2 py-0.5 text-[10px] font-semibold text-marca">
-                    x{reporte.recompensa.multiplicador}
-                  </span>
-                ) : null}
-              </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-suave">{reporte.recompensa.motivo}</p>
-              <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-                Son puntos de prueba: la aplicacion aun esta en demo y todavia no se pueden
-                canjear por nada.
-              </p>
-            </div>
-          </section>
-
-          <section>
             <h3 className="etiqueta-seccion mb-2">
-              Corroboracion ({reporte.corroboraciones})
+              {reporte.corroboraciones === 0
+                ? "Sin confirmar todavia"
+                : reporte.corroboraciones === 1
+                  ? "1 vecino lo confirmo"
+                  : `${reporte.corroboraciones} vecinos lo confirmaron`}
             </h3>
             {esMio ? (
               <p className="text-xs text-tenue">
@@ -219,7 +206,7 @@ export function HojaDetalle({
                   </div>
                 ) : (
                   <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-                    Solo puede confirmar quien este a menos de {POLITICA_RECOMPENSA.radioCorroboracionM} m
+                    Solo puede confirmar quien este a menos de {LIMITES_ANTISYBIL.radioCorroboracionM} m
                     del hecho. Asi se sabe que de verdad estuviste ahi.
                   </p>
                 )}
@@ -311,7 +298,9 @@ export function HojaDetalle({
                 </button>
               )}
             </section>
-          ) : null}
+          ) : (
+            <ReportarAviso key={reporte.id} idReporte={reporte.id} />
+          )}
         </div>
       </div>
     </div>

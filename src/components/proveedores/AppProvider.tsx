@@ -11,7 +11,12 @@ import {
 } from "react";
 import { useSession } from "next-auth/react";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
-import type { RespuestaMisDatos } from "@/lib/api/contrato";
+import {
+  VERSION_TERMINOS,
+  type Consentimiento,
+  type MotivoDenuncia,
+  type RespuestaMisDatos,
+} from "@/lib/api/contrato";
 import {
   cargarEscalamientos,
   guardarEscalamientos,
@@ -76,7 +81,6 @@ export interface CuentaVinculada {
 export interface InfoRegistro {
   simulado: boolean;
   explicacion: string;
-  ofreceDerechosArco: boolean;
   puedeReiniciarDemo: boolean;
 }
 
@@ -89,9 +93,21 @@ interface EstadoApp {
   /** Mensaje cuando no se pudo leer la red de vecinos; null si todo va bien. */
   errorRed: string | null;
   registro: InfoRegistro;
-  saldo: number;
-  saldoPendiente: number;
   misReportes: Reporte[];
+  /** Lo que la persona con sesion acepto (ADR-108); null si nada o sin sesion. */
+  consentimiento: Consentimiento | null;
+  /** Hay sesion y no esta aceptada la version vigente: toca mostrar las casillas. */
+  faltaConsentimiento: boolean;
+  guardarConsentimiento: (opciones: {
+    notificaciones: boolean;
+    correoNovedades: boolean;
+  }) => Promise<ResultadoAccion>;
+  /** "Reportar este aviso" sobre el de otro vecino (ADR-108). */
+  denunciar: (
+    idReporte: string,
+    motivo: MotivoDenuncia,
+    detalle: string,
+  ) => Promise<ResultadoAccion>;
   enviarReporte: (
     solicitud: SolicitudUI,
     onEtapa?: (etapa: EtapaFlujo) => void,
@@ -100,10 +116,11 @@ interface EstadoApp {
   corroborar: (idReporte: string) => Promise<ResultadoAccion>;
   borrarReporte: (idReporte: string) => Promise<ResultadoAccion>;
   escalar: (idReporte: string, destino: DestinoEscalamiento) => Promise<ResultadoEscalamiento>;
-  /** Derechos ARCO: solo con servidor (`registro.ofreceDerechosArco`). */
+  /** Derechos ARCO: todo lo que se guarda de la persona. */
   descargarMisDatos: () => Promise<
     { ok: true; datos: RespuestaMisDatos } | { ok: false; mensaje: string }
   >;
+  /** "Borrar mi cuenta" (ADR-108). Quien llama cierra la sesion despues. */
   borrarMisDatos: () => Promise<ResultadoAccion>;
   reiniciarDemo: () => Promise<void>;
 }
@@ -113,7 +130,6 @@ const Contexto = createContext<EstadoApp | null>(null);
 const infoDe = (registro: AdaptadorRegistro): InfoRegistro => ({
   simulado: registro.simulado,
   explicacion: registro.explicacion,
-  ofreceDerechosArco: registro.ofreceDerechosArco,
   puedeReiniciarDemo: registro.reiniciarDemo !== undefined,
 });
 
@@ -127,6 +143,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [escalamientos, setEscalamientos] = useState<MapaEscalamientos>({});
   const [cargando, setCargando] = useState(true);
   const [errorRed, setErrorRed] = useState<string | null>(null);
+  /** Lo aceptado, junto a de quien es: con otra persona en la sesion no vale. */
+  const [aceptado, setAceptado] = useState<{
+    direccion: string;
+    valor: Consentimiento | null;
+  } | null>(null);
 
   const idCuenta = sesion?.user?.id ?? null;
 
@@ -189,6 +210,47 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
   }, [recargar, registro.simulado]);
 
+  // Con sesion, se consulta si ya acepto la version vigente. Si no se puede saber (sin
+  // servidor), no se bloquea nada: el servidor vuelve a exigirlo al publicar.
+  useEffect(() => {
+    if (idCuenta === null || identidad === null) return;
+    let vigente = true;
+    void registro.consentimiento(identidad).then((r) => {
+      if (vigente && r.ok) {
+        setAceptado({ direccion: identidad.direccion, valor: r.consentimiento });
+      }
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [idCuenta, identidad, registro]);
+
+  const loMio = idCuenta !== null && aceptado?.direccion === direccion ? aceptado : null;
+  const faltaConsentimiento = loMio !== null && loMio.valor?.versionTerminos !== VERSION_TERMINOS;
+  const consentimiento = loMio?.valor ?? null;
+
+  /** El servidor rechazo por falta de aceptacion: se vuelven a mostrar las casillas. */
+  const pedirConsentimiento = useCallback(() => {
+    if (direccion !== null) setAceptado({ direccion, valor: null });
+  }, [direccion]);
+
+  const guardarConsentimiento = useCallback<EstadoApp["guardarConsentimiento"]>(
+    async (opciones) => {
+      if (!identidad) {
+        return { ok: false, mensaje: "Todavia estamos preparando tu cuenta. Intenta en un momento." };
+      }
+      const resultado = await registro.guardarConsentimiento(
+        { versionTerminos: VERSION_TERMINOS, ...opciones },
+        identidad,
+      );
+      if (!resultado.ok) return { ok: false, mensaje: resultado.mensaje };
+
+      setAceptado({ direccion: identidad.direccion, valor: resultado.consentimiento });
+      return { ok: true, mensaje: "Guardado." };
+    },
+    [identidad, registro],
+  );
+
   const reportes = useMemo(
     () =>
       base.map((r) => {
@@ -219,6 +281,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         onEtapa,
       );
 
+      if (!resultado.ok && resultado.codigo === "sin_consentimiento") pedirConsentimiento();
+
       if (resultado.ok) {
         // El reporte nuevo tambien pudo confirmar otros: se vuelve a leer todo.
         // La miniatura de la foto solo existe aqui, asi que se pone en lo recien leido.
@@ -239,7 +303,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       return resultado;
     },
-    [identidad, registro, reportes],
+    [identidad, pedirConsentimiento, registro, reportes],
   );
 
   /**
@@ -253,7 +317,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return { ok: false, mensaje: "Todavia estamos preparando tu cuenta. Intenta en un momento." };
       }
       const resultado = await registro.corroborar(idReporte, ubicacion.coordenada, identidad);
-      if (!resultado.ok) return { ok: false, mensaje: resultado.mensaje };
+      if (!resultado.ok) {
+        if (resultado.codigo === "sin_consentimiento") pedirConsentimiento();
+        return { ok: false, mensaje: resultado.mensaje };
+      }
 
       const actualizado = resultado.reporte;
       setBase((previos) =>
@@ -263,7 +330,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
       );
       return { ok: true, mensaje: "Listo, confirmaste este reporte." };
     },
-    [identidad, registro, ubicacion.coordenada],
+    [identidad, pedirConsentimiento, registro, ubicacion.coordenada],
+  );
+
+  const denunciar = useCallback<EstadoApp["denunciar"]>(
+    async (idReporte, motivo, detalle) => {
+      if (!identidad) {
+        return { ok: false, mensaje: "Todavia estamos preparando tu cuenta. Intenta en un momento." };
+      }
+      const resultado = await registro.denunciar(
+        idReporte,
+        { motivo, detalle: detalle.trim() || null },
+        identidad,
+      );
+      if (!resultado.ok) {
+        if (resultado.codigo === "sin_consentimiento") pedirConsentimiento();
+        return { ok: false, mensaje: resultado.mensaje };
+      }
+
+      if (resultado.oculto) await recargar();
+      if (registro.simulado) {
+        return { ok: true, mensaje: "Quedo anotado solo en este telefono: aun no llega a nadie." };
+      }
+      return {
+        ok: true,
+        mensaje: resultado.oculto
+          ? "Gracias. El aviso quedo oculto mientras el equipo lo revisa."
+          : "Gracias. El equipo revisara este aviso.",
+      };
+    },
+    [identidad, pedirConsentimiento, recargar, registro],
   );
 
   const borrarReporte = useCallback<EstadoApp["borrarReporte"]>(
@@ -362,25 +458,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const descargarMisDatos = useCallback<EstadoApp["descargarMisDatos"]>(async () => {
-    const resultado = await registro.misDatos();
+    if (!identidad) {
+      return { ok: false, mensaje: "Todavia estamos preparando tu cuenta. Intenta en un momento." };
+    }
+    const resultado = await registro.misDatos(identidad);
     return resultado.ok
       ? { ok: true, datos: resultado.datos }
       : { ok: false, mensaje: resultado.mensaje };
-  }, [registro]);
+  }, [identidad, registro]);
 
   const borrarMisDatos = useCallback<EstadoApp["borrarMisDatos"]>(async () => {
-    const resultado = await registro.borrarMisDatos();
+    if (!identidad) {
+      return { ok: false, mensaje: "Todavia estamos preparando tu cuenta. Intenta en un momento." };
+    }
+    const resultado = await registro.borrarMisDatos(identidad);
     if (!resultado.ok) return { ok: false, mensaje: resultado.mensaje };
 
     // Tambien se va lo que este telefono recordaba de esa persona.
     limpiarEscalamientos();
     setEscalamientos({});
+    // Sin esto las casillas volverian a salir justo antes de cerrar la sesion.
+    setAceptado(null);
     await recargar();
     return {
       ok: true,
       mensaje: `Borramos ${resultado.reportesBorrados} reporte(s) y ${resultado.corroboracionesBorradas} confirmacion(es).`,
     };
-  }, [recargar, registro]);
+  }, [identidad, recargar, registro]);
 
   /**
    * Con datos de demo encendidos, vuelve a sembrar la red con reportes frescos.
@@ -399,11 +503,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const valor = useMemo<EstadoApp>(() => {
     const mios = reportes.filter((r) => r.esMio);
 
-    const sumar = (estado: "otorgada" | "pendiente_corroboracion") =>
-      mios
-        .filter((r) => r.recompensa.estado === estado)
-        .reduce((total, r) => total + r.recompensa.monto, 0);
-
     const cuenta: CuentaVinculada | null = sesion?.user
       ? {
           nombre: sesion.user.name ?? null,
@@ -419,9 +518,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       cargando,
       errorRed,
       registro: infoDe(registro),
-      saldo: sumar("otorgada"),
-      saldoPendiente: sumar("pendiente_corroboracion"),
       misReportes: mios,
+      consentimiento,
+      faltaConsentimiento,
+      guardarConsentimiento,
+      denunciar,
       enviarReporte,
       corroborar,
       borrarReporte,
@@ -434,11 +535,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     borrarMisDatos,
     borrarReporte,
     cargando,
+    consentimiento,
     corroborar,
+    denunciar,
     descargarMisDatos,
     enviarReporte,
     errorRed,
     escalar,
+    faltaConsentimiento,
+    guardarConsentimiento,
     identidad,
     registro,
     reiniciarDemo,

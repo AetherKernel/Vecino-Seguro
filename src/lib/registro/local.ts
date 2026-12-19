@@ -1,4 +1,4 @@
-import type { ReciboRegistro } from "../api/contrato";
+import type { Consentimiento, MotivoDenuncia, ReciboRegistro } from "../api/contrato";
 import type { Reporte } from "../tipos";
 import { CABEZA_INICIAL, HASH_ANTERIOR_INICIAL, type CabezaRegistro } from "./cadena-local";
 
@@ -8,15 +8,27 @@ import { CABEZA_INICIAL, HASH_ANTERIOR_INICIAL, type CabezaRegistro } from "./ca
  * A diferencia de `Reporte`, aqui si hay direcciones: sin servidor, el dispositivo es
  * quien sabe quien es cada autor y quien corroboro. Nada de esto sale del telefono.
  */
-export interface ReporteLocal extends Omit<Reporte, "esMio" | "corroboradoPorMi" | "corroboraciones"> {
+export interface ReporteLocal
+  extends Omit<Reporte, "esMio" | "corroboradoPorMi" | "corroboraciones" | "oculto"> {
   autorDireccion: string;
   /** Direcciones de otros vecinos que confirmaron el hecho. */
   corroboradores: string[];
+  /** "Reportar este aviso" hechos desde este dispositivo (ADR-108). */
+  denuncias?: DenunciaLocal[];
+}
+
+export interface DenunciaLocal {
+  direccion: string;
+  motivo: MotivoDenuncia;
+  detalle: string | null;
+  creadoEn: number;
 }
 
 export interface EstadoLocal {
   reportes: ReporteLocal[];
   cabeza: CabezaRegistro;
+  /** Lo aceptado por cada persona que uso este dispositivo, por direccion en minusculas. */
+  consentimientos?: Record<string, Consentimiento>;
 }
 
 /** Donde vive el estado local. Se inyecta para poder probar sin navegador. */
@@ -103,7 +115,6 @@ export function migrarReportesAnteriores(bruto: unknown): EstadoLocal | null {
       contentHash: v.contentHash,
       evidencia: v.evidencia ?? null,
       registro,
-      recompensa: v.recompensa,
       corroboradores: Array.isArray(v.corroboraciones) ? v.corroboraciones : [],
       escalamiento: v.escalamiento ?? null,
       esSemilla: v.esSemilla === true,
@@ -131,6 +142,9 @@ export function crearAlmacenNavegador(): AlmacenLocal {
                 typeof cabeza.secuencia === "number" && typeof cabeza.hashEntrada === "string"
                   ? { secuencia: cabeza.secuencia, hashEntrada: cabeza.hashEntrada }
                   : CABEZA_INICIAL,
+              consentimientos: esObjeto(parseado.consentimientos)
+                ? (parseado.consentimientos as Record<string, Consentimiento>)
+                : {},
             };
           }
         }

@@ -6,7 +6,7 @@ import { googleConfigurado, secretoAuth } from "@/lib/auth/config";
  * Login con Google (ADR-021).
  *
  * QUE ES Y QUE NO ES. Iniciar sesion NO te identifica ante la red vecinal: tu alias
- * publico sigue siendo `vecino-1234` y es lo unico que ven los demas. La cuenta de
+ * publico sigue siendo `vecino-1234-5678` y es lo unico que ven los demas. La cuenta de
  * Google cumple dos funciones:
  *
  *   1. Continuidad: tu alias se deriva de tu cuenta, asi que entrar desde otro

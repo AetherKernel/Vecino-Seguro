@@ -23,11 +23,15 @@ function hexAleatorio(bytes: number): string {
   return bytesAHex(buffer);
 }
 
-/** Alias legible a partir de una direccion. Mismo formato para todas las identidades. */
+/**
+ * Alias legible a partir de una direccion (ADR-109): `vecino-NNNN-NNNN`, con los 8
+ * ultimos digitos hexadecimales modulo 10^8. Mismo formato para todas las identidades;
+ * el backend importa esta funcion.
+ */
 export function seudonimoDeDireccion(direccion: string): string {
-  const bruto = parseInt(direccion.slice(-4), 16);
-  const numero = Number.isNaN(bruto) ? 0 : bruto % 10000;
-  return `vecino-${numero.toString().padStart(4, "0")}`;
+  const bruto = parseInt(direccion.slice(-8), 16);
+  const numero = (Number.isNaN(bruto) ? 0 : bruto % 100_000_000).toString().padStart(8, "0");
+  return `vecino-${numero.slice(0, 4)}-${numero.slice(4)}`;
 }
 
 function crearIdentidad(): Identidad {
@@ -76,14 +80,17 @@ function esIdentidad(valor: unknown): valor is Identidad {
 /** Recupera la identidad del dispositivo o crea una nueva. Solo cliente. */
 export function cargarOCrearIdentidad(): Identidad {
   if (typeof window === "undefined") {
-    return { seudonimo: "vecino-0000", direccion: "0x", creadoEn: 0, simulado: true };
+    return { seudonimo: seudonimoDeDireccion("0x"), direccion: "0x", creadoEn: 0, simulado: true };
   }
 
   try {
     const guardada = window.localStorage.getItem(CLAVE);
     if (guardada) {
       const parseada: unknown = JSON.parse(guardada);
-      if (esIdentidad(parseada)) return parseada;
+      // El alias se recalcula: si cambia su formato, el guardado queda viejo (ADR-109).
+      if (esIdentidad(parseada)) {
+        return { ...parseada, seudonimo: seudonimoDeDireccion(parseada.direccion) };
+      }
     }
   } catch {
     // localStorage bloqueado o dato corrupto: se genera una identidad nueva.
