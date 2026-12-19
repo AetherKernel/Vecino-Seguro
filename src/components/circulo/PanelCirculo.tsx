@@ -54,7 +54,9 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
     contacto.origen === "vinculo" && contacto.dejoDeCompartir
       ? "Dejo de compartir su ubicacion"
       : contacto.origen === "vinculo" && contacto.actualizadoEn === 0
-        ? "Esperando que acepte tu codigo"
+        ? contacto.invitacionExpiraEn !== undefined && ahora >= contacto.invitacionExpiraEn
+          ? "El codigo vencio sin recibir su ubicacion"
+          : "Esperando que acepte tu codigo"
         : {
             en_linea: `Compartiendo · ${tiempoRelativo(contacto.actualizadoEn, ahora)}`,
             sin_senal: "Sin senal desde hace rato",
@@ -441,7 +443,8 @@ export function PanelCirculo() {
             "Si aparece un reporte dentro del radio que elegiste alrededor de esa persona, te avisamos.",
             "El aviso trae su telefono a un toque, porque lo primero que uno hace es llamar.",
             "Los telefonos se quedan en tu dispositivo. Las posiciones viajan cifradas de extremo a extremo: el servidor solo ve sobres que no puede abrir (ADR-046).",
-            "Quien comparte elige por cuanto tiempo (15 min, 1 h, 8 h o indefinido) y puede cortar cuando quiera con Dejar de compartir.",
+            "Quien comparte elige por cuanto tiempo (15 min, 1 h, 8 h o indefinido) y puede cortar cuando quiera con Dejar de compartir. Lo ves en unos segundos.",
+            "Cada codigo se puede aceptar durante 24 horas.",
           ].map((linea) => (
             <li key={linea} className="flex gap-2 text-xs leading-relaxed text-suave">
               <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-marca" />

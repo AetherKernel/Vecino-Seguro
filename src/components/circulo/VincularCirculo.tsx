@@ -9,11 +9,12 @@ import { Icono } from "@/components/ui/Icono";
 import { Aviso } from "@/components/ui/primitivos";
 import {
   DURACIONES_COMPARTIR,
-  decodificarInvitacion,
+  leerInvitacion,
   restanteLegible,
   vigenciaDe,
   type InvitacionCirculo,
 } from "@/lib/circulo-vinculos";
+import { TEXTO_UBICACION_CIRCULO } from "@/lib/textos-consentimiento";
 
 /**
  * Vincular el circulo (ADR-046): el modelo de WhatsApp.
@@ -27,6 +28,8 @@ import {
  * El enlace lleva la invitacion en el fragmento (#): nunca llega al servidor. Si alguien
  * abre el enlace en el telefono, /circulo lo detecta al montar y abre el consentimiento.
  */
+
+const TEXTO_VENCIDA = "Ese codigo ya vencio: se puede aceptar durante 24 horas. Pide uno nuevo.";
 
 /** BarcodeDetector existe en Chrome/Android — el resto pega el enlace. */
 interface DetectorQR {
@@ -55,17 +58,26 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
   const [qr, setQr] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
   const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sinCanal, setSinCanal] = useState(false);
 
   const generar = async () => {
     if (nombre.trim() === "" || ocupado) return;
     setOcupado(true);
+    setError(null);
     try {
-      const { enlace: nuevoEnlace } = await crearInvitacion({
+      const creada = await crearInvitacion({
         nombre,
         telefono,
         relacion: "",
         radioAvisoM: 0,
       });
+      if (creada.canal === "fallo") {
+        setError("No pudimos registrar el codigo. Revisa tu conexion e intenta de nuevo.");
+        return;
+      }
+      const nuevoEnlace = creada.enlace;
+      setSinCanal(creada.canal === "no_disponible");
       setEnlace(nuevoEnlace);
       setQr(
         await QRCode.toDataURL(nuevoEnlace, {
@@ -128,6 +140,11 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
               className="toque mt-1 w-full rounded-lg border border-borde bg-superficie-alta px-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
             />
           </label>
+          {error ? (
+            <Aviso tono="alerta" icono="alerta">
+              {error}
+            </Aviso>
+          ) : null}
           <div className="flex gap-2">
             <button
               type="button"
@@ -160,8 +177,15 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
           ) : null}
           <p className="text-center text-[11px] leading-relaxed text-tenue">
             La clave del cifrado viaja dentro del codigo, nunca por nuestro servidor.
-            Quien lo escanee elige por cuanto tiempo comparte — y puede cortar cuando quiera.
+            Sirve durante 24 horas. Quien lo acepte elige por cuanto tiempo comparte — y puede
+            cortar cuando quiera.
           </p>
+          {sinCanal ? (
+            <Aviso tono="alerta" icono="alerta">
+              En esta version el canal del circulo todavia no esta activo: el codigo se genera,
+              pero la ubicacion no va a llegar.
+            </Aviso>
+          ) : null}
           <div className="flex gap-2">
             <button
               type="button"
@@ -202,12 +226,16 @@ function LeerCodigo({
 
   const procesar = useCallback(
     (texto: string) => {
-      const invitacion = decodificarInvitacion(texto);
-      if (!invitacion) {
-        setError("Ese codigo no es una invitacion valida de Vecino Seguro.");
+      const lectura = leerInvitacion(texto, Date.now());
+      if (lectura.estado !== "vigente") {
+        setError(
+          lectura.estado === "vencida"
+            ? TEXTO_VENCIDA
+            : "Ese codigo no es una invitacion valida de Vecino Seguro.",
+        );
         return false;
       }
-      onInvitacion(invitacion);
+      onInvitacion(lectura.invitacion);
       return true;
     },
     [onInvitacion],
@@ -366,16 +394,19 @@ function Consentimiento({
 }) {
   const { aceptarInvitacion } = useCirculo();
   const [duracion, setDuracion] = useState("1h");
+  const [error, setError] = useState<string | null>(null);
 
   return (
     <div className="tarjeta space-y-3 border-marca/30 p-4">
       <p className="text-sm font-medium text-texto">
         <span className="font-mono text-marca">{invitacion.alias}</span> quiere ver tu ubicacion
       </p>
+      <p className="text-sm leading-relaxed text-texto">{TEXTO_UBICACION_CIRCULO}</p>
       <p className="text-xs leading-relaxed text-suave">
         Si aceptas, tu posicion viajara cifrada y solo esa persona podra abrirla. Tu eliges
         por cuanto tiempo, y puedes cortar cuando quieras con &ldquo;Dejar de
-        compartir&rdquo; — sin avisar ni esperar el plazo.
+        compartir&rdquo;, sin esperar el plazo: tu telefono deja de enviar al momento y la
+        otra persona lo ve en unos segundos.
       </p>
 
       <fieldset>
@@ -399,6 +430,12 @@ function Consentimiento({
         </div>
       </fieldset>
 
+      {error ? (
+        <Aviso tono="alerta" icono="alerta">
+          {error}
+        </Aviso>
+      ) : null}
+
       <div className="flex gap-2">
         <button
           type="button"
@@ -410,8 +447,15 @@ function Consentimiento({
         <button
           type="button"
           onClick={() => {
-            aceptarInvitacion(invitacion, duracion);
-            onCerrar();
+            const resultado = aceptarInvitacion(invitacion, duracion);
+            if (resultado === "ok") onCerrar();
+            else {
+              setError(
+                resultado === "vencida"
+                  ? TEXTO_VENCIDA
+                  : "Ya habias dejado de compartir con este codigo. Pide uno nuevo.",
+              );
+            }
           }}
           className="toque flex-1 rounded-xl bg-marca text-sm font-semibold text-fondo"
         >
@@ -431,6 +475,7 @@ export function VincularCirculo() {
   const [vista, setVista] = useState<Vista>("cerrado");
   const [pendiente, setPendiente] = useState<InvitacionCirculo | null>(null);
   const [ahora, setAhora] = useState(() => Date.now());
+  const [aviso, setAviso] = useState<string | null>(null);
 
   // Si la persona llego con un enlace de invitacion (#v=...), se abre el consentimiento
   // directo: es el gesto de "el otro lo lee" hecho por WhatsApp en vez de camara.
@@ -448,7 +493,7 @@ export function VincularCirculo() {
       }
     }
 
-    const invitacion = decodificarInvitacion(crudo);
+    const lectura = leerInvitacion(crudo, Date.now());
     if (guardada) {
       try {
         window.sessionStorage.removeItem("vecino-seguro:invitacion-pendiente");
@@ -456,8 +501,9 @@ export function VincularCirculo() {
         // sin almacenamiento no hay nada que limpiar
       }
     }
-    if (!invitacion) return;
-    setPendiente(invitacion);
+    if (lectura.estado === "invalida") return;
+    if (lectura.estado === "vigente") setPendiente(lectura.invitacion);
+    else setAviso(TEXTO_VENCIDA);
     // Se limpia el fragmento para que recargar no re-abra el consentimiento.
     window.history.replaceState({}, "", window.location.pathname);
   }, []);
@@ -473,6 +519,12 @@ export function VincularCirculo() {
   return (
     <section className="space-y-2">
       <h2 className="etiqueta-seccion">Vincular por QR o enlace</h2>
+
+      {aviso ? (
+        <Aviso tono="alerta" icono="alerta">
+          {aviso}
+        </Aviso>
+      ) : null}
 
       {pendiente ? <Consentimiento invitacion={pendiente} onCerrar={() => setPendiente(null)} /> : null}
 
@@ -516,10 +568,10 @@ export function VincularCirculo() {
           como &ldquo;sin senal&rdquo; mientras tanto.
         </Aviso>
       ) : null}
-      {activos.length > 0 && estadoCanal === "efimero" ? (
+      {activos.length > 0 && estadoCanal === "no_disponible" ? (
         <Aviso tono="info" icono="alerta">
-          El canal esta en modo de un solo servidor: entre telefonos distintos puede no
-          funcionar. Si esto es un despliegue en Vercel, falta configurar el KV (ADR-046).
+          En esta version el canal del circulo todavia no esta activo: tu ubicacion no le
+          llega a nadie.
         </Aviso>
       ) : null}
 
@@ -537,7 +589,12 @@ export function VincularCirculo() {
               </div>
               <button
                 type="button"
-                onClick={() => revocarOtorgamiento(o.vinculoId)}
+                onClick={() => {
+                  setAviso(null);
+                  void revocarOtorgamiento(o.vinculoId).then((avisado) => {
+                    if (!avisado) setAviso("Tu telefono ya no envia tu ubicacion. No pudimos avisar al canal: tu contacto te vera como \u201csin senal\u201d.");
+                  });
+                }}
                 className="toque shrink-0 rounded-xl border border-alerta/40 px-3 text-xs font-semibold text-alerta"
               >
                 Dejar de compartir

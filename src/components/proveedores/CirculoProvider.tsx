@@ -17,6 +17,7 @@ import { obtenerCategoria } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import {
   RADIO_AVISO_POR_DEFECTO_M,
+  aplicarLectura,
   evaluarAvisos,
   type AvisoCercania,
   type ContactoCirculo,
@@ -39,11 +40,19 @@ import {
   posicionSimulada,
   semillaDeTexto,
 } from "@/lib/circulo-simulacion";
-import { borrarSobre, leerSobre, publicarSobre } from "@/lib/circulo-transporte";
+import {
+  leerSobre,
+  publicarSobre,
+  registrarInvitacion,
+  revocarSobre,
+  type ResultadoCanal,
+} from "@/lib/circulo-transporte";
 import {
   duracionPorId,
   enlaceDeInvitacion,
   esPosicionCompartida,
+  invitacionVencida,
+  plazoDeInvitacion,
   vigenciaDe,
   type InvitacionCirculo,
   type OtorgamientoCirculo,
@@ -70,12 +79,14 @@ export type PermisoNotificacion = NotificationPermission | "no_soportado";
 
 /**
  * Salud del canal de sobres, vista desde quien comparte (ADR-046):
- *  - "ok": las publicaciones llegan y el canal persiste entre instancias.
- *  - "efimero": llegan, pero a memoria de un solo proceso (Vercel sin KV) — entre
- *    telefonos distintos los sobres pueden no encontrarse.
+ *  - "ok": las publicaciones llegan.
  *  - "fallando": las publicaciones estan fallando; el contacto vera "sin senal".
+ *  - "no_disponible": esta version no tiene backend y el canal no existe.
  */
-export type EstadoCanal = "ok" | "efimero" | "fallando";
+export type EstadoCanal = "ok" | "fallando" | "no_disponible";
+
+/** "vencida": paso el plazo del codigo. "cortada": ya se habia dejado de compartir con el. */
+export type ResultadoAceptar = "ok" | "vencida" | "cortada";
 
 export interface NuevoContacto {
   nombre: string;
@@ -103,14 +114,21 @@ interface EstadoCirculo {
   solicitarPermiso: () => Promise<void>;
   reiniciarCirculo: () => void;
   /**
-   * Crea el vinculo del lado de quien quiere VER (ADR-046): genera id y clave, agrega el
-   * contacto en estado "esperando" y devuelve la invitacion lista para QR o enlace.
+   * Crea el vinculo del lado de quien quiere VER (ADR-046): genera id y clave, registra el
+   * plazo en el canal (ADR-107), agrega el contacto en estado "esperando" y devuelve el
+   * enlace para QR o mensaje. Con `canal: "fallo"` no crea nada: un codigo sin registrar
+   * no serviria.
    */
-  crearInvitacion: (datos: NuevoContacto) => Promise<{ invitacion: InvitacionCirculo; enlace: string }>;
+  crearInvitacion: (
+    datos: NuevoContacto,
+  ) => Promise<{ canal: "ok" | "no_disponible"; enlace: string } | { canal: "fallo" }>;
   /** Acepta una invitacion leida de un QR o enlace: desde ahora TU compartes con esa persona. */
-  aceptarInvitacion: (invitacion: InvitacionCirculo, duracionId: string) => void;
-  /** Corta el compartir de inmediato, sin esperar el plazo. Decision unilateral de quien comparte. */
-  revocarOtorgamiento: (vinculoId: string) => void;
+  aceptarInvitacion: (invitacion: InvitacionCirculo, duracionId: string) => ResultadoAceptar;
+  /**
+   * Deja de compartir sin esperar el plazo. Decision unilateral de quien comparte: el
+   * telefono deja de enviar al momento. Devuelve false si no se pudo avisar al canal.
+   */
+  revocarOtorgamiento: (vinculoId: string) => Promise<boolean>;
 }
 
 const Contexto = createContext<EstadoCirculo | null>(null);
@@ -241,8 +259,9 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     let vigente = true;
 
     const consultar = async () => {
+      // Un vinculo cortado no se reabre: ya no hace falta consultarlo.
       const vinculados = contactosRef.current.filter(
-        (c) => c.origen === "vinculo" && c.vinculoId && c.clave,
+        (c) => c.origen === "vinculo" && c.vinculoId && c.clave && !c.dejoDeCompartir,
       );
       if (vinculados.length === 0) return;
 
@@ -251,35 +270,20 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
 
       await Promise.all(
         vinculados.map(async (contacto) => {
-          const sobre = await leerSobre(contacto.vinculoId ?? "");
-          if (!sobre) return;
-          const abierta = await descifrarSobre<PosicionCompartida>(contacto.clave ?? "", sobre);
-          if (!abierta || !esPosicionCompartida(abierta)) return;
-
-          // Nada anterior al ultimo sobre aplicado cuenta: un sobre viejo re-publicado
-          // (o que sobrevivio en el canal) no puede resucitar un compartir ya cortado
-          // ni retroceder la posicion. El tiempo solo avanza.
-          if (abierta.timestamp <= contacto.actualizadoEn) return;
-
-          if (abierta.revocado === true) {
-            cambios.set(contacto.id, {
-              compartiendo: false,
-              coordenada: null,
-              dejoDeCompartir: true,
-              actualizadoEn: abierta.timestamp,
-            });
-            return;
-          }
-          // El plazo viaja cifrado dentro del sobre: si ya vencio, se respeta aqui tambien.
-          if (abierta.expiraEn !== null && ahora >= abierta.expiraEn) return;
-
-          cambios.set(contacto.id, {
-            compartiendo: true,
-            dejoDeCompartir: false,
-            coordenada: abierta.coordenada,
-            actualizadoEn: abierta.timestamp,
-            alias: abierta.alias || contacto.alias,
-          });
+          const lectura = await leerSobre(contacto.vinculoId ?? "");
+          if (!lectura) return;
+          const abierta = lectura.sobre
+            ? await descifrarSobre<PosicionCompartida>(contacto.clave ?? "", lectura.sobre)
+            : null;
+          const cambio = aplicarLectura(
+            contacto,
+            {
+              revocado: lectura.revocado,
+              posicion: abierta && esPosicionCompartida(abierta) ? abierta : null,
+            },
+            ahora,
+          );
+          if (cambio) cambios.set(contacto.id, cambio);
         }),
       );
 
@@ -323,18 +327,18 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
             expiraEn: otorgamiento.expiraEn,
           };
           const sobre = await cifrarSobre(otorgamiento.clave, contenido);
-          return publicarSobre(otorgamiento.vinculoId, sobre, 300);
+          return publicarSobre(otorgamiento.vinculoId, otorgamiento.clave, sobre, 300);
         }),
       );
 
-      // La salud del canal se muestra, no se adivina: si las publicaciones fallan o el
-      // canal es efimero (Vercel sin KV), quien comparte tiene que poder verlo.
-      const efectivos = resultados.filter((r) => r !== null);
+      // La salud del canal se muestra, no se adivina: si las publicaciones fallan, quien
+      // comparte tiene que poder verlo.
+      const efectivos = resultados.filter((r): r is ResultadoCanal => r !== null);
       if (efectivos.length === 0) return;
-      const nuevoEstado = efectivos.some((r) => !r.ok)
-        ? "fallando"
-        : efectivos.some((r) => r.efimero)
-          ? "efimero"
+      const nuevoEstado: EstadoCanal = efectivos.includes("no_disponible")
+        ? "no_disponible"
+        : efectivos.includes("fallo")
+          ? "fallando"
           : "ok";
       setEstadoCanal((previo) => (previo === nuevoEstado ? previo : nuevoEstado));
     };
@@ -472,11 +476,16 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
   const crearInvitacion = useCallback<EstadoCirculo["crearInvitacion"]>(
     async (datos) => {
       const invitacion: InvitacionCirculo = {
-        v: 1,
+        v: 2,
         id: generarVinculoId(),
         k: await generarClave(),
         alias: identidad?.seudonimo ?? "vecino",
+        expiraEn: plazoDeInvitacion(Date.now()),
       };
+
+      // Quien observa registra el plazo: sin eso el canal no admite la primera escritura.
+      const canal = await registrarInvitacion(invitacion.id, invitacion.expiraEn);
+      if (canal === "fallo") return { canal };
 
       const contacto: ContactoCirculo = {
         id: `v-${invitacion.id}`,
@@ -491,10 +500,11 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
         origen: "vinculo",
         vinculoId: invitacion.id,
         clave: invitacion.k,
+        invitacionExpiraEn: invitacion.expiraEn,
       };
       persistir([...contactos, contacto]);
 
-      return { invitacion, enlace: enlaceDeInvitacion(window.location.origin, invitacion) };
+      return { canal, enlace: enlaceDeInvitacion(window.location.origin, invitacion) };
     },
     [contactos, identidad, persistir],
   );
@@ -502,9 +512,13 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
   const aceptarInvitacion = useCallback<EstadoCirculo["aceptarInvitacion"]>(
     (invitacion, duracionId) => {
       const duracion = duracionPorId(duracionId);
-      if (!duracion) return;
-
       const ahora = Date.now();
+      // La pantalla de consentimiento pudo quedar abierta mas alla del plazo.
+      if (!duracion || invitacionVencida(invitacion.expiraEn, ahora)) return "vencida";
+      if (otorgamientos.some((o) => o.vinculoId === invitacion.id && o.revocadoEn !== null)) {
+        return "cortada";
+      }
+
       const nuevo: OtorgamientoCirculo = {
         vinculoId: invitacion.id,
         clave: invitacion.k,
@@ -518,36 +532,20 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
         nuevo,
         ...otorgamientos.filter((o) => o.vinculoId !== invitacion.id),
       ]);
+      return "ok";
     },
     [otorgamientos, persistirOtorgamientos],
   );
 
   const revocarOtorgamiento = useCallback<EstadoCirculo["revocarOtorgamiento"]>(
-    (vinculoId) => {
+    async (vinculoId) => {
       const ahora = Date.now();
       const objetivo = otorgamientos.find((o) => o.vinculoId === vinculoId);
+      // Primero en el telefono: el latido deja de publicar aunque el canal no responda.
       persistirOtorgamientos(
         otorgamientos.map((o) => (o.vinculoId === vinculoId ? { ...o, revocadoEn: ahora } : o)),
       );
-
-      // La tumba cifrada avisa al observador de inmediato; el TTL corto la disuelve sola.
-      if (objetivo) {
-        void (async () => {
-          try {
-            const tumba = await cifrarSobre(objetivo.clave, {
-              revocado: true,
-              timestamp: ahora,
-            });
-            // TTL maximo del canal: si el observador esta sin conexion mas de 15 min,
-            // vera "sin senal" en vez de "dejo de compartir" — riesgo R-04 en .ai-context/05-pendientes.md.
-            await publicarSobre(vinculoId, tumba, 900);
-          } catch {
-            // Si la tumba no sale, el silencio hace el mismo trabajo mas lento:
-            // sin sobres nuevos, el ultimo caduca por TTL y el contacto queda sin senal.
-            await borrarSobre(vinculoId);
-          }
-        })();
-      }
+      return objetivo ? revocarSobre(vinculoId, objetivo.clave) : true;
     },
     [otorgamientos, persistirOtorgamientos],
   );

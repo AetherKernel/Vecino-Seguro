@@ -1,7 +1,8 @@
-import type { SobreCifrado } from "./circulo-cifrado";
+import { CIRCULO_API, PREFIJO_API, type SolicitudPublicarSobre } from "./api/contrato";
+import { tokenDeEscritura, type SobreCifrado } from "./circulo-cifrado";
 
 /**
- * Cliente del canal del circulo (ADR-046). Lado navegador de /api/circulo/[vinculoId].
+ * Cliente del canal del circulo (ADR-046, ADR-107). Lado navegador de /api/circulo/:id.
  *
  * Deliberadamente tonto: sube y baja sobres opacos. Cifrar y descifrar es asunto de
  * quien tiene la clave (circulo-cifrado.ts); decidir que hacer con el contenido es del
@@ -9,46 +10,83 @@ import type { SobreCifrado } from "./circulo-cifrado";
  * red no debe tumbar el latido — se reintenta en el siguiente.
  */
 
-export interface ResultadoPublicar {
-  ok: boolean;
-  /** true = el canal es memoria de un solo proceso (sin KV): sirve en dev, no en Vercel. */
-  efimero: boolean;
+/**
+ * "no_disponible": no hay backend detras de /api (Next responde 404).
+ * "fallo": hay canal pero la llamada no salio (red, sesion, rechazo).
+ */
+export type ResultadoCanal = "ok" | "no_disponible" | "fallo";
+
+export interface LecturaBuzon {
+  sobre: SobreCifrado | null;
+  /** true = quien compartia lo corto; ese vinculo no se reabre. */
+  revocado: boolean;
+}
+
+const rutaDe = (vinculoId: string) => `${PREFIJO_API}/circulo/${encodeURIComponent(vinculoId)}`;
+
+const resultadoDe = (respuesta: Response): ResultadoCanal =>
+  respuesta.ok ? "ok" : respuesta.status === 404 ? "no_disponible" : "fallo";
+
+async function cabecerasDeEscritura(clave: string): Promise<Record<string, string>> {
+  return { [CIRCULO_API.cabeceraEscritura]: await tokenDeEscritura(clave) };
+}
+
+/** Lo llama quien observa al crear la invitacion: sin esto nadie puede escribir en el buzon. */
+export async function registrarInvitacion(
+  vinculoId: string,
+  expiraEn: number,
+): Promise<ResultadoCanal> {
+  try {
+    const respuesta = await fetch(`${rutaDe(vinculoId)}/invitacion`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ expiraEn }),
+    });
+    return resultadoDe(respuesta);
+  } catch {
+    return "fallo";
+  }
 }
 
 export async function publicarSobre(
   vinculoId: string,
+  clave: string,
   sobre: SobreCifrado,
   ttlSegundos: number,
-): Promise<ResultadoPublicar> {
+): Promise<ResultadoCanal> {
   try {
-    const respuesta = await fetch(`/api/circulo/${encodeURIComponent(vinculoId)}`, {
+    const cuerpo: SolicitudPublicarSobre = { iv: sobre.iv, datos: sobre.datos, ttlSegundos };
+    const respuesta = await fetch(rutaDe(vinculoId), {
       method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ iv: sobre.iv, datos: sobre.datos, ttlSegundos }),
+      headers: { "content-type": "application/json", ...(await cabecerasDeEscritura(clave)) },
+      body: JSON.stringify(cuerpo),
     });
-    if (!respuesta.ok) return { ok: false, efimero: true };
-    const cuerpo = (await respuesta.json()) as { efimero?: boolean };
-    return { ok: true, efimero: cuerpo.efimero !== false };
+    return resultadoDe(respuesta);
   } catch {
-    return { ok: false, efimero: true };
+    return "fallo";
   }
 }
 
-export async function leerSobre(vinculoId: string): Promise<SobreCifrado | null> {
+export async function leerSobre(vinculoId: string): Promise<LecturaBuzon | null> {
   try {
-    const respuesta = await fetch(`/api/circulo/${encodeURIComponent(vinculoId)}`);
+    const respuesta = await fetch(rutaDe(vinculoId));
     if (!respuesta.ok) return null;
-    const cuerpo = (await respuesta.json()) as { sobre: SobreCifrado | null };
-    return cuerpo.sobre;
+    const cuerpo = (await respuesta.json()) as { sobre?: SobreCifrado | null; revocado?: unknown };
+    return { sobre: cuerpo.sobre ?? null, revocado: cuerpo.revocado === true };
   } catch {
     return null;
   }
 }
 
-export async function borrarSobre(vinculoId: string): Promise<void> {
+/** Revoca el vinculo: el servidor borra el sobre y recuerda que se corto. */
+export async function revocarSobre(vinculoId: string, clave: string): Promise<boolean> {
   try {
-    await fetch(`/api/circulo/${encodeURIComponent(vinculoId)}`, { method: "DELETE" });
+    const respuesta = await fetch(rutaDe(vinculoId), {
+      method: "DELETE",
+      headers: await cabecerasDeEscritura(clave),
+    });
+    return respuesta.ok;
   } catch {
-    // La tumba cifrada ya aviso al observador; el borrado es cortesia con el canal.
+    return false;
   }
 }

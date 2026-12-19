@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Vecino Seguro",
     short_name: "Vecino Seguro",
     description:
-      "Red vecinal de reporte de seguridad con evidencia anclada en Arbitrum e identidad pseudonima.",
+      "Red vecinal de reporte de seguridad con foto como evidencia e identidad pseudonima.",
     lang: "es-PE",
     // `id` estable: si cambia, Android trata la PWA como una app distinta y se duplica.
     id: "/",
@@ -23,6 +23,11 @@ export default function manifest(): MetadataRoute.Manifest {
         type: "image/svg+xml",
         purpose: "any",
       },
+      // PNG para Android y la TWA (ADR-110). El dibujo cabe en la zona segura, asi que el
+      // mismo archivo de 512 sirve como maskable.
+      { src: "/icono-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icono-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icono-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

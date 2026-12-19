@@ -6,7 +6,7 @@ import type { Evidencia } from "../tipos";
  * Adaptador de evidencia (IPFS).
  *
  * La foto es lo unico pesado del reporte y lo mas sensible. Nunca pasa por un
- * servidor nuestro: va a IPFS y a la cadena solo llega su CID dentro del hash.
+ * servidor nuestro: va a IPFS y al registro solo llega su CID.
  *
  * La beta usa el adaptador simulado, que deriva un CID determinista del SHA-256
  * del archivo.

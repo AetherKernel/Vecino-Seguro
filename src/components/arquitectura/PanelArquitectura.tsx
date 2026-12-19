@@ -10,9 +10,6 @@ import {
   NOMBRE_CRITERIO,
   type Decision,
 } from "@/lib/arquitectura";
-import { COSTO_ANCLAJE_L1_USD, obtenerRed } from "@/lib/chain";
-import { CONFIG } from "@/lib/config";
-import { formatearUsd } from "@/lib/formato";
 
 /**
  * Pestana Arquitectura: como esta construido el programa, en el programa mismo.
@@ -23,19 +20,19 @@ import { formatearUsd } from "@/lib/formato";
  * cambia el JSON, y cambian a la vez la app y la documentacion.
  */
 
-type Seccion = "sistema" | "flujo" | "arbitrum" | "decisiones" | "entrega";
+type Seccion = "sistema" | "flujo" | "registro" | "decisiones" | "entrega";
 
 const SECCIONES: { id: Seccion; etiqueta: string }[] = [
   { id: "sistema", etiqueta: "Sistema" },
   { id: "flujo", etiqueta: "Flujo" },
-  { id: "arbitrum", etiqueta: "Arbitrum" },
+  { id: "registro", etiqueta: "Registro" },
   { id: "decisiones", etiqueta: "Decisiones" },
   { id: "entrega", etiqueta: "Entrega" },
 ];
 
 export function PanelArquitectura() {
   const [seccion, setSeccion] = useState<Seccion>("sistema");
-  const { meta, principios, capas, flujo, contratos, arbitrum, limites, siguientesPasos, rubrica } =
+  const { meta, principios, capas, flujo, backend, registro, limites, seguimiento, rubrica } =
     ARQUITECTURA;
 
   const conteo = {
@@ -135,13 +132,13 @@ export function PanelArquitectura() {
       {seccion === "flujo" ? (
         <div className="space-y-5">
           <section>
-            <h2 className="etiqueta-seccion mb-2">De la calle a la cadena</h2>
+            <h2 className="etiqueta-seccion mb-2">De la calle al registro</h2>
             <ol className="space-y-1.5">
               {flujo.map((paso) => (
                 <li key={paso.n} className="tarjeta flex gap-3 p-3.5">
                   <span
                     className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold ${
-                      paso.onchain ? "bg-marca text-fondo" : "bg-superficie-alta text-suave"
+                      paso.enRegistro ? "bg-marca text-fondo" : "bg-superficie-alta text-suave"
                     }`}
                   >
                     {paso.n}
@@ -149,10 +146,10 @@ export function PanelArquitectura() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-sm font-medium text-texto">{paso.titulo}</h3>
-                      {paso.onchain ? (
+                      {paso.enRegistro ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-marca/12 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-marca">
-                          <Icono nombre="cadena" className="h-2.5 w-2.5" />
-                          on-chain
+                          <Icono nombre="registro" className="h-2.5 w-2.5" />
+                          registro
                         </span>
                       ) : null}
                     </div>
@@ -165,23 +162,24 @@ export function PanelArquitectura() {
           </section>
 
           <section>
-            <h2 className="etiqueta-seccion mb-2">Contratos</h2>
+            <h2 className="etiqueta-seccion mb-2">Backend</h2>
             <div className="space-y-2">
-              {contratos.map((c) => (
+              {backend.map((c) => (
                 <Tarjeta key={c.nombre} className="p-3.5">
                   {/* flex-wrap: sin el, la pildora de estado se sale de la tarjeta a 360 px. */}
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <h3 className="font-mono text-sm font-semibold text-texto">{c.nombre}</h3>
+                    <h3 className="text-sm font-semibold text-texto">{c.nombre}</h3>
                     <EtiquetaEstado estado={c.estado} />
                   </div>
                   <p className="mt-1.5 text-xs leading-relaxed text-suave">{c.responsabilidad}</p>
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-tenue">{c.despliegue}</p>
                   <div className="mt-2.5 space-y-1.5 border-t border-borde pt-2.5">
-                    {c.funciones.map((f) => (
-                      <div key={f.firma}>
+                    {c.rutas.map((r) => (
+                      <div key={r.ruta}>
                         <p className="break-all font-mono text-[10px] leading-relaxed text-info">
-                          {f.firma}
+                          {r.ruta}
                         </p>
-                        <p className="mt-0.5 text-[11px] leading-relaxed text-tenue">{f.nota}</p>
+                        <p className="mt-0.5 text-[11px] leading-relaxed text-tenue">{r.nota}</p>
                       </div>
                     ))}
                   </div>
@@ -192,7 +190,7 @@ export function PanelArquitectura() {
         </div>
       ) : null}
 
-      {seccion === "arbitrum" ? <SeccionArbitrum datos={arbitrum} /> : null}
+      {seccion === "registro" ? <SeccionRegistro datos={registro} /> : null}
 
       {seccion === "decisiones" ? <SeccionDecisiones /> : null}
 
@@ -216,22 +214,19 @@ export function PanelArquitectura() {
           </section>
 
           <section>
-            <h2 className="etiqueta-seccion mb-2">Siguientes pasos</h2>
-            <div className="space-y-2">
-              {siguientesPasos.map((s) => (
-                <Tarjeta key={s.titulo} className="p-3.5">
-                  {/* flex-wrap: sin el, la pildora de estado se sale de la tarjeta a 360 px. */}
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <h3 className="text-sm font-medium text-texto">{s.titulo}</h3>
-                    <span className="shrink-0 rounded-full bg-superficie-alta px-2 py-0.5 text-[10px] text-tenue">
-                      {s.responsable}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-suave">{s.detalle}</p>
-                  <p className="mt-1 text-[11px] text-tenue">Desbloquea: {s.bloquea}</p>
-                </Tarjeta>
-              ))}
-            </div>
+            <h2 className="etiqueta-seccion mb-2">Seguimiento</h2>
+            <Tarjeta className="p-3.5">
+              <p className="text-xs leading-relaxed text-suave">{seguimiento.texto}</p>
+              <a
+                href={seguimiento.enlace}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="toque mt-2 inline-flex items-center gap-1.5 text-xs text-info"
+              >
+                {seguimiento.etiqueta}
+                <Icono nombre="enlace" className="h-3.5 w-3.5" />
+              </a>
+            </Tarjeta>
           </section>
 
           <section>
@@ -261,13 +256,9 @@ export function PanelArquitectura() {
   );
 }
 
-// --- Arbitrum ---------------------------------------------------------------
+// --- Registro ---------------------------------------------------------------
 
-function SeccionArbitrum({ datos }: { datos: (typeof ARQUITECTURA)["arbitrum"] }) {
-  const red = obtenerRed(CONFIG.chainId);
-  const costoOne = obtenerRed(42161).costoAnclajeUsd;
-  const factor = Math.round(COSTO_ANCLAJE_L1_USD / costoOne);
-
+function SeccionRegistro({ datos }: { datos: (typeof ARQUITECTURA)["registro"] }) {
   return (
     <div className="space-y-5">
       <Tarjeta>
@@ -275,33 +266,7 @@ function SeccionArbitrum({ datos }: { datos: (typeof ARQUITECTURA)["arbitrum"] }
       </Tarjeta>
 
       <section>
-        <h2 className="etiqueta-seccion mb-2">Costo de anclar un reporte</h2>
-        <Tarjeta>
-          <div className="space-y-3">
-            <BarraCosto
-              etiqueta="Ethereum L1"
-              valor={COSTO_ANCLAJE_L1_USD}
-              maximo={COSTO_ANCLAJE_L1_USD}
-              color="var(--color-alerta)"
-            />
-            <BarraCosto
-              etiqueta="Arbitrum One"
-              valor={costoOne}
-              maximo={COSTO_ANCLAJE_L1_USD}
-              color="var(--color-marca)"
-            />
-          </div>
-          <p className="mt-3 border-t border-borde pt-3 text-xs leading-relaxed text-suave">
-            Unas <span className="font-semibold text-marca">{factor}x</span> mas barato. Con un
-            reporte diario por vecino, en L1 el proyecto no existe: el costo de la prueba supera el
-            valor de la recompensa. Ya no es estimacion: 216,804 de gas medidos por anclaje contra
-            el contrato real (2026-08-09).
-          </p>
-        </Tarjeta>
-      </section>
-
-      <section>
-        <h2 className="etiqueta-seccion mb-2">Donde se usa</h2>
+        <h2 className="etiqueta-seccion mb-2">Que da y que no</h2>
         <div className="space-y-2">
           {datos.usos.map((u) => (
             <Tarjeta key={u.titulo} className="p-3.5">
@@ -311,56 +276,6 @@ function SeccionArbitrum({ datos }: { datos: (typeof ARQUITECTURA)["arbitrum"] }
           ))}
         </div>
       </section>
-
-      <section>
-        <h2 className="etiqueta-seccion mb-2">Redes</h2>
-        <Tarjeta className="divide-y divide-borde p-0">
-          {datos.redes.map((r) => (
-            <div key={r.chainId} className="flex items-center justify-between gap-3 px-4 py-3">
-              <div className="min-w-0">
-                <p className="text-sm text-texto">{r.nombre}</p>
-                <p className="text-[11px] text-tenue">{r.uso}</p>
-              </div>
-              <div className="text-right">
-                <p className="font-mono text-xs text-suave">{r.chainId}</p>
-                {r.chainId === red.chainId ? (
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-marca">
-                    activa
-                  </p>
-                ) : null}
-              </div>
-            </div>
-          ))}
-        </Tarjeta>
-      </section>
-    </div>
-  );
-}
-
-function BarraCosto({
-  etiqueta,
-  valor,
-  maximo,
-  color,
-}: {
-  etiqueta: string;
-  valor: number;
-  maximo: number;
-  color: string;
-}) {
-  const porcentaje = Math.max(1.5, (valor / maximo) * 100);
-  return (
-    <div>
-      <div className="mb-1 flex items-baseline justify-between text-xs">
-        <span className="text-suave">{etiqueta}</span>
-        <span className="font-mono text-texto">{formatearUsd(valor)}</span>
-      </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-superficie-alta">
-        <div
-          className="h-full rounded-full"
-          style={{ width: `${porcentaje}%`, backgroundColor: color }}
-        />
-      </div>
     </div>
   );
 }

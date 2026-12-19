@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { Icono } from "@/components/ui/Icono";
+import { Aviso } from "@/components/ui/primitivos";
 import { tiempoRelativo } from "@/lib/formato";
 
 /**
@@ -10,12 +11,12 @@ import { tiempoRelativo } from "@/lib/formato";
  * sembrados de demo — no hay numeros decorativos.
  */
 export function ResumenRed() {
-  const { reportes, cargando } = useApp();
+  const { reportes, cargando, errorRed } = useApp();
 
   const ahora = Date.now();
   const ultimas24h = reportes.filter((r) => ahora - r.creadoEn < 24 * 3_600_000);
   const zonas = new Set(ultimas24h.map((r) => r.zonaId)).size;
-  const corroborados = ultimas24h.filter((r) => r.corroboraciones.length > 0).length;
+  const corroborados = ultimas24h.filter((r) => r.corroboraciones > 0).length;
   const ultimo = reportes[0];
 
   const metricas = [
@@ -26,6 +27,14 @@ export function ResumenRed() {
 
   return (
     <div className="space-y-3">
+      {errorRed ? (
+        <div role="alert">
+          <Aviso tono="alerta" icono="alerta">
+            {errorRed}
+          </Aviso>
+        </div>
+      ) : null}
+
       <div className="grid grid-cols-3 gap-2">
         {metricas.map((m) => (
           <div key={m.etiqueta} className="tarjeta px-2 py-3 text-center">

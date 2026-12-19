@@ -3,10 +3,9 @@ import type { RespuestaIntensidad } from "./sismos-oficiales";
 /**
  * Respuestas de "como lo sentiste", guardadas en el dispositivo (ADR-042).
  *
- * Misma limitacion que los reportes: hoy son locales. Cuando ReportRegistry este
- * desplegado, estas respuestas viajan como reportes de categoria `sismo_sentido`
- * (indiceContrato 2, ya escrito en cadena) llevando el codigo del sismo del IGP,
- * y el mapa de intensidad se reconstruye desde los eventos igual que el resto.
+ * Misma limitacion que los reportes en modo simulado: son locales. Con backend,
+ * podrian viajar como reportes de categoria `sismo_sentido` llevando el codigo del
+ * sismo del IGP; hoy no se comparten.
  */
 
 const CLAVE = "vecino-seguro:sismos-intensidad:v1";

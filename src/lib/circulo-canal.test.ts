@@ -1,0 +1,133 @@
+import { createHmac } from "node:crypto";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { CIRCULO_API } from "./api/contrato";
+import { aplicarLectura, type ContactoCirculo } from "./circulo";
+import { tokenDeEscritura } from "./circulo-cifrado";
+import { leerSobre, publicarSobre, registrarInvitacion, revocarSobre } from "./circulo-transporte";
+import type { PosicionCompartida } from "./circulo-vinculos";
+
+const AHORA = 1_754_500_000_000;
+const CLAVE = "MTIzNDU2Nzg5MDEyMzQ1Ng"; // base64url de "1234567890123456"
+const TOKEN = createHmac("sha256", Buffer.from("1234567890123456"))
+  .update("vecino-seguro:circulo:escritura:v1")
+  .digest("base64url");
+
+afterEach(() => vi.unstubAllGlobals());
+
+function conRespuesta(cuerpo: unknown, status = 200) {
+  const fetchFn = vi.fn<typeof fetch>(async () => new Response(JSON.stringify(cuerpo), { status }));
+  vi.stubGlobal("fetch", fetchFn);
+  return () => {
+    const [url, init] = fetchFn.mock.calls[0] ?? [];
+    return { url: String(url), init: (init ?? {}) as RequestInit };
+  };
+}
+
+describe("token de escritura (ADR-107)", () => {
+  it("es el HMAC-SHA256 de la clave del vinculo en base64url", async () => {
+    expect(await tokenDeEscritura(CLAVE)).toBe(TOKEN);
+  });
+
+  it("cambia con la clave y no la contiene", async () => {
+    const otro = await tokenDeEscritura("NjU0MzIxMDk4NzY1NDMyMQ");
+    expect(otro).not.toBe(TOKEN);
+    expect(TOKEN).not.toContain(CLAVE);
+  });
+
+  it("rechaza una clave que no es del circulo", async () => {
+    await expect(tokenDeEscritura("corta")).rejects.toThrow();
+  });
+});
+
+describe("canal del circulo", () => {
+  const sobre = { iv: "aXY", datos: "ZGF0b3M" };
+
+  it("quien comparte manda la cabecera de escritura al publicar", async () => {
+    const llamada = conRespuesta({ ok: true });
+    expect(await publicarSobre("v1", CLAVE, sobre, 300)).toBe("ok");
+    const { url, init } = llamada();
+    expect(url).toBe("/api/circulo/v1");
+    expect(init.method).toBe("PUT");
+    expect(new Headers(init.headers).get(CIRCULO_API.cabeceraEscritura)).toBe(TOKEN);
+    expect(String(init.body)).not.toContain(CLAVE);
+  });
+
+  it("y al revocar", async () => {
+    const llamada = conRespuesta({ ok: true });
+    expect(await revocarSobre("v1", CLAVE)).toBe(true);
+    expect(llamada().init.method).toBe("DELETE");
+    expect(new Headers(llamada().init.headers).get(CIRCULO_API.cabeceraEscritura)).toBe(TOKEN);
+  });
+
+  it("quien observa registra la invitacion sin cabecera de escritura", async () => {
+    const llamada = conRespuesta({ ok: true });
+    expect(await registrarInvitacion("v1", AHORA)).toBe("ok");
+    const { url, init } = llamada();
+    expect(url).toBe("/api/circulo/v1/invitacion");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(String(init.body))).toEqual({ expiraEn: AHORA });
+    expect(new Headers(init.headers).has(CIRCULO_API.cabeceraEscritura)).toBe(false);
+  });
+
+  it("sin backend (404) dice no disponible; otro error es un fallo", async () => {
+    conRespuesta({}, 404);
+    expect(await registrarInvitacion("v1", AHORA)).toBe("no_disponible");
+    conRespuesta({}, 401);
+    expect(await publicarSobre("v1", CLAVE, sobre, 300)).toBe("fallo");
+  });
+
+  it("lee el sobre y si el vinculo fue revocado", async () => {
+    conRespuesta({ ok: true, sobre: null, revocado: true, efimero: false });
+    expect(await leerSobre("v1")).toEqual({ sobre: null, revocado: true });
+  });
+});
+
+describe("lo que ve quien observa", () => {
+  const contacto: ContactoCirculo = {
+    id: "v-1",
+    nombre: "Rosa",
+    telefono: "",
+    relacion: "Madre",
+    alias: "vecina-1",
+    compartiendo: true,
+    coordenada: { lat: -12, lng: -77 },
+    actualizadoEn: AHORA - 1000,
+    radioAvisoM: 500,
+    origen: "vinculo",
+  };
+  const posicion: PosicionCompartida = {
+    coordenada: { lat: -12.1, lng: -77.1 },
+    precisionM: 10,
+    timestamp: AHORA,
+    alias: "vecina-1",
+    expiraEn: null,
+  };
+
+  it("con revocado: true queda como 'dejo de compartir', sin posicion", () => {
+    expect(aplicarLectura(contacto, { revocado: true, posicion: null }, AHORA)).toEqual({
+      compartiendo: false,
+      coordenada: null,
+      dejoDeCompartir: true,
+    });
+  });
+
+  it("la revocacion manda aunque llegue un sobre", () => {
+    const cambio = aplicarLectura(contacto, { revocado: true, posicion }, AHORA);
+    expect(cambio?.dejoDeCompartir).toBe(true);
+    expect(cambio?.coordenada).toBeNull();
+  });
+
+  it("sin sobre ni revocacion no cambia nada: sera 'sin senal' por antiguedad", () => {
+    expect(aplicarLectura(contacto, { revocado: false, posicion: null }, AHORA)).toBeNull();
+  });
+
+  it("aplica una posicion nueva y descarta las viejas o vencidas", () => {
+    expect(aplicarLectura(contacto, { revocado: false, posicion }, AHORA)?.coordenada).toEqual(
+      posicion.coordenada,
+    );
+    const vieja = { ...posicion, timestamp: AHORA - 5000 };
+    expect(aplicarLectura(contacto, { revocado: false, posicion: vieja }, AHORA)).toBeNull();
+    const vencida = { ...posicion, expiraEn: AHORA - 1 };
+    expect(aplicarLectura(contacto, { revocado: false, posicion: vencida }, AHORA)).toBeNull();
+  });
+});

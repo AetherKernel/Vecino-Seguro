@@ -4,19 +4,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
+import { ReportarAviso } from "@/components/reportes/ReportarAviso";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato, EtiquetaSimulado } from "@/components/ui/primitivos";
-import { POLITICA_RECOMPENSA } from "@/lib/antisybil";
+import { LIMITES_ANTISYBIL } from "@/lib/antisybil";
 import { obtenerCategoria } from "@/lib/categorias";
-import { abreviarHash, formatearBytes, formatearUsd, tiempoRelativo } from "@/lib/formato";
+import { abreviarHash, formatearBytes, tiempoRelativo } from "@/lib/formato";
 import { formatearCoordenada } from "@/lib/geo";
 import type { DestinoEscalamiento, Reporte } from "@/lib/tipos";
 
 /**
- * Detalle de un reporte: que paso, que quedo en cadena, cuanto pago y como escalar.
+ * Detalle de un reporte: que paso, que quedo registrado, quien lo confirmo y como escalar.
  *
- * La seccion "Prueba en cadena" es deliberadamente explicita — es la diferencia
- * entre este producto y un grupo de WhatsApp, y el jurado tiene que poder verla.
+ * La seccion "Registro" es deliberadamente explicita — es la diferencia entre este
+ * producto y un grupo de WhatsApp: cada reporte tiene un numero y un codigo propios.
  */
 
 const DESTINOS: { id: DestinoEscalamiento; etiqueta: string }[] = [
@@ -25,8 +26,21 @@ const DESTINOS: { id: DestinoEscalamiento; etiqueta: string }[] = [
   { id: "ambulancia", etiqueta: "Ambulancia" },
 ];
 
-export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar: () => void }) {
-  const { identidad, corroborar, escalar } = useApp();
+export function HojaDetalle({
+  reporte: reporteInicial,
+  onCerrar,
+}: {
+  reporte: Reporte;
+  onCerrar: () => void;
+}) {
+  const { reportes, corroborar, borrarReporte, escalar } = useApp();
+  // Quien abre la hoja pasa una copia; la version viva refleja lo que cambia aqui mismo
+  // (una confirmacion nueva, un aviso a la autoridad).
+  const reporte = reportes.find((r) => r.id === reporteInicial.id) ?? reporteInicial;
+  const [confirmando, setConfirmando] = useState(false);
+  const [corroborando, setCorroborando] = useState(false);
+  const [borrando, setBorrando] = useState(false);
+  const [errorBorrado, setErrorBorrado] = useState<string | null>(null);
   /** Que destino se esta enviando, para que solo ESE boton lo diga. */
   const [escalando, setEscalando] = useState<DestinoEscalamiento | null>(null);
   const [errorEscalamiento, setErrorEscalamiento] = useState<string | null>(null);
@@ -34,12 +48,8 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
   const [rechazoCorroboracion, setRechazoCorroboracion] = useState<string | null>(null);
   const categoria = obtenerCategoria(reporte.categoria);
 
-  const esMio =
-    identidad !== null &&
-    identidad.direccion.toLowerCase() === reporte.autorDireccion.toLowerCase();
-  const yaCorrobore =
-    identidad !== null &&
-    reporte.corroboraciones.some((d) => d.toLowerCase() === identidad.direccion.toLowerCase());
+  const esMio = reporte.esMio;
+  const yaCorrobore = reporte.corroboradoPorMi;
 
   // onCerrar llega como arrow nueva en cada render de quien la monta, asi que se guarda
   // en un ref para que el listener no se vuelva a suscribir en cada render.
@@ -61,6 +71,24 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
     setEscalando(null);
     // Si falla, se dice. Un boton que se queda mudo hace pensar que el aviso salio.
     if (!resultado.ok) setErrorEscalamiento(resultado.mensaje);
+  };
+
+  const manejarCorroborar = async () => {
+    setCorroborando(true);
+    const veredicto = await corroborar(reporte.id);
+    setCorroborando(false);
+    // Solo se guarda el rechazo: si sale bien, el reporte cambia y la rama de
+    // "ya confirmaste" toma el relevo sola.
+    setRechazoCorroboracion(veredicto.ok ? null : veredicto.mensaje);
+  };
+
+  const manejarBorrar = async () => {
+    setBorrando(true);
+    setErrorBorrado(null);
+    const resultado = await borrarReporte(reporte.id);
+    setBorrando(false);
+    if (resultado.ok) onCerrar();
+    else setErrorBorrado(resultado.mensaje);
   };
 
   return (
@@ -101,6 +129,13 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
         </div>
 
         <div className="space-y-5 px-4 pt-4">
+          {reporte.oculto ? (
+            <Aviso tono="alerta" icono="alerta">
+              En revision: otros vecinos reportaron este aviso y nadie mas lo ve mientras el
+              equipo lo revisa.
+            </Aviso>
+          ) : null}
+
           <p className="text-sm leading-relaxed text-texto">{reporte.descripcion}</p>
 
           {reporte.evidencia?.miniatura ? (
@@ -113,72 +148,35 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
 
           <section>
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="etiqueta-seccion">Prueba en cadena</h3>
-              {reporte.cadena?.simulado ? <EtiquetaSimulado /> : null}
+              <h3 className="etiqueta-seccion">Registro</h3>
+              {reporte.registro.simulado ? (
+                <EtiquetaSimulado titulo="Se guardo solo en este telefono: aun no se comparte con otros vecinos" />
+              ) : null}
             </div>
             <div className="tarjeta divide-y divide-borde px-4 py-1">
-              <Dato etiqueta="Hash del reporte" valor={abreviarHash(reporte.contentHash)} mono />
-              {reporte.cadena ? (
-                <>
-                  <Dato etiqueta="Transaccion" valor={abreviarHash(reporte.cadena.txHash)} mono />
-                  <Dato
-                    etiqueta="Bloque"
-                    valor={reporte.cadena.bloque.toLocaleString("es-PE")}
-                    mono
-                  />
-                  <Dato etiqueta="Costo del anclaje" valor={formatearUsd(reporte.cadena.costoGasUsd)} />
-                </>
-              ) : null}
-              <Dato etiqueta="Coordenada (truncada)" valor={formatearCoordenada(reporte.coordenada)} mono />
+              <Dato etiqueta="Registro" valor={`n.° ${reporte.registro.secuencia}`} />
+              <Dato etiqueta="Codigo del reporte" valor={abreviarHash(reporte.contentHash)} mono />
+              <Dato etiqueta="Ubicacion aproximada" valor={formatearCoordenada(reporte.coordenada)} mono />
               {reporte.evidencia ? (
                 <Dato
-                  etiqueta="Evidencia IPFS"
-                  valor={`${abreviarHash(reporte.evidencia.cid, 5)} · ${formatearBytes(reporte.evidencia.bytes)}`}
-                  mono
+                  etiqueta="Foto"
+                  valor={
+                    reporte.evidencia.bytes > 0
+                      ? `Adjunta · ${formatearBytes(reporte.evidencia.bytes)}`
+                      : "Adjunta"
+                  }
                 />
               ) : null}
-            </div>
-            {reporte.cadena ? (
-              <a
-                href={reporte.cadena.urlExplorador}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="toque mt-2 inline-flex items-center gap-1.5 text-xs text-info"
-              >
-                Ver en el explorador
-                <Icono nombre="enlace" className="h-3.5 w-3.5" />
-              </a>
-            ) : null}
-          </section>
-
-          <section>
-            <div className="mb-2 flex items-center justify-between">
-              <h3 className="etiqueta-seccion">Recompensa</h3>
-              <EtiquetaSimulado titulo="Recompensa de demostracion: el token aun no tiene valor real" />
-            </div>
-            <div className="tarjeta p-4">
-              <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-semibold tabular-nums text-marca">
-                  {reporte.recompensa.monto}
-                </span>
-                <span className="text-sm text-suave">{reporte.recompensa.simbolo}</span>
-                {reporte.recompensa.multiplicador > 1 ? (
-                  <span className="rounded-full bg-marca/12 px-2 py-0.5 text-[10px] font-semibold text-marca">
-                    x{reporte.recompensa.multiplicador}
-                  </span>
-                ) : null}
-              </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-suave">{reporte.recompensa.motivo}</p>
-              <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-                Esta recompensa es una simulacion: la aplicacion aun esta en demo y el token
-                todavia no tiene valor real.
-              </p>
             </div>
           </section>
 
           <section>
             <h3 className="etiqueta-seccion mb-2">
-              Corroboracion ({reporte.corroboraciones.length})
+              {reporte.corroboraciones === 0
+                ? "Sin confirmar todavia"
+                : reporte.corroboraciones === 1
+                  ? "1 vecino lo confirmo"
+                  : `${reporte.corroboraciones} vecinos lo confirmaron`}
             </h3>
             {esMio ? (
               <p className="text-xs text-tenue">
@@ -192,16 +190,12 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
               <>
                 <button
                   type="button"
-                  onClick={() => {
-                    const veredicto = corroborar(reporte.id);
-                    // Solo se guarda el rechazo: si sale bien, el reporte cambia y la
-                    // rama de "ya confirmaste" toma el relevo sola.
-                    setRechazoCorroboracion(veredicto.permitido ? null : veredicto.mensaje);
-                  }}
-                  className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-marca/40 bg-marca/10 py-3 text-sm font-semibold text-marca transition active:scale-[0.99]"
+                  disabled={corroborando}
+                  onClick={() => void manejarCorroborar()}
+                  className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-marca/40 bg-marca/10 py-3 text-sm font-semibold text-marca transition active:scale-[0.99] disabled:opacity-50"
                 >
                   <Icono nombre="check" className="h-4 w-4" />
-                  Yo tambien lo vi
+                  {corroborando ? "Confirmando…" : "Yo tambien lo vi"}
                 </button>
 
                 {rechazoCorroboracion ? (
@@ -212,8 +206,8 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
                   </div>
                 ) : (
                   <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-                    Solo puede confirmar quien este a menos de {POLITICA_RECOMPENSA.radioCorroboracionM} m
-                    del hecho. Es la prueba de presencia que sostiene la recompensa (ADR-041).
+                    Solo puede confirmar quien este a menos de {LIMITES_ANTISYBIL.radioCorroboracionM} m
+                    del hecho. Asi se sabe que de verdad estuviste ahi.
                   </p>
                 )}
               </>
@@ -254,11 +248,59 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
                   </div>
                 ) : null}
                 <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-                  Se envia hash, categoria, zona y coordenada truncada. Nunca tu identidad.
+                  Se envia el codigo del reporte, la categoria, la zona y la ubicacion aproximada. Nunca tu identidad.
                 </p>
               </>
             )}
           </section>
+
+          {esMio ? (
+            <section>
+              <h3 className="etiqueta-seccion mb-2">Tu reporte</h3>
+              {confirmando ? (
+                <div className="space-y-3">
+                  <Aviso tono="alerta" icono="alerta">
+                    Vas a borrar este reporte. Desaparece de verdad y no se puede deshacer.
+                  </Aviso>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={borrando}
+                      onClick={() => setConfirmando(false)}
+                      className="toque rounded-xl border border-borde bg-superficie-alta py-3 text-sm font-medium text-suave disabled:opacity-50"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      disabled={borrando}
+                      onClick={() => void manejarBorrar()}
+                      className="toque rounded-xl bg-alerta py-3 text-sm font-semibold text-white disabled:opacity-50"
+                    >
+                      {borrando ? "Borrando…" : "Si, borrar"}
+                    </button>
+                  </div>
+                  {errorBorrado ? (
+                    <div role="alert">
+                      <Aviso tono="alerta" icono="alerta">
+                        {errorBorrado}
+                      </Aviso>
+                    </div>
+                  ) : null}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmando(true)}
+                  className="toque w-full rounded-xl border border-borde bg-superficie-alta py-3 text-sm font-medium text-suave"
+                >
+                  Borrar mi reporte
+                </button>
+              )}
+            </section>
+          ) : (
+            <ReportarAviso key={reporte.id} idReporte={reporte.id} />
+          )}
         </div>
       </div>
     </div>

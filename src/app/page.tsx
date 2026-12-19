@@ -23,10 +23,10 @@ const COMO_FUNCIONA = [
     detalle: "Categoria, foto opcional y ubicacion automatica. Sin registro, sin datos personales.",
   },
   {
-    icono: "cadena" as const,
-    titulo: "Queda como prueba",
+    icono: "registro" as const,
+    titulo: "Queda guardado",
     detalle:
-      "El hash del reporte se ancla en Arbitrum. Fecha cierta que ninguna institucion puede editar.",
+      "Tu reporte queda con fecha y hora. La red solo ve tu alias, y solo tu puedes borrarlo.",
   },
   {
     icono: "personas" as const,
@@ -132,7 +132,7 @@ export default function PaginaInicio() {
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-medium text-texto">Que es Vecino Seguro</span>
             <span className="block text-xs text-tenue">
-              El problema, por que en Arbitrum y que funciona de verdad · 2 min
+              El problema, como lo resolvemos y que funciona de verdad · 2 min
             </span>
           </span>
           <Icono nombre="flecha" className="h-4 w-4 shrink-0 text-tenue" />
@@ -148,7 +148,7 @@ export default function PaginaInicio() {
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-medium text-texto">Como esta construido</span>
             <span className="block text-xs text-tenue">
-              Capas, contratos, decisiones y limites de esta beta
+              Capas, decisiones y limites de esta beta
             </span>
           </span>
           <Icono nombre="flecha" className="h-4 w-4 shrink-0 text-tenue" />

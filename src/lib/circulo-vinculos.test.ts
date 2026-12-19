@@ -6,7 +6,10 @@ import {
   decodificarInvitacion,
   duracionPorId,
   enlaceDeInvitacion,
+  esInvitacionValida,
   esPosicionCompartida,
+  leerInvitacion,
+  plazoDeInvitacion,
   restanteLegible,
   vigenciaDe,
   type InvitacionCirculo,
@@ -16,46 +19,77 @@ import {
 const AHORA = 1_754_500_000_000;
 
 const invitacion = (over: Partial<InvitacionCirculo> = {}): InvitacionCirculo => ({
-  v: 1,
+  v: 2,
   id: "AbCdEfGhIjKlMnOp",
   k: "MTIzNDU2Nzg5MDEyMzQ1Ng",
   alias: "vecina-4410",
+  expiraEn: AHORA + 3_600_000,
   ...over,
 });
 
 describe("invitacion — codificar y decodificar", () => {
   it("hace el viaje de ida y vuelta", () => {
     const token = codificarInvitacion(invitacion());
-    expect(decodificarInvitacion(token)).toEqual(invitacion());
+    expect(decodificarInvitacion(token, AHORA)).toEqual(invitacion());
   });
 
   it("acepta el enlace completo, no solo el token", () => {
     const enlace = enlaceDeInvitacion("https://vecino-seguro.vercel.app", invitacion());
     expect(enlace).toContain("/circulo#v=");
-    expect(decodificarInvitacion(enlace)).toEqual(invitacion());
+    expect(decodificarInvitacion(enlace, AHORA)).toEqual(invitacion());
   });
 
   it("sobrevive alias con caracteres no ASCII", () => {
     const conTilde = invitacion({ alias: "María José ñ" });
-    expect(decodificarInvitacion(codificarInvitacion(conTilde))).toEqual(conTilde);
+    expect(decodificarInvitacion(codificarInvitacion(conTilde), AHORA)).toEqual(conTilde);
   });
 
   it("rechaza basura: texto suelto, JSON ajeno, token corrupto", () => {
-    expect(decodificarInvitacion("")).toBeNull();
-    expect(decodificarInvitacion("hola que tal")).toBeNull();
-    expect(decodificarInvitacion("eyJvdHJhIjoiY29zYSJ9")).toBeNull();
-    expect(decodificarInvitacion(codificarInvitacion(invitacion()).slice(4))).toBeNull();
+    expect(decodificarInvitacion("", AHORA)).toBeNull();
+    expect(decodificarInvitacion("hola que tal", AHORA)).toBeNull();
+    expect(decodificarInvitacion("eyJvdHJhIjoiY29zYSJ9", AHORA)).toBeNull();
+    expect(decodificarInvitacion(codificarInvitacion(invitacion()).slice(4), AHORA)).toBeNull();
   });
 
   it("rechaza una invitacion con version desconocida o id corto", () => {
-    const v2 = { ...invitacion(), v: 2 } as unknown as InvitacionCirculo;
-    expect(decodificarInvitacion(codificarInvitacion(v2))).toBeNull();
+    const v1 = { ...invitacion(), v: 1 } as unknown as InvitacionCirculo;
+    expect(decodificarInvitacion(codificarInvitacion(v1), AHORA)).toBeNull();
     const corto = invitacion({ id: "abc" });
-    expect(decodificarInvitacion(codificarInvitacion(corto))).toBeNull();
+    expect(decodificarInvitacion(codificarInvitacion(corto), AHORA)).toBeNull();
   });
 
   it("rechaza textos absurdamente largos sin intentar parsearlos", () => {
-    expect(decodificarInvitacion("A".repeat(5000))).toBeNull();
+    expect(decodificarInvitacion("A".repeat(5000), AHORA)).toBeNull();
+  });
+});
+
+describe("caducidad de la invitacion (ADR-107)", () => {
+  const DIA = 24 * 3_600_000;
+
+  it("una invitacion nueva dura como maximo 24 h", () => {
+    const plazo = plazoDeInvitacion(AHORA) - AHORA;
+    expect(plazo).toBeLessThanOrEqual(DIA);
+    expect(plazo).toBeGreaterThan(DIA - 3_600_000);
+  });
+
+  it("esInvitacionValida la rechaza desde el momento en que vence", () => {
+    const i = invitacion({ expiraEn: AHORA + 1000 });
+    expect(esInvitacionValida(i, AHORA + 999)).toBe(true);
+    expect(esInvitacionValida(i, AHORA + 1000)).toBe(false);
+  });
+
+  it("distingue la vencida de la que no es una invitacion", () => {
+    const token = codificarInvitacion(invitacion({ expiraEn: AHORA - 1 }));
+    expect(leerInvitacion(token, AHORA)).toEqual({ estado: "vencida" });
+    expect(leerInvitacion("hola", AHORA)).toEqual({ estado: "invalida" });
+    expect(decodificarInvitacion(token, AHORA)).toBeNull();
+  });
+
+  it("rechaza una sin plazo o con un plazo de mas de 24 h", () => {
+    const sinPlazo: Record<string, unknown> = { ...invitacion() };
+    delete sinPlazo.expiraEn;
+    expect(esInvitacionValida(sinPlazo, AHORA)).toBe(false);
+    expect(esInvitacionValida(invitacion({ expiraEn: AHORA + 2 * DIA }), AHORA)).toBe(false);
   });
 });
 
@@ -77,7 +111,7 @@ describe("duraciones y vigencia — la decision es de quien comparte", () => {
     expect(vigenciaDe(indefinido, AHORA + 365 * 24 * 3_600_000)).toBe("activo");
   });
 
-  it("la revocacion corta al instante y gana incluso al plazo vigente", () => {
+  it("la revocacion gana incluso al plazo vigente", () => {
     const revocado = { expiraEn: AHORA + 3_600_000, revocadoEn: AHORA };
     expect(vigenciaDe(revocado, AHORA + 1)).toBe("revocado");
   });
@@ -137,7 +171,7 @@ describe("cifrado de extremo a extremo", () => {
 });
 
 describe("esPosicionCompartida — el sobre descifrado sigue siendo dato ajeno", () => {
-  it("acepta una posicion bien formada y la tumba de revocacion", () => {
+  it("acepta una posicion bien formada", () => {
     expect(
       esPosicionCompartida({
         coordenada: { lat: -12, lng: -77 },
@@ -147,7 +181,6 @@ describe("esPosicionCompartida — el sobre descifrado sigue siendo dato ajeno",
         expiraEn: null,
       }),
     ).toBe(true);
-    expect(esPosicionCompartida({ revocado: true, timestamp: AHORA })).toBe(true);
   });
 
   it("rechaza coordenadas fuera de rango o campos faltantes", () => {

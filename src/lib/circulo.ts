@@ -1,3 +1,4 @@
+import type { PosicionCompartida } from "./circulo-vinculos";
 import { distanciaMetros } from "./geo";
 import type { Coordenada, IdCategoria, Reporte } from "./tipos";
 
@@ -53,8 +54,42 @@ export interface ContactoCirculo {
   vinculoId?: string;
   /** Clave AES base64url del vinculo. Vive solo en este dispositivo. */
   clave?: string;
-  /** El contacto corto el compartir (tumba recibida). Distinto de nunca haber compartido. */
+  /** El contacto corto el compartir. Distinto de nunca haber compartido. */
   dejoDeCompartir?: boolean;
+  /** Hasta cuando se puede aceptar la invitacion que se le envio (ADR-107). */
+  invitacionExpiraEn?: number;
+}
+
+/**
+ * Que cambia en un contacto vinculado despues de consultar su buzon. `posicion` es el
+ * sobre ya descifrado, o null si no habia o no se pudo abrir. null = no cambia nada.
+ */
+export function aplicarLectura(
+  contacto: ContactoCirculo,
+  lectura: { revocado: boolean; posicion: PosicionCompartida | null },
+  ahora: number,
+): Partial<ContactoCirculo> | null {
+  // Lo que dice el buzon sobre la revocacion manda sobre cualquier sobre (ADR-107).
+  if (lectura.revocado) {
+    return contacto.dejoDeCompartir
+      ? null
+      : { compartiendo: false, coordenada: null, dejoDeCompartir: true };
+  }
+
+  const { posicion } = lectura;
+  if (!posicion) return null;
+  // El tiempo solo avanza: un sobre viejo re-publicado no puede retroceder la posicion.
+  if (posicion.timestamp <= contacto.actualizadoEn) return null;
+  // El plazo viaja cifrado dentro del sobre: si ya vencio, se respeta aqui tambien.
+  if (posicion.expiraEn !== null && ahora >= posicion.expiraEn) return null;
+
+  return {
+    compartiendo: true,
+    dejoDeCompartir: false,
+    coordenada: posicion.coordenada,
+    actualizadoEn: posicion.timestamp,
+    alias: posicion.alias || contacto.alias,
+  };
 }
 
 export type EstadoContacto = "sin_compartir" | "sin_senal" | "en_linea";

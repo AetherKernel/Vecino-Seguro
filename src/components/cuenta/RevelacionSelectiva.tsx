@@ -3,16 +3,18 @@
 import { useState } from "react";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso, EtiquetaSimulado } from "@/components/ui/primitivos";
-import { UMBRAL_REVELACION } from "@/lib/chain/abis";
 
 /**
- * Demostracion del mecanismo de revelacion selectiva (IdentityEscrow.sol).
+ * Demostracion del mecanismo de revelacion selectiva.
  *
- * Es una demo conceptual y se dice: no hay integracion con el Poder Judicial ni
- * custodia de claves por un tercero acreditado. Lo que si muestra, y es lo que
- * importa del diseno, es que ninguna de las tres partes puede abrir el vinculo
- * sola — ni siquiera la plataforma — y que toda solicitud deja rastro publico.
+ * Es una demo conceptual y se dice: hoy no existe, ni hay integracion con el Poder
+ * Judicial ni custodia de claves por un tercero acreditado. Lo que si muestra, y es lo
+ * que importa del diseno, es que ninguna de las tres partes podria abrir el vinculo
+ * sola — ni siquiera la plataforma — y que toda solicitud tendria que dejar rastro.
  */
+
+/** Firmas que haria falta reunir, de las partes que se listan abajo. */
+const UMBRAL_REVELACION = { requeridas: 2, totales: 3 } as const;
 
 interface Guardian {
   id: "usuario" | "plataforma" | "autoridad";
@@ -56,14 +58,14 @@ export function RevelacionSelectiva() {
     <section>
       <div className="mb-2 flex items-center justify-between">
         <h2 className="etiqueta-seccion">Revelacion selectiva</h2>
-        <EtiquetaSimulado titulo="Demostracion del mecanismo, sin integracion legal real" />
+        <EtiquetaSimulado titulo="Demostracion de una idea: todavia no existe ni tiene integracion legal real" />
       </div>
 
       <div className="tarjeta space-y-3 p-4">
         <p className="text-xs leading-relaxed text-suave">
-          Tu identidad real no esta en la cadena ni en nuestros servidores: esta cifrada y solo se
-          abre con {UMBRAL_REVELACION.requeridas} de {UMBRAL_REVELACION.totales} firmas. Toca las
-          firmas para ver como funciona el umbral.
+          Tu nombre y tu correo no se muestran a la red. La idea es que solo pudieran abrirse con{" "}
+          {UMBRAL_REVELACION.requeridas} de {UMBRAL_REVELACION.totales} firmas. Toca las firmas
+          para ver como funcionaria el umbral.
         </p>
 
         <ul className="space-y-2">
@@ -100,14 +102,14 @@ export function RevelacionSelectiva() {
 
         {alcanzado ? (
           <Aviso tono="alerta" icono="candado">
-            Umbral alcanzado ({firmas.size}/{UMBRAL_REVELACION.totales}). El vinculo se descifra
-            solo para el expediente indicado, y la solicitud queda registrada en cadena — cualquiera
-            puede auditar que se pidio revelar una identidad.
+            Umbral alcanzado ({firmas.size}/{UMBRAL_REVELACION.totales}). El vinculo se abriria
+            solo para el expediente indicado, y la solicitud quedaria anotada en un registro que se
+            puede auditar.
           </Aviso>
         ) : (
           <p className="text-[11px] text-tenue">
             {firmas.size}/{UMBRAL_REVELACION.requeridas} firmas. Con menos del umbral, el vinculo
-            sigue cerrado para todos, incluida la plataforma.
+            seguiria cerrado para todos, incluida la plataforma.
           </p>
         )}
       </div>

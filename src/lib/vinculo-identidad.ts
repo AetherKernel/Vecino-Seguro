@@ -2,37 +2,28 @@ import { cifrarSobre, generarClave, type SobreCifrado } from "./circulo-cifrado"
 import { bytesAHex } from "./codificacion";
 
 /**
- * Vinculo wallet<->identidad para IdentityEscrow.sol (ADR-052).
+ * Vinculo cifrado entre el alias y la identidad real (ADR-103).
  *
- * El contrato nunca ve la identidad en claro: solo un bytes32. Ese hash sale de cifrar
+ * Quien lo guarde nunca ve la identidad en claro: solo un hash. Ese hash sale de cifrar
  * el contenido con una clave AES-128-GCM nueva (circulo-cifrado.ts, ya usado en el
  * circulo de cuidado) y hashear el sobre resultante con SHA-256, mismo patron que
  * calcularContentHash en hash.ts.
  *
  * Limite declarado (no oculto): la clave de descifrado queda en este dispositivo, no
- * en un tercero acreditado. Es un compromiso criptografico real on-chain, pero la
- * custodia sigue siendo de demostracion.
+ * en un tercero acreditado. Es un compromiso criptografico real, pero la custodia sigue
+ * siendo de demostracion. Hoy nada lo guarda en un servidor ni lo muestra en pantalla.
  */
 
 const CLAVE_PREFIJO = "vecino-seguro:vinculo-identidad:v1:";
-
-/** Comprobante de la escritura en IdentityEscrow, para mostrarlo tras recargar la pagina. */
-export interface ReciboVinculo {
-  txHash: string;
-  urlExplorador: string;
-  simulado: boolean;
-  chainId: number;
-}
 
 export interface VinculoIdentidad {
   hash: string;
   sobre: SobreCifrado;
   claveB64: string;
   creadoEn: number;
-  recibo?: ReciboVinculo;
 }
 
-/** Cifra `contenido` y devuelve el bytes32 que espera bindIdentity(), mas el sobre y su clave. */
+/** Cifra `contenido` y devuelve su hash, mas el sobre y su clave. */
 export async function construirVinculo(
   contenido: unknown,
 ): Promise<Omit<VinculoIdentidad, "creadoEn">> {
