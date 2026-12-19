@@ -420,8 +420,8 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
           "SELECT reporte_id, creado_en FROM corroboraciones WHERE corroborador = $1 ORDER BY creado_en, reporte_id",
           [autorDireccion],
         ),
-        pool.query<{ reporte_id: string; motivo: string; creado_en: string }>(
-          "SELECT reporte_id, motivo, creado_en FROM denuncias WHERE denunciante = $1 ORDER BY creado_en, reporte_id",
+        pool.query<{ reporte_id: string; motivo: string; detalle: string | null; creado_en: string }>(
+          "SELECT reporte_id, motivo, detalle, creado_en FROM denuncias WHERE denunciante = $1 ORDER BY creado_en, reporte_id",
           [autorDireccion],
         ),
         leerConsentimiento(pool, autorDireccion),
@@ -435,6 +435,7 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
         denuncias: denuncias.rows.map((fila) => ({
           reporteId: fila.reporte_id,
           motivo: fila.motivo as MotivoDenuncia,
+          detalle: fila.detalle,
           creadoEn: Number(fila.creado_en),
         })),
         consentimiento,

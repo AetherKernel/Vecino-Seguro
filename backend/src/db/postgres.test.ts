@@ -616,9 +616,15 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
       await repo.guardarConsentimiento(BETO, consentimiento);
       await repo.registrarDenuncia("beto1", ANA, "datos_personales", "sale mi puerta", 3, T0 + MIN);
       await repo.registrarDenuncia("beto1", CARO, "spam", null, 3, T0 + 2 * MIN);
+      await repo.insertarReporte(reporte("beto2", { autorDireccion: BETO }), T0);
+      await repo.registrarDenuncia("beto2", ANA, "spam", null, 3, T0 + 2 * MIN);
 
       const datos = await repo.exportarDatosDeAutor(ANA);
-      expect(datos.denuncias).toEqual([{ reporteId: "beto1", motivo: "datos_personales", creadoEn: T0 + MIN }]);
+      // El detalle es texto de la persona: el derecho de acceso lo incluye (null si no escribio nada).
+      expect(datos.denuncias).toEqual([
+        { reporteId: "beto1", motivo: "datos_personales", detalle: "sale mi puerta", creadoEn: T0 + MIN },
+        { reporteId: "beto2", motivo: "spam", detalle: null, creadoEn: T0 + 2 * MIN },
+      ]);
       expect(datos.consentimiento).toEqual(consentimiento);
 
       // Sin reportes ni corroboraciones que borrar: no se agrega constancia al registro.
