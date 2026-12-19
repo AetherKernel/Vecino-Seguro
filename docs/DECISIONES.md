@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**62 decisiones registradas · 31 esperan validacion humana**
+**63 decisiones registradas · 32 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -41,6 +41,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-103 | El vinculo cifrado de identidad entra como funcion pura, sin conectarlo a la cadena ni a la pantalla | Definir la custodia de la clave de descifrado (por ejemplo un servicio de claves con umbral 2-de-3) y la regla de inmutabilidad del vinculo antes de conectar esta funcion al backend o a la pantalla. |
 | ADR-104 | Se retira Arbitrum Sepolia: los contratos, Privy, el grifo de gas y el anclaje en cadena salen de la app (VS-01) | Validar con Alexis (responsable de backend) y Kiara (privacidad): (1) que los ADR reemplazados sean 012, 030, 031, 033, 034, 038, 049, 050 y 051, y no el 052 que cita el Plan Inicial, porque el 052 de main es Vercel Analytics; (2) que el codigo de contratos quede solo en la rama archive/arbitrum-hardhat; (3) que la Politica de Privacidad (LEG-002) deje de mencionar blockchain. Cerrar el PR #1 y publicar la rama de archivo en GitHub los hace una persona del equipo. |
 | ADR-105 | Backend propio en contenedor para Cloud Run, con Postgres y un registro encadenado por hashes que se puede borrar (VS-02) | Validar con Alexis: el esquema del registro con compromiso y sal, que AUTH_SECRET se comparta con Cloud Run y la region southamerica-east1. Con Kiara: que la base cuenta como banco de datos personales y requiere la inscripcion y la declaracion del flujo transfronterizo antes de la beta. Activar la facturacion, crear los proyectos de Google Cloud y encender el workflow lo hace una persona del equipo en la Fase 2. |
+| ADR-107 | El buzon del circulo pasa a Postgres con token de escritura, invitaciones que caducan a las 24 h y revocacion que persiste | Confirmar con Kiara (privacidad) que conservar 30 dias la fecha de ultima actividad de un vinculo, sin su contenido, es aceptable y que 24 h es un plazo razonable para aceptar una invitacion. |
 
 ## Indice
 
@@ -108,6 +109,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-104](#adr-104) | Se retira Arbitrum Sepolia: los contratos, Privy, el grifo de gas y el anclaje en cadena salen de la app (VS-01) | IA+Humano | aceptada | media | Implementacion tecnica, Ecosistema del hackathon, Problema e impacto |
 | [ADR-105](#adr-105) | Backend propio en contenedor para Cloud Run, con Postgres y un registro encadenado por hashes que se puede borrar (VS-02) | IA+Humano | aceptada | media | Implementacion tecnica, Problema e impacto |
 | [ADR-106](#adr-106) | Stack del backend: Hono sobre Node 22, node-postgres, migraciones SQL propias y lectura de la cookie con @auth/core | IA | aceptada | alta | Implementacion tecnica |
+| [ADR-107](#adr-107) | El buzon del circulo pasa a Postgres con token de escritura, invitaciones que caducan a las 24 h y revocacion que persiste | IA | aceptada | alta | Implementacion tecnica, Producto y UX |
 
 ---
 
@@ -1991,6 +1993,8 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - El pitch del hackathon ('anclaje en Arbitrum') deja de describir el producto; docs/PITCH.md queda como historico.
 - Las direcciones NEXT_PUBLIC_* de los contratos y NEXT_PUBLIC_PRIVY_APP_ID dejan de tener uso y deben quitarse de Vercel.
 - La rama resolve/missings (PR #1) queda sin nada que traer: su cableado a IdentityEscrow ya no aplica y la pieza util entro con el ADR-103.
+- Los 26 avisos de npm audit de contracts/ (18 altos, en la cadena de herramientas de Hardhat) y el fallo EXDEV de Hardhat en la cache de Windows quedan fuera del producto: el paquete solo existe en la rama de archivo y el CI ya no lo instala. Si alguien lo restaura, hay que rehacer el triage.
+- Las advertencias del build de Next.js por la dependencia de Privy que no se resolvia y la importacion dinamica de viem desaparecen con las dos librerias.
 
 **Costo de revertir.** Medio: restaurar contracts/, src/lib/chain/ y Privy desde archive/arbitrum-hardhat, volver a instalar viem y Privy y redesplegar los contratos. El registro por hashes podria convivir como respaldo.
 
@@ -2065,3 +2069,36 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Sirve a.** Implementacion tecnica
 
 **Evidencia en el codigo.** `backend/package.json`, `backend/src/puertos.ts`
+
+---
+
+## ADR-107
+
+### El buzon del circulo pasa a Postgres con token de escritura, invitaciones que caducan a las 24 h y revocacion que persiste
+
+`2026-12-16` · autor: **IA** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** La revision del canal del circulo dejo riesgos vigentes en .ai-context/05-pendientes.md: cualquiera que capture un vinculoId puede sobrescribir o borrar sobres (R-03); la revocacion solo dura el TTL del canal y luego el observador ve 'sin senal' (R-04); las invitaciones no caducan (R-05); el limite de frecuencia cuenta por instancia (R-07); sin credenciales de Google el buzon queda abierto (R-08); el texto promete una revocacion 'inmediata' que llega en la siguiente consulta (R-09). Con Upstash y funciones sin estado no habia donde guardar mas que el sobre. Con Postgres (ADR-105) si.
+
+**Alternativas descartadas.**
+
+- *Mantener Upstash Redis para el buzon* — Seria un segundo almacen con sus propias credenciales solo para guardar sobres; Postgres ya guarda el resto y permite transacciones para reclamar el buzon sin carreras.
+- *Token de escritura emitido por el servidor al crear la invitacion* — El servidor tendria que entregarlo por un canal que el observador reenvia a quien comparte, y el observador podria escribir en lugar de quien comparte. Derivarlo de la clave del vinculo con HMAC no agrega pasos y ya solo lo conocen los dos telefonos.
+- *Caducidad solo en el cliente, dentro de la invitacion* — Un cliente modificado la ignora. La invitacion se registra en el servidor y la primera escritura se rechaza si su plazo paso; el cliente ademas avisa antes de intentarlo.
+
+**Decision.** El buzon vive en Postgres (tabla del circulo con vinculo, sobre cifrado, hash del token de escritura, plazo de la invitacion, marca de revocado y ultima actividad). Quien observa registra la invitacion con POST /api/circulo/:vinculoId/invitacion y un plazo de 24 h como maximo. La primera escritura valida reclama el buzon con SHA-256 del token que manda quien comparte en la cabecera x-vecino-escritura (base64url de HMAC-SHA256 de la clave del vinculo con la etiqueta 'vecino-seguro:circulo:escritura:v1'); las siguientes escrituras y la revocacion exigen el mismo token. Revocar borra el sobre y deja revocado=true, que GET devuelve aunque el sobre haya caducado; un vinculo revocado no se reabre. Las filas se borran a los 30 dias sin actividad. El limite de frecuencia es la tabla compartida de cuotas (global, no por instancia) y el backend exige sesion en todo el circulo salvo el modo demo local, que se niega a arrancar en Cloud Run. El texto de la interfaz deja de prometer una revocacion 'inmediata'.
+
+**Consecuencias.**
+
+- Cierra R-03, R-04, R-05, R-07, R-08 y R-09 cuando el backend este desplegado; mientras la app siga en modo simulado, el circulo no tiene canal compartido.
+- Siguen abiertos R-01, R-02, R-06 (claves en localStorage) y R-10 (sobres sin AAD): no dependen del backend.
+- Las invitaciones y vinculos creados con el canal anterior dejan de servir: hay que volver a invitar. Es una beta sin usuarios fijos.
+- El servidor guarda cuando hubo actividad en un vinculo durante 30 dias, sin poder leer su contenido.
+
+**Costo de revertir.** Bajo: quitar la cabecera y el registro de invitacion devuelve el comportamiento anterior; la tabla queda sin uso.
+
+**Sirve a.** Implementacion tecnica, Producto y UX
+
+**Evidencia en el codigo.** `backend/src/puertos.ts`, `src/lib/api/contrato.ts`
+
+> **Necesita decision humana:** Confirmar con Kiara (privacidad) que conservar 30 dias la fecha de ultima actividad de un vinculo, sin su contenido, es aceptable y que 24 h es un plazo razonable para aceptar una invitacion.
