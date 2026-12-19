@@ -22,7 +22,7 @@ import {
   buscarCorroboraciones,
   evaluarCorroboracion,
   evaluarReporte,
-  POLITICA_RECOMPENSA,
+  LIMITES_ANTISYBIL,
   type ReporteEvaluable,
 } from "../../src/lib/antisybil";
 import { bytesAHex, desdeBase64url } from "../../src/lib/codificacion";
@@ -84,8 +84,8 @@ const MENSAJE_LIMITE = "Demasiadas solicitudes. Espera un momento.";
 
 /** Ventana de reportes que alimenta la politica: cubre la hora por wallet y los 30 min. */
 const VENTANA_POLITICA_MS = Math.max(
-  POLITICA_RECOMPENSA.ventanaMs,
-  POLITICA_RECOMPENSA.ventanaCorroboracionMs,
+  LIMITES_ANTISYBIL.ventanaMs,
+  LIMITES_ANTISYBIL.ventanaCorroboracionMs,
 );
 
 const LISTADO_POR_DEFECTO = 200;

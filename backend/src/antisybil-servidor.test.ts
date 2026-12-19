@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { POLITICA_RECOMPENSA } from "../../src/lib/antisybil";
+import { LIMITES_ANTISYBIL } from "../../src/lib/antisybil";
 import { MIRAFLORES, montar, pedir, reporteValido, T0, type Montaje } from "./pruebas/ayudas";
 
 /**
@@ -13,7 +13,7 @@ const {
   esperaMismaZonaMs,
   ventanaCorroboracionMs,
   maxReportesPorVentana,
-} = POLITICA_RECOMPENSA;
+} = LIMITES_ANTISYBIL;
 
 /** Zonas distintas: ~1,1 km entre una y otra. */
 const zona = (i: number) => ({ lat: MIRAFLORES.lat + i * 0.01, lng: MIRAFLORES.lng });
