@@ -5,7 +5,7 @@ import { signIn } from "next-auth/react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { Icono } from "@/components/ui/Icono";
-import { EtiquetaSimulado, Tarjeta } from "@/components/ui/primitivos";
+import { Aviso, EtiquetaSimulado, Tarjeta } from "@/components/ui/primitivos";
 import { obtenerCategoria } from "@/lib/categorias";
 import { tiempoRelativo } from "@/lib/formato";
 
@@ -21,8 +21,9 @@ import { tiempoRelativo } from "@/lib/formato";
  * Ensena el agregado por zona (cuanto pasa y donde), nunca el detalle sensible: sin
  * descripciones completas, sin coordenadas, sin autor. Eso ya exige cuenta.
  *
- * Honestidad sobre el dato: mientras no haya contrato desplegado, lo que se ve son los
- * reportes de este dispositivo mas los sembrados de demo. Se dice aqui, no en el pitch.
+ * Honestidad sobre el dato: en modo simulado, lo que se ve son los reportes de este
+ * dispositivo mas los sembrados de demo; con backend, los de toda la red. Se dice aqui,
+ * no en el pitch.
  */
 
 const VENTANA_MS = 24 * 3_600_000;
@@ -30,7 +31,7 @@ const MAX_ZONAS = 4;
 const MAX_EVENTOS = 5;
 
 export function VistaEventosPublica() {
-  const { reportes, cargando, cuenta } = useApp();
+  const { reportes, cargando, cuenta, errorRed } = useApp();
   const googleDisponible = useGoogleDisponible();
 
   const ahora = Date.now();
@@ -47,17 +48,25 @@ export function VistaEventosPublica() {
     .slice(0, MAX_ZONAS);
 
   const maximo = porZona[0]?.[1] ?? 1;
-  const corroborados = recientes.filter((r) => r.corroboraciones.length > 0).length;
+  const corroborados = recientes.filter((r) => r.corroboraciones > 0).length;
   const ultimos = reportes.slice(0, MAX_EVENTOS);
   // Sin datos de demo (ADR-040) una red recien estrenada esta vacia de verdad. Mostrar
   // tres ceros es el peor gancho posible; se cambia por una invitacion a estrenarla.
-  const vacia = !cargando && reportes.length === 0;
+  const vacia = !cargando && reportes.length === 0 && !errorRed;
   // Los sembrados llevan esSemilla; si no hay ninguno, lo que se ve es actividad real
   // y la etiqueta de simulado seria mentira al reves.
   const hayDatosSembrados = reportes.some((r) => r.esSemilla);
 
   return (
     <div className="space-y-2">
+      {errorRed ? (
+        <div role="alert">
+          <Aviso tono="alerta" icono="alerta">
+            {errorRed}
+          </Aviso>
+        </div>
+      ) : null}
+
       <Tarjeta className="p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -73,7 +82,7 @@ export function VistaEventosPublica() {
             </p>
           </div>
           {hayDatosSembrados ? (
-            <EtiquetaSimulado titulo="Incluye reportes sembrados de demostracion. El indice compartido entre telefonos necesita el contrato desplegado." />
+            <EtiquetaSimulado titulo="Incluye reportes sembrados de demostracion, guardados solo en este telefono." />
           ) : null}
         </div>
 
@@ -86,8 +95,8 @@ export function VistaEventosPublica() {
               Todavia no hay reportes en esta red
             </p>
             <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-suave">
-              Esta empezando. El primer aviso de tu cuadra puede ser el tuyo — y queda
-              anclado con fecha cierta desde el minuto uno.
+              Esta empezando. El primer aviso de tu cuadra puede ser el tuyo, con fecha y hora
+              desde el primer minuto.
             </p>
           </div>
         ) : (
@@ -152,9 +161,9 @@ export function VistaEventosPublica() {
                         {r.zonaNombre} · {tiempoRelativo(r.creadoEn, ahora)}
                       </span>
                     </span>
-                    {r.corroboraciones.length > 0 ? (
+                    {r.corroboraciones > 0 ? (
                       <span className="shrink-0 rounded-full bg-marca/10 px-2 py-0.5 text-[10px] font-semibold text-marca">
-                        {r.corroboraciones.length} confirman
+                        {r.corroboraciones} confirman
                       </span>
                     ) : null}
                   </li>
@@ -193,7 +202,7 @@ export function VistaEventosPublica() {
             <ul className="mt-2.5 space-y-1.5">
               {[
                 "Reportar lo que ves, con tu alias y sin dar tu nombre",
-                "Confirmar el aviso de un vecino y ganar recompensa",
+                "Confirmar el aviso de un vecino cuando estuviste ahi",
                 "Avisar a tu familia cuando pasa algo cerca de ellos",
               ].map((t) => (
                 <li key={t} className="flex gap-2">
@@ -224,7 +233,7 @@ export function VistaEventosPublica() {
 
             <p className="mt-2 text-[11px] leading-relaxed text-tenue">
               El vecino nunca paga. Entrar con Google solo sirve para recuperar tu mismo alias
-              en otro telefono — la red te sigue viendo como <code>vecino-1234</code>.
+              en otro telefono — la red te sigue viendo como <code>vecino-1234-5678</code>.
             </p>
           </>
         )}

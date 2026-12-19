@@ -4,12 +4,12 @@ import type { Identidad } from "./tipos";
 /**
  * Identidad pseudonima (ADR-005).
  *
- * El vecino no ve nunca una seed phrase: abre la app y ya tiene un alias.
- * Hoy ese alias se genera en el dispositivo y se guarda localmente; cuando entre
- * Privy o Web3Auth, esta funcion se reemplaza y las pantallas no se enteran.
+ * El vecino no crea ni recuerda nada: abre la app y ya tiene un alias. Sin cuenta, el
+ * alias se genera en el dispositivo y se guarda localmente. Con cuenta de Google, se
+ * deriva de ella (`derivarIdentidadDeCuenta`); el backend hace la misma derivacion con
+ * la cookie de sesion, asi que el cliente nunca elige quien es ante la red (ADR-105).
  *
- * La identidad real NUNCA vive aqui. El vinculo cifrado wallet-persona lo custodia
- * IdentityEscrow.sol y solo se abre con 2 de 3 firmas.
+ * La identidad real NUNCA vive aqui: ni el nombre ni el correo de la cuenta llegan a la red.
  */
 
 const CLAVE = "vecino-seguro:identidad:v1";
@@ -23,11 +23,15 @@ function hexAleatorio(bytes: number): string {
   return bytesAHex(buffer);
 }
 
-/** Alias legible a partir de una direccion. Mismo formato para todas las identidades. */
+/**
+ * Alias legible a partir de una direccion (ADR-109): `vecino-NNNN-NNNN`, con los 8
+ * ultimos digitos hexadecimales modulo 10^8. Mismo formato para todas las identidades;
+ * el backend importa esta funcion.
+ */
 export function seudonimoDeDireccion(direccion: string): string {
-  const bruto = parseInt(direccion.slice(-4), 16);
-  const numero = Number.isNaN(bruto) ? 0 : bruto % 10000;
-  return `vecino-${numero.toString().padStart(4, "0")}`;
+  const bruto = parseInt(direccion.slice(-8), 16);
+  const numero = (Number.isNaN(bruto) ? 0 : bruto % 100_000_000).toString().padStart(8, "0");
+  return `vecino-${numero.slice(0, 4)}-${numero.slice(4)}`;
 }
 
 function crearIdentidad(): Identidad {
@@ -49,8 +53,6 @@ function crearIdentidad(): Identidad {
  *
  * Limite declarado: esto es una derivacion de demostracion, no una funcion de derivacion
  * de claves. No produce una llave con la que firmar — produce un identificador estable.
- * La version de produccion usa wallet abstraction (Privy/Web3Auth) y el vinculo cifrado
- * lo custodia IdentityEscrow.
  */
 export async function derivarIdentidadDeCuenta(
   idCuenta: string,
@@ -78,14 +80,17 @@ function esIdentidad(valor: unknown): valor is Identidad {
 /** Recupera la identidad del dispositivo o crea una nueva. Solo cliente. */
 export function cargarOCrearIdentidad(): Identidad {
   if (typeof window === "undefined") {
-    return { seudonimo: "vecino-0000", direccion: "0x", creadoEn: 0, simulado: true };
+    return { seudonimo: seudonimoDeDireccion("0x"), direccion: "0x", creadoEn: 0, simulado: true };
   }
 
   try {
     const guardada = window.localStorage.getItem(CLAVE);
     if (guardada) {
       const parseada: unknown = JSON.parse(guardada);
-      if (esIdentidad(parseada)) return parseada;
+      // El alias se recalcula: si cambia su formato, el guardado queda viejo (ADR-109).
+      if (esIdentidad(parseada)) {
+        return { ...parseada, seudonimo: seudonimoDeDireccion(parseada.direccion) };
+      }
     }
   } catch {
     // localStorage bloqueado o dato corrupto: se genera una identidad nueva.

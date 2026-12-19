@@ -2,9 +2,9 @@
 
 # Arquitectura — Vecino Seguro
 
-**Version:** 0.1.0-beta.2 · **Actualizado:** 2026-08-09
+**Version:** 0.1.0-beta.2 · **Actualizado:** 2026-12-16
 
-Indice de funcionalidades con su codigo y sus tests. El detalle (problema, flujo de un reporte, limites, siguientes pasos) se ve en la pestana Arquitectura de la app, que lee el mismo `src/data/arquitectura.json`. Las decisiones estan en [DECISIONES.md](DECISIONES.md).
+Indice de funcionalidades con su codigo y sus tests. El detalle (problema, flujo de un reporte, limites, seguimiento) se ve en la pestana Arquitectura de la app, que lee el mismo `src/data/arquitectura.json`. Las decisiones estan en [DECISIONES.md](DECISIONES.md).
 
 ## Funcionalidades
 
@@ -12,22 +12,23 @@ Indice de funcionalidades con su codigo y sus tests. El detalle (problema, flujo
 | --- | --- | --- | --- |
 | Interfaz mobile-first `ui` | Listo | `src/app`<br>`src/components` | — |
 | Dominio y reglas `dominio` | Listo | `src/lib/tipos.ts`<br>`src/lib/hash.ts`<br>`src/lib/geo.ts`<br>`src/lib/antisybil.ts`<br>`src/lib/categorias.ts`<br>`src/lib/zonas.ts`<br>`src/lib/codificacion.ts` | `src/lib/hash.test.ts`<br>`src/lib/geo.test.ts`<br>`src/lib/antisybil.test.ts`<br>`src/lib/zonas.test.ts`<br>`src/lib/codificacion.test.ts` |
-| Estado y persistencia `estado` | Simulado | `src/lib/repositorio.ts`<br>`src/lib/seed.ts`<br>`src/components/proveedores/AppProvider.tsx`<br>`src/lib/flujo-reporte.ts` | — |
-| Capa de cadena (Arbitrum) `cadena` | Listo | `src/lib/chain/types.ts`<br>`src/lib/chain/mock-adapter.ts`<br>`src/lib/chain/arbitrum-adapter.ts`<br>`src/lib/chain/proveedor-inyectado.ts`<br>`src/lib/chain/eventos.ts`<br>`src/lib/chain/redes.ts`<br>`src/lib/chain/abis.ts`<br>`src/components/proveedores/ProveedorPrivy.tsx` | `src/lib/chain/arbitrum-adapter.test.ts`<br>`src/lib/chain/eventos.test.ts` |
+| Estado y persistencia `estado` | Listo | `src/lib/seed.ts`<br>`src/components/proveedores/AppProvider.tsx`<br>`src/lib/flujo-reporte.ts`<br>`src/lib/escalamientos-repositorio.ts` | `src/lib/flujo-reporte.test.ts` |
+| Registro de reportes `registro` | Simulado | `src/lib/registro/index.ts`<br>`src/lib/registro/adaptador.ts`<br>`src/lib/registro/api.ts`<br>`src/lib/registro/simulado.ts`<br>`src/lib/registro/local.ts`<br>`src/lib/registro/cadena-local.ts`<br>`src/lib/api/contrato.ts` | `src/lib/registro/index.test.ts`<br>`src/lib/registro/api.test.ts`<br>`src/lib/registro/simulado.test.ts`<br>`src/lib/registro/local.test.ts`<br>`src/lib/registro/cadena-local.test.ts` |
+| Backend propio (Fase 2) `backend` | Pendiente de despliegue | `backend/package.json`<br>`backend/src/puertos.ts` | — |
 | Evidencia (IPFS) `storage` | Simulado | `src/lib/storage/index.ts`<br>`src/lib/imagen.ts` | `src/lib/imagen.test.ts` |
-| Puente con la autoridad `escalamiento` | Simulado | `src/app/api/escalamiento/route.ts` | — |
-| Identidad, acceso y revelación selectiva `identidad` | Simulado | `src/auth.ts`<br>`src/lib/identidad.ts`<br>`src/components/cuenta/AccesoGoogle.tsx`<br>`src/components/cuenta/RevelacionSelectiva.tsx`<br>`src/lib/acceso.ts`<br>`src/lib/vinculo-identidad.ts` | `src/lib/identidad.test.ts`<br>`src/lib/acceso.test.ts`<br>`src/lib/vinculo-identidad.test.ts` |
-| Agregado comunitario de sismos `sismos` | Listo | `src/lib/sismos.ts`<br>`src/lib/sismos-oficiales.ts`<br>`src/lib/sismos-repositorio.ts`<br>`src/app/api/sismos/route.ts`<br>`src/components/sismos/AlarmaSismo.tsx`<br>`src/components/sismos/ListaSismos.tsx` | `src/lib/sismos.test.ts`<br>`src/lib/sismos-oficiales.test.ts` |
-| Círculo de cuidado `circulo` | Simulado | `src/lib/circulo.ts`<br>`src/lib/circulo-simulacion.ts`<br>`src/components/circulo/PanelCirculo.tsx`<br>`src/lib/circulo-cifrado.ts`<br>`src/lib/circulo-vinculos.ts`<br>`src/lib/circulo-transporte.ts`<br>`src/lib/circulo-repositorio.ts`<br>`src/app/api/circulo/[vinculoId]/route.ts` | `src/lib/circulo.test.ts`<br>`src/lib/circulo-vinculos.test.ts` |
+| Puente con la autoridad `escalamiento` | Pendiente de despliegue | `src/components/proveedores/AppProvider.tsx`<br>`src/components/reportes/HojaDetalle.tsx` | — |
+| Identidad y acceso `identidad` | Simulado | `src/auth.ts`<br>`src/lib/identidad.ts`<br>`src/components/cuenta/AccesoGoogle.tsx`<br>`src/components/cuenta/RevelacionSelectiva.tsx`<br>`src/lib/acceso.ts`<br>`src/lib/vinculo-identidad.ts` | `src/lib/identidad.test.ts`<br>`src/lib/acceso.test.ts`<br>`src/lib/vinculo-identidad.test.ts` |
+| Agregado comunitario de sismos `sismos` | Listo | `src/lib/sismos.ts`<br>`src/lib/sismos-oficiales.ts`<br>`src/lib/sismos-repositorio.ts`<br>`src/components/sismos/AlarmaSismo.tsx`<br>`src/components/sismos/ListaSismos.tsx` | `src/lib/sismos.test.ts`<br>`src/lib/sismos-oficiales.test.ts` |
+| Círculo de cuidado `circulo` | Simulado | `src/lib/circulo.ts`<br>`src/lib/circulo-simulacion.ts`<br>`src/components/circulo/PanelCirculo.tsx`<br>`src/lib/circulo-cifrado.ts`<br>`src/lib/circulo-vinculos.ts`<br>`src/lib/circulo-transporte.ts`<br>`src/lib/circulo-repositorio.ts` | `src/lib/circulo.test.ts`<br>`src/lib/circulo-vinculos.test.ts` |
 | Despliegue y cabeceras `despliegue` | Listo | `next.config.ts`<br>`vercel.json`<br>`scripts/preflight-env.mjs`<br>`.github/workflows/ci.yml` | — |
 | Gobernanza del desarrollo con IA `gobernanza` | Listo | `src/data/decisiones.json`<br>`src/data/arquitectura.json`<br>`scripts/validate-data.mjs`<br>`scripts/generate-docs.mjs` | — |
 
-## Contratos
+## Backend
 
-Paquete aparte en `contracts/` (ver [contracts/README.md](../contracts/README.md)).
+Paquete aparte en `backend/` (ADR-105). Existe en codigo; no esta desplegado.
 
-| Contrato | Estado | Red |
-| --- | --- | --- |
-| `ReportRegistry.sol` | Listo | Arbitrum Sepolia — 0x322a2862C2218136124DF6f1d030E9942aBe43Ba (verificado en Arbiscan) |
-| `TokenReward.sol` | Listo | Arbitrum Sepolia — 0x6E1B4747913431343196FD1D4b6772c5d43E9Fa5 (verificado en Arbiscan) |
-| `IdentityEscrow.sol` | Listo | Arbitrum Sepolia — 0x84F39967863b42D4041988ADc9a88F8D32729eF2 (verificado en Arbiscan) |
+| Servicio | Estado | Despliegue | Rutas |
+| --- | --- | --- | --- |
+| API de reportes | Pendiente de despliegue | Cloud Run (Fase 2). No desplegada; hoy corre solo en local con docker compose. | `GET /api/reportes`<br>`POST /api/reportes`<br>`POST /api/reportes/:id/corroboraciones`<br>`DELETE /api/reportes/:id` |
+| Registro encadenado y derechos ARCO | Pendiente de despliegue | Cloud Run + Postgres (Fase 2). No desplegado. | `GET /api/registro`<br>`GET /api/mis-datos`<br>`DELETE /api/mis-datos` |
+| Sismos, escalamiento y círculo | Pendiente de despliegue | Se mudan desde Next.js al backend con la misma forma (ADR-105). Hoy sin respuesta. | `GET /api/sismos`<br>`POST /api/escalamiento`<br>`GET|PUT|DELETE /api/circulo/:vinculoId`<br>`POST /api/circulo/:vinculoId/invitacion` |

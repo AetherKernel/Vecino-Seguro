@@ -32,7 +32,7 @@ QR o diapositiva que lo mencione hay que rehacerlo.
 | `next.config.ts` | Cabeceras de seguridad y CSP. Van aquí y no en `vercel.json` para que apliquen también en `next start` y se puedan probar antes de desplegar (ADR-016). |
 | `scripts/preflight-env.mjs` | Corre antes de cada build. **Aborta** si hay un secreto con prefijo `NEXT_PUBLIC_` o una `NEXT_PUBLIC_SITE_URL` malformada. Todo lo demás son avisos. |
 | `.vercelignore` | Recorta lo que se sube al build: `node_modules`, `.next`, `.git`, tests, `.env*`. |
-| `.github/workflows/ci.yml` | Dos jobs en cada push y PR a `main` y `staging`: "Verificación completa" (`npm run check` + `npm run build`) y "Contratos" (`contracts/`). Bloquean un merge solo si se marcan como requeridos en GitHub. |
+| `.github/workflows/ci.yml` | Dos jobs en cada push y PR a `main` y `staging`: "Verificación completa" (`npm run check` + `npm run build`) y "Backend" (pruebas con Postgres 16, build e imagen). Bloquean un merge solo si se marcan como requeridos en GitHub. |
 | `.gitattributes` | Normaliza finales de línea entre Windows (equipo) y Linux (Vercel/CI). |
 
 El build que corre Vercel es `npm run build`, que equivale a:
@@ -61,7 +61,7 @@ Se hacen una sola vez, en **Project Settings**.
 
 ### Functions (opcional)
 - **Function Region**: por defecto es Washington (`iad1`). Para menor latencia desde Lima se
-  puede poner **São Paulo (`gru1`)**. Solo afecta a `/api/escalamiento`; las páginas se sirven
+  puede poner **São Paulo (`gru1`)**. Solo afecta a `/api/auth`, la única ruta que ejecuta Vercel; las páginas se sirven
   desde el CDN igual. Es un toggle del panel, sin riesgo para el build — por eso **no** está en
   `vercel.json`, donde un valor no soportado tumbaría el deploy.
 
@@ -111,27 +111,40 @@ Qué implica para el equipo:
 
 ## 3. Variables de entorno
 
-**La app funciona sin ninguna.** Se cargan en **Settings > Environment Variables**.
+**La app funciona sin ninguna** (modo simulado). Se cargan en **Settings > Environment Variables**.
 
 > Las variables `NEXT_PUBLIC_*` se incrustan en el JavaScript durante el **build**.
 > Cambiarlas en el panel **no** afecta a un deploy ya publicado: hay que hacer
-> **Deployments > Redeploy**. Lo mismo vale para `ESCALATION_WEBHOOK_URL`, porque Vercel
-> congela el entorno al crear el deployment.
+> **Deployments > Redeploy**. Lo mismo vale para `BACKEND_URL`, porque las reescrituras se fijan
+> al construir.
 
 | Variable | Ámbito | Notas |
 | --- | --- | --- |
-| `NEXT_PUBLIC_CHAIN_MODE` | Production, Preview | `simulado` por defecto. `arbitrum` necesita además las direcciones de contratos. |
-| `NEXT_PUBLIC_CHAIN_ID` | Production, Preview | `421614` Sepolia, `42161` One. |
-| `NEXT_PUBLIC_*_ADDRESS` | Production, Preview | Las publica el equipo de contratos. |
+| `NEXT_PUBLIC_REGISTRO_MODO` | Production, Preview | `simulado` por defecto. `api` habla con el backend y necesita `BACKEND_URL`. |
+| `BACKEND_URL` | Production, Preview | Dirección del backend, sin barra final. De servidor: nunca con `NEXT_PUBLIC_`. |
 | `NEXT_PUBLIC_SITE_URL` | Production | Solo si se estrena dominio propio. URL absoluta con `https`, sin barra final. |
 | `PINATA_JWT` | Production, Preview · **Sensitive** | **Secreto.** Nunca con prefijo `NEXT_PUBLIC_`. |
-| `ESCALATION_WEBHOOK_URL` | **Solo Production** | **Secreto.** Así una rama de preview no puede avisar a un serenazgo real por accidente. |
 | `CSP_MODO` | Production | Vacío = CSP activa. `report-only` degrada la política sin bloquear nada. |
 
 Todo esto está también en [`.env.example`](../.env.example), con las advertencias al lado
 de cada variable.
 
 ---
+
+El webhook de la autoridad (`ESCALATION_WEBHOOK_URL`) y `DATABASE_URL` son variables del **backend**, no de Vercel.
+`AUTH_SECRET` debe ser el mismo en los dos.
+
+**Quitar del panel si siguen ahí:** `NEXT_PUBLIC_CHAIN_MODE`, `NEXT_PUBLIC_CHAIN_ID`, las `NEXT_PUBLIC_*_ADDRESS`,
+`NEXT_PUBLIC_REPORT_REGISTRY_DEPLOY_BLOCK`, `NEXT_PUBLIC_PRIVY_APP_ID`, `GAS_DRIP_PRIVATE_KEY`,
+`ESCALATION_WEBHOOK_URL` y `UPSTASH_REDIS_REST_URL` / `_TOKEN`.
+
+## 3.a Backend
+
+El código está en `backend/`; **no está desplegado**. En local: `docker compose -p vecino-seguro up -d --build` y
+`BACKEND_URL=http://localhost:8080`. Para Google Cloud: [infra/README.md](../infra/README.md).
+
+Mientras no haya backend desplegado, producción no tiene `/api/circulo`, `/api/escalamiento` ni `/api/sismos`: el
+círculo, el aviso a la autoridad y el panel de sismos oficiales no funcionan allí. No fusionar a `main` antes.
 
 ## 3.b Login con Google
 
@@ -140,7 +153,7 @@ alguien con acceso a la cuenta de Google del equipo. Sin ellas la app funciona i
 no aparece y todos usan su seudónimo local.
 
 > Qué hace y qué no: entrar **no** te identifica ante la red vecinal. Tu alias público sigue
-> siendo `vecino-1234` y es lo único que ven los demás y lo único que toca la cadena. Google
+> siendo `vecino-1234-5678` y es lo único que ven los demás. Google
 > sirve para recuperar el mismo alias desde otro teléfono (ADR-021).
 
 ### Crear el cliente OAuth
@@ -201,17 +214,12 @@ Para el ensayo con los compañeros, cada uno con su cuenta de Google:
    tipo, la pestaña **Arquitectura** (pública a propósito, ADR-044) y el botón
    **Entrar** al centro de la barra. Nada más.
 5. Al entrar con Google: aparecen Reportar, Círculo y Cuenta. El alias
-   `vecino-XXXX` se deriva de la cuenta — entrar desde otro teléfono da el mismo.
-6. Probar el ciclo completo entre dos personas: A reporta, B lo ve en el mapa **de su
-   propio dispositivo** — ojo: sin contrato desplegado el índice compartido no existe,
-   así que B solo verá lo suyo. Esa es la limitación conocida (ADR-038); la
-   corroboración a menos de 300 m (ADR-041) sí se puede probar con los dos teléfonos
-   físicamente juntos sobre el mismo reporte del dispositivo de A.
+   `vecino-XXXX-XXXX` se deriva de la cuenta — entrar desde otro teléfono da el mismo.
+6. Probar el ciclo completo entre dos personas: A reporta y B lo ve en su mapa. Solo pasa en modo `api`
+   con el backend levantado; en modo simulado cada teléfono ve lo suyo.
 7. Para volver a sembrar la demo del pitch: `NEXT_PUBLIC_DATOS_DEMO=1` + **Redeploy**.
 
-> Lo que ve cada teléfono es SU almacenamiento local. Dos teléfonos solo verán los mismos
-> reportes cuando el equipo de contratos despliegue `ReportRegistry` y se carguen las
-> direcciones (ADR-038). No es un bug de la prueba: es el límite declarado de la beta.
+> En modo simulado, lo que ve cada teléfono es SU almacenamiento local.
 
 ---
 
@@ -243,9 +251,9 @@ Lo que hay que saber para no romperla:
   scripts inline y los marcadores del mapa se pintan con atributo `style`. Sin eso, la app no
   hidrata y el mapa no aparece.
 - `img-src` incluye `data:` y `blob:` por las miniaturas de canvas y la vista previa de la foto.
-- Los orígenes de Arbitrum y Pinata **ya están permitidos**, para que la integración del equipo
-  de contratos no falle en silencio.
-- **Si conectas algo nuevo** (Privy, Web3Auth, otro RPC) y deja de cargar: mira la consola del
+- Los orígenes de Pinata **ya están permitidos**. El backend no necesita ninguno: se llega a él por
+  `/api/...` en el mismo origen.
+- **Si conectas algo nuevo** (un proveedor externo nuevo) y deja de cargar: mira la consola del
   navegador. La CSP dice exactamente qué origen bloqueó. Se agrega a la lista de `next.config.ts`.
 - **Válvula de emergencia**: `CSP_MODO=report-only` en Vercel + Redeploy. La política pasa a solo
   reportar y no bloquea nada.

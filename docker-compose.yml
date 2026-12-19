@@ -1,0 +1,93 @@
+# Staging local que imita a Cloud Run (ADR-105): la misma imagen, solo lectura, sin root,
+# 512 MB y 1 CPU, con Postgres en un contenedor.
+#
+#   docker compose -p vecino-seguro up -d --build          # db + migrar + api
+#   docker compose -p vecino-seguro --profile demo up -d   # ademas siembra datos de demo
+#   docker compose -p vecino-seguro down                   # apaga y conserva los datos
+#   docker compose -p vecino-seguro down -v                # apaga y borra el volumen
+#
+# El frontend corre en el host: BACKEND_URL=http://localhost:8080 npm run dev
+# Todo lo de aqui es SOLO LOCAL: los valores son de relleno y SESION_DEMO=1 acepta
+# `x-vecino-demo: <id>` como sesion (el servidor se niega si detecta Cloud Run).
+
+name: vecino-seguro
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  image: vecino-seguro-api:local
+  environment: &entorno
+    DATABASE_URL: postgres://vecino:vecino-local@db:5432/vecino
+    APP_VERSION: local
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: vecino
+      POSTGRES_PASSWORD: vecino-local
+      POSTGRES_DB: vecino
+    volumes:
+      - datos-db:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vecino -d vecino"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrar:
+    <<: *backend
+    command: ["node", "dist/migrar.js"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  sembrar:
+    <<: *backend
+    profiles: ["demo"]
+    command: ["node", "dist/sembrar.js"]
+    depends_on:
+      migrar:
+        condition: service_completed_successfully
+    restart: "no"
+
+  api:
+    <<: *backend
+    environment:
+      <<: *entorno
+      PORT: "8080"
+      # Secreto de relleno, solo local. En Vercel y Cloud Run es el real, compartido.
+      AUTH_SECRET: solo-local-no-usar-en-ningun-otro-lado-0123456789
+      SESION_DEMO: "1"
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      migrar:
+        condition: service_completed_successfully
+    read_only: true
+    user: "1000:1000"
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: 1.0
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8080/api/salud').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+volumes:
+  datos-db:

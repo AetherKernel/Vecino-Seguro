@@ -1,0 +1,78 @@
+"use client";
+
+import { signOut } from "next-auth/react";
+import { useState } from "react";
+import { useApp } from "@/components/proveedores/AppProvider";
+import { Aviso } from "@/components/ui/primitivos";
+
+/**
+ * "Borrar mi cuenta" (ADR-108): el mismo boton en Cuenta y en /borrar-cuenta. Pide
+ * confirmacion, llama a DELETE /api/mis-datos y cierra la sesion.
+ */
+export function BorrarCuenta({ deshabilitado = false }: { deshabilitado?: boolean }) {
+  const { borrarMisDatos, cuenta, identidad } = useApp();
+  const [confirmando, setConfirmando] = useState(false);
+  const [borrando, setBorrando] = useState(false);
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
+
+  const borrar = async () => {
+    setBorrando(true);
+    setAviso(null);
+    const resultado = await borrarMisDatos();
+    if (resultado.ok && cuenta) {
+      await signOut({ redirectTo: "/borrar-cuenta?listo=1" });
+      return;
+    }
+    setBorrando(false);
+    setConfirmando(false);
+    setAviso({ ok: resultado.ok, texto: resultado.mensaje });
+  };
+
+  return (
+    <div className="space-y-3">
+      {confirmando ? (
+        <>
+          <Aviso tono="alerta" icono="alerta">
+            Se borran tus avisos, tus confirmaciones, los reportes que hiciste sobre avisos
+            ajenos y lo que aceptaste. No se pueden recuperar. Tu cuenta de Google no se toca.
+          </Aviso>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmando(false)}
+              disabled={borrando}
+              className="toque rounded-xl border border-borde bg-superficie-alta py-3 text-sm font-medium text-suave disabled:opacity-50"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={() => void borrar()}
+              disabled={borrando}
+              className="toque rounded-xl bg-alerta py-3 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              {borrando ? "Borrando…" : "Si, borrar mi cuenta"}
+            </button>
+          </div>
+        </>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setConfirmando(true)}
+          disabled={deshabilitado || identidad === null}
+          className="toque w-full rounded-xl border border-alerta/40 bg-alerta/10 py-3 text-sm font-semibold text-alerta disabled:opacity-50"
+        >
+          Borrar mi cuenta
+        </button>
+      )}
+
+      {aviso ? (
+        <div role={aviso.ok ? "status" : "alert"}>
+          <Aviso tono={aviso.ok ? "exito" : "alerta"} icono={aviso.ok ? "check" : "alerta"}>
+            {aviso.texto}
+          </Aviso>
+        </div>
+      ) : null}
+    </div>
+  );
+}

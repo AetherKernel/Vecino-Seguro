@@ -54,7 +54,7 @@ export default function ImagenOpenGraph() {
             Reporta tu cuadra en tres toques.
           </span>
           <span style={{ fontSize: 34, color: "#2fe6a8", lineHeight: 1.3 }}>
-            Evidencia anclada en Arbitrum. Identidad pseudonima.
+            Foto como evidencia. Identidad pseudonima.
           </span>
         </div>
 

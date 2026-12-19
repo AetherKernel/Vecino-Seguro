@@ -6,7 +6,7 @@ export const metadata = {
   // El layout raiz aplica la plantilla "%s · Vecino Seguro".
   title: "Arquitectura",
   description:
-    "Como esta construido Vecino Seguro: capas, flujo de un reporte, contratos en Arbitrum, bitacora de decisiones y limites declarados de la beta.",
+    "Como esta construido Vecino Seguro: capas, flujo de un reporte, backend y registro, bitacora de decisiones y limites declarados de la beta.",
 };
 
 export default function PaginaArquitectura() {

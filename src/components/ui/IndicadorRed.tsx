@@ -1,26 +1,25 @@
 "use client";
 
-import { obtenerAdaptadorDeCadena } from "@/lib/chain";
+import { useApp } from "@/components/proveedores/AppProvider";
 
 /**
- * Chip que dice en que red esta corriendo la app y si el anclaje es real.
- * Vive en la cabecera porque es la primera pregunta del jurado.
+ * Chip que dice donde queda lo que el vecino publica: en la red de vecinos o solo en su
+ * telefono. Vive en la cabecera porque es la primera pregunta de quien prueba la app.
  */
 export function IndicadorRed() {
-  const cadena = obtenerAdaptadorDeCadena();
+  const { registro } = useApp();
 
   return (
     <span
-      title={cadena.explicacion}
+      title={registro.explicacion}
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
-        cadena.simulado
+        registro.simulado
           ? "border-ambar/40 bg-ambar/10 text-ambar"
           : "border-marca/40 bg-marca/10 text-marca"
       }`}
     >
       <span className="h-1.5 w-1.5 rounded-full bg-current" />
-      {cadena.red.nombreCorto}
-      {cadena.simulado ? " · simulado" : ""}
+      {registro.simulado ? "Solo en tu telefono" : "Red de vecinos"}
     </span>
   );
 }

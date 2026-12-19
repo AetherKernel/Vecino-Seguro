@@ -1,16 +1,26 @@
 # 06 · API y MCP
 
-> Actualizado: 2026-11-29 · Todas son Route Handlers de Next.js en Vercel (`src/app/api`).
+> Actualizado: 2026-12-19. Tipos en `src/lib/api/contrato.ts`; rutas en `backend/src/app.ts`.
 
-| Método | Ruta | Qué hace | Estado |
-|---|---|---|---|
-| `GET`, `POST` | `/api/auth/[...nextauth]` | Login con Google (Auth.js v5) | Activa |
-| `POST` | `/api/escalamiento` | Valida el aviso, emite un folio y lo reenvía a `ESCALATION_WEBHOOK_URL` si existe (corta a los 4 s) | Activa |
-| `GET` | `/api/sismos` | Trae los sismos oficiales del IGP y los recorta a lo reciente (evita CORS y abrir la CSP) | Activa |
-| `PUT`, `GET`, `DELETE` | `/api/circulo/[vinculoId]` | Buzón efímero de sobres cifrados del círculo; Upstash con TTL | Activa |
-| `POST` | `/api/gas` | Grifo de ETH de testnet para la wallet embebida | Activa; su retiro está propuesto ([02](02-arquitectura.md)) |
+Vercel solo ejecuta `/api/auth/[...nextauth]` (Google, Auth.js v5) y reenvía el resto de `/api/...` a `BACKEND_URL` con
+la cookie, que el backend descifra con `AUTH_SECRET`.
 
-Ninguna ruta recibe identidad real ni coordenadas sin truncar.
+| Ruta | Sesión | Qué hace |
+|---|---|---|
+| `GET /api/reportes` | opcional | Listado (hasta 30 días); omite los ocultos salvo al autor |
+| `POST /api/reportes` | sí y consentimiento | Publica; aplica anti-Sybil y corrobora a los cercanos |
+| `POST /api/reportes/:id/corroboraciones` | sí y consentimiento | "Yo también lo vi" (hasta 300 m) |
+| `POST /api/reportes/:id/denuncias` | sí y consentimiento | Denuncia; al tercer denunciante el aviso se oculta |
+| `DELETE /api/reportes/:id` | autor | Borrado real |
+| `GET`, `DELETE /api/mis-datos` | sí | Exportar o borrar la cuenta |
+| `GET`, `PUT /api/consentimiento` | sí | Versión aceptada de los términos y opciones |
+| `GET /api/registro` | no | Registro encadenado |
+| `GET /api/salud` | no | Estado del servicio |
+| `GET /api/sismos`, `POST /api/escalamiento` | no | Sismos del IGP y aviso a la autoridad |
+| `POST /api/circulo/:id/invitacion`; `PUT`, `GET`, `DELETE /api/circulo/:id` | sí | Buzón cifrado; escribir y revocar exigen `x-vecino-escritura` |
+
+Errores: `ErrorApi`. Límites por sesión y por IP guardados en Postgres. Ninguna ruta recibe identidad real ni
+coordenadas sin truncar.
 
 ## MCP
 

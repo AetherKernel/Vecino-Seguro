@@ -29,8 +29,7 @@ export function truncarCoordenada(c: Coordenada): Coordenada {
 }
 
 /**
- * Microgrados enteros: el formato exacto que reciben los contratos
- * (`int32 latE6`, `int32 lngE6`). Los enteros evitan que dos clientes con
+ * Microgrados enteros (`latE6`, `lngE6`): el formato del hash canonico. Los enteros evitan que dos clientes con
  * distinta representacion de punto flotante produzcan hashes distintos.
  */
 export function aMicrogrados(valor: number): number {

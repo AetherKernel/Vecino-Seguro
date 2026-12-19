@@ -11,14 +11,15 @@ import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { TarjetaSismo } from "@/components/sismos/ListaSismos";
 import { useSismosOficiales } from "@/components/sismos/useSismosOficiales";
 import { Icono } from "@/components/ui/Icono";
+import { Aviso } from "@/components/ui/primitivos";
 import { CATEGORIAS } from "@/lib/categorias";
 import { estadoDeContacto, reporteMasCercano } from "@/lib/circulo";
 import type { ContactoEnMapa } from "./MapaLeaflet";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 
 /**
- * Filtro de fechas del mapa (ADR-043). "Todo" existe porque los reportes anclados no
- * caducan: la evidencia historica es parte del valor.
+ * Filtro de fechas del mapa (ADR-043). "Todo" muestra todo lo que la red todavia
+ * conserva: la historia reciente de la zona es parte del valor.
  */
 const RANGOS_FECHA = [
   { id: "24h", etiqueta: "Hoy", ms: 24 * 3_600_000 },
@@ -46,7 +47,7 @@ const MapaLeaflet = dynamic(() => import("./MapaLeaflet"), {
 const CENTRO_LIMA: Coordenada = { lat: -12.05, lng: -77.03 };
 
 export function MapaReportes() {
-  const { reportes, cargando } = useApp();
+  const { reportes, cargando, errorRed } = useApp();
   const { contactos } = useCirculo();
   const [filtro, setFiltro] = useState<IdCategoria | null>(null);
   const [rango, setRango] = useState<IdRango>("todo");
@@ -248,12 +249,22 @@ export function MapaReportes() {
           </div>
         </div>
 
+        {errorRed ? (
+          <div role="alert">
+            <Aviso tono="alerta" icono="alerta">
+              {errorRed}
+            </Aviso>
+          </div>
+        ) : null}
+
         {cargando ? (
           <p className="py-8 text-center text-sm text-tenue">Cargando la red…</p>
         ) : visibles.length === 0 ? (
-          <p className="py-8 text-center text-sm text-tenue">
-            No hay reportes de esta categoria todavia.
-          </p>
+          errorRed ? null : (
+            <p className="py-8 text-center text-sm text-tenue">
+              No hay reportes de esta categoria todavia.
+            </p>
+          )
         ) : (
           visibles.map((reporte) => (
             <TarjetaReporte
@@ -279,9 +290,11 @@ export function MapaReportes() {
           <p className="py-4 text-center text-sm text-tenue">Consultando al IGP…</p>
         ) : sismos.sismos.length === 0 ? (
           <p className="py-4 text-center text-sm text-tenue">
-            {sismos.degradado
-              ? "El IGP no responde en este momento. Se reintenta solo."
-              : "Sin sismos registrados recientemente."}
+            {sismos.noDisponible
+              ? "Los sismos oficiales aun no estan disponibles en esta version de la app."
+              : sismos.degradado
+                ? "El IGP no responde en este momento. Se reintenta solo."
+                : "Sin sismos registrados recientemente."}
           </p>
         ) : (
           sismos.sismos.slice(0, 3).map((entrada) => (

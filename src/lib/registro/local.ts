@@ -1,0 +1,179 @@
+import type { Consentimiento, MotivoDenuncia, ReciboRegistro } from "../api/contrato";
+import type { Reporte } from "../tipos";
+import { CABEZA_INICIAL, HASH_ANTERIOR_INICIAL, type CabezaRegistro } from "./cadena-local";
+
+/**
+ * Lo que la implementacion `simulado` guarda en el dispositivo.
+ *
+ * A diferencia de `Reporte`, aqui si hay direcciones: sin servidor, el dispositivo es
+ * quien sabe quien es cada autor y quien corroboro. Nada de esto sale del telefono.
+ */
+export interface ReporteLocal
+  extends Omit<Reporte, "esMio" | "corroboradoPorMi" | "corroboraciones" | "oculto"> {
+  autorDireccion: string;
+  /** Direcciones de otros vecinos que confirmaron el hecho. */
+  corroboradores: string[];
+  /** "Reportar este aviso" hechos desde este dispositivo (ADR-108). */
+  denuncias?: DenunciaLocal[];
+}
+
+export interface DenunciaLocal {
+  direccion: string;
+  motivo: MotivoDenuncia;
+  detalle: string | null;
+  creadoEn: number;
+}
+
+export interface EstadoLocal {
+  reportes: ReporteLocal[];
+  cabeza: CabezaRegistro;
+  /** Lo aceptado por cada persona que uso este dispositivo, por direccion en minusculas. */
+  consentimientos?: Record<string, Consentimiento>;
+}
+
+/** Donde vive el estado local. Se inyecta para poder probar sin navegador. */
+export interface AlmacenLocal {
+  cargar(): EstadoLocal | null;
+  guardar(estado: EstadoLocal): void;
+  limpiar(): void;
+}
+
+const CLAVE_V2 = "vecino-seguro:registro-local:v2";
+/** Clave anterior: una lista de reportes con recibo de cadena (ADR-009). */
+const CLAVE_V1 = "vecino-seguro:reportes:v1";
+
+const esObjeto = (valor: unknown): valor is Record<string, unknown> =>
+  typeof valor === "object" && valor !== null;
+
+function esRecibo(valor: unknown): valor is ReciboRegistro {
+  return (
+    esObjeto(valor) &&
+    typeof valor.secuencia === "number" &&
+    typeof valor.hashEntrada === "string" &&
+    typeof valor.hashAnterior === "string"
+  );
+}
+
+function esReporteLocal(valor: unknown): valor is ReporteLocal {
+  return (
+    esObjeto(valor) &&
+    typeof valor.id === "string" &&
+    typeof valor.categoria === "string" &&
+    typeof valor.contentHash === "string" &&
+    typeof valor.creadoEn === "number" &&
+    typeof valor.autorDireccion === "string" &&
+    esObjeto(valor.coordenada) &&
+    esRecibo(valor.registro) &&
+    Array.isArray(valor.corroboradores)
+  );
+}
+
+/**
+ * Reportes guardados antes del retiro de la cadena publica (ADR-104): traian un recibo de transaccion y la
+ * lista de direcciones que corroboraron. Se conservan y se les da un recibo de registro
+ * local, en el orden en que se publicaron.
+ */
+export function migrarReportesAnteriores(bruto: unknown): EstadoLocal | null {
+  if (!Array.isArray(bruto)) return null;
+
+  const viejos = bruto
+    .filter(
+      (v): v is Record<string, unknown> =>
+        esObjeto(v) &&
+        typeof v.id === "string" &&
+        typeof v.categoria === "string" &&
+        typeof v.contentHash === "string" &&
+        typeof v.creadoEn === "number" &&
+        typeof v.autorDireccion === "string" &&
+        esObjeto(v.coordenada),
+    )
+    .sort((a, b) => Number(a.creadoEn) - Number(b.creadoEn));
+
+  let cabeza: CabezaRegistro = CABEZA_INICIAL;
+  const reportes: ReporteLocal[] = [];
+
+  for (const v of viejos) {
+    const registro: ReciboRegistro = {
+      secuencia: cabeza.secuencia + 1,
+      hashEntrada: String(v.contentHash),
+      hashAnterior: cabeza.secuencia === 0 ? HASH_ANTERIOR_INICIAL : cabeza.hashEntrada,
+      registradoEn: Number(v.creadoEn),
+      simulado: true,
+    };
+    cabeza = { secuencia: registro.secuencia, hashEntrada: registro.hashEntrada };
+    // Se copian solo los campos que siguen existiendo: `cadena` y `estadoAnclaje` se van.
+    const candidato = {
+      id: v.id,
+      categoria: v.categoria,
+      descripcion: v.descripcion,
+      coordenada: v.coordenada,
+      zonaId: v.zonaId,
+      zonaNombre: v.zonaNombre,
+      creadoEn: v.creadoEn,
+      autorSeudonimo: v.autorSeudonimo,
+      autorDireccion: v.autorDireccion,
+      contentHash: v.contentHash,
+      evidencia: v.evidencia ?? null,
+      registro,
+      corroboradores: Array.isArray(v.corroboraciones) ? v.corroboraciones : [],
+      escalamiento: v.escalamiento ?? null,
+      esSemilla: v.esSemilla === true,
+    };
+    if (esReporteLocal(candidato)) reportes.push(candidato);
+  }
+
+  return { reportes, cabeza };
+}
+
+/** Almacen real: localStorage. Si no hay (modo privado, servidor), la sesion sigue en memoria. */
+export function crearAlmacenNavegador(): AlmacenLocal {
+  return {
+    cargar() {
+      if (typeof window === "undefined") return null;
+      try {
+        const bruto = window.localStorage.getItem(CLAVE_V2);
+        if (bruto) {
+          const parseado: unknown = JSON.parse(bruto);
+          if (esObjeto(parseado) && Array.isArray(parseado.reportes) && esObjeto(parseado.cabeza)) {
+            const cabeza = parseado.cabeza;
+            return {
+              reportes: parseado.reportes.filter(esReporteLocal),
+              cabeza:
+                typeof cabeza.secuencia === "number" && typeof cabeza.hashEntrada === "string"
+                  ? { secuencia: cabeza.secuencia, hashEntrada: cabeza.hashEntrada }
+                  : CABEZA_INICIAL,
+              consentimientos: esObjeto(parseado.consentimientos)
+                ? (parseado.consentimientos as Record<string, Consentimiento>)
+                : {},
+            };
+          }
+        }
+        const anterior = window.localStorage.getItem(CLAVE_V1);
+        return anterior ? migrarReportesAnteriores(JSON.parse(anterior)) : null;
+      } catch {
+        return null;
+      }
+    },
+
+    guardar(estado) {
+      if (typeof window === "undefined") return;
+      try {
+        window.localStorage.setItem(CLAVE_V2, JSON.stringify(estado));
+        window.localStorage.removeItem(CLAVE_V1);
+      } catch {
+        // Cuota llena (fotos grandes) o modo privado: la sesion sigue en memoria.
+        console.warn("[vecino-seguro] no se pudo guardar en el dispositivo");
+      }
+    },
+
+    limpiar() {
+      if (typeof window === "undefined") return;
+      try {
+        window.localStorage.removeItem(CLAVE_V2);
+        window.localStorage.removeItem(CLAVE_V1);
+      } catch {
+        // sin almacenamiento: nada que limpiar
+      }
+    },
+  };
+}

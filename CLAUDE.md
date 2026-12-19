@@ -28,11 +28,14 @@ Los pasos, los próximos pasos y el responsable de cada cambio viven en el Proje
 
 | Regla | Dónde se fija |
 |---|---|
-| Tres categorías cerradas: `actividad_sospechosa` (0), `infraestructura` (1), `sismo_sentido` (2). Los índices nunca se reordenan: el contrato ya los guarda | `src/lib/categorias.ts` |
+| Tres categorías cerradas: `actividad_sospechosa` (0), `infraestructura` (1), `sismo_sentido` (2). No se renombran ni reordenan: la base de datos ya las guarda | `src/lib/categorias.ts` |
 | Seis pestañas: Inicio, Mapa, Reportar, Círculo, Cuenta, Arquitectura. Círculo solo aparece con sesión (ADR-102). No agregar más | `src/components/navegacion/BarraPestanas.tsx` |
 | Reportar, Círculo y Cuenta exigen sesión; sin credenciales de Google configuradas, la puerta deja pasar todo | `src/lib/acceso.ts` |
 | Sismos: agregado comunitario de reportes, nunca un detector propio (ADR-019) | `src/lib/sismos.ts` |
-| Identidad pseudónima: la identidad real no se muestra a la red ni toca la cadena | `src/lib/identidad.ts` |
+| Identidad pseudónima: la identidad real no se muestra a la red ni entra al registro por hashes | `src/lib/identidad.ts` |
+| Publicar, corroborar y denunciar exigen haber aceptado la versión vigente de los términos; las casillas opcionales van desmarcadas (ADR-108) | `src/lib/api/contrato.ts`, `backend/src/app.ts` |
+| Tres denunciantes distintos ocultan un aviso hasta revisión manual (ADR-108) | `src/lib/api/contrato.ts` |
+| Sin puntos, saldo ni recompensas: cada aviso muestra cuántos vecinos lo confirmaron (ADR-109) | `src/lib/antisybil.ts` |
 | Lo simulado se etiqueta dentro del producto con `EtiquetaSimulado` y figura en `limites` de `arquitectura.json` | `src/components/ui/primitivos.tsx` |
 
 Ampliar el alcance (categorías, pestañas, datos que se recolectan) es una decisión: se registra antes de construirla
@@ -55,26 +58,28 @@ elegido lo contrario. Renombrar, corregir un typo o ajustar un padding no lo es.
 
 ## Reglas de código
 
-- Lo que una capa puede reemplazar vive detrás de una interfaz (`src/lib/chain`, `src/lib/storage`). Las pantallas
-  importan `obtenerAdaptadorDeCadena()`, nunca un adaptador concreto.
+- Lo que una capa puede reemplazar vive detrás de una interfaz (`src/lib/registro`, `src/lib/storage`, y en el backend el
+  puerto `Repositorio`). Las pantallas importan `obtenerAdaptadorDeRegistro()`, nunca un adaptador concreto.
 - Las reglas de negocio son funciones puras con tests: reciben `ahora` como parámetro y no tocan React ni `window`.
 - Las codificaciones de bytes (hex, base64url) salen de `src/lib/codificacion.ts`; no se reescriben en cada módulo.
 - TypeScript estricto sin `any`; `noUncheckedIndexedAccess` está activo.
 - Sin dependencias nuevas sin ADR.
 - Español en la interfaz y en los nombres de dominio (`Reporte`, `zonaId`); los términos técnicos establecidos se
-  quedan en inglés (`hash`, `adapter`, `chainId`).
+  quedan en inglés (`hash`, `adapter`, `token`).
 - Secretos solo en el servidor y sin prefijo `NEXT_PUBLIC_`: `npm run preflight` aborta el build si alguien lo hace.
 
-## Contratos (`contracts/`)
+## Backend (`backend/`)
 
-Paquete Hardhat aislado, con su propio `package.json` y lockfile; ni el lint ni el build de Vercel lo incluyen.
-Instrucciones del paquete: [contracts/README.md](contracts/README.md).
+Paquete aislado (Hono, Postgres, contenedor), con su propio `package.json` y lockfile; ni el lint ni el build de Vercel
+lo incluyen. Vercel le reenvía `/api/...` (salvo `/api/auth/...`) cuando existe `BACKEND_URL`.
 
-**Duplicación intencional** entre capas, que se cambia en las dos a la vez y con test en las dos:
-
-- Política anti-Sybil y de recompensa: `src/lib/antisybil.ts` ↔ `contracts/contracts/ReportRegistry.sol` y
-  `TokenReward.sol`.
-- `chainId` y RPC públicos: `src/lib/chain/redes.ts` ↔ `contracts/hardhat.config.ts`.
+- **El contrato entre frontend y backend es `src/lib/api/contrato.ts`.** Cambiar una ruta o un tipo se hace ahí y en los
+  dos lados, con prueba en los dos.
+- Las reglas de negocio (anti-Sybil, geografía, hash, identidad) viven en `src/lib` y el backend las importa: no se
+  copian. El servidor decide; el cliente solo avisa antes.
+- El esquema cambia solo con una migración nueva en `backend/migrations/`; una migración aplicada no se edita.
+- `registro_hashes` es de solo anexar y no lleva datos personales ni coordenadas.
+- Infraestructura (Terraform y despliegue) en [infra/README.md](infra/README.md): escrita y apagada.
 
 ## Ramas y PR
 
@@ -91,8 +96,10 @@ Instrucciones del paquete: [contracts/README.md](contracts/README.md).
 ```bash
 npm run check                         # preflight + validate + docs:check + typecheck + lint + test
 npm run build                         # lo mismo que corre Vercel
-npm --prefix contracts ci && npm --prefix contracts test   # si tocaste contracts/
+npm --prefix backend ci && npm run backend:check   # si tocaste backend/ o src/lib
 ```
+
+Sin `DATABASE_URL_PRUEBAS` las pruebas de integración con Postgres se saltan; el CI las corre contra Postgres 16.
 
 Si algo falla, no está listo; se dice qué falló. Para cambios de interfaz: revisar a 360 px de ancho, sin scroll
 horizontal ni botones de menos de 44 px.

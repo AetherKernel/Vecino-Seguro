@@ -3,16 +3,14 @@ import { aMicrogrados } from "./geo";
 import type { Coordenada, IdCategoria } from "./tipos";
 
 /**
- * Hash canonico del reporte: lo unico del contenido que llega a la cadena.
+ * Hash canonico del reporte: la huella de su contenido en el registro (ADR-105).
  *
  * El problema que resuelve: si dos clientes serializan el mismo reporte con las
  * claves en otro orden, producen hashes distintos y la prueba deja de servir.
  * Por eso la serializacion es explicita, ordenada y con enteros — nunca
  * `JSON.stringify(objeto)` a secas.
  *
- * ADR-003: SHA-256 (Web Crypto, sin dependencias) produce 32 bytes, que entran
- * directo como `bytes32 contentHash`. Si el equipo de contratos prefiere keccak256,
- * se cambia solo `calcularContentHash`.
+ * ADR-003: SHA-256 (Web Crypto, sin dependencias) produce 32 bytes.
  */
 
 export interface EntradaHash {
@@ -20,7 +18,7 @@ export interface EntradaHash {
   cid: string | null;
   coordenada: Coordenada;
   categoria: IdCategoria;
-  /** Epoch en segundos: es lo que guarda el contrato (`uint64 timestamp`). */
+  /** Epoch en segundos. */
   creadoEnSegundos: number;
   /** Direccion pseudonima del autor. No revela identidad real. */
   autor: string;

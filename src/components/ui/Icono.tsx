@@ -15,7 +15,7 @@ export type NombreIcono =
   | "camara"
   | "ubicacion"
   | "escudo"
-  | "cadena"
+  | "registro"
   | "reloj"
   | "check"
   | "cerrar"
@@ -90,10 +90,11 @@ const TRAZOS: Record<NombreIcono, React.ReactNode> = {
       <path d="m9.2 12 2 2 3.6-4" />
     </>
   ),
-  cadena: (
+  registro: (
     <>
-      <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 1 0-5.7-5.7l-1.5 1.5" />
-      <path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 1 0 11 18.7l1.5-1.5" />
+      <path d="M7 3h7l4 4v14H7Z" />
+      <path d="M14 3v4h4" />
+      <path d="m9.5 14.5 2 2 3.5-4" />
     </>
   ),
   reloj: (

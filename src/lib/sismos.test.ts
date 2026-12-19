@@ -14,7 +14,7 @@ const sismo = (over: Partial<ReporteSismoEvaluable> = {}): ReporteSismoEvaluable
   creadoEn: AHORA - 5 * MINUTO,
   zonaNombre: "San Juan de Lurigancho",
   descripcion: "Moderado: se movieron las cosas",
-  autorDireccion: "0xuno",
+  autorSeudonimo: "0xuno",
   ...over,
 });
 
@@ -38,7 +38,7 @@ describe("agregado comunitario de sismos", () => {
 
   it("se activa con dos personas distintas dentro de la ventana", () => {
     const r = resumirSismosRecientes(
-      [sismo(), sismo({ autorDireccion: "0xdos", zonaNombre: "Comas" })],
+      [sismo(), sismo({ autorSeudonimo: "0xdos", zonaNombre: "Comas" })],
       AHORA,
     );
     expect(r.activo).toBe(true);
@@ -49,7 +49,7 @@ describe("agregado comunitario de sismos", () => {
     const r = resumirSismosRecientes(
       [
         sismo({ categoria: "actividad_sospechosa" }),
-        sismo({ categoria: "infraestructura", autorDireccion: "0xdos" }),
+        sismo({ categoria: "infraestructura", autorSeudonimo: "0xdos" }),
       ],
       AHORA,
     );
@@ -61,7 +61,7 @@ describe("agregado comunitario de sismos", () => {
     const r = resumirSismosRecientes(
       [
         sismo({ creadoEn: AHORA - VENTANA_SISMO_MS - MINUTO }),
-        sismo({ autorDireccion: "0xdos", creadoEn: AHORA - 31 * MINUTO }),
+        sismo({ autorSeudonimo: "0xdos", creadoEn: AHORA - 31 * MINUTO }),
       ],
       AHORA,
     );
@@ -70,7 +70,7 @@ describe("agregado comunitario de sismos", () => {
 
   it("ignora reportes con fecha futura", () => {
     const r = resumirSismosRecientes(
-      [sismo(), sismo({ autorDireccion: "0xdos", creadoEn: AHORA + MINUTO })],
+      [sismo(), sismo({ autorSeudonimo: "0xdos", creadoEn: AHORA + MINUTO })],
       AHORA,
     );
     expect(r.personas).toBe(1);
@@ -79,9 +79,9 @@ describe("agregado comunitario de sismos", () => {
   it("agrupa por zona y ordena por cantidad", () => {
     const r = resumirSismosRecientes(
       [
-        sismo({ autorDireccion: "0xa", zonaNombre: "Comas" }),
-        sismo({ autorDireccion: "0xb", zonaNombre: "Comas" }),
-        sismo({ autorDireccion: "0xc", zonaNombre: "Chorrillos" }),
+        sismo({ autorSeudonimo: "0xa", zonaNombre: "Comas" }),
+        sismo({ autorSeudonimo: "0xb", zonaNombre: "Comas" }),
+        sismo({ autorSeudonimo: "0xc", zonaNombre: "Chorrillos" }),
       ],
       AHORA,
     );
@@ -94,9 +94,9 @@ describe("agregado comunitario de sismos", () => {
   it("deduce la intensidad mas repetida", () => {
     const r = resumirSismosRecientes(
       [
-        sismo({ autorDireccion: "0xa", descripcion: "Leve: apenas se sintio" }),
-        sismo({ autorDireccion: "0xb", descripcion: "Fuerte: dificil mantenerse en pie" }),
-        sismo({ autorDireccion: "0xc", descripcion: "Fuerte, se cayo un cuadro" }),
+        sismo({ autorSeudonimo: "0xa", descripcion: "Leve: apenas se sintio" }),
+        sismo({ autorSeudonimo: "0xb", descripcion: "Fuerte: dificil mantenerse en pie" }),
+        sismo({ autorSeudonimo: "0xc", descripcion: "Fuerte, se cayo un cuadro" }),
       ],
       AHORA,
     );
@@ -106,8 +106,8 @@ describe("agregado comunitario de sismos", () => {
   it("ante empate se queda con la intensidad mas severa", () => {
     const r = resumirSismosRecientes(
       [
-        sismo({ autorDireccion: "0xa", descripcion: "Leve: apenas se sintio" }),
-        sismo({ autorDireccion: "0xb", descripcion: "Fuerte: dificil mantenerse en pie" }),
+        sismo({ autorSeudonimo: "0xa", descripcion: "Leve: apenas se sintio" }),
+        sismo({ autorSeudonimo: "0xb", descripcion: "Fuerte: dificil mantenerse en pie" }),
       ],
       AHORA,
     );
@@ -117,8 +117,8 @@ describe("agregado comunitario de sismos", () => {
   it("deja la intensidad en null si nadie la declaro", () => {
     const r = resumirSismosRecientes(
       [
-        sismo({ autorDireccion: "0xa", descripcion: "Se escucho un ruido raro" }),
-        sismo({ autorDireccion: "0xb", descripcion: "" }),
+        sismo({ autorSeudonimo: "0xa", descripcion: "Se escucho un ruido raro" }),
+        sismo({ autorSeudonimo: "0xb", descripcion: "" }),
       ],
       AHORA,
     );
@@ -129,8 +129,8 @@ describe("agregado comunitario de sismos", () => {
   it("devuelve el instante del primer y del ultimo reporte", () => {
     const r = resumirSismosRecientes(
       [
-        sismo({ autorDireccion: "0xa", creadoEn: AHORA - 9 * MINUTO }),
-        sismo({ autorDireccion: "0xb", creadoEn: AHORA - 2 * MINUTO }),
+        sismo({ autorSeudonimo: "0xa", creadoEn: AHORA - 9 * MINUTO }),
+        sismo({ autorSeudonimo: "0xb", creadoEn: AHORA - 2 * MINUTO }),
       ],
       AHORA,
     );

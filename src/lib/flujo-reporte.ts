@@ -1,31 +1,23 @@
-import { evaluarReporte, type CodigoEvaluacion, type ReporteEvaluable } from "./antisybil";
-import { obtenerCategoria } from "./categorias";
-import type { AdaptadorCadena } from "./chain";
-import { aMicrogrados, truncarCoordenada, zonaIdDe } from "./geo";
-import { calcularContentHash } from "./hash";
+import { evaluarReporte, type ReporteEvaluable } from "./antisybil";
+import { truncarCoordenada, zonaIdDe } from "./geo";
+import type { AdaptadorRegistro, CodigoFalloRegistro } from "./registro";
 import type { AdaptadorEvidencia } from "./storage";
 import type { Coordenada, Evidencia, IdCategoria, Identidad, Reporte } from "./tipos";
-import { nombreDeZona } from "./zonas";
 
 /**
  * Orquestador del reporte: la tuberia completa, en un solo lugar y sin React.
  *
- *   validar -> subir evidencia -> hashear -> anclar en cadena -> guardar
+ *   validar -> subir evidencia -> guardar en el registro
  *
  * Recibe los adaptadores por parametro, asi que se puede ejecutar en un test sin
- * navegador y sin cadena. La UI solo se suscribe a `onEtapa` para mostrar en que
+ * navegador y sin servidor. La UI solo se suscribe a `onEtapa` para mostrar en que
  * paso va — y esas etapas son las reales, no una animacion decorativa.
  */
 
-export type EtapaFlujo =
-  | "validando"
-  | "subiendo_evidencia"
-  | "calculando_hash"
-  | "anclando"
-  | "listo";
+export type EtapaFlujo = "validando" | "subiendo_evidencia" | "guardando" | "listo";
 
 export interface DependenciasFlujo {
-  cadena: AdaptadorCadena;
+  registro: AdaptadorRegistro;
   evidencia: AdaptadorEvidencia;
   ahora: () => number;
 }
@@ -37,6 +29,7 @@ export interface SolicitudReporte {
   coordenada: Coordenada;
   archivo: File | null;
   identidad: Identidad;
+  /** Reportes que la pantalla ya conoce: sirven para avisar antes de subir nada. */
   reportesPrevios: readonly Reporte[];
   /**
    * Distrito elegido a mano por el vecino cuando la deteccion automatica se equivoca
@@ -48,16 +41,20 @@ export interface SolicitudReporte {
 }
 
 export type ResultadoFlujo =
-  | { ok: true; reporte: Reporte }
+  | { ok: true; reporte: Reporte; corroboro: string[] }
   | {
       ok: false;
-      codigo: CodigoEvaluacion | "error";
+      codigo: CodigoFalloRegistro | "error";
       mensaje: string;
       proximoPermitidoEn: number | null;
     };
 
-const aEvaluable = (r: Reporte): ReporteEvaluable => ({
-  autorDireccion: r.autorDireccion,
+/**
+ * De `Reporte` (que no lleva direcciones) a lo que la politica necesita mirar. Quien
+ * escribio cada reporte se distingue por `esMio`; los ajenos, por su alias.
+ */
+const aEvaluable = (r: Reporte, identidad: Identidad): ReporteEvaluable => ({
+  autorDireccion: r.esMio ? identidad.direccion : `alias:${r.autorSeudonimo}`,
   zonaId: r.zonaId,
   categoria: r.categoria,
   coordenada: r.coordenada,
@@ -71,82 +68,68 @@ export async function crearReporte(
 ): Promise<ResultadoFlujo> {
   const ahora = deps.ahora();
   const coordenada = truncarCoordenada(solicitud.coordenada);
-  const zonaId = zonaIdDe(coordenada);
 
-  // 1. Validar contra la politica anti-Sybil ANTES de subir nada ni gastar gas.
+  // 1. Revisar los limites ANTES de subir nada. El registro vuelve a revisarlos con lo
+  // que sabe de toda la red y tiene la ultima palabra.
   onEtapa("validando");
   const evaluacion = evaluarReporte({
     autorDireccion: solicitud.identidad.direccion,
-    zonaId,
+    zonaId: zonaIdDe(coordenada),
     categoria: solicitud.categoria,
     coordenada,
     ahora,
-    reportesPrevios: solicitud.reportesPrevios.map(aEvaluable),
+    reportesPrevios: solicitud.reportesPrevios.map((r) => aEvaluable(r, solicitud.identidad)),
   });
 
   if (!evaluacion.permitido) {
     return {
       ok: false,
-      codigo: evaluacion.codigo,
+      codigo: evaluacion.codigo === "ok" ? "error" : evaluacion.codigo,
       mensaje: evaluacion.mensaje,
       proximoPermitidoEn: evaluacion.proximoPermitidoEn,
     };
   }
 
   try {
-    // 2. La evidencia va a IPFS; la foto nunca pasa por un servidor nuestro.
+    // 2. La foto va a IPFS; nunca pasa por un servidor nuestro.
     let evidencia: Evidencia | null = null;
     if (solicitud.archivo) {
       onEtapa("subiendo_evidencia");
       evidencia = await deps.evidencia.subir(solicitud.archivo);
     }
 
-    // 3. Hash canonico: lo unico del contenido que llegara a la cadena.
-    onEtapa("calculando_hash");
-    const contentHash = await calcularContentHash({
-      cid: evidencia?.cid ?? null,
-      coordenada,
-      categoria: solicitud.categoria,
-      creadoEnSegundos: Math.floor(ahora / 1000),
-      autor: solicitud.identidad.direccion,
-    });
-
-    // 4. Anclaje en Arbitrum (simulado mientras no haya contratos desplegados).
-    onEtapa("anclando");
-    const categoria = obtenerCategoria(solicitud.categoria);
-    const recibo = await deps.cadena.anclarReporte({
-      contentHash,
-      latE6: aMicrogrados(coordenada.lat),
-      lngE6: aMicrogrados(coordenada.lng),
-      categoriaIndice: categoria.indiceContrato,
-      zonaId,
-      cid: evidencia?.cid ?? null,
-    });
-
-    onEtapa("listo");
-
-    return {
-      ok: true,
-      reporte: {
-        id: `${ahora.toString(36)}-${contentHash.slice(2, 10)}`,
+    // 3. El registro guarda el reporte y entrega su comprobante.
+    onEtapa("guardando");
+    const resultado = await deps.registro.publicarReporte(
+      {
         categoria: solicitud.categoria,
         descripcion: solicitud.descripcion.trim(),
         coordenada,
-        zonaId,
-        zonaNombre: solicitud.zonaNombreManual?.trim() || nombreDeZona(coordenada),
-        creadoEn: ahora,
-        autorSeudonimo: solicitud.identidad.seudonimo,
-        autorDireccion: solicitud.identidad.direccion,
-        contentHash,
-        evidencia,
-        cadena: recibo,
-        estadoAnclaje: "anclado",
-        recompensa: evaluacion.recompensa,
-        corroboraciones: evaluacion.corroboraciones,
-        escalamiento: null,
-        esSemilla: false,
+        zonaNombreManual: solicitud.zonaNombreManual?.trim() || null,
+        evidencia: evidencia ? { cid: evidencia.cid, bytes: evidencia.bytes } : null,
+        miniatura: evidencia?.miniatura ?? null,
       },
-    };
+      solicitud.identidad,
+    );
+
+    if (!resultado.ok) {
+      return {
+        ok: false,
+        codigo: resultado.codigo,
+        mensaje: resultado.mensaje,
+        proximoPermitidoEn: resultado.proximoPermitidoEn,
+      };
+    }
+
+    onEtapa("listo");
+
+    // El servidor solo guarda el CID: la miniatura de la foto se queda en este telefono.
+    const reporte =
+      evidencia && resultado.reporte.evidencia
+        ? { ...resultado.reporte, evidencia: { ...resultado.reporte.evidencia, miniatura: evidencia.miniatura } }
+        : resultado.reporte;
+
+    return { ok: true, reporte, corroboro: resultado.corroboro };
   } catch (error) {
     return {
       ok: false,
@@ -163,8 +146,7 @@ export async function crearReporte(
 /** Texto de cada etapa, para la pantalla de progreso. */
 export const TEXTO_ETAPA: Record<EtapaFlujo, string> = {
   validando: "Revisando limites anti-bots",
-  subiendo_evidencia: "Subiendo evidencia a IPFS",
-  calculando_hash: "Calculando hash del reporte",
-  anclando: "Anclando en Arbitrum",
+  subiendo_evidencia: "Subiendo la foto",
+  guardando: "Guardando en el registro",
   listo: "Reporte publicado",
 };

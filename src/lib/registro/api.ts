@@ -1,0 +1,244 @@
+import {
+  LIMITES_API,
+  PREFIJO_API,
+  type Consentimiento,
+  type ErrorApi,
+  type ReportePublico,
+  type RespuestaMisDatos,
+} from "../api/contrato";
+import type { Reporte } from "../tipos";
+import {
+  fallo,
+  type AdaptadorRegistro,
+  type FalloRegistro,
+  type SolicitudRegistro,
+} from "./adaptador";
+
+/**
+ * Implementacion `api`: el navegador habla con el backend propio (ADR-105).
+ *
+ * Vercel reenvia `/api/...` (salvo `/api/auth/...`) al backend, asi que la cookie de
+ * sesion de Google llega igual y el servidor deriva de ella quien es el autor: el
+ * cliente nunca elige su identidad ni la hora del reporte.
+ */
+
+/** Cuanto se espera al servidor antes de decir que no responde. */
+const TIMEOUT_MS = 10_000;
+
+export interface OpcionesAdaptadorApi {
+  /** Inyectable para probar sin red. */
+  fetchFn?: typeof fetch;
+  ahora?: () => number;
+}
+
+const esObjeto = (valor: unknown): valor is Record<string, unknown> =>
+  typeof valor === "object" && valor !== null;
+
+function esErrorApi(valor: unknown): valor is ErrorApi {
+  return (
+    esObjeto(valor) &&
+    valor.ok === false &&
+    typeof valor.codigo === "string" &&
+    typeof valor.mensaje === "string"
+  );
+}
+
+/** El servidor responde con `ReportePublico`; la pantalla trabaja con `Reporte`. */
+export function reporteDesdeApi(p: ReportePublico): Reporte {
+  return {
+    id: p.id,
+    categoria: p.categoria,
+    descripcion: p.descripcion,
+    coordenada: p.coordenada,
+    zonaId: p.zonaId,
+    zonaNombre: p.zonaNombre,
+    creadoEn: p.creadoEn,
+    autorSeudonimo: p.autorSeudonimo,
+    contentHash: p.contentHash,
+    // El servidor solo guarda el CID: la foto y su miniatura no viajan.
+    evidencia: p.evidenciaCid
+      ? { cid: p.evidenciaCid, miniatura: null, bytes: 0, simulado: true }
+      : null,
+    registro: p.registro,
+    corroboraciones: p.corroboraciones,
+    oculto: p.oculto === true,
+    esMio: p.esMio,
+    corroboradoPorMi: p.corroboradoPorMi,
+    escalamiento: null,
+    esSemilla: false,
+  };
+}
+
+const MENSAJE_SIN_CONEXION =
+  "No pudimos comunicarnos con la red de vecinos. Revisa tu conexion e intenta de nuevo.";
+
+const MENSAJE_RESPUESTA_INCOMPLETA =
+  "La red de vecinos respondio algo que no entendemos. Intenta de nuevo en un momento.";
+
+function mensajeDeEstado(status: number): string {
+  if (status === 401) return "Entra con tu cuenta para hacer esto.";
+  if (status === 404) return "Esto ya no esta disponible.";
+  if (status === 429) return "Hiciste demasiadas peticiones seguidas. Espera un momento.";
+  if (status >= 500) return "La red de vecinos tiene un problema ahora mismo. Intenta mas tarde.";
+  return MENSAJE_RESPUESTA_INCOMPLETA;
+}
+
+const esConsentimiento = (valor: unknown): valor is Consentimiento =>
+  esObjeto(valor) &&
+  typeof valor.versionTerminos === "string" &&
+  typeof valor.aceptadoEn === "number" &&
+  typeof valor.notificaciones === "boolean" &&
+  typeof valor.correoNovedades === "boolean";
+
+export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): AdaptadorRegistro {
+  const ahora = opciones.ahora ?? (() => Date.now());
+  const llamar: typeof fetch = opciones.fetchFn ?? ((...args) => fetch(...args));
+
+  /** Una llamada: devuelve el cuerpo JSON si el servidor dijo `ok: true`, o el fallo. */
+  async function pedir(
+    metodo: "GET" | "POST" | "PUT" | "DELETE",
+    ruta: string,
+    cuerpo?: unknown,
+  ): Promise<{ ok: true; datos: Record<string, unknown> } | FalloRegistro> {
+    let respuesta: Response;
+    try {
+      respuesta = await llamar(`${PREFIJO_API}${ruta}`, {
+        method: metodo,
+        headers: cuerpo === undefined ? undefined : { "content-type": "application/json" },
+        body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch {
+      // Sin red, servidor caido o corte por tiempo.
+      return fallo("sin_conexion", MENSAJE_SIN_CONEXION);
+    }
+
+    let datos: unknown = null;
+    try {
+      datos = await respuesta.json();
+    } catch {
+      // Respuesta que no es JSON (por ejemplo, la pagina 404 de Next sin backend).
+    }
+
+    if (esErrorApi(datos)) {
+      return fallo(datos.codigo, datos.mensaje, datos.proximoPermitidoEn ?? null);
+    }
+    if (!respuesta.ok) {
+      const codigo = respuesta.status === 401 ? "no_autenticado" : "sin_conexion";
+      return fallo(codigo, mensajeDeEstado(respuesta.status));
+    }
+    if (!esObjeto(datos) || datos.ok !== true) {
+      return fallo("sin_conexion", MENSAJE_RESPUESTA_INCOMPLETA);
+    }
+    return { ok: true, datos };
+  }
+
+  const incompleto = () => fallo("sin_conexion", MENSAJE_RESPUESTA_INCOMPLETA);
+
+  const leerReporte = (valor: unknown): Reporte | null =>
+    esObjeto(valor) && typeof valor.id === "string" && esObjeto(valor.registro)
+      ? reporteDesdeApi(valor as unknown as ReportePublico)
+      : null;
+
+  return {
+    id: "api",
+    simulado: false,
+    explicacion:
+      "Tus reportes se guardan en la red de vecinos y los ven los demas. Puedes borrarlos cuando quieras.",
+
+    async listarReportes() {
+      const desde = ahora() - LIMITES_API.ventanaListadoMaxMs;
+      const r = await pedir("GET", `/reportes?desde=${desde}&limite=${LIMITES_API.listadoMax}`);
+      if (!r.ok) return r;
+      const { reportes } = r.datos;
+      if (!Array.isArray(reportes)) return incompleto();
+      const validos = reportes.map(leerReporte).filter((x): x is Reporte => x !== null);
+      return { ok: true, reportes: validos };
+    },
+
+    async publicarReporte(solicitud: SolicitudRegistro) {
+      // La miniatura se queda en el telefono: el contrato no la admite.
+      const { categoria, descripcion, coordenada, zonaNombreManual, evidencia } = solicitud;
+      const r = await pedir("POST", "/reportes", {
+        categoria,
+        descripcion,
+        coordenada,
+        zonaNombreManual,
+        evidencia,
+      });
+      if (!r.ok) return r;
+      const reporte = leerReporte(r.datos.reporte);
+      if (!reporte) return incompleto();
+      const corroboro = Array.isArray(r.datos.corroboro)
+        ? r.datos.corroboro.filter((id): id is string => typeof id === "string")
+        : [];
+      return { ok: true, reporte, corroboro };
+    },
+
+    async corroborar(idReporte, ubicacion) {
+      const r = await pedir(
+        "POST",
+        `/reportes/${encodeURIComponent(idReporte)}/corroboraciones`,
+        { ubicacion },
+      );
+      if (!r.ok) return r;
+      const reporte = leerReporte(r.datos.reporte);
+      return reporte ? { ok: true, reporte } : incompleto();
+    },
+
+    async borrarReporte(idReporte) {
+      const r = await pedir("DELETE", `/reportes/${encodeURIComponent(idReporte)}`);
+      return r.ok ? { ok: true } : r;
+    },
+
+    async denunciar(idReporte, solicitud) {
+      const r = await pedir(
+        "POST",
+        `/reportes/${encodeURIComponent(idReporte)}/denuncias`,
+        { motivo: solicitud.motivo, detalle: solicitud.detalle },
+      );
+      return r.ok ? { ok: true, oculto: r.datos.oculto === true } : r;
+    },
+
+    async consentimiento() {
+      const r = await pedir("GET", "/consentimiento");
+      if (!r.ok) return r;
+      const { consentimiento } = r.datos;
+      if (consentimiento === null) return { ok: true, consentimiento };
+      return esConsentimiento(consentimiento) ? { ok: true, consentimiento } : incompleto();
+    },
+
+    async guardarConsentimiento(solicitud) {
+      const r = await pedir("PUT", "/consentimiento", solicitud);
+      if (!r.ok) return r;
+      const { consentimiento } = r.datos;
+      return esConsentimiento(consentimiento) ? { ok: true, consentimiento } : incompleto();
+    },
+
+    async misDatos() {
+      const r = await pedir("GET", "/mis-datos");
+      if (!r.ok) return r;
+      const { autorSeudonimo, reportes, corroboraciones, denuncias } = r.datos;
+      if (
+        typeof autorSeudonimo !== "string" ||
+        !Array.isArray(reportes) ||
+        !Array.isArray(corroboraciones) ||
+        !Array.isArray(denuncias)
+      ) {
+        return incompleto();
+      }
+      const datos = r.datos as unknown as RespuestaMisDatos;
+      return { ok: true, datos };
+    },
+
+    async borrarMisDatos() {
+      const r = await pedir("DELETE", "/mis-datos");
+      if (!r.ok) return r;
+      const { reportesBorrados, corroboracionesBorradas } = r.datos;
+      if (typeof reportesBorrados !== "number" || typeof corroboracionesBorradas !== "number") {
+        return incompleto();
+      }
+      return { ok: true, reportesBorrados, corroboracionesBorradas };
+    },
+  };
+}

@@ -123,10 +123,10 @@ const validarArquitectura = (datos) => {
     "principios",
     "capas",
     "flujo",
-    "contratos",
-    "arbitrum",
+    "backend",
+    "registro",
     "limites",
-    "siguientesPasos",
+    "seguimiento",
     "rubrica",
   ]) {
     if (datos[clave] === undefined) fallo("arquitectura.json", `falta la seccion \`${clave}\``);

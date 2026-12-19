@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import Link from "next/link";
+import { LIMITES_ANTISYBIL } from "@/lib/antisybil";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp, type ResultadoEscalamiento } from "@/components/proveedores/AppProvider";
@@ -11,7 +12,7 @@ import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato, EtiquetaSimulado } from "@/components/ui/primitivos";
 import { CATEGORIAS, esIdCategoria, obtenerCategoria } from "@/lib/categorias";
 import { TEXTO_ETAPA, type EtapaFlujo, type ResultadoFlujo } from "@/lib/flujo-reporte";
-import { abreviarHash, formatearUsd } from "@/lib/formato";
+import { abreviarHash } from "@/lib/formato";
 import { formatearCoordenada } from "@/lib/geo";
 import { limpiarYComprimirImagen } from "@/lib/imagen";
 import type { Coordenada, IdCategoria } from "@/lib/tipos";
@@ -25,7 +26,7 @@ import { describirZona, listaDistritos } from "@/lib/zonas";
  * una razon para cerrar la app.
  *
  * Las etapas que se muestran mientras se envia son las reales del pipeline
- * (validar, IPFS, hash, anclaje), no una animacion de relleno.
+ * (validar, subir la foto, guardar en el registro), no una animacion de relleno.
  */
 
 type Paso = "categoria" | "detalle" | "enviando" | "resultado";
@@ -158,9 +159,8 @@ export function FlujoReporte() {
         <p className="text-sm text-suave">Que esta pasando?</p>
         {/*
           sismo_sentido ya no se reporta a mano (ADR-042): el sismo llega del IGP y el
-          vecino responde la intensidad desde la alarma. El indiceContrato 2 se conserva
-          en categorias.ts porque ya esta escrito en cadena y las respuestas de
-          intensidad viajaran con esa categoria.
+          vecino responde la intensidad desde la alarma. La categoria se conserva en
+          categorias.ts porque el backend usa el mismo indice.
         */}
         {CATEGORIAS.filter((c) => c.id !== "sismo_sentido").map((c) => (
           <button
@@ -197,8 +197,7 @@ export function FlujoReporte() {
         ))}
 
         <Aviso tono="info" icono="candado">
-          Reportas con un alias. Tu identidad real no sale de este dispositivo y no se escribe en
-          la cadena.
+          Reportas con un alias. Tu nombre y tu correo no se muestran a la red.
         </Aviso>
       </div>
     );
@@ -463,8 +462,8 @@ export function FlujoReporte() {
 
   if (paso === "enviando") {
     const etapas: EtapaFlujo[] = archivo
-      ? ["validando", "subiendo_evidencia", "calculando_hash", "anclando"]
-      : ["validando", "calculando_hash", "anclando"];
+      ? ["validando", "subiendo_evidencia", "guardando"]
+      : ["validando", "guardando"];
     const indiceActual = etapas.indexOf(etapa);
 
     return (
@@ -506,7 +505,8 @@ export function FlujoReporte() {
       // Un fallo de red se puede reintentar; un limite anti-Sybil dura minutos, asi que
       // ahi prometer un reintento seria mentir. Lo que sirve en ambos casos es no perder
       // el borrador: volver al paso 2 conserva foto, texto y ubicacion.
-      const esFalloTecnico = resultado.codigo === "error";
+      const esFalloTecnico = ["error", "error_interno", "sin_conexion"].includes(resultado.codigo);
+      const esLimite = ["limite_horario", "zona_en_espera", "limite_tasa"].includes(resultado.codigo);
 
       return (
         <div className="space-y-4 px-4 pt-2">
@@ -515,10 +515,10 @@ export function FlujoReporte() {
               {resultado.mensaje}
             </Aviso>
           </div>
-          {!esFalloTecnico ? (
+          {esLimite ? (
             <p className="text-xs leading-relaxed text-tenue">
-              Este limite es la defensa anti-Sybil del MVP: evita que una sola cuenta inunde la red
-              para farmear tokens. Se aplica igual en el contrato, no solo en la app.
+              Este limite evita que una sola cuenta inunde la red. Lo aplica
+              el servidor, no solo la app.
             </p>
           ) : null}
 
@@ -606,48 +606,34 @@ export function FlujoReporte() {
         <section>
           <div className="mb-2 flex items-center justify-between">
             <h2 className="etiqueta-seccion">Comprobante</h2>
-            {reporte.cadena?.simulado ? <EtiquetaSimulado /> : null}
+            {reporte.registro.simulado ? (
+              <EtiquetaSimulado titulo="Se guardo solo en este telefono: aun no se comparte con otros vecinos" />
+            ) : null}
           </div>
           <div className="tarjeta divide-y divide-borde px-4 py-1">
             <Dato etiqueta="Categoria" valor={cat.nombre} />
-            <Dato etiqueta="Hash del reporte" valor={abreviarHash(reporte.contentHash)} mono />
-            {reporte.cadena ? (
-              <>
-                <Dato etiqueta="Transaccion" valor={abreviarHash(reporte.cadena.txHash)} mono />
-                <Dato etiqueta="Costo del anclaje" valor={formatearUsd(reporte.cadena.costoGasUsd)} />
-              </>
-            ) : null}
-            {reporte.evidencia ? (
-              <Dato etiqueta="Evidencia IPFS" valor={abreviarHash(reporte.evidencia.cid, 5)} mono />
-            ) : null}
+            <Dato etiqueta="Registro" valor={`n.° ${reporte.registro.secuencia}`} />
+            <Dato etiqueta="Codigo del reporte" valor={abreviarHash(reporte.contentHash)} mono />
+            {reporte.evidencia ? <Dato etiqueta="Foto" valor="Adjunta" /> : null}
           </div>
         </section>
 
         <section>
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="etiqueta-seccion">Recompensa</h2>
-            <EtiquetaSimulado titulo="Recompensa de demostracion: el token aun no tiene valor real" />
-          </div>
+          <h2 className="etiqueta-seccion mb-2">Confirmaciones</h2>
           <div className="tarjeta p-4">
-            <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-semibold tabular-nums text-marca">
-                {reporte.recompensa.monto}
-              </span>
-              <span className="text-sm text-suave">{reporte.recompensa.simbolo}</span>
-              {reporte.recompensa.multiplicador > 1 ? (
-                <span className="rounded-full bg-marca/12 px-2 py-0.5 text-[10px] font-semibold text-marca">
-                  x{reporte.recompensa.multiplicador}
-                </span>
-              ) : null}
-            </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-suave">{reporte.recompensa.motivo}</p>
-            <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-              Esta recompensa es una simulacion: la aplicacion aun esta en demo y el token
-              todavia no tiene valor real.
+            <p className="text-sm leading-relaxed text-texto">
+              {reporte.corroboraciones === 0
+                ? "Todavia nadie lo confirmo."
+                : reporte.corroboraciones === 1
+                  ? "1 vecino ya lo confirmo."
+                  : `${reporte.corroboraciones} vecinos ya lo confirmaron.`}
+            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-suave">
+              Otro vecino puede confirmarlo si esta a menos de{" "}
+              {LIMITES_ANTISYBIL.radioCorroboracionM} m del hecho.
             </p>
           </div>
         </section>
-
 
         <div className="flex gap-2">
           <Link

@@ -1,18 +1,36 @@
 # 03 · Base de datos
 
-> Actualizado: 2026-11-29
+> Actualizado: 2026-12-19
 
-## Hoy: no hay base de datos propia
+## Motor y migraciones
 
-| Dónde | Qué guarda | Código |
+Postgres 16 (SQL estándar). Migraciones en `backend/migrations/` (archivos numerados), solo avanzan; las aplica
+`backend/src/db/migraciones.ts` con candado y suma SHA-256 (editar una aplicada aborta). No hay ninguna base desplegada:
+en local se usa `docker compose` o un Postgres propio.
+
+## Tablas
+
+| Tabla | Qué guarda | Privacidad |
 |---|---|---|
-| `localStorage` del dispositivo | Reportes propios, alias, vínculos y claves del círculo | `src/lib/repositorio.ts`, `src/lib/circulo-repositorio.ts` |
-| Upstash Redis (o un `Map` en memoria sin sus variables) | Sobres cifrados del círculo, con TTL | `src/app/api/circulo/[vinculoId]/route.ts` |
-| IPFS | Evidencia sin metadatos | `src/lib/storage/index.ts` |
-| Arbitrum (si `NEXT_PUBLIC_CHAIN_MODE=arbitrum`) | Hash del reporte, recompensas VSG, vínculo de identidad | `contracts/contracts/` |
-| Cookie JWT (Auth.js) | Sesión de Google | `src/auth.ts` |
+| `reportes` | reporte, coordenada en microgrados, alias y dirección seudónima, `content_hash`, sal, `oculto` | solo coordenadas truncadas a 4 decimales (CHECK); se borra de verdad |
+| `corroboraciones` | quién confirmó, cuándo, sal | una por persona y reporte; cascada |
+| `registro_hashes` | secuencia, tipo, compromiso, hashAnterior, hashEntrada, hora | sin datos personales ni coordenadas; solo anexar (triggers) |
+| `consentimientos` | versión aceptada, fecha y dos casillas opcionales (ADR-108) | se borra con la cuenta |
+| `denuncias` | quién denunció, motivo, detalle, fecha; 3 denunciantes distintos ocultan el reporte | cascada con el reporte; las hechas se borran con la cuenta |
+| `limites_tasa` | contadores de frecuencia globales | la IP solo como huella |
+| `buzon_circulo` | invitación, hash del token de escritura, sobre cifrado con caducidad, revocado (ADR-107) | el servidor no puede leer el sobre; fila borrada a los 30 días sin actividad |
+| `schema_migrations` | versiones aplicadas | la crea el runner |
 
-## Propuesta (no construida)
+## Registro encadenado (ADR-105)
 
-Postgres, si se formaliza el backend propuesto en [02](02-arquitectura.md). Tablas candidatas, sin esquema acordado: `reportes`, `corroboraciones`,
-`registro_hashes` (reemplazo del anclaje) y, más adelante, `pagos`.
+`compromiso = SHA-256(sal‖contenido)` y `hashEntrada = SHA-256(hashAnterior‖tipo‖compromiso‖registradoEn)`, con campos
+de largo fijo; la primera entrada usa 0x y 64 ceros. Codificación exacta y verificador: `backend/src/db/registro.ts`.
+Borrar un reporte o una cuenta elimina filas y sales y anexa una sola entrada `supresion`.
+
+## Fuera de la base
+
+| Dónde | Qué guarda |
+|---|---|
+| `localStorage` | vínculos y claves del círculo, preferencias; en modo `simulado`, también los reportes |
+| Cookie de Auth.js | sesión de Google (cifrada) |
+| IPFS | evidencia sin metadatos (hoy simulado) |

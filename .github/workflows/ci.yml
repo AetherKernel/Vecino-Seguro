@@ -1,7 +1,7 @@
 name: CI
 
-# Dos paquetes, dos jobs: el frontend (lo que despliega Vercel) y contracts/ (Hardhat,
-# que Vercel no compila). Corren en paralelo en cada push y PR a staging y main.
+# Dos paquetes, dos jobs: el frontend (lo que despliega Vercel) y backend/ (la API en
+# contenedor para Cloud Run, ADR-105). Corren en paralelo en cada push y PR a staging y main.
 #
 # No bloquea el despliegue de Vercel por si solo: para exigir estos checks antes de
 # fusionar hay que marcarlos como requeridos en GitHub (Settings -> Branches).
@@ -47,13 +47,33 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: "1"
 
-  contratos:
-    name: Contratos
+  backend:
+    name: Backend
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: contracts
+        working-directory: backend
+
+    # Postgres efimero para las pruebas de integracion de backend/src/db (ADR-105).
+    # Sin DATABASE_URL_PRUEBAS esas pruebas se saltan; aqui siempre corren.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: vecino
+          POSTGRES_PASSWORD: solo-ci
+          POSTGRES_DB: vecino_pruebas
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vecino"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL_PRUEBAS: postgres://vecino:solo-ci@localhost:5432/vecino_pruebas
 
     steps:
       - name: Descargar el repositorio
@@ -64,13 +84,18 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: contracts/package-lock.json
+          cache-dependency-path: backend/package-lock.json
 
       - name: Instalar dependencias del paquete
         run: npm ci
 
-      - name: Compilar
-        run: npm run compile
+      - name: Tipos y pruebas
+        run: npm run check
 
-      - name: Tests de Solidity y de integracion
-        run: npm test
+      - name: Empaquetar
+        run: npm run build
+
+      - name: Construir la imagen
+        # La misma imagen que correria en Cloud Run. No se publica en ningun registro.
+        working-directory: .
+        run: docker build -f backend/Dockerfile -t vecino-seguro-backend:ci .

@@ -21,3 +21,13 @@ export const RUTAS_PROTEGIDAS = ["/reportar", "/circulo", "/cuenta"] as const;
 export function rutaRequiereSesion(pathname: string): boolean {
   return RUTAS_PROTEGIDAS.some((ruta) => pathname === ruta || pathname.startsWith(`${ruta}/`));
 }
+
+/**
+ * Paginas que se pueden leer sin haber aceptado los Terminos (ADR-108): los propios
+ * documentos y la de borrar la cuenta.
+ */
+export const RUTAS_SIN_CONSENTIMIENTO = ["/terminos", "/privacidad", "/borrar-cuenta"] as const;
+
+export function rutaExigeConsentimiento(pathname: string): boolean {
+  return !RUTAS_SIN_CONSENTIMIENTO.some((ruta) => pathname === ruta || pathname.startsWith(`${ruta}/`));
+}

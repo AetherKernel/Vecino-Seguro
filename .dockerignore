@@ -1,0 +1,16 @@
+# Contexto de build del backend: la raiz del repo. Solo hace falta backend/ y src/lib/.
+.git
+.claude
+.next
+.vercel
+node_modules
+**/node_modules
+backend/dist
+**/.env
+**/.env.*
+!**/.env.example
+docs
+public
+scripts
+*.md
+!backend/**/*.md

@@ -14,7 +14,7 @@ npm install
 npm run dev
 ```
 
-Abre http://localhost:3000. Sin variables de entorno la beta corre en modo simulado, sin RPC, faucet ni wallet.
+Abre http://localhost:3000. Sin variables de entorno la beta corre en modo simulado, sin servidor propio ni base de datos.
 Navegar Inicio, Mapa y Arquitectura nunca pide cuenta; Reportar, Círculo y Cuenta sí la piden cuando el login con
 Google está configurado (`src/lib/acceso.ts`). Sin credenciales de Google, la puerta deja pasar todo.
 
@@ -27,7 +27,8 @@ npm run dev       # desarrollo
 npm run check     # preflight + validate + docs:check + typecheck + lint + test  ← antes de "listo"
 npm run docs      # regenera docs/ARQUITECTURA.md y docs/DECISIONES.md desde src/data
 npm run build     # build de producción (lo mismo que corre Vercel)
-npm --prefix contracts ci && npm --prefix contracts test   # contratos (paquete aparte)
+npm --prefix backend ci && npm run backend:check   # backend (paquete aparte)
+docker compose -p vecino-seguro up -d --build      # backend y Postgres en local
 ```
 
 ## Documentación
@@ -40,7 +41,7 @@ npm --prefix contracts ci && npm --prefix contracts test   # contratos (paquete 
 | [`docs/PROYECTO.md`](docs/PROYECTO.md) | Problema con evidencia, diseño de identidad y monetización |
 | [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md) | Vercel: panel, variables, CSP y checklist |
 | [`docs/PITCH.md`](docs/PITCH.md) | Guion de 5 minutos y preguntas difíciles |
-| [`contracts/README.md`](contracts/README.md) | Contratos: compilar, probar, desplegar y trampas conocidas |
+| [`infra/README.md`](infra/README.md) | Google Cloud: Terraform y despliegue del backend (apagados) |
 | [`.ai-context/`](.ai-context/llms.txt) | Contexto AI-First: invariantes, entorno, pendientes y riesgos |
 
 El estado de cada pieza (real o simulada) se ve dentro del producto, en la pestaña Arquitectura, y en

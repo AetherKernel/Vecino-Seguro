@@ -2,7 +2,7 @@
   "name": "vecino-seguro",
   "version": "0.1.0-beta.2",
   "private": true,
-  "description": "Red vecinal de reporte de seguridad con geolocalizacion y anclaje en blockchain. Beta mobile-first.",
+  "description": "Red vecinal de reporte de seguridad con geolocalizacion y registro encadenado por hashes. Beta mobile-first.",
   "engines": {
     "node": "22.x"
   },
@@ -19,12 +19,9 @@
     "validate": "node scripts/validate-data.mjs",
     "preflight": "node scripts/preflight-env.mjs",
     "check": "npm run preflight && npm run validate && npm run docs:check && npm run typecheck && npm run lint && npm run test",
-    "contracts:compile": "npm --prefix contracts run compile",
-    "contracts:test": "npm --prefix contracts test",
-    "contracts:deploy:sepolia": "npm --prefix contracts run deploy:sepolia"
+    "backend:check": "npm --prefix backend run check"
   },
   "dependencies": {
-    "@privy-io/react-auth": "^3.37.0",
     "@stripe/stripe-js": "^9.13.0",
     "@vercel/analytics": "^2.0.1",
     "leaflet": "^1.9.4",
@@ -33,8 +30,7 @@
     "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-leaflet": "^5.0.0",
-    "viem": "^2.55.11"
+    "react-leaflet": "^5.0.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.1.0",

@@ -1,3 +1,4 @@
+import { CIRCULO_API } from "./api/contrato";
 import { aBase64url, desdeBase64url } from "./codificacion";
 import type { Coordenada } from "./tipos";
 
@@ -7,7 +8,10 @@ import type { Coordenada } from "./tipos";
  * Quien quiere VER genera una invitacion y la muestra como QR o la manda como enlace.
  * Quien la acepta es quien COMPARTE: al aceptar elige por cuanto tiempo (15 min, 1 h,
  * 8 h o indefinido) y puede cortar en cualquier momento con "Dejar de compartir" —
- * la revocacion es inmediata y unilateral, no pide permiso a nadie.
+ * es unilateral, no pide permiso a nadie: el telefono deja de enviar al momento y quien
+ * observa lo ve en su siguiente consulta, en unos segundos.
+ *
+ * La invitacion sin aceptar caduca (ADR-107): como maximo 24 h.
  *
  * La invitacion viaja en el fragmento (#) del enlace a proposito: el fragmento nunca
  * llega al servidor, asi que la clave de cifrado solo existe en los dos telefonos.
@@ -38,23 +42,40 @@ export function duracionPorId(id: string): DuracionCompartir | null {
 /* --- Invitacion (lado de quien quiere ver) ----------------------------------------- */
 
 export interface InvitacionCirculo {
-  /** Version del formato, por si algun dia cambia. */
-  v: 1;
+  /** Version del formato. La 2 lleva caducidad (ADR-107). */
+  v: 2;
   /** Identificador del canal, 16 bytes base64url. */
   id: string;
   /** Clave AES base64url. Solo existe en los dos telefonos. */
   k: string;
   /** Alias publico de quien invita, para que quien acepta sepa a quien le comparte. */
   alias: string;
+  /** Epoch ms: pasado este momento ya no se puede aceptar. */
+  expiraEn: number;
 }
+
+/** Desfase de reloj que se tolera entre el telefono que invita, el que acepta y el servidor. */
+export const TOLERANCIA_RELOJ_MS = 5 * 60_000;
+
+/**
+ * Plazo de una invitacion nueva. Se queda un poco por debajo de las 24 h para que un
+ * reloj adelantado no la haga parecer mas larga de lo que el servidor admite.
+ */
+export const plazoDeInvitacion = (ahora: number): number =>
+  ahora + CIRCULO_API.invitacionTtlMaxMs - TOLERANCIA_RELOJ_MS;
+
+export const invitacionVencida = (expiraEn: number, ahora: number): boolean => ahora >= expiraEn;
 
 const B64URL = /^[A-Za-z0-9_-]+$/;
 
-export function esInvitacionValida(valor: unknown): valor is InvitacionCirculo {
+/** La forma del objeto, sin mirar el reloj. */
+function tieneFormaDeInvitacion(valor: unknown): valor is InvitacionCirculo {
   if (typeof valor !== "object" || valor === null) return false;
   const v = valor as Record<string, unknown>;
   return (
-    v.v === 1 &&
+    v.v === 2 &&
+    typeof v.expiraEn === "number" &&
+    Number.isFinite(v.expiraEn) &&
     typeof v.id === "string" &&
     B64URL.test(v.id) &&
     v.id.length >= 16 &&
@@ -63,6 +84,15 @@ export function esInvitacionValida(valor: unknown): valor is InvitacionCirculo {
     B64URL.test(v.k) &&
     typeof v.alias === "string" &&
     v.alias.length <= 40
+  );
+}
+
+/** Valida y vigente: bien formada, sin vencer y con un plazo que no pasa de 24 h. */
+export function esInvitacionValida(valor: unknown, ahora: number): valor is InvitacionCirculo {
+  return (
+    tieneFormaDeInvitacion(valor) &&
+    !invitacionVencida(valor.expiraEn, ahora) &&
+    valor.expiraEn - ahora <= CIRCULO_API.invitacionTtlMaxMs + TOLERANCIA_RELOJ_MS
   );
 }
 
@@ -75,10 +105,31 @@ export function codificarInvitacion(invitacion: InvitacionCirculo): string {
 
 /**
  * Lee una invitacion desde lo que sea que la persona pego o escaneo: el token pelado,
- * el enlace completo, o una URL con #v=. Devuelve null ante cualquier cosa malformada —
- * este texto llega de un QR ajeno y es hostil hasta que se demuestre lo contrario.
+ * el enlace completo, o una URL con #v=. Distingue la vencida de la que no es una
+ * invitacion, para poder decirle a la persona que pida otro codigo. Este texto llega de
+ * un QR ajeno y es hostil hasta que se demuestre lo contrario.
  */
-export function decodificarInvitacion(texto: string): InvitacionCirculo | null {
+export type LecturaInvitacion =
+  | { estado: "vigente"; invitacion: InvitacionCirculo }
+  | { estado: "vencida" }
+  | { estado: "invalida" };
+
+export function leerInvitacion(texto: string, ahora: number): LecturaInvitacion {
+  const invitacion = extraerInvitacion(texto);
+  if (!invitacion) return { estado: "invalida" };
+  if (invitacionVencida(invitacion.expiraEn, ahora)) return { estado: "vencida" };
+  return esInvitacionValida(invitacion, ahora)
+    ? { estado: "vigente", invitacion }
+    : { estado: "invalida" };
+}
+
+/** La invitacion si es valida y vigente; si no, null. */
+export function decodificarInvitacion(texto: string, ahora: number): InvitacionCirculo | null {
+  const lectura = leerInvitacion(texto, ahora);
+  return lectura.estado === "vigente" ? lectura.invitacion : null;
+}
+
+function extraerInvitacion(texto: string): InvitacionCirculo | null {
   const limpio = texto.trim();
   if (limpio === "" || limpio.length > 2048) return null;
 
@@ -93,7 +144,7 @@ export function decodificarInvitacion(texto: string): InvitacionCirculo | null {
 
   try {
     const parseado: unknown = JSON.parse(new TextDecoder().decode(bytes));
-    return esInvitacionValida(parseado) ? parseado : null;
+    return tieneFormaDeInvitacion(parseado) ? parseado : null;
   } catch {
     return null;
   }
@@ -152,14 +203,11 @@ export interface PosicionCompartida {
   timestamp: number;
   alias: string;
   expiraEn: number | null;
-  /** true = tumba: la persona corto el compartir. Es el ultimo sobre que se publica. */
-  revocado?: boolean;
 }
 
 export function esPosicionCompartida(valor: unknown): valor is PosicionCompartida {
   if (typeof valor !== "object" || valor === null) return false;
   const v = valor as Record<string, unknown>;
-  if (v.revocado === true) return typeof v.timestamp === "number";
   const c = v.coordenada as Record<string, unknown> | undefined;
   return (
     typeof c === "object" &&

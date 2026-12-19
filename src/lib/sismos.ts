@@ -8,11 +8,9 @@ import type { IdCategoria } from "./tipos";
  * nucleo. Lo que si hace, reutilizando la infraestructura que ya existe: si varios
  * vecinos reportan "lo senti" en la misma media hora, se muestra el agregado por zonas.
  *
- * Es DEDUCTIVO y solo informativo: no toca la economia del token. La recompensa de un
- * reporte de sismo se calcula con las mismas reglas que cualquier otro (src/lib/antisybil.ts),
- * sin radio especial. Ensanchar el radio de corroboracion para sismos habria hecho que dos
- * cuentas cualesquiera de Lima se corroboraran entre si — un agujero anti-Sybil a cambio de
- * nada, porque este panel no reparte tokens.
+ * Es DEDUCTIVO y solo informativo. Un reporte de sismo se corrobora con las mismas reglas
+ * que cualquier otro (src/lib/antisybil.ts), sin radio especial: ensancharlo habria hecho
+ * que dos cuentas cualesquiera de Lima se corroboraran entre si, un agujero anti-Sybil.
  *
  * Funcion pura: recibe `ahora`, no lee el reloj.
  */
@@ -30,7 +28,8 @@ export interface ReporteSismoEvaluable {
   creadoEn: number;
   zonaNombre: string;
   descripcion: string;
-  autorDireccion: string;
+  /** Alias del autor: distingue personas sin necesitar su direccion. */
+  autorSeudonimo: string;
 }
 
 export interface ZonaSismo {
@@ -43,7 +42,7 @@ export interface ResumenSismo {
   activo: boolean;
   /** Reportes dentro de la ventana. */
   reportes: number;
-  /** Direcciones distintas: es el numero que se le muestra al vecino. */
+  /** Personas distintas: es el numero que se le muestra al vecino. */
   personas: number;
   primeroEn: number | null;
   ultimoEn: number | null;
@@ -89,7 +88,7 @@ export function resumirSismosRecientes(
 
   if (recientes.length === 0) return VACIO;
 
-  const personas = new Set(recientes.map((r) => r.autorDireccion.toLowerCase()));
+  const personas = new Set(recientes.map((r) => r.autorSeudonimo.toLowerCase()));
 
   const porZona = new Map<string, number>();
   for (const r of recientes) {
