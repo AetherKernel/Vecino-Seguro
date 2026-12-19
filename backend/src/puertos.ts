@@ -1,4 +1,9 @@
-import type { EntradaRegistro, ReciboRegistro } from "../../src/lib/api/contrato";
+import type {
+  Consentimiento,
+  EntradaRegistro,
+  MotivoDenuncia,
+  ReciboRegistro,
+} from "../../src/lib/api/contrato";
 import type { Coordenada, IdCategoria } from "../../src/lib/tipos";
 
 /**
@@ -35,10 +40,12 @@ export interface FilaReporte {
   evidenciaBytes: number | null;
   /** Direcciones pseudonimas de quienes corroboraron. Nunca sale tal cual por la API. */
   corroboradores: string[];
+  /** Oculto por denuncias hasta revision (ADR-108). */
+  oculto: boolean;
   registro: ReciboRegistro;
 }
 
-export type NuevoReporte = Omit<FilaReporte, "corroboradores" | "registro">;
+export type NuevoReporte = Omit<FilaReporte, "corroboradores" | "registro" | "oculto">;
 
 export interface ResultadoCorroboracionGuardada {
   /** false si esa direccion ya habia corroborado ese reporte (no se duplica). */
@@ -49,7 +56,19 @@ export interface ResultadoCorroboracionGuardada {
 export interface DatosDeAutor {
   reportes: FilaReporte[];
   corroboraciones: Array<{ reporteId: string; creadoEn: number }>;
+  denuncias: Array<{
+    reporteId: string;
+    motivo: MotivoDenuncia;
+    detalle: string | null;
+    creadoEn: number;
+  }>;
+  consentimiento: Consentimiento | null;
 }
+
+export type ResultadoDenuncia =
+  | { estado: "ok"; oculto: boolean }
+  | { estado: "repetida" }
+  | { estado: "no_existe" };
 
 export interface ResultadoCuota {
   permitido: boolean;
@@ -103,7 +122,25 @@ export interface Repositorio {
   /** Borra si `autorDireccion` es el autor. false si no existe o no es suyo. */
   borrarReporte(id: string, autorDireccion: string, ahora: number): Promise<boolean>;
 
-  /* Derechos ARCO */
+  /*
+   * Denuncias (ADR-108). Una por denunciante y reporte. Al llegar a `umbralOcultar`
+   * denunciantes distintos, el reporte queda `oculto = true` en la misma transaccion.
+   * La cola de moderacion es la tabla de denuncias; la revision es manual por ahora.
+   */
+  registrarDenuncia(
+    reporteId: string,
+    denunciante: string,
+    motivo: MotivoDenuncia,
+    detalle: string | null,
+    umbralOcultar: number,
+    ahora: number,
+  ): Promise<ResultadoDenuncia>;
+
+  /* Consentimiento (ADR-108): version aceptada y fecha, prueba del art. 9 */
+  obtenerConsentimiento(autorDireccion: string): Promise<Consentimiento | null>;
+  guardarConsentimiento(autorDireccion: string, consentimiento: Consentimiento): Promise<void>;
+
+  /* Derechos ARCO: exportar y borrar incluyen denuncias hechas y consentimiento */
   exportarDatosDeAutor(autorDireccion: string): Promise<DatosDeAutor>;
   borrarDatosDeAutor(
     autorDireccion: string,

@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**63 decisiones registradas · 32 esperan validacion humana**
+**66 decisiones registradas · 34 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -42,6 +42,8 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-104 | Se retira Arbitrum Sepolia: los contratos, Privy, el grifo de gas y el anclaje en cadena salen de la app (VS-01) | Validar con Alexis (responsable de backend) y Kiara (privacidad): (1) que los ADR reemplazados sean 012, 030, 031, 033, 034, 038, 049, 050 y 051, y no el 052 que cita el Plan Inicial, porque el 052 de main es Vercel Analytics; (2) que el codigo de contratos quede solo en la rama archive/arbitrum-hardhat; (3) que la Politica de Privacidad (LEG-002) deje de mencionar blockchain. Cerrar el PR #1 y publicar la rama de archivo en GitHub los hace una persona del equipo. |
 | ADR-105 | Backend propio en contenedor para Cloud Run, con Postgres y un registro encadenado por hashes que se puede borrar (VS-02) | Validar con Alexis: el esquema del registro con compromiso y sal, que AUTH_SECRET se comparta con Cloud Run y la region southamerica-east1. Con Kiara: que la base cuenta como banco de datos personales y requiere la inscripcion y la declaracion del flujo transfronterizo antes de la beta. Activar la facturacion, crear los proyectos de Google Cloud y encender el workflow lo hace una persona del equipo en la Fase 2. |
 | ADR-107 | El buzon del circulo pasa a Postgres con token de escritura, invitaciones que caducan a las 24 h y revocacion que persiste | Confirmar con Kiara (privacidad) que conservar 30 dias la fecha de ultima actividad de un vinculo, sin su contenido, es aceptable y que 24 h es un plazo razonable para aceptar una invitacion. |
+| ADR-108 | Consentimiento con casillas separadas y version guardada, borrar la cuenta desde la app y la web, y denuncias que ocultan un aviso | Kiara y el abogado: confirmar (1) que borrar de inmediato cumple el art. 82.3 sin bloqueo previo; (2) si la prueba del consentimiento debe conservarse tras borrar la cuenta; (3) el umbral de tres denuncias; (4) quien revisa la cola de moderacion y en que plazo. |
+| ADR-110 | La app de Android es una Trusted Web Activity de la misma web, empaquetada con Bubblewrap para API 36 | Decidir el id del paquete Android (propuesta: pe.vecinoseguro.app) y el dominio definitivo antes de generar el AAB; abrir Play Console y obtener la huella SHA-256 de Play App Signing. |
 
 ## Indice
 
@@ -110,6 +112,9 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-105](#adr-105) | Backend propio en contenedor para Cloud Run, con Postgres y un registro encadenado por hashes que se puede borrar (VS-02) | IA+Humano | aceptada | media | Implementacion tecnica, Problema e impacto |
 | [ADR-106](#adr-106) | Stack del backend: Hono sobre Node 22, node-postgres, migraciones SQL propias y lectura de la cookie con @auth/core | IA | aceptada | alta | Implementacion tecnica |
 | [ADR-107](#adr-107) | El buzon del circulo pasa a Postgres con token de escritura, invitaciones que caducan a las 24 h y revocacion que persiste | IA | aceptada | alta | Implementacion tecnica, Producto y UX |
+| [ADR-108](#adr-108) | Consentimiento con casillas separadas y version guardada, borrar la cuenta desde la app y la web, y denuncias que ocultan un aviso | IA+Humano | aceptada | media | Problema e impacto, Producto y UX, Implementacion tecnica |
+| [ADR-109](#adr-109) | El alias pasa a vecino-NNNN-NNNN y se retira la recompensa VSG simulada | IA+Humano | aceptada | alta | Producto y UX, Problema e impacto |
+| [ADR-110](#adr-110) | La app de Android es una Trusted Web Activity de la misma web, empaquetada con Bubblewrap para API 36 | IA+Humano | aceptada | alta | Producto y UX, Implementacion tecnica |
 
 ---
 
@@ -2102,3 +2107,97 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `backend/src/puertos.ts`, `src/lib/api/contrato.ts`
 
 > **Necesita decision humana:** Confirmar con Kiara (privacidad) que conservar 30 dias la fecha de ultima actividad de un vinculo, sin su contenido, es aceptable y que 24 h es un plazo razonable para aceptar una invitacion.
+
+---
+
+## ADR-108
+
+### Consentimiento con casillas separadas y version guardada, borrar la cuenta desde la app y la web, y denuncias que ocultan un aviso
+
+`2026-12-19` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **media**
+
+**Contexto.** La investigacion de pendientes (2026-12-16) encontro tres requisitos que bloquean el lanzamiento y que la usuaria aprobo pasar a Implementaciones: (1) Google Play exige borrar la cuenta desde la app y desde un enlace web (answer/13327111) y el art. 82 del D.S. 016-2024-JUS da el derecho de supresion; (2) la politica de contenido generado por usuarios de Play (answer/9876937) exige poder denunciar contenido; (3) el consentimiento debe ser previo, expreso y separado, y la carga de la prueba es del responsable (arts. 4 y 9). Los textos de las casillas estan en la Parte D de la Politica de Privacidad v0.2 (Drive, 04 LEGAL Y CUMPLIMIENTO). Ampliar los datos que se guardan es una decision que CLAUDE.md pide registrar antes de construir.
+
+**Alternativas descartadas.**
+
+- *Una sola casilla 'acepto todo'* — El consentimiento para lo opcional (notificaciones, correo) tiene que ser separado y libre: la app debe funcionar igual sin marcarlo (art. 3.2).
+- *Borrado con cola de evaluacion y datos bloqueados (art. 82.3)* — El backend no guarda nada que haya que conservar por otra obligacion: borrar de inmediato cumple el derecho sin un estado intermedio que mantener. Si el abogado exige evaluar, se agrega el bloqueo despues.
+- *Moderacion previa de cada aviso* — No hay equipo para revisar en tiempo real y retrasaria avisos urgentes. Se modera a posteriori: tres denunciantes distintos ocultan el aviso hasta que una persona lo revise.
+
+**Decision.** Al entrar por primera vez (y cada vez que cambie VERSION_TERMINOS en src/lib/api/contrato.ts) la app muestra las casillas de la Parte D: una obligatoria (Terminos y Politica), dos opcionales desmarcadas (notificaciones y correo de novedades) y el aviso de proveedores en Brasil y EE. UU. El backend guarda por direccion pseudonima la version aceptada, la fecha del servidor y las dos opcionales (GET/PUT /api/consentimiento) y rechaza publicar, corroborar o denunciar sin la version vigente (codigo sin_consentimiento). 'Borrar mi cuenta' en Cuenta y en la pagina publica /borrar-cuenta (pide entrar con Google y confirma) llaman a DELETE /api/mis-datos, que ahora borra tambien denuncias y consentimiento; 'Descargar mis datos' devuelve todo en JSON. Cada aviso ajeno tiene 'Reportar este aviso' con motivo cerrado y detalle opcional (POST /api/reportes/:id/denuncias); al tercer denunciante distinto el aviso queda oculto del listado publico y su autor lo ve 'en revision'. La cola de moderacion es la tabla de denuncias y por ahora se revisa a mano.
+
+**Consecuencias.**
+
+- Se guardan datos nuevos por persona seudonima: version y fecha de aceptacion, preferencias opcionales y denuncias hechas. Entran en el banco de datos 'Usuarios' y en la exportacion de mis-datos.
+- Al borrar la cuenta se borra tambien la prueba del consentimiento: no queda nada que probar. Kiara debe confirmar con el abogado si hay que conservarla aparte.
+- Tres cuentas coordinadas pueden ocultar un aviso verdadero hasta la revision: es el costo de no moderar antes. Falta una pantalla de revision para el equipo.
+- Las paginas /terminos y /privacidad muestran el estado de borrador hasta que el abogado apruebe los textos; Play exige una URL fija y activa.
+- Hasta que el abogado apruebe el texto, VERSION_TERMINOS vale 'borrador-v0.3': lo aceptado consta como borrador. Publicar la version final en la URL del dominio y reemplazar la constante es un paso de lanzamiento, y obliga a todos a volver a aceptar.
+
+**Costo de revertir.** Medio: quitar las rutas y las tablas nuevas; el consentimiento ya otorgado se pierde.
+
+**Sirve a.** Problema e impacto, Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/lib/api/contrato.ts`, `backend/src/puertos.ts`
+
+> **Necesita decision humana:** Kiara y el abogado: confirmar (1) que borrar de inmediato cumple el art. 82.3 sin bloqueo previo; (2) si la prueba del consentimiento debe conservarse tras borrar la cuenta; (3) el umbral de tres denuncias; (4) quien revisa la cola de moderacion y en que plazo.
+
+---
+
+## ADR-109
+
+### El alias pasa a vecino-NNNN-NNNN y se retira la recompensa VSG simulada
+
+`2026-12-19` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** Dos sugerencias de la investigacion aprobadas por la usuaria. (1) El alias vecino-NNNN tiene 10 000 combinaciones: con unas 120 cuentas ya hay 50 % de probabilidad de que dos vecinos compartan alias, lo que confunde y debilita la seudonimizacion. (2) Tras retirar Arbitrum (ADR-104) la recompensa VSG solo era una simulacion etiquetada (ADR-054); premiar el volumen de avisos invita a inventarlos, y el mapa de recompensas propuesto descarta tokens, puntos, rachas y rankings.
+
+**Alternativas descartadas.**
+
+- *Alias con palabras (adjetivo y animal)* — Exige una lista de palabras revisada para no ofender a nadie y no sube tanto las combinaciones; los digitos se leen igual en cualquier telefono.
+- *Mantener la recompensa como juego sin valor* — Aunque sea simulada, comunica que mas avisos es mejor. La corroboracion se conserva como senal de confianza, sin montos.
+
+**Decision.** seudonimoDeDireccion (src/lib/identidad.ts) devuelve vecino-NNNN-NNNN: los 8 ultimos digitos hexadecimales de la direccion, modulo 10^8, en dos grupos de cuatro. Con 10^8 combinaciones la probabilidad de un alias repetido llega a 50 % recien hacia las 11 800 cuentas. La direccion no cambia, solo su etiqueta. Se retiran el monto, el simbolo VSG, el multiplicador, el saldo y recompensaTrasCorroborar; la politica de antisybil.ts conserva los limites de frecuencia y la corroboracion, y el aviso muestra cuantos vecinos lo confirmaron. Reemplaza la parte de recompensa del ADR-054; su purga de semillas sigue vigente.
+
+**Consecuencias.**
+
+- Los alias existentes cambian de forma (vecino-1234 pasa a vecino-0012-1234 o similar) al actualizar la app: los reportes siguen siendo de la misma persona porque la direccion es la misma.
+- La API deja de devolver `recompensa`; la pantalla de Cuenta deja de mostrar saldo.
+- El reconocimiento sin volumen (confirmaciones precisas, logros de barrio) queda como propuesta del entregable 6 de la investigacion, sin construir.
+
+**Costo de revertir.** Bajo: restaurar seudonimoDeDireccion y la politica de recompensa desde git.
+
+**Sirve a.** Producto y UX, Problema e impacto
+
+**Evidencia en el codigo.** `src/lib/identidad.ts`, `src/lib/antisybil.ts`, `src/lib/api/contrato.ts`
+
+---
+
+## ADR-110
+
+### La app de Android es una Trusted Web Activity de la misma web, empaquetada con Bubblewrap para API 36
+
+`2026-12-19` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** El equipo quiere publicar en Google Play (OPS-001 anotaba que faltaba el ADR de empaquetado para Android). La app es una web Next.js; la investigacion recomienda TWA. Play exige apuntar a Android 16 (API 36), y la TWA necesita un manifiesto web con iconos PNG de 192 y 512 px (uno maskable) y /.well-known/assetlinks.json con la huella de la clave de firma. Hoy el manifiesto solo tiene un SVG y su descripcion menciona Arbitrum.
+
+**Alternativas descartadas.**
+
+- *App nativa o React Native* — Duplica toda la interfaz y el equipo es de tres personas; la web ya es mobile-first.
+- *Capacitor con WebView* — Agrega un proyecto nativo que mantener; la TWA usa Chrome del telefono y comparte sesion, permisos y actualizaciones con la web.
+
+**Decision.** src/app/manifest.ts declara iconos PNG de 192 y 512 px (el de 512 tambien maskable) generados del logo propuesto (logo-vs-play-512, Drive 02 MARCA Y COMUNICACION) y una descripcion sin jerga de cadena. public/.well-known/assetlinks.json existe con la huella como valor pendiente explicito: la clave de firma de produccion no se crea en el repo ni la crea un agente. android/twa-manifest.json deja la configuracion de Bubblewrap (paquete, colores, URL, targetSdkVersion 36) y android/README.md los pasos para generar el AAB.
+
+**Consecuencias.**
+
+- Mientras la huella sea el valor pendiente, la TWA mostraria la barra de Chrome: hay que reemplazarla con la de Play App Signing antes de publicar.
+- Crear la cuenta de Play Console (US$ 25) y la clave de firma lo hace una persona del equipo.
+- La politica de privacidad debe estar en una URL fija del dominio antes de enviar la app (ADR-108).
+
+**Costo de revertir.** Bajo: borrar android/ y el assetlinks; los iconos PNG sirven igual para la web.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/app/manifest.ts`
+
+> **Necesita decision humana:** Decidir el id del paquete Android (propuesta: pe.vecinoseguro.app) y el dominio definitivo antes de generar el AAB; abrir Play Console y obtener la huella SHA-256 de Play App Signing.
