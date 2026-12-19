@@ -178,7 +178,12 @@ export interface RespuestaMisDatos {
   autorSeudonimo: string;
   reportes: ReportePublico[];
   corroboraciones: Array<{ reporteId: string; creadoEn: number }>;
-  denuncias: Array<{ reporteId: string; motivo: MotivoDenuncia; creadoEn: number }>;
+  denuncias: Array<{
+    reporteId: string;
+    motivo: MotivoDenuncia;
+    detalle: string | null;
+    creadoEn: number;
+  }>;
   consentimiento: Consentimiento | null;
 }
 
