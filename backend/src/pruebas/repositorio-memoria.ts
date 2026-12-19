@@ -6,11 +6,13 @@ import type {
 } from "../../../src/lib/api/contrato";
 import type {
   DatosDeAutor,
+  EstadoBuzon,
   FilaReporte,
   NuevoReporte,
   Repositorio,
   ResultadoCorroboracionGuardada,
   ResultadoCuota,
+  ResultadoEscrituraBuzon,
   SobreGuardado,
 } from "../puertos";
 
@@ -29,11 +31,22 @@ interface Guardado {
   reciboRegistro: ReciboRegistro;
 }
 
+/** Igual que en Postgres: una fila del buzon sin actividad en 30 dias deja de existir (ADR-107). */
+const RETENCION_BUZON_MS = 30 * 24 * 60 * 60 * 1000;
+
+export interface Buzon {
+  invitacionExpiraEn: number;
+  tokenHash: string | null;
+  revocado: boolean;
+  sobre: SobreGuardado | null;
+  ultimaActividad: number;
+}
+
 export class RepositorioMemoria implements Repositorio {
   readonly reportes = new Map<string, Guardado>();
   readonly corroboraciones: Array<{ reporteId: string; direccion: string; creadoEn: number }> = [];
   readonly registro: EntradaRegistro[] = [];
-  readonly sobres = new Map<string, SobreGuardado>();
+  readonly buzones = new Map<string, Buzon>();
   private readonly cuotas = new Map<string, { inicio: number; cuenta: number }>();
 
   /** Para probar el fallo de la base. */
@@ -188,22 +201,66 @@ export class RepositorioMemoria implements Repositorio {
 
   /* --- Buzon --- */
 
-  async leerSobre(vinculoId: string, ahora: number): Promise<SobreGuardado | null> {
-    const s = this.sobres.get(vinculoId);
-    if (!s) return null;
-    if (s.expiraEn <= ahora) {
-      this.sobres.delete(vinculoId);
+  private buzon(vinculoId: string, ahora: number): Buzon | null {
+    const b = this.buzones.get(vinculoId);
+    if (!b) return null;
+    if (b.ultimaActividad <= ahora - RETENCION_BUZON_MS) {
+      this.buzones.delete(vinculoId);
       return null;
     }
-    return s;
+    return b;
   }
 
-  async guardarSobre(vinculoId: string, sobre: SobreGuardado): Promise<void> {
-    this.sobres.set(vinculoId, sobre);
+  async registrarInvitacion(vinculoId: string, expiraEn: number, ahora: number): Promise<boolean> {
+    if (this.buzon(vinculoId, ahora)) return false;
+    this.buzones.set(vinculoId, {
+      invitacionExpiraEn: expiraEn,
+      tokenHash: null,
+      revocado: false,
+      sobre: null,
+      ultimaActividad: ahora,
+    });
+    return true;
   }
 
-  async borrarSobre(vinculoId: string): Promise<void> {
-    this.sobres.delete(vinculoId);
+  async leerSobre(vinculoId: string, ahora: number): Promise<EstadoBuzon> {
+    const b = this.buzon(vinculoId, ahora);
+    if (!b) return { sobre: null, revocado: false };
+    return { sobre: b.sobre && b.sobre.expiraEn > ahora ? b.sobre : null, revocado: b.revocado };
+  }
+
+  async guardarSobre(
+    vinculoId: string,
+    sobre: SobreGuardado,
+    tokenEscrituraHash: string,
+    ahora: number,
+  ): Promise<ResultadoEscrituraBuzon> {
+    const b = this.buzon(vinculoId, ahora);
+    if (!b) return "sin_invitacion";
+    if (b.revocado) return "revocado";
+    if (b.tokenHash === null) {
+      if (b.invitacionExpiraEn <= ahora) return "invitacion_vencida";
+    } else if (b.tokenHash !== tokenEscrituraHash) {
+      return "token_invalido";
+    }
+    b.tokenHash = tokenEscrituraHash;
+    b.sobre = sobre;
+    b.ultimaActividad = ahora;
+    return "ok";
+  }
+
+  async revocarBuzon(
+    vinculoId: string,
+    tokenEscrituraHash: string,
+    ahora: number,
+  ): Promise<"ok" | "token_invalido" | "no_existe"> {
+    const b = this.buzon(vinculoId, ahora);
+    if (!b || b.tokenHash === null) return "no_existe";
+    if (b.tokenHash !== tokenEscrituraHash) return "token_invalido";
+    b.revocado = true;
+    b.sobre = null;
+    b.ultimaActividad = ahora;
+    return "ok";
   }
 
   /* --- Operacion --- */

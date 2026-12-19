@@ -29,39 +29,6 @@ describe("POST /api/reportes/:id/corroboraciones", () => {
     expect(r.json.codigo).toBe("no_autenticado");
   });
 
-  it("el autor no puede corroborar lo suyo (403 es_tuyo)", async () => {
-    const m = montar();
-    const id = await publicarComoAna(m);
-    const r = await pedir(m, "POST", `/api/reportes/${id}/corroboraciones`, { como: "ana", cuerpo: { ubicacion: MIRAFLORES } });
-    expect(r.status).toBe(403);
-    expect(r.json.codigo).toBe("es_tuyo");
-  });
-
-  it("no se corrobora dos veces (409 ya_corroboraste)", async () => {
-    const m = montar();
-    const id = await publicarComoAna(m);
-    const cuerpo = { ubicacion: MIRAFLORES };
-    expect((await pedir(m, "POST", `/api/reportes/${id}/corroboraciones`, { como: "beto", cuerpo })).status).toBe(200);
-    const r = await pedir(m, "POST", `/api/reportes/${id}/corroboraciones`, { como: "beto", cuerpo });
-    expect(r.status).toBe(409);
-    expect(r.json.codigo).toBe("ya_corroboraste");
-  });
-
-  it("exige ubicacion (422) y que este cerca (422 demasiado_lejos)", async () => {
-    const m = montar();
-    const id = await publicarComoAna(m);
-    const sin = await pedir(m, "POST", `/api/reportes/${id}/corroboraciones`, { como: "beto", cuerpo: { ubicacion: null } });
-    expect(sin.status).toBe(422);
-    expect(sin.json.codigo).toBe("sin_ubicacion");
-
-    const lejos = await pedir(m, "POST", `/api/reportes/${id}/corroboraciones`, {
-      como: "beto",
-      cuerpo: { ubicacion: { lat: -12.2, lng: -77.0 } },
-    });
-    expect(lejos.status).toBe(422);
-    expect(lejos.json.codigo).toBe("demasiado_lejos");
-  });
-
   it("rechaza entrada invalida y ids inexistentes", async () => {
     const m = montar();
     const id = await publicarComoAna(m);

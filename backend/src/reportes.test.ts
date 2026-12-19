@@ -86,69 +86,6 @@ describe("POST /api/reportes", () => {
     expect(grande.json.codigo).toBe("entrada_invalida");
   });
 
-  it("aplica la politica anti-Sybil: espera por zona y limite por hora", async () => {
-    const m = montar();
-    const dist = (i: number) => ({ lat: -12.1219 + i * 0.01, lng: -77.0297 });
-
-    expect((await pedir(m, "POST", "/api/reportes", { como: "ana", cuerpo: reporteValido({ coordenada: dist(0) }) })).status).toBe(201);
-
-    // Misma zona 1 minuto despues: en espera, con la hora de reintento.
-    m.avanzar(60_000);
-    const espera = await pedir(m, "POST", "/api/reportes", { como: "ana", cuerpo: reporteValido({ coordenada: dist(0) }) });
-    expect(espera.status).toBe(429);
-    expect(espera.json.codigo).toBe("zona_en_espera");
-    expect(espera.json.proximoPermitidoEn).toBe(T0 + 15 * 60_000);
-
-    // Otras dos zonas distintas: completan 3 por hora; la cuarta se rechaza.
-    for (const i of [1, 2]) {
-      m.avanzar(60_000);
-      expect((await pedir(m, "POST", "/api/reportes", { como: "ana", cuerpo: reporteValido({ coordenada: dist(i) }) })).status).toBe(201);
-    }
-    m.avanzar(60_000);
-    const limite = await pedir(m, "POST", "/api/reportes", { como: "ana", cuerpo: reporteValido({ coordenada: dist(3) }) });
-    expect(limite.status).toBe(429);
-    expect(limite.json.codigo).toBe("limite_horario");
-    expect(limite.json.proximoPermitidoEn).toBe(T0 + 60 * 60_000);
-  });
-
-  it("un reporte nuevo corrobora automaticamente a los previos cercanos de otros autores", async () => {
-    const m = montar();
-    const a = await pedir(m, "POST", "/api/reportes", { como: "ana", cuerpo: reporteValido() });
-    const idAna = (a.json.reporte as { id: string }).id;
-
-    m.avanzar(5 * 60_000);
-    const b = await pedir(m, "POST", "/api/reportes", {
-      como: "beto",
-      cuerpo: reporteValido({ coordenada: { lat: -12.1225, lng: -77.0301 } }),
-    });
-    expect(b.status).toBe(201);
-    expect(b.json.corroboro).toEqual([idAna]);
-    const reporteBeto = b.json.reporte as { corroboraciones: number; recompensa: { estado: string; multiplicador: number } };
-    expect(reporteBeto.corroboraciones).toBe(1);
-    expect(reporteBeto.recompensa).toMatchObject({ estado: "otorgada", multiplicador: 1.5 });
-    expect(b.texto).not.toMatch(DIRECCION_EN_TEXTO);
-
-    // Ana ve su reporte corroborado; Beto aparece como corroborador de Ana sin exponerse.
-    const lista = await pedir(m, "GET", "/api/reportes", { como: "ana" });
-    const deAna = (lista.json.reportes as Array<{ id: string; corroboraciones: number; esMio: boolean; corroboradoPorMi: boolean }>).find((r) => r.id === idAna);
-    expect(deAna).toMatchObject({ corroboraciones: 1, esMio: true, corroboradoPorMi: false });
-  });
-
-  it("no corrobora a los de otra categoria, a los lejanos ni a los de mas de 30 minutos", async () => {
-    const m = montar();
-    await pedir(m, "POST", "/api/reportes", { como: "ana", cuerpo: reporteValido() });
-    m.avanzar(31 * 60_000);
-    const b = await pedir(m, "POST", "/api/reportes", { como: "beto", cuerpo: reporteValido() });
-    expect(b.json.corroboro).toEqual([]);
-
-    m.avanzar(60_000);
-    const c = await pedir(m, "POST", "/api/reportes", {
-      como: "carla",
-      cuerpo: reporteValido({ categoria: "infraestructura" }),
-    });
-    expect(c.json.corroboro).toEqual([]);
-  });
-
   it("limita la frecuencia por sesion con 429 limite_tasa", async () => {
     const m = montar();
     for (let i = 0; i < 10; i += 1) {

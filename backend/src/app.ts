@@ -1,11 +1,13 @@
 import { Hono, type Context } from "hono";
 import { routePath } from "hono/route";
 import {
+  CIRCULO_API,
   LIMITES_API,
   type EntradaRegistro,
   type RespuestaBorrar,
   type RespuestaBorrarMisDatos,
   type RespuestaCorroborar,
+  type RespuestaLeerSobre,
   type RespuestaListarReportes,
   type RespuestaMisDatos,
   type RespuestaPublicarReporte,
@@ -19,7 +21,7 @@ import {
   POLITICA_RECOMPENSA,
   type ReporteEvaluable,
 } from "../../src/lib/antisybil";
-import { bytesAHex } from "../../src/lib/codificacion";
+import { bytesAHex, desdeBase64url } from "../../src/lib/codificacion";
 import { truncarCoordenada, zonaIdDe } from "../../src/lib/geo";
 import { calcularContentHash } from "../../src/lib/hash";
 import { nombreDeZona } from "../../src/lib/zonas";
@@ -27,6 +29,7 @@ import { LIMITES_TASA, TOPES_CUERPO, type Config } from "./config";
 import { leerJson, leerTexto } from "./http/cuerpo";
 import { escalar, validarEscalamiento } from "./http/escalamiento";
 import { ErrorHttp } from "./http/errores";
+import { errorDeBuzon } from "./http/circulo";
 import { aReportePublico } from "./http/publico";
 import { leerSesion, type Sesion } from "./http/sesion";
 import { crearConsultaSismos } from "./http/sismos";
@@ -35,6 +38,7 @@ import {
   enteroDeQuery,
   ID_REPORTE_VALIDO,
   validarSolicitudCorroborar,
+  validarSolicitudInvitacion,
   validarSolicitudPublicar,
   VINCULO_VALIDO,
 } from "./http/validacion";
@@ -190,7 +194,6 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
   };
   app.use("/api/sismos", marcarLegacy);
   app.use("/api/escalamiento", marcarLegacy);
-  app.use("/api/circulo/*", marcarLegacy);
 
   // La sesion se lee en todas las rutas salvo la salud (que Cloud Run llama sin cookie).
   app.use("/api/*", async (c, next) => {
@@ -489,15 +492,15 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     return c.json(respuesta);
   });
 
-  /* --- Circulo de cuidado (mudado desde Next.js, ADR-046) --------------------------- */
+  /* --- Circulo de cuidado (ADR-046, ADR-107) ---------------------------------------- */
 
-  /**
+  /*
    * Buzon efimero de sobres cifrados. El servidor ve un id inadivinable y un blob
    * {iv, datos}; la clave viaja en el fragmento del enlace, que el navegador nunca envia.
-   * Ahora vive en Postgres con caducidad (antes en Upstash). Exige sesion (ADR-102).
+   * Quien observa registra la invitacion; la primera escritura reclama el buzon con el
+   * hash del token de escritura y solo ese token puede volver a escribir o revocar.
+   * Exige sesion siempre (la unica excepcion es la demo local, que no arranca en Cloud Run).
    */
-  const TTL_MAX_SEGUNDOS = 900;
-  const TTL_MIN_SEGUNDOS = 60;
 
   const accesoCirculo = (c: Contexto): { sesion: Sesion; vinculoId: string } => {
     const sesion = exigirSesion(c, "El circulo pide una cuenta.");
@@ -506,17 +509,54 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     return { sesion, vinculoId };
   };
 
+  const cuotaCirculo = async (c: Contexto, sesion: Sesion, tipo: "escribir" | "leer") => {
+    const limite = tipo === "escribir" ? LIMITES_TASA.circuloEscribir : LIMITES_TASA.circuloLeer;
+    const mensaje = tipo === "escribir" ? "Demasiadas publicaciones. Espera un momento." : MENSAJE_LIMITE;
+    await cuotaIp(c, `circulo-${tipo}`, limite.ip, mensaje);
+    await cuotaSesion(sesion, `circulo-${tipo}`, limite.sesion, mensaje);
+  };
+
+  /**
+   * SHA-256 (hex) del token de escritura. Es lo unico que ve el repositorio: el token en
+   * claro no se guarda ni se registra en ningun log.
+   */
+  const hashDeToken = async (c: Contexto): Promise<string> => {
+    const crudo = c.req.header(CIRCULO_API.cabeceraEscritura) ?? "";
+    const bytes = crudo.length <= 64 && B64URL.test(crudo) ? desdeBase64url(crudo) : null;
+    if (bytes?.length !== 32) {
+      throw new ErrorHttp("entrada_invalida", "Falta el token de escritura del vinculo o no es valido.");
+    }
+    return bytesAHex(await crypto.subtle.digest("SHA-256", new Uint8Array(bytes)));
+  };
+
+  app.post("/api/circulo/:vinculoId/invitacion", async (c) => {
+    const { sesion, vinculoId } = accesoCirculo(c);
+    await cuotaCirculo(c, sesion, "escribir");
+
+    const solicitud = validarSolicitudInvitacion(await leerJson(c, TOPES_CUERPO.json));
+    const t = ahora();
+    if (solicitud.expiraEn <= t || solicitud.expiraEn > t + CIRCULO_API.invitacionTtlMaxMs) {
+      throw new ErrorHttp("entrada_invalida", "La invitacion debe vencer en el futuro y como maximo en 24 horas.");
+    }
+
+    // Repetir el registro no es un error (reintento de red), pero tampoco cambia el plazo.
+    const nueva = await repo.registrarInvitacion(vinculoId, solicitud.expiraEn, t);
+    return c.json({ ok: true }, nueva ? 201 : 200);
+  });
+
   app.put("/api/circulo/:vinculoId", async (c) => {
     const { sesion, vinculoId } = accesoCirculo(c);
-    await cuotaIp(c, "circulo-escribir", LIMITES_TASA.circuloEscribir.ip, "Demasiadas publicaciones. Espera un momento.");
-    await cuotaSesion(sesion, "circulo-escribir", LIMITES_TASA.circuloEscribir.sesion, "Demasiadas publicaciones. Espera un momento.");
+    await cuotaCirculo(c, sesion, "escribir");
+    const tokenHash = await hashDeToken(c);
 
     let cuerpo: unknown;
     try {
-      cuerpo = JSON.parse(await leerTexto(c, TOPES_CUERPO.sobreCirculo));
+      cuerpo = JSON.parse(await leerTexto(c, CIRCULO_API.maxBytesSobre));
     } catch (error) {
       if (error instanceof ErrorHttp) {
-        throw error.status === 413 ? new ErrorHttp("entrada_invalida", "Sobre demasiado grande.", { status: 413 }) : error;
+        throw error.status === 413
+          ? new ErrorHttp("entrada_invalida", "Sobre demasiado grande.", { status: 413 })
+          : error;
       }
       throw new ErrorHttp("entrada_invalida", "Cuerpo ilegible.");
     }
@@ -531,19 +571,19 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
       !B64URL.test(s.iv) ||
       s.iv.length > 24 ||
       typeof s.datos !== "string" ||
-      !B64URL.test(s.datos) ||
-      s.datos.length > TOPES_CUERPO.sobreCirculo
+      !B64URL.test(s.datos)
     ) {
       throw new ErrorHttp("entrada_invalida", "Sobre malformado.");
     }
 
-    const ttl = Math.min(
-      TTL_MAX_SEGUNDOS,
-      Math.max(TTL_MIN_SEGUNDOS, typeof s.ttlSegundos === "number" && Number.isFinite(s.ttlSegundos) ? Math.floor(s.ttlSegundos) : 300),
-    );
+    const pedido =
+      typeof s.ttlSegundos === "number" && Number.isFinite(s.ttlSegundos) ? Math.floor(s.ttlSegundos) : 300;
+    const ttl = Math.min(CIRCULO_API.ttlMaxSegundos, Math.max(CIRCULO_API.ttlMinSegundos, pedido));
     const t = ahora();
     const sobre: SobreGuardado = { iv: s.iv, datos: s.datos, publicadoEn: t, expiraEn: t + ttl * 1000 };
-    await repo.guardarSobre(vinculoId, sobre);
+
+    const resultado = await repo.guardarSobre(vinculoId, sobre, tokenHash, t);
+    if (resultado !== "ok") throw errorDeBuzon(resultado);
 
     // `efimero` solo avisaba de que el respaldo era memoria sin KV: aqui siempre es la base.
     return c.json({ ok: true, efimero: false });
@@ -551,25 +591,29 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
 
   app.get("/api/circulo/:vinculoId", async (c) => {
     const { sesion, vinculoId } = accesoCirculo(c);
-    await cuotaIp(c, "circulo-leer", LIMITES_TASA.circuloLeer.ip);
-    await cuotaSesion(sesion, "circulo-leer", LIMITES_TASA.circuloLeer.sesion);
+    await cuotaCirculo(c, sesion, "leer");
 
-    const sobre = await repo.leerSobre(vinculoId, ahora());
-    return c.json(
-      sobre
-        ? { sobre: { iv: sobre.iv, datos: sobre.datos }, publicadoEn: sobre.publicadoEn }
-        : { sobre: null, publicadoEn: null },
-      200,
-      // El observador re-consulta cada 20 s; nada de caches intermedios.
-      { "Cache-Control": "no-store" },
-    );
+    const { sobre, revocado } = await repo.leerSobre(vinculoId, ahora());
+    const cuerpo: RespuestaLeerSobre = {
+      ok: true,
+      sobre: sobre ? { iv: sobre.iv, datos: sobre.datos } : null,
+      revocado,
+      efimero: false,
+    };
+    // El observador re-consulta cada 20 s; nada de caches intermedios.
+    return c.json(cuerpo, 200, { "Cache-Control": "no-store" });
   });
 
   app.delete("/api/circulo/:vinculoId", async (c) => {
     const { sesion, vinculoId } = accesoCirculo(c);
-    await cuotaIp(c, "circulo-escribir", LIMITES_TASA.circuloEscribir.ip, "Demasiadas publicaciones. Espera un momento.");
-    await cuotaSesion(sesion, "circulo-escribir", LIMITES_TASA.circuloEscribir.sesion, "Demasiadas publicaciones. Espera un momento.");
-    await repo.borrarSobre(vinculoId);
+    await cuotaCirculo(c, sesion, "escribir");
+    const tokenHash = await hashDeToken(c);
+
+    const resultado = await repo.revocarBuzon(vinculoId, tokenHash, ahora());
+    if (resultado === "token_invalido") throw errorDeBuzon("token_invalido");
+    if (resultado === "no_existe") {
+      throw new ErrorHttp("no_encontrado", "No hay nada compartido en ese vinculo.");
+    }
     return c.json({ ok: true });
   });
 

@@ -1,4 +1,9 @@
-import { LIMITES_API, type SolicitudCorroborar, type SolicitudPublicarReporte } from "../../../src/lib/api/contrato";
+import {
+  LIMITES_API,
+  type SolicitudCorroborar,
+  type SolicitudPublicarReporte,
+  type SolicitudRegistrarInvitacion,
+} from "../../../src/lib/api/contrato";
 import type { Coordenada, IdCategoria } from "../../../src/lib/tipos";
 import { ErrorHttp } from "./errores";
 
@@ -112,6 +117,16 @@ export function validarSolicitudCorroborar(cuerpo: unknown): SolicitudCorroborar
   const { ubicacion } = cuerpo;
   if (ubicacion === null || ubicacion === undefined) return { ubicacion: null };
   return { ubicacion: validarCoordenada(ubicacion, "ubicacion") };
+}
+
+export function validarSolicitudInvitacion(cuerpo: unknown): SolicitudRegistrarInvitacion {
+  if (!esObjeto(cuerpo)) return invalida("El cuerpo debe ser un objeto JSON.");
+  soloClaves(cuerpo, ["expiraEn"], "la invitacion");
+  const { expiraEn } = cuerpo;
+  if (typeof expiraEn !== "number" || !Number.isSafeInteger(expiraEn)) {
+    return invalida("expiraEn debe ser un instante en milisegundos.");
+  }
+  return { expiraEn };
 }
 
 /** Entero opcional de la query, con valor por defecto y tope. */

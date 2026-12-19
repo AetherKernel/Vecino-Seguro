@@ -18,8 +18,6 @@ RUN npm --prefix backend ci
 # Codigo: las reglas compartidas y el backend.
 COPY src/lib src/lib
 COPY backend backend
-# Garantiza que existan aunque la capa de base de datos aun no las tenga.
-RUN mkdir -p backend/migrations backend/seeds
 RUN npm --prefix backend run build
 
 FROM node:22-alpine AS final
@@ -27,9 +25,8 @@ ENV NODE_ENV=production \
     PORT=8080
 WORKDIR /app
 
+# Incluye dist/migrations, que es donde las busca `node dist/migrar.js`.
 COPY --from=construir /repo/backend/dist ./dist
-COPY --from=construir /repo/backend/migrations ./migrations
-COPY --from=construir /repo/backend/seeds ./seeds
 
 # Usuario sin privilegios que trae la imagen de Node (uid 1000).
 USER node

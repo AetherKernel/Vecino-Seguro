@@ -36,7 +36,7 @@ export class ErrorHttp extends Error {
   }
 
   /**
-   * Cuerpo del error. Las rutas mudadas desde Next.js (`legacy`) agregan ademas el campo
+   * Cuerpo del error. Las rutas mudadas tal cual desde Next.js (`legacy`: sismos y escalamiento) agregan ademas el campo
    * `error` que el cliente actual ya lee: el cuerpo es un superconjunto del anterior.
    */
   cuerpo(legacy: boolean): ErrorApi & { error?: string } {

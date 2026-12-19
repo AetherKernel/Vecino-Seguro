@@ -6,9 +6,11 @@
 //   src/db/cli-migrar.ts     -> dist/migrar.js
 //   src/db/cli-sembrar.ts    -> dist/sembrar.js
 //
+// Las migraciones SQL se copian a dist/migrations, que es donde las busca `migrar`.
+//
 // Los dos ultimos los escribe la capa de base de datos: si todavia no existen se saltan
 // con un aviso en vez de romper el build.
-import { existsSync, rmSync } from "node:fs";
+import { cpSync, existsSync, rmSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
@@ -52,4 +54,12 @@ for (const { entrada, salida, obligatoria } of entradas) {
     },
   });
   console.log(`[empaquetar] ${entrada} -> ${salida}`);
+}
+
+const migraciones = resolve(raiz, "migrations");
+if (existsSync(migraciones)) {
+  cpSync(migraciones, resolve(raiz, "dist/migrations"), { recursive: true });
+  console.log("[empaquetar] migrations -> dist/migrations");
+} else {
+  console.warn("[empaquetar] AVISO: no existe backend/migrations.");
 }
