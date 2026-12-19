@@ -1,5 +1,5 @@
 import type { CodigoCorroboracion, CodigoEvaluacion } from "../antisybil";
-import type { Coordenada, IdCategoria, Recompensa } from "../tipos";
+import type { Coordenada, IdCategoria } from "../tipos";
 
 /**
  * Contrato de la API propia (ADR-105).
@@ -43,6 +43,10 @@ export type CodigoErrorApi =
   | "entrada_invalida"
   | "limite_tasa"
   | "error_interno"
+  /** Falta aceptar la version vigente de los terminos (ADR-108). */
+  | "sin_consentimiento"
+  /** Ya denunciaste ese reporte, o es tuyo. */
+  | "denuncia_repetida"
   | Exclude<CodigoEvaluacion, "ok">
   | Exclude<CodigoCorroboracion, "ok">;
 
@@ -107,8 +111,11 @@ export interface ReportePublico {
   evidenciaCid: string | null;
   /** Cuantos vecinos distintos del autor lo corroboraron. */
   corroboraciones: number;
-  /** Recompensa simulada (ADR-054), calculada con la politica de `antisybil.ts`. */
-  recompensa: Recompensa;
+  /**
+   * true si se oculto por denuncias (ADR-108). Solo lo ve su autor, con la marca
+   * "en revision"; el listado publico no devuelve reportes ocultos.
+   */
+  oculto: boolean;
   registro: ReciboRegistro;
   /** Solo con sesion: el reporte es de quien consulta. Sin sesion, false. */
   esMio: boolean;
@@ -162,19 +169,96 @@ export interface RespuestaBorrar {
 
 /* --- Derechos ARCO (Ley 29733) ---------------------------------------------------- */
 
-/** GET /api/mis-datos — exige sesion: todo lo que el servidor guarda de quien consulta. */
+/**
+ * GET /api/mis-datos — exige sesion: todo lo que el servidor guarda de quien consulta,
+ * en JSON (acceso y portabilidad, arts. 69 y 76 del D.S. 016-2024-JUS).
+ */
 export interface RespuestaMisDatos {
   ok: true;
   autorSeudonimo: string;
   reportes: ReportePublico[];
   corroboraciones: Array<{ reporteId: string; creadoEn: number }>;
+  denuncias: Array<{ reporteId: string; motivo: MotivoDenuncia; creadoEn: number }>;
+  consentimiento: Consentimiento | null;
 }
 
-/** DELETE /api/mis-datos — exige sesion: borra todo lo anterior de verdad. */
+/**
+ * DELETE /api/mis-datos — exige sesion: es "Borrar mi cuenta" (ADR-108). Borra de verdad
+ * reportes, corroboraciones, denuncias y consentimiento. El servidor no guarda nada mas
+ * de la persona: la cuenta de Google vive en Google y la sesion es una cookie.
+ */
 export interface RespuestaBorrarMisDatos {
   ok: true;
   reportesBorrados: number;
   corroboracionesBorradas: number;
+}
+
+/* --- Consentimiento (ADR-108, Parte D de la Politica de Privacidad v0.2) ---------- */
+
+/**
+ * Version vigente de los Terminos y la Politica. Cambiarla obliga a todos a volver a
+ * aceptar antes de publicar o corroborar.
+ */
+export const VERSION_TERMINOS = "2026-12-16-v0.2";
+
+export interface Consentimiento {
+  versionTerminos: string;
+  /** Epoch ms del servidor en que se acepto esa version. */
+  aceptadoEn: number;
+  /** Opcional, desmarcada por defecto: notificaciones de sismos y de la zona. */
+  notificaciones: boolean;
+  /** Opcional, desmarcada por defecto: novedades por correo. */
+  correoNovedades: boolean;
+}
+
+/** GET /api/consentimiento — exige sesion. */
+export interface RespuestaConsentimiento {
+  ok: true;
+  consentimiento: Consentimiento | null;
+  versionVigente: string;
+}
+
+/**
+ * PUT /api/consentimiento — exige sesion. `versionTerminos` debe ser la vigente; el
+ * servidor fija `aceptadoEn`. Sirve tambien para cambiar las opcionales (revocacion).
+ */
+export interface SolicitudConsentimiento {
+  versionTerminos: string;
+  notificaciones: boolean;
+  correoNovedades: boolean;
+}
+
+/* --- Denuncias y moderacion (ADR-108) --------------------------------------------- */
+
+export const MOTIVOS_DENUNCIA = [
+  "falso_o_enganoso",
+  "datos_personales",
+  "ofensivo_o_violento",
+  "spam",
+  "otro",
+] as const;
+
+export type MotivoDenuncia = (typeof MOTIVOS_DENUNCIA)[number];
+
+export const MODERACION_API = {
+  /** Denunciantes distintos que ocultan un reporte hasta que el equipo lo revise. */
+  umbralOcultar: 3,
+  detalleMax: 280,
+} as const;
+
+/**
+ * POST /api/reportes/:id/denuncias — exige sesion y consentimiento. Una por persona y
+ * reporte; no se puede denunciar el propio.
+ */
+export interface SolicitudDenunciar {
+  motivo: MotivoDenuncia;
+  detalle: string | null;
+}
+
+export interface RespuestaDenunciar {
+  ok: true;
+  /** true si con esta denuncia el reporte quedo oculto. */
+  oculto: boolean;
 }
 
 /* --- Registro publico ------------------------------------------------------------- */
