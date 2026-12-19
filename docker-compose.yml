@@ -60,6 +60,9 @@ services:
     environment:
       <<: *entorno
       PORT: "8080"
+      # La imagen fija NODE_ENV=production y con eso el servidor rechaza SESION_DEMO=1.
+      # Este staging es local: se cambia solo aqui; la imagen y Cloud Run no cambian.
+      NODE_ENV: development
       # Secreto de relleno, solo local. En Vercel y Cloud Run es el real, compartido.
       AUTH_SECRET: solo-local-no-usar-en-ningun-otro-lado-0123456789
       SESION_DEMO: "1"
