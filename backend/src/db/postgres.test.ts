@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { MODERACION_API, MOTIVOS_DENUNCIA } from "../../../src/lib/api/contrato";
 import type { NuevoReporte, Repositorio } from "../puertos";
 import { sembrarDemo } from "./demo";
 import { crearRepositorioPostgres } from "./postgres";
@@ -256,7 +257,7 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
       expect(await repo.obtenerReporte("r1")).toBeNull();
       expect((await esquema.consultar("SELECT 1 FROM reportes")).rowCount).toBe(0);
       expect((await esquema.consultar("SELECT 1 FROM corroboraciones")).rowCount).toBe(0);
-      expect(await repo.exportarDatosDeAutor(ANA)).toEqual({ reportes: [], corroboraciones: [] });
+      expect(await repo.exportarDatosDeAutor(ANA)).toEqual({ reportes: [], corroboraciones: [], denuncias: [], consentimiento: null });
 
       // Las entradas originales siguen intactas, mas una constancia de supresion; la cadena verifica.
       const despues = await verificarRegistro();
@@ -308,7 +309,7 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
 
       expect(await repo.borrarDatosDeAutor(ANA, T0 + 6 * MIN)).toEqual({ reportes: 2, corroboraciones: 1 });
 
-      expect(await repo.exportarDatosDeAutor(ANA)).toEqual({ reportes: [], corroboraciones: [] });
+      expect(await repo.exportarDatosDeAutor(ANA)).toEqual({ reportes: [], corroboraciones: [], denuncias: [], consentimiento: null });
       expect(await repo.obtenerReporte("ana1")).toBeNull();
       const beto = await repo.obtenerReporte("beto1");
       expect(beto?.corroboradores).toEqual([CARO]); // la de Ana desaparecio, la de Caro no
@@ -513,6 +514,131 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
       await repo.registrarInvitacion("v1", T0 + DIA, T0);
       await expect(repo.guardarSobre("v1", sobre(T0, T0 + MIN), "token-en-claro", T0)).rejects.toThrow(/check/i);
       expect((await repo.leerSobre("v1", T0)).sobre).toBeNull();
+    });
+  });
+
+  describe("denuncias (ADR-108)", () => {
+    const DANI = `0x${"d4".repeat(20)}`;
+    const EVA = `0x${"e5".repeat(20)}`;
+    const UMBRAL = MODERACION_API.umbralOcultar;
+
+    const denunciar = (id: string, quien: string, r: Repositorio = repo) =>
+      r.registrarDenuncia(id, quien, "spam", null, UMBRAL, T0 + MIN);
+
+    it("oculta el reporte al tercer denunciante distinto, y no antes", async () => {
+      await repo.insertarReporte(reporte("r1"), T0);
+      expect((await repo.obtenerReporte("r1"))?.oculto).toBe(false);
+
+      expect(await denunciar("r1", BETO)).toEqual({ estado: "ok", oculto: false });
+      expect(await denunciar("r1", CARO)).toEqual({ estado: "ok", oculto: false });
+      expect((await repo.obtenerReporte("r1"))?.oculto).toBe(false);
+
+      expect(await denunciar("r1", DANI)).toEqual({ estado: "ok", oculto: true });
+      expect((await repo.obtenerReporte("r1"))?.oculto).toBe(true);
+      expect(await denunciar("r1", EVA)).toEqual({ estado: "ok", oculto: true });
+
+      // El repositorio no filtra: la capa HTTP decide quien ve un reporte oculto (y anti-Sybil lo sigue contando).
+      expect((await repo.listarReportes({ desde: 0, limite: 10 })).map((r) => [r.id, r.oculto])).toEqual([["r1", true]]);
+      expect((await repo.reportesDesde(0))[0]?.oculto).toBe(true);
+    });
+
+    it("repetida, propia o de un reporte inexistente no cuenta", async () => {
+      await repo.insertarReporte(reporte("r1"), T0);
+      expect(await denunciar("r1", BETO)).toEqual({ estado: "ok", oculto: false });
+      expect(await denunciar("r1", BETO)).toEqual({ estado: "repetida" });
+      expect(await denunciar("r1", BETO)).toEqual({ estado: "repetida" });
+      expect(await denunciar("r1", ANA)).toEqual({ estado: "repetida" }); // es suyo
+      expect(await denunciar("fantasma", BETO)).toEqual({ estado: "no_existe" });
+      expect((await repo.obtenerReporte("r1"))?.oculto).toBe(false);
+      expect((await esquema.consultar("SELECT 1 FROM denuncias")).rowCount).toBe(1);
+    });
+
+    it("tres denuncias simultaneas desde dos instancias ocultan el reporte", async () => {
+      const otra = abrir(5);
+      for (let vuelta = 0; vuelta < 5; vuelta++) {
+        const id = `s${vuelta}`;
+        await repo.insertarReporte(reporte(id), T0);
+        const resultados = await Promise.all([denunciar(id, BETO), denunciar(id, CARO, otra), denunciar(id, DANI)]);
+        expect(resultados.filter((r) => r.estado === "ok" && r.oculto).length).toBe(1);
+        expect((await repo.obtenerReporte(id))?.oculto).toBe(true);
+      }
+    });
+
+    it("la base acepta exactamente los motivos del contrato y limita el detalle a 280 caracteres", async () => {
+      await repo.insertarReporte(reporte("r1"), T0);
+      for (const [i, motivo] of MOTIVOS_DENUNCIA.entries()) {
+        const quien = `0x${i.toString(16).padStart(40, "0")}`;
+        const resultado = await repo.registrarDenuncia("r1", quien, motivo, "x".repeat(MODERACION_API.detalleMax), 100, T0);
+        expect(resultado.estado).toBe("ok");
+      }
+      await expect(repo.registrarDenuncia("r1", BETO, "inventado" as never, null, 100, T0)).rejects.toThrow(/check/i);
+      await expect(
+        repo.registrarDenuncia("r1", BETO, "otro", "x".repeat(MODERACION_API.detalleMax + 1), 100, T0),
+      ).rejects.toThrow(/check/i);
+    });
+
+    it("las denuncias no entran en el registro encadenado", async () => {
+      await repo.insertarReporte(reporte("r1"), T0);
+      await denunciar("r1", BETO);
+      await denunciar("r1", CARO);
+      await denunciar("r1", DANI);
+      expect(await repo.cabezaRegistro()).toBe(1);
+      await verificarRegistro();
+    });
+
+    it("borrar el reporte borra sus denuncias", async () => {
+      await repo.insertarReporte(reporte("r1"), T0);
+      await denunciar("r1", BETO);
+      await repo.borrarReporte("r1", ANA, T0 + 2 * MIN);
+      expect((await esquema.consultar("SELECT 1 FROM denuncias")).rowCount).toBe(0);
+    });
+  });
+
+  describe("consentimiento y cuenta (ADR-108)", () => {
+    const consentimiento = { versionTerminos: "v1", aceptadoEn: T0, notificaciones: false, correoNovedades: false };
+
+    it("guarda una fila por persona y la reemplaza", async () => {
+      expect(await repo.obtenerConsentimiento(ANA)).toBeNull();
+      await repo.guardarConsentimiento(ANA, consentimiento);
+      expect(await repo.obtenerConsentimiento(ANA)).toEqual(consentimiento);
+
+      const nuevo = { versionTerminos: "v2", aceptadoEn: T0 + MIN, notificaciones: true, correoNovedades: true };
+      await repo.guardarConsentimiento(ANA, nuevo);
+      expect(await repo.obtenerConsentimiento(ANA)).toEqual(nuevo);
+      expect(await repo.obtenerConsentimiento(BETO)).toBeNull();
+      expect((await esquema.consultar("SELECT 1 FROM consentimientos")).rowCount).toBe(1);
+      expect(await repo.cabezaRegistro()).toBe(0);
+    });
+
+    it("exportar y borrar la cuenta incluyen denuncias hechas y consentimiento", async () => {
+      await repo.insertarReporte(reporte("beto1", { autorDireccion: BETO }), T0);
+      await repo.guardarConsentimiento(ANA, consentimiento);
+      await repo.guardarConsentimiento(BETO, consentimiento);
+      await repo.registrarDenuncia("beto1", ANA, "datos_personales", "sale mi puerta", 3, T0 + MIN);
+      await repo.registrarDenuncia("beto1", CARO, "spam", null, 3, T0 + 2 * MIN);
+
+      const datos = await repo.exportarDatosDeAutor(ANA);
+      expect(datos.denuncias).toEqual([{ reporteId: "beto1", motivo: "datos_personales", creadoEn: T0 + MIN }]);
+      expect(datos.consentimiento).toEqual(consentimiento);
+
+      // Sin reportes ni corroboraciones que borrar: no se agrega constancia al registro.
+      const cabeza = await repo.cabezaRegistro();
+      expect(await repo.borrarDatosDeAutor(ANA, T0 + 3 * MIN)).toEqual({ reportes: 0, corroboraciones: 0 });
+      expect(await repo.cabezaRegistro()).toBe(cabeza);
+
+      expect(await repo.exportarDatosDeAutor(ANA)).toEqual({ reportes: [], corroboraciones: [], denuncias: [], consentimiento: null });
+      expect(await repo.obtenerConsentimiento(BETO)).toEqual(consentimiento); // lo ajeno no se toca
+      const { rows } = await esquema.consultar<{ denunciante: string }>("SELECT denunciante FROM denuncias");
+      expect(rows).toEqual([{ denunciante: CARO }]);
+    });
+
+    it("al borrar la cuenta, un reporte ajeno ya oculto sigue oculto", async () => {
+      await repo.insertarReporte(reporte("r1"), T0);
+      for (const quien of [BETO, CARO, `0x${"d4".repeat(20)}`]) {
+        await repo.registrarDenuncia("r1", quien, "spam", null, 3, T0);
+      }
+      await repo.borrarDatosDeAutor(BETO, T0 + MIN);
+      expect((await repo.obtenerReporte("r1"))?.oculto).toBe(true);
     });
   });
 
