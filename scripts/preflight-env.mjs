@@ -19,6 +19,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import { publicasDeclaradas, revisarPublicas } from "./reglas-env.mjs";
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -62,53 +63,11 @@ const definida = (clave) => {
 
 // --- 1. secretos expuestos al navegador (ERROR) ------------------------------
 
-/** Variables NEXT_PUBLIC_* legitimas del proyecto (ver .env.example). */
-const PUBLICAS_CONOCIDAS = new Set([
-  "NEXT_PUBLIC_REGISTRO_MODO",
-  "NEXT_PUBLIC_DATOS_DEMO",
-  "NEXT_PUBLIC_IPFS_GATEWAY",
-  "NEXT_PUBLIC_SITE_URL",
-  // Vercel expone estas por su cuenta en el build; no son nuestras.
-  "NEXT_PUBLIC_VERCEL_URL",
-  "NEXT_PUBLIC_VERCEL_ENV",
-  "NEXT_PUBLIC_VERCEL_TARGET_ENV",
-  "NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA",
-  "NEXT_PUBLIC_VERCEL_GIT_COMMIT_REF",
-  "NEXT_PUBLIC_VERCEL_GIT_COMMIT_MESSAGE",
-  "NEXT_PUBLIC_VERCEL_GIT_PROVIDER",
-  "NEXT_PUBLIC_VERCEL_GIT_REPO_SLUG",
-  "NEXT_PUBLIC_VERCEL_GIT_REPO_OWNER",
-  "NEXT_PUBLIC_VERCEL_GIT_REPO_ID",
-  "NEXT_PUBLIC_VERCEL_GIT_COMMIT_AUTHOR_LOGIN",
-  "NEXT_PUBLIC_VERCEL_GIT_COMMIT_AUTHOR_NAME",
-  "NEXT_PUBLIC_VERCEL_GIT_PULL_REQUEST_ID",
-  "NEXT_PUBLIC_VERCEL_DEPLOYMENT_ID",
-  "NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL",
-  "NEXT_PUBLIC_VERCEL_BRANCH_URL",
-  "NEXT_PUBLIC_VERCEL_REGION",
-]);
-
-/** Nombres que casi siempre designan un secreto. */
-const PATRON_SECRETO = /(JWT|SECRET|PASSWORD|PASSWD|PRIVATE|CREDENTIAL|WEBHOOK|_TOKEN|APIKEY|API_KEY|ACCESS_KEY|MNEMONIC|SEED_PHRASE)/i;
-
-for (const clave of Object.keys(entorno)) {
-  if (!clave.startsWith("NEXT_PUBLIC_")) continue;
-  if (PUBLICAS_CONOCIDAS.has(clave)) continue;
-
-  if (PATRON_SECRETO.test(clave)) {
-    errores.push(
-      `${clave} lleva el prefijo NEXT_PUBLIC_ y su nombre parece un secreto.\n` +
-        `      Next incrusta toda variable NEXT_PUBLIC_* en el JavaScript del navegador:\n` +
-        `      su valor quedaria publicado. Quita el prefijo y leela solo desde el servidor\n` +
-        `      (por ejemplo en el backend, como se hace con ESCALATION_WEBHOOK_URL).`,
-    );
-  } else {
-    avisos.push(
-      `${clave} no esta en .env.example. Si es intencional, agregala alli y a PUBLICAS_CONOCIDAS ` +
-        `en este script. Recuerda que sera visible en el navegador.`,
-    );
-  }
-}
+const ejemplo = resolve(raiz, ".env.example");
+const declaradas = publicasDeclaradas(existsSync(ejemplo) ? readFileSync(ejemplo, "utf8") : "");
+const publicas = revisarPublicas(Object.keys(entorno), declaradas);
+errores.push(...publicas.errores);
+avisos.push(...publicas.avisos);
 
 // --- 2. NEXT_PUBLIC_SITE_URL valida (ERROR) ----------------------------------
 
