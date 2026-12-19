@@ -1,5 +1,10 @@
 import pg from "pg";
-import type { EntradaRegistro, TipoEntradaRegistro } from "../../../src/lib/api/contrato";
+import type {
+  Consentimiento,
+  EntradaRegistro,
+  MotivoDenuncia,
+  TipoEntradaRegistro,
+} from "../../../src/lib/api/contrato";
 import { aMicrogrados, desdeMicrogrados } from "../../../src/lib/geo";
 import type { IdCategoria } from "../../../src/lib/tipos";
 import type {
@@ -9,6 +14,7 @@ import type {
   Repositorio,
   ResultadoCorroboracionGuardada,
   ResultadoCuota,
+  ResultadoDenuncia,
   EstadoBuzon,
   ResultadoEscrituraBuzon,
 } from "../puertos";
@@ -71,6 +77,7 @@ interface FilaSqlReporte {
   hash_entrada: string;
   registrado_en: string;
   corroboradores: string[];
+  oculto: boolean;
 }
 
 interface FilaSqlRegistro {
@@ -84,7 +91,7 @@ interface FilaSqlRegistro {
 
 const COLUMNAS_REPORTE = `
   r.id, r.categoria, r.descripcion, r.lat_micro, r.lng_micro, r.zona_id, r.zona_nombre, r.creado_en,
-  r.autor_direccion, r.autor_seudonimo, r.content_hash, r.evidencia_cid, r.evidencia_bytes, r.secuencia,
+  r.autor_direccion, r.autor_seudonimo, r.content_hash, r.evidencia_cid, r.evidencia_bytes, r.secuencia, r.oculto,
   h.hash_anterior, h.hash_entrada, h.registrado_en,
   ARRAY(SELECT c.corroborador FROM corroboraciones c WHERE c.reporte_id = r.id ORDER BY c.secuencia) AS corroboradores
 `;
@@ -105,6 +112,7 @@ function aFilaReporte(fila: FilaSqlReporte): FilaReporte {
     evidenciaCid: fila.evidencia_cid,
     evidenciaBytes: fila.evidencia_bytes === null ? null : Number(fila.evidencia_bytes),
     corroboradores: fila.corroboradores,
+    oculto: fila.oculto,
     registro: {
       secuencia: Number(fila.secuencia),
       hashEntrada: fila.hash_entrada,
@@ -158,6 +166,27 @@ async function anexar(
     [entrada.secuencia, entrada.tipo, entrada.compromiso, entrada.hashAnterior, entrada.hashEntrada, entrada.registradoEn],
   );
   return entrada;
+}
+
+async function leerConsentimiento(db: Consultable, autorDireccion: string): Promise<Consentimiento | null> {
+  const { rows } = await db.query<{
+    version_terminos: string;
+    aceptado_en: string;
+    notificaciones: boolean;
+    correo_novedades: boolean;
+  }>(
+    `SELECT version_terminos, aceptado_en, notificaciones, correo_novedades
+     FROM consentimientos WHERE autor_direccion = $1`,
+    [autorDireccion],
+  );
+  const fila = rows[0];
+  if (!fila) return null;
+  return {
+    versionTerminos: fila.version_terminos,
+    aceptadoEn: Number(fila.aceptado_en),
+    notificaciones: fila.notificaciones,
+    correoNovedades: fila.correo_novedades,
+  };
 }
 
 function enteroNoNegativo(valor: number): number {
@@ -321,10 +350,68 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
       });
     },
 
+    /* --- Denuncias (ADR-108) ------------------------------------------------------- */
+
+    /**
+     * Bloquea la fila del reporte (`FOR NO KEY UPDATE`): las denuncias de un mismo reporte entran de una en una,
+     * asi el conteo del umbral no se pierde si llegan a la vez. No toma el candado del registro (las denuncias no
+     * entran en la cadena) y ese modo de bloqueo no estorba a las corroboraciones.
+     */
+    async registrarDenuncia(reporteId, denunciante, motivo, detalle, umbralOcultar, ahora): Promise<ResultadoDenuncia> {
+      return transaccion(async (db): Promise<ResultadoDenuncia> => {
+        const { rows } = await db.query<{ autor_direccion: string; oculto: boolean }>(
+          "SELECT autor_direccion, oculto FROM reportes WHERE id = $1 FOR NO KEY UPDATE",
+          [reporteId],
+        );
+        const reporte = rows[0];
+        if (!reporte) return { estado: "no_existe" };
+        // El contrato trata igual "es tuyo" y "ya lo denunciaste" (codigo denuncia_repetida).
+        if (reporte.autor_direccion === denunciante) return { estado: "repetida" };
+
+        const insercion = await db.query(
+          `INSERT INTO denuncias (reporte_id, denunciante, motivo, detalle, creado_en)
+           VALUES ($1, $2, $3, $4, $5) ON CONFLICT (reporte_id, denunciante) DO NOTHING`,
+          [reporteId, denunciante, motivo, detalle, ahora],
+        );
+        if (!insercion.rowCount) return { estado: "repetida" };
+        if (reporte.oculto) return { estado: "ok", oculto: true };
+
+        const ocultado = await db.query(
+          `UPDATE reportes SET oculto = true
+           WHERE id = $1 AND (SELECT COUNT(*) FROM denuncias WHERE reporte_id = $1) >= $2`,
+          [reporteId, umbralOcultar],
+        );
+        return { estado: "ok", oculto: ocultado.rowCount === 1 };
+      });
+    },
+
+    /* --- Consentimiento (ADR-108) -------------------------------------------------- */
+
+    obtenerConsentimiento(autorDireccion) {
+      return leerConsentimiento(pool, autorDireccion);
+    },
+
+    async guardarConsentimiento(autorDireccion, consentimiento) {
+      await pool.query(
+        `INSERT INTO consentimientos (autor_direccion, version_terminos, aceptado_en, notificaciones, correo_novedades)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (autor_direccion) DO UPDATE SET
+           version_terminos = EXCLUDED.version_terminos, aceptado_en = EXCLUDED.aceptado_en,
+           notificaciones = EXCLUDED.notificaciones, correo_novedades = EXCLUDED.correo_novedades`,
+        [
+          autorDireccion,
+          consentimiento.versionTerminos,
+          consentimiento.aceptadoEn,
+          consentimiento.notificaciones,
+          consentimiento.correoNovedades,
+        ],
+      );
+    },
+
     /* --- Derechos ARCO ------------------------------------------------------------- */
 
     async exportarDatosDeAutor(autorDireccion): Promise<DatosDeAutor> {
-      const [reportes, corroboraciones] = await Promise.all([
+      const [reportes, corroboraciones, denuncias, consentimiento] = await Promise.all([
         pool.query<FilaSqlReporte>(
           `SELECT ${COLUMNAS_REPORTE} ${DESDE_REPORTES} WHERE r.autor_direccion = $1 ORDER BY r.creado_en, r.id`,
           [autorDireccion],
@@ -333,6 +420,11 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
           "SELECT reporte_id, creado_en FROM corroboraciones WHERE corroborador = $1 ORDER BY creado_en, reporte_id",
           [autorDireccion],
         ),
+        pool.query<{ reporte_id: string; motivo: string; creado_en: string }>(
+          "SELECT reporte_id, motivo, creado_en FROM denuncias WHERE denunciante = $1 ORDER BY creado_en, reporte_id",
+          [autorDireccion],
+        ),
+        leerConsentimiento(pool, autorDireccion),
       ]);
       return {
         reportes: reportes.rows.map(aFilaReporte),
@@ -340,6 +432,12 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
           reporteId: fila.reporte_id,
           creadoEn: Number(fila.creado_en),
         })),
+        denuncias: denuncias.rows.map((fila) => ({
+          reporteId: fila.reporte_id,
+          motivo: fila.motivo as MotivoDenuncia,
+          creadoEn: Number(fila.creado_en),
+        })),
+        consentimiento,
       };
     },
 
@@ -350,6 +448,10 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
           autorDireccion,
         ]);
         const reportes = await db.query("DELETE FROM reportes WHERE autor_direccion = $1", [autorDireccion]);
+        // Las denuncias que hizo y su consentimiento tambien se borran; no entran en la cadena ni dejan constancia.
+        // Un reporte ajeno que ya quedo oculto sigue oculto hasta que el equipo lo revise.
+        await db.query("DELETE FROM denuncias WHERE denunciante = $1", [autorDireccion]);
+        await db.query("DELETE FROM consentimientos WHERE autor_direccion = $1", [autorDireccion]);
         const resultado = { reportes: reportes.rowCount ?? 0, corroboraciones: corroboraciones.rowCount ?? 0 };
         // Una sola constancia por solicitud: no revela cuantos hechos eran ni que estaban relacionados.
         if (resultado.reportes + resultado.corroboraciones > 0) {
