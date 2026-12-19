@@ -196,9 +196,49 @@ export interface RespuestaSalud {
   version: string;
 }
 
+/* --- Circulo de cuidado (ADR-046, ADR-107) ----------------------------------------- */
+
+export const CIRCULO_API = {
+  /** Plazo maximo de una invitacion sin aceptar: 24 h (cierra R-05). */
+  invitacionTtlMaxMs: 24 * 60 * 60 * 1000,
+  /**
+   * Cabecera con el token de escritura de quien comparte: base64url de
+   * HMAC-SHA256(clave del vinculo, "vecino-seguro:circulo:escritura:v1"). Solo lo puede
+   * calcular quien tiene la clave, que viaja en el fragmento del enlace (cierra R-03).
+   */
+  cabeceraEscritura: "x-vecino-escritura",
+  ttlMinSegundos: 60,
+  ttlMaxSegundos: 900,
+  maxBytesSobre: 4096,
+} as const;
+
+/** POST /api/circulo/:vinculoId/invitacion — exige sesion; lo llama quien observa. */
+export interface SolicitudRegistrarInvitacion {
+  /** Epoch ms; como maximo `ahora + invitacionTtlMaxMs`. */
+  expiraEn: number;
+}
+
+/** PUT /api/circulo/:vinculoId — exige sesion y la cabecera de escritura. */
+export interface SolicitudPublicarSobre {
+  iv: string;
+  datos: string;
+  ttlSegundos: number;
+}
+
+/** GET /api/circulo/:vinculoId — exige sesion. */
+export interface RespuestaLeerSobre {
+  ok: true;
+  sobre: { iv: string; datos: string } | null;
+  /** true cuando quien compartia lo corto; dura mas que el sobre (cierra R-04). */
+  revocado: boolean;
+  /** Siempre false con Postgres; se conserva por compatibilidad con el cliente. */
+  efimero: false;
+}
+
 /*
+ * DELETE /api/circulo/:vinculoId — exige sesion y la cabecera de escritura: revoca.
+ *
  * Rutas que se mudan tal cual desde Next.js (mismo cuerpo y misma respuesta que hoy):
- *   GET            /api/sismos
- *   POST           /api/escalamiento
- *   GET|PUT|DELETE /api/circulo/:vinculoId
+ *   GET  /api/sismos
+ *   POST /api/escalamiento
  */

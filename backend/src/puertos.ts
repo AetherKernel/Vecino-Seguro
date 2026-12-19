@@ -65,6 +65,29 @@ export interface SobreGuardado {
   expiraEn: number;
 }
 
+/**
+ * Estado de un buzon del circulo (ADR-107). `revocado` sobrevive a la caducidad del
+ * sobre: quien observa ve "dejo de compartir" y no "sin senal" (cierra R-04).
+ */
+export interface EstadoBuzon {
+  sobre: SobreGuardado | null;
+  revocado: boolean;
+}
+
+/**
+ * Resultado de escribir en un buzon (ADR-107):
+ *  - "sin_invitacion" / "invitacion_vencida": nadie registro la invitacion o paso su plazo
+ *    antes de la primera escritura (cierra R-05).
+ *  - "token_invalido": el buzon ya fue reclamado con otro token de escritura (cierra R-03).
+ *  - "revocado": quien compartia lo corto; ese vinculo no se reabre.
+ */
+export type ResultadoEscrituraBuzon =
+  | "ok"
+  | "sin_invitacion"
+  | "invitacion_vencida"
+  | "token_invalido"
+  | "revocado";
+
 export interface Repositorio {
   /* Reportes */
   listarReportes(opciones: { desde: number; limite: number }): Promise<FilaReporte[]>;
@@ -95,10 +118,29 @@ export interface Repositorio {
   /* Limite de frecuencia global (todas las instancias de Cloud Run comparten la base) */
   consumirCuota(clave: string, ventanaMs: number, maximo: number, ahora: number): Promise<ResultadoCuota>;
 
-  /* Buzon del circulo: reemplaza a Upstash Redis */
-  leerSobre(vinculoId: string, ahora: number): Promise<SobreGuardado | null>;
-  guardarSobre(vinculoId: string, sobre: SobreGuardado): Promise<void>;
-  borrarSobre(vinculoId: string): Promise<void>;
+  /*
+   * Buzon del circulo: reemplaza a Upstash Redis (ADR-107).
+   * `tokenEscrituraHash` es SHA-256 (hex) del token que manda quien comparte; el
+   * repositorio nunca recibe el token en claro. La primera escritura valida "reclama"
+   * el buzon con ese hash; las siguientes y la revocacion exigen el mismo.
+   * Las filas (invitacion, reclamo, revocacion) se conservan 30 dias desde la ultima
+   * actividad y luego se borran; el sobre en si caduca en `expiraEn`.
+   */
+  /** Registra la invitacion de quien observa. false si ese vinculo ya existia. */
+  registrarInvitacion(vinculoId: string, expiraEn: number, ahora: number): Promise<boolean>;
+  leerSobre(vinculoId: string, ahora: number): Promise<EstadoBuzon>;
+  guardarSobre(
+    vinculoId: string,
+    sobre: SobreGuardado,
+    tokenEscrituraHash: string,
+    ahora: number,
+  ): Promise<ResultadoEscrituraBuzon>;
+  /** Borra el sobre y marca el buzon como revocado. */
+  revocarBuzon(
+    vinculoId: string,
+    tokenEscrituraHash: string,
+    ahora: number,
+  ): Promise<"ok" | "token_invalido" | "no_existe">;
 
   /* Operacion */
   salud(): Promise<boolean>;
