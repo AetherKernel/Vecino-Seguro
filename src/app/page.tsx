@@ -20,7 +20,7 @@ const COMO_FUNCIONA = [
   {
     icono: "reportar" as const,
     titulo: "Reportas en tres toques",
-    detalle: "Categoria, foto opcional y ubicacion automatica. Sin registro, sin datos personales.",
+    detalle: "Categoria, foto opcional y ubicacion automatica. Tu nombre no se publica.",
   },
   {
     icono: "registro" as const,
@@ -30,9 +30,9 @@ const COMO_FUNCIONA = [
   },
   {
     icono: "personas" as const,
-    titulo: "La cuadra se entera",
+    titulo: "Tu cuadra puede enterarse",
     detalle:
-      "En lo urgente hay botones para llamar al 105, 116 o 106. El aviso a la autoridad desde la app esta en preparacion.",
+      "Con la red compartida activa, sale en el mapa de tus vecinos. En lo urgente, llama al 105, 116 o 106; el aviso a la autoridad esta en preparacion.",
   },
 ];
 
@@ -157,7 +157,7 @@ export default function PaginaInicio() {
       </section>
 
       <p className="px-4 pb-2 text-center text-[11px] text-tenue">
-        {meta.nombre} {meta.version} · Hackathon Ethereum Lima 2026
+        {meta.nombre} {meta.version}
       </p>
     </div>
   );

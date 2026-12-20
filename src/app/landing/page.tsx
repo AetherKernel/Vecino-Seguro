@@ -21,7 +21,7 @@ import { CONFIG } from "@/lib/config";
 export const metadata: Metadata = {
   title: "Que es Vecino Seguro",
   description:
-    "Reportar lo que pasa en tu cuadra en tres toques y sin dar tu nombre. Que problema resuelve, como guarda los reportes y que esta construido de verdad.",
+    "Reportar lo que pasa en tu cuadra en tres toques y sin publicar tu nombre. Que problema resuelve, como guarda los reportes y que esta construido de verdad.",
   alternates: { canonical: "/landing" },
 };
 
@@ -36,12 +36,12 @@ const PREGUNTAS = [
     r: "Si. Quien lo publico puede borrarlo cuando quiera. En el servidor, borrarlo elimina tambien la sal de su compromiso en el registro: la cadena sigue siendo verificable y ya no se puede asociar a nada.",
   },
   {
-    p: "¿Por que no usan una cadena publica?",
-    r: "Lo probamos: escribimos contratos y los desplegamos en una red de pruebas. Lo retiramos (ADR-104) porque lo que se escribe en una cadena publica no se puede borrar, y un reporte con ubicacion no deberia ser permanente. Hoy el registro es encadenado por hashes, pero vive en un servidor nuestro.",
+    p: "¿Alguien puede cambiar un reporte a escondidas?",
+    r: "Cada entrada del registro enlaza con la anterior, asi que cambiar una rompe la cadena y se nota. Hoy ese registro vive en tu telefono; con el servidor desplegado vivira en un servidor nuestro, y ahi la confianza esta en quien lo opera.",
   },
   {
     p: "¿Gano algo por reportar?",
-    r: "No. No hay puntos, token ni premios. Cada aviso muestra cuantos vecinos lo confirmaron: es la señal de que paso de verdad.",
+    r: "No. No hay puntos ni premios. Cada aviso muestra cuantos vecinos lo confirmaron: es la señal de que paso de verdad.",
   },
   {
     p: "¿Que pasa si me roban el telefono y ven la app?",
@@ -73,7 +73,7 @@ export default function PaginaLanding() {
           frase esta mal. Ni "registro encadenado" ni "hash".
         */}
         <p className="mt-3 text-lg leading-relaxed text-texto">
-          Avisa a tu cuadra de lo que acaba de pasar, en tres toques y sin dar tu nombre.
+          Reporta lo que acaba de pasar en tu cuadra, en tres toques y sin publicar tu nombre.
         </p>
 
         <p className="mt-3 text-sm leading-relaxed text-suave">{problema.tesis}</p>
@@ -127,7 +127,7 @@ export default function PaginaLanding() {
             {
               icono: "reportar" as const,
               t: "Reportas en tres toques",
-              d: "Eliges que paso, adjuntas una foto si puedes y la ubicacion se toma sola. Sin formularios, sin registro.",
+              d: "Eliges que paso, adjuntas una foto si puedes y la ubicacion se toma sola. Sin formularios largos, y tu nombre no se publica.",
             },
             {
               icono: "registro" as const,
@@ -136,8 +136,8 @@ export default function PaginaLanding() {
             },
             {
               icono: "personas" as const,
-              t: "Tu cuadra se entera al instante",
-              d: "Aparece en el mapa del vecindario. Si hay alguien de tu circulo cerca, recibe el aviso con su telefono a un toque.",
+              t: "Tu cuadra puede enterarse",
+              d: "Con la red compartida activa, aparece en el mapa del vecindario, y quien sigue en su Circulo a alguien que esta cerca recibe el aviso.",
             },
             {
               icono: "megafono" as const,
@@ -273,8 +273,6 @@ export default function PaginaLanding() {
           <span>
             {meta.nombre} {meta.version}
           </span>
-          <span aria-hidden>·</span>
-          <span>Hackathon Ethereum Lima 2026</span>
           <span aria-hidden>·</span>
           <span className="inline-flex items-center gap-1">
             Registro de reportes

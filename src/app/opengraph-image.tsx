@@ -45,7 +45,7 @@ export default function ImagenOpenGraph() {
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
             <span style={{ fontSize: 34, color: "#e9eef4", fontWeight: 600 }}>Vecino Seguro</span>
-            <span style={{ fontSize: 20, color: "#5d6875" }}>Hackathon Ethereum Lima 2026</span>
+            <span style={{ fontSize: 20, color: "#5d6875" }}>Lima y Callao</span>
           </div>
         </div>
 
@@ -59,7 +59,7 @@ export default function ImagenOpenGraph() {
         </div>
 
         <div style={{ display: "flex", gap: 14 }}>
-          {["Sin registro", "Coordenada truncada a 11 m", "Llama al 105, 116 o 106"].map((t) => (
+          {["Alias, sin tu nombre", "Coordenada truncada a 11 m", "Llama al 105, 116 o 106"].map((t) => (
             <span
               key={t}
               style={{

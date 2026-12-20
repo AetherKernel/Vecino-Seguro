@@ -87,6 +87,6 @@ export const NOMBRE_CRITERIO: Record<string, string> = {
   problema: "Problema e impacto",
   ux: "Producto y UX",
   tecnica: "Implementacion tecnica",
-  arbitrum: "Ecosistema del hackathon",
+  arbitrum: "Registro de reportes",
   pitch: "Pitch y demo",
 };
