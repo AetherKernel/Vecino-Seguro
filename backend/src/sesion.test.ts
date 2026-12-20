@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { encode } from "@auth/core/jwt";
 import { describe, expect, it } from "vitest";
 import { derivarIdentidadDeCuenta } from "../../src/lib/identidad";
@@ -125,5 +126,15 @@ describe("configuracion", () => {
       sesionDemo: false,
       authSecret: "s".repeat(32),
     });
+  });
+
+  it("el entorno de la API en docker compose arranca sobre el NODE_ENV de la imagen", () => {
+    const leer = (ruta: string) => readFileSync(new URL(`../../${ruta}`, import.meta.url), "utf8");
+    const deLaImagen = /ENV NODE_ENV=(\S+)/.exec(leer("backend/Dockerfile"))?.[1];
+    const servicio = /\n  api:\n([\s\S]*?)\nvolumes:/.exec(leer("docker-compose.yml").replace(/\r/g, ""))?.[1] ?? "";
+    const delCompose = Object.fromEntries(
+      [...servicio.matchAll(/^ {6}([A-Z_]+): "?([^"\n]+)"?$/gm)].map((m) => [m[1], m[2]]),
+    );
+    expect(cargarConfig({ NODE_ENV: deLaImagen, ...delCompose }).sesionDemo).toBe(true);
   });
 });
