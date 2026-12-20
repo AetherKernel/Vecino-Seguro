@@ -75,9 +75,9 @@ export function validarSolicitudPublicar(cuerpo: unknown): SolicitudPublicarRepo
     return invalida("Categoria desconocida.");
   }
 
-  if (typeof descripcion !== "string") return invalida("La descripcion es obligatoria.");
+  // El campo va siempre, pero puede ir vacio: el texto es opcional (ADR-011).
+  if (typeof descripcion !== "string") return invalida("La descripcion debe ser texto.");
   const texto = descripcion.trim();
-  if (texto.length === 0) return invalida("La descripcion no puede estar vacia.");
   if (texto.length > LIMITES_API.descripcionMax) {
     return invalida(`La descripcion admite hasta ${LIMITES_API.descripcionMax.toString()} caracteres.`);
   }

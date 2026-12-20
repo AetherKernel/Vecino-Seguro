@@ -139,7 +139,9 @@ export function HojaDetalle({
             </Aviso>
           ) : null}
 
-          <p className="text-sm leading-relaxed text-texto">{reporte.descripcion}</p>
+          {reporte.descripcion ? (
+            <p className="text-sm leading-relaxed text-texto">{reporte.descripcion}</p>
+          ) : null}
 
           {reporte.evidencia?.miniatura ? (
             <img

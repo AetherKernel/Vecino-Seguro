@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso } from "@/components/ui/primitivos";
+import { obtenerCategoria } from "@/lib/categorias";
 import { tiempoRelativo } from "@/lib/formato";
 
 /**
@@ -63,7 +64,7 @@ export function ResumenRed() {
             <Icono nombre="ubicacion" className="h-4 w-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm text-texto">{ultimo.descripcion}</span>
+            <span className="block truncate text-sm text-texto">{ultimo.descripcion || obtenerCategoria(ultimo.categoria).nombre}</span>
             <span className="block text-xs text-tenue">
               {ultimo.zonaNombre} · {tiempoRelativo(ultimo.creadoEn, ahora)}
             </span>

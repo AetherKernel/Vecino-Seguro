@@ -54,7 +54,6 @@ describe("POST /api/reportes", () => {
 
   it.each([
     ["categoria desconocida", reporteValido({ categoria: "robo" })],
-    ["descripcion vacia", reporteValido({ descripcion: "   " })],
     ["descripcion larga", reporteValido({ descripcion: "a".repeat(LIMITES_API.descripcionMax + 1) })],
     ["descripcion con caracter de control", reporteValido({ descripcion: "hola\u0000" })],
     ["latitud fuera de rango", reporteValido({ coordenada: { lat: 91, lng: -77 } })],
@@ -70,6 +69,13 @@ describe("POST /api/reportes", () => {
     expect(r.status).toBe(400);
     expect(r.json).toMatchObject({ ok: false, codigo: "entrada_invalida" });
     expect(m.repo.reportes.size).toBe(0);
+  });
+
+  it("publica sin texto: la descripcion es opcional (ADR-011)", async () => {
+    const m = montar();
+    const r = await pedir(m, "POST", "/api/reportes", { como: "ana", cuerpo: reporteValido({ descripcion: "   " }) });
+    expect(r.status).toBe(201);
+    expect(r.json.reporte).toMatchObject({ descripcion: "" });
   });
 
   it("rechaza JSON roto con 400 y un cuerpo enorme con 413", async () => {

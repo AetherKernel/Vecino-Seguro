@@ -100,6 +100,7 @@ export interface EntradaRegistro {
 export interface ReportePublico {
   id: string;
   categoria: IdCategoria;
+  /** "" si quien reporto no escribio nada: el texto es opcional (ADR-011). */
   descripcion: string;
   coordenada: Coordenada;
   zonaId: string;

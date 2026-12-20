@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { MODERACION_API, MOTIVOS_DENUNCIA } from "../../../src/lib/api/contrato";
+import { MODERACION_API, MOTIVOS_DENUNCIA, VERSION_TERMINOS } from "../../../src/lib/api/contrato";
+import { crearApp } from "../app";
+import { CONFIG_BASE, pedir, reporteValido, type Montaje } from "../pruebas/ayudas";
 import type { NuevoReporte, Repositorio } from "../puertos";
 import { sembrarDemo } from "./demo";
 import { crearRepositorioPostgres } from "./postgres";
@@ -645,6 +647,24 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
       }
       await repo.borrarDatosDeAutor(BETO, T0 + MIN);
       expect((await repo.obtenerReporte("r1"))?.oculto).toBe(true);
+    });
+  });
+
+  describe("publicar sin texto (ADR-011)", () => {
+    it("la API lo guarda vacio en Postgres y lo anota en la cadena", async () => {
+      const m = { app: crearApp({ repo, ahora: () => T0, config: CONFIG_BASE, log: () => {} }) } as Montaje;
+      await pedir(m, "PUT", "/api/consentimiento", {
+        como: "ana",
+        cuerpo: { versionTerminos: VERSION_TERMINOS, notificaciones: false, correoNovedades: false },
+      });
+
+      const r = await pedir(m, "POST", "/api/reportes", { como: "ana", cuerpo: reporteValido({ descripcion: "" }) });
+      expect(r.status).toBe(201);
+
+      const lista = await pedir(m, "GET", "/api/reportes");
+      expect(lista.json.reportes).toMatchObject([{ descripcion: "" }]);
+      const entradas = await verificarRegistro();
+      expect(entradas.map((e) => e.tipo)).toEqual(["reporte"]);
     });
   });
 
