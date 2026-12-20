@@ -170,10 +170,11 @@ export function crearAdaptadorSimulado(opciones: OpcionesAdaptadorSimulado): Ada
       const t = ahora();
 
       const descripcion = solicitud.descripcion.trim();
-      if (descripcion.length === 0 || descripcion.length > LIMITES_API.descripcionMax) {
+      // Vacia es valida: solo la categoria y la ubicacion son obligatorias (ADR-011).
+      if (descripcion.length > LIMITES_API.descripcionMax) {
         return fallo(
           "entrada_invalida",
-          `Cuentanos que paso en menos de ${LIMITES_API.descripcionMax} caracteres.`,
+          `La descripcion admite hasta ${LIMITES_API.descripcionMax} caracteres.`,
         );
       }
 

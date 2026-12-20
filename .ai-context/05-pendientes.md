@@ -23,5 +23,6 @@ Los pasos, próximos pasos y responsables están en el Project
 | R-14 | La cola de moderación no tiene pantalla: rehabilitar un aviso oculto es SQL manual | Vigente |
 | R-15 | Quien administre la base podría reescribir la cadena de hashes entera: su último eslabón no se publica fuera | Vigente |
 | R-16 | Los términos y la política son borradores sin revisión legal; el banco de datos no está inscrito (Ley 29733) | Vigente |
+| R-17 | Ninguna autoridad recibe avisos sin `ESCALATION_WEBHOOK_URL`, y la portada, la landing y la descripción del sitio aún presentan el escalamiento como disponible | Vigente |
 
 Lo resuelto se borra de esta pestaña: su registro es el commit que lo resolvió (`git log`).

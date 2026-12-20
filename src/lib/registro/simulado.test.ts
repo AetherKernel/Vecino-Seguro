@@ -141,14 +141,21 @@ describe("registro simulado: publicar", () => {
     expect(r.ok && r.reporte.zonaNombre).toBe("Comas");
   });
 
-  it("rechaza una descripcion vacia o demasiado larga", async () => {
+  it("publica sin texto: la descripcion es opcional (ADR-011)", async () => {
     const { adaptador } = crear();
-    const vacia = await adaptador.publicarReporte(solicitud({ descripcion: "   " }), ANA);
+    const r = await adaptador.publicarReporte(solicitud({ descripcion: "   " }), ANA);
+
+    expect(r.ok && r.reporte.descripcion).toBe("");
+    const lista = await adaptador.listarReportes(ANA);
+    expect(lista.ok && lista.reportes.map((x) => x.descripcion)).toEqual([""]);
+  });
+
+  it("rechaza una descripcion demasiado larga", async () => {
+    const { adaptador } = crear();
     const larga = await adaptador.publicarReporte(solicitud({ descripcion: "x".repeat(281) }), ANA);
 
-    expect(vacia.ok).toBe(false);
     expect(larga.ok).toBe(false);
-    if (!vacia.ok) expect(vacia.codigo).toBe("entrada_invalida");
+    if (!larga.ok) expect(larga.codigo).toBe("entrada_invalida");
   });
 
   it("aplica la espera por zona de la politica anti-Sybil y dice cuando reintentar", async () => {

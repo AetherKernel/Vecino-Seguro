@@ -1,6 +1,7 @@
 "use client";
 
 import { obtenerCategoria } from "@/lib/categorias";
+import { autoridadAvisada } from "@/lib/emergencias";
 import { tiempoRelativo } from "@/lib/formato";
 import type { Reporte } from "@/lib/tipos";
 import { Icono } from "@/components/ui/Icono";
@@ -33,7 +34,7 @@ export function TarjetaReporte({
         </span>
 
         <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 text-sm leading-snug text-texto">{reporte.descripcion}</p>
+          <p className="line-clamp-2 text-sm leading-snug text-texto">{reporte.descripcion || categoria.nombre}</p>
 
           <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-tenue">
             <span>{reporte.zonaNombre}</span>
@@ -66,7 +67,7 @@ export function TarjetaReporte({
             {reporte.escalamiento ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-info/12 px-2 py-0.5 text-[10px] font-medium text-info">
                 <Icono nombre="megafono" className="h-3 w-3" />
-                Escalado
+                {autoridadAvisada(reporte.escalamiento) ? "Escalado" : "Autoridad no avisada"}
               </span>
             ) : null}
 

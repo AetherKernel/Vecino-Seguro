@@ -6,12 +6,16 @@ import Link from "next/link";
 import { LIMITES_ANTISYBIL } from "@/lib/antisybil";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { EstadoDelAviso } from "@/components/emergencia/EstadoDelAviso";
+import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { useApp, type ResultadoEscalamiento } from "@/components/proveedores/AppProvider";
+import { CabeceraResultado } from "@/components/reportar/CabeceraResultado";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato, EtiquetaSimulado } from "@/components/ui/primitivos";
 import { CATEGORIAS, esIdCategoria, obtenerCategoria } from "@/lib/categorias";
 import { TEXTO_ETAPA, type EtapaFlujo, type ResultadoFlujo } from "@/lib/flujo-reporte";
+import { autoridadAvisada } from "@/lib/emergencias";
 import { abreviarHash } from "@/lib/formato";
 import { formatearCoordenada } from "@/lib/geo";
 import { limpiarYComprimirImagen } from "@/lib/imagen";
@@ -550,57 +554,53 @@ export function FlujoReporte() {
 
     const { reporte } = resultado;
     const cat = obtenerCategoria(reporte.categoria);
+    const soloLocal = reporte.registro.simulado;
 
     return (
       <div className="aparecer space-y-5 px-4 pt-2">
-        <div className="flex items-center gap-3 rounded-2xl border border-marca/40 bg-marca/10 p-4">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-marca text-fondo">
-            <Icono nombre="check" className="h-6 w-6" />
-          </span>
-          <div>
-            <p className="text-sm font-semibold text-texto">Reporte publicado</p>
-            <p className="text-xs text-suave">
-              La red vecinal de {reporte.zonaNombre} ya lo puede ver.
-            </p>
-          </div>
-        </div>
+        <CabeceraResultado soloLocal={soloLocal} zonaNombre={reporte.zonaNombre} />
 
-        {cat.urgente && !escalamiento?.ok ? (
-          <section>
-            <h2 className="etiqueta-seccion mb-2">Necesitas ayuda ahora?</h2>
-            <div className="grid grid-cols-3 gap-2">
-              {(["serenazgo", "policia", "ambulancia"] as const).map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  disabled={escalando !== null}
-                  onClick={async () => {
-                    setEscalando(d);
-                    setEscalamiento(await escalar(reporte.id, d));
-                    setEscalando(null);
-                  }}
-                  className="toque rounded-xl border border-alerta/40 bg-alerta/10 px-2 py-3 text-sm font-semibold capitalize text-alerta transition active:scale-[0.98] disabled:opacity-50"
-                >
-                  {escalando === d ? "Enviando…" : d}
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-              La red vecinal ya fue avisada. Esto agrega la ruta institucional.
-            </p>
+        {cat.urgente ? (
+          <section className="space-y-2">
+            <h2 className="etiqueta-seccion">Necesitas ayuda ahora?</h2>
+            <LlamarEmergencia />
+
+            {escalamiento ? (
+              <EstadoDelAviso
+                folio={escalamiento.folio}
+                simulado={escalamiento.simulado}
+                aceptado={escalamiento.aceptado}
+                // El texto de un envio simulado ya lo dice el propio componente.
+                motivo={escalamiento.ok && escalamiento.simulado ? undefined : escalamiento.mensaje}
+              />
+            ) : null}
+
+            {/* Se puede reintentar mientras no haya salido; un simulacro no cambia al repetirlo. */}
+            {!escalamiento?.ok || (!escalamiento.simulado && !autoridadAvisada(escalamiento)) ? (
+              <>
+                <div className="grid grid-cols-3 gap-2">
+                  {(["serenazgo", "policia", "ambulancia"] as const).map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      disabled={escalando !== null}
+                      onClick={async () => {
+                        setEscalando(d);
+                        setEscalamiento(await escalar(reporte.id, d));
+                        setEscalando(null);
+                      }}
+                      className="toque rounded-xl border border-alerta/40 bg-alerta/10 px-2 py-3 text-sm font-semibold capitalize text-alerta transition active:scale-[0.98] disabled:opacity-50"
+                    >
+                      {escalando === d ? "Enviando…" : d}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[11px] leading-relaxed text-tenue">
+                  Estos botones no reemplazan la llamada.
+                </p>
+              </>
+            ) : null}
           </section>
-        ) : null}
-
-        {escalamiento?.ok ? (
-          <Aviso tono="info" icono="megafono">
-            Aviso escalado con folio <span className="font-mono">{escalamiento.folio}</span>.
-          </Aviso>
-        ) : null}
-
-        {escalamiento && !escalamiento.ok ? (
-          <Aviso tono="alerta" icono="alerta">
-            {escalamiento.mensaje}
-          </Aviso>
         ) : null}
 
         <section>
@@ -618,22 +618,25 @@ export function FlujoReporte() {
           </div>
         </section>
 
-        <section>
-          <h2 className="etiqueta-seccion mb-2">Confirmaciones</h2>
-          <div className="tarjeta p-4">
-            <p className="text-sm leading-relaxed text-texto">
-              {reporte.corroboraciones === 0
-                ? "Todavia nadie lo confirmo."
-                : reporte.corroboraciones === 1
-                  ? "1 vecino ya lo confirmo."
-                  : `${reporte.corroboraciones} vecinos ya lo confirmaron.`}
-            </p>
-            <p className="mt-1.5 text-xs leading-relaxed text-suave">
-              Otro vecino puede confirmarlo si esta a menos de{" "}
-              {LIMITES_ANTISYBIL.radioCorroboracionM} m del hecho.
-            </p>
-          </div>
-        </section>
+        {/* Un reporte que no salio del telefono no lo puede confirmar nadie. */}
+        {soloLocal ? null : (
+          <section>
+            <h2 className="etiqueta-seccion mb-2">Confirmaciones</h2>
+            <div className="tarjeta p-4">
+              <p className="text-sm leading-relaxed text-texto">
+                {reporte.corroboraciones === 0
+                  ? "Todavia nadie lo confirmo."
+                  : reporte.corroboraciones === 1
+                    ? "1 vecino ya lo confirmo."
+                    : `${reporte.corroboraciones} vecinos ya lo confirmaron.`}
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-suave">
+                Otro vecino puede confirmarlo si esta a menos de{" "}
+                {LIMITES_ANTISYBIL.radioCorroboracionM} m del hecho.
+              </p>
+            </div>
+          </section>
+        )}
 
         <div className="flex gap-2">
           <Link

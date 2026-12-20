@@ -160,7 +160,7 @@
     {
       "id": "escalamiento",
       "nombre": "Puente con la autoridad",
-      "rol": "El botón de escalar envía el aviso a una ruta del backend que valida y genera folio para serenazgo, policía o ambulancia, y reenvía a un webhook real si está configurado. Esa ruta se mudó del frontend al backend (ADR-105): sin backend desplegado el botón lo dice con honestidad y el reporte sigue publicado.",
+      "rol": "El botón de escalar envía el aviso a una ruta del backend que valida y genera folio para serenazgo, policía o ambulancia, y reenvía a un webhook real si está configurado. Esa ruta se mudó del frontend al backend (ADR-105): sin un envío real aceptado la pantalla dice que la autoridad NO fue avisada y ofrece llamar al 105, 116 o 106 (ADR-111).",
       "estado": "pendiente-equipo",
       "tecnologias": [
         "fetch a /api/escalamiento",
