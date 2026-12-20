@@ -2,7 +2,7 @@
 
 # Arquitectura — Vecino Seguro
 
-**Version:** 0.1.0-beta.2 · **Actualizado:** 2026-12-16
+**Version:** 0.1.0-beta.2 · **Actualizado:** 2026-12-20
 
 Indice de funcionalidades con su codigo y sus tests. El detalle (problema, flujo de un reporte, limites, seguimiento) se ve en la pestana Arquitectura de la app, que lee el mismo `src/data/arquitectura.json`. Las decisiones estan en [DECISIONES.md](DECISIONES.md).
 

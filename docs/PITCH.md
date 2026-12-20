@@ -21,7 +21,8 @@ No abrir con la tecnología. Abrir con el vacío.
 
 > "Vecino Seguro es una red vecinal donde reportas en tres toques, tu aviso queda en un
 > registro que delata si alguien lo altera, y la red solo ve un alias, nunca tu nombre.
-> Y si hace falta, un botón aparte escala a serenazgo, policía o ambulancia."
+> Si es urgente, llamas al 105, 116 o 106 desde la app. El aviso directo a serenazgo o
+> policía está en preparación."
 
 Si preguntan por el login: navegar la app —Inicio, Mapa, Arquitectura— no pide cuenta. Solo
 reportar la pide, y entrar con Google no es identificarse ante la red: sirve para que el alias
@@ -65,7 +66,8 @@ Esto suma, no resta. Un jurado que descubre solo que algo es falso castiga el do
   todavía puede farmear. La prueba de presencia criptográfica es roadmap.
 - La revelación selectiva es una demostración del mecanismo, no una integración con el Poder Judicial.
 - El backend está construido y probado en local, pero todavía no está desplegado.
-- El escalamiento tiene el contrato de integración escrito, pero no hay convenio municipal.
+- El aviso a la autoridad está en preparación: el contrato de integración está escrito, pero no hay
+  convenio municipal y hoy ninguna autoridad lo recibe.
 
 Todo eso está etiquetado dentro del producto, en la pestaña Arquitectura → Entrega.
 
@@ -93,7 +95,8 @@ Cerrar repitiendo la frase clave.
 > último eslabón fuera de nuestro control, y eso no está hecho.
 
 **"¿No estarían fomentando el vigilantismo?"**
-> Por eso la doble ruta. El producto no organiza respuestas: notifica y escala a la autoridad.
+> El producto no organiza respuestas: informa a la cuadra y deja la emergencia a la autoridad,
+> con la llamada a un toque. El aviso directo desde la app está en preparación.
 > Y no es una denuncia anónima sin freno: cada aviso sale de una cuenta, con límites, y
 > cualquiera puede reportarlo.
 

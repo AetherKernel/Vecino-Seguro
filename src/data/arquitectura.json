@@ -2,8 +2,8 @@
   "meta": {
     "nombre": "Vecino Seguro",
     "version": "0.1.0-beta.2",
-    "actualizado": "2026-12-16",
-    "resumen": "Red vecinal de reporte de seguridad. El vecino reporta en 3 toques desde el celular; la foto se sube a IPFS (simulado hoy), el reporte queda en un registro encadenado por hashes y la red vecinal se entera. Un botón aparte escala a serenazgo o policía. Hoy el registro corre en el propio teléfono; el backend propio existe en código pero no está desplegado (Fase 2). Nadie ve quién reportó: la red solo ve un alias."
+    "actualizado": "2026-12-20",
+    "resumen": "Red vecinal de reporte de seguridad. El vecino reporta en 3 toques desde el celular; la foto se sube a IPFS (simulado hoy), el reporte queda en un registro encadenado por hashes y, con el backend desplegado, la red vecinal lo ve. En lo urgente ofrece llamar al 105, 116 o 106; el aviso a serenazgo o policía desde la app está en preparación. Hoy el registro corre en el propio teléfono; el backend propio existe en código pero no está desplegado (Fase 2). Nadie ve quién reportó: la red solo ve un alias."
   },
   "problema": {
     "tesis": "Complementamos al serenazgo donde no llega o no genera confianza. No lo reemplazamos.",
@@ -52,7 +52,7 @@
     "Pseudónimo por defecto: la red solo ve un alias; el nombre y el correo no se publican.",
     "El reporte queda en un registro encadenado por hashes: cambiar una entrada a escondidas rompe la cadena.",
     "El vecino puede borrar lo suyo de verdad (derechos ARCO, Ley 29733).",
-    "Doble ruta: la red vecinal y la autoridad son caminos paralelos, no excluyentes.",
+    "Doble ruta como diseño: la red vecinal y la autoridad son caminos paralelos. El aviso a la autoridad desde la app está en preparación.",
     "Lo simulado se etiqueta como simulado, dentro del producto.",
     "Toda pieza que otro equipo va a reemplazar vive detrás de una interfaz.",
     "Un aviso vale por cuántos vecinos lo confirman estando cerca: no hay puntos ni premios (ADR-109)."
@@ -111,7 +111,7 @@
     {
       "id": "registro",
       "nombre": "Registro de reportes",
-      "rol": "Interfaz AdaptadorRegistro (ADR-105) con dos implementaciones. «api» habla con el backend por /api/... con los tipos de src/lib/api/contrato.ts y comparte los reportes entre teléfonos. «simulado» (el modo por defecto) guarda todo en el dispositivo, aplica las mismas reglas y sella cada hecho en un registro encadenado local con comprobante marcado como simulado. Se elige con NEXT_PUBLIC_REGISTRO_MODO. La cadena pública de pruebas se retiró (ADR-104).",
+      "rol": "Interfaz AdaptadorRegistro (ADR-105) con dos implementaciones. «api» habla con el backend por /api/... con los tipos de src/lib/api/contrato.ts y comparte los reportes entre teléfonos. «simulado» (el modo por defecto) guarda todo en el dispositivo, aplica las mismas reglas y sella cada hecho en un registro encadenado local con comprobante marcado como simulado. Se elige con NEXT_PUBLIC_REGISTRO_MODO.",
       "estado": "simulado",
       "tecnologias": [
         "fetch a /api",
@@ -160,7 +160,7 @@
     {
       "id": "escalamiento",
       "nombre": "Puente con la autoridad",
-      "rol": "El botón de escalar envía el aviso a una ruta del backend que valida y genera folio para serenazgo, policía o ambulancia, y reenvía a un webhook real si está configurado. Esa ruta se mudó del frontend al backend (ADR-105): sin un envío real aceptado la pantalla dice que la autoridad NO fue avisada y ofrece llamar al 105, 116 o 106 (ADR-111).",
+      "rol": "En preparación: hoy ninguna autoridad recibe avisos. El botón de escalar envía el aviso a una ruta del backend que valida y genera folio para serenazgo, policía o ambulancia, y reenvía a un webhook real si está configurado. Esa ruta se mudó del frontend al backend (ADR-105): sin un envío real aceptado la pantalla dice que la autoridad NO fue avisada y ofrece llamar al 105, 116 o 106 (ADR-111).",
       "estado": "pendiente-equipo",
       "tecnologias": [
         "fetch a /api/escalamiento",
@@ -319,8 +319,8 @@
     },
     {
       "n": 9,
-      "titulo": "Opcional: escalar a la autoridad",
-      "detalle": "Botón aparte. Genera un folio con las coordenadas y el enlace a la foto para serenazgo, policía o ambulancia.",
+      "titulo": "Opcional: aviso a la autoridad (en preparación)",
+      "detalle": "Hoy: botones para llamar al 105, 116 o 106. El aviso desde la app, con folio, coordenadas y enlace a la foto, aún no llega a ninguna autoridad.",
       "capa": "escalamiento",
       "enRegistro": false
     }
@@ -374,7 +374,7 @@
       "nombre": "Sismos, escalamiento y círculo",
       "despliegue": "Se mudan desde Next.js al backend con la misma forma (ADR-105). Hoy sin respuesta.",
       "estado": "pendiente-equipo",
-      "responsabilidad": "Puente con el IGP, aviso a la autoridad con folio y buzón efímero de sobres cifrados del círculo.",
+      "responsabilidad": "Puente con el IGP, aviso a la autoridad (en preparación, sin canal conectado) y buzón efímero de sobres cifrados del círculo.",
       "rutas": [
         {
           "ruta": "GET /api/sismos",
@@ -396,7 +396,7 @@
     }
   ],
   "registro": {
-    "porQue": "Un registro encadenado por hashes da fecha y orden a cada reporte —cambiar una entrada a escondidas rompe la cadena— y, a diferencia de una cadena pública, se puede borrar: el registro guarda un compromiso con sal, y borrar un reporte borra su sal. Es lo que permite cumplir el derecho de supresión de la Ley 29733, que una cadena pública no permite (ADR-104).",
+    "porQue": "Un registro encadenado por hashes da fecha y orden a cada reporte —cambiar una entrada a escondidas rompe la cadena— y se puede borrar: el registro guarda un compromiso con sal, y borrar un reporte borra su sal. Es lo que permite cumplir el derecho de supresión de la Ley 29733 (ADR-104).",
     "usos": [
       {
         "titulo": "Orden y fecha de cada hecho",
@@ -412,7 +412,7 @@
       },
       {
         "titulo": "Lo que NO garantiza",
-        "detalle": "No prueba que el reporte sea cierto ni impide que el servidor borre o rechace entradas: la confianza está en quien opera el servidor, no en una cadena pública. Se declara así."
+        "detalle": "No prueba que el reporte sea cierto ni impide que el servidor borre o rechace entradas: la confianza está en quien opera el servidor. Se declara así."
       }
     ]
   },
@@ -434,7 +434,7 @@
     },
     {
       "tema": "Anti-Sybil y confirmaciones",
-      "queHacemos": "Límite por cuenta y por zona. Cada aviso muestra cuántos vecinos lo confirmaron; no hay puntos, token ni saldo (ADR-109).",
+      "queHacemos": "Límite por cuenta y por zona. Cada aviso muestra cuántos vecinos lo confirmaron; no hay puntos ni saldo (ADR-109).",
       "queFaltaria": "Un adversario con varios dispositivos todavía puede confirmarse a sí mismo. La prueba de presencia criptográfica es roadmap."
     },
     {
@@ -454,7 +454,7 @@
     },
     {
       "tema": "Escalamiento a la autoridad",
-      "queHacemos": "La ruta del backend valida y emite folio; reenvía a un webhook real si está configurado. Sin backend, el botón avisa que aún no está activo.",
+      "queHacemos": "Está en preparación: hoy ninguna autoridad recibe avisos y la app ofrece llamar. La ruta del backend valida y emite folio; reenvía a un webhook real si está configurado. Sin backend, el botón avisa que aún no está activo.",
       "queFaltaria": "Desplegar el backend y firmar un convenio con un municipio y su endpoint de recepción."
     },
     {
@@ -489,7 +489,7 @@
       "evidencia": [
         "Reporte en 3 pasos, sin campos obligatorios que frenen la urgencia.",
         "Mobile-first real: barra inferior, áreas táctiles grandes, safe-area, tema oscuro.",
-        "Sin claves ni wallets que gestionar: se entra con Google y el alias se deriva solo."
+        "Sin contraseñas nuevas: se entra con Google y el alias se deriva solo."
       ]
     },
     {
@@ -504,20 +504,20 @@
       ]
     },
     {
-      "criterio": "Uso del ecosistema del hackathon",
+      "criterio": "Registro de reportes",
       "peso": 20,
       "evidencia": [
-        "La cadena pública de pruebas se probó con contratos desplegados y se retiró (ADR-104): un reporte con coordenadas en una cadena pública no se puede borrar y choca con la Ley 29733.",
-        "El código de los contratos queda archivado en una rama del repositorio (ADR-104)."
+        "Registro encadenado por hashes, de solo anexar: cambiar una entrada a escondidas rompe la cadena.",
+        "Se puede cumplir el derecho de supresión de la Ley 29733: borrar un reporte borra la sal de su compromiso (ADR-104)."
       ]
     },
     {
       "criterio": "Pitch y demo",
       "peso": 15,
       "evidencia": [
-        "Pestaña Arquitectura que expone el estado real de cada módulo ante el jurado.",
+        "Pestaña Arquitectura que expone el estado real de cada módulo.",
         "Límites de la beta declarados dentro del producto.",
-        "docs/PITCH.md queda como histórico: describe la versión con la cadena pública (ADR-104)."
+        "Guion de cinco minutos y preguntas difíciles en docs/PITCH.md."
       ]
     }
   ],
