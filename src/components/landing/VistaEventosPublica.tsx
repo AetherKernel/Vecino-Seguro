@@ -86,8 +86,7 @@ export function VistaEventosPublica() {
               Todavia no hay reportes en esta red
             </p>
             <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-suave">
-              Esta empezando. El primer aviso de tu cuadra puede ser el tuyo — y queda
-              anclado con fecha cierta desde el minuto uno.
+              Esta empezando. El primer aviso de tu cuadra puede ser el tuyo.
             </p>
           </div>
         ) : (

@@ -45,7 +45,7 @@ export default function ImagenOpenGraph() {
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
             <span style={{ fontSize: 34, color: "#e9eef4", fontWeight: 600 }}>Vecino Seguro</span>
-            <span style={{ fontSize: 20, color: "#5d6875" }}>Hackathon Ethereum Lima 2026</span>
+            <span style={{ fontSize: 20, color: "#5d6875" }}>Lima y Callao</span>
           </div>
         </div>
 
@@ -54,12 +54,12 @@ export default function ImagenOpenGraph() {
             Reporta tu cuadra en tres toques.
           </span>
           <span style={{ fontSize: 34, color: "#2fe6a8", lineHeight: 1.3 }}>
-            Evidencia anclada en Arbitrum. Identidad pseudonima.
+            Identidad pseudonima. Sin tu nombre.
           </span>
         </div>
 
         <div style={{ display: "flex", gap: 14 }}>
-          {["Sin registro", "Coordenada truncada a 11 m", "Escalamiento a la autoridad"].map((t) => (
+          {["Alias, sin tu nombre", "Coordenada truncada a 11 m", "Llama al 105, 116 o 106"].map((t) => (
             <span
               key={t}
               style={{

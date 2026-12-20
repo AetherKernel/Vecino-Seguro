@@ -300,15 +300,15 @@
     },
     {
       "n": 8,
-      "titulo": "La red vecinal ve el reporte",
-      "detalle": "El mapa se actualiza con el marcador y el vecindario recibe el aviso.",
+      "titulo": "La red vecinal puede ver el reporte",
+      "detalle": "Con la red compartida activa, el mapa se actualiza con el marcador y el vecindario recibe el aviso; sin ella el reporte queda en tu teléfono.",
       "capa": "ui",
       "onchain": false
     },
     {
       "n": 9,
-      "titulo": "Opcional: escalar a la autoridad",
-      "detalle": "Botón aparte. Genera un folio con las coordenadas y el enlace a la evidencia para serenazgo, policía o ambulancia.",
+      "titulo": "Opcional: aviso a la autoridad (en preparación)",
+      "detalle": "Botón aparte. Genera un folio con las coordenadas y el enlace a la evidencia, pero hoy ninguna autoridad lo recibe: junto a él están los botones para llamar al 105, 116 y 106.",
       "capa": "escalamiento",
       "onchain": false
     }
@@ -387,7 +387,7 @@
       {
         "nombre": "Arbitrum Sepolia",
         "chainId": 421614,
-        "uso": "Red del hackathon"
+        "uso": "Red de pruebas"
       },
       {
         "nombre": "Arbitrum One",

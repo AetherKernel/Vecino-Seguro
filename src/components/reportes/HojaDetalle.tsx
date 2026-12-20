@@ -204,7 +204,7 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
 
           <section>
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="etiqueta-seccion">Escalar a la autoridad</h3>
+              <h3 className="etiqueta-seccion">Aviso a la autoridad (en preparacion)</h3>
               {reporte.escalamiento?.simulado ? <EtiquetaSimulado /> : null}
             </div>
 
