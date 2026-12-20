@@ -26,7 +26,7 @@
 | **Identidad** | Pseudónima por defecto (wallet, no nombre). Nadie ve quién reportó. |
 | **Revelación selectiva** | El vínculo wallet↔identidad real se guarda cifrado. Solo se desbloquea con consentimiento del propio usuario o una solicitud judicial verificable (esquema de firma múltiple: usuario + plataforma + autoridad). No es anonimato total ni identificación total — es revelación bajo condición. |
 | **Doble ruta de respuesta** | El reporte notifica a la red vecinal Y, con un botón aparte, puede escalar directamente a serenazgo/policía/ambulancia. No se elimina la autoridad, se añade una capa paralela. |
-| **Token / recompensa** | Deja de ser "2 tokens por hora" sin condición. Se acerca a un modelo de **prueba de presencia** (proof-of-presence, como Hivemapper con HONEY o DIMO): el token se otorga por actividad verificable (movimiento real de GPS, coincidencia con otros reportes cercanos, límite de frecuencia por wallet), no por tiempo de app abierta. Esto reduce (no elimina del todo) el riesgo de bots farmeando tokens. |
+| **Token / recompensa** | **Retirado de la interfaz el 20/12/2026 (ADR-109).** La idea original: deja de ser "2 tokens por hora" sin condición. Se acerca a un modelo de **prueba de presencia** (proof-of-presence, como Hivemapper con HONEY o DIMO): el token se otorga por actividad verificable (movimiento real de GPS, coincidencia con otros reportes cercanos, límite de frecuencia por wallet), no por tiempo de app abierta. Esto reduce (no elimina del todo) el riesgo de bots farmeando tokens. |
 | **Evidencia en blockchain** | Lo que se graba on-chain es el hash del reporte (foto/video vía IPFS + geolocalización + timestamp), no la identidad. Esto da inmutabilidad como prueba, y la identidad se añade solo si se desbloquea el vínculo. |
 
 ---
@@ -58,6 +58,8 @@ plan de ese día, no lo que ya existe: lo que existe hoy se lee en [ARQUITECTURA
   aceptó; en cualquier otro caso dice que NO fue avisada y ofrece llamar al 105 (Policía), 116 (Bomberos) y 106 (SAMU)
   (ADR-111).
 - Los reportes guardados solo en el teléfono no prometen que la red vecinal los ve.
+- Sin recompensas en la interfaz: ni VSG, ni saldo, ni puntos. Cada aviso muestra cuántos vecinos lo confirmaron (a menos de
+  300 m del hecho) y los límites contra el abuso siguen activos (ADR-109 en `staging`; en `main` solo cambió la interfaz).
 
 **No entra en el estreno**
 

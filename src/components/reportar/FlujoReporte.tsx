@@ -12,7 +12,9 @@ import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { CabeceraResultado } from "@/components/reportar/CabeceraResultado";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato, EtiquetaSimulado } from "@/components/ui/primitivos";
+import { POLITICA_RECOMPENSA } from "@/lib/antisybil";
 import { CATEGORIAS, esIdCategoria, obtenerCategoria } from "@/lib/categorias";
+import { textoConfirmaciones } from "@/lib/confirmaciones";
 import { autoridadAvisada } from "@/lib/emergencias";
 import { TEXTO_ETAPA, type EtapaFlujo, type ResultadoFlujo } from "@/lib/flujo-reporte";
 import { abreviarHash, formatearUsd } from "@/lib/formato";
@@ -521,8 +523,7 @@ export function FlujoReporte() {
           </div>
           {!esFalloTecnico ? (
             <p className="text-xs leading-relaxed text-tenue">
-              Este limite es la defensa anti-Sybil del MVP: evita que una sola cuenta inunde la red
-              para farmear tokens. Se aplica igual en el contrato, no solo en la app.
+              Este limite evita que una sola cuenta inunde la red con avisos falsos.
             </p>
           ) : null}
 
@@ -626,30 +627,16 @@ export function FlujoReporte() {
         </section>
 
         <section>
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="etiqueta-seccion">Recompensa</h2>
-            <EtiquetaSimulado titulo="Recompensa de demostracion: el token aun no tiene valor real" />
-          </div>
+          <h2 className="etiqueta-seccion mb-2">Confirmaciones</h2>
           <div className="tarjeta p-4">
-            <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-semibold tabular-nums text-marca">
-                {reporte.recompensa.monto}
-              </span>
-              <span className="text-sm text-suave">{reporte.recompensa.simbolo}</span>
-              {reporte.recompensa.multiplicador > 1 ? (
-                <span className="rounded-full bg-marca/12 px-2 py-0.5 text-[10px] font-semibold text-marca">
-                  x{reporte.recompensa.multiplicador}
-                </span>
-              ) : null}
-            </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-suave">{reporte.recompensa.motivo}</p>
-            <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-              Esta recompensa es una simulacion: la aplicacion aun esta en demo y el token
-              todavia no tiene valor real.
+            <p className="text-sm font-semibold text-texto">
+              {textoConfirmaciones(reporte.corroboraciones.length)}
+            </p>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-tenue">
+              Solo confirma quien esta a menos de {POLITICA_RECOMPENSA.radioCorroboracionM} m del hecho.
             </p>
           </div>
         </section>
-
 
         <div className="flex gap-2">
           <Link

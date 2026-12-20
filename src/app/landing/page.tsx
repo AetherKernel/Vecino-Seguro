@@ -50,16 +50,8 @@ export const metadata: Metadata = {
 /** Preguntas que el Workshop 1 dice que el jurado hace, con la respuesta ya lista. */
 const PREGUNTAS_JURADO = [
   {
-    p: "¿Cuantos contratos son y que hace cada uno?",
-    r: "Tres. ReportRegistry ancla el hash del reporte, TokenReward mintea la recompensa con los limites anti-Sybil, IdentityEscrow custodia el vinculo wallet-identidad bajo multisig 2-de-3.",
-  },
-  {
     p: "¿Que version de Solidity y con que optimizador?",
     r: "Solidity 0.8.28. El perfil de produccion compila con el optimizador activo a 200 runs. Hardhat 3 aislado en contracts/, como proyecto propio.",
-  },
-  {
-    p: "¿Y la reentrancy?",
-    r: "El mint es conservador y en dos pasos, con patron pull: el vecino reclama, el contrato no empuja. No hay callback a una direccion arbitraria dentro del flujo de recompensa.",
   },
   {
     p: "¿Estan desplegados en Arbitrum Sepolia?",

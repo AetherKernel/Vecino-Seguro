@@ -8,22 +8,19 @@ import { RevelacionSelectiva } from "@/components/cuenta/RevelacionSelectiva";
 import { HojaDetalle } from "@/components/reportes/HojaDetalle";
 import { TarjetaReporte } from "@/components/reportes/TarjetaReporte";
 import { Icono } from "@/components/ui/Icono";
-import { Aviso, Dato, EtiquetaSimulado } from "@/components/ui/primitivos";
-import { describirPolitica, POLITICA_RECOMPENSA } from "@/lib/antisybil";
-import { obtenerAdaptadorDeCadena } from "@/lib/chain";
+import { Aviso, EtiquetaSimulado } from "@/components/ui/primitivos";
+import { POLITICA_RECOMPENSA } from "@/lib/antisybil";
 import { abreviarDireccion } from "@/lib/identidad";
 import type { Reporte } from "@/lib/tipos";
 
 /**
- * Cuenta: quien eres para la red, cuanto llevas ganado, por que reglas, y
- * el mecanismo que protege tu identidad.
+ * Cuenta: quien eres para la red, que limites evitan el abuso y el mecanismo que
+ * protege tu identidad.
  */
 export function PanelCuenta() {
-  const { identidad, cuenta, misReportes, saldo, saldoPendiente, reiniciarDemo, cargando } =
-    useApp();
+  const { identidad, cuenta, misReportes, reiniciarDemo, cargando } = useApp();
   const [detalle, setDetalle] = useState<Reporte | null>(null);
   const [reiniciando, setReiniciando] = useState(false);
-  const cadena = obtenerAdaptadorDeCadena();
 
   const manejarReinicio = async () => {
     setReiniciando(true);
@@ -68,39 +65,13 @@ export function PanelCuenta() {
       <FirmaDigital />
 
       <section>
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="etiqueta-seccion">Recompensas</h2>
-          <EtiquetaSimulado titulo="Recompensas de demostracion: el token aun no tiene valor real" />
-        </div>
-        <div className="tarjeta p-4">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <p className="text-3xl font-semibold tabular-nums text-marca">{saldo}</p>
-              <p className="text-xs text-tenue">{POLITICA_RECOMPENSA.simbolo} disponibles</p>
-            </div>
-            <div className="text-right">
-              <p className="text-xl font-semibold tabular-nums text-suave">{saldoPendiente}</p>
-              <p className="text-xs text-tenue">pendientes de corroborar</p>
-            </div>
-          </div>
-          <div className="mt-4 divide-y divide-borde border-t border-borde pt-1">
-            <Dato etiqueta="Reportes publicados" valor={misReportes.length} />
-            <Dato
-              etiqueta="Saldo en cadena"
-              valor={cadena.simulado ? "pendiente de TokenReward.sol" : `${saldo} VSG`}
-            />
-          </div>
-          <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-            Estas recompensas son una simulacion: la aplicacion aun esta en demo y el token
-            todavia no tiene valor real.
-          </p>
-        </div>
-      </section>
-
-      <section>
-        <h2 className="etiqueta-seccion mb-2">Por que ese monto</h2>
+        <h2 className="etiqueta-seccion mb-2">Limites contra el abuso</h2>
         <ul className="tarjeta space-y-2 p-4">
-          {describirPolitica().map((linea) => (
+          {[
+            `Maximo ${POLITICA_RECOMPENSA.maxReportesPorVentana} reportes por hora desde la misma cuenta.`,
+            `Una misma cuenta espera ${POLITICA_RECOMPENSA.esperaMismaZonaMs / 60000} minutos para volver a reportar en la misma zona.`,
+            `Un vecino solo puede confirmar un aviso si esta a menos de ${POLITICA_RECOMPENSA.radioCorroboracionM} m del hecho.`,
+          ].map((linea) => (
             <li key={linea} className="flex gap-2 text-xs leading-relaxed text-suave">
               <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-tenue" />
               {linea}
@@ -108,9 +79,8 @@ export function PanelCuenta() {
           ))}
         </ul>
         <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-          Estas reglas viven en <span className="font-mono">src/lib/antisybil.ts</span> con tests, y
-          son la especificacion que el equipo porta a TokenReward.sol. El limite conocido: un
-          adversario con varios dispositivos todavia puede farmear.
+          Un adversario con varios dispositivos todavia puede crear avisos falsos: estos limites lo
+          frenan, no lo impiden.
         </p>
       </section>
 
