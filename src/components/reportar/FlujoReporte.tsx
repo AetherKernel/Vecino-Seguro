@@ -7,6 +7,7 @@ import { LIMITES_ANTISYBIL } from "@/lib/antisybil";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EstadoDelAviso } from "@/components/emergencia/EstadoDelAviso";
+import { HospitalesCercanos } from "@/components/emergencia/HospitalesCercanos";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { useApp, type ResultadoEscalamiento } from "@/components/proveedores/AppProvider";
 import { CabeceraResultado } from "@/components/reportar/CabeceraResultado";
@@ -564,6 +565,7 @@ export function FlujoReporte() {
           <section className="space-y-2">
             <h2 className="etiqueta-seccion">Necesitas ayuda ahora?</h2>
             <LlamarEmergencia />
+            <HospitalesCercanos />
 
             {escalamiento ? (
               <EstadoDelAviso
