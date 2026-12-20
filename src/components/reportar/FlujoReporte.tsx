@@ -596,7 +596,7 @@ export function FlujoReporte() {
                   ))}
                 </div>
                 <p className="text-[11px] leading-relaxed text-tenue">
-                  Estos botones no reemplazan la llamada.
+                  El aviso desde la app esta en preparacion: estos botones no reemplazan la llamada.
                 </p>
               </>
             ) : null}

@@ -25,7 +25,7 @@
 |---|---|
 | **Identidad** | Pseudónima por defecto (un alias, no el nombre). Nadie ve quién reportó. |
 | **Revelación selectiva** | El vínculo alias↔identidad real se guardaría cifrado. Solo se desbloquea con consentimiento del propio usuario o una solicitud judicial verificable (esquema de firma múltiple: usuario + plataforma + autoridad). No es anonimato total ni identificación total — es revelación bajo condición. |
-| **Doble ruta de respuesta** | El reporte notifica a la red vecinal Y, con un botón aparte, puede escalar directamente a serenazgo/policía/ambulancia. No se elimina la autoridad, se añade una capa paralela. |
+| **Doble ruta de respuesta** | El reporte notifica a la red vecinal Y, con un botón aparte, puede escalar directamente a serenazgo/policía/ambulancia. No se elimina la autoridad, se añade una capa paralela. El aviso institucional está en preparación: hoy la app ofrece llamar al 105, 116 o 106. |
 | **Confirmación** | Un aviso queda confirmado cuando otro vecino reporta lo mismo cerca y a tiempo, o pulsa "Yo también lo vi" estando ahí. No hay puntos ni premios (ADR-109): premiar volumen invita a inventar avisos. |
 | **Evidencia** | El backend guarda el reporte en Postgres y anota en un registro encadenado por hashes una huella que no contiene datos personales (ADR-105). El registro permite detectar alteraciones; al borrar un reporte, su huella deja de poder asociarse. |
 

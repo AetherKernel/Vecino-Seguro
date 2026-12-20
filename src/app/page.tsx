@@ -31,7 +31,8 @@ const COMO_FUNCIONA = [
   {
     icono: "personas" as const,
     titulo: "La cuadra se entera",
-    detalle: "Y si hace falta, escalas a serenazgo, policia o ambulancia con un boton aparte.",
+    detalle:
+      "En lo urgente hay botones para llamar al 105, 116 o 106. El aviso a la autoridad desde la app esta en preparacion.",
   },
 ];
 

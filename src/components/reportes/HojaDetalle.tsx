@@ -221,7 +221,7 @@ export function HojaDetalle({
 
           <section>
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="etiqueta-seccion">Escalar a la autoridad</h3>
+              <h3 className="etiqueta-seccion">Aviso a la autoridad (en preparacion)</h3>
               {reporte.escalamiento?.simulado ? <EtiquetaSimulado /> : null}
             </div>
 
@@ -261,7 +261,7 @@ export function HojaDetalle({
                   </div>
                 ) : null}
                 <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-                  Se envia el codigo del reporte, la categoria, la zona y la ubicacion aproximada. Nunca tu identidad.
+                  Todavia ninguna autoridad recibe estos avisos. El aviso lleva el codigo del reporte, la categoria, la zona y la ubicacion aproximada; nunca tu identidad.
                 </p>
               </>
             )}

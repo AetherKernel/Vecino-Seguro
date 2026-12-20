@@ -59,7 +59,7 @@ export default function ImagenOpenGraph() {
         </div>
 
         <div style={{ display: "flex", gap: 14 }}>
-          {["Sin registro", "Coordenada truncada a 11 m", "Escalamiento a la autoridad"].map((t) => (
+          {["Sin registro", "Coordenada truncada a 11 m", "Llama al 105, 116 o 106"].map((t) => (
             <span
               key={t}
               style={{

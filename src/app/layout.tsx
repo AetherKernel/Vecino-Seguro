@@ -15,7 +15,7 @@ import { googleConfigurado } from "@/lib/auth/config";
 import { urlBase } from "@/lib/url-base";
 
 const DESCRIPCION =
-  "Reporta lo que pasa en tu cuadra en tres toques. Foto como evidencia, identidad pseudonima y escalamiento directo a la autoridad cuando hace falta.";
+  "Reporta lo que pasa en tu cuadra en tres toques. Foto como evidencia, identidad pseudonima y botones para llamar en una emergencia.";
 
 const ENLACES_LEGALES = [
   { href: "/terminos", texto: "Terminos" },

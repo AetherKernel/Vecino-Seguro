@@ -2,8 +2,8 @@
   "meta": {
     "nombre": "Vecino Seguro",
     "version": "0.1.0-beta.2",
-    "actualizado": "2026-12-16",
-    "resumen": "Red vecinal de reporte de seguridad. El vecino reporta en 3 toques desde el celular; la foto se sube a IPFS (simulado hoy), el reporte queda en un registro encadenado por hashes y la red vecinal se entera. Un botón aparte escala a serenazgo o policía. Hoy el registro corre en el propio teléfono; el backend propio existe en código pero no está desplegado (Fase 2). Nadie ve quién reportó: la red solo ve un alias."
+    "actualizado": "2026-12-20",
+    "resumen": "Red vecinal de reporte de seguridad. El vecino reporta en 3 toques desde el celular; la foto se sube a IPFS (simulado hoy), el reporte queda en un registro encadenado por hashes y la red vecinal se entera. En lo urgente ofrece llamar al 105, 116 o 106; el aviso a serenazgo o policía desde la app está en preparación. Hoy el registro corre en el propio teléfono; el backend propio existe en código pero no está desplegado (Fase 2). Nadie ve quién reportó: la red solo ve un alias."
   },
   "problema": {
     "tesis": "Complementamos al serenazgo donde no llega o no genera confianza. No lo reemplazamos.",
@@ -52,7 +52,7 @@
     "Pseudónimo por defecto: la red solo ve un alias; el nombre y el correo no se publican.",
     "El reporte queda en un registro encadenado por hashes: cambiar una entrada a escondidas rompe la cadena.",
     "El vecino puede borrar lo suyo de verdad (derechos ARCO, Ley 29733).",
-    "Doble ruta: la red vecinal y la autoridad son caminos paralelos, no excluyentes.",
+    "Doble ruta como diseño: la red vecinal y la autoridad son caminos paralelos. El aviso a la autoridad desde la app está en preparación.",
     "Lo simulado se etiqueta como simulado, dentro del producto.",
     "Toda pieza que otro equipo va a reemplazar vive detrás de una interfaz.",
     "Un aviso vale por cuántos vecinos lo confirman estando cerca: no hay puntos ni premios (ADR-109)."
@@ -160,7 +160,7 @@
     {
       "id": "escalamiento",
       "nombre": "Puente con la autoridad",
-      "rol": "El botón de escalar envía el aviso a una ruta del backend que valida y genera folio para serenazgo, policía o ambulancia, y reenvía a un webhook real si está configurado. Esa ruta se mudó del frontend al backend (ADR-105): sin un envío real aceptado la pantalla dice que la autoridad NO fue avisada y ofrece llamar al 105, 116 o 106 (ADR-111).",
+      "rol": "En preparación: hoy ninguna autoridad recibe avisos. El botón de escalar envía el aviso a una ruta del backend que valida y genera folio para serenazgo, policía o ambulancia, y reenvía a un webhook real si está configurado. Esa ruta se mudó del frontend al backend (ADR-105): sin un envío real aceptado la pantalla dice que la autoridad NO fue avisada y ofrece llamar al 105, 116 o 106 (ADR-111).",
       "estado": "pendiente-equipo",
       "tecnologias": [
         "fetch a /api/escalamiento",
@@ -319,8 +319,8 @@
     },
     {
       "n": 9,
-      "titulo": "Opcional: escalar a la autoridad",
-      "detalle": "Botón aparte. Genera un folio con las coordenadas y el enlace a la foto para serenazgo, policía o ambulancia.",
+      "titulo": "Opcional: aviso a la autoridad (en preparación)",
+      "detalle": "Hoy: botones para llamar al 105, 116 o 106. El aviso desde la app, con folio, coordenadas y enlace a la foto, aún no llega a ninguna autoridad.",
       "capa": "escalamiento",
       "enRegistro": false
     }
@@ -374,7 +374,7 @@
       "nombre": "Sismos, escalamiento y círculo",
       "despliegue": "Se mudan desde Next.js al backend con la misma forma (ADR-105). Hoy sin respuesta.",
       "estado": "pendiente-equipo",
-      "responsabilidad": "Puente con el IGP, aviso a la autoridad con folio y buzón efímero de sobres cifrados del círculo.",
+      "responsabilidad": "Puente con el IGP, aviso a la autoridad (en preparación, sin canal conectado) y buzón efímero de sobres cifrados del círculo.",
       "rutas": [
         {
           "ruta": "GET /api/sismos",
@@ -454,7 +454,7 @@
     },
     {
       "tema": "Escalamiento a la autoridad",
-      "queHacemos": "La ruta del backend valida y emite folio; reenvía a un webhook real si está configurado. Sin backend, el botón avisa que aún no está activo.",
+      "queHacemos": "Está en preparación: hoy ninguna autoridad recibe avisos y la app ofrece llamar. La ruta del backend valida y emite folio; reenvía a un webhook real si está configurado. Sin backend, el botón avisa que aún no está activo.",
       "queFaltaria": "Desplegar el backend y firmar un convenio con un municipio y su endpoint de recepción."
     },
     {

@@ -275,7 +275,7 @@ Hacerlo con **días** de anticipación, no la mañana de la demo.
 - [ ] Abrir el **dominio corto de producción** en un celular con datos móviles e incógnito
 - [ ] Aceptar el permiso de ubicación y confirmar que detecta **tu distrito real**
 - [ ] Publicar un reporte de prueba de punta a punta y ver el comprobante
-- [ ] Probar el botón de escalamiento y ver el folio
+- [ ] Probar el botón de escalamiento: sin `ESCALATION_WEBHOOK_URL` debe decir que la autoridad NO fue avisada
 - [ ] Abrir la pestaña **Arquitectura** una vez, para que quede en caché
 - [ ] Cuenta > **Reiniciar datos de demostración** (deja la red sembrada y el panel de sismos activo)
 - [ ] Grabar un video de respaldo de la demo completa

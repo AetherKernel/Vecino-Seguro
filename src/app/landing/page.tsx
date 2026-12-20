@@ -49,7 +49,7 @@ const PREGUNTAS = [
   },
   {
     p: "¿Esto reemplaza al serenazgo?",
-    r: "No, y no queremos. El boton de escalar a serenazgo, policia o ambulancia es parte del producto. Somos la capa que funciona donde ellos no llegan o no generan confianza.",
+    r: "No, y no queremos. Somos la capa vecinal para donde ellos no llegan o no generan confianza. En una emergencia, llama al 105 (Policia), 116 (Bomberos) o 106 (SAMU). El aviso a serenazgo, policia o ambulancia desde la app esta en preparacion: hoy ninguna autoridad lo recibe.",
   },
 ] as const;
 
@@ -141,8 +141,8 @@ export default function PaginaLanding() {
             },
             {
               icono: "megafono" as const,
-              t: "Y si hace falta, escalas",
-              d: "Un boton aparte avisa a serenazgo, policia o ambulancia. La red vecinal y la autoridad son caminos paralelos, no excluyentes.",
+              t: "Y si es urgente, llamas",
+              d: "Tienes botones para llamar al 105, 116 o 106. El aviso a serenazgo, policia o ambulancia desde la app esta en preparacion.",
             },
           ].map((paso, i) => (
             <li key={paso.t} className="tarjeta flex gap-3 p-3.5">

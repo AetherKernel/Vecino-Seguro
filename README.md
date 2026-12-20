@@ -1,7 +1,8 @@
 # Vecino Seguro — beta
 
 Red vecinal de reporte de seguridad para Lima y Callao. El vecino reporta desde el celular, la red vecinal lo ve en el
-mapa y, si quiere, lo escala a serenazgo, policía o ambulancia. Nadie ve quién reportó.
+mapa y, en lo urgente, tiene botones para llamar al 105, 116 o 106. Nadie ve quién reportó. El aviso a serenazgo,
+policía o ambulancia desde la app está en preparación.
 
 > **Complementa al serenazgo donde no llega o no genera confianza. No lo reemplaza.**
 
