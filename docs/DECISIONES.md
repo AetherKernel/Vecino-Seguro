@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**67 decisiones registradas · 35 esperan validacion humana**
+**68 decisiones registradas · 36 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -45,6 +45,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-108 | Consentimiento con casillas separadas y version guardada, borrar la cuenta desde la app y la web, y denuncias que ocultan un aviso | Kiara y el abogado: confirmar (1) que borrar de inmediato cumple el art. 82.3 sin bloqueo previo; (2) si la prueba del consentimiento debe conservarse tras borrar la cuenta; (3) el umbral de tres denuncias; (4) quien revisa la cola de moderacion y en que plazo. |
 | ADR-110 | La app de Android es una Trusted Web Activity de la misma web, empaquetada con Bubblewrap para API 36 | Decidir el id del paquete Android (propuesta: pe.vecinoseguro.app) y el dominio definitivo antes de generar el AAB; abrir Play Console y obtener la huella SHA-256 de Play App Signing. |
 | ADR-111 | Solo se dice que la autoridad fue avisada con un envío real aceptado, y siempre se ofrece llamar | Revisar los textos y los tres números. Si hay un municipio con canal real, probar que su respuesta marque el aviso como entregado. |
+| ADR-112 | Las notificaciones del Círculo salen por un service worker mínimo, con caída segura | Probar en un Android real: conceder el permiso, hacer que aparezca un aviso de cercanía y tocar la notificación. Confirmar que no aparece la pantalla de error. |
 
 ## Indice
 
@@ -117,6 +118,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-109](#adr-109) | El alias pasa a vecino-NNNN-NNNN y se retira la recompensa VSG simulada | IA+Humano | aceptada | alta | Producto y UX, Problema e impacto |
 | [ADR-110](#adr-110) | La app de Android es una Trusted Web Activity de la misma web, empaquetada con Bubblewrap para API 36 | IA+Humano | aceptada | alta | Producto y UX, Implementacion tecnica |
 | [ADR-111](#adr-111) | Solo se dice que la autoridad fue avisada con un envío real aceptado, y siempre se ofrece llamar | IA | aceptada | alta | Producto y UX, Implementacion tecnica |
+| [ADR-112](#adr-112) | Las notificaciones del Círculo salen por un service worker mínimo, con caída segura | IA | aceptada | alta | Producto y UX, Implementacion tecnica |
 
 ---
 
@@ -2234,3 +2236,36 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/emergencias.ts`, `src/components/emergencia/EstadoDelAviso.tsx`, `src/components/emergencia/avisos.test.ts`
 
 > **Necesita decision humana:** Revisar los textos y los tres números. Si hay un municipio con canal real, probar que su respuesta marque el aviso como entregado.
+
+---
+
+## ADR-112
+
+### Las notificaciones del Círculo salen por un service worker mínimo, con caída segura
+
+`2026-12-20` · autor: **IA** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** El Círculo mostraba el aviso de cercanía con `new Notification()`, sin capturar errores. En casi todos los navegadores móviles ese constructor lanza TypeError y solo se puede notificar con `ServiceWorkerRegistration.showNotification()`; con el permiso concedido, un aviso de cercanía podía romper la pantalla. Es una inferencia del código y de la documentación del navegador, no se probó en un teléfono.
+
+**Alternativas descartadas.**
+
+- *Solo capturar el error del constructor* — Evita la pantalla de error pero en el celular nunca saldría una notificación del sistema.
+- *Web Push con un servicio de envío* — Pide claves, un servidor que envíe y datos de suscripción de cada persona; es otro costo y otra superficie de privacidad para una función que hoy solo funciona con la app abierta.
+- *Una librería de notificaciones* — Una dependencia nueva para algo que cabe en 40 líneas y exige un ADR propio.
+
+**Decision.** `public/sw.js` es un service worker mínimo: sin caché, sin interceptar peticiones y sin push; solo abre la app al tocar una notificación. `src/lib/notificaciones.ts` intenta `showNotification()` por ese service worker, cae a `new Notification()` donde funciona (escritorio) y, si nada sirve, devuelve false sin lanzar: el aviso sigue en el panel del Círculo. El permiso se lee y se pide desde el mismo módulo.
+
+**Consecuencias.**
+
+- En el celular la notificación del sistema depende de que el service worker se registre; si no, el aviso queda solo dentro de la app.
+- Sigue sin haber avisos con la app cerrada: no hay push ni proceso de fondo.
+- La CSP ya permite `worker-src 'self'`; no cambia.
+- Pendiente de probar en un Android real antes de promover el Círculo.
+
+**Costo de revertir.** Bajo: se borra `public/sw.js` y el módulo, y se vuelve a `new Notification()` dentro de un try/catch.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `public/sw.js`, `src/lib/notificaciones.ts`, `src/lib/notificaciones.test.ts`
+
+> **Necesita decision humana:** Probar en un Android real: conceder el permiso, hacer que aparezca un aviso de cercanía y tocar la notificación. Confirmar que no aparece la pantalla de error.
