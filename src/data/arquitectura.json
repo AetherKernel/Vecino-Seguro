@@ -149,10 +149,17 @@
       "rol": "Ruta API que valida el aviso y genera folio para serenazgo, policía o ambulancia. Reenvía a un webhook real si está configurado. Sin un envío real aceptado la pantalla dice que la autoridad NO fue avisada y ofrece llamar al 105, 116 o 106 (ADR-111).",
       "estado": "simulado",
       "tecnologias": [
-        "Next.js Route Handler"
+        "Next.js Route Handler",
+        "Archivo estático de hospitales (RENIPRESS y OpenStreetMap, ADR-113)"
       ],
       "archivos": [
-        "src/app/api/escalamiento/route.ts"
+        "src/app/api/escalamiento/route.ts",
+        "src/components/emergencia/HospitalesCercanos.tsx",
+        "src/lib/hospitales.ts",
+        "src/data/hospitales.json",
+        "scripts/generar-hospitales.mjs",
+        "src/components/mapa/BotonTrafico.tsx",
+        "src/lib/trafico.ts"
       ]
     },
     {
@@ -397,6 +404,11 @@
     ]
   },
   "limites": [
+    {
+      "tema": "Hospitales cercanos y tráfico",
+      "queHacemos": "Muestra los 5 hospitales y clínicas con urgencias más cercanos, con horario, teléfono y cómo llegar, desde un archivo estático (RENIPRESS de SUSALUD y OpenStreetMap) con su fuente y fecha a la vista; la distancia se calcula en el teléfono. El mapa tiene un botón que abre Google Maps con la capa de tráfico y solo envía el centro del distrito (ADR-113).",
+      "queFaltaria": "El archivo se regenera a mano con scripts/generar-hospitales.mjs y hoy trae RENIPRESS del 2025-08-07: solo 105 de 300 establecimientos con camas tienen coordenadas, el horario del registro puede estar incompleto y la licencia de RENIPRESS no está especificada. No hay datos de tráfico propios ni de saturación de zonas."
+    },
     {
       "tema": "Anclaje on-chain",
       "queHacemos": "Anclaje REAL en Arbitrum Sepolia: contratos desplegados y verificados, la wallet embebida de Privy firma (ADR-050), el gas llega solo (ADR-051) y hay reportes reales de la prueba de campo en el contrato. Quien no active la firma conserva el comprobante simulado, etiquetado (ADR-049).",

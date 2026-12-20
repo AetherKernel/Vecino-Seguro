@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { HospitalesCercanos } from "@/components/emergencia/HospitalesCercanos";
+import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { AccesoRapido } from "@/components/inicio/AccesoRapido";
 import { PortalMapa } from "@/components/inicio/PortalMapa";
 import { ResumenRed } from "@/components/inicio/ResumenRed";
@@ -69,6 +71,12 @@ export default function PaginaInicio() {
 
       <section className="px-4">
         <TarjetaUbicacion />
+      </section>
+
+      <section className="space-y-2 px-4">
+        <TituloSeccion>Si necesitas ayuda ahora</TituloSeccion>
+        <LlamarEmergencia />
+        <HospitalesCercanos />
       </section>
 
       <section className="px-4">
