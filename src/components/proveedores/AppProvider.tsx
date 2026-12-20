@@ -408,8 +408,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
           // Sin backend desplegado la ruta no existe: se dice tal cual, sin culpar al vecino.
           return fallo(
             respuesta.status === 404
-              ? "El aviso a la autoridad todavia no esta activo en esta version. Tu reporte sigue publicado."
-              : `El servicio de avisos respondio ${respuesta.status}. Tu reporte sigue publicado.`,
+              ? "El aviso a la autoridad todavia no esta activo en esta version."
+              : `El servicio de avisos respondio ${respuesta.status}.`,
           );
         }
 
@@ -440,6 +440,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
               destino,
               creadoEn: Date.now(),
               simulado: resultado.simulado,
+              aceptado: resultado.aceptado,
               mensaje: resultado.mensaje,
             },
           };
@@ -449,9 +450,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return resultado;
       } catch {
         // Incluye el corte por AbortSignal: red del movil caida o funcion sin responder.
-        return fallo(
-          "No hubo respuesta del canal de la autoridad. Tu reporte sigue publicado.",
-        );
+        return fallo("No hubo respuesta del canal de la autoridad.");
       }
     },
     [reportes],

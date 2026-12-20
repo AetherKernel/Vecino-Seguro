@@ -12,6 +12,7 @@
 - Las coordenadas se truncan a ~11 m antes de salir del dispositivo (`src/lib/geo.ts`).
 - La evidencia pierde sus metadatos y se comprime en el dispositivo antes de subir (ADR-056, `src/lib/imagen.ts`).
 - Lo que se escala a la autoridad no lleva identidad: hash, categoría, zona y coordenada truncada.
+- Solo un envío real y aceptado se presenta como aviso a la autoridad; si no, la pantalla lo niega y ofrece llamar (ADR-111).
 - El servidor del círculo solo ve sobres cifrados; la clave viaja en el fragmento del enlace. Escribir y revocar
   exigen un HMAC derivado de esa clave; una invitación sin aceptar caduca en 24 h como máximo (ADR-107).
 - El registro por hashes es de solo anexar y no lleva datos personales; borrar un reporte elimina su sal (ADR-105).

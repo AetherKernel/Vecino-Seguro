@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**66 decisiones registradas · 34 esperan validacion humana**
+**67 decisiones registradas · 35 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -44,6 +44,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-107 | El buzon del circulo pasa a Postgres con token de escritura, invitaciones que caducan a las 24 h y revocacion que persiste | Confirmar con Kiara (privacidad) que conservar 30 dias la fecha de ultima actividad de un vinculo, sin su contenido, es aceptable y que 24 h es un plazo razonable para aceptar una invitacion. |
 | ADR-108 | Consentimiento con casillas separadas y version guardada, borrar la cuenta desde la app y la web, y denuncias que ocultan un aviso | Kiara y el abogado: confirmar (1) que borrar de inmediato cumple el art. 82.3 sin bloqueo previo; (2) si la prueba del consentimiento debe conservarse tras borrar la cuenta; (3) el umbral de tres denuncias; (4) quien revisa la cola de moderacion y en que plazo. |
 | ADR-110 | La app de Android es una Trusted Web Activity de la misma web, empaquetada con Bubblewrap para API 36 | Decidir el id del paquete Android (propuesta: pe.vecinoseguro.app) y el dominio definitivo antes de generar el AAB; abrir Play Console y obtener la huella SHA-256 de Play App Signing. |
+| ADR-111 | Solo se dice que la autoridad fue avisada con un envío real aceptado, y siempre se ofrece llamar | Revisar los textos y los tres números. Si hay un municipio con canal real, probar que su respuesta marque el aviso como entregado. |
 
 ## Indice
 
@@ -115,6 +116,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-108](#adr-108) | Consentimiento con casillas separadas y version guardada, borrar la cuenta desde la app y la web, y denuncias que ocultan un aviso | IA+Humano | aceptada | media | Problema e impacto, Producto y UX, Implementacion tecnica |
 | [ADR-109](#adr-109) | El alias pasa a vecino-NNNN-NNNN y se retira la recompensa VSG simulada | IA+Humano | aceptada | alta | Producto y UX, Problema e impacto |
 | [ADR-110](#adr-110) | La app de Android es una Trusted Web Activity de la misma web, empaquetada con Bubblewrap para API 36 | IA+Humano | aceptada | alta | Producto y UX, Implementacion tecnica |
+| [ADR-111](#adr-111) | Solo se dice que la autoridad fue avisada con un envío real aceptado, y siempre se ofrece llamar | IA | aceptada | alta | Producto y UX, Implementacion tecnica |
 
 ---
 
@@ -2201,3 +2203,34 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/app/manifest.ts`
 
 > **Necesita decision humana:** Decidir el id del paquete Android (propuesta: pe.vecinoseguro.app) y el dominio definitivo antes de generar el AAB; abrir Play Console y obtener la huella SHA-256 de Play App Signing.
+
+---
+
+## ADR-111
+
+### Solo se dice que la autoridad fue avisada con un envío real aceptado, y siempre se ofrece llamar
+
+`2026-12-20` · autor: **IA** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** Sin ESCALATION_WEBHOOK_URL el backend simula el escalamiento, pero la pantalla mostraba «Aviso escalado con folio», y en modo local decía que la red vecinal ya veía el reporte. En una emergencia eso puede hacer que la persona no llame.
+
+**Alternativas descartadas.**
+
+- *Ocultar los botones de escalamiento hasta que haya un convenio* — Cambia el producto (ADR-010) y deja sin ruta institucional a quien sí tenga un destino configurado.
+- *Mantener el folio y añadir solo la etiqueta «Simulado»* — La palabra «escalado» con un folio sigue dando a entender que alguien lo recibió.
+
+**Decision.** Un aviso cuenta como entregado solo si la respuesta no es simulada y el destino lo aceptó. En cualquier otro caso la pantalla dice que la autoridad NO fue avisada y no muestra folio. Al terminar un reporte urgente, y en el detalle de un reporte, hay botones tel: a Policía (105), Bomberos (116) y SAMU (106), tomados del Plan de Numeración del MTC. Un reporte guardado solo en el teléfono no afirma que la red lo ve.
+
+**Consecuencias.**
+
+- Sin destino real, ningún aviso muestra folio en pantalla.
+- Los avisos guardados antes de esta regla no registran si se aceptaron y se muestran como no entregados.
+- Los números están fijos en src/lib/emergencias.ts: si cambian (por ejemplo, con una central única 911) hay que actualizarlos.
+
+**Costo de revertir.** Bajo: son textos, un componente de botones y una función.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/lib/emergencias.ts`, `src/components/emergencia/EstadoDelAviso.tsx`, `src/components/emergencia/avisos.test.ts`
+
+> **Necesita decision humana:** Revisar los textos y los tres números. Si hay un municipio con canal real, probar que su respuesta marque el aviso como entregado.

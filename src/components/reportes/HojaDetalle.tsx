@@ -3,12 +3,15 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useEffect, useRef, useState } from "react";
+import { EstadoDelAviso } from "@/components/emergencia/EstadoDelAviso";
+import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { ReportarAviso } from "@/components/reportes/ReportarAviso";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato, EtiquetaSimulado } from "@/components/ui/primitivos";
 import { LIMITES_ANTISYBIL } from "@/lib/antisybil";
 import { obtenerCategoria } from "@/lib/categorias";
+import { autoridadAvisada } from "@/lib/emergencias";
 import { abreviarHash, formatearBytes, tiempoRelativo } from "@/lib/formato";
 import { formatearCoordenada } from "@/lib/geo";
 import type { DestinoEscalamiento, Reporte } from "@/lib/tipos";
@@ -220,12 +223,22 @@ export function HojaDetalle({
               {reporte.escalamiento?.simulado ? <EtiquetaSimulado /> : null}
             </div>
 
+            <div className="mb-2">
+              <LlamarEmergencia />
+            </div>
+
             {reporte.escalamiento ? (
-              <Aviso tono="info" icono="megafono">
-                Folio <span className="font-mono">{reporte.escalamiento.folio}</span> ·{" "}
-                {reporte.escalamiento.mensaje}
-              </Aviso>
-            ) : (
+              <EstadoDelAviso
+                folio={reporte.escalamiento.folio}
+                simulado={reporte.escalamiento.simulado}
+                aceptado={reporte.escalamiento.aceptado}
+                motivo={reporte.escalamiento.simulado ? undefined : reporte.escalamiento.mensaje}
+              />
+            ) : null}
+
+            {/* Se puede reintentar mientras no haya salido; un simulacro no cambia al repetirlo. */}
+            {reporte.escalamiento &&
+            (reporte.escalamiento.simulado || autoridadAvisada(reporte.escalamiento)) ? null : (
               <>
                 <div className="grid grid-cols-3 gap-2">
                   {DESTINOS.map((d) => (
@@ -242,9 +255,7 @@ export function HojaDetalle({
                 </div>
                 {errorEscalamiento ? (
                   <div className="mt-2">
-                    <Aviso tono="alerta" icono="alerta">
-                      {errorEscalamiento}
-                    </Aviso>
+                    <EstadoDelAviso folio={null} simulado motivo={errorEscalamiento} />
                   </div>
                 ) : null}
                 <p className="mt-2 text-[11px] leading-relaxed text-tenue">
