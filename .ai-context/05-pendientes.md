@@ -1,6 +1,6 @@
 # 05 · Pendientes y riesgos
 
-> Actualizado: 2026-11-29
+> Actualizado: 2026-12-20
 
 ## Pendientes
 
@@ -24,5 +24,7 @@ pudo confirmar solo leyendo el código.
 | R-08 | Sin credenciales de Google, el buzón del círculo queda abierto: no desplegar el canal a producción sin login | Verificar |
 | R-09 | La revocación llega al observador en su siguiente consulta (≤ 20 s), aunque el texto dice "de inmediato" | Verificar |
 | R-10 | Sobres sin AAD que los ate a su vínculo (teórico: cada vínculo tiene clave propia) | Vigente |
+| R-17 | Ninguna autoridad recibe avisos sin `ESCALATION_WEBHOOK_URL`: la pantalla lo dice (ADR-111), pero la portada, la landing y la descripción del sitio aún presentan el escalamiento como disponible | Vigente |
+| R-18 | Estreno el 26 de diciembre de 2026 con la versión de `main`: sin backend desplegado, y con la cadena en modo simulado, cada reporte vive en el teléfono (sin mapa compartido entre vecinos); el Círculo y los sismos van por rutas de Next.js. `staging` no se fusiona a `main` antes de desplegar el backend (`docs/DESPLIEGUE.md`) | Vigente |
 
 Lo resuelto se borra de esta pestaña: su registro es el commit que lo resolvió (`git log`).

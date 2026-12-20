@@ -44,3 +44,28 @@ El vecino nunca paga. El dinero entra por el lado institucional/comercial:
 - **Grants** de Arbitrum Foundation / fondos de impacto Web3 para sostener el desarrollo inicial.
 
 ---
+
+---
+
+## 4. Estreno: 26 de diciembre de 2026
+
+El proyecto se estrena el **26 de diciembre de 2026** (decisión del 20 de diciembre de 2026). Este apartado describe el
+plan de ese día, no lo que ya existe: lo que existe hoy se lee en [ARQUITECTURA.md](ARQUITECTURA.md).
+
+**Debe estar listo en `main` el 26 de diciembre**
+
+- El aviso de emergencia honesto: la pantalla solo dice que la autoridad fue avisada si el envío fue real y el destino lo
+  aceptó; en cualquier otro caso dice que NO fue avisada y ofrece llamar al 105 (Policía), 116 (Bomberos) y 106 (SAMU)
+  (ADR-111).
+- Los reportes guardados solo en el teléfono no prometen que la red vecinal los ve.
+
+**No entra en el estreno**
+
+- El backend con Postgres y el registro por hashes: viven en `staging` y no pasan a `main` hasta desplegar el backend
+  (`docs/DESPLIEGUE.md`). Sin él, producción perdería el Círculo y los sismos.
+- El aviso institucional real a serenazgo, policía o ambulancia: no hay convenio con ningún municipio ni canal conectado.
+- Un mapa compartido entre vecinos: mientras la cadena de producción siga en modo simulado (`NEXT_PUBLIC_CHAIN_MODE`), cada
+  reporte vive en el teléfono de quien lo hizo.
+
+Los pasos y los responsables de cada pieza siguen en el Project
+[PY-Vecino-Seguro](https://github.com/orgs/AetherKernel/projects/3).

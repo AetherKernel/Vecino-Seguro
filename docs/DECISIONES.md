@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**59 decisiones registradas · 29 esperan validacion humana**
+**60 decisiones registradas · 30 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -39,6 +39,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-050 | Privy con wallet embebida cierra el hueco de firma: quien entra con Google ancla de verdad | Cuatro pasos que solo el equipo puede dar. 1) Cargar NEXT_PUBLIC_PRIVY_APP_ID en Vercel (no sensible) y redesplegar. 2) En el panel de Privy: Embedded wallets -> create on login, y Allowed domains con vecino-seguro.vercel.app y localhost:3000; en Google, credenciales vacias, Return OAuth tokens apagado, sin scopes extra. 3) GAS: gotear ~0.001 ETH de Sepolia desde la wallet del despliegue a cada wallet embebida de probador (la direccion sale en Cuenta -> Firma digital). 4) Probar el ciclo completo con una cuenta real: activar firma -> reportar -> ver el reporte en Arbiscan y en un segundo telefono. La app de Privy esta en modo development: suficiente para la demo, migrar a production despues. |
 | ADR-051 | Grifo automatico de gas de testnet: la app deposita sola la primera carga al activar la firma | El grifo necesita su wallet: crear una NUEVA (jamas reutilizar la del despliegue ni una con fondos reales), fondearla con ETH de Sepolia de un faucet (con ~0.05 alcanza para cien probadores), y cargar su clave privada como GAS_DRIP_PRIVATE_KEY en .env.local (para la prueba local) y en Vercel como Sensitive (Production y Preview). Yo no debo ver ni manejar esa clave: pegarla directamente. Sin ella todo sigue funcionando en modo simulado. |
 | ADR-103 | El vinculo cifrado de identidad entra como funcion pura, sin conectarlo a la cadena ni a la pantalla | Definir la custodia de la clave de descifrado (por ejemplo un servicio de claves con umbral 2-de-3) y la regla de inmutabilidad del vinculo antes de conectar esta funcion al backend o a la pantalla. |
+| ADR-111 | Solo se dice que la autoridad fue avisada con un envío real aceptado, y siempre se ofrece llamar | Revisar los textos y los tres números. Si hay un municipio con canal real, probar que su respuesta marque el aviso como entregado. |
 
 ## Indice
 
@@ -103,6 +104,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-055](#adr-055) | Campania de votos del hackathon y redes sociales visibles en la app | Humano | aceptada | alta | Pitch y demo |
 | [ADR-056](#adr-056) | La evidencia fotografica se limpia de metadatos y se comprime en el dispositivo antes de subir | IA+Humano | aceptada | alta | Problema e impacto, Implementacion tecnica, Producto y UX |
 | [ADR-103](#adr-103) | El vinculo cifrado de identidad entra como funcion pura, sin conectarlo a la cadena ni a la pantalla | IA+Humano | aceptada | alta | Implementacion tecnica |
+| [ADR-111](#adr-111) | Solo se dice que la autoridad fue avisada con un envío real aceptado, y siempre se ofrece llamar | IA | aceptada | alta | Producto y UX, Implementacion tecnica |
 
 ---
 
@@ -1959,3 +1961,34 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/vinculo-identidad.ts`, `src/lib/vinculo-identidad.test.ts`
 
 > **Necesita decision humana:** Definir la custodia de la clave de descifrado (por ejemplo un servicio de claves con umbral 2-de-3) y la regla de inmutabilidad del vinculo antes de conectar esta funcion al backend o a la pantalla.
+
+---
+
+## ADR-111
+
+### Solo se dice que la autoridad fue avisada con un envío real aceptado, y siempre se ofrece llamar
+
+`2026-12-20` · autor: **IA** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** Sin ESCALATION_WEBHOOK_URL el backend simula el escalamiento, pero la pantalla mostraba «Aviso escalado con folio», y en modo local decía que la red vecinal ya veía el reporte. En una emergencia eso puede hacer que la persona no llame.
+
+**Alternativas descartadas.**
+
+- *Ocultar los botones de escalamiento hasta que haya un convenio* — Cambia el producto (ADR-010) y deja sin ruta institucional a quien sí tenga un destino configurado.
+- *Mantener el folio y añadir solo la etiqueta «Simulado»* — La palabra «escalado» con un folio sigue dando a entender que alguien lo recibió.
+
+**Decision.** Un aviso cuenta como entregado solo si la respuesta no es simulada y el destino lo aceptó. En cualquier otro caso la pantalla dice que la autoridad NO fue avisada y no muestra folio. Al terminar un reporte urgente, y en el detalle de un reporte, hay botones tel: a Policía (105), Bomberos (116) y SAMU (106), tomados del Plan de Numeración del MTC. Un reporte guardado solo en el teléfono no afirma que la red lo ve.
+
+**Consecuencias.**
+
+- Sin destino real, ningún aviso muestra folio en pantalla.
+- Los avisos guardados antes de esta regla no registran si se aceptaron y se muestran como no entregados.
+- Los números están fijos en src/lib/emergencias.ts: si cambian (por ejemplo, con una central única 911) hay que actualizarlos.
+
+**Costo de revertir.** Bajo: son textos, un componente de botones y una función.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/lib/emergencias.ts`, `src/components/emergencia/EstadoDelAviso.tsx`, `src/components/emergencia/avisos.test.ts`
+
+> **Necesita decision humana:** Revisar los textos y los tres números. Si hay un municipio con canal real, probar que su respuesta marque el aviso como entregado.

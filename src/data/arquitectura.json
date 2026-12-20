@@ -2,7 +2,7 @@
   "meta": {
     "nombre": "Vecino Seguro",
     "version": "0.1.0-beta.2",
-    "actualizado": "2026-08-09",
+    "actualizado": "2026-12-20",
     "resumen": "Red vecinal de reporte de seguridad. El vecino reporta en 3 toques desde el celular; la evidencia se sube a IPFS, su hash se ancla en Arbitrum y la red vecinal se entera al instante. Un botón aparte escala a serenazgo o policía. Nadie ve quién reportó salvo que el propio usuario lo autorice o exista una orden judicial verificable."
   },
   "problema": {
@@ -146,7 +146,7 @@
     {
       "id": "escalamiento",
       "nombre": "Puente con la autoridad",
-      "rol": "Ruta API que valida el aviso y genera folio para serenazgo, policía o ambulancia. Reenvía a un webhook real si está configurado.",
+      "rol": "Ruta API que valida el aviso y genera folio para serenazgo, policía o ambulancia. Reenvía a un webhook real si está configurado. Sin un envío real aceptado la pantalla dice que la autoridad NO fue avisada y ofrece llamar al 105, 116 o 106 (ADR-111).",
       "estado": "simulado",
       "tecnologias": [
         "Next.js Route Handler"
@@ -424,7 +424,7 @@
     },
     {
       "tema": "Escalamiento a la autoridad",
-      "queHacemos": "Ruta API que valida y emite folio; reenvía a un webhook real si está configurado.",
+      "queHacemos": "Hoy ninguna autoridad recibe avisos: la ruta valida y emite folio, y solo reenvía si hay un webhook configurado. Sin él, la pantalla dice que la autoridad NO fue avisada y ofrece llamar.",
       "queFaltaria": "Convenio con un municipio y su endpoint de recepción."
     },
     {

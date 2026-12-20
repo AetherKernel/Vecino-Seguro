@@ -302,9 +302,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         });
 
         if (!respuesta.ok) {
-          return fallo(
-            `El servicio de escalamiento respondio ${respuesta.status}. Tu reporte sigue publicado en la red vecinal.`,
-          );
+          return fallo(`El servicio de avisos respondio ${respuesta.status}.`);
         }
 
         const datos: unknown = await respuesta.json();
@@ -336,6 +334,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                     destino,
                     creadoEn: Date.now(),
                     simulado: resultado.simulado,
+                    aceptado: resultado.aceptado,
                     mensaje: resultado.mensaje,
                   },
                 }
@@ -345,9 +344,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return resultado;
       } catch {
         // Incluye el corte por AbortSignal: red del movil caida o funcion sin responder.
-        return fallo(
-          "No hubo respuesta del canal de la autoridad. Tu reporte sigue publicado en la red vecinal.",
-        );
+        return fallo("No hubo respuesta del canal de la autoridad.");
       }
     },
     [persistir, reportes],
