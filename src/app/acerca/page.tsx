@@ -4,6 +4,8 @@ import { Encabezado } from "@/components/ui/Encabezado";
 import { Icono } from "@/components/ui/Icono";
 import { Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { ARQUITECTURA } from "@/lib/arquitectura";
+import { CONFIG } from "@/lib/config";
+import { privacidadResumida } from "@/lib/privacidad-datos";
 
 export const metadata: Metadata = {
   title: "Acerca de",
@@ -20,8 +22,8 @@ export const metadata: Metadata = {
 
 const HACEMOS = [
   "Reportar un aviso con foto y ubicación, guardado en tu teléfono.",
-  "Ver el mapa y los sismos que publica el IGP.",
-  "Llamar a la policía, los bomberos o el SAMU con un toque.",
+  "Ver el mapa y los sismos que publica el Instituto Geofísico del Perú (IGP).",
+  "Llamar a la policía, los bomberos o el SAMU (ambulancia) con un toque.",
   "Mostrar los hospitales y clínicas más cercanos, con su horario si lo tenemos.",
   "Compartir tu ubicación con tu familia por un rato, con la app abierta.",
 ] as const;
@@ -30,13 +32,6 @@ const NO_HACEMOS = [
   "No avisamos a la policía ni al serenazgo por ti. Si es urgente, llama al 105, 116 o 106.",
   "No te avisamos con la app cerrada.",
   "Los avisos de otros vecinos aparecerán cuando la red compartida esté activa.",
-] as const;
-
-const PRIVACIDAD = [
-  "La red ve un alias, no tu nombre ni tu correo.",
-  "Tu ubicación al reportar se recorta a unos 11 metros; la de los hospitales cercanos se calcula en tu teléfono y no se envía.",
-  "Las fotos se guardan sin los datos ocultos de la cámara (modelo del teléfono, GPS).",
-  "Puedes borrar todo lo guardado en tu teléfono cuando quieras.",
 ] as const;
 
 function Lista({ lineas }: { lineas: readonly string[] }) {
@@ -72,7 +67,7 @@ export default function PaginaAcerca() {
         <p className="text-sm leading-relaxed text-suave">
           Existe porque en muchos barrios no sabemos a quién avisar de algo sospechoso, ni si
           servirá, ni cómo hacerlo sin exponernos. Vecino Seguro quiere ser un lugar más
-          ordenado que un chat de WhatsApp, con un alias en vez de tu nombre.
+          ordenado que un chat de WhatsApp, con un nombre de usuario inventado en vez de tu nombre.
         </p>
       </section>
 
@@ -88,7 +83,7 @@ export default function PaginaAcerca() {
 
       <section className="space-y-2 px-4">
         <TituloSeccion>Cómo cuidamos tu privacidad</TituloSeccion>
-        <Lista lineas={PRIVACIDAD} />
+        <Lista lineas={privacidadResumida(CONFIG.modoCadena)} />
         <p className="text-xs leading-relaxed text-tenue">
           <Link href="/privacidad" className="underline">
             Privacidad
@@ -124,16 +119,16 @@ export default function PaginaAcerca() {
             <Icono nombre="arquitectura" className="h-4 w-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium text-texto">Cómo está construida</span>
+            <span className="block text-sm font-medium text-texto">Detalles técnicos</span>
             <span className="block text-xs text-tenue">
-              Para quien quiere ver las capas, las decisiones y los límites
+              Para quien programa o evalúa la app: capas, decisiones y límites
             </span>
           </span>
           <Icono nombre="flecha" className="h-4 w-4 shrink-0 text-tenue" />
         </Link>
         <Tarjeta className="px-4 py-3">
           <p className="text-xs text-tenue">
-            {meta.nombre} · versión {meta.version}
+            {meta.nombre} · versión de prueba {meta.version.split("-")[0]}
           </p>
         </Tarjeta>
       </section>

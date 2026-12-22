@@ -12,11 +12,10 @@ import { Aviso, EtiquetaSimulado } from "@/components/ui/primitivos";
 /**
  * Acceso con Google (ADR-021).
  *
- * El mensaje que hay que dejar claro en pantalla, porque es lo que un jurado va a
- * preguntar: iniciar sesion NO te identifica ante la red. Tu alias publico no cambia
- * y sigue siendo lo unico que ven los demas y lo unico que llega a la cadena. Google
- * sirve para dos cosas: recuperar tu cuenta en otro telefono, y ser la identidad real
- * que solo se abriria con las 2 de 3 firmas de IdentityEscrow.
+ * El mensaje que hay que dejar claro en pantalla: iniciar sesion NO te identifica ante
+ * los demas. Tu alias publico no cambia y es lo unico que veran los vecinos. Google sirve
+ * para dos cosas: darte el mismo alias en otro telefono y aplicar un limite de avisos por
+ * cuenta. Tu correo no se publica.
  */
 
 function LogoGoogle() {
@@ -130,9 +129,9 @@ export function AccesoGoogle() {
           <div className="mt-3 flex items-start gap-2 rounded-xl border border-marca/30 bg-marca/8 p-3">
             <Icono nombre="candado" className="mt-0.5 h-4 w-4 shrink-0 text-marca" />
             <p className="text-xs leading-relaxed text-texto/90">
-              Nadie en la red ve esto. Tu alias público sigue siendo el de arriba, y es lo
-              único que llega a la cadena. Estos datos viven cifrados en una cookie de tu
-              dispositivo — no hay servidor nuestro que los guarde.
+              Nadie en la red ve esto. Tu nombre de usuario inventado (alias) sigue siendo el de
+              arriba, y es lo único que verán tus vecinos. Estos datos viven cifrados en una
+              cookie de tu navegador.
             </p>
           </div>
 
@@ -150,8 +149,8 @@ export function AccesoGoogle() {
             {ocupado ? "Cerrando…" : "Cerrar sesión"}
           </button>
           <p className="mt-2 text-xs leading-relaxed text-tenue">
-            Al cerrar sesión vuelves a tu seudónimo local. Tus reportes anteriores siguen
-            asociados a la cuenta y reaparecen cuando vuelvas a entrar.
+            Al cerrar sesión vuelves a tu nombre de usuario local. Tus reportes se guardan en este
+            teléfono: siguen aquí cuando vuelvas a entrar.
           </p>
         </div>
       </section>
@@ -182,8 +181,7 @@ export function AccesoGoogle() {
         </button>
 
         <p className="mt-3 text-xs leading-relaxed text-tenue">
-          Tu correo no se publica, no se comparte y no toca la cadena. Es la identidad real
-          que solo se abriria con las 2 de 3 firmas de la revelacion selectiva.
+          Tu correo no se publica ni se comparte con otros vecinos.
         </p>
       </div>
     </section>

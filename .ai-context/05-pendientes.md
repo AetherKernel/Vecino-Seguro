@@ -31,5 +31,6 @@ pudo confirmar solo leyendo el código.
 | R-21 | `/api/gas` y la tarjeta de firma digital de Cuenta siguen en `main`: con Privy configurado y la cadena en modo `arbitrum`, el vecino ve «Activa tu firma digital» y la app deposita ETH de Sepolia en su wallet. Quitarlos rompe esa firma | Vigente |
 | R-22 | `ResumenRed`, `PortalMapa`, `VistaEventosPublica` y `TarjetaUbicacion` ya no se usan en ninguna pantalla; siguen en el repo hasta que una persona apruebe borrarlos | Vigente |
 | R-23 | El resumen «Tu zona» solo ve los avisos guardados en este teléfono: un «aún no hay avisos» no significa que no pase nada, y la tarjeta lo dice. Cambia cuando haya red compartida | Vigente |
+| R-24 | `/privacidad` y `/terminos` son un borrador de hechos, no el texto legal que pide la Ley 29733 (titular del banco de datos, finalidades, plazos, derechos ARCO, transferencia al extranjero, edad mínima). Con `NEXT_PUBLIC_CHAIN_MODE=arbitrum` y una billetera conectada, el aviso (huella, categoría, zona, ubicación redondeada) queda en la red pública de pruebas y no se puede borrar: las páginas lo avisan solo en ese modo, y hay que confirmar que producción esté en `simulado` | Vigente |
 
 Lo resuelto se borra de esta pestaña: su registro es el commit que lo resolvió (`git log`).

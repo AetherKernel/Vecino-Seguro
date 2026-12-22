@@ -55,8 +55,8 @@ export function PanelCuenta() {
           </div>
           <p className="mt-3 text-xs leading-relaxed text-suave">
             {cuenta
-              ? "Este es tu alias público y es lo único que ve la red. Se deriva de tu cuenta, así que entrar desde otro teléfono te devuelve el mismo. Nunca viste una seed phrase."
-              : "Este es tu alias público y es lo único que ve la red. Nunca viste una seed phrase: la wallet se creó sola en este dispositivo."}
+              ? "Este es tu nombre de usuario inventado (alias) y es lo único que ve la red. Se deriva de tu cuenta, así que entrar desde otro teléfono te devuelve el mismo."
+              : "Este es tu nombre de usuario inventado (alias) y es lo único que ve la red. Se creó solo en este teléfono."}
           </p>
         </div>
       </section>

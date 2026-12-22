@@ -579,7 +579,7 @@ export function FlujoReporte() {
 
         {cat.urgente ? (
           <section className="space-y-2">
-            <h2 className="etiqueta-seccion">Necesitas ayuda ahora?</h2>
+            <h2 className="etiqueta-seccion">¿Necesitas ayuda ahora?</h2>
             <LlamarEmergencia />
             <HospitalesCercanos />
 
@@ -614,7 +614,7 @@ export function FlujoReporte() {
                   ))}
                 </div>
                 <p className="text-xs leading-relaxed text-tenue">
-                  El aviso desde la app esta en preparacion: estos botones no reemplazan la llamada.
+                  El aviso desde la app está en preparación: estos botones no reemplazan la llamada. Al tocarlos enviamos a nuestro servidor la huella del aviso, su categoría, la zona y la ubicación redondeada, sin tu nombre.
                 </p>
               </>
             ) : null}
@@ -628,7 +628,7 @@ export function FlujoReporte() {
           </div>
           <div className="tarjeta divide-y divide-borde px-4 py-1">
             <Dato etiqueta="Categoría" valor={cat.nombre} />
-            <Dato etiqueta="Hash del reporte" valor={abreviarHash(reporte.contentHash)} mono />
+            <Dato etiqueta="Huella del aviso" valor={abreviarHash(reporte.contentHash)} mono />
             {reporte.cadena ? (
               <>
                 <Dato etiqueta="Transaccion" valor={abreviarHash(reporte.cadena.txHash)} mono />
@@ -636,7 +636,7 @@ export function FlujoReporte() {
               </>
             ) : null}
             {reporte.evidencia ? (
-              <Dato etiqueta="Evidencia IPFS" valor={abreviarHash(reporte.evidencia.cid, 5)} mono />
+              <Dato etiqueta="Código de la foto" valor={abreviarHash(reporte.evidencia.cid, 5)} mono />
             ) : null}
           </div>
         </section>
