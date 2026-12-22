@@ -33,7 +33,7 @@ const SESION_DEMO = "humo-ci";
 const MIRAFLORES = { lat: -12.1219, lng: -77.0297 };
 
 const compose = (args, opciones = {}) =>
-  spawnSync("docker", ["compose", "-p", PROYECTO, "-f", join(RAIZ, "docker-compose.yml"), ...args], {
+  spawnSync("docker", ["compose", "-p", PROYECTO, "-f", join(RAIZ, "docker-compose.yml"), "--profile", "demo", ...args], {
     cwd: RAIZ,
     encoding: "utf8",
     stdio: opciones.silencioso ? ["ignore", "pipe", "pipe"] : "inherit",
@@ -102,7 +102,7 @@ async function esperarApi() {
 
 async function recorrido() {
   paso("Levantar db, migrar, sembrar y api (docker compose, perfil demo)");
-  const subida = compose(["--profile", "demo", "up", "-d", "--build"]);
+  const subida = compose(["up", "-d", "--build"]);
   exigir(subida.status === 0, "docker compose up fallo");
 
   paso("Esperar a que la API este sana");
@@ -185,7 +185,7 @@ try {
     console.log(`\nHUMO_CONSERVAR=1: los contenedores siguen arriba (docker compose -p ${PROYECTO} down -v para bajarlos).`);
   } else {
     console.log("\nBajando todo y borrando el volumen de la prueba…");
-    compose(["--profile", "demo", "down", "-v", "--remove-orphans"]);
+    compose(["down", "-v", "--remove-orphans"]);
   }
 }
 process.exit(codigo);
