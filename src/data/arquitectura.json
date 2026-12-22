@@ -164,11 +164,18 @@
       "estado": "pendiente-equipo",
       "tecnologias": [
         "fetch a /api/escalamiento",
-        "Backend (Hono)"
+        "Backend (Hono)",
+        "Archivo estático de hospitales (RENIPRESS y OpenStreetMap, ADR-113)"
       ],
       "archivos": [
         "src/components/proveedores/AppProvider.tsx",
-        "src/components/reportes/HojaDetalle.tsx"
+        "src/components/reportes/HojaDetalle.tsx",
+        "src/components/emergencia/HospitalesCercanos.tsx",
+        "src/lib/hospitales.ts",
+        "src/data/hospitales.json",
+        "scripts/generar-hospitales.mjs",
+        "src/components/mapa/BotonTrafico.tsx",
+        "src/lib/trafico.ts"
       ]
     },
     {
@@ -419,6 +426,11 @@
     ]
   },
   "limites": [
+    {
+      "tema": "Hospitales cercanos y tráfico",
+      "queHacemos": "Muestra los 5 hospitales y clínicas con urgencias más cercanos, con horario, teléfono y cómo llegar, desde un archivo estático (RENIPRESS de SUSALUD y OpenStreetMap) con su fuente y fecha a la vista; la distancia se calcula en el teléfono. El mapa tiene un botón que abre Google Maps con la capa de tráfico y solo envía el centro del distrito (ADR-113).",
+      "queFaltaria": "El archivo se regenera a mano con scripts/generar-hospitales.mjs y hoy trae RENIPRESS del 2025-08-07: solo 105 de 300 establecimientos con camas tienen coordenadas, el horario del registro puede estar incompleto y la licencia de RENIPRESS no está especificada. No hay datos de tráfico propios ni de saturación de zonas."
+    },
     {
       "tema": "Registro de reportes y red compartida",
       "queHacemos": "Modo simulado por defecto: los reportes quedan en el teléfono, con un registro encadenado local y comprobante etiquetado como simulado. El adaptador «api» y el backend existen en código, con contrato y tests.",

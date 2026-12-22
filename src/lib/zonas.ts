@@ -22,7 +22,7 @@ import type { Coordenada } from "./tipos";
  * no el nombre.
  */
 
-interface Referencia {
+export interface Referencia {
   nombre: string;
   coordenada: Coordenada;
 }
@@ -113,6 +113,20 @@ const SIN_REFERENCIA: DescripcionZona = {
   distanciaM: null,
   confiable: false,
 };
+
+/** Distrito de referencia mas cercano con su coordenada (para no usar la exacta de nadie). */
+export function referenciaMasCercana(coordenada: Coordenada): Referencia | null {
+  let mejor: Referencia | null = null;
+  let mejorDistancia = Number.POSITIVE_INFINITY;
+  for (const referencia of REFERENCIAS) {
+    const d = distanciaMetros(coordenada, referencia.coordenada);
+    if (d < mejorDistancia) {
+      mejorDistancia = d;
+      mejor = referencia;
+    }
+  }
+  return mejor;
+}
 
 /** Todos los distritos, ordenados, para que el vecino pueda corregir la deteccion. */
 export function listaDistritos(): string[] {

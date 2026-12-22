@@ -1,0 +1,30 @@
+"use client";
+
+import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
+import { Icono } from "@/components/ui/Icono";
+import { centroParaTrafico, urlTrafico } from "@/lib/trafico";
+
+/**
+ * Abre Google Maps con la capa de trafico (ADR-113). No consulta nada desde la app: el
+ * enlace lleva solo el centro del distrito de referencia, no la ubicacion exacta.
+ */
+export function BotonTrafico() {
+  const { coordenada } = useUbicacion();
+  return (
+    <div>
+      <a
+        href={urlTrafico(centroParaTrafico(coordenada))}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-borde bg-superficie-alta py-3 text-sm font-medium text-texto"
+      >
+        <Icono nombre="mapa" className="h-4 w-4" />
+        Ver el trafico en Google Maps
+      </a>
+      <p className="mt-1.5 text-[11px] leading-relaxed text-tenue">
+        Se abre en otra pagina de Google. Desde aqui solo va el centro de tu distrito, no tu
+        ubicacion exacta.
+      </p>
+    </div>
+  );
+}

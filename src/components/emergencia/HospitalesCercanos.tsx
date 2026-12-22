@@ -1,0 +1,116 @@
+"use client";
+
+import { useMemo } from "react";
+import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
+import {
+  formatearDistancia,
+  HOSPITALES,
+  hospitalesCercanos,
+  type Cercano,
+  numeroMarcable,
+  textoHorario,
+  urlComoLlegar,
+} from "@/lib/hospitales";
+
+/**
+ * Los hospitales y clinicas con urgencias mas cercanos (ADR-113). La lista es un archivo
+ * estatico y la distancia se calcula aqui: la ubicacion no sale del telefono.
+ */
+export function HospitalesCercanos() {
+  const { coordenada, estado, solicitar } = useUbicacion();
+  const cercanos = useMemo(
+    () => (coordenada ? hospitalesCercanos(coordenada, undefined, 5) : []),
+    [coordenada],
+  );
+
+  return (
+    <div className="tarjeta space-y-3 p-4">
+      <div>
+        <h3 className="text-sm font-semibold text-texto">Hospitales y clinicas cerca</h3>
+        <p className="mt-0.5 text-xs leading-relaxed text-suave">
+          Calculado en tu telefono: tu ubicacion no se envia a nadie.
+        </p>
+      </div>
+
+      {!coordenada ? (
+        <div className="space-y-2">
+          <button
+            type="button"
+            onClick={solicitar}
+            disabled={estado === "buscando" || estado === "denegada" || estado === "no_soportada"}
+            className="toque w-full rounded-xl bg-superficie-alta py-3 text-sm font-medium text-texto disabled:opacity-60"
+          >
+            {estado === "buscando" ? "Buscando tu ubicacion…" : "Mostrar los mas cercanos"}
+          </button>
+          {estado === "denegada" ? (
+            <p className="text-xs leading-relaxed text-tenue">
+              El permiso de ubicacion esta bloqueado en tu navegador. Puedes activarlo desde el
+              candado de la barra de direcciones.
+            </p>
+          ) : null}
+        </div>
+      ) : (
+        <ListaCercanos cercanos={cercanos} />
+      )}
+
+      <p className="text-[11px] leading-relaxed text-tenue">
+        {HOSPITALES.aviso} Fuentes:{" "}
+        {HOSPITALES.fuentes.map((f, i) => (
+          <span key={f.id}>
+            {i > 0 ? " y " : ""}
+            <a href={f.url} target="_blank" rel="noopener noreferrer" className="underline">
+              {f.nombre}
+            </a>{" "}
+            (datos al {f.fecha})
+          </span>
+        ))}
+        . El horario puede estar desactualizado o incompleto.
+      </p>
+    </div>
+  );
+}
+
+/** La lista de resultados, separada para poder probarla sin ubicacion ni navegador. */
+export function ListaCercanos({ cercanos }: { cercanos: Cercano[] }) {
+  return (
+    <ul className="divide-y divide-borde">
+      {cercanos.map(({ establecimiento: e, distanciaM }) => {
+        const marcable = numeroMarcable(e.telefono);
+        return (
+          <li key={e.id} className="space-y-1.5 py-3 first:pt-0 last:pb-0">
+            <div className="flex items-start justify-between gap-3">
+              <p className="min-w-0 text-sm font-medium leading-snug text-texto">{e.nombre}</p>
+              <span className="shrink-0 text-xs font-semibold tabular-nums text-marca">
+                {formatearDistancia(distanciaM)}
+              </span>
+            </div>
+            <p className="text-[11px] leading-relaxed text-tenue">
+              {[e.clasificacion, e.institucion, e.categoria, e.distrito].filter(Boolean).join(" · ")}
+            </p>
+            <p className="text-xs leading-relaxed text-suave">{textoHorario(e)}</p>
+            <div className="flex gap-2">
+              {marcable ? (
+                <a
+                  href={`tel:${marcable}`}
+                  aria-label={`Llamar a ${e.nombre}`}
+                  className="toque flex flex-1 items-center justify-center rounded-xl bg-superficie-alta text-sm font-medium text-texto"
+                >
+                  Llamar
+                </a>
+              ) : null}
+              <a
+                href={urlComoLlegar(e)}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Como llegar a ${e.nombre}, se abre en Google Maps`}
+                className="toque flex flex-1 items-center justify-center rounded-xl bg-superficie-alta text-sm font-medium text-texto"
+              >
+                Como llegar
+              </a>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

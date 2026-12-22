@@ -9,6 +9,7 @@
 |---|---|
 | Frontend | Next.js en Vercel (`vercel.json`); la única ruta propia es `/api/auth` |
 | Registro de reportes | `src/lib/registro`: `simulado` (en el dispositivo, por defecto) o `api`, según `NEXT_PUBLIC_REGISTRO_MODO` |
+| Hospitales y tráfico | `src/data/hospitales.json` (generado con `scripts/generar-hospitales.mjs` desde RENIPRESS y OpenStreetMap, ADR-113): estático, sin llamadas desde la app; el botón de tráfico es un enlace a Google Maps con el centro del distrito |
 | Notificaciones del Círculo | `public/sw.js` (service worker mínimo, sin caché ni push, ADR-112) y `src/lib/notificaciones.ts`: `showNotification()` en el celular, `new Notification()` en escritorio, y si ninguno sirve el aviso queda en el panel |
 | Reenvío al backend | `next.config.ts`: con `BACKEND_URL`, `/api/...` salvo `/api/auth/...` |
 | Backend | `backend/` (Hono sobre Node 22, `pg`, esbuild), paquete aislado. En código, **no desplegado** (ADR-105, ADR-106) |
