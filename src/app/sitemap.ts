@@ -5,7 +5,16 @@ import { ARQUITECTURA } from "@/lib/arquitectura";
 // /circulo queda fuera a proposito: exige sesion (ADR-102), asi que indexarla solo
 // llevaria a un muro. /landing si entra, y con prioridad alta: es la URL que se comparte
 // con el jurado y con quien llega en frio (ADR-037).
-const RUTAS = ["/", "/landing", "/mapa", "/reportar", "/cuenta", "/arquitectura"] as const;
+const RUTAS = [
+  "/",
+  "/landing",
+  "/mapa",
+  "/reportar",
+  "/cuenta",
+  "/arquitectura",
+  "/privacidad",
+  "/terminos",
+] as const;
 
 const PRIORIDAD: Record<string, number> = { "/": 1, "/landing": 0.9 };
 

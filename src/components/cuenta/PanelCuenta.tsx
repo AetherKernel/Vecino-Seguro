@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { AccesoGoogle } from "@/components/cuenta/AccesoGoogle";
+import { BorrarDatosLocales } from "@/components/cuenta/BorrarDatosLocales";
 import { FirmaDigital } from "@/components/cuenta/FirmaDigital";
 import { RevelacionSelectiva } from "@/components/cuenta/RevelacionSelectiva";
 import { HojaDetalle } from "@/components/reportes/HojaDetalle";
@@ -116,6 +118,21 @@ export function PanelCuenta() {
         <p className="mt-2 text-[11px] leading-relaxed text-tenue">
           Borra los reportes de este dispositivo y vuelve a sembrar la red de ejemplo. Util antes de
           presentar.
+        </p>
+      </section>
+
+      <section>
+        <h2 className="etiqueta-seccion mb-2">Tus datos</h2>
+        <BorrarDatosLocales />
+        <p className="mt-2 text-[11px] leading-relaxed text-tenue">
+          Tus reportes y tu Círculo viven en este teléfono. Aquí los borras todos de una vez.{" "}
+          <Link href="/privacidad" className="underline">
+            Privacidad
+          </Link>{" "}
+          ·{" "}
+          <Link href="/terminos" className="underline">
+            Términos
+          </Link>
         </p>
       </section>
 
