@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**61 decisiones registradas · 31 esperan validacion humana**
+**62 decisiones registradas · 32 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -40,6 +40,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-051 | Grifo automatico de gas de testnet: la app deposita sola la primera carga al activar la firma | El grifo necesita su wallet: crear una NUEVA (jamas reutilizar la del despliegue ni una con fondos reales), fondearla con ETH de Sepolia de un faucet (con ~0.05 alcanza para cien probadores), y cargar su clave privada como GAS_DRIP_PRIVATE_KEY en .env.local (para la prueba local) y en Vercel como Sensitive (Production y Preview). Yo no debo ver ni manejar esa clave: pegarla directamente. Sin ella todo sigue funcionando en modo simulado. |
 | ADR-103 | El vinculo cifrado de identidad entra como funcion pura, sin conectarlo a la cadena ni a la pantalla | Definir la custodia de la clave de descifrado (por ejemplo un servicio de claves con umbral 2-de-3) y la regla de inmutabilidad del vinculo antes de conectar esta funcion al backend o a la pantalla. |
 | ADR-111 | Solo se dice que la autoridad fue avisada con un envío real aceptado, y siempre se ofrece llamar | Revisar los textos y los tres números. Si hay un municipio con canal real, probar que su respuesta marque el aviso como entregado. |
+| ADR-112 | Las notificaciones del Círculo salen por un service worker mínimo, con caída segura | Probar en un Android real: conceder el permiso, hacer que aparezca un aviso de cercanía y tocar la notificación. Confirmar que no aparece la pantalla de error. |
 | ADR-113 | Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps | Confirmar la licencia de uso de los datos de RENIPRESS con SUSALUD o el MINSA, aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan. |
 
 ## Indice
@@ -106,6 +107,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-056](#adr-056) | La evidencia fotografica se limpia de metadatos y se comprime en el dispositivo antes de subir | IA+Humano | aceptada | alta | Problema e impacto, Implementacion tecnica, Producto y UX |
 | [ADR-103](#adr-103) | El vinculo cifrado de identidad entra como funcion pura, sin conectarlo a la cadena ni a la pantalla | IA+Humano | aceptada | alta | Implementacion tecnica |
 | [ADR-111](#adr-111) | Solo se dice que la autoridad fue avisada con un envío real aceptado, y siempre se ofrece llamar | IA | aceptada | alta | Producto y UX, Implementacion tecnica |
+| [ADR-112](#adr-112) | Las notificaciones del Círculo salen por un service worker mínimo, con caída segura | IA | aceptada | alta | Producto y UX, Implementacion tecnica |
 | [ADR-113](#adr-113) | Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps | IA+Humano | aceptada | alta | Producto y UX, Problema e impacto |
 
 ---
@@ -1994,6 +1996,39 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/emergencias.ts`, `src/components/emergencia/EstadoDelAviso.tsx`, `src/components/emergencia/avisos.test.ts`
 
 > **Necesita decision humana:** Revisar los textos y los tres números. Si hay un municipio con canal real, probar que su respuesta marque el aviso como entregado.
+
+---
+
+## ADR-112
+
+### Las notificaciones del Círculo salen por un service worker mínimo, con caída segura
+
+`2026-12-20` · autor: **IA** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** El Círculo mostraba el aviso de cercanía con `new Notification()`, sin capturar errores. En casi todos los navegadores móviles ese constructor lanza TypeError y solo se puede notificar con `ServiceWorkerRegistration.showNotification()`; con el permiso concedido, un aviso de cercanía podía romper la pantalla. Es una inferencia del código y de la documentación del navegador, no se probó en un teléfono.
+
+**Alternativas descartadas.**
+
+- *Solo capturar el error del constructor* — Evita la pantalla de error pero en el celular nunca saldría una notificación del sistema.
+- *Web Push con un servicio de envío* — Pide claves, un servidor que envíe y datos de suscripción de cada persona; es otro costo y otra superficie de privacidad para una función que hoy solo funciona con la app abierta.
+- *Una librería de notificaciones* — Una dependencia nueva para algo que cabe en 40 líneas y exige un ADR propio.
+
+**Decision.** `public/sw.js` es un service worker mínimo: sin caché, sin interceptar peticiones y sin push; solo abre la app al tocar una notificación. `src/lib/notificaciones.ts` intenta `showNotification()` por ese service worker, cae a `new Notification()` donde funciona (escritorio) y, si nada sirve, devuelve false sin lanzar: el aviso sigue en el panel del Círculo. El permiso se lee y se pide desde el mismo módulo.
+
+**Consecuencias.**
+
+- En el celular la notificación del sistema depende de que el service worker se registre; si no, el aviso queda solo dentro de la app.
+- Sigue sin haber avisos con la app cerrada: no hay push ni proceso de fondo.
+- La CSP ya permite `worker-src 'self'`; no cambia.
+- Pendiente de probar en un Android real antes de promover el Círculo.
+
+**Costo de revertir.** Bajo: se borra `public/sw.js` y el módulo, y se vuelve a `new Notification()` dentro de un try/catch.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `public/sw.js`, `src/lib/notificaciones.ts`, `src/lib/notificaciones.test.ts`
+
+> **Necesita decision humana:** Probar en un Android real: conceder el permiso, hacer que aparezca un aviso de cercanía y tocar la notificación. Confirmar que no aparece la pantalla de error.
 
 ---
 

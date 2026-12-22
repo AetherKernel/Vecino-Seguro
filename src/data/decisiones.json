@@ -2392,6 +2392,48 @@
       "nota_para_humano": "Revisar los textos y los tres números. Si hay un municipio con canal real, probar que su respuesta marque el aviso como entregado."
     },
     {
+      "id": "ADR-112",
+      "titulo": "Las notificaciones del Círculo salen por un service worker mínimo, con caída segura",
+      "fecha": "2026-12-20",
+      "autor": "IA",
+      "estado": "aceptada",
+      "contexto": "El Círculo mostraba el aviso de cercanía con `new Notification()`, sin capturar errores. En casi todos los navegadores móviles ese constructor lanza TypeError y solo se puede notificar con `ServiceWorkerRegistration.showNotification()`; con el permiso concedido, un aviso de cercanía podía romper la pantalla. Es una inferencia del código y de la documentación del navegador, no se probó en un teléfono.",
+      "opciones": [
+        {
+          "nombre": "Solo capturar el error del constructor",
+          "descartada_porque": "Evita la pantalla de error pero en el celular nunca saldría una notificación del sistema."
+        },
+        {
+          "nombre": "Web Push con un servicio de envío",
+          "descartada_porque": "Pide claves, un servidor que envíe y datos de suscripción de cada persona; es otro costo y otra superficie de privacidad para una función que hoy solo funciona con la app abierta."
+        },
+        {
+          "nombre": "Una librería de notificaciones",
+          "descartada_porque": "Una dependencia nueva para algo que cabe en 40 líneas y exige un ADR propio."
+        }
+      ],
+      "decision": "`public/sw.js` es un service worker mínimo: sin caché, sin interceptar peticiones y sin push; solo abre la app al tocar una notificación. `src/lib/notificaciones.ts` intenta `showNotification()` por ese service worker, cae a `new Notification()` donde funciona (escritorio) y, si nada sirve, devuelve false sin lanzar: el aviso sigue en el panel del Círculo. El permiso se lee y se pide desde el mismo módulo.",
+      "consecuencias": [
+        "En el celular la notificación del sistema depende de que el service worker se registre; si no, el aviso queda solo dentro de la app.",
+        "Sigue sin haber avisos con la app cerrada: no hay push ni proceso de fondo.",
+        "La CSP ya permite `worker-src 'self'`; no cambia.",
+        "Pendiente de probar en un Android real antes de promover el Círculo."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: se borra `public/sw.js` y el módulo, y se vuelve a `new Notification()` dentro de un try/catch.",
+      "criterios_rubrica": [
+        "ux",
+        "tecnica"
+      ],
+      "evidencia": [
+        "public/sw.js",
+        "src/lib/notificaciones.ts",
+        "src/lib/notificaciones.test.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Probar en un Android real: conceder el permiso, hacer que aparezca un aviso de cercanía y tocar la notificación. Confirmar que no aparece la pantalla de error."
+    },
+    {
       "id": "ADR-113",
       "titulo": "Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps",
       "fecha": "2026-12-20",

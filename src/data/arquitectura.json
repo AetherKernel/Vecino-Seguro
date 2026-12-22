@@ -207,7 +207,7 @@
       "estado": "simulado",
       "tecnologias": [
         "Funciones puras con tests",
-        "Notification API",
+        "Service worker mínimo para notificaciones (ADR-112)",
         "localStorage"
       ],
       "archivos": [
@@ -218,6 +218,8 @@
         "src/lib/circulo-vinculos.ts",
         "src/lib/circulo-transporte.ts",
         "src/lib/circulo-repositorio.ts",
+        "src/lib/notificaciones.ts",
+        "public/sw.js",
         "src/app/api/circulo/[vinculoId]/route.ts"
       ]
     },

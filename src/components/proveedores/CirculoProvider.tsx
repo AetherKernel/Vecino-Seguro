@@ -13,6 +13,12 @@ import {
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
+import {
+  mostrarNotificacion,
+  pedirPermisoNotificaciones,
+  permisoNotificaciones,
+  type PermisoNotificacion,
+} from "@/lib/notificaciones";
 import { obtenerCategoria } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import {
@@ -66,7 +72,7 @@ import type { Coordenada } from "@/lib/tipos";
  * ningun aviso.
  */
 
-export type PermisoNotificacion = NotificationPermission | "no_soportado";
+export type { PermisoNotificacion };
 
 /**
  * Salud del canal de sobres, vista desde quien comparte (ADR-046):
@@ -117,11 +123,6 @@ const Contexto = createContext<EstadoCirculo | null>(null);
 
 /** Punto de partida para un contacto nuevo: alrededor del centro de Lima. */
 const CENTRO_LIMA: Coordenada = { lat: -12.05, lng: -77.03 };
-
-function permisoActual(): PermisoNotificacion {
-  if (typeof window === "undefined" || !("Notification" in window)) return "no_soportado";
-  return Notification.permission;
-}
 
 export function CirculoProvider({ children }: { children: ReactNode }) {
   const { reportes, cuenta, identidad } = useApp();
@@ -177,7 +178,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     avisados.current = cargarAvisados();
     setContactos(iniciales);
     setOtorgamientos(cargarOtorgamientos());
-    setPermiso(permisoActual());
+    setPermiso(permisoNotificaciones());
     setListo(true);
     if (!guardados) guardarContactos(iniciales);
     else if (depurados && depurados.length !== guardados.length) guardarContactos(depurados);
@@ -355,18 +356,14 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     guardarAvisados(avisados.current);
     setAvisos((previos) => [...nuevos, ...previos].slice(0, 20));
 
-    if (typeof window !== "undefined" && "Notification" in window) {
-      if (Notification.permission === "granted") {
-        for (const aviso of nuevos) {
-          const categoria = obtenerCategoria(aviso.categoria);
-          new Notification(`Reporte cerca de ${aviso.contactoNombre}`, {
-            body: `${categoria.nombre} a ${aviso.distanciaM} m · ${aviso.zonaNombre}`,
-            icon: "/icono.svg",
-            // Reemplaza la notificacion anterior del mismo contacto en vez de apilarlas.
-            tag: `circulo-${aviso.contactoId}`,
-          });
-        }
-      }
+    for (const aviso of nuevos) {
+      const categoria = obtenerCategoria(aviso.categoria);
+      void mostrarNotificacion(`Reporte cerca de ${aviso.contactoNombre}`, {
+        body: `${categoria.nombre} a ${aviso.distanciaM} m · ${aviso.zonaNombre}`,
+        icon: "/icono-192.png",
+        // Reemplaza la notificacion anterior del mismo contacto en vez de apilarlas.
+        tag: `circulo-${aviso.contactoId}`,
+      });
     }
   }, [contactos, habilitado, listo, reportes]);
 
@@ -446,11 +443,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const solicitarPermiso = useCallback(async () => {
-    if (typeof window === "undefined" || !("Notification" in window)) {
-      setPermiso("no_soportado");
-      return;
-    }
-    setPermiso(await Notification.requestPermission());
+    setPermiso(await pedirPermisoNotificaciones());
   }, []);
 
   const reiniciarCirculo = useCallback(() => {
