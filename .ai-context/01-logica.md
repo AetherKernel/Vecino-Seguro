@@ -16,6 +16,7 @@
 - Para reportar solo son obligatorias la categoría y la ubicación; el texto puede ir vacío (ADR-011).
 - El servidor del círculo solo ve sobres cifrados; la clave viaja en el fragmento del enlace. Escribir y revocar
   exigen un HMAC derivado de esa clave; una invitación sin aceptar caduca en 24 h como máximo (ADR-107).
+- Cada sobre de posición del círculo lleva atado su vínculo (AAD de AES-GCM): fuera de su vínculo no se abre (ADR-114).
 - El registro por hashes es de solo anexar y no lleva datos personales; borrar un reporte elimina su sal (ADR-105).
 - Lo simulado se etiqueta dentro del producto.
 - La política anti-Sybil la usan el cliente (aviso previo) y el backend (decide) desde las mismas funciones

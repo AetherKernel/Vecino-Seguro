@@ -2764,6 +2764,46 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "Confirmar la licencia de uso de los datos de RENIPRESS con SUSALUD o el MINSA, aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan."
+    },
+    {
+      "id": "ADR-114",
+      "titulo": "Los sobres de posición del Círculo llevan atado su vínculo como dato autenticado (AAD)",
+      "fecha": "2026-12-21",
+      "autor": "IA",
+      "estado": "aceptada",
+      "contexto": "Los sobres de posición (AES-128-GCM) no ataban el vínculo al que pertenecen: cualquier sobre que descifrara con la clave valía para cualquier vínculo. Era un riesgo teórico (R-10) porque cada vínculo tiene su propia clave, pero un fallo futuro que reutilizara una clave o un relé hostil que cambiara sobres entre vínculos de la misma clave no se habría detectado.",
+      "opciones": [
+        {
+          "nombre": "No hacer nada: la clave por vínculo ya los separa",
+          "descartada_porque": "Deja la separación a una sola capa; atar el vínculo cuesta unas líneas y GCM lo verifica gratis."
+        },
+        {
+          "nombre": "Incluir el vínculo dentro del contenido cifrado",
+          "descartada_porque": "Obliga a descifrar para comparar y a que cada llamada recuerde comparar; con AAD el descifrado falla solo."
+        },
+        {
+          "nombre": "Mantener también los sobres antiguos sin AAD",
+          "descartada_porque": "Permitiría quitar el atado a propósito (un sobre nuevo se presentaría como antiguo). Los sobres del buzón caducan a los 5 minutos, así que no hay sobres antiguos que conservar."
+        }
+      ],
+      "decision": "`cifrarSobre` y `descifrarSobre` aceptan un `contexto` que se pasa a AES-GCM como `additionalData`. La posición del Círculo usa `contextoDePosicion(vinculoId)`. Al descifrar, un contexto distinto o ausente devuelve null igual que una clave equivocada. El sobre del vínculo de identidad (ADR-103) no cambia: su hash ya fija el contenido.",
+      "consecuencias": [
+        "Un cliente anterior a este cambio y uno posterior no se leen entre sí: el primero publica sin contexto y el segundo lo exige. Como el sobre caduca a los 5 minutos, durante un despliegue el contacto aparece unos minutos sin ubicación y se recupera con la siguiente publicación.",
+        "El servidor no cambia: sigue viendo un sobre opaco {iv, datos}.",
+        "Quien escriba un uso nuevo de sobres decide su propio contexto; sin contexto el sobre queda atado solo a la clave."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: se quita el contexto en las dos llamadas; los sobres vigentes caducan solos en 5 minutos.",
+      "criterios_rubrica": [
+        "tecnica"
+      ],
+      "evidencia": [
+        "src/lib/circulo-cifrado.ts",
+        "src/lib/circulo-vinculos.test.ts",
+        "src/components/proveedores/CirculoProvider.tsx"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Privacidad: confirmar que el cambio de formato (sin compatibilidad con clientes anteriores) es aceptable durante un despliegue; con el backend aún sin desplegar no hay usuarios afectados."
     }
   ]
 }

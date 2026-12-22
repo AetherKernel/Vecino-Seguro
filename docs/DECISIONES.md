@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**69 decisiones registradas · 37 esperan validacion humana**
+**70 decisiones registradas · 38 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -47,6 +47,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-111 | Solo se dice que la autoridad fue avisada con un envío real aceptado, y siempre se ofrece llamar | Revisar los textos y los tres números. Si hay un municipio con canal real, probar que su respuesta marque el aviso como entregado. |
 | ADR-112 | Las notificaciones del Círculo salen por un service worker mínimo, con caída segura | Probar en un Android real: conceder el permiso, hacer que aparezca un aviso de cercanía y tocar la notificación. Confirmar que no aparece la pantalla de error. |
 | ADR-113 | Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps | Confirmar la licencia de uso de los datos de RENIPRESS con SUSALUD o el MINSA, aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan. |
+| ADR-114 | Los sobres de posición del Círculo llevan atado su vínculo como dato autenticado (AAD) | Privacidad: confirmar que el cambio de formato (sin compatibilidad con clientes anteriores) es aceptable durante un despliegue; con el backend aún sin desplegar no hay usuarios afectados. |
 
 ## Indice
 
@@ -121,6 +122,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-111](#adr-111) | Solo se dice que la autoridad fue avisada con un envío real aceptado, y siempre se ofrece llamar | IA | aceptada | alta | Producto y UX, Implementacion tecnica |
 | [ADR-112](#adr-112) | Las notificaciones del Círculo salen por un service worker mínimo, con caída segura | IA | aceptada | alta | Producto y UX, Implementacion tecnica |
 | [ADR-113](#adr-113) | Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps | IA+Humano | aceptada | alta | Producto y UX, Problema e impacto |
+| [ADR-114](#adr-114) | Los sobres de posición del Círculo llevan atado su vínculo como dato autenticado (AAD) | IA | aceptada | alta | Implementacion tecnica |
 
 ---
 
@@ -2305,3 +2307,35 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `scripts/generar-hospitales.mjs`, `src/data/hospitales.json`, `src/lib/hospitales.ts`, `src/lib/trafico.ts`, `src/lib/hospitales.test.ts`
 
 > **Necesita decision humana:** Confirmar la licencia de uso de los datos de RENIPRESS con SUSALUD o el MINSA, aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan.
+
+---
+
+## ADR-114
+
+### Los sobres de posición del Círculo llevan atado su vínculo como dato autenticado (AAD)
+
+`2026-12-21` · autor: **IA** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** Los sobres de posición (AES-128-GCM) no ataban el vínculo al que pertenecen: cualquier sobre que descifrara con la clave valía para cualquier vínculo. Era un riesgo teórico (R-10) porque cada vínculo tiene su propia clave, pero un fallo futuro que reutilizara una clave o un relé hostil que cambiara sobres entre vínculos de la misma clave no se habría detectado.
+
+**Alternativas descartadas.**
+
+- *No hacer nada: la clave por vínculo ya los separa* — Deja la separación a una sola capa; atar el vínculo cuesta unas líneas y GCM lo verifica gratis.
+- *Incluir el vínculo dentro del contenido cifrado* — Obliga a descifrar para comparar y a que cada llamada recuerde comparar; con AAD el descifrado falla solo.
+- *Mantener también los sobres antiguos sin AAD* — Permitiría quitar el atado a propósito (un sobre nuevo se presentaría como antiguo). Los sobres del buzón caducan a los 5 minutos, así que no hay sobres antiguos que conservar.
+
+**Decision.** `cifrarSobre` y `descifrarSobre` aceptan un `contexto` que se pasa a AES-GCM como `additionalData`. La posición del Círculo usa `contextoDePosicion(vinculoId)`. Al descifrar, un contexto distinto o ausente devuelve null igual que una clave equivocada. El sobre del vínculo de identidad (ADR-103) no cambia: su hash ya fija el contenido.
+
+**Consecuencias.**
+
+- Un cliente anterior a este cambio y uno posterior no se leen entre sí: el primero publica sin contexto y el segundo lo exige. Como el sobre caduca a los 5 minutos, durante un despliegue el contacto aparece unos minutos sin ubicación y se recupera con la siguiente publicación.
+- El servidor no cambia: sigue viendo un sobre opaco {iv, datos}.
+- Quien escriba un uso nuevo de sobres decide su propio contexto; sin contexto el sobre queda atado solo a la clave.
+
+**Costo de revertir.** Bajo: se quita el contexto en las dos llamadas; los sobres vigentes caducan solos en 5 minutos.
+
+**Sirve a.** Implementacion tecnica
+
+**Evidencia en el codigo.** `src/lib/circulo-cifrado.ts`, `src/lib/circulo-vinculos.test.ts`, `src/components/proveedores/CirculoProvider.tsx`
+
+> **Necesita decision humana:** Privacidad: confirmar que el cambio de formato (sin compatibilidad con clientes anteriores) es aceptable durante un despliegue; con el backend aún sin desplegar no hay usuarios afectados.
