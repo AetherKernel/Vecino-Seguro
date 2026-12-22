@@ -92,7 +92,7 @@ export function AlarmaSismo() {
             </p>
           ) : (
             <>
-              <p className="mt-2.5 text-xs font-medium text-texto">¿Como lo sentiste?</p>
+              <p className="mt-2.5 text-xs font-medium text-texto">¿Cómo lo sentiste?</p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {NIVELES_INTENSIDAD.map((nivel) => (
                   <button

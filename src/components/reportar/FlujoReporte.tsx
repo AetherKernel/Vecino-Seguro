@@ -167,7 +167,7 @@ export function FlujoReporte() {
   if (paso === "categoria") {
     return (
       <div className="space-y-3 px-4">
-        <p className="text-sm text-suave">Que esta pasando?</p>
+        <p className="text-sm text-suave">¿Qué está pasando?</p>
         {/*
           sismo_sentido ya no se reporta a mano (ADR-042): el sismo llega del IGP y el
           vecino responde la intensidad desde la alarma. El indiceContrato 2 se conserva
@@ -230,7 +230,7 @@ export function FlujoReporte() {
           className="toque -ml-1 inline-flex items-center gap-1.5 text-xs text-tenue"
         >
           <Icono nombre="flecha" className="h-3.5 w-3.5 rotate-180" />
-          Cambiar categoria
+          Cambiar categoría
         </button>
 
         <div
@@ -342,15 +342,15 @@ export function FlujoReporte() {
           ) : null}
           <p className="mt-1.5 text-[11px] leading-relaxed text-tenue">
             Antes de subirla, la foto se comprime y se le quitan los metadatos
-            (ubicacion GPS y datos del telefono): lo unico que viaja es la imagen.
+            (ubicación GPS y datos del teléfono): lo único que viaja es la imagen.
           </p>
         </div>
 
         <div>
-          <span className="etiqueta-seccion mb-1.5 block">Ubicacion</span>
+          <span className="etiqueta-seccion mb-1.5 block">Ubicación</span>
           <div className="tarjeta p-3.5">
             {estadoGps === "buscando" ? (
-              <p className="text-sm text-suave">Buscando tu ubicacion…</p>
+              <p className="text-sm text-suave">Buscando tu ubicación…</p>
             ) : coordenada ? (
               (() => {
                 const zona = describirZona(coordenada);
@@ -379,7 +379,7 @@ export function FlujoReporte() {
                       {precisionM !== null ? ` · ±${Math.round(precisionM)} m` : ""}
                     </p>
                     <p className="mt-0.5 text-[11px] text-tenue">
-                      Se trunca a ~11 m antes de salir del telefono.
+                      Se trunca a ~11 m antes de salir del teléfono.
                     </p>
 
                     {precisionPobre ? (
@@ -419,8 +419,8 @@ export function FlujoReporte() {
               <div className="space-y-2.5">
                 <p className="text-sm text-suave">
                   {estadoGps === "error"
-                    ? "No se pudo obtener el GPS (permiso denegado o navegador sin ubicacion)."
-                    : "Hace falta la ubicacion para publicar el reporte."}
+                    ? "No se pudo obtener el GPS (permiso denegado o navegador sin ubicación)."
+                    : "Hace falta la ubicación para publicar el reporte."}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <button
@@ -471,8 +471,8 @@ export function FlujoReporte() {
             {listoParaEnviar
               ? "Publicar reporte"
               : estadoGps === "buscando"
-                ? "Buscando tu ubicacion…"
-                : "Falta la ubicacion"}
+                ? "Buscando tu ubicación…"
+                : "Falta la ubicación"}
           </button>
         </div>
       </div>
@@ -537,7 +537,7 @@ export function FlujoReporte() {
           </div>
           {!esFalloTecnico ? (
             <p className="text-xs leading-relaxed text-tenue">
-              Este limite evita que una sola cuenta inunde la red con avisos falsos.
+              Este límite evita que una sola cuenta inunde la red con avisos falsos.
             </p>
           ) : null}
 
@@ -627,7 +627,7 @@ export function FlujoReporte() {
             {reporte.cadena?.simulado ? <EtiquetaSimulado /> : null}
           </div>
           <div className="tarjeta divide-y divide-borde px-4 py-1">
-            <Dato etiqueta="Categoria" valor={cat.nombre} />
+            <Dato etiqueta="Categoría" valor={cat.nombre} />
             <Dato etiqueta="Hash del reporte" valor={abreviarHash(reporte.contentHash)} mono />
             {reporte.cadena ? (
               <>

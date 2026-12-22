@@ -26,9 +26,9 @@ export function HospitalesCercanos() {
   return (
     <div className="tarjeta space-y-3 p-4">
       <div>
-        <h3 className="text-sm font-semibold text-texto">Hospitales y clinicas cerca</h3>
+        <h3 className="text-sm font-semibold text-texto">Hospitales y clínicas cerca</h3>
         <p className="mt-0.5 text-xs leading-relaxed text-suave">
-          Calculado en tu telefono: tu ubicacion no se envia a nadie.
+          Calculado en tu teléfono: tu ubicación no se envía a nadie.
         </p>
       </div>
 
@@ -40,11 +40,11 @@ export function HospitalesCercanos() {
             disabled={estado === "buscando" || estado === "denegada" || estado === "no_soportada"}
             className="toque w-full rounded-xl bg-superficie-alta py-3 text-sm font-medium text-texto disabled:opacity-60"
           >
-            {estado === "buscando" ? "Buscando tu ubicacion…" : "Mostrar los mas cercanos"}
+            {estado === "buscando" ? "Buscando tu ubicación…" : "Mostrar los más cercanos"}
           </button>
           {estado === "denegada" ? (
             <p className="text-xs leading-relaxed text-tenue">
-              El permiso de ubicacion esta bloqueado en tu navegador. Puedes activarlo desde el
+              El permiso de ubicación está bloqueado en tu navegador. Puedes activarlo desde el
               candado de la barra de direcciones.
             </p>
           ) : null}

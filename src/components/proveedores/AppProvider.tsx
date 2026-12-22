@@ -157,7 +157,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (!vigente) return;
         setReportes((actuales) => fusionarConCadena(actuales, remotos));
       } catch (error) {
-        console.warn("[vecino-seguro] no se pudo leer el indice compartido desde Arbitrum", error);
+        console.warn("[vecino-seguro] no se pudo leer el índice compartido desde Arbitrum", error);
       }
     };
 
@@ -197,7 +197,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return {
           ok: false,
           codigo: "error",
-          mensaje: "Todavia no hay identidad en este dispositivo.",
+          mensaje: "Todavía no hay identidad en este dispositivo.",
           proximoPermitidoEn: null,
         };
       }
@@ -238,7 +238,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return {
           permitido: false,
           codigo: "sin_ubicacion",
-          mensaje: "Todavia estamos preparando tu identidad. Intenta en un momento.",
+          mensaje: "Todavía estamos preparando tu identidad. Intenta en un momento.",
           distanciaM: null,
         };
       }
@@ -248,7 +248,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return {
           permitido: false,
           codigo: "sin_ubicacion",
-          mensaje: "Ese reporte ya no esta disponible.",
+          mensaje: "Ese reporte ya no está disponible.",
           distanciaM: null,
         };
       }

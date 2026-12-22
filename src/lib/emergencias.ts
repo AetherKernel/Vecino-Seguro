@@ -6,7 +6,7 @@
  * publicado por Osiptel): 105 Policia, 106 SAMU, 116 Bomberos.
  */
 export const TELEFONOS_EMERGENCIA = [
-  { numero: "105", nombre: "Policia" },
+  { numero: "105", nombre: "Policía" },
   { numero: "116", nombre: "Bomberos" },
   { numero: "106", nombre: "SAMU" },
 ] as const;

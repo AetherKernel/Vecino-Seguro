@@ -37,15 +37,15 @@ import { rutaRequiereSesion } from "@/lib/acceso";
 function mensajeDeError(codigo: string): string {
   switch (codigo) {
     case "Configuration":
-      return "El acceso con Google no esta bien configurado en este despliegue. Avisa al equipo: sin eso no se puede entrar.";
+      return "El acceso con Google no está bien configurado en este despliegue. Avisa al equipo: sin eso no se puede entrar.";
     case "AccessDenied":
       return "Google no autorizo el acceso. Si cancelaste sin querer, puedes intentarlo otra vez.";
     case "OAuthAccountNotLinked":
-      return "Esa cuenta ya esta vinculada de otra forma. Prueba con otra cuenta de Google.";
+      return "Esa cuenta ya está vinculada de otra forma. Prueba con otra cuenta de Google.";
     case "Verification":
-      return "El enlace de acceso caduco. Intentalo de nuevo.";
+      return "El enlace de acceso caducó. Inténtalo de nuevo.";
     default:
-      return "No se pudo completar el acceso. Intentalo de nuevo.";
+      return "No se pudo completar el acceso. Inténtalo de nuevo.";
   }
 }
 

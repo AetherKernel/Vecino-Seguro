@@ -55,8 +55,8 @@ export function PanelCuenta() {
           </div>
           <p className="mt-3 text-xs leading-relaxed text-suave">
             {cuenta
-              ? "Este es tu alias publico y es lo unico que ve la red. Se deriva de tu cuenta, asi que entrar desde otro telefono te devuelve el mismo. Nunca viste una seed phrase."
-              : "Este es tu alias publico y es lo unico que ve la red. Nunca viste una seed phrase: la wallet se creo sola en este dispositivo."}
+              ? "Este es tu alias público y es lo único que ve la red. Se deriva de tu cuenta, así que entrar desde otro teléfono te devuelve el mismo. Nunca viste una seed phrase."
+              : "Este es tu alias público y es lo único que ve la red. Nunca viste una seed phrase: la wallet se creó sola en este dispositivo."}
           </p>
         </div>
       </section>
@@ -67,10 +67,10 @@ export function PanelCuenta() {
       <FirmaDigital />
 
       <section>
-        <h2 className="etiqueta-seccion mb-2">Limites contra el abuso</h2>
+        <h2 className="etiqueta-seccion mb-2">Límites contra el abuso</h2>
         <ul className="tarjeta space-y-2 p-4">
           {[
-            `Maximo ${POLITICA_RECOMPENSA.maxReportesPorVentana} reportes por hora desde la misma cuenta.`,
+            `Máximo ${POLITICA_RECOMPENSA.maxReportesPorVentana} reportes por hora desde la misma cuenta.`,
             `Una misma cuenta espera ${POLITICA_RECOMPENSA.esperaMismaZonaMs / 60000} minutos para volver a reportar en la misma zona.`,
             `Un vecino solo puede confirmar un aviso si esta a menos de ${POLITICA_RECOMPENSA.radioCorroboracionM} m del hecho.`,
           ].map((linea) => (
@@ -81,7 +81,7 @@ export function PanelCuenta() {
           ))}
         </ul>
         <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-          Un adversario con varios dispositivos todavia puede crear avisos falsos: estos limites lo
+          Un adversario con varios dispositivos todavía puede crear avisos falsos: estos límites lo
           frenan, no lo impiden.
         </p>
       </section>
@@ -94,7 +94,7 @@ export function PanelCuenta() {
           <p className="py-6 text-center text-sm text-tenue">Cargando…</p>
         ) : misReportes.length === 0 ? (
           <Aviso tono="info" icono="reportar">
-            Todavia no has publicado nada. Tu primer reporte genera tu primer comprobante en cadena.
+            Todavía no has publicado nada. Tu primer reporte genera tu primer comprobante en cadena.
           </Aviso>
         ) : (
           <div className="space-y-2">
@@ -113,10 +113,10 @@ export function PanelCuenta() {
           disabled={reiniciando}
           className="toque w-full rounded-xl border border-borde bg-superficie-alta py-3 text-sm font-medium text-suave disabled:opacity-50"
         >
-          {reiniciando ? "Reiniciando…" : "Reiniciar datos de demostracion"}
+          {reiniciando ? "Reiniciando…" : "Reiniciar datos de demostración"}
         </button>
         <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-          Borra los reportes de este dispositivo y vuelve a sembrar la red de ejemplo. Util antes de
+          Borra los reportes de este dispositivo y vuelve a sembrar la red de ejemplo. Útil antes de
           presentar.
         </p>
       </section>

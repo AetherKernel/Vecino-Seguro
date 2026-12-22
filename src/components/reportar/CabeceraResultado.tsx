@@ -19,7 +19,7 @@ export function CabeceraResultado({ soloLocal, zonaNombre }: Props) {
         </p>
         <p className="text-xs text-suave">
           {soloLocal
-            ? "Quedo solo en este telefono: tus vecinos todavia no lo ven."
+            ? "Quedó solo en este teléfono: tus vecinos todavía no lo ven."
             : `La red vecinal de ${zonaNombre} ya lo puede ver.`}
         </p>
       </div>

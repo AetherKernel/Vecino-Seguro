@@ -25,7 +25,7 @@ import type { DestinoEscalamiento, Reporte } from "@/lib/tipos";
 
 const DESTINOS: { id: DestinoEscalamiento; etiqueta: string }[] = [
   { id: "serenazgo", etiqueta: "Serenazgo" },
-  { id: "policia", etiqueta: "Policia" },
+  { id: "policia", etiqueta: "Policía" },
   { id: "ambulancia", etiqueta: "Ambulancia" },
 ];
 
@@ -164,7 +164,7 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
             </p>
             {esMio ? (
               <p className="text-xs text-tenue">
-                Es tu reporte. La corroboracion tiene que venir de otro vecino.
+                Es tu reporte. La corroboración tiene que venir de otro vecino.
               </p>
             ) : yaCorrobore ? (
               <Aviso tono="exito" icono="check">
@@ -183,7 +183,7 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
                   className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-marca/40 bg-marca/10 py-3 text-sm font-semibold text-marca transition active:scale-[0.99]"
                 >
                   <Icono nombre="check" className="h-4 w-4" />
-                  Yo tambien lo vi
+                  Yo también lo vi
                 </button>
 
                 {rechazoCorroboracion ? (
@@ -195,7 +195,7 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
                 ) : (
                   <p className="mt-2 text-[11px] leading-relaxed text-tenue">
                     Solo puede confirmar quien este a menos de {POLITICA_RECOMPENSA.radioCorroboracionM} m
-                    del hecho: asi se sabe que estuvo ahi.
+                    del hecho: así se sabe que estuvo ahí.
                   </p>
                 )}
               </>
@@ -244,7 +244,7 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
                   </div>
                 ) : null}
                 <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-                  Se envia hash, categoria, zona y coordenada truncada. Nunca tu identidad.
+                  Se envía hash, categoría, zona y coordenada truncada. Nunca tu identidad.
                 </p>
               </>
             )}

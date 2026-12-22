@@ -86,8 +86,8 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: "Vecino Seguro — circulo de cuidado",
-          text: "Comparteme tu ubicacion en Vecino Seguro. Tu eliges por cuanto tiempo y puedes cortarla cuando quieras:",
+          title: "Vecino Seguro — círculo de cuidado",
+          text: "Compárteme tu ubicación en Vecino Seguro. Tú eliges por cuanto tiempo y puedes cortarla cuando quieras:",
           url: enlace,
         });
         return;
@@ -106,8 +106,8 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
         <>
           <p className="text-sm font-medium text-texto">¿A quien quieres cuidar?</p>
           <p className="text-xs leading-relaxed text-suave">
-            Genera un codigo y muestraselo (o mandale el enlace). Cuando lo acepte, esa
-            persona decide por cuanto tiempo te comparte su ubicacion.
+            Genera un código y muestraselo (o mandale el enlace). Cuando lo acepte, esa
+            persona decide por cuanto tiempo te comparte su ubicación.
           </p>
           <label className="block">
             <span className="text-xs text-texto">Nombre (solo lo ves tu)</span>
@@ -119,7 +119,7 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
             />
           </label>
           <label className="block">
-            <span className="text-xs text-texto">Telefono (opcional, para llamarla a un toque)</span>
+            <span className="text-xs text-texto">Teléfono (opcional, para llamarla a un toque)</span>
             <input
               value={telefono}
               onChange={(e) => setTelefono(e.target.value)}
@@ -142,24 +142,24 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
               onClick={() => void generar()}
               className="toque flex-1 rounded-xl bg-marca text-sm font-semibold text-fondo disabled:opacity-50"
             >
-              {ocupado ? "Generando…" : "Generar codigo"}
+              {ocupado ? "Generando…" : "Generar código"}
             </button>
           </div>
         </>
       ) : (
         <>
           <p className="text-sm font-medium text-texto">
-            Muestrale este codigo a {nombre.trim()}
+            Muestrale este código a {nombre.trim()}
           </p>
           {qr ? (
             <img
               src={qr}
-              alt={`Codigo QR del vinculo para ${nombre.trim()}`}
+              alt={`Código QR del vinculo para ${nombre.trim()}`}
               className="mx-auto w-56 rounded-xl bg-white p-2"
             />
           ) : null}
           <p className="text-center text-[11px] leading-relaxed text-tenue">
-            La clave del cifrado viaja dentro del codigo, nunca por nuestro servidor.
+            La clave del cifrado viaja dentro del código, nunca por nuestro servidor.
             Quien lo escanee elige por cuanto tiempo comparte — y puede cortar cuando quiera.
           </p>
           <div className="flex gap-2">
@@ -204,7 +204,7 @@ function LeerCodigo({
     (texto: string) => {
       const invitacion = decodificarInvitacion(texto);
       if (!invitacion) {
-        setError("Ese codigo no es una invitacion valida de Vecino Seguro.");
+        setError("Ese código no es una invitacion valida de Vecino Seguro.");
         return false;
       }
       onInvitacion(invitacion);
@@ -229,7 +229,7 @@ function LeerCodigo({
      */
     const video = videoRef.current;
     if (!video) {
-      setError("No se pudo preparar la camara. Pega el enlace de abajo.");
+      setError("No se pudo preparar la cámara. Pega el enlace de abajo.");
       return;
     }
 
@@ -240,7 +240,7 @@ function LeerCodigo({
       });
     } catch {
       // Permiso denegado, sin camara, o contexto no seguro (getUserMedia exige HTTPS).
-      setError("No se pudo abrir la camara. Revisa el permiso, o pega el enlace de abajo.");
+      setError("No se pudo abrir la cámara. Revisa el permiso, o pega el enlace de abajo.");
       return;
     }
 
@@ -278,7 +278,7 @@ function LeerCodigo({
       // play() puede fallar (p. ej. pestana en segundo plano): soltar la camara siempre.
       for (const pista of stream.getTracks()) pista.stop();
       video.srcObject = null;
-      setError("No se pudo mostrar la camara. Pega el enlace de abajo.");
+      setError("No se pudo mostrar la cámara. Pega el enlace de abajo.");
       setEscaneando(false);
     }
   };
@@ -287,7 +287,7 @@ function LeerCodigo({
 
   return (
     <div className="tarjeta space-y-3 p-4">
-      <p className="text-sm font-medium text-texto">Leer el codigo de alguien</p>
+      <p className="text-sm font-medium text-texto">Leer el código de alguien</p>
 
       {/* Siempre montado: el arreglo de la camara depende de que el ref exista ANTES
           de escanear. Oculto no ocupa sitio ni pide nada. */}
@@ -296,7 +296,7 @@ function LeerCodigo({
         className={escaneando ? "w-full rounded-xl" : "hidden"}
         muted
         playsInline
-        aria-label="Vista de la camara para escanear el codigo QR"
+        aria-label="Vista de la cámara para escanear el código QR"
       />
       {!escaneando ? (
         <button
@@ -370,10 +370,10 @@ function Consentimiento({
   return (
     <div className="tarjeta space-y-3 border-marca/30 p-4">
       <p className="text-sm font-medium text-texto">
-        <span className="font-mono text-marca">{invitacion.alias}</span> quiere ver tu ubicacion
+        <span className="font-mono text-marca">{invitacion.alias}</span> quiere ver tu ubicación
       </p>
       <p className="text-xs leading-relaxed text-suave">
-        Si aceptas, tu posicion viajara cifrada y solo esa persona podra abrirla. Tu eliges
+        Si aceptas, tu posicion viajara cifrada y solo esa persona podra abrirla. Tú eliges
         por cuanto tiempo, y puedes cortar cuando quieras con &ldquo;Dejar de
         compartir&rdquo; — sin avisar ni esperar el plazo.
       </p>
@@ -415,7 +415,7 @@ function Consentimiento({
           }}
           className="toque flex-1 rounded-xl bg-marca text-sm font-semibold text-fondo"
         >
-          Compartir mi ubicacion
+          Compartir mi ubicación
         </button>
       </div>
     </div>
@@ -484,7 +484,7 @@ export function VincularCirculo() {
             className="toque flex flex-1 items-center justify-center gap-2 rounded-xl border border-marca/40 bg-marca/10 text-sm font-semibold text-marca"
           >
             <Icono nombre="personas" className="h-4 w-4" />
-            Mostrar mi codigo
+            Mostrar mi código
           </button>
           <button
             type="button"
@@ -492,7 +492,7 @@ export function VincularCirculo() {
             className="toque flex flex-1 items-center justify-center gap-2 rounded-xl border border-borde bg-superficie text-sm font-semibold text-texto"
           >
             <Icono nombre="camara" className="h-4 w-4" />
-            Leer un codigo
+            Leer un código
           </button>
         </div>
       ) : null}
@@ -512,20 +512,20 @@ export function VincularCirculo() {
           nada llega seria repetir la mentira que este rediseno vino a matar. */}
       {activos.length > 0 && estadoCanal === "fallando" ? (
         <Aviso tono="alerta" icono="alerta">
-          Tus posiciones no estan llegando al canal. Revisa tu conexion; tu contacto te vera
-          como &ldquo;sin senal&rdquo; mientras tanto.
+          Tus posiciones no están llegando al canal. Revisa tu conexión; tu contacto te vera
+          como &ldquo;sin señal&rdquo; mientras tanto.
         </Aviso>
       ) : null}
       {activos.length > 0 && estadoCanal === "efimero" ? (
         <Aviso tono="info" icono="alerta">
-          El canal esta en modo de un solo servidor: entre telefonos distintos puede no
+          El canal está en modo de un solo servidor: entre teléfonos distintos puede no
           funcionar. Si esto es un despliegue en Vercel, falta configurar el KV (ADR-046).
         </Aviso>
       ) : null}
 
       {activos.length > 0 ? (
         <div className="tarjeta divide-y divide-borde p-0">
-          <p className="px-4 pt-3 text-xs font-medium text-texto">Compartes tu ubicacion con</p>
+          <p className="px-4 pt-3 text-xs font-medium text-texto">Compartes tu ubicación con</p>
           {activos.map((o) => (
             <div key={o.vinculoId} className="flex items-center gap-3 px-4 py-3">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-marca/15 text-marca">

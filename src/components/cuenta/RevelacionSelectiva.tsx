@@ -56,12 +56,12 @@ export function RevelacionSelectiva() {
     <section>
       <div className="mb-2 flex items-center justify-between">
         <h2 className="etiqueta-seccion">Revelacion selectiva</h2>
-        <EtiquetaSimulado titulo="Demostracion del mecanismo, sin integracion legal real" />
+        <EtiquetaSimulado titulo="Demostración del mecanismo, sin integracion legal real" />
       </div>
 
       <div className="tarjeta space-y-3 p-4">
         <p className="text-xs leading-relaxed text-suave">
-          Tu identidad real no esta en la cadena ni en nuestros servidores: esta cifrada y solo se
+          Tu identidad real no está en la cadena ni en nuestros servidores: está cifrada y solo se
           abre con {UMBRAL_REVELACION.requeridas} de {UMBRAL_REVELACION.totales} firmas. Toca las
           firmas para ver como funciona el umbral.
         </p>

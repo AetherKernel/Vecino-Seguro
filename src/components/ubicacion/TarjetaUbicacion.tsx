@@ -33,14 +33,14 @@ export function TarjetaUbicacion() {
         </span>
 
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-texto">Estas en {zona.etiqueta}</p>
+          <p className="text-sm font-medium text-texto">Estás en {zona.etiqueta}</p>
           <p className="mt-0.5 font-mono text-[11px] text-tenue">
             {formatearCoordenada(coordenada)}
             {precisionM !== null ? ` · ±${Math.round(precisionM)} m` : ""}
           </p>
           <p className="mt-0.5 text-[11px] text-tenue">
             {actualizadoEn ? `Actualizada ${tiempoRelativo(actualizadoEn)}` : "En seguimiento"} ·
-            no sale de tu telefono
+            no sale de tu teléfono
           </p>
           {precisionPobre ? (
             <p className="mt-1.5 text-[11px] leading-relaxed text-ambar">
@@ -60,7 +60,7 @@ export function TarjetaUbicacion() {
             <Icono nombre="ubicacion" className="h-4 w-4" />
           </span>
           <div className="min-w-0">
-            <p className="text-sm font-medium text-texto">Ubicacion bloqueada</p>
+            <p className="text-sm font-medium text-texto">Ubicación bloqueada</p>
             <p className="mt-0.5 text-[11px] leading-relaxed text-suave">
               Tu navegador tiene denegado el permiso para este sitio. Actívalo desde el candado
               de la barra de direcciones y recarga.
@@ -83,12 +83,12 @@ export function TarjetaUbicacion() {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium text-texto">
-          {estado === "buscando" ? "Buscando tu ubicacion…" : "Ver mi ubicacion"}
+          {estado === "buscando" ? "Buscando tu ubicación…" : "Ver mi ubicación"}
         </span>
         <span className="block text-[11px] leading-relaxed text-tenue">
           {estado === "error"
             ? "No se pudo obtener. Toca para reintentar."
-            : "Se queda en tu telefono, no viaja a ningun servidor."}
+            : "Se queda en tu teléfono, no viaja a ningún servidor."}
         </span>
       </span>
       {estado !== "buscando" ? (

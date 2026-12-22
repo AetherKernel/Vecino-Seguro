@@ -62,7 +62,7 @@ function TarjetaFirma() {
           {ocupado ? "Abriendo…" : "Activar firma con Google"}
         </button>
         <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-          Veras el consentimiento de Google una vez mas: la sesion de la app y la firma son
+          Verás el consentimiento de Google una vez más: la sesión de la app y la firma son
           dos permisos separados a proposito — puedes retirar cualquiera sin perder el otro.
         </p>
       </Tarjeta>

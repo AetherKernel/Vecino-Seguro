@@ -39,7 +39,7 @@ function BarraIntensidad({ mapa }: { mapa: MapaIntensidad }) {
   if (mapa.totalRespuestas === 0) {
     return (
       <p className="text-[11px] leading-relaxed text-tenue">
-        Nadie ha respondido todavia como lo sintio en su zona.
+        Nadie ha respondido todavía como lo sintió en su zona.
       </p>
     );
   }
@@ -66,7 +66,7 @@ function BarraIntensidad({ mapa }: { mapa: MapaIntensidad }) {
         </div>
       ))}
       <p className="text-[11px] leading-relaxed text-tenue">
-        Promedio de 1 (no se sintio) a 5 (muy fuerte). Cuenta personas, no mide el suelo.
+        Promedio de 1 (no se sintió) a 5 (muy fuerte). Cuenta personas, no mide el suelo.
       </p>
     </div>
   );
@@ -123,7 +123,7 @@ export function TarjetaSismo({
           ) : (
             <div className="flex items-center gap-2 text-xs text-tenue">
               <Icono nombre="ubicacion" className="h-3.5 w-3.5 shrink-0" />
-              <dd>Activa tu ubicacion para saber a que distancia quedo</dd>
+              <dd>Activa tu ubicación para saber a que distancia quedo</dd>
             </div>
           )}
 
@@ -152,7 +152,7 @@ export function TarjetaSismo({
               </p>
             </div>
           ) : (
-            <p className="text-xs font-medium text-texto">¿Como lo sentiste tu?</p>
+            <p className="text-xs font-medium text-texto">¿Cómo lo sentiste tu?</p>
           )}
 
           <div className="mt-2 flex flex-wrap gap-1.5">
