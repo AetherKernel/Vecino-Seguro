@@ -53,7 +53,7 @@ export function HospitalesCercanos() {
         <ListaCercanos cercanos={cercanos} />
       )}
 
-      <p className="text-[11px] leading-relaxed text-tenue">
+      <p className="text-xs leading-relaxed text-tenue">
         {HOSPITALES.aviso} Fuentes:{" "}
         {HOSPITALES.fuentes.map((f, i) => (
           <span key={f.id}>
@@ -84,7 +84,7 @@ export function ListaCercanos({ cercanos }: { cercanos: Cercano[] }) {
                 {formatearDistancia(distanciaM)}
               </span>
             </div>
-            <p className="text-[11px] leading-relaxed text-tenue">
+            <p className="text-xs leading-relaxed text-tenue">
               {[e.clasificacion, e.institucion, e.categoria, e.distrito].filter(Boolean).join(" · ")}
             </p>
             <p className="text-xs leading-relaxed text-suave">{textoHorario(e)}</p>

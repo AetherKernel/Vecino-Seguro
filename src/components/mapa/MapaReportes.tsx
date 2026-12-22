@@ -158,7 +158,7 @@ export function MapaReportes() {
                 type="button"
                 onClick={() => setRango(r.id)}
                 aria-pressed={rango === r.id}
-                className={`toque flex shrink-0 items-center rounded-full border px-3 text-[11px] font-medium backdrop-blur transition ${
+                className={`toque flex shrink-0 items-center rounded-full border px-3 text-xs font-medium backdrop-blur transition ${
                   rango === r.id
                     ? "border-info/50 bg-info/20 text-info"
                     : "border-borde bg-superficie/90 text-suave"
@@ -242,7 +242,7 @@ export function MapaReportes() {
           </h2>
           <div className="flex items-center gap-2">
             {reportes.some((r) => r.esSemilla) ? (
-              <span className="text-[10px] text-tenue">Incluye datos sembrados de demo</span>
+              <span className="text-xs text-tenue">Incluye datos sembrados de demo</span>
             ) : null}
             {/* Mirar el mapa no pide cuenta (ADR-043); entrar queda a un toque. */}
             <AccesoRapido />
@@ -282,7 +282,7 @@ export function MapaReportes() {
         <div className="flex items-baseline justify-between">
           <h2 className="etiqueta-seccion">Sismos recientes · IGP</h2>
           {sismos.degradado ? (
-            <span className="text-[10px] text-ambar">Fuente sin responder ahora</span>
+            <span className="text-xs text-ambar">Fuente sin responder ahora</span>
           ) : null}
         </div>
 

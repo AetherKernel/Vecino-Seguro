@@ -8,11 +8,11 @@ export function LlamarEmergencia() {
         <a
           key={t.numero}
           href={`tel:${t.numero}`}
-          aria-label={`Llamar a ${t.nombre}, ${t.numero}`}
-          className="toque flex flex-col items-center justify-center rounded-xl bg-alerta px-2 py-2.5 text-white transition active:scale-[0.98]"
+          aria-label={`${t.numero} ${t.nombre}: llamar`}
+          className="toque flex flex-col items-center justify-center rounded-xl bg-alerta-solida px-2 py-2.5 text-white transition active:scale-[0.98]"
         >
-          <span className="text-lg font-bold leading-none">{t.numero}</span>
-          <span className="mt-1 text-[11px] leading-none">{t.nombre}</span>
+          <span className="text-lg font-bold leading-none">{t.numero}</span>{" "}
+          <span className="mt-1 text-xs leading-none">{t.nombre}</span>
         </a>
       ))}
     </div>
