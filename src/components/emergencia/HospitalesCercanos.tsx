@@ -61,7 +61,7 @@ export function HospitalesCercanos() {
             <a href={f.url} target="_blank" rel="noopener noreferrer" className="underline">
               {f.nombre}
             </a>{" "}
-            (datos al {f.fecha})
+            (datos al {f.fecha}; licencia {f.licencia})
           </span>
         ))}
         . El horario puede estar desactualizado o incompleto.
@@ -102,10 +102,10 @@ export function ListaCercanos({ cercanos }: { cercanos: Cercano[] }) {
                 href={urlComoLlegar(e)}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`Como llegar a ${e.nombre}, se abre en Google Maps`}
+                aria-label={`Cómo llegar a ${e.nombre}, se abre en Google Maps`}
                 className="toque flex flex-1 items-center justify-center rounded-xl bg-superficie-alta text-sm font-medium text-texto"
               >
-                Como llegar
+                Cómo llegar
               </a>
             </div>
           </li>
