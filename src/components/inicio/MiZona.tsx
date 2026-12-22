@@ -45,7 +45,6 @@ export function MiZona() {
 
   const resumen = useMemo(
     // `ahora` se fija al calcular: la tarjeta se actualiza cuando cambian los avisos.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     () => (distrito ? resumirZona(reportes, distrito, Date.now()) : null),
     [reportes, distrito],
   );

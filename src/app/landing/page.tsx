@@ -79,7 +79,7 @@ export default function PaginaLanding() {
         <div className="mt-5 flex flex-wrap gap-2">
           <Link
             href="/reportar"
-            className="toque inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-alerta-solida px-4 py-3 text-sm font-semibold text-white transition active:scale-[0.99]"
+            className="toque inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-marca px-4 py-3 text-sm font-semibold text-fondo transition active:scale-[0.99]"
           >
             <Icono nombre="reportar" className="h-4 w-4" />
             Reportar un aviso

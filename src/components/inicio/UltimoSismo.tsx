@@ -18,13 +18,14 @@ export function UltimoSismo() {
         <Icono nombre="sismo" className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1">
-        <h3 className="text-sm font-semibold text-texto">Último sismo del IGP</h3>
+        <h3 className="text-sm font-semibold text-texto">Último sismo en el Perú</h3>
         {ultimo ? (
           <>
             <p className="mt-0.5 text-sm leading-relaxed text-texto">
               Magnitud {ultimo.magnitud.toFixed(1)} · {tiempoRelativo(ultimo.ocurridoEn, ahora)}
             </p>
             <p className="text-xs leading-relaxed text-suave">{ultimo.referencia}</p>
+            <p className="mt-0.5 text-xs text-tenue">Dato del IGP. Puede estar lejos de Lima y Callao.</p>
           </>
         ) : (
           <p className="mt-0.5 text-xs leading-relaxed text-suave">

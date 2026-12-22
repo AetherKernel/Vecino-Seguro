@@ -68,7 +68,7 @@ export default function PaginaInicio() {
 
             <Link
               href="/reportar"
-              className="toque mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-alerta-solida px-4 py-4 text-base font-semibold text-white shadow-lg shadow-alerta/20 transition active:scale-[0.98]"
+              className="toque mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-marca px-4 py-4 text-base font-semibold text-fondo shadow-lg shadow-marca/20 transition active:scale-[0.98]"
             >
               <Icono nombre="reportar" className="h-5 w-5" />
               Reportar un aviso
@@ -140,25 +140,25 @@ export default function PaginaInicio() {
           <section className="px-4 empty:hidden">
             <InvitarInstalar />
           </section>
-
-          <section className="px-4">
-            <TituloSeccion>Cómo funciona</TituloSeccion>
-            <ol className="space-y-2">
-              {COMO_FUNCIONA.map((paso, i) => (
-                <li key={paso.titulo} className="tarjeta flex gap-3 p-3.5">
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-superficie-alta text-sm font-semibold tabular-nums text-marca">
-                    {i + 1}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-texto">{paso.titulo}</p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-suave">{paso.detalle}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </section>
         </div>
       </div>
+
+      <section className="px-4">
+        <TituloSeccion>Cómo funciona</TituloSeccion>
+        <ol className="space-y-2 lg:grid lg:grid-cols-3 lg:gap-4 lg:space-y-0">
+          {COMO_FUNCIONA.map((paso, i) => (
+            <li key={paso.titulo} className="tarjeta flex gap-3 p-3.5">
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-superficie-alta text-sm font-semibold tabular-nums text-marca">
+                {i + 1}
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-texto">{paso.titulo}</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-suave">{paso.detalle}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
 
       <footer className="space-y-2 px-4 pb-2 text-center">
         <p className="text-xs leading-relaxed text-tenue">
