@@ -46,6 +46,10 @@ export const CATEGORIAS: readonly Categoria[] = [
       "Personas merodeando la cuadra",
       "Vehiculo sospechoso estacionado",
       "Robo en curso",
+      // Fiestas de fin de ano: casas vacias, zonas de compras y pirotecnia.
+      "Intento de entrar a una casa",
+      "Arrebato en zona de compras",
+      "Venta o uso peligroso de pirotecnia",
     ],
   },
   {
@@ -57,7 +61,12 @@ export const CATEGORIAS: readonly Categoria[] = [
     icono: "foco",
     color: "#f5b544",
     urgente: false,
-    sugerencias: ["Poste sin luz", "Cable colgando", "Buzon o zanja sin senalizar"],
+    sugerencias: [
+      "Poste sin luz",
+      "Cable colgando",
+      "Buzon o zanja sin senalizar",
+      "Cables o luces que echan chispa",
+    ],
   },
   {
     id: "sismo_sentido",
