@@ -1,6 +1,6 @@
 # 01 · Lógica
 
-> Actualizado: 2026-11-29. Las reglas con su código y sus tests están en el índice
+> Actualizado: 2026-12-21. Las reglas con su código y sus tests están en el índice
 > [docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md) y las reglas de producto vigentes en [CLAUDE.md](../CLAUDE.md).
 > Esta pestaña guarda solo las invariantes que ningún archivo concentra.
 
@@ -13,5 +13,9 @@
 - Solo un envío real y aceptado se presenta como aviso a la autoridad; si no, la pantalla lo niega y ofrece llamar (ADR-111).
 - El servidor del círculo solo ve sobres cifrados; la clave viaja en el fragmento del enlace.
 - Lo simulado se etiqueta dentro del producto.
+- La portada solo promete lo que existe: llamar al 105, 116 y 106, hospitales cerca, sismos del IGP, el Círculo con la app abierta y reportar con el aviso guardado en el teléfono. No promete avisar a la policía, alertas con la app cerrada ni que los vecinos vean tu aviso (eso depende de la red compartida, que no está activa). `src/app/textos-publicos.test.ts` falla si vuelven la cadena, la red de pruebas o cifras sin fuente.
+- «Tu zona» cuenta avisos de los últimos 7 días sin calificar la zona: no cuenta los de demostración (`esSemilla`), muestra confirmaciones solo con 3 o más avisos y la tendencia solo con 5 o más en cada semana, y dice que son datos de este teléfono (`src/lib/zona-resumen.ts`). El distrito se elige de una lista y se guarda en el teléfono.
+- Decisión de producto de José (2026-12-21): reportar y el Círculo siguen pidiendo entrar con Google. El botón dice «Reportar un aviso» y la puerta explica el motivo; el correo no se publica ni llega a la red (solo se muestra a quien entró, en Cuenta).
+- Todo lo que la app guarda en el navegador lleva el prefijo `vecino-seguro:`; «Borrar mis datos» (`/borrar-cuenta`, Cuenta) lo quita por prefijo (`src/lib/datos-locales.ts`).
 - La política anti-Sybil se aplica en el cliente y en los contratos con las mismas constantes
   (`src/lib/antisybil-contratos.test.ts`).
