@@ -213,12 +213,14 @@
       "estado": "simulado",
       "tecnologias": [
         "Funciones puras con tests",
-        "Notification API",
+        "Notification API y service worker mínimo (public/sw.js, ADR-112)",
         "localStorage"
       ],
       "archivos": [
         "src/lib/circulo.ts",
         "src/lib/circulo-simulacion.ts",
+        "src/lib/notificaciones.ts",
+        "public/sw.js",
         "src/components/circulo/PanelCirculo.tsx",
         "src/lib/circulo-cifrado.ts",
         "src/lib/circulo-vinculos.ts",
@@ -440,7 +442,7 @@
     {
       "tema": "Círculo de cuidado",
       "queHacemos": "Vínculo por QR o enlace con consentimiento explícito (ADR-046): quien comparte elige el plazo (15 min a indefinido) y corta cuando quiere; quien observa lo ve en unos segundos. El código de invitación se puede aceptar durante 24 h (ADR-107). La posición viaja cifrada de extremo a extremo — la clave va dentro del QR/enlace y el servidor solo ve sobres opacos con caducidad. Geometría, avisos de cercanía y deduplicación, con tests.",
-      "queFaltaria": "El buzón de sobres se mudó al backend: sin él desplegado, compartir ubicación no llega a nadie. El servidor conserva 30 días cuándo hubo actividad en un vínculo, sin su contenido. Solo publica con la app abierta: sin proceso de fondo no hay avisos con el teléfono bloqueado. Los contactos de demo siguen simulados y etiquetados, solo con NEXT_PUBLIC_DATOS_DEMO=1."
+      "queFaltaria": "El buzón de sobres se mudó al backend: sin él desplegado, compartir ubicación no llega a nadie. El servidor conserva 30 días cuándo hubo actividad en un vínculo, sin su contenido. Solo publica con la app abierta: sin proceso de fondo no hay avisos con el teléfono bloqueado. Las notificaciones del sistema salen por un service worker mínimo y, si el navegador no las permite, el aviso queda dentro de la app; no se probaron en un teléfono real. Los contactos de demo siguen simulados y etiquetados, solo con NEXT_PUBLIC_DATOS_DEMO=1."
     },
     {
       "tema": "Acceso con Google",

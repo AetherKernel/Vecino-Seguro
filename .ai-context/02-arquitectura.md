@@ -1,6 +1,6 @@
 # 02 · Arquitectura
 
-> Actualizado: 2026-12-19. Funcionalidades, código y tests: [docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md)
+> Actualizado: 2026-12-20. Funcionalidades, código y tests: [docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md)
 > (generado). Despliegue: [docs/DESPLIEGUE.md](../docs/DESPLIEGUE.md). Aquí va solo el entorno.
 
 ## Hoy (verificable en el repo)
@@ -9,6 +9,7 @@
 |---|---|
 | Frontend | Next.js en Vercel (`vercel.json`); la única ruta propia es `/api/auth` |
 | Registro de reportes | `src/lib/registro`: `simulado` (en el dispositivo, por defecto) o `api`, según `NEXT_PUBLIC_REGISTRO_MODO` |
+| Notificaciones del Círculo | `public/sw.js` (service worker mínimo, sin caché ni push, ADR-112) y `src/lib/notificaciones.ts`: `showNotification()` en el celular, `new Notification()` en escritorio, y si ninguno sirve el aviso queda en el panel |
 | Reenvío al backend | `next.config.ts`: con `BACKEND_URL`, `/api/...` salvo `/api/auth/...` |
 | Backend | `backend/` (Hono sobre Node 22, `pg`, esbuild), paquete aislado. En código, **no desplegado** (ADR-105, ADR-106) |
 | Staging local | `docker-compose.yml`: Postgres, migraciones y API con límites parecidos a Cloud Run |
