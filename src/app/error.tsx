@@ -32,7 +32,7 @@ export default function ErrorApp({
         Tus reportes siguen guardados en este dispositivo. Puedes reintentar sin perder nada.
       </p>
       {error.digest ? (
-        <p className="mt-3 font-mono text-[11px] text-tenue">ref: {error.digest}</p>
+        <p className="mt-3 font-mono text-xs text-tenue">ref: {error.digest}</p>
       ) : null}
 
       <div className="mt-6 flex w-full max-w-xs gap-2">

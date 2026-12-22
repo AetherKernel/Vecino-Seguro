@@ -34,16 +34,16 @@ export function TarjetaUbicacion() {
 
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-texto">Estás en {zona.etiqueta}</p>
-          <p className="mt-0.5 font-mono text-[11px] text-tenue">
+          <p className="mt-0.5 font-mono text-xs text-tenue">
             {formatearCoordenada(coordenada)}
             {precisionM !== null ? ` · ±${Math.round(precisionM)} m` : ""}
           </p>
-          <p className="mt-0.5 text-[11px] text-tenue">
+          <p className="mt-0.5 text-xs text-tenue">
             {actualizadoEn ? `Actualizada ${tiempoRelativo(actualizadoEn)}` : "En seguimiento"} ·
             no sale de tu teléfono
           </p>
           {precisionPobre ? (
-            <p className="mt-1.5 text-[11px] leading-relaxed text-ambar">
+            <p className="mt-1.5 text-xs leading-relaxed text-ambar">
               Margen amplio: tu navegador te esta ubicando por wifi, no por GPS.
             </p>
           ) : null}
@@ -61,7 +61,7 @@ export function TarjetaUbicacion() {
           </span>
           <div className="min-w-0">
             <p className="text-sm font-medium text-texto">Ubicación bloqueada</p>
-            <p className="mt-0.5 text-[11px] leading-relaxed text-suave">
+            <p className="mt-0.5 text-xs leading-relaxed text-suave">
               Tu navegador tiene denegado el permiso para este sitio. Actívalo desde el candado
               de la barra de direcciones y recarga.
             </p>
@@ -85,7 +85,7 @@ export function TarjetaUbicacion() {
         <span className="block text-sm font-medium text-texto">
           {estado === "buscando" ? "Buscando tu ubicación…" : "Ver mi ubicación"}
         </span>
-        <span className="block text-[11px] leading-relaxed text-tenue">
+        <span className="block text-xs leading-relaxed text-tenue">
           {estado === "error"
             ? "No se pudo obtener. Toca para reintentar."
             : "Se queda en tu teléfono, no viaja a ningún servidor."}

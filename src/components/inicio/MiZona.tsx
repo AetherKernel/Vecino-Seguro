@@ -156,7 +156,7 @@ export function MiZona() {
         </p>
       ) : null}
 
-      <p className="text-[11px] leading-relaxed text-tenue">
+      <p className="text-xs leading-relaxed text-tenue">
         Mostramos tu distrito. No sabemos en qué cuadra estás.
       </p>
 

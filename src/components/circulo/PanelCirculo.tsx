@@ -76,8 +76,8 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
 
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-texto">{contacto.nombre}</p>
-          <p className="text-[11px] text-tenue">{contacto.relacion}</p>
-          <p className={`mt-1 flex items-center gap-1.5 text-[11px] ${colorEstado}`}>
+          <p className="text-xs text-tenue">{contacto.relacion}</p>
+          <p className={`mt-1 flex items-center gap-1.5 text-xs ${colorEstado}`}>
             <span className="h-1.5 w-1.5 rounded-full bg-current" />
             {textoEstado}
           </p>
@@ -95,13 +95,13 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
           <p className="text-xs font-medium text-texto">
             {obtenerCategoria(cercano.reporte.categoria).nombre} a {cercano.distanciaM} m
           </p>
-          <p className="mt-0.5 text-[11px] leading-relaxed text-suave">
+          <p className="mt-0.5 text-xs leading-relaxed text-suave">
             {cercano.reporte.descripcion || "Sin descripción"} ·{" "}
             {tiempoRelativo(cercano.reporte.creadoEn, ahora)}
           </p>
         </div>
       ) : estado === "en_linea" && cercano ? (
-        <p className="mt-2 text-[11px] text-tenue">
+        <p className="mt-2 text-xs text-tenue">
           Sin novedades cerca. Lo más próximo esta a {cercano.distanciaM} m.
         </p>
       ) : null}
@@ -110,7 +110,7 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
         type="button"
         onClick={() => setAbierto(!abierto)}
         aria-expanded={abierto}
-        className="toque mt-2 flex w-full items-center justify-between text-[11px] text-tenue"
+        className="toque mt-2 flex w-full items-center justify-between text-xs text-tenue"
       >
         Ajustes del contacto
         <Icono nombre="flecha" className={`h-3.5 w-3.5 transition ${abierto ? "rotate-90" : ""}`} />
@@ -119,7 +119,7 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
       {abierto ? (
         <div className="mt-2 space-y-3 border-t border-borde pt-3">
           {contacto.origen === "vinculo" ? (
-            <p className="text-[10px] leading-relaxed text-tenue">
+            <p className="text-xs leading-relaxed text-tenue">
               Su posicion llega cifrada desde su teléfono. Compartir, por cuanto tiempo y
               cortar es SU decisión (ADR-046): aquí no hay interruptor.
             </p>
@@ -127,7 +127,7 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-xs text-texto">Comparte su ubicación</p>
-              <p className="text-[10px] leading-relaxed text-tenue">
+              <p className="text-xs leading-relaxed text-tenue">
                 En la versión real lo decide el contacto desde su teléfono, no tu.
               </p>
             </div>
@@ -245,7 +245,7 @@ function FormularioContacto() {
         />
       </div>
 
-      <p className="text-[11px] leading-relaxed text-tenue">
+      <p className="text-xs leading-relaxed text-tenue">
         El teléfono se guarda solo en este dispositivo. No viaja en ningún reporte ni sale
         hacia ningún servidor.
       </p>
@@ -298,7 +298,7 @@ function AccesoRequerido() {
           los teléfonos de tu familia y las ubicaciones que te comparten. Es el dato más
           sensible del producto, y con una cuenta detras puedes revocarlo.
         </p>
-        <p className="mt-2 text-[11px] leading-relaxed text-tenue">
+        <p className="mt-2 text-xs leading-relaxed text-tenue">
           Si ves esto es que se cerró la sesión: vuelve a entrar para recuperar tu círculo.
         </p>
 
@@ -315,7 +315,7 @@ function AccesoRequerido() {
             {ocupado ? "Abriendo Google…" : "Continuar con Google"}
           </button>
         ) : (
-          <p className="mt-5 rounded-xl border border-borde bg-superficie-alta p-3 text-[11px] leading-relaxed text-tenue">
+          <p className="mt-5 rounded-xl border border-borde bg-superficie-alta p-3 text-xs leading-relaxed text-tenue">
             El acceso con Google todavía no está configurado en este despliegue, así que el
             círculo no se puede activar aun.
           </p>
@@ -364,7 +364,7 @@ export function PanelCirculo() {
                       {aviso.zonaNombre} · {tiempoRelativo(aviso.creadoEn)}
                     </p>
                     {aviso.descripcion ? (
-                      <p className="mt-1 text-[11px] leading-relaxed text-tenue">
+                      <p className="mt-1 text-xs leading-relaxed text-tenue">
                         {aviso.descripcion}
                       </p>
                     ) : null}

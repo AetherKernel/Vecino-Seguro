@@ -158,7 +158,7 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
               className="mx-auto w-56 rounded-xl bg-white p-2"
             />
           ) : null}
-          <p className="text-center text-[11px] leading-relaxed text-tenue">
+          <p className="text-center text-xs leading-relaxed text-tenue">
             La clave del cifrado viaja dentro del código, nunca por nuestro servidor.
             Quien lo escanee elige por cuanto tiempo comparte — y puede cortar cuando quiera.
           </p>
@@ -311,7 +311,7 @@ function LeerCodigo({
 
       <div className="flex items-center gap-2">
         <span className="h-px flex-1 bg-borde" />
-        <span className="text-[10px] uppercase tracking-wide text-tenue">o pega el enlace</span>
+        <span className="text-xs uppercase tracking-wide text-tenue">o pega el enlace</span>
         <span className="h-px flex-1 bg-borde" />
       </div>
 
@@ -533,7 +533,7 @@ export function VincularCirculo() {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-mono text-xs text-texto">{o.aliasObservador}</p>
-                <p className="text-[11px] text-tenue">{restanteLegible(o.expiraEn, ahora)}</p>
+                <p className="text-xs text-tenue">{restanteLegible(o.expiraEn, ahora)}</p>
               </div>
               <button
                 type="button"

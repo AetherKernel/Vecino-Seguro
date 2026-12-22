@@ -61,7 +61,7 @@ function TarjetaFirma() {
           <Icono nombre="candado" className="h-4 w-4" />
           {ocupado ? "Abriendo…" : "Activar firma con Google"}
         </button>
-        <p className="mt-2 text-[11px] leading-relaxed text-tenue">
+        <p className="mt-2 text-xs leading-relaxed text-tenue">
           Verás el consentimiento de Google una vez más: la sesión de la app y la firma son
           dos permisos separados a proposito — puedes retirar cualquiera sin perder el otro.
         </p>
@@ -98,7 +98,7 @@ function TarjetaFirma() {
           Desactivar
         </button>
       </div>
-      <p className="mt-3 rounded-xl border border-borde bg-superficie-alta p-2.5 text-[11px] leading-relaxed text-suave">
+      <p className="mt-3 rounded-xl border border-borde bg-superficie-alta p-2.5 text-xs leading-relaxed text-suave">
         <span className="font-semibold text-texto">Gas:</span> anclar cuesta fracciones de
         centavo de prueba que la app deposita sola en esta wallet al activarla (ADR-051) —
         no tienes que conseguir nada. Si un anclaje saliera marcado como simulado, la carga

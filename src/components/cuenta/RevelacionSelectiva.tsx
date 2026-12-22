@@ -88,7 +88,7 @@ export function RevelacionSelectiva() {
                   </span>
                   <span className="min-w-0">
                     <span className="block text-sm font-medium text-texto">{g.nombre}</span>
-                    <span className="mt-0.5 block text-[11px] leading-relaxed text-tenue">
+                    <span className="mt-0.5 block text-xs leading-relaxed text-tenue">
                       {g.detalle}
                     </span>
                   </span>
@@ -105,7 +105,7 @@ export function RevelacionSelectiva() {
             puede auditar que se pidio revelar una identidad.
           </Aviso>
         ) : (
-          <p className="text-[11px] text-tenue">
+          <p className="text-xs text-tenue">
             {firmas.size}/{UMBRAL_REVELACION.requeridas} firmas. Con menos del umbral, el vinculo
             sigue cerrado para todos, incluida la plataforma.
           </p>

@@ -36,7 +36,7 @@ export function TarjetaReporte({
         <div className="min-w-0 flex-1">
           <p className="line-clamp-2 text-sm leading-snug text-texto">{reporte.descripcion}</p>
 
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-tenue">
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-tenue">
             <span>{reporte.zonaNombre}</span>
             <span aria-hidden>·</span>
             <span>{tiempoRelativo(reporte.creadoEn)}</span>
@@ -46,26 +46,26 @@ export function TarjetaReporte({
 
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {reporte.corroboraciones.length > 0 ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-marca/12 px-2 py-0.5 text-[10px] font-medium text-marca">
+              <span className="inline-flex items-center gap-1 rounded-full bg-marca/12 px-2 py-0.5 text-xs font-medium text-marca">
                 <Icono nombre="check" className="h-3 w-3" />
                 {reporte.corroboraciones.length} corrobora
                 {reporte.corroboraciones.length > 1 ? "n" : ""}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-superficie-alta px-2 py-0.5 text-[10px] text-tenue">
+              <span className="inline-flex items-center gap-1 rounded-full bg-superficie-alta px-2 py-0.5 text-xs text-tenue">
                 Sin corroborar
               </span>
             )}
 
             {reporte.escalamiento ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-info/12 px-2 py-0.5 text-[10px] font-medium text-info">
+              <span className="inline-flex items-center gap-1 rounded-full bg-info/12 px-2 py-0.5 text-xs font-medium text-info">
                 <Icono nombre="megafono" className="h-3 w-3" />
                 {autoridadAvisada(reporte.escalamiento) ? "Escalado" : "Autoridad no avisada"}
               </span>
             ) : null}
 
             {reporte.estadoAnclaje === "anclado" ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-superficie-alta px-2 py-0.5 text-[10px] text-suave">
+              <span className="inline-flex items-center gap-1 rounded-full bg-superficie-alta px-2 py-0.5 text-xs text-suave">
                 <Icono nombre="cadena" className="h-3 w-3" />
                 En cadena
               </span>

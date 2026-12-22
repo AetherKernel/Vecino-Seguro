@@ -201,7 +201,7 @@ export function FlujoReporte() {
               <span className="mt-0.5 block text-xs leading-relaxed text-suave">
                 {c.descripcionCorta}
               </span>
-              <span className="mt-1.5 block text-[11px] leading-relaxed text-tenue">
+              <span className="mt-1.5 block text-xs leading-relaxed text-tenue">
                 {c.ejemplos}
               </span>
             </span>
@@ -277,7 +277,7 @@ export function FlujoReporte() {
             placeholder="Dos personas en moto dando vueltas a la cuadra…"
             className="w-full resize-none rounded-xl border border-borde bg-superficie px-3.5 py-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
           />
-          <p className="mt-1 text-right text-[11px] text-tenue">{descripcion.length}/280</p>
+          <p className="mt-1 text-right text-xs text-tenue">{descripcion.length}/280</p>
         </div>
 
         <div>
@@ -336,11 +336,11 @@ export function FlujoReporte() {
             </button>
           )}
           {errorFoto ? (
-            <p role="alert" className="mt-1.5 text-[11px] leading-relaxed text-alerta">
+            <p role="alert" className="mt-1.5 text-xs leading-relaxed text-alerta">
               {errorFoto}
             </p>
           ) : null}
-          <p className="mt-1.5 text-[11px] leading-relaxed text-tenue">
+          <p className="mt-1.5 text-xs leading-relaxed text-tenue">
             Antes de subirla, la foto se comprime y se le quitan los metadatos
             (ubicación GPS y datos del teléfono): lo único que viaja es la imagen.
           </p>
@@ -368,22 +368,22 @@ export function FlujoReporte() {
                       />
                       <span className="text-sm text-texto">{etiqueta}</span>
                       {zonaManual ? (
-                        <span className="rounded-full bg-superficie-alta px-2 py-0.5 text-[10px] text-tenue">
+                        <span className="rounded-full bg-superficie-alta px-2 py-0.5 text-xs text-tenue">
                           corregido
                         </span>
                       ) : null}
                     </div>
 
-                    <p className="mt-1 font-mono text-[11px] text-tenue">
+                    <p className="mt-1 font-mono text-xs text-tenue">
                       {formatearCoordenada(coordenada)}
                       {precisionM !== null ? ` · ±${Math.round(precisionM)} m` : ""}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-tenue">
+                    <p className="mt-0.5 text-xs text-tenue">
                       Se trunca a ~11 m antes de salir del teléfono.
                     </p>
 
                     {precisionPobre ? (
-                      <p className="mt-2 text-[11px] leading-relaxed text-ambar">
+                      <p className="mt-2 text-xs leading-relaxed text-ambar">
                         Tu navegador te ubico con un margen de ±{Math.round(precisionM)} m
                         (probablemente por wifi, no por GPS). El distrito de abajo puede estar
                         mal: revisalo antes de publicar.
@@ -391,12 +391,12 @@ export function FlujoReporte() {
                     ) : null}
 
                     {!zona.confiable && !zonaManual ? (
-                      <p className="mt-2 text-[11px] leading-relaxed text-ambar">
+                      <p className="mt-2 text-xs leading-relaxed text-ambar">
                         Estas entre distritos. Lo detectado es una aproximacion.
                       </p>
                     ) : null}
 
-                    <label htmlFor="distrito" className="mt-3 block text-[11px] text-tenue">
+                    <label htmlFor="distrito" className="mt-3 block text-xs text-tenue">
                       Distrito (corrigelo si no es el tuyo)
                     </label>
                     <select
@@ -464,7 +464,7 @@ export function FlujoReporte() {
             type="button"
             disabled={!listoParaEnviar}
             onClick={() => void enviar()}
-            className="toque flex w-full items-center justify-center gap-2 rounded-2xl bg-alerta py-4 text-base font-semibold text-white shadow-lg shadow-alerta/20 transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none"
+            className="toque flex w-full items-center justify-center gap-2 rounded-2xl bg-alerta-solida py-4 text-base font-semibold text-white shadow-lg shadow-alerta/20 transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none"
           >
             <Icono nombre="reportar" className="h-5 w-5" />
             {/* El boton explica por que esta apagado, en vez de quedarse gris y mudo. */}
@@ -498,7 +498,7 @@ export function FlujoReporte() {
             return (
               <li key={e} className="flex items-center gap-3">
                 <span
-                  className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-[10px] ${
+                  className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-xs ${
                     hecha
                       ? "border-marca bg-marca text-fondo"
                       : activa
@@ -552,7 +552,7 @@ export function FlujoReporte() {
           >
             {esFalloTecnico ? "Reintentar" : "Volver a mi reporte"}
           </button>
-          <p className="text-center text-[11px] leading-relaxed text-tenue">
+          <p className="text-center text-xs leading-relaxed text-tenue">
             Tu foto y lo que escribiste siguen guardados.
           </p>
 
@@ -613,7 +613,7 @@ export function FlujoReporte() {
                     </button>
                   ))}
                 </div>
-                <p className="text-[11px] leading-relaxed text-tenue">
+                <p className="text-xs leading-relaxed text-tenue">
                   El aviso desde la app esta en preparacion: estos botones no reemplazan la llamada.
                 </p>
               </>
@@ -647,7 +647,7 @@ export function FlujoReporte() {
             <p className="text-sm font-semibold text-texto">
               {textoConfirmaciones(reporte.corroboraciones.length)}
             </p>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-tenue">
+            <p className="mt-1.5 text-xs leading-relaxed text-tenue">
               Solo confirma quien esta a menos de {POLITICA_RECOMPENSA.radioCorroboracionM} m del hecho.
             </p>
           </div>

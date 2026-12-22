@@ -193,7 +193,7 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
                     </Aviso>
                   </div>
                 ) : (
-                  <p className="mt-2 text-[11px] leading-relaxed text-tenue">
+                  <p className="mt-2 text-xs leading-relaxed text-tenue">
                     Solo puede confirmar quien este a menos de {POLITICA_RECOMPENSA.radioCorroboracionM} m
                     del hecho: así se sabe que estuvo ahí.
                   </p>
@@ -243,7 +243,7 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
                     <EstadoDelAviso folio={null} simulado motivo={errorEscalamiento} />
                   </div>
                 ) : null}
-                <p className="mt-2 text-[11px] leading-relaxed text-tenue">
+                <p className="mt-2 text-xs leading-relaxed text-tenue">
                   Se envía hash, categoría, zona y coordenada truncada. Nunca tu identidad.
                 </p>
               </>

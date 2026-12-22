@@ -101,7 +101,7 @@ export function VistaEventosPublica() {
                 <p className="text-2xl font-semibold tabular-nums text-texto">
                   {cargando ? "—" : m.valor}
                 </p>
-                <p className="mt-0.5 text-[11px] leading-tight text-tenue">{m.etiqueta}</p>
+                <p className="mt-0.5 text-xs leading-tight text-tenue">{m.etiqueta}</p>
               </div>
             ))}
           </div>
@@ -147,12 +147,12 @@ export function VistaEventosPublica() {
                       <span className="block truncate text-xs font-medium text-texto">
                         {categoria.nombre}
                       </span>
-                      <span className="block truncate text-[11px] text-tenue">
+                      <span className="block truncate text-xs text-tenue">
                         {r.zonaNombre} · {tiempoRelativo(r.creadoEn, ahora)}
                       </span>
                     </span>
                     {r.corroboraciones.length > 0 ? (
-                      <span className="shrink-0 rounded-full bg-marca/10 px-2 py-0.5 text-[10px] font-semibold text-marca">
+                      <span className="shrink-0 rounded-full bg-marca/10 px-2 py-0.5 text-xs font-semibold text-marca">
                         {r.corroboraciones.length} confirman
                       </span>
                     ) : null}
@@ -160,7 +160,7 @@ export function VistaEventosPublica() {
                 );
               })}
             </ul>
-            <p className="mt-2 text-[11px] leading-relaxed text-tenue">
+            <p className="mt-2 text-xs leading-relaxed text-tenue">
               Sin cuenta ves qué pasó y dónde. El detalle, la ubicación exacta en el mapa y
               quien lo confirmo no se muestran: eso es del vecindario.
             </p>
@@ -178,7 +178,7 @@ export function VistaEventosPublica() {
             </p>
             <Link
               href="/reportar"
-              className="toque mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-alerta px-4 py-3 text-sm font-semibold text-white transition active:scale-[0.99]"
+              className="toque mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-alerta-solida px-4 py-3 text-sm font-semibold text-white transition active:scale-[0.99]"
             >
               <Icono nombre="reportar" className="h-4 w-4" />
               Reportar algo ahora
@@ -221,7 +221,7 @@ export function VistaEventosPublica() {
               </Link>
             )}
 
-            <p className="mt-2 text-[11px] leading-relaxed text-tenue">
+            <p className="mt-2 text-xs leading-relaxed text-tenue">
               El vecino nunca paga. Entrar con Google solo sirve para recuperar tu mismo alias
               en otro teléfono — la red te sigue viendo como <code>vecino-1234</code>.
             </p>

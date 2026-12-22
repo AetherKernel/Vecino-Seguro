@@ -21,7 +21,7 @@ export function BotonTrafico() {
         <Icono nombre="mapa" className="h-4 w-4" />
         Ver el trafico en Google Maps
       </a>
-      <p className="mt-1.5 text-[11px] leading-relaxed text-tenue">
+      <p className="mt-1.5 text-xs leading-relaxed text-tenue">
         Se abre en otra página de Google. Desde aquí solo va el centro de tu distrito, no tu
         ubicación exacta.
       </p>

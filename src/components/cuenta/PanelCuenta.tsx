@@ -48,7 +48,7 @@ export function PanelCuenta() {
               <p className="text-base font-semibold text-texto">
                 {identidad?.seudonimo ?? "…"}
               </p>
-              <p className="font-mono text-[11px] text-tenue">
+              <p className="font-mono text-xs text-tenue">
                 {identidad ? abreviarDireccion(identidad.direccion) : ""}
               </p>
             </div>
@@ -80,7 +80,7 @@ export function PanelCuenta() {
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-[11px] leading-relaxed text-tenue">
+        <p className="mt-2 text-xs leading-relaxed text-tenue">
           Un adversario con varios dispositivos todavía puede crear avisos falsos: estos límites lo
           frenan, no lo impiden.
         </p>
@@ -115,7 +115,7 @@ export function PanelCuenta() {
         >
           {reiniciando ? "Reiniciando…" : "Reiniciar datos de demostración"}
         </button>
-        <p className="mt-2 text-[11px] leading-relaxed text-tenue">
+        <p className="mt-2 text-xs leading-relaxed text-tenue">
           Borra los reportes de este dispositivo y vuelve a sembrar la red de ejemplo. Útil antes de
           presentar.
         </p>
@@ -124,7 +124,7 @@ export function PanelCuenta() {
       <section>
         <h2 className="etiqueta-seccion mb-2">Tus datos</h2>
         <BorrarDatosLocales />
-        <p className="mt-2 text-[11px] leading-relaxed text-tenue">
+        <p className="mt-2 text-xs leading-relaxed text-tenue">
           Tus reportes y tu Círculo viven en este teléfono. Aquí los borras todos de una vez.{" "}
           <Link href="/privacidad" className="underline">
             Privacidad

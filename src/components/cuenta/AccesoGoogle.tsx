@@ -129,7 +129,7 @@ export function AccesoGoogle() {
 
           <div className="mt-3 flex items-start gap-2 rounded-xl border border-marca/30 bg-marca/8 p-3">
             <Icono nombre="candado" className="mt-0.5 h-4 w-4 shrink-0 text-marca" />
-            <p className="text-[11px] leading-relaxed text-texto/90">
+            <p className="text-xs leading-relaxed text-texto/90">
               Nadie en la red ve esto. Tu alias público sigue siendo el de arriba, y es lo
               único que llega a la cadena. Estos datos viven cifrados en una cookie de tu
               dispositivo — no hay servidor nuestro que los guarde.
@@ -149,7 +149,7 @@ export function AccesoGoogle() {
           >
             {ocupado ? "Cerrando…" : "Cerrar sesión"}
           </button>
-          <p className="mt-2 text-[11px] leading-relaxed text-tenue">
+          <p className="mt-2 text-xs leading-relaxed text-tenue">
             Al cerrar sesión vuelves a tu seudónimo local. Tus reportes anteriores siguen
             asociados a la cuenta y reaparecen cuando vuelvas a entrar.
           </p>
@@ -181,7 +181,7 @@ export function AccesoGoogle() {
           {ocupado ? "Abriendo Google…" : "Continuar con Google"}
         </button>
 
-        <p className="mt-3 text-[11px] leading-relaxed text-tenue">
+        <p className="mt-3 text-xs leading-relaxed text-tenue">
           Tu correo no se publica, no se comparte y no toca la cadena. Es la identidad real
           que solo se abriria con las 2 de 3 firmas de la revelacion selectiva.
         </p>

@@ -210,7 +210,7 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
           Volver al inicio
         </Link>
 
-        <p className="text-center text-[11px] leading-relaxed text-tenue">
+        <p className="text-center text-xs leading-relaxed text-tenue">
           Tu correo no se publica ni se comparte con la red. La red solo ve tu alias.
         </p>
       </div>

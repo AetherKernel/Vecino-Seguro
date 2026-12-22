@@ -133,7 +133,7 @@ export default function PaginaInicio() {
               >
                 Crear mi Círculo
               </Link>
-              <p className="mt-2 text-center text-[11px] text-tenue">Entras con Google.</p>
+              <p className="mt-2 text-center text-xs text-tenue">Entras con Google.</p>
             </div>
           </section>
 

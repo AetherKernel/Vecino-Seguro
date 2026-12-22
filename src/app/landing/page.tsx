@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { VistaEventosPublica } from "@/components/landing/VistaEventosPublica";
 import { Icono } from "@/components/ui/Icono";
 import { TituloSeccion } from "@/components/ui/primitivos";
 
@@ -94,10 +93,6 @@ export default function PaginaLanding() {
           </Link>
         </div>
       </header>
-
-      <section className="px-4">
-        <VistaEventosPublica />
-      </section>
 
       <section className="px-4">
         <TituloSeccion>Cómo funciona</TituloSeccion>

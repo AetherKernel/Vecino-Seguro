@@ -38,7 +38,7 @@ function horaLocal(epoch: number): string {
 function BarraIntensidad({ mapa }: { mapa: MapaIntensidad }) {
   if (mapa.totalRespuestas === 0) {
     return (
-      <p className="text-[11px] leading-relaxed text-tenue">
+      <p className="text-xs leading-relaxed text-tenue">
         Nadie ha respondido todavía como lo sintió en su zona.
       </p>
     );
@@ -60,12 +60,12 @@ function BarraIntensidad({ mapa }: { mapa: MapaIntensidad }) {
               style={{ width: `${(z.gradoPromedio / maximo) * 100}%` }}
             />
           </span>
-          <span className="w-16 shrink-0 text-right text-[11px] tabular-nums text-tenue">
+          <span className="w-16 shrink-0 text-right text-xs tabular-nums text-tenue">
             {z.gradoPromedio} · {z.respuestas}
           </span>
         </div>
       ))}
-      <p className="text-[11px] leading-relaxed text-tenue">
+      <p className="text-xs leading-relaxed text-tenue">
         Promedio de 1 (no se sintió) a 5 (muy fuerte). Cuenta personas, no mide el suelo.
       </p>
     </div>
@@ -136,7 +136,7 @@ export function TarjetaSismo({
           ) : null}
         </dl>
 
-        <p className="mt-2.5 text-right text-[11px] text-tenue">Fuente: {sismo.fuente}</p>
+        <p className="mt-2.5 text-right text-xs text-tenue">Fuente: {sismo.fuente}</p>
 
         {/* --- Capa comunitaria ------------------------------------------- */}
         <div className="mt-3 border-t border-borde pt-3">
@@ -163,7 +163,7 @@ export function TarjetaSismo({
                 onClick={() => onResponder(nivel.id)}
                 title={nivel.detalle}
                 aria-pressed={miIntensidad === nivel.id}
-                className={`toque rounded-lg border px-2.5 py-2 text-[11px] font-medium transition active:scale-[0.98] ${
+                className={`toque rounded-lg border px-2.5 py-2 text-xs font-medium transition active:scale-[0.98] ${
                   miIntensidad === nivel.id
                     ? "border-marca bg-marca/15 text-marca"
                     : "border-borde bg-superficie-alta text-suave"
