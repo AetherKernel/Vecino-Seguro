@@ -2,7 +2,7 @@
   "meta": {
     "nombre": "Vecino Seguro",
     "version": "0.1.0-beta.2",
-    "actualizado": "2026-08-09",
+    "actualizado": "2026-12-20",
     "resumen": "Red vecinal de reporte de seguridad. El vecino reporta en 3 toques desde el celular; la evidencia se sube a IPFS, su hash se ancla en Arbitrum y la red vecinal se entera al instante. Un botón aparte escala a serenazgo o policía. Nadie ve quién reportó salvo que el propio usuario lo autorice o exista una orden judicial verificable."
   },
   "problema": {
@@ -54,7 +54,7 @@
     "Doble ruta: la red vecinal y la autoridad son caminos paralelos, no excluyentes.",
     "Lo simulado se etiqueta como simulado, dentro del producto.",
     "Toda pieza que otro equipo va a reemplazar vive detrás de una interfaz.",
-    "La recompensa premia presencia verificable, no tiempo de app abierta."
+    "Confirmar un aviso exige estar a menos de 300 m del hecho: presencia, no tiempo de app abierta."
   ],
   "capas": [
     {
@@ -146,13 +146,20 @@
     {
       "id": "escalamiento",
       "nombre": "Puente con la autoridad",
-      "rol": "Ruta API que valida el aviso y genera folio para serenazgo, policía o ambulancia. Reenvía a un webhook real si está configurado.",
+      "rol": "Ruta API que valida el aviso y genera folio para serenazgo, policía o ambulancia. Reenvía a un webhook real si está configurado. Sin un envío real aceptado la pantalla dice que la autoridad NO fue avisada y ofrece llamar al 105, 116 o 106 (ADR-111).",
       "estado": "simulado",
       "tecnologias": [
-        "Next.js Route Handler"
+        "Next.js Route Handler",
+        "Archivo estático de hospitales (RENIPRESS y OpenStreetMap, ADR-113)"
       ],
       "archivos": [
-        "src/app/api/escalamiento/route.ts"
+        "src/app/api/escalamiento/route.ts",
+        "src/components/emergencia/HospitalesCercanos.tsx",
+        "src/lib/hospitales.ts",
+        "src/data/hospitales.json",
+        "scripts/generar-hospitales.mjs",
+        "src/components/mapa/BotonTrafico.tsx",
+        "src/lib/trafico.ts"
       ]
     },
     {
@@ -294,21 +301,21 @@
     {
       "n": 7,
       "titulo": "Se evalúa la recompensa",
-      "detalle": "La política anti-Sybil revisa límites por wallet y por zona. Si hay corroboración independiente cerca, la recompensa se multiplica; si no, queda pendiente.",
+      "detalle": "La política anti-Sybil revisa límites por wallet y por zona. La corroboración de otro vecino a menos de 300 m se muestra como «N vecinos lo confirmaron»; no hay puntos, saldo ni recompensas (ADR-109).",
       "capa": "dominio",
       "onchain": true
     },
     {
       "n": 8,
-      "titulo": "La red vecinal ve el reporte",
-      "detalle": "El mapa se actualiza con el marcador y el vecindario recibe el aviso.",
+      "titulo": "La red vecinal puede ver el reporte",
+      "detalle": "Con la red compartida activa, el mapa se actualiza con el marcador y el vecindario recibe el aviso; sin ella el reporte queda en tu teléfono.",
       "capa": "ui",
       "onchain": false
     },
     {
       "n": 9,
-      "titulo": "Opcional: escalar a la autoridad",
-      "detalle": "Botón aparte. Genera un folio con las coordenadas y el enlace a la evidencia para serenazgo, policía o ambulancia.",
+      "titulo": "Opcional: aviso a la autoridad (en preparación)",
+      "detalle": "Botón aparte. Genera un folio con las coordenadas y el enlace a la evidencia, pero hoy ninguna autoridad lo recibe: junto a él están los botones para llamar al 105, 116 y 106.",
       "capa": "escalamiento",
       "onchain": false
     }
@@ -334,7 +341,7 @@
       "nombre": "TokenReward.sol",
       "red": "Arbitrum Sepolia — 0x6E1B4747913431343196FD1D4b6772c5d43E9Fa5 (verificado en Arbiscan)",
       "estado": "listo",
-      "responsabilidad": "ERC-20 que mintea la recompensa con los límites anti-Sybil. La especificación ejecutable está en src/lib/antisybil.ts.",
+      "responsabilidad": "ERC-20 de recompensa con los límites anti-Sybil. La app ya no lo muestra ni lo usa en la interfaz (ADR-109); el contrato sigue desplegado hasta que el paso de staging a main lo retire. Los límites están en src/lib/antisybil.ts.",
       "funciones": [
         {
           "firma": "claim(uint256 reportId)",
@@ -342,7 +349,7 @@
         },
         {
           "firma": "corroborate(uint256 reportId)",
-          "nota": "Un pseudónimo distinto confirma el hecho: activa el multiplicador de presencia."
+          "nota": "Un pseudónimo distinto confirma el hecho (la interfaz ya no muestra multiplicador)."
         }
       ]
     },
@@ -371,8 +378,8 @@
         "detalle": "El hash del reporte vive en Arbitrum. Es lo que convierte un aviso en una prueba con fecha cierta que ninguna institución puede editar."
       },
       {
-        "titulo": "Economía del token",
-        "detalle": "El costo de gas por mint tiene que ser menor que el valor de la recompensa. Con Arbitrum lo es; con L1 no."
+        "titulo": "Costo de anclar",
+        "detalle": "El costo de gas por anclaje tiene que ser asumible para reportar a diario. Con Arbitrum lo es; con L1 no."
       },
       {
         "titulo": "Índice compartido vía eventos",
@@ -387,7 +394,7 @@
       {
         "nombre": "Arbitrum Sepolia",
         "chainId": 421614,
-        "uso": "Red del hackathon"
+        "uso": "Red de pruebas"
       },
       {
         "nombre": "Arbitrum One",
@@ -398,14 +405,19 @@
   },
   "limites": [
     {
+      "tema": "Hospitales cercanos y tráfico",
+      "queHacemos": "Muestra los 5 hospitales y clínicas con urgencias más cercanos, con horario, teléfono y cómo llegar, desde un archivo estático (RENIPRESS de SUSALUD y OpenStreetMap) con su fuente y fecha a la vista; la distancia se calcula en el teléfono. El mapa tiene un botón que abre Google Maps con la capa de tráfico y solo envía el centro del distrito (ADR-113).",
+      "queFaltaria": "El archivo se regenera a mano con scripts/generar-hospitales.mjs y hoy trae RENIPRESS del 2025-08-07: solo 105 de 300 establecimientos con camas tienen coordenadas, el horario del registro puede estar incompleto y la licencia de RENIPRESS no está especificada. No hay datos de tráfico propios ni de saturación de zonas."
+    },
+    {
       "tema": "Anclaje on-chain",
       "queHacemos": "Anclaje REAL en Arbitrum Sepolia: contratos desplegados y verificados, la wallet embebida de Privy firma (ADR-050), el gas llega solo (ADR-051) y hay reportes reales de la prueba de campo en el contrato. Quien no active la firma conserva el comprobante simulado, etiquetado (ADR-049).",
       "queFaltaria": "Producción: cargar en Vercel NEXT_PUBLIC_PRIVY_APP_ID, NEXT_PUBLIC_REPORT_REGISTRY_DEPLOY_BLOCK y GAS_DRIP_PRIVATE_KEY, y hacer push (bloqueado hoy por la conexión a GitHub del equipo). La app de Privy sigue en modo development."
     },
     {
       "tema": "Anti-Sybil",
-      "queHacemos": "Límite por wallet y por zona, más multiplicador por corroboración independiente.",
-      "queFaltaria": "Un adversario con varios dispositivos todavía puede farmear. La prueba de presencia criptográfica es roadmap y así se dice en el pitch."
+      "queHacemos": "Límite por wallet y por zona, más confirmación de otro vecino a menos de 300 m.",
+      "queFaltaria": "Un adversario con varios dispositivos todavía puede crear avisos falsos. La prueba de presencia criptográfica es roadmap."
     },
     {
       "tema": "Círculo de cuidado",
@@ -424,7 +436,7 @@
     },
     {
       "tema": "Escalamiento a la autoridad",
-      "queHacemos": "Ruta API que valida y emite folio; reenvía a un webhook real si está configurado.",
+      "queHacemos": "Hoy ninguna autoridad recibe avisos: la ruta valida y emite folio, y solo reenvía si hay un webhook configurado. Sin él, la pantalla dice que la autoridad NO fue avisada y ofrece llamar.",
       "queFaltaria": "Convenio con un municipio y su endpoint de recepción."
     },
     {
@@ -464,8 +476,8 @@
     {
       "titulo": "Sincronizar corroboraciones desde TokenReward.corroborate()",
       "responsable": "Frontend",
-      "detalle": "El índice compartido reconstruye reportes remotos sin corroboraciones ni descripción. Leer también estos eventos para que la recompensa mostrada coincida entre dispositivos.",
-      "bloquea": "Que el multiplicador x1.5 se vea igual en todos los teléfonos."
+      "detalle": "El índice compartido reconstruye reportes remotos sin corroboraciones ni descripción. Leer también estos eventos para que el conteo de confirmaciones coincida entre dispositivos.",
+      "bloquea": "Que el conteo de confirmaciones se vea igual en todos los teléfonos."
     },
     {
       "titulo": "Unificar la sesión y la firma en un solo login",

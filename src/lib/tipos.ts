@@ -58,6 +58,8 @@ export interface Escalamiento {
   destino: DestinoEscalamiento;
   creadoEn: number;
   simulado: boolean;
+  /** El canal de la autoridad lo acepto. Ausente en avisos guardados antes de ADR-111. */
+  aceptado?: boolean;
   mensaje: string;
 }
 

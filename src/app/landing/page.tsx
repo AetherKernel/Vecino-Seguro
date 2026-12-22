@@ -43,23 +43,15 @@ import { COSTO_ANCLAJE_L1_USD, obtenerRed } from "@/lib/chain/redes";
 export const metadata: Metadata = {
   title: "Que es Vecino Seguro",
   description:
-    "Reportar lo que pasa en tu cuadra en tres toques, sin dar tu nombre y sin que nadie pueda borrarlo despues. Que problema resuelve, por que en Arbitrum y que esta construido de verdad.",
+    "Reportar lo que pasa en tu cuadra en tres toques, con alias y sin dar tu nombre. Que problema resuelve, por que Arbitrum y que esta construido de verdad.",
   alternates: { canonical: "/landing" },
 };
 
 /** Preguntas que el Workshop 1 dice que el jurado hace, con la respuesta ya lista. */
 const PREGUNTAS_JURADO = [
   {
-    p: "¿Cuantos contratos son y que hace cada uno?",
-    r: "Tres. ReportRegistry ancla el hash del reporte, TokenReward mintea la recompensa con los limites anti-Sybil, IdentityEscrow custodia el vinculo wallet-identidad bajo multisig 2-de-3.",
-  },
-  {
     p: "¿Que version de Solidity y con que optimizador?",
     r: "Solidity 0.8.28. El perfil de produccion compila con el optimizador activo a 200 runs. Hardhat 3 aislado en contracts/, como proyecto propio.",
-  },
-  {
-    p: "¿Y la reentrancy?",
-    r: "El mint es conservador y en dos pasos, con patron pull: el vecino reclama, el contrato no empuja. No hay callback a una direccion arbitraria dentro del flujo de recompensa.",
   },
   {
     p: "¿Estan desplegados en Arbitrum Sepolia?",
@@ -71,7 +63,7 @@ const PREGUNTAS_JURADO = [
   },
   {
     p: "¿Esto reemplaza al serenazgo?",
-    r: "No, y no queremos. El boton de escalar a serenazgo, policia o ambulancia es parte del producto. Somos la capa que funciona donde ellos no llegan o no generan confianza.",
+    r: "No, y no queremos. En lo urgente la app te lleva a llamar al 105, 116 o 106; el aviso a la autoridad desde la app esta en preparacion. Somos la capa que funciona donde ellos no llegan o no generan confianza.",
   },
 ] as const;
 
@@ -154,22 +146,22 @@ export default function PaginaLanding() {
             {
               icono: "reportar" as const,
               t: "Reportas en tres toques",
-              d: "Eliges que paso, adjuntas una foto si puedes y la ubicacion se toma sola. Sin formularios, sin registro.",
+              d: "Eliges que paso, adjuntas una foto si puedes y la ubicacion se toma sola. Sin formularios largos. Tu nombre no se publica.",
             },
             {
               icono: "cadena" as const,
-              t: "Queda como prueba con fecha cierta",
-              d: "La huella digital del reporte se graba en Arbitrum. Ni nosotros ni un municipio podemos editarla o borrarla despues.",
+              t: "Puede quedar con huella digital",
+              d: "Con la firma digital activada, la huella del reporte se graba en Arbitrum y nadie puede editarla despues. Sin ella, el reporte se guarda solo en tu telefono.",
             },
             {
               icono: "personas" as const,
-              t: "Tu cuadra se entera al instante",
-              d: "Aparece en el mapa del vecindario. Si hay alguien de tu circulo cerca, recibe el aviso con su telefono a un toque.",
+              t: "Tu cuadra puede enterarse",
+              d: "Con la red compartida activa, aparece en el mapa del vecindario. Si hay alguien de tu circulo cerca, recibe el aviso con su telefono a un toque.",
             },
             {
               icono: "megafono" as const,
-              t: "Y si hace falta, escalas",
-              d: "Un boton aparte avisa a serenazgo, policia o ambulancia. La red vecinal y la autoridad son caminos paralelos, no excluyentes.",
+              t: "En lo urgente, llama",
+              d: "Los botones 105, 116 y 106 llaman a Policia, Bomberos y SAMU. El aviso a la autoridad desde la app esta en preparacion: hoy ninguna autoridad lo recibe.",
             },
           ].map((paso, i) => (
             <li key={paso.t} className="tarjeta flex gap-3 p-3.5">
@@ -336,8 +328,6 @@ export default function PaginaLanding() {
           <span>
             {meta.nombre} {meta.version}
           </span>
-          <span aria-hidden>·</span>
-          <span>Hackathon Ethereum Lima 2026</span>
           <span aria-hidden>·</span>
           <span className="inline-flex items-center gap-1">
             Estado de la cadena

@@ -3,12 +3,16 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useEffect, useRef, useState } from "react";
+import { EstadoDelAviso } from "@/components/emergencia/EstadoDelAviso";
+import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato, EtiquetaSimulado } from "@/components/ui/primitivos";
 import { POLITICA_RECOMPENSA } from "@/lib/antisybil";
+import { textoConfirmaciones } from "@/lib/confirmaciones";
 import { obtenerCategoria } from "@/lib/categorias";
 import { abreviarHash, formatearBytes, formatearUsd, tiempoRelativo } from "@/lib/formato";
+import { autoridadAvisada } from "@/lib/emergencias";
 import { formatearCoordenada } from "@/lib/geo";
 import type { DestinoEscalamiento, Reporte } from "@/lib/tipos";
 
@@ -152,34 +156,12 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
           </section>
 
           <section>
-            <div className="mb-2 flex items-center justify-between">
-              <h3 className="etiqueta-seccion">Recompensa</h3>
-              <EtiquetaSimulado titulo="Recompensa de demostracion: el token aun no tiene valor real" />
-            </div>
-            <div className="tarjeta p-4">
-              <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-semibold tabular-nums text-marca">
-                  {reporte.recompensa.monto}
-                </span>
-                <span className="text-sm text-suave">{reporte.recompensa.simbolo}</span>
-                {reporte.recompensa.multiplicador > 1 ? (
-                  <span className="rounded-full bg-marca/12 px-2 py-0.5 text-[10px] font-semibold text-marca">
-                    x{reporte.recompensa.multiplicador}
-                  </span>
-                ) : null}
-              </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-suave">{reporte.recompensa.motivo}</p>
-              <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-                Esta recompensa es una simulacion: la aplicacion aun esta en demo y el token
-                todavia no tiene valor real.
-              </p>
-            </div>
-          </section>
-
-          <section>
             <h3 className="etiqueta-seccion mb-2">
-              Corroboracion ({reporte.corroboraciones.length})
+              Confirmaciones
             </h3>
+            <p className="mb-2 text-sm font-semibold text-texto">
+              {textoConfirmaciones(reporte.corroboraciones.length)}
+            </p>
             {esMio ? (
               <p className="text-xs text-tenue">
                 Es tu reporte. La corroboracion tiene que venir de otro vecino.
@@ -213,7 +195,7 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
                 ) : (
                   <p className="mt-2 text-[11px] leading-relaxed text-tenue">
                     Solo puede confirmar quien este a menos de {POLITICA_RECOMPENSA.radioCorroboracionM} m
-                    del hecho. Es la prueba de presencia que sostiene la recompensa (ADR-041).
+                    del hecho: asi se sabe que estuvo ahi.
                   </p>
                 )}
               </>
@@ -222,16 +204,26 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
 
           <section>
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="etiqueta-seccion">Escalar a la autoridad</h3>
+              <h3 className="etiqueta-seccion">Aviso a la autoridad (en preparacion)</h3>
               {reporte.escalamiento?.simulado ? <EtiquetaSimulado /> : null}
             </div>
 
+            <div className="mb-2">
+              <LlamarEmergencia />
+            </div>
+
             {reporte.escalamiento ? (
-              <Aviso tono="info" icono="megafono">
-                Folio <span className="font-mono">{reporte.escalamiento.folio}</span> ·{" "}
-                {reporte.escalamiento.mensaje}
-              </Aviso>
-            ) : (
+              <EstadoDelAviso
+                folio={reporte.escalamiento.folio}
+                simulado={reporte.escalamiento.simulado}
+                aceptado={reporte.escalamiento.aceptado}
+                motivo={reporte.escalamiento.simulado ? undefined : reporte.escalamiento.mensaje}
+              />
+            ) : null}
+
+            {/* Se puede reintentar mientras no haya salido; un simulacro no cambia al repetirlo. */}
+            {reporte.escalamiento &&
+            (reporte.escalamiento.simulado || autoridadAvisada(reporte.escalamiento)) ? null : (
               <>
                 <div className="grid grid-cols-3 gap-2">
                   {DESTINOS.map((d) => (
@@ -248,9 +240,7 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
                 </div>
                 {errorEscalamiento ? (
                   <div className="mt-2">
-                    <Aviso tono="alerta" icono="alerta">
-                      {errorEscalamiento}
-                    </Aviso>
+                    <EstadoDelAviso folio={null} simulado motivo={errorEscalamiento} />
                   </div>
                 ) : null}
                 <p className="mt-2 text-[11px] leading-relaxed text-tenue">

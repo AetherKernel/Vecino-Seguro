@@ -86,8 +86,7 @@ export function VistaEventosPublica() {
               Todavia no hay reportes en esta red
             </p>
             <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-suave">
-              Esta empezando. El primer aviso de tu cuadra puede ser el tuyo — y queda
-              anclado con fecha cierta desde el minuto uno.
+              Esta empezando. El primer aviso de tu cuadra puede ser el tuyo.
             </p>
           </div>
         ) : (
@@ -193,7 +192,7 @@ export function VistaEventosPublica() {
             <ul className="mt-2.5 space-y-1.5">
               {[
                 "Reportar lo que ves, con tu alias y sin dar tu nombre",
-                "Confirmar el aviso de un vecino y ganar recompensa",
+                "Confirmar el aviso de un vecino cuando estas cerca del hecho",
                 "Avisar a tu familia cuando pasa algo cerca de ellos",
               ].map((t) => (
                 <li key={t} className="flex gap-2">

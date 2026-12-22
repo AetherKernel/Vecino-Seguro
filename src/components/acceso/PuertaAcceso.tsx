@@ -75,7 +75,7 @@ const COPY_POR_RUTA: Record<string, { titulo: string; bajada: string }> = {
   },
   "/cuenta": {
     titulo: "Tu cuenta pide entrar",
-    bajada: "Aqui viven tu alias, tus recompensas y la revelacion selectiva.",
+    bajada: "Aqui viven tu alias y la revelacion selectiva.",
   },
 };
 const COPY_POR_DEFECTO = {

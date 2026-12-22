@@ -1,0 +1,99 @@
+import datos from "@/data/hospitales.json";
+import { distanciaMetros } from "./geo";
+import type { Coordenada } from "./tipos";
+
+/**
+ * Establecimientos que pueden atender una urgencia en Lima y Callao (ADR-113).
+ *
+ * El archivo `src/data/hospitales.json` se genera con `scripts/generar-hospitales.mjs` a
+ * partir de RENIPRESS (SUSALUD) y OpenStreetMap. Todo es estatico: la distancia se calcula
+ * en el telefono y la ubicacion de la persona no sale de el.
+ */
+
+export interface Establecimiento {
+  id: string;
+  nombre: string;
+  clasificacion: string;
+  institucion: string | null;
+  categoria: string | null;
+  distrito: string | null;
+  direccion: string | null;
+  telefono: string | null;
+  horario: string | null;
+  horario24h: boolean | null;
+  lat: number;
+  lon: number;
+  fuentes: string[];
+}
+
+export interface FuenteHospitales {
+  id: string;
+  nombre: string;
+  url: string;
+  fecha: string;
+  licencia: string;
+}
+
+export interface ArchivoHospitales {
+  generado: string;
+  aviso: string;
+  fuentes: FuenteHospitales[];
+  establecimientos: Establecimiento[];
+}
+
+export const HOSPITALES = datos as ArchivoHospitales;
+
+export interface Cercano {
+  establecimiento: Establecimiento;
+  distanciaM: number;
+}
+
+/** Los `n` mas cercanos a `desde`, de menor a mayor distancia. Funcion pura. */
+export function hospitalesCercanos(
+  desde: Coordenada,
+  lista: readonly Establecimiento[] = HOSPITALES.establecimientos,
+  n = 5,
+): Cercano[] {
+  return lista
+    .map((establecimiento) => ({
+      establecimiento,
+      distanciaM: distanciaMetros(desde, { lat: establecimiento.lat, lng: establecimiento.lon }),
+    }))
+    .sort((a, b) => a.distanciaM - b.distanciaM)
+    .slice(0, Math.max(0, n));
+}
+
+/** "850 m" por debajo de 1 km; "2.4 km" desde ahi. */
+export function formatearDistancia(metros: number): string {
+  if (metros < 1000) return `${Math.max(10, Math.round(metros / 10) * 10)} m`;
+  return `${(metros / 1000).toFixed(1)} km`;
+}
+
+/**
+ * Convierte el telefono tal como lo trae el registro en un numero marcable (+51...).
+ * Devuelve null si no se puede estar seguro: es mejor no ofrecer un boton que marcar mal.
+ */
+export function numeroMarcable(telefono: string | null): string | null {
+  if (!telefono) return null;
+  const primero = telefono.split(/[/;,y]|\bo\b/i)[0] ?? "";
+  const digitos = primero.replace(/\D/g, "");
+  if (/^51\d{9}$/.test(digitos) && !digitos.startsWith("510")) return `+${digitos}`;
+  if (/^511\d{7}$/.test(digitos)) return `+${digitos}`;
+  if (/^9\d{8}$/.test(digitos)) return `+51${digitos}`;
+  if (/^01\d{7}$/.test(digitos)) return `+51${digitos.slice(1)}`;
+  if (/^0{1,2}1\d{7}$/.test(digitos)) return `+51${digitos.replace(/^0+/, "")}`;
+  if (/^[2-7]\d{6}$/.test(digitos)) return `+511${digitos}`;
+  return null;
+}
+
+/** Texto de horario para mostrar, sin prometer mas de lo que dice el registro. */
+export function textoHorario(e: Pick<Establecimiento, "horario" | "horario24h">): string {
+  if (e.horario24h) return "Atiende las 24 horas (segun el registro)";
+  if (e.horario) return `Horario segun el registro: ${e.horario}`;
+  return "Horario no registrado: llama antes de ir";
+}
+
+/** Enlace de Google Maps para llegar: solo viaja el destino; el origen lo pone Google en su pagina. */
+export function urlComoLlegar(e: Pick<Establecimiento, "lat" | "lon">): string {
+  return `https://www.google.com/maps/dir/?api=1&destination=${e.lat},${e.lon}`;
+}

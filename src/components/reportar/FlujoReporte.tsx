@@ -5,11 +5,18 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { EstadoDelAviso } from "@/components/emergencia/EstadoDelAviso";
+import { HospitalesCercanos } from "@/components/emergencia/HospitalesCercanos";
+import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { useApp, type ResultadoEscalamiento } from "@/components/proveedores/AppProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
+import { CabeceraResultado } from "@/components/reportar/CabeceraResultado";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato, EtiquetaSimulado } from "@/components/ui/primitivos";
+import { POLITICA_RECOMPENSA } from "@/lib/antisybil";
 import { CATEGORIAS, esIdCategoria, obtenerCategoria } from "@/lib/categorias";
+import { textoConfirmaciones } from "@/lib/confirmaciones";
+import { autoridadAvisada } from "@/lib/emergencias";
 import { TEXTO_ETAPA, type EtapaFlujo, type ResultadoFlujo } from "@/lib/flujo-reporte";
 import { abreviarHash, formatearUsd } from "@/lib/formato";
 import { formatearCoordenada } from "@/lib/geo";
@@ -517,8 +524,7 @@ export function FlujoReporte() {
           </div>
           {!esFalloTecnico ? (
             <p className="text-xs leading-relaxed text-tenue">
-              Este limite es la defensa anti-Sybil del MVP: evita que una sola cuenta inunde la red
-              para farmear tokens. Se aplica igual en el contrato, no solo en la app.
+              Este limite evita que una sola cuenta inunde la red con avisos falsos.
             </p>
           ) : null}
 
@@ -553,54 +559,53 @@ export function FlujoReporte() {
 
     return (
       <div className="aparecer space-y-5 px-4 pt-2">
-        <div className="flex items-center gap-3 rounded-2xl border border-marca/40 bg-marca/10 p-4">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-marca text-fondo">
-            <Icono nombre="check" className="h-6 w-6" />
-          </span>
-          <div>
-            <p className="text-sm font-semibold text-texto">Reporte publicado</p>
-            <p className="text-xs text-suave">
-              La red vecinal de {reporte.zonaNombre} ya lo puede ver.
-            </p>
-          </div>
-        </div>
+        <CabeceraResultado
+          soloLocal={!reporte.cadena || reporte.cadena.simulado}
+          zonaNombre={reporte.zonaNombre}
+        />
 
-        {cat.urgente && !escalamiento?.ok ? (
-          <section>
-            <h2 className="etiqueta-seccion mb-2">Necesitas ayuda ahora?</h2>
-            <div className="grid grid-cols-3 gap-2">
-              {(["serenazgo", "policia", "ambulancia"] as const).map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  disabled={escalando !== null}
-                  onClick={async () => {
-                    setEscalando(d);
-                    setEscalamiento(await escalar(reporte.id, d));
-                    setEscalando(null);
-                  }}
-                  className="toque rounded-xl border border-alerta/40 bg-alerta/10 px-2 py-3 text-sm font-semibold capitalize text-alerta transition active:scale-[0.98] disabled:opacity-50"
-                >
-                  {escalando === d ? "Enviando…" : d}
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-              La red vecinal ya fue avisada. Esto agrega la ruta institucional.
-            </p>
+        {cat.urgente ? (
+          <section className="space-y-2">
+            <h2 className="etiqueta-seccion">Necesitas ayuda ahora?</h2>
+            <LlamarEmergencia />
+            <HospitalesCercanos />
+
+            {escalamiento ? (
+              <EstadoDelAviso
+                folio={escalamiento.folio}
+                simulado={escalamiento.simulado}
+                aceptado={escalamiento.aceptado}
+                // El texto de un envio simulado ya lo dice el propio componente.
+                motivo={escalamiento.ok && escalamiento.simulado ? undefined : escalamiento.mensaje}
+              />
+            ) : null}
+
+            {/* Se puede reintentar mientras no haya salido; un simulacro no cambia al repetirlo. */}
+            {!escalamiento?.ok || (!escalamiento.simulado && !autoridadAvisada(escalamiento)) ? (
+              <>
+                <div className="grid grid-cols-3 gap-2">
+                  {(["serenazgo", "policia", "ambulancia"] as const).map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      disabled={escalando !== null}
+                      onClick={async () => {
+                        setEscalando(d);
+                        setEscalamiento(await escalar(reporte.id, d));
+                        setEscalando(null);
+                      }}
+                      className="toque rounded-xl border border-alerta/40 bg-alerta/10 px-2 py-3 text-sm font-semibold capitalize text-alerta transition active:scale-[0.98] disabled:opacity-50"
+                    >
+                      {escalando === d ? "Enviando…" : d}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[11px] leading-relaxed text-tenue">
+                  El aviso desde la app esta en preparacion: estos botones no reemplazan la llamada.
+                </p>
+              </>
+            ) : null}
           </section>
-        ) : null}
-
-        {escalamiento?.ok ? (
-          <Aviso tono="info" icono="megafono">
-            Aviso escalado con folio <span className="font-mono">{escalamiento.folio}</span>.
-          </Aviso>
-        ) : null}
-
-        {escalamiento && !escalamiento.ok ? (
-          <Aviso tono="alerta" icono="alerta">
-            {escalamiento.mensaje}
-          </Aviso>
         ) : null}
 
         <section>
@@ -624,30 +629,16 @@ export function FlujoReporte() {
         </section>
 
         <section>
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="etiqueta-seccion">Recompensa</h2>
-            <EtiquetaSimulado titulo="Recompensa de demostracion: el token aun no tiene valor real" />
-          </div>
+          <h2 className="etiqueta-seccion mb-2">Confirmaciones</h2>
           <div className="tarjeta p-4">
-            <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-semibold tabular-nums text-marca">
-                {reporte.recompensa.monto}
-              </span>
-              <span className="text-sm text-suave">{reporte.recompensa.simbolo}</span>
-              {reporte.recompensa.multiplicador > 1 ? (
-                <span className="rounded-full bg-marca/12 px-2 py-0.5 text-[10px] font-semibold text-marca">
-                  x{reporte.recompensa.multiplicador}
-                </span>
-              ) : null}
-            </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-suave">{reporte.recompensa.motivo}</p>
-            <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-              Esta recompensa es una simulacion: la aplicacion aun esta en demo y el token
-              todavia no tiene valor real.
+            <p className="text-sm font-semibold text-texto">
+              {textoConfirmaciones(reporte.corroboraciones.length)}
+            </p>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-tenue">
+              Solo confirma quien esta a menos de {POLITICA_RECOMPENSA.radioCorroboracionM} m del hecho.
             </p>
           </div>
         </section>
-
 
         <div className="flex gap-2">
           <Link

@@ -165,10 +165,45 @@ const validarArquitectura = (datos) => {
   }
 };
 
+// --- hospitales -------------------------------------------------------------
+
+const CAMPOS_HOSPITAL = new Set([
+  "id", "nombre", "clasificacion", "institucion", "categoria", "distrito", "direccion",
+  "telefono", "horario", "horario24h", "lat", "lon", "fuentes",
+]);
+
+const validarHospitales = (datos) => {
+  if (!datos) return;
+  if (!Array.isArray(datos.fuentes) || datos.fuentes.length === 0) {
+    fallo("hospitales.json", "falta `fuentes`: toda fuente se muestra con su fecha");
+  }
+  for (const f of datos.fuentes ?? []) {
+    for (const campo of ["id", "nombre", "url", "fecha", "licencia"]) {
+      if (!f?.[campo]) fallo(`hospitales.fuentes (${f?.id ?? "sin id"})`, `falta \`${campo}\``);
+    }
+  }
+  const ids = new Set();
+  for (const [i, h] of (datos.establecimientos ?? []).entries()) {
+    const donde = `hospitales[${i}] (${h?.id ?? "sin id"})`;
+    if (ids.has(h.id)) fallo(donde, "id repetido");
+    ids.add(h.id);
+    for (const clave of Object.keys(h)) {
+      if (!CAMPOS_HOSPITAL.has(clave)) fallo(donde, `campo fuera del contrato: ${clave}`);
+    }
+    if (!(h.lat > -12.55 && h.lat < -11.7 && h.lon > -77.25 && h.lon < -76.6)) {
+      fallo(donde, "coordenada fuera de Lima y Callao");
+    }
+    if (!h.nombre || !Array.isArray(h.fuentes) || h.fuentes.length === 0) {
+      fallo(donde, "falta nombre o fuentes");
+    }
+  }
+};
+
 // --- salida -----------------------------------------------------------------
 
 validarDecisiones(leerJson("src/data/decisiones.json"));
 validarArquitectura(leerJson("src/data/arquitectura.json"));
+validarHospitales(leerJson("src/data/hospitales.json"));
 
 if (errores.length > 0) {
   console.error(`\n✗ ${errores.length} problema(s) en las fuentes de verdad:\n`);
@@ -177,4 +212,4 @@ if (errores.length > 0) {
   process.exit(1);
 }
 
-console.log("✓ decisiones.json y arquitectura.json validos");
+console.log("✓ decisiones.json, arquitectura.json y hospitales.json validos");

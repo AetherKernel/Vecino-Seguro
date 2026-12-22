@@ -1,6 +1,6 @@
 # 05 · Pendientes y riesgos
 
-> Actualizado: 2026-11-29
+> Actualizado: 2026-12-20
 
 ## Pendientes
 
@@ -24,5 +24,9 @@ pudo confirmar solo leyendo el código.
 | R-08 | Sin credenciales de Google, el buzón del círculo queda abierto: no desplegar el canal a producción sin login | Verificar |
 | R-09 | La revocación llega al observador en su siguiente consulta (≤ 20 s), aunque el texto dice "de inmediato" | Verificar |
 | R-10 | Sobres sin AAD que los ate a su vínculo (teórico: cada vínculo tiene clave propia) | Vigente |
+| R-17 | Ninguna autoridad recibe avisos sin `ESCALATION_WEBHOOK_URL`: la pantalla lo dice (ADR-111) y la portada, la landing, los metadatos, la tarjeta OG y el README dicen que el aviso está en preparación y llevan a los botones 105, 116 y 106. Siguen las menciones a Arbitrum Sepolia, ciertas en `main`, y los ADR conservan el hackathon | Vigente |
+| R-18 | Estreno el 26 de diciembre de 2026 con la versión de `main`: sin backend desplegado, y con la cadena en modo simulado, cada reporte vive en el teléfono (sin mapa compartido entre vecinos); el Círculo y los sismos van por rutas de Next.js. `staging` no se fusiona a `main` antes de desplegar el backend (`docs/DESPLIEGUE.md`) | Vigente |
+| R-19 | La interfaz de `main` ya no muestra recompensas, VSG, saldo ni multiplicador (decisión de José del 20/12/2026, en línea con ADR-109 de `staging`): solo «N vecinos lo confirmaron» y los límites contra el abuso. Solo cambió la interfaz: el código sigue ahí sin uso visible (`recompensa` en el modelo del reporte, `recompensaTrasCorroborar`, `saldoRecompensas`, el contrato `TokenReward.sol` desplegado y las variables `NEXT_PUBLIC_TOKEN_REWARD_ADDRESS`), y el alias sigue siendo `vecino-NNNN` (ADR-109 lo ensancha en `staging`). El retiro completo y ADR-109 llegan con el paso de `staging` a `main`; en `main` no se copió ADR-109 porque describiría cambios que `main` no tiene | Vigente |
+| R-20 | `src/data/hospitales.json` envejece y es parcial: se regenera a mano con `scripts/generar-hospitales.mjs` (RENIPRESS del 2025-08-07 y OpenStreetMap del 2026-12-20); solo 105 de 300 establecimientos con camas tienen coordenadas en RENIPRESS, el horario es texto libre a veces cortado y la licencia de RENIPRESS no está especificada (ADR-113) | Vigente |
 
 Lo resuelto se borra de esta pestaña: su registro es el commit que lo resolvió (`git log`).

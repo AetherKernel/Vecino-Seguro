@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**59 decisiones registradas · 29 esperan validacion humana**
+**61 decisiones registradas · 31 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -39,6 +39,8 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-050 | Privy con wallet embebida cierra el hueco de firma: quien entra con Google ancla de verdad | Cuatro pasos que solo el equipo puede dar. 1) Cargar NEXT_PUBLIC_PRIVY_APP_ID en Vercel (no sensible) y redesplegar. 2) En el panel de Privy: Embedded wallets -> create on login, y Allowed domains con vecino-seguro.vercel.app y localhost:3000; en Google, credenciales vacias, Return OAuth tokens apagado, sin scopes extra. 3) GAS: gotear ~0.001 ETH de Sepolia desde la wallet del despliegue a cada wallet embebida de probador (la direccion sale en Cuenta -> Firma digital). 4) Probar el ciclo completo con una cuenta real: activar firma -> reportar -> ver el reporte en Arbiscan y en un segundo telefono. La app de Privy esta en modo development: suficiente para la demo, migrar a production despues. |
 | ADR-051 | Grifo automatico de gas de testnet: la app deposita sola la primera carga al activar la firma | El grifo necesita su wallet: crear una NUEVA (jamas reutilizar la del despliegue ni una con fondos reales), fondearla con ETH de Sepolia de un faucet (con ~0.05 alcanza para cien probadores), y cargar su clave privada como GAS_DRIP_PRIVATE_KEY en .env.local (para la prueba local) y en Vercel como Sensitive (Production y Preview). Yo no debo ver ni manejar esa clave: pegarla directamente. Sin ella todo sigue funcionando en modo simulado. |
 | ADR-103 | El vinculo cifrado de identidad entra como funcion pura, sin conectarlo a la cadena ni a la pantalla | Definir la custodia de la clave de descifrado (por ejemplo un servicio de claves con umbral 2-de-3) y la regla de inmutabilidad del vinculo antes de conectar esta funcion al backend o a la pantalla. |
+| ADR-111 | Solo se dice que la autoridad fue avisada con un envío real aceptado, y siempre se ofrece llamar | Revisar los textos y los tres números. Si hay un municipio con canal real, probar que su respuesta marque el aviso como entregado. |
+| ADR-113 | Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps | Confirmar la licencia de uso de los datos de RENIPRESS con SUSALUD o el MINSA, aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan. |
 
 ## Indice
 
@@ -103,6 +105,8 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-055](#adr-055) | Campania de votos del hackathon y redes sociales visibles en la app | Humano | aceptada | alta | Pitch y demo |
 | [ADR-056](#adr-056) | La evidencia fotografica se limpia de metadatos y se comprime en el dispositivo antes de subir | IA+Humano | aceptada | alta | Problema e impacto, Implementacion tecnica, Producto y UX |
 | [ADR-103](#adr-103) | El vinculo cifrado de identidad entra como funcion pura, sin conectarlo a la cadena ni a la pantalla | IA+Humano | aceptada | alta | Implementacion tecnica |
+| [ADR-111](#adr-111) | Solo se dice que la autoridad fue avisada con un envío real aceptado, y siempre se ofrece llamar | IA | aceptada | alta | Producto y UX, Implementacion tecnica |
+| [ADR-113](#adr-113) | Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps | IA+Humano | aceptada | alta | Producto y UX, Problema e impacto |
 
 ---
 
@@ -1959,3 +1963,69 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/vinculo-identidad.ts`, `src/lib/vinculo-identidad.test.ts`
 
 > **Necesita decision humana:** Definir la custodia de la clave de descifrado (por ejemplo un servicio de claves con umbral 2-de-3) y la regla de inmutabilidad del vinculo antes de conectar esta funcion al backend o a la pantalla.
+
+---
+
+## ADR-111
+
+### Solo se dice que la autoridad fue avisada con un envío real aceptado, y siempre se ofrece llamar
+
+`2026-12-20` · autor: **IA** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** Sin ESCALATION_WEBHOOK_URL el backend simula el escalamiento, pero la pantalla mostraba «Aviso escalado con folio», y en modo local decía que la red vecinal ya veía el reporte. En una emergencia eso puede hacer que la persona no llame.
+
+**Alternativas descartadas.**
+
+- *Ocultar los botones de escalamiento hasta que haya un convenio* — Cambia el producto (ADR-010) y deja sin ruta institucional a quien sí tenga un destino configurado.
+- *Mantener el folio y añadir solo la etiqueta «Simulado»* — La palabra «escalado» con un folio sigue dando a entender que alguien lo recibió.
+
+**Decision.** Un aviso cuenta como entregado solo si la respuesta no es simulada y el destino lo aceptó. En cualquier otro caso la pantalla dice que la autoridad NO fue avisada y no muestra folio. Al terminar un reporte urgente, y en el detalle de un reporte, hay botones tel: a Policía (105), Bomberos (116) y SAMU (106), tomados del Plan de Numeración del MTC. Un reporte guardado solo en el teléfono no afirma que la red lo ve.
+
+**Consecuencias.**
+
+- Sin destino real, ningún aviso muestra folio en pantalla.
+- Los avisos guardados antes de esta regla no registran si se aceptaron y se muestran como no entregados.
+- Los números están fijos en src/lib/emergencias.ts: si cambian (por ejemplo, con una central única 911) hay que actualizarlos.
+
+**Costo de revertir.** Bajo: son textos, un componente de botones y una función.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/lib/emergencias.ts`, `src/components/emergencia/EstadoDelAviso.tsx`, `src/components/emergencia/avisos.test.ts`
+
+> **Necesita decision humana:** Revisar los textos y los tres números. Si hay un municipio con canal real, probar que su respuesta marque el aviso como entregado.
+
+---
+
+## ADR-113
+
+### Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps
+
+`2026-12-20` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** Para las fiestas de fin de año (estreno del 26/12/2026) José pidió que la app muestre los hospitales cercanos con su horario y un acceso al tráfico, sin claves ni costos. Los datos oficiales son RENIPRESS (SUSALUD) en datosabiertos.gob.pe, que el 20/12/2026 solo tiene una versión del 2025-08-07, con licencia no especificada y coordenadas para 105 de los 300 establecimientos de Lima y Callao que tienen camas o categoría I-4 o superior; OpenStreetMap completa con unos 155 hospitales y clínicas con emergencias, de los que 104 pasan el filtro de nombre (licencia ODbL, exige atribución). La ubicación de la persona no debe salir del teléfono (ADR-015).
+
+**Alternativas descartadas.**
+
+- *Consultar Overpass u otro servicio en vivo desde la app* — Enviaría la ubicación de la persona a un tercero y dependería de un servicio público sin garantía justo en una emergencia.
+- *Google Places o una API con clave* — Requiere clave, facturación y enviar la ubicación; José pidió explícitamente no usar nada con costo ni clave.
+- *Capa de tráfico propia con un proveedor con clave* — Costo y datos del usuario hacia el proveedor; queda para una decisión posterior (opción B de la propuesta del bloque C).
+
+**Decision.** scripts/generar-hospitales.mjs une RENIPRESS y OpenStreetMap en src/data/hospitales.json (146 establecimientos al 2026-12-20; sin nombres de personas). Se incluyen los que están en funcionamiento, con camas de internamiento o categoría I-4 o superior (los especializados II-E y III-E solo si dicen que atienden 24 horas), y los de OSM con emergencias o con un nombre que lo identifica como hospital o clínica, y se unen cuando coinciden por cercanía y nombre. La app ordena por distancia en el teléfono (src/lib/hospitales.ts), muestra el horario tal como lo dice el registro, la fuente con su fecha y la atribución de OpenStreetMap, y siempre recuerda el 106. El botón de tráfico abre https://www.google.com/maps con el parámetro de la capa de tráfico y el centro del distrito de referencia, nunca la coordenada exacta.
+
+**Consecuencias.**
+
+- El archivo envejece: hay que regenerarlo con una descarga nueva de RENIPRESS y OSM; la fecha de cada fuente está a la vista.
+- El horario del registro es texto libre, a veces cortado a 20 caracteres: la app no promete más de lo que dice y pide llamar antes.
+- La base derivada incluye datos de OpenStreetMap (ODbL): se atribuye en la app y el archivo se publica con el repositorio; la licencia de RENIPRESS no está especificada y conviene que una persona la confirme.
+- Al tocar Cómo llegar o Ver el tráfico se abre Google Maps: Google ve el destino o el centro del distrito, no nuestra app.
+- Cobertura parcial: 105 de 300 establecimientos con camas de RENIPRESS tienen coordenadas; los demás solo aparecen si OSM los tiene.
+- En `main` solo se integró la parte de interfaz (portada, mapa y pantalla urgente del reporte); `main` no tiene los ADR-104 a 110, así que este ADR convive con un salto de numeración hasta el paso de `staging` a `main`.
+
+**Costo de revertir.** Bajo: se borran el archivo, el script y los dos componentes; no toca el contrato ni el backend.
+
+**Sirve a.** Producto y UX, Problema e impacto
+
+**Evidencia en el codigo.** `scripts/generar-hospitales.mjs`, `src/data/hospitales.json`, `src/lib/hospitales.ts`, `src/lib/trafico.ts`, `src/lib/hospitales.test.ts`
+
+> **Necesita decision humana:** Confirmar la licencia de uso de los datos de RENIPRESS con SUSALUD o el MINSA, aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan.

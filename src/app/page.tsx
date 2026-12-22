@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { HospitalesCercanos } from "@/components/emergencia/HospitalesCercanos";
+import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { AccesoRapido } from "@/components/inicio/AccesoRapido";
 import { PortalMapa } from "@/components/inicio/PortalMapa";
 import { ResumenRed } from "@/components/inicio/ResumenRed";
@@ -20,7 +22,7 @@ const COMO_FUNCIONA = [
   {
     icono: "reportar" as const,
     titulo: "Reportas en tres toques",
-    detalle: "Categoria, foto opcional y ubicacion automatica. Sin registro, sin datos personales.",
+    detalle: "Categoria, foto opcional y ubicacion automatica. Tu nombre no se publica.",
   },
   {
     icono: "cadena" as const,
@@ -30,8 +32,8 @@ const COMO_FUNCIONA = [
   },
   {
     icono: "personas" as const,
-    titulo: "La cuadra se entera",
-    detalle: "Y si hace falta, escalas a serenazgo, policia o ambulancia con un boton aparte.",
+    titulo: "Tu cuadra puede enterarse",
+    detalle: "Con la red compartida activa, sale en el mapa de tus vecinos. En lo urgente, llama al 105, 116 o 106; el aviso a la autoridad esta en preparacion.",
   },
 ];
 
@@ -69,6 +71,12 @@ export default function PaginaInicio() {
 
       <section className="px-4">
         <TarjetaUbicacion />
+      </section>
+
+      <section className="space-y-2 px-4">
+        <TituloSeccion>Si necesitas ayuda ahora</TituloSeccion>
+        <LlamarEmergencia />
+        <HospitalesCercanos />
       </section>
 
       <section className="px-4">
@@ -156,7 +164,7 @@ export default function PaginaInicio() {
       </section>
 
       <p className="px-4 pb-2 text-center text-[11px] text-tenue">
-        {meta.nombre} {meta.version} · Hackathon Ethereum Lima 2026
+        {meta.nombre} {meta.version}
       </p>
     </div>
   );
