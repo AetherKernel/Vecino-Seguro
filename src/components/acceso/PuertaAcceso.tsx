@@ -64,23 +64,23 @@ function Cargando() {
 /** Copy puntual segun la ruta que pidio la cuenta (ADR-048). */
 const COPY_POR_RUTA: Record<string, { titulo: string; bajada: string }> = {
   "/reportar": {
-    titulo: "Para reportar hace falta entrar",
+    titulo: "Entra con Google para reportar",
     bajada:
-      "Entrar no te identifica ante la red: tu alias sigue siendo lo unico que ven los demas. La cuenta existe para que haya una identidad real detras de la revelacion selectiva, si algun dia hace falta.",
+      "Para evitar avisos falsos, entra con Google. Tu nombre y tu correo no se publican: la red solo ve un alias.",
   },
   "/circulo": {
-    titulo: "El circulo de cuidado pide entrar",
+    titulo: "Entra con Google para crear tu Círculo",
     bajada:
-      "Los contactos y los vinculos que guardas ahi quedan atados a tu cuenta, no a este telefono, para poder recuperarlos o revocarlos si cambias de dispositivo.",
+      "Compartes tu ubicación solo con quien tú elijas y por el rato que decidas. Tu nombre y tu correo no se publican.",
   },
   "/cuenta": {
-    titulo: "Tu cuenta pide entrar",
-    bajada: "Aqui viven tu alias y la revelacion selectiva.",
+    titulo: "Entra con Google para ver tu cuenta",
+    bajada: "Aquí están tu alias y tus datos guardados en este teléfono.",
   },
 };
 const COPY_POR_DEFECTO = {
-  titulo: "Esta seccion pide entrar",
-  bajada: "Entrar no te identifica ante la red: tu alias sigue siendo lo unico que ven los demas.",
+  titulo: "Esta sección pide entrar",
+  bajada: "Tu nombre y tu correo no se publican: la red solo ve un alias.",
 };
 
 function LogoGoogle() {
@@ -211,7 +211,7 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
         </Link>
 
         <p className="text-center text-[11px] leading-relaxed text-tenue">
-          Tu correo no se publica, no se comparte y no toca la cadena. La red solo ve tu alias.
+          Tu correo no se publica ni se comparte con la red. La red solo ve tu alias.
         </p>
       </div>
     </div>

@@ -27,9 +27,9 @@ describe("textos publicos", () => {
     });
   }
 
-  it("la portada manda a llamar y dice que el aviso esta en preparacion", () => {
+  it("la portada manda a llamar y dice que la app todavía no avisa a la policía", () => {
     const fuente = readFileSync(join(process.cwd(), "src/app/page.tsx"), "utf8");
     expect(fuente).toContain("105, 116 o 106");
-    expect(fuente).toContain("en preparacion");
+    expect(fuente).toContain("todavía no avisa a la policía ni al serenazgo");
   });
 });

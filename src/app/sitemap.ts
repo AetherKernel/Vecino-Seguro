@@ -12,6 +12,7 @@ const RUTAS = [
   "/reportar",
   "/cuenta",
   "/arquitectura",
+  "/acerca",
   "/privacidad",
   "/terminos",
 ] as const;

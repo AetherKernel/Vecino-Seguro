@@ -11,7 +11,7 @@ describe("distritos que antes caian mal en Miraflores", () => {
     { nombre: "Surquillo", punto: { lat: -12.112, lng: -77.01 } },
     { nombre: "Barranco", punto: { lat: -12.147, lng: -77.02 } },
     { nombre: "San Borja", punto: { lat: -12.1, lng: -76.999 } },
-    { nombre: "Jesus Maria", punto: { lat: -12.074, lng: -77.048 } },
+    { nombre: "Jesús María", punto: { lat: -12.074, lng: -77.048 } },
     { nombre: "Lince", punto: { lat: -12.087, lng: -77.035 } },
     { nombre: "Santiago de Surco", punto: { lat: -12.145, lng: -76.993 } },
     { nombre: "Magdalena del Mar", punto: { lat: -12.09, lng: -77.07 } },

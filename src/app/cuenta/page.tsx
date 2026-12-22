@@ -1,14 +1,12 @@
 import { PanelCuenta } from "@/components/cuenta/PanelCuenta";
 import { Encabezado } from "@/components/ui/Encabezado";
-import { IndicadorRed } from "@/components/ui/IndicadorRed";
 
 export default function PaginaCuenta() {
   return (
     <div>
       <Encabezado
         titulo="Tu cuenta"
-        bajada="Tu alias y el mecanismo que protege tu identidad."
-        accion={<IndicadorRed />}
+        bajada="Tu alias y lo que la app guarda en este teléfono."
       />
       <PanelCuenta />
     </div>
