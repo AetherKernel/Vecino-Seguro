@@ -132,24 +132,6 @@ export function PanelCuenta() {
         )}
       </section>
 
-      {registro.puedeReiniciarDemo ? (
-        <section>
-          <h2 className="etiqueta-seccion mb-2">Demo</h2>
-          <button
-            type="button"
-            onClick={() => void manejarReinicio()}
-            disabled={reiniciando}
-            className="toque w-full rounded-xl border border-borde bg-superficie-alta py-3 text-sm font-medium text-suave disabled:opacity-50"
-          >
-            {reiniciando ? "Reiniciando…" : "Reiniciar datos de demostración"}
-          </button>
-          <p className="mt-2 text-xs leading-relaxed text-tenue">
-            Borra los reportes de este dispositivo y vuelve a sembrar la red de ejemplo. Útil antes
-            de presentar.
-          </p>
-        </section>
-      ) : null}
-
       <section>
         <h2 className="etiqueta-seccion mb-2">Tus datos</h2>
         <div className="tarjeta space-y-3 p-4">
@@ -195,7 +177,7 @@ export function PanelCuenta() {
             {reiniciando ? "Reiniciando…" : "Reiniciar datos de demostración"}
           </button>
           <p className="mt-2 text-xs leading-relaxed text-tenue">
-            Borra los reportes de este dispositivo y vuelve a sembrar la red de ejemplo. Util antes
+            Borra los reportes de este dispositivo y vuelve a sembrar la red de ejemplo. Útil antes
             de presentar.
           </p>
         </section>

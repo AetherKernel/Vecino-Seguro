@@ -71,9 +71,8 @@ export function SelectorEstilos() {
         Estilos
       </h2>
       <p className="mb-3 text-xs leading-relaxed text-suave">
-        Cambian los colores, los bordes y el mapa. Los botones de emergencia, los colores de las
-        categorías y los textos legales se ven igual en todos. Tu elección se guarda solo en este
-        teléfono.
+        Cambian los colores y los bordes. Los botones de emergencia, los colores de las categorías y
+        los textos legales se ven igual en todos. Tu elección se guarda solo en este teléfono.
       </p>
       <fieldset>
         <legend className="sr-only">Estilo de la app</legend>
