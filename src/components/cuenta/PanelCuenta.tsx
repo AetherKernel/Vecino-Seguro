@@ -5,12 +5,10 @@ import { useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { AccesoGoogle } from "@/components/cuenta/AccesoGoogle";
 import { BorrarDatosLocales } from "@/components/cuenta/BorrarDatosLocales";
-import { FirmaDigital } from "@/components/cuenta/FirmaDigital";
-import { RevelacionSelectiva } from "@/components/cuenta/RevelacionSelectiva";
 import { HojaDetalle } from "@/components/reportes/HojaDetalle";
 import { TarjetaReporte } from "@/components/reportes/TarjetaReporte";
 import { Icono } from "@/components/ui/Icono";
-import { Aviso, EtiquetaSimulado } from "@/components/ui/primitivos";
+import { Aviso } from "@/components/ui/primitivos";
 import { POLITICA_RECOMPENSA } from "@/lib/antisybil";
 import { abreviarDireccion } from "@/lib/identidad";
 import type { Reporte } from "@/lib/tipos";
@@ -33,12 +31,7 @@ export function PanelCuenta() {
   return (
     <div className="space-y-6 px-4">
       <section>
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="etiqueta-seccion">Tu identidad en la red</h2>
-          {identidad?.simulado ? (
-            <EtiquetaSimulado titulo="Wallet local: aun no firma transacciones reales" />
-          ) : null}
-        </div>
+        <h2 className="etiqueta-seccion mb-2">Tu identidad en la red</h2>
         <div className="tarjeta p-4">
           <div className="flex items-center gap-3">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-superficie-alta text-marca">
@@ -63,9 +56,6 @@ export function PanelCuenta() {
 
       <AccesoGoogle />
 
-      {/* Firma embebida (ADR-050): solo existe con Privy configurado y cadena real. */}
-      <FirmaDigital />
-
       <section>
         <h2 className="etiqueta-seccion mb-2">Límites contra el abuso</h2>
         <ul className="tarjeta space-y-2 p-4">
@@ -86,15 +76,13 @@ export function PanelCuenta() {
         </p>
       </section>
 
-      <RevelacionSelectiva />
-
       <section>
         <h2 className="etiqueta-seccion mb-2">Tus reportes ({misReportes.length})</h2>
         {cargando ? (
           <p className="py-6 text-center text-sm text-tenue">Cargando…</p>
         ) : misReportes.length === 0 ? (
           <Aviso tono="info" icono="reportar">
-            Todavía no has publicado nada. Tu primer reporte genera tu primer comprobante en cadena.
+            Todavía no has publicado nada. Tus avisos se guardan en este teléfono.
           </Aviso>
         ) : (
           <div className="space-y-2">

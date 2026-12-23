@@ -3,8 +3,7 @@ import Link from "next/link";
 import { BorrarDatosLocales } from "@/components/cuenta/BorrarDatosLocales";
 import { Encabezado } from "@/components/ui/Encabezado";
 import { Aviso } from "@/components/ui/primitivos";
-import { CONFIG } from "@/lib/config";
-import { loQueNoSeBorra } from "@/lib/privacidad-datos";
+import { LO_QUE_NO_SE_BORRA } from "@/lib/privacidad-datos";
 
 export const metadata: Metadata = {
   title: "Borrar mis datos",
@@ -14,7 +13,7 @@ export const metadata: Metadata = {
 /**
  * Página pública para borrar lo que la app guarda en el teléfono, sin tener que entrar.
  * No hay una cuenta tuya en un servidor propio: lo que se borra es lo del teléfono; lo que no
- * se alcanza desde aquí se dice aparte (`loQueNoSeBorra`).
+ * se alcanza desde aquí se dice aparte (`LO_QUE_NO_SE_BORRA`).
  */
 export default async function PaginaBorrarCuenta({
   searchParams,
@@ -57,7 +56,7 @@ export default async function PaginaBorrarCuenta({
             <section className="space-y-2">
               <h2 className="etiqueta-seccion">Lo que no se borra desde aquí</h2>
               <ul className="tarjeta space-y-2 p-4">
-                {loQueNoSeBorra(CONFIG.modoCadena).map((linea) => (
+                {LO_QUE_NO_SE_BORRA.map((linea) => (
                   <li key={linea} className="flex gap-2 text-xs leading-relaxed text-suave">
                     <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-tenue" />
                     {linea}

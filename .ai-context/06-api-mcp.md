@@ -5,10 +5,10 @@
 | Método | Ruta | Qué hace | Estado |
 |---|---|---|---|
 | `GET`, `POST` | `/api/auth/[...nextauth]` | Login con Google (Auth.js v5) | Activa |
-| `POST` | `/api/escalamiento` | Valida el aviso, emite un folio y lo reenvía a `ESCALATION_WEBHOOK_URL` si existe (corta a los 4 s) | Activa |
+| `POST` | `/api/escalamiento` | Responde 410 antes de leer el cuerpo, aunque haya `ESCALATION_WEBHOOK_URL` (ADR-116); el código de antes queda tras un interruptor | Apagada |
 | `GET` | `/api/sismos` | Trae los sismos oficiales del IGP y los recorta a lo reciente (evita CORS y abrir la CSP) | Activa |
 | `PUT`, `GET`, `DELETE` | `/api/circulo/[vinculoId]` | Buzón efímero de sobres cifrados del círculo; Upstash con TTL | Activa |
-| `POST` | `/api/gas` | Grifo de ETH de testnet para la wallet embebida | Activa; su retiro está propuesto ([02](02-arquitectura.md)) |
+| `POST` | `/api/gas` | Grifo de ETH de testnet para la wallet embebida | Apagada: responde 410 desde ADR-114; su retiro está propuesto ([02](02-arquitectura.md)) |
 
 Ninguna ruta recibe identidad real ni coordenadas sin truncar.
 

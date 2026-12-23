@@ -1,6 +1,6 @@
 # 02 · Arquitectura
 
-> Actualizado: 2026-12-21. Funcionalidades, código y tests: [docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md)
+> Actualizado: 2026-12-22. Funcionalidades, código y tests: [docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md)
 > (generado). Despliegue: [docs/DESPLIEGUE.md](../docs/DESPLIEGUE.md). Aquí va solo el entorno y lo propuesto.
 
 ## Hoy (verificable en el repo)
@@ -20,6 +20,6 @@
 
 Sin ADR todavía; su formalización es un ítem del Project ([05](05-pendientes.md)):
 
-- Retirar Arbitrum Sepolia. Hoy el código lo sigue usando cuando `NEXT_PUBLIC_CHAIN_MODE=arbitrum`.
+- Retirar del repositorio el adaptador de Arbitrum, Privy, viem, los contratos y `/api/gas`. Desde ADR-114 nada los activa (el modo simulado está forzado), pero siguen como código sin uso.
 - Backend propio en Cloud Run con Postgres (Neon en Staging, Cloud SQL en Producción), con el frontend en Vercel
   reenviando `/api/...`.

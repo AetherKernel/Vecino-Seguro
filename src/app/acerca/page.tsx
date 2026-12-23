@@ -4,8 +4,7 @@ import { Encabezado } from "@/components/ui/Encabezado";
 import { Icono } from "@/components/ui/Icono";
 import { Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { ARQUITECTURA } from "@/lib/arquitectura";
-import { CONFIG } from "@/lib/config";
-import { privacidadResumida } from "@/lib/privacidad-datos";
+import { PRIVACIDAD_RESUMIDA } from "@/lib/privacidad-datos";
 
 export const metadata: Metadata = {
   title: "Acerca de",
@@ -83,7 +82,7 @@ export default function PaginaAcerca() {
 
       <section className="space-y-2 px-4">
         <TituloSeccion>Cómo cuidamos tu privacidad</TituloSeccion>
-        <Lista lineas={privacidadResumida(CONFIG.modoCadena)} />
+        <Lista lineas={PRIVACIDAD_RESUMIDA} />
         <p className="text-xs leading-relaxed text-tenue">
           <Link href="/privacidad" className="underline">
             Privacidad

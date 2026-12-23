@@ -1,22 +1,22 @@
 # 01 · Lógica
 
-> Actualizado: 2026-12-21. Las reglas con su código y sus tests están en el índice
+> Actualizado: 2026-12-22. Las reglas con su código y sus tests están en el índice
 > [docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md) y las reglas de producto vigentes en [CLAUDE.md](../CLAUDE.md).
 > Esta pestaña guarda solo las invariantes que ningún archivo concentra.
 
 ## Invariantes
 
 - La identidad real nunca se muestra a la red: el alias público se deriva de la cuenta (`src/lib/identidad.ts`).
-- Las coordenadas se truncan a ~11 m antes de salir del dispositivo (`src/lib/geo.ts`).
+- Las coordenadas se redondean a 3 decimales (~110 m) antes de guardarse, mostrarse o enviarse (`src/lib/geo.ts`, ADR-115); el mapa reparte en ~20 m los avisos que comparten celda solo para dibujarlos.
 - La evidencia pierde sus metadatos y se comprime en el dispositivo antes de subir (ADR-056, `src/lib/imagen.ts`).
-- Lo que se escala a la autoridad no lleva identidad: hash, categoría, zona y coordenada truncada.
+- `main` no ancla en la cadena pública (ADR-114: `CONFIG.modoCadena` es siempre «simulado», NEXT_PUBLIC_CHAIN_MODE no se lee) y no envía avisos a ninguna autoridad (ADR-116: `/api/escalamiento` responde 410). Un test recorre `src/components` y `src/lib` y falla si algo vuelve a llamarla.
 - Solo un envío real y aceptado se presenta como aviso a la autoridad; si no, la pantalla lo niega y ofrece llamar (ADR-111).
 - El servidor del círculo solo ve sobres cifrados; la clave viaja en el fragmento del enlace.
 - Lo simulado se etiqueta dentro del producto.
 - La portada solo promete lo que existe: llamar al 105, 116 y 106, hospitales cerca, sismos del IGP, el Círculo con la app abierta y reportar con el aviso guardado en el teléfono. No promete avisar a la policía, alertas con la app cerrada ni que los vecinos vean tu aviso (eso depende de la red compartida, que no está activa). `src/app/textos-publicos.test.ts` falla si vuelven la cadena, la red de pruebas o cifras sin fuente.
 - «Tu zona» cuenta avisos de los últimos 7 días sin calificar la zona: no cuenta los de demostración (`esSemilla`), muestra confirmaciones solo con 3 o más avisos y la tendencia solo con 5 o más en cada semana, y dice que son datos de este teléfono (`src/lib/zona-resumen.ts`). El distrito se elige de una lista y se guarda en el teléfono.
 - Decisión de producto de José (2026-12-21): reportar y el Círculo siguen pidiendo entrar con Google. El botón dice «Reportar un aviso» y la puerta explica el motivo; el correo no se publica ni llega a la red (solo se muestra a quien entró, en Cuenta).
-- Lo que `/privacidad`, `/acerca` y `/borrar-cuenta` dicen de los datos sale de un solo módulo (`src/lib/privacidad-datos.ts`) y de `CONFIG.modoCadena`: con `NEXT_PUBLIC_CHAIN_MODE=arbitrum` agregan que lo anclado en la red pública no se puede borrar. Los reportes viven en el teléfono, pero el Círculo (`/api/circulo`, sobres de 60 a 900 s) y los botones Serenazgo/Policía/Ambulancia (`/api/escalamiento`) pasan por el servidor, y las páginas lo dicen. `src/lib/privacidad-datos.test.ts` falla si una pantalla vuelve a decir «no en un servidor nuestro».
+- Lo que `/privacidad`, `/acerca` y `/borrar-cuenta` dicen de los datos sale de un solo módulo (`src/lib/privacidad-datos.ts`). Los reportes viven en el teléfono; el Círculo (`/api/circulo`, sobres de 60 a 900 s) pasa por el servidor y las páginas lo dicen. Lo que se envió antes del 2026-12-22 (anclaje en Arbitrum Sepolia, envíos a `/api/escalamiento`) no se puede borrar y se declara en `LO_ANTERIOR_A_ESTA_VERSION`. `src/lib/privacidad-datos.test.ts` falla si una pantalla vuelve a decir «no en un servidor nuestro».
 - Todo lo que la app guarda en el navegador lleva el prefijo `vecino-seguro:`; «Borrar mis datos» (`/borrar-cuenta`, Cuenta) lo quita por prefijo (`src/lib/datos-locales.ts`).
 - La política anti-Sybil se aplica en el cliente y en los contratos con las mismas constantes
   (`src/lib/antisybil-contratos.test.ts`).

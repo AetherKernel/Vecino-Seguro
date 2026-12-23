@@ -2,7 +2,7 @@
 
 # Arquitectura — Vecino Seguro
 
-**Version:** 0.1.0-beta.2 · **Actualizado:** 2026-12-20
+**Version:** 0.1.0-beta.2 · **Actualizado:** 2026-12-22
 
 Indice de funcionalidades con su codigo y sus tests. El detalle (problema, flujo de un reporte, limites, siguientes pasos) se ve en la pestana Arquitectura de la app, que lee el mismo `src/data/arquitectura.json`. Las decisiones estan en [DECISIONES.md](DECISIONES.md).
 
@@ -13,7 +13,7 @@ Indice de funcionalidades con su codigo y sus tests. El detalle (problema, flujo
 | Interfaz mobile-first `ui` | Listo | `src/app`<br>`src/components` | — |
 | Dominio y reglas `dominio` | Listo | `src/lib/tipos.ts`<br>`src/lib/hash.ts`<br>`src/lib/geo.ts`<br>`src/lib/antisybil.ts`<br>`src/lib/categorias.ts`<br>`src/lib/zonas.ts`<br>`src/lib/codificacion.ts` | `src/lib/hash.test.ts`<br>`src/lib/geo.test.ts`<br>`src/lib/antisybil.test.ts`<br>`src/lib/categorias.test.ts`<br>`src/lib/zonas.test.ts`<br>`src/lib/codificacion.test.ts` |
 | Estado y persistencia `estado` | Simulado | `src/lib/repositorio.ts`<br>`src/lib/seed.ts`<br>`src/components/proveedores/AppProvider.tsx`<br>`src/lib/flujo-reporte.ts` | — |
-| Capa de cadena (Arbitrum) `cadena` | Listo | `src/lib/chain/types.ts`<br>`src/lib/chain/mock-adapter.ts`<br>`src/lib/chain/arbitrum-adapter.ts`<br>`src/lib/chain/proveedor-inyectado.ts`<br>`src/lib/chain/eventos.ts`<br>`src/lib/chain/redes.ts`<br>`src/lib/chain/abis.ts`<br>`src/components/proveedores/ProveedorPrivy.tsx` | `src/lib/chain/arbitrum-adapter.test.ts`<br>`src/lib/chain/eventos.test.ts` |
+| Capa de cadena (Arbitrum) `cadena` | Simulado | `src/lib/chain/types.ts`<br>`src/lib/chain/mock-adapter.ts`<br>`src/lib/chain/arbitrum-adapter.ts`<br>`src/lib/chain/proveedor-inyectado.ts`<br>`src/lib/chain/eventos.ts`<br>`src/lib/chain/redes.ts`<br>`src/lib/chain/abis.ts`<br>`src/components/proveedores/ProveedorPrivy.tsx` | `src/lib/chain/arbitrum-adapter.test.ts`<br>`src/lib/chain/eventos.test.ts` |
 | Evidencia (IPFS) `storage` | Simulado | `src/lib/storage/index.ts`<br>`src/lib/imagen.ts` | `src/lib/imagen.test.ts` |
 | Puente con la autoridad `escalamiento` | Simulado | `src/app/api/escalamiento/route.ts`<br>`src/components/emergencia/HospitalesCercanos.tsx`<br>`src/lib/hospitales.ts`<br>`src/data/hospitales.json`<br>`scripts/generar-hospitales.mjs`<br>`src/components/mapa/BotonTrafico.tsx`<br>`src/lib/trafico.ts` | `src/app/api/escalamiento/route.test.ts`<br>`src/lib/hospitales.test.ts`<br>`src/lib/trafico.test.ts` |
 | Identidad, acceso y revelación selectiva `identidad` | Simulado | `src/auth.ts`<br>`src/lib/identidad.ts`<br>`src/components/cuenta/AccesoGoogle.tsx`<br>`src/components/cuenta/RevelacionSelectiva.tsx`<br>`src/lib/acceso.ts`<br>`src/lib/vinculo-identidad.ts` | `src/lib/identidad.test.ts`<br>`src/lib/acceso.test.ts`<br>`src/lib/vinculo-identidad.test.ts` |
