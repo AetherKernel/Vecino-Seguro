@@ -117,6 +117,10 @@ export function VistaEventosPublica() {
           </div>
         )}
 
+        {/* Reserva el sitio de las listas mientras carga: sin esto, al llegar los datos todo lo
+            que sigue (la invitacion a participar) salta hacia abajo (CLS 0.18 en Lighthouse). */}
+        {cargando ? <div className="mt-4 min-h-40" aria-hidden /> : null}
+
         {/* --- Mapa de calor por zona, en texto ------------------------------ */}
         {porZona.length > 0 ? (
           <div className="mt-4">
@@ -188,7 +192,7 @@ export function VistaEventosPublica() {
             </p>
             <Link
               href="/reportar"
-              className="toque mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-alerta px-4 py-3 text-sm font-semibold text-white transition active:scale-[0.99]"
+              className="toque mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-alerta-solida px-4 py-3 text-sm font-semibold text-white transition active:scale-[0.99]"
             >
               <Icono nombre="reportar" className="h-4 w-4" />
               Reportar algo ahora

@@ -12,7 +12,7 @@ export function IndicadorRed() {
   return (
     <span
       title={registro.explicacion}
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
         registro.simulado
           ? "border-ambar/40 bg-ambar/10 text-ambar"
           : "border-marca/40 bg-marca/10 text-marca"

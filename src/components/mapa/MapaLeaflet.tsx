@@ -53,8 +53,9 @@ function iconoReporte(color: string, activo: boolean): L.DivIcon {
   return L.divIcon({
     className: "marcador-reporte",
     html: `<span style="color:${color};background:${color};transform:scale(${escala})"></span>`,
-    iconSize: [18, 18],
-    iconAnchor: [9, 9],
+    // 28 px de area de toque (WCAG 2.2: minimo 24); el punto visible sigue midiendo 14.
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
   });
 }
 
@@ -211,6 +212,7 @@ export default function MapaLeaflet({
           key={reporte.id}
           position={[reporte.coordenada.lat, reporte.coordenada.lng]}
           icon={icono}
+          title={`${obtenerCategoria(reporte.categoria).nombre} en ${reporte.zonaNombre}`}
           eventHandlers={{ click: () => onSeleccionar(reporte.id) }}
         />
       ))}

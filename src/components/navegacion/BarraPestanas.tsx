@@ -97,7 +97,7 @@ export function BarraPestanas() {
               <span className="grid h-12 w-12 place-items-center rounded-full border-4 border-fondo bg-marca text-fondo shadow-lg md:h-6 md:w-6 md:border-0 md:bg-transparent md:shadow-none">
                 <Icono nombre="cuenta" className="h-6 w-6 md:h-5 md:w-5" />
               </span>
-              <span className="text-[10px] font-semibold text-suave md:text-sm md:text-fondo">
+              <span className="text-xs font-semibold text-suave md:text-sm md:text-fondo">
                 Entrar
               </span>
             </button>
@@ -117,17 +117,17 @@ export function BarraPestanas() {
                 <Link
                   href={pestana.href}
                   aria-current={activa ? "page" : undefined}
-                  aria-label="Crear reporte"
-                  className="toque -mt-5 flex w-full flex-col items-center gap-1 pb-2 md:mt-2 md:mb-1 md:flex-row md:justify-start md:gap-3 md:rounded-xl md:bg-alerta md:px-3 md:pb-0 md:text-white"
+                  aria-label="Reportar: crear un reporte nuevo"
+                  className="toque -mt-5 flex w-full flex-col items-center gap-1 pb-2 md:mt-2 md:mb-1 md:flex-row md:justify-start md:gap-3 md:rounded-xl md:bg-alerta-solida md:px-3 md:pb-0 md:text-white"
                 >
                   <span
                     className={`grid h-12 w-12 place-items-center rounded-full border-4 border-fondo shadow-lg transition md:h-6 md:w-6 md:border-0 md:bg-transparent md:shadow-none ${
-                      activa ? "bg-marca text-fondo" : "bg-alerta text-white"
+                      activa ? "bg-marca text-fondo" : "bg-alerta-solida text-white"
                     } md:text-white`}
                   >
                     <Icono nombre={pestana.icono} className="h-6 w-6 md:h-5 md:w-5" />
                   </span>
-                  <span className="text-[10px] font-semibold text-suave md:text-sm md:text-white">
+                  <span className="text-xs font-semibold text-suave md:text-sm md:text-white">
                     {pestana.etiqueta}
                   </span>
                 </Link>
@@ -140,13 +140,15 @@ export function BarraPestanas() {
               <Link
                 href={pestana.href}
                 aria-current={activa ? "page" : undefined}
-                aria-label={pestana.nombreAccesible ?? pestana.etiqueta}
+                aria-label={
+                  pestana.nombreAccesible ? `${pestana.etiqueta} (${pestana.nombreAccesible})` : undefined
+                }
                 className={`toque flex w-full flex-col items-center justify-center gap-1 py-2.5 transition md:flex-row md:justify-start md:gap-3 md:rounded-xl md:px-3 md:py-2 ${
                   activa ? "text-marca md:bg-marca/10" : "text-tenue md:hover:bg-superficie-alta"
                 }`}
               >
                 <Icono nombre={pestana.icono} className="h-5 w-5 shrink-0" />
-                <span className="max-w-full truncate px-0.5 text-[10px] font-medium leading-none md:px-0 md:text-sm">
+                <span className="max-w-full truncate px-0.5 text-xs font-medium leading-none md:px-0 md:text-sm">
                   {/* En escritorio cabe el nombre completo; la abreviatura es cosa del movil. */}
                   <span className="md:hidden">{pestana.etiqueta}</span>
                   <span className="hidden md:inline">

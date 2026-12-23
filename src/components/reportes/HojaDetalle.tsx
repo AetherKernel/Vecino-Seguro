@@ -288,7 +288,7 @@ export function HojaDetalle({
                       type="button"
                       disabled={borrando}
                       onClick={() => void manejarBorrar()}
-                      className="toque rounded-xl bg-alerta py-3 text-sm font-semibold text-white disabled:opacity-50"
+                      className="toque rounded-xl bg-alerta-solida py-3 text-sm font-semibold text-white disabled:opacity-50"
                     >
                       {borrando ? "Borrando…" : "Si, borrar"}
                     </button>

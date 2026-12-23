@@ -25,6 +25,12 @@ export function PortalMapa() {
   const recientes = reportes.filter((r) => ahora - r.creadoEn < 24 * 3_600_000);
   const zonas = new Set(recientes.map((r) => r.zonaId)).size;
 
+  const resumen = cargando
+    ? "Cargando la red…"
+    : recientes.length > 0
+      ? `${recientes.length} reporte${recientes.length === 1 ? "" : "s"} hoy en ${zonas} zona${zonas === 1 ? "" : "s"}. Filtra por fecha y tipo`
+      : "Estrena la red: el primer reporte puede ser el tuyo";
+
   // Hasta 7 marcadores, proyectados a porcentajes del lienzo. Se recortan los que caen
   // fuera de la caja de Lima para que un reporte de otra ciudad no rompa el dibujo.
   const marcadores = reportes
@@ -40,12 +46,10 @@ export function PortalMapa() {
   return (
     <Link
       href="/mapa"
-      aria-label="Abrir el mapa de incidentes en vivo"
       className="group relative block overflow-hidden rounded-2xl border border-borde transition active:scale-[0.99]"
     >
       {/* Lienzo: la trama de una ciudad de noche, en CSS puro. */}
       <div
-        aria-hidden
         className="relative h-44 w-full"
         style={{
           background:
@@ -100,11 +104,7 @@ export function PortalMapa() {
           <div>
             <p className="text-sm font-semibold text-texto">Mapa de incidentes en vivo</p>
             <p className="mt-0.5 text-xs text-suave">
-              {cargando
-                ? "Cargando la red…"
-                : recientes.length > 0
-                  ? `${recientes.length} reporte${recientes.length === 1 ? "" : "s"} hoy en ${zonas} zona${zonas === 1 ? "" : "s"} · filtra por fecha y tipo`
-                  : "Estrena la red: el primer reporte puede ser el tuyo"}
+              {resumen}
             </p>
           </div>
           <span className="toque grid shrink-0 place-items-center rounded-full bg-marca text-fondo shadow-lg shadow-marca/25 transition group-active:scale-95">

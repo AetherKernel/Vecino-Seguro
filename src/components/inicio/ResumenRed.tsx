@@ -49,7 +49,7 @@ export function ResumenRed() {
 
       <Link
         href="/reportar"
-        className="toque flex w-full items-center justify-center gap-2 rounded-2xl bg-alerta px-4 py-4 text-base font-semibold text-white shadow-lg shadow-alerta/20 transition active:scale-[0.98]"
+        className="toque flex w-full items-center justify-center gap-2 rounded-2xl bg-alerta-solida px-4 py-4 text-base font-semibold text-white shadow-lg shadow-alerta/20 transition active:scale-[0.98]"
       >
         <Icono nombre="reportar" className="h-5 w-5" />
         Reportar ahora

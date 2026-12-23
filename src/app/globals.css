@@ -23,6 +23,8 @@
   --color-marca: #2fe6a8;
   --color-marca-oscura: #0f5c44;
   --color-alerta: #ff5c5c;
+  /* Fondo de botones con texto blanco: #ff5c5c daba 3.02:1; este da 4.7:1 (AA). */
+  --color-alerta-solida: #d63636;
   --color-ambar: #f5b544;
   --color-info: #62a8ff;
 

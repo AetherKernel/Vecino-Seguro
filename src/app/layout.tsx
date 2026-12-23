@@ -98,7 +98,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                               <Link
                                 key={e.href}
                                 href={e.href}
-                                className="toque inline-flex items-center justify-center text-[11px] text-tenue underline"
+                                className="toque inline-flex items-center justify-center text-xs text-tenue underline"
                               >
                                 {e.texto}
                               </Link>
