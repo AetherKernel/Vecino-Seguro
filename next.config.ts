@@ -68,7 +68,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // La beta no depende de dominios de imagenes externos: la evidencia se guarda
   // como data URL en el adaptador de storage simulado (ver src/lib/storage).
-  images: { remotePatterns: [] },
+  // Nada usa next/image (los iconos son archivos estaticos y la evidencia es un <img> con data URL),
+  // asi que se apaga el optimizador /_next/image y su dependencia sharp: una ruta menos expuesta.
+  images: { remotePatterns: [], unoptimized: true },
 
   /**
    * Reenvio de la API al backend en contenedor (ADR-105).
