@@ -15,7 +15,7 @@ import { Aviso } from "@/components/ui/primitivos";
 import { CATEGORIAS } from "@/lib/categorias";
 import { estadoDeContacto, reporteMasCercano } from "@/lib/circulo";
 import { conexionLenta } from "@/lib/mapa/conexion";
-import { centroInicial } from "@/lib/mapa/encuadre";
+import { encuadreInicial } from "@/lib/mapa/encuadre";
 import { paletaMapa } from "@/lib/mapa/paleta";
 import { urlEstiloMapa } from "@/lib/mapa/estilo";
 import { cargarMapLibre } from "@/lib/mapa/biblioteca";
@@ -148,15 +148,20 @@ export function MapaReportes() {
     });
   }, [contactos, reportes]);
 
+  // Antes de que la persona mueva el mapa: lo que muestra a la vez los avisos de la red (todos,
+  // no los filtrados: filtrar no debe cambiar de distrito) y su ubicación.
+  const inicial = useMemo(
+    () => encuadreInicial(posicionUsuario, reportes),
+    [posicionUsuario, reportes],
+  );
+
   const centro = useMemo<Coordenada>(() => {
     if (detalle) return detalle.coordenada;
     if (vista) return vista.centro;
-    // Antes de que la persona mueva el mapa: su ubicación o, si no, el medio de los avisos de la
-    // red (de todos, no de los filtrados: filtrar no debe cambiar de distrito).
-    return centroInicial(posicionUsuario, reportes);
-  }, [detalle, posicionUsuario, reportes, vista]);
+    return inicial.centro;
+  }, [detalle, inicial, vista]);
 
-  const zoom = detalle ? 16 : (vista?.zoom ?? 12);
+  const zoom = detalle ? 16 : (vista?.zoom ?? inicial.zoom);
 
   const ubicarme = () => {
     // Si ya se conoce la posicion, centrar. Si no, pedir el permiso — que exige

@@ -106,4 +106,11 @@ describe("mapa MapLibre", () => {
     const p = leer("src/components/mapa/MapaReportes.tsx");
     expect(p).toMatch(/CargandoMapa = \(\) => \{[\s\S]*paletaMapa\(estilo\)/);
   });
+
+  it("el encuadre se aplica también al montar: los datos pueden llegar mientras el mapa se descarga", () => {
+    const p = leer("src/components/mapa/MapaMapLibre.tsx");
+    expect(p).not.toMatch(/primero\.current/);
+    expect(p).toContain("mapa.jumpTo");
+    expect(p).toContain("mapa.flyTo");
+  });
 });

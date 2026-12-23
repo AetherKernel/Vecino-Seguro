@@ -3,28 +3,63 @@ import type { Coordenada } from "@/lib/tipos";
 /** Centro por defecto: Lima. */
 export const CENTRO_LIMA: Coordenada = { lat: -12.05, lng: -77.03 };
 
-function mediana(valores: number[]): number {
-  const orden = [...valores].sort((a, b) => a - b);
-  const medio = Math.floor(orden.length / 2);
-  return orden.length % 2 === 1
-    ? (orden[medio] as number)
-    : ((orden[medio - 1] as number) + (orden[medio] as number)) / 2;
+export interface Encuadre {
+  centro: Coordenada;
+  zoom: number;
 }
 
+/** Tamaño del mapa con el que se calcula el encuadre: el de un teléfono chico, para que en pantallas grandes sobre espacio y no falte. */
+const ANCHO_PX = 320;
+const ALTO_PX = 300;
+const ZOOM_MAXIMO = 14;
+const ZOOM_MINIMO = 9;
+const ZOOM_POR_DEFECTO = 12;
+
+function percentil(ordenados: number[], p: number): number {
+  const i = Math.min(ordenados.length - 1, Math.max(0, Math.round(p * (ordenados.length - 1))));
+  return ordenados[i] as number;
+}
+
+const aRad = (grados: number) => (grados * Math.PI) / 180;
+/** Y de Mercator (en radianes) para una latitud. */
+const mercatorY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + aRad(lat) / 2));
+
 /**
- * Dónde mira el mapa antes de que la persona lo mueva. Depende solo de lo que se sabe, no de
- * en qué orden llegaron los datos: la ubicación de la persona si se conoce; si no, la mediana
- * de los avisos de la red (no el primero, que cambiaba según el orden de carga) y, sin nada,
- * Lima.
+ * Dónde mira el mapa antes de que la persona lo mueva: lo que muestra a la vez los avisos de
+ * la red y la ubicación de la persona si se conoce. Depende solo de lo que se sabe, no de en
+ * qué orden llegaron los datos (antes seguía al primer aviso, que cambiaba según la carga).
+ *
+ *  - Sin avisos ni ubicación: Lima.
+ *  - Con un solo punto: ese punto, a zoom 14.
+ *  - Con varios: la caja que los contiene (sin el 10 % más lejano de cada lado si hay 10 o
+ *    más, para que un aviso perdido no encoja todo), con zoom suficiente para verla entera.
  */
-export function centroInicial(
+export function encuadreInicial(
   usuario: Coordenada | null,
   avisos: readonly { coordenada: Coordenada }[],
-): Coordenada {
-  if (usuario) return usuario;
-  if (avisos.length === 0) return CENTRO_LIMA;
-  return {
-    lat: mediana(avisos.map((a) => a.coordenada.lat)),
-    lng: mediana(avisos.map((a) => a.coordenada.lng)),
-  };
+): Encuadre {
+  const puntos: Coordenada[] = avisos.map((a) => a.coordenada);
+  if (puntos.length === 0 && !usuario) return { centro: CENTRO_LIMA, zoom: ZOOM_POR_DEFECTO };
+  const lats = puntos.map((p) => p.lat).sort((a, b) => a - b);
+  const lngs = puntos.map((p) => p.lng).sort((a, b) => a - b);
+  const recorte = puntos.length >= 10 ? 0.1 : 0;
+  let minLat = lats.length ? percentil(lats, recorte) : (usuario as Coordenada).lat;
+  let maxLat = lats.length ? percentil(lats, 1 - recorte) : minLat;
+  let minLng = lngs.length ? percentil(lngs, recorte) : (usuario as Coordenada).lng;
+  let maxLng = lngs.length ? percentil(lngs, 1 - recorte) : minLng;
+  if (usuario) {
+    minLat = Math.min(minLat, usuario.lat);
+    maxLat = Math.max(maxLat, usuario.lat);
+    minLng = Math.min(minLng, usuario.lng);
+    maxLng = Math.max(maxLng, usuario.lng);
+  }
+  const centro = { lat: (minLat + maxLat) / 2, lng: (minLng + maxLng) / 2 };
+  const anchoRad = aRad(maxLng - minLng);
+  const altoRad = mercatorY(maxLat) - mercatorY(minLat);
+  if (anchoRad < 1e-6 && altoRad < 1e-6) return { centro, zoom: ZOOM_MAXIMO };
+  // A zoom z el mundo mide 256·2^z px y 2π radianes; con un margen de ~15 % por lado.
+  const zx = anchoRad > 0 ? Math.log2((ANCHO_PX * 0.7 * 2 * Math.PI) / (256 * anchoRad)) : Infinity;
+  const zy = altoRad > 0 ? Math.log2((ALTO_PX * 0.7 * 2 * Math.PI) / (256 * altoRad)) : Infinity;
+  const zoom = Math.min(ZOOM_MAXIMO, Math.max(ZOOM_MINIMO, Math.floor(Math.min(zx, zy) * 2) / 2));
+  return { centro, zoom };
 }

@@ -323,8 +323,9 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 }
 
 .mapa-maplibre .maplibregl-ctrl-attribution {
-  background: color-mix(in srgb, var(--color-fondo) 85%, transparent);
-  color: var(--color-suave);
+  /* Opaca: la atribución es obligatoria y no puede perderse entre las calles (ADR-119). */
+  background: var(--color-superficie);
+  color: var(--color-texto);
   font-size: 11px;
   line-height: 1.5;
 }

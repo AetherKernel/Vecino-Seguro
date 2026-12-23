@@ -36,10 +36,10 @@ type DatosDeEstilo = Pick<EstiloApp, "colores" | "contraste" | "esquema">;
 
 /** Cuánto del color del texto se mezcla con el suelo para dibujar cada tipo de calle. */
 const CALLES = {
-  oscuro: { mayor: 0.6, media: 0.42, menor: 0.28 },
+  oscuro: { mayor: 0.6, media: 0.36, menor: 0.2 },
   // Texto oscuro sobre un suelo claro: se necesita más tinta para llegar al mismo contraste.
-  claro: { mayor: 0.74, media: 0.52, menor: 0.36 },
-  alto: { mayor: 0.85, media: 0.62, menor: 0.42 },
+  claro: { mayor: 0.74, media: 0.46, menor: 0.26 },
+  alto: { mayor: 0.85, media: 0.6, menor: 0.36 },
 } as const;
 
 function esquemaDe(estilo: DatosDeEstilo): "claro" | "oscuro" {
@@ -108,7 +108,7 @@ export function evaluarPaletaMapa(estilo: DatosDeEstilo): ResultadoPaleta[] {
       minCalle,
     );
   }
-  agregar("calle-menor", "Las calles chicas sobre el suelo del mapa", p.calleMenor, p.fondo, 1.8);
+  agregar("calle-menor", "Las calles chicas sobre el suelo del mapa", p.calleMenor, p.fondo, 1.4);
   for (const [id, color] of Object.entries(COLORES_CATEGORIA[estilo.esquema])) {
     for (const [clave, nombre] of SUELOS) {
       agregar(`aviso-${id}-${clave}`, `Los avisos de ${id} sobre ${nombre}`, color, p[clave], 3);

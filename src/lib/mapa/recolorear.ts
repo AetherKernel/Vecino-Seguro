@@ -20,6 +20,10 @@ const FERROCARRIL = /rail|transit|subway|tram/i;
 const CALLES_MAYORES = /motorway|trunk|primary|major/i;
 const CALLES_MEDIAS = /secondary|tertiary/i;
 const CALLES_BORDE = /casing/i;
+/** Calles chicas y senderos: solo se dibujan al acercarse, para que los nombres y los avisos se lean. */
+const CALLES_CHICAS =
+  /minor|service|track|path|foot|pedestrian|cycle|steps|living|residential|unclassified/i;
+const ZOOM_CALLES_CHICAS = 14;
 /** Capas que solo agregan ruido sobre el suelo del mapa o que dependen de imágenes del estilo. */
 const OCULTAS = ["poi", "aerodrome_label", "housenumber", "mountain_peak"];
 
@@ -100,6 +104,10 @@ export function recolorearCapa(capa: Json, p: PaletaMapa): Json {
       paint["line-opacity"] = 1;
       delete paint["line-gradient"];
       delete paint["line-pattern"];
+      if (sl === "transportation" && CALLES_CHICAS.test(id) && !CALLES_MAYORES.test(id)) {
+        const previo = typeof capa.minzoom === "number" ? capa.minzoom : 0;
+        resultado.minzoom = Math.max(previo, ZOOM_CALLES_CHICAS);
+      }
     }
   } else if (tipo === "symbol") {
     if (OCULTAS.includes(sl) || sl === "transportation") {
@@ -109,7 +117,7 @@ export function recolorearCapa(capa: Json, p: PaletaMapa): Json {
     } else if ("text-field" in layout || "text-font" in layout) {
       paint["text-color"] = p.texto;
       paint["text-halo-color"] = p.halo;
-      paint["text-halo-width"] = 1.6;
+      paint["text-halo-width"] = 2;
       paint["text-halo-blur"] = 0.4;
       delete paint["text-opacity"];
       delete layout["icon-image"];

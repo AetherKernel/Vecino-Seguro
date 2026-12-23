@@ -145,6 +145,12 @@ describe("recolorear el estilo del mapa", () => {
     expect((capa(r, "poi_r20").layout as Json).visibility).toBe("none");
   });
 
+  it("las calles chicas solo aparecen al acercarse; las principales, siempre", () => {
+    const r = recolorearEstiloMapa(estilo(), p);
+    expect(capa(r, "highway_minor").minzoom).toBe(14);
+    expect(capa(r, "highway_major_inner").minzoom).toBeUndefined();
+  });
+
   it("una capa que no reconoce se deja como viene y no rompe nada", () => {
     const r = recolorearEstiloMapa(estilo(), p);
     expect((capa(r, "capa_rara").paint as Json)["fill-color"]).toBe("#123456");

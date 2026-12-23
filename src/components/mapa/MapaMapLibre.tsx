@@ -36,15 +36,11 @@ function Seguir({
   clave: string;
 }) {
   const { mapa } = useMapa();
-  const primero = useRef(true);
   const clavePrevia = useRef(clave);
   useEffect(() => {
     if (!mapa) return;
-    // El primer encuadre ya se pasó al crear el mapa: no se vuela hacia donde ya se está.
-    if (primero.current) {
-      primero.current = false;
-      return;
-    }
+    // También en el primer paso: el mapa se crea con el encuadre que había al empezar a
+    // descargar, y los avisos o la ubicación pueden haber llegado mientras tanto.
     // Un cambio por datos que llegan tarde (avisos, ubicación) se aplica sin animación, para que
     // el encuadre final no dependa de cuánto tardó cada cosa; un pedido de la persona vuela.
     if (clavePrevia.current !== clave) {
