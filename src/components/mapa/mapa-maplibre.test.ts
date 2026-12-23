@@ -83,4 +83,27 @@ describe("mapa MapLibre", () => {
     expect(p).toContain("esDelOrigen");
     expect(p).toMatch(/startsWith\(`\$\{origen\}\/`\)/);
   });
+
+  it("con ahorro de datos o conexión lenta abre el mapa ligero y ofrece el completo", () => {
+    const p = leer("src/components/mapa/MapaReportes.tsx");
+    expect(p).toContain("conexionLenta()");
+    expect(p).toContain("Abrir mapa completo");
+    expect(p).toContain("Mapa ligero");
+  });
+
+  it("Inicio descarga el mapa solo con la página quieta y con buena conexión, sin tocar el LCP", () => {
+    expect(leer("src/app/page.tsx")).toContain("<PrecargaMapa />");
+    const p = leer("src/components/mapa/PrecargaMapa.tsx");
+    expect(p).toContain("puedePrecargar()");
+    expect(p).toContain("soportaWebGL2()");
+    expect(p).toMatch(/requestIdleCallback/);
+    expect(p).toMatch(/readyState === "complete"/);
+    // La portada no importa MapLibre de forma estática: solo la precarga dinámica.
+    expect(leer("src/app/page.tsx")).not.toMatch(/from "maplibre-gl"/);
+  });
+
+  it("mientras carga, el mapa muestra el color del suelo del estilo y no un hueco", () => {
+    const p = leer("src/components/mapa/MapaReportes.tsx");
+    expect(p).toMatch(/CargandoMapa = \(\) => \{[\s\S]*paletaMapa\(estilo\)/);
+  });
 });

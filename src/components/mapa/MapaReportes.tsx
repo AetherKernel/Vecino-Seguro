@@ -14,7 +14,9 @@ import { Icono } from "@/components/ui/Icono";
 import { Aviso } from "@/components/ui/primitivos";
 import { CATEGORIAS } from "@/lib/categorias";
 import { estadoDeContacto, reporteMasCercano } from "@/lib/circulo";
+import { conexionLenta } from "@/lib/mapa/conexion";
 import { centroInicial } from "@/lib/mapa/encuadre";
+import { paletaMapa } from "@/lib/mapa/paleta";
 import { urlEstiloMapa } from "@/lib/mapa/estilo";
 import { cargarMapLibre } from "@/lib/mapa/biblioteca";
 import { precalentarEstilo } from "@/lib/mapa/precarga";
@@ -42,11 +44,20 @@ type IdRango = (typeof RANGOS_FECHA)[number]["id"];
  * el navegador y solo al entrar aquí: tocan `window` al importarse y pesan demasiado para la
  * portada.
  */
-const CargandoMapa = () => (
-  <div className="grid h-full w-full place-items-center bg-superficie text-xs text-tenue">
-    Cargando mapa…
-  </div>
-);
+const CargandoMapa = () => {
+  // El color del suelo del mapa que viene (el del estilo), no un hueco de otro color: al
+  // aparecer el mapa solo se dibujan las calles encima.
+  const { estilo } = useEstilo();
+  const p = paletaMapa(estilo);
+  return (
+    <div
+      className="grid h-full w-full place-items-center text-xs"
+      style={{ background: p.fondo, color: p.texto }}
+    >
+      Cargando mapa…
+    </div>
+  );
+};
 const MapaMapLibre = dynamic(() => import("./MapaMapLibre"), { ssr: false, loading: CargandoMapa });
 const MapaLeaflet = dynamic(() => import("./MapaLeaflet"), { ssr: false, loading: CargandoMapa });
 
@@ -68,20 +79,31 @@ export function MapaReportes() {
    * se avisa y se ofrece reintentar, y los avisos siguen en la lista de abajo.
    */
   const [motor, setMotor] = useState<"maplibre" | "leaflet" | null>(null);
+  /** Se abrió el mapa ligero por la conexión (ahorro de datos o 2G/3G); la persona puede pedir el completo. */
+  const [ligeroPorRed, setLigeroPorRed] = useState(false);
   const [falloBase, setFalloBase] = useState(false);
   const [reintentos, setReintentos] = useState(0);
   const { estilo } = useEstilo();
   useEffect(() => {
     const conWebGL = soportaWebGL2();
-    setMotor(conWebGL ? "maplibre" : "leaflet");
+    // Con ahorro de datos o conexión lenta se abre el mapa ligero sin descargar el completo.
+    const lenta = conWebGL && conexionLenta();
+    setLigeroPorRed(lenta);
+    setMotor(conWebGL && !lenta ? "maplibre" : "leaflet");
     // Mientras baja la biblioteca del mapa, ya se pide el estilo (ADR-119).
-    if (conWebGL) {
+    if (conWebGL && !lenta) {
       precalentarEstilo(urlEstiloMapa(estilo.mapaBase));
       void cargarMapLibre().catch(() => undefined);
     }
     // Solo al entrar: cambiar de estilo base dentro de la pantalla lo resuelve el mapa.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const abrirMapaCompleto = () => {
+    setLigeroPorRed(false);
+    setMotor("maplibre");
+    precalentarEstilo(urlEstiloMapa(estilo.mapaBase));
+    void cargarMapLibre().catch(() => undefined);
+  };
   const alFallarMapa = (motivo: string) => {
     if (motivo === "webgl") setMotor("leaflet");
     else setFalloBase(true);
@@ -304,6 +326,21 @@ export function MapaReportes() {
           </button>
         ) : null}
       </div>
+
+      {ligeroPorRed && motor === "leaflet" ? (
+        <div className="flex items-center justify-between gap-3 border-b border-borde px-4 py-2">
+          <p className="text-xs leading-snug text-suave">
+            Mapa ligero: tu conexión es lenta o tienes el ahorro de datos activado.
+          </p>
+          <button
+            type="button"
+            onClick={abrirMapaCompleto}
+            className="toque shrink-0 rounded-xl border border-borde bg-superficie-alta px-3 text-xs font-semibold text-texto"
+          >
+            Abrir mapa completo
+          </button>
+        </div>
+      ) : null}
 
       <div className="space-y-2 p-4">
         <div className="flex items-center justify-between gap-3">

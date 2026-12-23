@@ -4,6 +4,7 @@ import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { AccesoRapido } from "@/components/inicio/AccesoRapido";
 import { InvitarInstalar } from "@/components/inicio/InvitarInstalar";
 import { MiZona } from "@/components/inicio/MiZona";
+import { PrecargaMapa } from "@/components/mapa/PrecargaMapa";
 import { UltimoSismo } from "@/components/inicio/UltimoSismo";
 import { AlarmaSismo } from "@/components/sismos/AlarmaSismo";
 import { Icono } from "@/components/ui/Icono";
@@ -38,6 +39,7 @@ const COMO_FUNCIONA = [
 export default function PaginaInicio() {
   return (
     <div className="space-y-6 pb-2 lg:relative lg:left-1/2 lg:w-[min(60rem,calc(100vw_-_17rem))] lg:-translate-x-1/2">
+      <PrecargaMapa />
       <header className="px-4 pt-5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
