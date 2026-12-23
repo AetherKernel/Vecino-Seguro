@@ -39,11 +39,13 @@ describe("privacidad-datos", () => {
     }
   });
 
-  it("lo enviado antes de esta versión se dice en /privacidad y en /borrar-cuenta, con fecha", () => {
+  it("lo enviado antes de esta versión se dice en /privacidad y en /borrar-cuenta, sin fecha fija", () => {
     const anterior = LO_ANTERIOR_A_ESTA_VERSION.join(" ");
     expect(anterior).toMatch(/Arbitrum Sepolia/);
     expect(anterior).toMatch(/no se puede borrar/);
-    expect(anterior).toMatch(/22 de diciembre de 2026/);
+    expect(anterior).toMatch(/Antes de esta versión/);
+    expect(anterior).toMatch(/firma digital o usó una billetera/);
+    expect(anterior).not.toMatch(/\d{4}/);
     expect(anterior).toMatch(/Serenazgo, Policía y Ambulancia/);
     for (const linea of LO_ANTERIOR_A_ESTA_VERSION) expect(LO_QUE_NO_SE_BORRA).toContain(linea);
     expect(leer("src/app/privacidad/page.tsx")).toContain("LO_ANTERIOR_A_ESTA_VERSION");

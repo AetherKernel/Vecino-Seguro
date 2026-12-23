@@ -7,13 +7,14 @@
  *
  * Desde ADR-114, ADR-115 y ADR-116 (2026-12-22) esta versión no ancla en la cadena pública,
  * redondea la ubicación a ~110 m y no envía avisos a ninguna autoridad. Lo que se envió antes
- * ya no se puede borrar y se dice aparte (`LO_ANTERIOR_A_ESTA_VERSION`).
+ * ya no se puede borrar y se dice aparte (`LO_ANTERIOR_A_ESTA_VERSION`), sin fecha fija: la
+ * versión anterior sigue en producción hasta que esta se fusione.
  */
 
 /** Lo que quedó fuera de la app antes de esta versión: no se puede borrar y hay que decirlo. */
 export const LO_ANTERIOR_A_ESTA_VERSION = [
-  "Hasta el 22 de diciembre de 2026, quien firmaba con una billetera enviaba a una red pública de pruebas (Arbitrum Sepolia) la huella de su aviso, su categoría, la zona y la ubicación redondeada. Ya no lo hacemos, pero lo que se envió sigue ahí y no se puede borrar.",
-  "Hasta esa fecha, los botones Serenazgo, Policía y Ambulancia enviaban a nuestro servidor la huella del aviso, su categoría, la zona y la ubicación, sin tu nombre. Ya no existen; lo enviado antes quedó en los registros del servidor y, si había un canal con una autoridad, en su poder.",
+  "Antes de esta versión, quien activó su firma digital o usó una billetera enviaba a una red pública de pruebas (Arbitrum Sepolia) la huella de su aviso, su categoría, la zona y la ubicación redondeada. Ya no lo hacemos, pero lo que se envió sigue ahí y no se puede borrar.",
+  "Antes de esta versión, los botones Serenazgo, Policía y Ambulancia enviaban a nuestro servidor la huella del aviso, su categoría, la zona y la ubicación, sin tu nombre. Ya no existen; lo enviado antes quedó en los registros del servidor y, si había un canal con una autoridad, en su poder.",
 ] as const;
 
 /** Qué guarda la app y dónde. Fuente: `src/lib/storage`, `src/lib/geo.ts`, `/api/circulo`. */

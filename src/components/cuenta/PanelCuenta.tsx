@@ -10,6 +10,7 @@ import { TarjetaReporte } from "@/components/reportes/TarjetaReporte";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso } from "@/components/ui/primitivos";
 import { POLITICA_RECOMPENSA } from "@/lib/antisybil";
+import { CONFIG } from "@/lib/config";
 import { abreviarDireccion } from "@/lib/identidad";
 import type { Reporte } from "@/lib/tipos";
 
@@ -38,9 +39,7 @@ export function PanelCuenta() {
               <Icono nombre="cuenta" className="h-6 w-6" />
             </span>
             <div className="min-w-0">
-              <p className="text-base font-semibold text-texto">
-                {identidad?.seudonimo ?? "…"}
-              </p>
+              <p className="text-base font-semibold text-texto">{identidad?.seudonimo ?? "…"}</p>
               <p className="font-mono text-xs text-tenue">
                 {identidad ? abreviarDireccion(identidad.direccion) : ""}
               </p>
@@ -93,21 +92,24 @@ export function PanelCuenta() {
         )}
       </section>
 
-      <section>
-        <h2 className="etiqueta-seccion mb-2">Demo</h2>
-        <button
-          type="button"
-          onClick={() => void manejarReinicio()}
-          disabled={reiniciando}
-          className="toque w-full rounded-xl border border-borde bg-superficie-alta py-3 text-sm font-medium text-suave disabled:opacity-50"
-        >
-          {reiniciando ? "Reiniciando…" : "Reiniciar datos de demostración"}
-        </button>
-        <p className="mt-2 text-xs leading-relaxed text-tenue">
-          Borra los reportes de este dispositivo y vuelve a sembrar la red de ejemplo. Útil antes de
-          presentar.
-        </p>
-      </section>
+      {/* Solo con datos de demostración encendidos: sin ellos no hay red de ejemplo que sembrar. */}
+      {CONFIG.datosDemo ? (
+        <section>
+          <h2 className="etiqueta-seccion mb-2">Demo</h2>
+          <button
+            type="button"
+            onClick={() => void manejarReinicio()}
+            disabled={reiniciando}
+            className="toque w-full rounded-xl border border-borde bg-superficie-alta py-3 text-sm font-medium text-suave disabled:opacity-50"
+          >
+            {reiniciando ? "Reiniciando…" : "Reiniciar datos de demostración"}
+          </button>
+          <p className="mt-2 text-xs leading-relaxed text-tenue">
+            Borra los reportes de este dispositivo y vuelve a sembrar la red de ejemplo. Útil antes
+            de presentar.
+          </p>
+        </section>
+      ) : null}
 
       <section>
         <h2 className="etiqueta-seccion mb-2">Tus datos</h2>
