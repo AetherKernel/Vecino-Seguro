@@ -133,6 +133,11 @@ export function listaDistritos(): string[] {
   return REFERENCIAS.map((r) => r.nombre).sort((a, b) => a.localeCompare(b, "es"));
 }
 
+/** Centro de referencia de un distrito de la lista local, para llevar el mapa hasta allí. */
+export function coordenadaDeDistrito(nombre: string): Coordenada | null {
+  return REFERENCIAS.find((r) => r.nombre === nombre)?.coordenada ?? null;
+}
+
 export function describirZona(coordenada: Coordenada): DescripcionZona {
   let mejor: Referencia | null = null;
   let mejorDistancia = Number.POSITIVE_INFINITY;

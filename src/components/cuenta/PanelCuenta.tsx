@@ -6,8 +6,10 @@ import { AccesoGoogle } from "@/components/cuenta/AccesoGoogle";
 import { BorrarCuenta } from "@/components/cuenta/BorrarCuenta";
 import { PreferenciasAvisos } from "@/components/cuenta/PreferenciasAvisos";
 import { RevelacionSelectiva } from "@/components/cuenta/RevelacionSelectiva";
+import { AvisosBreves } from "@/components/ui/AvisosBreves";
 import { SelectorEstilos } from "@/components/cuenta/SelectorEstilos";
-import { HojaDetalle } from "@/components/reportes/HojaDetalle";
+import dynamic from "next/dynamic";
+import type { HojaDetalle as TipoHojaDetalle } from "@/components/reportes/HojaDetalle";
 import { TarjetaReporte } from "@/components/reportes/TarjetaReporte";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato } from "@/components/ui/primitivos";
@@ -26,7 +28,22 @@ import type { Reporte } from "@/lib/tipos";
  */
 const VER_PARA_JURADO = false;
 
+// La hoja de detalle (Base UI) se descarga al abrir un reporte.
+const HojaDetalle = dynamic(
+  () => import("@/components/reportes/HojaDetalle").then((m) => m.HojaDetalle),
+  { ssr: false },
+) as typeof TipoHojaDetalle;
+
+/** Los avisos breves (Base UI) solo existen en Cuenta: el resto de la app no los descarga. */
 export function PanelCuenta() {
+  return (
+    <AvisosBreves>
+      <ContenidoCuenta />
+    </AvisosBreves>
+  );
+}
+
+function ContenidoCuenta() {
   const { identidad, cuenta, misReportes, registro, reiniciarDemo, descargarMisDatos, cargando } =
     useApp();
   const [detalle, setDetalle] = useState<Reporte | null>(null);
@@ -59,7 +76,7 @@ export function PanelCuenta() {
     enlace.click();
     // Algunos navegadores leen el archivo despues del clic: se libera un momento despues.
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setAvisoDatos({ ok: true, texto: "Listo, se descargo el archivo con tus datos." });
+    setAvisoDatos({ ok: true, texto: "Listo, se descargó el archivo con tus datos." });
   };
 
   return (

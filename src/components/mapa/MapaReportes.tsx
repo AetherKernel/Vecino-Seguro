@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 import { AccesoRapido } from "@/components/inicio/AccesoRapido";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
-import { HojaDetalle } from "@/components/reportes/HojaDetalle";
 import { TarjetaReporte } from "@/components/reportes/TarjetaReporte";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { TarjetaSismo } from "@/components/sismos/ListaSismos";
@@ -21,6 +20,7 @@ import { urlEstiloMapa } from "@/lib/mapa/estilo";
 import { cargarMapLibre } from "@/lib/mapa/biblioteca";
 import { precalentarEstilo } from "@/lib/mapa/precarga";
 import { soportaWebGL2 } from "@/lib/mapa/webgl";
+import type { HojaDetalle as TipoHojaDetalle } from "@/components/reportes/HojaDetalle";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import type { ContactoEnMapa } from "./tipos";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
@@ -58,6 +58,17 @@ const CargandoMapa = () => {
     </div>
   );
 };
+// La hoja de detalle y el buscador (Base UI) se descargan al usarse: no viajan con la pantalla.
+const HojaDetalle = dynamic(
+  () => import("@/components/reportes/HojaDetalle").then((m) => m.HojaDetalle),
+  { ssr: false },
+) as typeof TipoHojaDetalle;
+const BuscarDistrito = dynamic(() => import("./BuscarDistrito").then((m) => m.BuscarDistrito), {
+  ssr: false,
+  loading: () => (
+    <div aria-hidden="true" className="toque rounded-xl border border-borde bg-superficie" />
+  ),
+});
 const MapaMapLibre = dynamic(() => import("./MapaMapLibre"), { ssr: false, loading: CargandoMapa });
 const MapaLeaflet = dynamic(() => import("./MapaLeaflet"), { ssr: false, loading: CargandoMapa });
 
@@ -175,8 +186,18 @@ export function MapaReportes() {
     solicitar();
   };
 
+  /** El buscador lleva el mapa al distrito elegido, con el mismo vuelo que «Mi ubicación». */
+  const irADistrito = (_distrito: string, centroDistrito: Coordenada) => {
+    setIntento((n) => n + 1);
+    setSeleccionado(null);
+    setVista({ centro: centroDistrito, zoom: 13 });
+  };
+
   return (
     <div className="flex flex-col">
+      <div className="px-4 pb-3">
+        <BuscarDistrito onElegir={irADistrito} />
+      </div>
       {/*
         `isolate` es importante y no es decorativo: Leaflet usa z-index hasta 1000 en sus
         propios controles y su contenedor NO crea contexto de apilamiento, asi que sin esto

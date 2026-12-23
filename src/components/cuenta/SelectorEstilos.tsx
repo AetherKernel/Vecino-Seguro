@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
+import { useAvisoBreve } from "@/components/ui/AvisosBreves";
 import { Icono } from "@/components/ui/Icono";
 import { CATEGORIAS, tinte } from "@/lib/categorias";
 import { descripcionDeEstilo } from "@/lib/estilos/descripciones";
@@ -57,6 +58,7 @@ function VistaPrevia({ estilo }: { estilo: EstiloApp }) {
 
 export function SelectorEstilos() {
   const { estilo: activo, estilos, elegir } = useEstilo();
+  const avisar = useAvisoBreve();
 
   return (
     <section aria-labelledby="titulo-estilos">
@@ -80,7 +82,10 @@ export function SelectorEstilos() {
                   name="estilo-app"
                   value={e.id}
                   checked={marcado}
-                  onChange={() => elegir(e.id)}
+                  onChange={() => {
+                    elegir(e.id);
+                    avisar(`Estilo «${e.nombre}» aplicado. Se guarda solo en este teléfono.`);
+                  }}
                   className="peer sr-only"
                 />
                 <span className="tarjeta block space-y-1.5 border-2 p-2 transition peer-checked:border-marca peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-marca">

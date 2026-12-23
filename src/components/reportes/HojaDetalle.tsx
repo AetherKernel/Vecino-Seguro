@@ -2,7 +2,8 @@
 
 /* eslint-disable @next/next/no-img-element */
 
-import { useEffect, useRef, useState } from "react";
+import { Drawer } from "@base-ui/react/drawer";
+import { useState } from "react";
 import { EstadoDelAviso } from "@/components/emergencia/EstadoDelAviso";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { useApp } from "@/components/proveedores/AppProvider";
@@ -54,19 +55,6 @@ export function HojaDetalle({
   const esMio = reporte.esMio;
   const yaCorrobore = reporte.corroboradoPorMi;
 
-  // onCerrar llega como arrow nueva en cada render de quien la monta, asi que se guarda
-  // en un ref para que el listener no se vuelva a suscribir en cada render.
-  const cerrarRef = useRef(onCerrar);
-  cerrarRef.current = onCerrar;
-
-  useEffect(() => {
-    const alPulsar = (e: KeyboardEvent) => {
-      if (e.key === "Escape") cerrarRef.current();
-    };
-    window.addEventListener("keydown", alPulsar);
-    return () => window.removeEventListener("keydown", alPulsar);
-  }, []);
-
   const manejarEscalar = async (destino: DestinoEscalamiento) => {
     setEscalando(destino);
     setErrorEscalamiento(null);
@@ -95,233 +83,250 @@ export function HojaDetalle({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Detalle del reporte"
-      onClick={onCerrar}
+    // Base UI (ADR-120): foco atrapado, Escape, fondo que no se desplaza y la hoja se arrastra
+    // hacia abajo para cerrarla. El contenido y las acciones son los de siempre.
+    <Drawer.Root
+      open
+      onOpenChange={(abierta) => {
+        if (!abierta) onCerrar();
+      }}
     >
-      <div
-        className="subir-hoja max-h-[85dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border-t border-borde bg-superficie pb-8"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-borde bg-superficie px-4 pb-3 pt-3">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg"
-              style={{ backgroundColor: tinte(categoria.color, 12), color: categoria.color }}
-            >
-              <Icono nombre={categoria.icono} className="h-5 w-5" />
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-texto">{categoria.nombre}</p>
-              <p className="truncate text-xs text-tenue">
-                {reporte.zonaNombre} · {tiempoRelativo(reporte.creadoEn)}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onCerrar}
-            aria-label="Cerrar"
-            className="toque -mr-2 -mt-1 grid place-items-center rounded-full text-tenue"
+      <Drawer.Portal>
+        <Drawer.Backdrop className="hoja-fondo" />
+        <Drawer.Viewport className="fixed inset-0 z-[60] flex items-end justify-center">
+          <Drawer.Popup
+            aria-label="Detalle del reporte"
+            className="hoja-popup max-h-[85dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border-t border-borde bg-superficie pb-8 outline-none"
           >
-            <Icono nombre="cerrar" className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="space-y-5 px-4 pt-4">
-          {reporte.oculto ? (
-            <Aviso tono="alerta" icono="alerta">
-              En revision: otros vecinos reportaron este aviso y nadie mas lo ve mientras el equipo
-              lo revisa.
-            </Aviso>
-          ) : null}
-
-          {reporte.descripcion ? (
-            <p className="text-sm leading-relaxed text-texto">{reporte.descripcion}</p>
-          ) : null}
-
-          {reporte.evidencia?.miniatura ? (
-            <img
-              src={reporte.evidencia.miniatura}
-              alt="Evidencia del reporte"
-              className="w-full rounded-xl border border-borde object-cover"
-            />
-          ) : null}
-
-          <section>
-            <div className="mb-2 flex items-center justify-between">
-              <h3 className="etiqueta-seccion">Registro</h3>
-              {reporte.registro.simulado ? (
-                <EtiquetaSimulado titulo="Se guardó solo en este teléfono: aún no se comparte con otros vecinos" />
-              ) : null}
-            </div>
-            <div className="tarjeta divide-y divide-borde px-4 py-1">
-              <Dato etiqueta="Registro" valor={`n.° ${reporte.registro.secuencia}`} />
-              <Dato etiqueta="Código del reporte" valor={abreviarHash(reporte.contentHash)} mono />
-              <Dato
-                etiqueta="Ubicación aproximada"
-                valor={formatearCoordenada(reporte.coordenada)}
-                mono
-              />
-              {reporte.evidencia ? (
-                <Dato
-                  etiqueta="Foto"
-                  valor={
-                    reporte.evidencia.bytes > 0
-                      ? `Adjunta · ${formatearBytes(reporte.evidencia.bytes)}`
-                      : "Adjunta"
-                  }
-                />
-              ) : null}
-            </div>
-          </section>
-
-          <section>
-            <h3 className="etiqueta-seccion mb-2">
-              {reporte.corroboraciones === 0
-                ? "Sin confirmar todavía"
-                : reporte.corroboraciones === 1
-                  ? "1 vecino lo confirmó"
-                  : `${reporte.corroboraciones} vecinos lo confirmaron`}
-            </h3>
-            {esMio ? (
-              <p className="text-xs text-tenue">
-                Es tu reporte. La corroboracion tiene que venir de otro vecino.
-              </p>
-            ) : yaCorrobore ? (
-              <Aviso tono="exito" icono="check">
-                Ya confirmaste este reporte.
-              </Aviso>
-            ) : (
-              <>
+            <Drawer.Content>
+              <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 rounded-full bg-borde" />
+              <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-borde bg-superficie px-4 pb-3 pt-3">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-lg"
+                    style={{ backgroundColor: tinte(categoria.color, 12), color: categoria.color }}
+                  >
+                    <Icono nombre={categoria.icono} className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-texto">{categoria.nombre}</p>
+                    <p className="truncate text-xs text-tenue">
+                      {reporte.zonaNombre} · {tiempoRelativo(reporte.creadoEn)}
+                    </p>
+                  </div>
+                </div>
                 <button
                   type="button"
-                  disabled={corroborando}
-                  onClick={() => void manejarCorroborar()}
-                  className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-marca/40 bg-marca/10 py-3 text-sm font-semibold text-marca transition active:scale-[0.99] disabled:opacity-50"
+                  onClick={onCerrar}
+                  aria-label="Cerrar"
+                  className="toque -mr-2 -mt-1 grid place-items-center rounded-full text-tenue"
                 >
-                  <Icono nombre="check" className="h-4 w-4" />
-                  {corroborando ? "Confirmando…" : "Yo también lo vi"}
+                  <Icono nombre="cerrar" className="h-5 w-5" />
                 </button>
+              </div>
 
-                {rechazoCorroboracion ? (
-                  <div className="mt-2">
-                    <Aviso tono="alerta" icono="ubicacion">
-                      {rechazoCorroboracion}
-                    </Aviso>
-                  </div>
-                ) : (
-                  <p className="mt-2 text-xs leading-relaxed text-tenue">
-                    Solo puede confirmar quien esté a menos de{" "}
-                    {LIMITES_ANTISYBIL.radioCorroboracionM} m del hecho. Así se sabe que de verdad
-                    estuviste ahí.
-                  </p>
-                )}
-              </>
-            )}
-          </section>
-
-          <section>
-            <div className="mb-2 flex items-center justify-between">
-              <h3 className="etiqueta-seccion">Aviso a la autoridad (en preparacion)</h3>
-              {reporte.escalamiento?.simulado ? <EtiquetaSimulado /> : null}
-            </div>
-
-            <div className="mb-2">
-              <LlamarEmergencia />
-            </div>
-
-            {reporte.escalamiento ? (
-              <EstadoDelAviso
-                folio={reporte.escalamiento.folio}
-                simulado={reporte.escalamiento.simulado}
-                aceptado={reporte.escalamiento.aceptado}
-                motivo={reporte.escalamiento.simulado ? undefined : reporte.escalamiento.mensaje}
-              />
-            ) : null}
-
-            {/* Se puede reintentar mientras no haya salido; un simulacro no cambia al repetirlo. */}
-            {reporte.escalamiento &&
-            (reporte.escalamiento.simulado || autoridadAvisada(reporte.escalamiento)) ? null : (
-              <>
-                <div className="grid grid-cols-3 gap-2">
-                  {DESTINOS.map((d) => (
-                    <button
-                      key={d.id}
-                      type="button"
-                      disabled={escalando !== null}
-                      onClick={() => void manejarEscalar(d.id)}
-                      className="toque rounded-xl border border-alerta/40 bg-alerta/10 px-2 py-3 text-sm font-semibold text-alerta transition active:scale-[0.98] disabled:opacity-50"
-                    >
-                      {escalando === d.id ? "Enviando…" : d.etiqueta}
-                    </button>
-                  ))}
-                </div>
-                {errorEscalamiento ? (
-                  <div className="mt-2">
-                    <EstadoDelAviso folio={null} simulado motivo={errorEscalamiento} />
-                  </div>
-                ) : null}
-                <p className="mt-2 text-xs leading-relaxed text-tenue">
-                  Todavía ninguna autoridad recibe estos avisos. El aviso lleva el código del
-                  reporte, la categoría, la zona y la ubicación aproximada; nunca tu identidad.
-                </p>
-              </>
-            )}
-          </section>
-
-          {esMio ? (
-            <section>
-              <h3 className="etiqueta-seccion mb-2">Tu reporte</h3>
-              {confirmando ? (
-                <div className="space-y-3">
+              <div className="space-y-5 px-4 pt-4">
+                {reporte.oculto ? (
                   <Aviso tono="alerta" icono="alerta">
-                    Vas a borrar este reporte. Desaparece de verdad y no se puede deshacer.
+                    En revision: otros vecinos reportaron este aviso y nadie mas lo ve mientras el
+                    equipo lo revisa.
                   </Aviso>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      disabled={borrando}
-                      onClick={() => setConfirmando(false)}
-                      className="toque rounded-xl border border-borde bg-superficie-alta py-3 text-sm font-medium text-suave disabled:opacity-50"
-                    >
-                      Cancelar
-                    </button>
-                    <button
-                      type="button"
-                      disabled={borrando}
-                      onClick={() => void manejarBorrar()}
-                      className="toque rounded-xl bg-emergencia py-3 text-sm font-semibold text-sobre-emergencia disabled:opacity-50"
-                    >
-                      {borrando ? "Borrando…" : "Si, borrar"}
-                    </button>
+                ) : null}
+
+                {reporte.descripcion ? (
+                  <p className="text-sm leading-relaxed text-texto">{reporte.descripcion}</p>
+                ) : null}
+
+                {reporte.evidencia?.miniatura ? (
+                  <img
+                    src={reporte.evidencia.miniatura}
+                    alt="Evidencia del reporte"
+                    className="w-full rounded-xl border border-borde object-cover"
+                  />
+                ) : null}
+
+                <section>
+                  <div className="mb-2 flex items-center justify-between">
+                    <h3 className="etiqueta-seccion">Registro</h3>
+                    {reporte.registro.simulado ? (
+                      <EtiquetaSimulado titulo="Se guardó solo en este teléfono: aún no se comparte con otros vecinos" />
+                    ) : null}
                   </div>
-                  {errorBorrado ? (
-                    <div role="alert">
-                      <Aviso tono="alerta" icono="alerta">
-                        {errorBorrado}
-                      </Aviso>
-                    </div>
+                  <div className="tarjeta divide-y divide-borde px-4 py-1">
+                    <Dato etiqueta="Registro" valor={`n.° ${reporte.registro.secuencia}`} />
+                    <Dato
+                      etiqueta="Código del reporte"
+                      valor={abreviarHash(reporte.contentHash)}
+                      mono
+                    />
+                    <Dato
+                      etiqueta="Ubicación aproximada"
+                      valor={formatearCoordenada(reporte.coordenada)}
+                      mono
+                    />
+                    {reporte.evidencia ? (
+                      <Dato
+                        etiqueta="Foto"
+                        valor={
+                          reporte.evidencia.bytes > 0
+                            ? `Adjunta · ${formatearBytes(reporte.evidencia.bytes)}`
+                            : "Adjunta"
+                        }
+                      />
+                    ) : null}
+                  </div>
+                </section>
+
+                <section>
+                  <h3 className="etiqueta-seccion mb-2">
+                    {reporte.corroboraciones === 0
+                      ? "Sin confirmar todavía"
+                      : reporte.corroboraciones === 1
+                        ? "1 vecino lo confirmó"
+                        : `${reporte.corroboraciones} vecinos lo confirmaron`}
+                  </h3>
+                  {esMio ? (
+                    <p className="text-xs text-tenue">
+                      Es tu reporte. La corroboracion tiene que venir de otro vecino.
+                    </p>
+                  ) : yaCorrobore ? (
+                    <Aviso tono="exito" icono="check">
+                      Ya confirmaste este reporte.
+                    </Aviso>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        disabled={corroborando}
+                        onClick={() => void manejarCorroborar()}
+                        className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-marca/40 bg-marca/10 py-3 text-sm font-semibold text-marca transition active:scale-[0.99] disabled:opacity-50"
+                      >
+                        <Icono nombre="check" className="h-4 w-4" />
+                        {corroborando ? "Confirmando…" : "Yo también lo vi"}
+                      </button>
+
+                      {rechazoCorroboracion ? (
+                        <div className="mt-2">
+                          <Aviso tono="alerta" icono="ubicacion">
+                            {rechazoCorroboracion}
+                          </Aviso>
+                        </div>
+                      ) : (
+                        <p className="mt-2 text-xs leading-relaxed text-tenue">
+                          Solo puede confirmar quien esté a menos de{" "}
+                          {LIMITES_ANTISYBIL.radioCorroboracionM} m del hecho. Así se sabe que de
+                          verdad estuviste ahí.
+                        </p>
+                      )}
+                    </>
+                  )}
+                </section>
+
+                <section>
+                  <div className="mb-2 flex items-center justify-between">
+                    <h3 className="etiqueta-seccion">Aviso a la autoridad (en preparacion)</h3>
+                    {reporte.escalamiento?.simulado ? <EtiquetaSimulado /> : null}
+                  </div>
+
+                  <div className="mb-2">
+                    <LlamarEmergencia />
+                  </div>
+
+                  {reporte.escalamiento ? (
+                    <EstadoDelAviso
+                      folio={reporte.escalamiento.folio}
+                      simulado={reporte.escalamiento.simulado}
+                      aceptado={reporte.escalamiento.aceptado}
+                      motivo={
+                        reporte.escalamiento.simulado ? undefined : reporte.escalamiento.mensaje
+                      }
+                    />
                   ) : null}
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmando(true)}
-                  className="toque w-full rounded-xl border border-borde bg-superficie-alta py-3 text-sm font-medium text-suave"
-                >
-                  Borrar mi reporte
-                </button>
-              )}
-            </section>
-          ) : (
-            <ReportarAviso key={reporte.id} idReporte={reporte.id} />
-          )}
-        </div>
-      </div>
-    </div>
+
+                  {/* Se puede reintentar mientras no haya salido; un simulacro no cambia al repetirlo. */}
+                  {reporte.escalamiento &&
+                  (reporte.escalamiento.simulado ||
+                    autoridadAvisada(reporte.escalamiento)) ? null : (
+                    <>
+                      <div className="grid grid-cols-3 gap-2">
+                        {DESTINOS.map((d) => (
+                          <button
+                            key={d.id}
+                            type="button"
+                            disabled={escalando !== null}
+                            onClick={() => void manejarEscalar(d.id)}
+                            className="toque rounded-xl border border-alerta/40 bg-alerta/10 px-2 py-3 text-sm font-semibold text-alerta transition active:scale-[0.98] disabled:opacity-50"
+                          >
+                            {escalando === d.id ? "Enviando…" : d.etiqueta}
+                          </button>
+                        ))}
+                      </div>
+                      {errorEscalamiento ? (
+                        <div className="mt-2">
+                          <EstadoDelAviso folio={null} simulado motivo={errorEscalamiento} />
+                        </div>
+                      ) : null}
+                      <p className="mt-2 text-xs leading-relaxed text-tenue">
+                        Todavía ninguna autoridad recibe estos avisos. El aviso lleva el código del
+                        reporte, la categoría, la zona y la ubicación aproximada; nunca tu
+                        identidad.
+                      </p>
+                    </>
+                  )}
+                </section>
+
+                {esMio ? (
+                  <section>
+                    <h3 className="etiqueta-seccion mb-2">Tu reporte</h3>
+                    {confirmando ? (
+                      <div className="space-y-3">
+                        <Aviso tono="alerta" icono="alerta">
+                          Vas a borrar este reporte. Desaparece de verdad y no se puede deshacer.
+                        </Aviso>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            disabled={borrando}
+                            onClick={() => setConfirmando(false)}
+                            className="toque rounded-xl border border-borde bg-superficie-alta py-3 text-sm font-medium text-suave disabled:opacity-50"
+                          >
+                            Cancelar
+                          </button>
+                          <button
+                            type="button"
+                            disabled={borrando}
+                            onClick={() => void manejarBorrar()}
+                            className="toque rounded-xl bg-emergencia py-3 text-sm font-semibold text-sobre-emergencia disabled:opacity-50"
+                          >
+                            {borrando ? "Borrando…" : "Si, borrar"}
+                          </button>
+                        </div>
+                        {errorBorrado ? (
+                          <div role="alert">
+                            <Aviso tono="alerta" icono="alerta">
+                              {errorBorrado}
+                            </Aviso>
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmando(true)}
+                        className="toque w-full rounded-xl border border-borde bg-superficie-alta py-3 text-sm font-medium text-suave"
+                      >
+                        Borrar mi reporte
+                      </button>
+                    )}
+                  </section>
+                ) : (
+                  <ReportarAviso key={reporte.id} idReporte={reporte.id} />
+                )}
+              </div>
+            </Drawer.Content>
+          </Drawer.Popup>
+        </Drawer.Viewport>
+      </Drawer.Portal>
+    </Drawer.Root>
   );
 }
