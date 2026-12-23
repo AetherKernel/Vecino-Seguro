@@ -31,7 +31,7 @@ import {
 import { cargarReportes, guardarReportes, limpiarReportes } from "@/lib/repositorio";
 import { construirReportesSembrados } from "@/lib/seed";
 import { obtenerAdaptadorDeEvidencia } from "@/lib/storage";
-import type { DestinoEscalamiento, Identidad, Reporte } from "@/lib/tipos";
+import type { Identidad, Reporte } from "@/lib/tipos";
 
 /**
  * Estado de la aplicacion.
@@ -42,23 +42,6 @@ import type { DestinoEscalamiento, Identidad, Reporte } from "@/lib/tipos";
  */
 
 type SolicitudUI = Omit<SolicitudReporte, "identidad" | "reportesPrevios">;
-
-/**
- * Resultado del escalamiento. Se devuelve siempre un objeto, nunca null:
- * un boton que no dice nada cuando falla es el peor resultado posible en una demo
- * en vivo — el vecino no sabe si el aviso salio o no.
- */
-export interface ResultadoEscalamiento {
-  ok: boolean;
-  folio: string | null;
-  /** El canal de la autoridad acepto el aviso. */
-  aceptado: boolean;
-  simulado: boolean;
-  mensaje: string;
-}
-
-/** El servidor ya se corta a los 4 s; el cliente espera un poco mas por el arranque en frio. */
-const TIMEOUT_ESCALAMIENTO_MS = 10_000;
 
 /** Cuenta de Google vinculada. Privada: nunca se muestra a la red ni toca la cadena. */
 export interface CuentaVinculada {
@@ -82,7 +65,6 @@ interface EstadoApp {
   ) => Promise<ResultadoFlujo>;
   /** Devuelve el veredicto: si no se permitio, dice por que (ADR-041). */
   corroborar: (idReporte: string) => ResultadoCorroboracion;
-  escalar: (idReporte: string, destino: DestinoEscalamiento) => Promise<ResultadoEscalamiento>;
   reiniciarDemo: () => Promise<void>;
 }
 
@@ -106,13 +88,15 @@ function reportesCorroboradosPor(nuevo: Reporte, previos: readonly Reporte[]): S
 }
 
 function agregarCorroboracion(reporte: Reporte, direccion: string): Reporte {
-  const yaEsta = reporte.corroboraciones.some(
-    (d) => d.toLowerCase() === direccion.toLowerCase(),
-  );
+  const yaEsta = reporte.corroboraciones.some((d) => d.toLowerCase() === direccion.toLowerCase());
   if (yaEsta) return reporte;
 
   const corroboraciones = [...reporte.corroboraciones, direccion.toLowerCase()];
-  return { ...reporte, corroboraciones, recompensa: recompensaTrasCorroborar(corroboraciones.length) };
+  return {
+    ...reporte,
+    corroboraciones,
+    recompensa: recompensaTrasCorroborar(corroboraciones.length),
+  };
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -266,88 +250,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!veredicto.permitido) return veredicto;
 
       persistir(
-        reportes.map((r) => (r.id === idReporte ? agregarCorroboracion(r, identidad.direccion) : r)),
+        reportes.map((r) =>
+          r.id === idReporte ? agregarCorroboracion(r, identidad.direccion) : r,
+        ),
       );
       return veredicto;
     },
     [identidad, persistir, reportes, ubicacion.coordenada],
-  );
-
-  const escalar = useCallback<EstadoApp["escalar"]>(
-    async (idReporte, destino) => {
-      const fallo = (mensaje: string): ResultadoEscalamiento => ({
-        ok: false,
-        folio: null,
-        aceptado: false,
-        simulado: true,
-        mensaje,
-      });
-
-      const reporte = reportes.find((r) => r.id === idReporte);
-      if (!reporte) return fallo("No se encontro el reporte en este dispositivo.");
-
-      try {
-        const respuesta = await fetch("/api/escalamiento", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            contentHash: reporte.contentHash,
-            categoria: reporte.categoria,
-            destino,
-            coordenada: reporte.coordenada,
-            zonaNombre: reporte.zonaNombre,
-            cid: reporte.evidencia?.cid ?? null,
-          }),
-          signal: AbortSignal.timeout(TIMEOUT_ESCALAMIENTO_MS),
-        });
-
-        if (!respuesta.ok) {
-          return fallo(`El servicio de avisos respondio ${respuesta.status}.`);
-        }
-
-        const datos: unknown = await respuesta.json();
-        const cuerpo = datos as {
-          folio?: string;
-          simulado?: boolean;
-          aceptado?: boolean;
-          mensaje?: string;
-        };
-        if (!cuerpo.folio) {
-          return fallo("La respuesta del servicio llego incompleta. Intenta de nuevo.");
-        }
-
-        const resultado: ResultadoEscalamiento = {
-          ok: true,
-          folio: cuerpo.folio,
-          aceptado: cuerpo.aceptado !== false,
-          simulado: cuerpo.simulado ?? true,
-          mensaje: cuerpo.mensaje ?? "",
-        };
-
-        persistir(
-          reportes.map((r) =>
-            r.id === idReporte
-              ? {
-                  ...r,
-                  escalamiento: {
-                    folio: resultado.folio ?? "",
-                    destino,
-                    creadoEn: Date.now(),
-                    simulado: resultado.simulado,
-                    aceptado: resultado.aceptado,
-                    mensaje: resultado.mensaje,
-                  },
-                }
-              : r,
-          ),
-        );
-        return resultado;
-      } catch {
-        // Incluye el corte por AbortSignal: red del movil caida o funcion sin responder.
-        return fallo("No hubo respuesta del canal de la autoridad.");
-      }
-    },
-    [persistir, reportes],
   );
 
   /**
@@ -365,9 +274,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const valor = useMemo<EstadoApp>(() => {
     const mios = identidad
-      ? reportes.filter(
-          (r) => r.autorDireccion.toLowerCase() === identidad.direccion.toLowerCase(),
-        )
+      ? reportes.filter((r) => r.autorDireccion.toLowerCase() === identidad.direccion.toLowerCase())
       : [];
 
     const sumar = (estado: "otorgada" | "pendiente_corroboracion") =>
@@ -393,10 +300,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       misReportes: mios,
       enviarReporte,
       corroborar,
-      escalar,
       reiniciarDemo,
     };
-  }, [cargando, corroborar, enviarReporte, escalar, identidad, reiniciarDemo, reportes, sesion]);
+  }, [cargando, corroborar, enviarReporte, identidad, reiniciarDemo, reportes, sesion]);
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

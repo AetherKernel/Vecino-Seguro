@@ -76,7 +76,24 @@ const ETIQUETA_DESTINO: Record<string, string> = {
   ambulancia: "Central de emergencias medicas",
 };
 
+/**
+ * ADR-116: main ya no avisa a ninguna autoridad ni envía avisos fuera del teléfono. Con esto en
+ * `false` la ruta responde 410 antes de leer el cuerpo, aunque haya ESCALATION_WEBHOOK_URL. El
+ * resto del archivo se conserva para retomarlo con una decisión nueva.
+ */
+const AVISO_A_AUTORIDAD_ACTIVO: boolean = false;
+
 export async function POST(request: Request) {
+  if (!AVISO_A_AUTORIDAD_ACTIVO) {
+    return NextResponse.json(
+      {
+        error:
+          "El aviso desde la app todavía no está disponible. Si es urgente, llama al 105, 116 o 106.",
+      },
+      { status: 410 },
+    );
+  }
+
   let datos: unknown;
   try {
     datos = await request.json();
@@ -133,7 +150,8 @@ export async function POST(request: Request) {
         folio,
         simulado: false,
         aceptado: false,
-        mensaje: "No se pudo contactar al canal de la autoridad. El reporte sigue en la red vecinal.",
+        mensaje:
+          "No se pudo contactar al canal de la autoridad. El reporte sigue en la red vecinal.",
         aviso,
       });
     }

@@ -38,3 +38,24 @@ describe("la cadena pública está apagada en main (ADR-114)", () => {
     vi.unstubAllEnvs();
   });
 });
+
+describe("main no envía avisos a ninguna autoridad (ADR-116)", () => {
+  it("ninguna pantalla ni proveedor llama a /api/escalamiento ni ofrece los botones", async () => {
+    const { readdirSync, statSync } = await import("node:fs");
+    const archivos: string[] = [];
+    const recorrer = (dir: string) => {
+      for (const nombre of readdirSync(dir)) {
+        const ruta = `${dir}/${nombre}`;
+        if (statSync(ruta).isDirectory()) recorrer(ruta);
+        else if (/\.(ts|tsx)$/.test(nombre) && !/\.test\.tsx?$/.test(nombre)) archivos.push(ruta);
+      }
+    };
+    recorrer("src/components");
+    recorrer("src/lib");
+    for (const ruta of archivos) {
+      const fuente = leer(ruta);
+      expect(fuente, ruta).not.toContain("/api/escalamiento");
+      expect(fuente, ruta).not.toMatch(/\bescalar\(|manejarEscalar|Aviso a la autoridad \(en prepar/);
+    }
+  });
+});

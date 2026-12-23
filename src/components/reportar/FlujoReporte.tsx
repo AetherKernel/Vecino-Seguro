@@ -5,10 +5,9 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { EstadoDelAviso } from "@/components/emergencia/EstadoDelAviso";
 import { HospitalesCercanos } from "@/components/emergencia/HospitalesCercanos";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
-import { useApp, type ResultadoEscalamiento } from "@/components/proveedores/AppProvider";
+import { useApp } from "@/components/proveedores/AppProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { CabeceraResultado } from "@/components/reportar/CabeceraResultado";
 import { Icono } from "@/components/ui/Icono";
@@ -17,7 +16,6 @@ import { POLITICA_RECOMPENSA } from "@/lib/antisybil";
 import { CATEGORIAS, esIdCategoria, obtenerCategoria } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import { textoConfirmaciones } from "@/lib/confirmaciones";
-import { autoridadAvisada } from "@/lib/emergencias";
 import { TEXTO_ETAPA, type EtapaFlujo, type ResultadoFlujo } from "@/lib/flujo-reporte";
 import { abreviarHash } from "@/lib/formato";
 import { formatearCoordenada } from "@/lib/geo";
@@ -46,7 +44,7 @@ type Paso = "categoria" | "detalle" | "enviando" | "resultado";
 const UBICACION_DEMO: Coordenada = { lat: -11.9762, lng: -76.9941 };
 
 export function FlujoReporte() {
-  const { enviarReporte, escalar } = useApp();
+  const { enviarReporte } = useApp();
   const { coordenada: ubicacionCompartida, precisionM: precisionCompartida } = useUbicacion();
 
   // El panel comunitario de sismos enlaza a /reportar?categoria=sismo_sentido para que
@@ -74,9 +72,7 @@ export function FlujoReporte() {
   );
   const [etapa, setEtapa] = useState<EtapaFlujo>("validando");
   const [resultado, setResultado] = useState<ResultadoFlujo | null>(null);
-  const [escalamiento, setEscalamiento] = useState<ResultadoEscalamiento | null>(null);
   /** Que destino se esta enviando, para que solo ESE boton diga "Enviando". */
-  const [escalando, setEscalando] = useState<"serenazgo" | "policia" | "ambulancia" | null>(null);
 
   const inputArchivo = useRef<HTMLInputElement>(null);
 
@@ -137,8 +133,6 @@ export function FlujoReporte() {
     setZonaManual(null);
     setEstadoGps("inactivo");
     setResultado(null);
-    setEscalamiento(null);
-    setEscalando(null);
   };
 
   const enviar = async () => {
@@ -147,7 +141,13 @@ export function FlujoReporte() {
     setEtapa("validando");
 
     const res = await enviarReporte(
-      { categoria, descripcion, coordenada, archivo, zonaNombreManual: zonaManual },
+      {
+        categoria,
+        descripcion,
+        coordenada,
+        archivo,
+        zonaNombreManual: zonaManual,
+      },
       setEtapa,
     );
 
@@ -201,16 +201,13 @@ export function FlujoReporte() {
               <span className="mt-0.5 block text-xs leading-relaxed text-suave">
                 {c.descripcionCorta}
               </span>
-              <span className="mt-1.5 block text-xs leading-relaxed text-tenue">
-                {c.ejemplos}
-              </span>
+              <span className="mt-1.5 block text-xs leading-relaxed text-tenue">{c.ejemplos}</span>
             </span>
           </button>
         ))}
 
         <Aviso tono="info" icono="candado">
-          Reportas con un nombre de usuario inventado (alias). Tu nombre y tu correo no se
-          publican.
+          Reportas con un nombre de usuario inventado (alias). Tu nombre y tu correo no se publican.
         </Aviso>
       </div>
     );
@@ -235,7 +232,10 @@ export function FlujoReporte() {
 
         <div
           className="flex items-center gap-3 rounded-xl border p-3"
-          style={{ borderColor: `${cat.color}55`, backgroundColor: `${cat.color}12` }}
+          style={{
+            borderColor: `${cat.color}55`,
+            backgroundColor: `${cat.color}12`,
+          }}
         >
           <Icono nombre={cat.icono} className="h-5 w-5" />
           <span className="text-sm font-medium">{cat.nombre}</span>
@@ -259,7 +259,11 @@ export function FlujoReporte() {
                   className="toque flex items-center rounded-full border border-borde px-3.5 text-left text-xs leading-tight transition"
                   style={
                     activa
-                      ? { borderColor: cat.color, backgroundColor: `${cat.color}1f`, color: cat.color }
+                      ? {
+                          borderColor: cat.color,
+                          backgroundColor: `${cat.color}1f`,
+                          color: cat.color,
+                        }
                       : undefined
                   }
                 >
@@ -341,8 +345,8 @@ export function FlujoReporte() {
             </p>
           ) : null}
           <p className="mt-1.5 text-xs leading-relaxed text-tenue">
-            Antes de subirla, la foto se comprime y se le quitan los metadatos
-            (ubicación GPS y datos del teléfono): lo único que viaja es la imagen.
+            Antes de subirla, la foto se comprime y se le quitan los metadatos (ubicación GPS y
+            datos del teléfono): lo único que viaja es la imagen.
           </p>
         </div>
 
@@ -385,8 +389,8 @@ export function FlujoReporte() {
                     {precisionPobre ? (
                       <p className="mt-2 text-xs leading-relaxed text-ambar">
                         Tu navegador te ubico con un margen de ±{Math.round(precisionM)} m
-                        (probablemente por wifi, no por GPS). El distrito de abajo puede estar
-                        mal: revisalo antes de publicar.
+                        (probablemente por wifi, no por GPS). El distrito de abajo puede estar mal:
+                        revisalo antes de publicar.
                       </p>
                     ) : null}
 
@@ -445,8 +449,8 @@ export function FlujoReporte() {
                 </div>
                 {CONFIG.datosDemo ? null : (
                   <p className="text-xs leading-relaxed text-tenue">
-                    Activa la ubicación de este sitio en los ajustes del navegador y toca «Reintentar
-                    GPS». No publicamos avisos en un punto aproximado.
+                    Activa la ubicación de este sitio en los ajustes del navegador y toca
+                    «Reintentar GPS». No publicamos avisos en un punto aproximado.
                   </p>
                 )}
               </div>
@@ -583,41 +587,10 @@ export function FlujoReporte() {
             <LlamarEmergencia />
             <HospitalesCercanos />
 
-            {escalamiento ? (
-              <EstadoDelAviso
-                folio={escalamiento.folio}
-                simulado={escalamiento.simulado}
-                aceptado={escalamiento.aceptado}
-                // El texto de un envio simulado ya lo dice el propio componente.
-                motivo={escalamiento.ok && escalamiento.simulado ? undefined : escalamiento.mensaje}
-              />
-            ) : null}
-
-            {/* Se puede reintentar mientras no haya salido; un simulacro no cambia al repetirlo. */}
-            {!escalamiento?.ok || (!escalamiento.simulado && !autoridadAvisada(escalamiento)) ? (
-              <>
-                <div className="grid grid-cols-3 gap-2">
-                  {(["serenazgo", "policia", "ambulancia"] as const).map((d) => (
-                    <button
-                      key={d}
-                      type="button"
-                      disabled={escalando !== null}
-                      onClick={async () => {
-                        setEscalando(d);
-                        setEscalamiento(await escalar(reporte.id, d));
-                        setEscalando(null);
-                      }}
-                      className="toque rounded-xl border border-alerta/40 bg-alerta/10 px-2 py-3 text-sm font-semibold capitalize text-alerta transition active:scale-[0.98] disabled:opacity-50"
-                    >
-                      {escalando === d ? "Enviando…" : d}
-                    </button>
-                  ))}
-                </div>
-                <p className="text-xs leading-relaxed text-tenue">
-                  El aviso desde la app está en preparación: estos botones no reemplazan la llamada. Al tocarlos enviamos a nuestro servidor la huella del aviso, su categoría, la zona y la ubicación redondeada, sin tu nombre.
-                </p>
-              </>
-            ) : null}
+            <p className="text-xs leading-relaxed text-tenue">
+              La app todavía no avisa a la policía ni al serenazgo por ti. Si es urgente, llama al
+              105, 116 o 106.
+            </p>
           </section>
         ) : null}
 
@@ -629,7 +602,11 @@ export function FlujoReporte() {
             <Dato etiqueta="Categoría" valor={cat.nombre} />
             <Dato etiqueta="Huella del aviso" valor={abreviarHash(reporte.contentHash)} mono />
             {reporte.evidencia ? (
-              <Dato etiqueta="Código de la foto" valor={abreviarHash(reporte.evidencia.cid, 5)} mono />
+              <Dato
+                etiqueta="Código de la foto"
+                valor={abreviarHash(reporte.evidencia.cid, 5)}
+                mono
+              />
             ) : null}
           </div>
         </section>
@@ -641,7 +618,8 @@ export function FlujoReporte() {
               {textoConfirmaciones(reporte.corroboraciones.length)}
             </p>
             <p className="mt-1.5 text-xs leading-relaxed text-tenue">
-              Solo confirma quien esta a menos de {POLITICA_RECOMPENSA.radioCorroboracionM} m del hecho.
+              Solo confirma quien esta a menos de {POLITICA_RECOMPENSA.radioCorroboracionM} m del
+              hecho.
             </p>
           </div>
         </section>

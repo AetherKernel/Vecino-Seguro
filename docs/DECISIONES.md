@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**64 decisiones registradas · 34 esperan validacion humana**
+**65 decisiones registradas · 35 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -44,6 +44,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-113 | Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps | Aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan. La licencia de RENIPRESS ya está confirmada en la ficha del conjunto de datos (ODC-By, el 2026-12-21). |
 | ADR-114 | main nunca ancla ni firma en la cadena pública, sea cual sea NEXT_PUBLIC_CHAIN_MODE | Confirmar que se acepta perder el mapa compartido por la cadena para el estreno, quitar las variables de cadena y de Privy en Vercel, y decidir si se retira la dependencia de Privy y viem con un ADR aparte. |
 | ADR-115 | La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse | Confirmar que 110 m es suficiente para el mapa y la corroboración, y alinear la constante con staging y el backend antes de fusionarlos: cambia los hashes que se calculan allí. |
+| ADR-116 | main no ofrece avisar a Serenazgo, Policía o Ambulancia desde la app y no envía nada a /api/escalamiento | Quitar ESCALATION_WEBHOOK_URL de Vercel y decidir si hay que revisar o borrar registros de envíos anteriores. |
 
 ## Indice
 
@@ -113,6 +114,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-113](#adr-113) | Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps | IA+Humano | aceptada | alta | Producto y UX, Problema e impacto |
 | [ADR-114](#adr-114) | main nunca ancla ni firma en la cadena pública, sea cual sea NEXT_PUBLIC_CHAIN_MODE | IA+Humano | aceptada | alta | Problema e impacto, Implementacion tecnica |
 | [ADR-115](#adr-115) | La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse | IA+Humano | aceptada | alta | Problema e impacto, Producto y UX |
+| [ADR-116](#adr-116) | main no ofrece avisar a Serenazgo, Policía o Ambulancia desde la app y no envía nada a /api/escalamiento | IA+Humano | aceptada | alta | Problema e impacto, Producto y UX |
 
 ---
 
@@ -2136,3 +2138,34 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/geo.ts`, `src/lib/geo.test.ts`, `src/components/mapa/MapaLeaflet.tsx`, `src/lib/flujo-reporte.ts`
 
 > **Necesita decision humana:** Confirmar que 110 m es suficiente para el mapa y la corroboración, y alinear la constante con staging y el backend antes de fusionarlos: cambia los hashes que se calculan allí.
+
+---
+
+## ADR-116
+
+### main no ofrece avisar a Serenazgo, Policía o Ambulancia desde la app y no envía nada a /api/escalamiento
+
+`2026-12-22` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** Los botones «Serenazgo», «Policía» y «Ambulancia» del resultado de un reporte y del detalle decían «en preparación» pero enviaban a /api/escalamiento la huella del aviso, su categoría, la zona, la ubicación y el código de la foto, y, con ESCALATION_WEBHOOK_URL configurada, lo reenviaban a un tercero. No hay convenio con ninguna autoridad (ADR-111), así que el envío no servía para avisar a nadie y sí movía datos. José aceptó quitarlos para el estreno.
+
+**Alternativas descartadas.**
+
+- *Dejar los botones y avisar mejor qué se envía* — Sigue enviando datos sin ninguna entrega real a una autoridad; el aviso honesto es «llama».
+- *Borrar la ruta /api/escalamiento y sus pruebas* — No se borran archivos sin aprobación y el contrato de integración puede retomarse con un convenio real; basta con que la ruta se niegue.
+
+**Decision.** FlujoReporte y HojaDetalle ya no muestran los botones ni llaman a escalar(): se quitó esa función del AppProvider. Quedan las llamadas 105, 116 y 106, los hospitales y un texto que dice que la app todavía no avisa a la policía ni al serenazgo. La ruta /api/escalamiento responde 410 antes de leer el cuerpo, aunque haya webhook, y su prueba lo verifica. Un test recorre src/components y src/lib y falla si algo vuelve a llamar a esa ruta. Los avisos que ya habían sido enviados antes conservan su estado (EstadoDelAviso) en el detalle.
+
+**Consecuencias.**
+
+- El vecino no tiene en la app un camino de aviso a la autoridad: solo llamar. La portada, la landing y los textos ya decían eso (ADR-111).
+- El código del envío y el de la ruta se conservan sin uso (la ruta tras un interruptor en false) para retomarlos con un convenio y una decisión nueva.
+- Lo que ya se envió antes de este cambio quedó en los registros del servidor y, si hubo webhook, en el tercero: la app no puede borrarlo.
+
+**Costo de revertir.** Bajo: devolver el interruptor a true, restaurar escalar() y los botones desde el historial de git.
+
+**Sirve a.** Problema e impacto, Producto y UX
+
+**Evidencia en el codigo.** `src/app/api/escalamiento/route.ts`, `src/app/api/escalamiento/route.test.ts`, `src/lib/chain-apagada.test.ts`, `src/components/reportar/FlujoReporte.tsx`, `src/components/reportes/HojaDetalle.tsx`
+
+> **Necesita decision humana:** Quitar ESCALATION_WEBHOOK_URL de Vercel y decidir si hay que revisar o borrar registros de envíos anteriores.

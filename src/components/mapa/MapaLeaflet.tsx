@@ -123,11 +123,7 @@ function AjustarTamano() {
  * zoom al que se acaba de volar, asi que las dependencias del efecto de `Seguir` no
  * cambian y no se vuelve a volar.
  */
-function Encuadre({
-  onMover,
-}: {
-  onMover: (centro: Coordenada, zoom: number) => void;
-}) {
+function Encuadre({ onMover }: { onMover: (centro: Coordenada, zoom: number) => void }) {
   const map = useMapEvents({
     dragend: () => {
       const c = map.getCenter();
@@ -183,10 +179,7 @@ export default function MapaLeaflet({
     return reportes.map((reporte) => ({
       reporte,
       posicion: posiciones.get(reporte.id) ?? reporte.coordenada,
-      icono: iconoReporte(
-        obtenerCategoria(reporte.categoria).color,
-        reporte.id === seleccionado,
-      ),
+      icono: iconoReporte(obtenerCategoria(reporte.categoria).color, reporte.id === seleccionado),
     }));
   }, [reportes, seleccionado]);
 

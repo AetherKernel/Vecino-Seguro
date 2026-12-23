@@ -18,9 +18,11 @@ describe("pantallas del aviso a la autoridad", () => {
     describe(nombre, () => {
       const fuente = leer(ruta);
 
-      it("decide el texto del aviso con EstadoDelAviso, no con un folio suelto", () => {
-        expect(fuente).toContain("<EstadoDelAviso");
+      it("no dice «escalado» por su cuenta ni ofrece enviar el aviso (ADR-116)", () => {
         expect(fuente).not.toContain("Aviso escalado con folio");
+        expect(fuente).not.toMatch(/Serenazgo, Policía|serenazgo", "policia|<button[^>]*serenazgo/i);
+        // Solo el detalle muestra lo ya enviado antes de ADR-116, y lo hace con EstadoDelAviso.
+        if (nombre === "detalle del reporte") expect(fuente).toContain("<EstadoDelAviso");
       });
 
       it("ofrece llamar al 105, 116 y 106", () => {

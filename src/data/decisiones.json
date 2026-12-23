@@ -2567,6 +2567,45 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "Confirmar que 110 m es suficiente para el mapa y la corroboración, y alinear la constante con staging y el backend antes de fusionarlos: cambia los hashes que se calculan allí."
+    },
+    {
+      "id": "ADR-116",
+      "titulo": "main no ofrece avisar a Serenazgo, Policía o Ambulancia desde la app y no envía nada a /api/escalamiento",
+      "fecha": "2026-12-22",
+      "autor": "IA+Humano",
+      "estado": "aceptada",
+      "contexto": "Los botones «Serenazgo», «Policía» y «Ambulancia» del resultado de un reporte y del detalle decían «en preparación» pero enviaban a /api/escalamiento la huella del aviso, su categoría, la zona, la ubicación y el código de la foto, y, con ESCALATION_WEBHOOK_URL configurada, lo reenviaban a un tercero. No hay convenio con ninguna autoridad (ADR-111), así que el envío no servía para avisar a nadie y sí movía datos. José aceptó quitarlos para el estreno.",
+      "opciones": [
+        {
+          "nombre": "Dejar los botones y avisar mejor qué se envía",
+          "descartada_porque": "Sigue enviando datos sin ninguna entrega real a una autoridad; el aviso honesto es «llama»."
+        },
+        {
+          "nombre": "Borrar la ruta /api/escalamiento y sus pruebas",
+          "descartada_porque": "No se borran archivos sin aprobación y el contrato de integración puede retomarse con un convenio real; basta con que la ruta se niegue."
+        }
+      ],
+      "decision": "FlujoReporte y HojaDetalle ya no muestran los botones ni llaman a escalar(): se quitó esa función del AppProvider. Quedan las llamadas 105, 116 y 106, los hospitales y un texto que dice que la app todavía no avisa a la policía ni al serenazgo. La ruta /api/escalamiento responde 410 antes de leer el cuerpo, aunque haya webhook, y su prueba lo verifica. Un test recorre src/components y src/lib y falla si algo vuelve a llamar a esa ruta. Los avisos que ya habían sido enviados antes conservan su estado (EstadoDelAviso) en el detalle.",
+      "consecuencias": [
+        "El vecino no tiene en la app un camino de aviso a la autoridad: solo llamar. La portada, la landing y los textos ya decían eso (ADR-111).",
+        "El código del envío y el de la ruta se conservan sin uso (la ruta tras un interruptor en false) para retomarlos con un convenio y una decisión nueva.",
+        "Lo que ya se envió antes de este cambio quedó en los registros del servidor y, si hubo webhook, en el tercero: la app no puede borrarlo."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: devolver el interruptor a true, restaurar escalar() y los botones desde el historial de git.",
+      "criterios_rubrica": [
+        "problema",
+        "ux"
+      ],
+      "evidencia": [
+        "src/app/api/escalamiento/route.ts",
+        "src/app/api/escalamiento/route.test.ts",
+        "src/lib/chain-apagada.test.ts",
+        "src/components/reportar/FlujoReporte.tsx",
+        "src/components/reportes/HojaDetalle.tsx"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Quitar ESCALATION_WEBHOOK_URL de Vercel y decidir si hay que revisar o borrar registros de envíos anteriores."
     }
   ]
 }
