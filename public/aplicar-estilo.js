@@ -54,7 +54,7 @@
     };
     tema();
     document.addEventListener("DOMContentLoaded", tema);
-  } catch (e) {
+  } catch {
     /* Sin estilo guardado legible: se queda Noche, que es el CSS por defecto. */
   }
 })();

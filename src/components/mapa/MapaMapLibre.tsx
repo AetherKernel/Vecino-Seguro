@@ -1,0 +1,212 @@
+"use client";
+
+import type * as MapLibreGL from "maplibre-gl";
+import { useEffect, useMemo, useRef } from "react";
+import { useEstilo } from "@/components/proveedores/EstiloProvider";
+import { obtenerCategoria } from "@/lib/categorias";
+import { avisosAGeoJSON, circulosAGeoJSON, type CirculoEnMapa } from "@/lib/mapa/geojson";
+import { ORIGEN_MAPA, urlEstiloMapa } from "@/lib/mapa/estilo";
+import type { ContactoEnMapa, PropsMapa } from "./tipos";
+import { CapaAgrupada, ControlesMapa, Mapa, useMapa } from "./mapcn/mapa";
+
+/**
+ * Mapa con MapLibre GL y un mapa base de OpenFreeMap (ADR-119). Mismo contrato que
+ * `MapaLeaflet`: la pantalla elige cuál usar según el navegador (WebGL2) y si el mapa base
+ * responde.
+ *
+ * Este módulo solo se carga al entrar a la pantalla del mapa (import dinámico en
+ * MapaReportes): MapLibre pesa unos 270 KB comprimidos y no debe viajar con la portada.
+ */
+
+const CAPA_CIRCULOS = "circulos";
+const FUENTE_CIRCULOS = "circulos-fuente";
+
+/** Vuela al destino cuando cambia, incluso si es el mismo punto (`intento`). */
+function Seguir({
+  lat,
+  lng,
+  zoom,
+  intento,
+}: {
+  lat: number;
+  lng: number;
+  zoom: number;
+  intento: number;
+}) {
+  const { mapa } = useMapa();
+  const primero = useRef(true);
+  useEffect(() => {
+    if (!mapa) return;
+    // El primer encuadre ya se pasó al crear el mapa: no se vuela hacia donde ya se está.
+    if (primero.current) {
+      primero.current = false;
+      return;
+    }
+    mapa.flyTo({ center: [lng, lat], zoom, duration: 600 });
+  }, [mapa, intento, lat, lng, zoom]);
+  return null;
+}
+
+/** Radios de aviso de los contactos y precisión del GPS, como polígonos. */
+function CapaCirculos({ circulos }: { circulos: CirculoEnMapa[] }) {
+  const { mapa, listo } = useMapa();
+  const { estilo } = useEstilo();
+  const datos = useMemo(() => circulosAGeoJSON(circulos), [circulos]);
+  const colores = estilo.colores;
+  const inicial = useRef({ datos, colores });
+  inicial.current = { datos, colores };
+
+  useEffect(() => {
+    if (!mapa || !listo) return;
+    const { datos: d, colores: c } = inicial.current;
+    mapa.addSource(FUENTE_CIRCULOS, { type: "geojson", data: d });
+    mapa.addLayer({
+      id: CAPA_CIRCULOS,
+      type: "fill",
+      source: FUENTE_CIRCULOS,
+      paint: {
+        "fill-color": ["match", ["get", "tipo"], "alerta", c.alerta, "precision", c.info, c.marca],
+        "fill-opacity": 0.1,
+      },
+    });
+    mapa.addLayer({
+      id: `${CAPA_CIRCULOS}-borde`,
+      type: "line",
+      source: FUENTE_CIRCULOS,
+      paint: {
+        "line-color": ["match", ["get", "tipo"], "alerta", c.alerta, "precision", c.info, c.marca],
+        "line-width": 1.5,
+        "line-opacity": 0.6,
+      },
+    });
+    return () => {
+      try {
+        for (const id of [`${CAPA_CIRCULOS}-borde`, CAPA_CIRCULOS]) {
+          if (mapa.getLayer(id)) mapa.removeLayer(id);
+        }
+        if (mapa.getSource(FUENTE_CIRCULOS)) mapa.removeSource(FUENTE_CIRCULOS);
+      } catch {
+        // El mapa ya se está destruyendo.
+      }
+    };
+  }, [mapa, listo]);
+
+  useEffect(() => {
+    if (!mapa || !listo) return;
+    (mapa.getSource(FUENTE_CIRCULOS) as MapLibreGL.GeoJSONSource | undefined)?.setData(datos);
+  }, [mapa, listo, datos]);
+
+  return null;
+}
+
+/** Marcadores HTML: pocos (contactos del círculo y la persona), así que se dejan como botones accesibles. */
+function Marcadores({
+  contactos,
+  posicionUsuario,
+}: {
+  contactos: ContactoEnMapa[];
+  posicionUsuario: { lat: number; lng: number } | null;
+}) {
+  const { mapa, lib } = useMapa();
+
+  useEffect(() => {
+    if (!mapa || !lib) return;
+    const creados: MapLibreGL.Marker[] = [];
+    for (const c of contactos) {
+      const el = document.createElement("div");
+      el.className = `marcador-contacto${c.enRiesgo ? " marcador-contacto-alerta" : ""}`;
+      el.style.setProperty(
+        "--color-contacto",
+        c.enRiesgo ? "var(--color-alerta)" : "var(--color-marca)",
+      );
+      el.textContent = c.nombre.slice(0, 1).toUpperCase();
+      el.title = c.nombre;
+      el.setAttribute("role", "img");
+      el.setAttribute(
+        "aria-label",
+        `${c.nombre}, comparte su ubicación${c.enRiesgo ? ", con un aviso cerca" : ""}`,
+      );
+      creados.push(
+        new lib.Marker({ element: el }).setLngLat([c.coordenada.lng, c.coordenada.lat]).addTo(mapa),
+      );
+    }
+    if (posicionUsuario) {
+      const el = document.createElement("div");
+      el.className = "pulso-yo";
+      el.setAttribute("role", "img");
+      el.setAttribute("aria-label", "Tu ubicación");
+      creados.push(
+        new lib.Marker({ element: el })
+          .setLngLat([posicionUsuario.lng, posicionUsuario.lat])
+          .addTo(mapa),
+      );
+    }
+    return () => creados.forEach((m) => m.remove());
+  }, [mapa, lib, contactos, posicionUsuario]);
+
+  return null;
+}
+
+export default function MapaMapLibre({
+  reportes,
+  centro,
+  zoom,
+  seleccionado,
+  posicionUsuario,
+  contactos,
+  precisionUsuarioM,
+  intento,
+  onMover,
+  onSeleccionar,
+  onFallo,
+}: PropsMapa) {
+  const { estilo } = useEstilo();
+
+  const datos = useMemo(
+    () => avisosAGeoJSON(reportes, estilo.esquema, (id) => obtenerCategoria(id).nombre),
+    [reportes, estilo.esquema],
+  );
+
+  const circulos = useMemo<CirculoEnMapa[]>(() => {
+    const lista: CirculoEnMapa[] = (contactos ?? []).map((c) => ({
+      centro: c.coordenada,
+      radioM: c.radioAvisoM,
+      tipo: c.enRiesgo ? "alerta" : "contacto",
+    }));
+    if (posicionUsuario && precisionUsuarioM && precisionUsuarioM > 30) {
+      lista.push({ centro: posicionUsuario, radioM: precisionUsuarioM, tipo: "precision" });
+    }
+    return lista;
+  }, [contactos, posicionUsuario, precisionUsuarioM]);
+
+  const coloresCapa = useMemo(
+    () => ({
+      contorno: estilo.colores.fondo,
+      grupo: estilo.colores.superficieAlta,
+      textoGrupo: estilo.colores.texto,
+    }),
+    [estilo.colores],
+  );
+
+  return (
+    <Mapa
+      className="mapa-maplibre"
+      estilo={urlEstiloMapa(estilo.mapaBase, ORIGEN_MAPA)}
+      centro={centro}
+      zoom={zoom}
+      onFallo={onFallo}
+      onMoverFin={onMover}
+    >
+      <Seguir lat={centro.lat} lng={centro.lng} zoom={zoom} intento={intento} />
+      <CapaCirculos circulos={circulos} />
+      <CapaAgrupada
+        datos={datos as unknown as GeoJSON.FeatureCollection<GeoJSON.Point>}
+        seleccionado={seleccionado}
+        colores={coloresCapa}
+        onAvisoClick={onSeleccionar}
+      />
+      <Marcadores contactos={contactos ?? []} posicionUsuario={posicionUsuario} />
+      <ControlesMapa className="right-3 top-28" />
+    </Mapa>
+  );
+}

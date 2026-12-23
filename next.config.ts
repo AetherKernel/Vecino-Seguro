@@ -1,4 +1,11 @@
 import type { NextConfig } from "next";
+import { origenMapaBase } from "./scripts/mapa-origen.mjs";
+
+/**
+ * Servidor del mapa base (ADR-119): una sola variable publica, la misma que lee la app.
+ * Solo se acepta un origen https limpio; si no, OpenFreeMap.
+ */
+const ORIGEN_MAPA = origenMapaBase(process.env.NEXT_PUBLIC_MAPA_BASE);
 
 /**
  * Configuracion minima y explicita: Vercel detecta Next.js y despliega sin ajustes extra.
@@ -26,7 +33,10 @@ import type { NextConfig } from "next";
  *   style inline (MapaLeaflet.tsx) y varias tarjetas colorean por categoria igual.
  * - img-src blob:               -> URL.createObjectURL para la vista previa de la foto.
  * - img-src data:               -> miniaturas generadas con canvas.toDataURL.
- * - tile.openstreetmap.org      -> teselas del mapa.
+ * - tile.openstreetmap.org      -> teselas del mapa de respaldo (Leaflet, sin WebGL2).
+ * - ORIGEN_MAPA                 -> mapa base vectorial (MapLibre): estilo, teselas, sprites y
+ *   tipografias salen del mismo origen (por defecto tiles.openfreemap.org), por connect-src
+ *   y img-src. Sale de NEXT_PUBLIC_MAPA_BASE, igual que lo que lee la app.
  *
  * Los origenes de Pinata ya estan permitidos aunque todavia no se usen: cuando el equipo
  * conecte el storage real, la CSP no les va a fallar en silencio.
@@ -46,10 +56,10 @@ const CSP = [
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
   // lh3.googleusercontent.com: foto de perfil de quien entra con Google.
-  "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://gateway.pinata.cloud https://*.mypinata.cloud https://lh3.googleusercontent.com",
+  `img-src 'self' data: blob: ${ORIGEN_MAPA} https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://gateway.pinata.cloud https://*.mypinata.cloud https://lh3.googleusercontent.com`,
   "font-src 'self' data:",
   // Solo el propio origen y los gateways de Pinata (preparados para el storage real).
-  "connect-src 'self' https://api.pinata.cloud https://gateway.pinata.cloud https://*.mypinata.cloud",
+  `connect-src 'self' ${ORIGEN_MAPA} https://api.pinata.cloud https://gateway.pinata.cloud https://*.mypinata.cloud`,
   "manifest-src 'self'",
   "worker-src 'self' blob:",
   "upgrade-insecure-requests",

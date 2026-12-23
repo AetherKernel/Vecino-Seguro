@@ -13,7 +13,7 @@ export function resumenDePrivacidad(modoApi: boolean): readonly string[] {
       : "Tus avisos se guardan en tu teléfono; puedes borrarlos cuando quieras.",
     "La foto se comprime y pierde sus datos ocultos (como el GPS) antes de guardarse.",
     "Tu Círculo comparte la posición con sobres cifrados que el servidor no puede abrir y que caducan en minutos.",
-    "Los hospitales cercanos se calculan en tu teléfono. El mapa base lo sirve un tercero, que ve la zona que miras y tu dirección IP.",
+    "Los hospitales cercanos se calculan en tu teléfono. El mapa base lo sirve un tercero (OpenFreeMap; en navegadores sin WebGL2, OpenStreetMap), que ve la zona que miras y tu dirección IP; no recibe tus avisos.",
     "Puedes descargar tus datos y borrarlos desde Cuenta.",
   ];
 }

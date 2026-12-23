@@ -19,6 +19,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import { origenLimpio, ORIGEN_MAPA_POR_DEFECTO } from "./mapa-origen.mjs";
 import { publicasDeclaradas, revisarPublicas } from "./reglas-env.mjs";
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -85,6 +86,16 @@ if (definida("NEXT_PUBLIC_SITE_URL")) {
         `      Formato esperado: https://mi-proyecto.vercel.app (sin barra final ni ruta).`,
     );
   }
+}
+
+// --- 2b. servidor del mapa base (AVISO) ---------------------------------------
+
+// No bloquea: un valor invalido se ignora en la app y en la CSP y se usa OpenFreeMap.
+if (definida("NEXT_PUBLIC_MAPA_BASE") && origenLimpio(entorno.NEXT_PUBLIC_MAPA_BASE) === null) {
+  avisos.push(
+    `NEXT_PUBLIC_MAPA_BASE="${entorno.NEXT_PUBLIC_MAPA_BASE.trim()}" no es un origen https limpio ` +
+      `(sin ruta, parametros ni comodines). Se usara ${ORIGEN_MAPA_POR_DEFECTO}.`,
+  );
 }
 
 // --- 3. login con Google -----------------------------------------------------

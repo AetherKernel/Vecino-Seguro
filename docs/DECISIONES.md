@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**72 decisiones registradas · 40 esperan validacion humana**
+**73 decisiones registradas · 41 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -50,6 +50,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-117 | Los sobres de posición del Círculo llevan atado su vínculo como dato autenticado (AAD) | Privacidad: confirmar que el cambio de formato (sin compatibilidad con clientes anteriores) es aceptable durante un despliegue; con el backend aún sin desplegar no hay usuarios afectados. |
 | ADR-115 | La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse | Confirmar que 110 m es suficiente para el mapa y la corroboración, y alinear la constante con staging y el backend antes de fusionarlos: cambia los hashes que se calculan allí. En staging el backend importa DECIMALES_PRECISION de src/lib/geo.ts: frontend y backend redondean igual (3 decimales). |
 | ADR-118 | Los estilos de la app son datos validados, nunca código: cinco incluidos, elegidos por el vecino y guardados solo en su teléfono | Confirmar los cinco estilos viendo las capturas, el cambio mínimo de Noche (tenue y alerta) y los nuevos colores de categoría. La venta o la galería de estilos de terceros no se construyen: harían falta backend, revisión previa, reporte y bloqueo de autores, y una decisión sobre cobros que este ADR no toma. |
+| ADR-119 | El mapa principal pasa a MapLibre GL con mapas base de OpenFreeMap; Leaflet queda de respaldo sin WebGL2 | Decidir si el costo en una red lenta (primer mosaico +70 % en 4G lenta) es aceptable para el estreno o si el mapa vectorial se queda solo para staging; y confirmar que OpenFreeMap (sin garantía de servicio, atribución obligatoria) es el proveedor. El plan B (alojar teselas propias) no está construido. |
 
 ## Indice
 
@@ -127,6 +128,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-117](#adr-117) | Los sobres de posición del Círculo llevan atado su vínculo como dato autenticado (AAD) | IA | aceptada | alta | Implementacion tecnica |
 | [ADR-115](#adr-115) | La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse | IA+Humano | aceptada | alta | Problema e impacto, Producto y UX |
 | [ADR-118](#adr-118) | Los estilos de la app son datos validados, nunca código: cinco incluidos, elegidos por el vecino y guardados solo en su teléfono | IA+Humano | aceptada | alta | Problema e impacto, Producto y UX, Implementacion tecnica |
+| [ADR-119](#adr-119) | El mapa principal pasa a MapLibre GL con mapas base de OpenFreeMap; Leaflet queda de respaldo sin WebGL2 | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 
 ---
 
@@ -2413,3 +2415,39 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/estilos/validar.ts`, `src/lib/estilos/validar.test.ts`, `src/lib/estilos/fijos.ts`, `src/lib/estilos/aplicacion.test.ts`, `src/data/estilos.json`, `public/aplicar-estilo.js`, `src/components/cuenta/SelectorEstilos.tsx`
 
 > **Necesita decision humana:** Confirmar los cinco estilos viendo las capturas, el cambio mínimo de Noche (tenue y alerta) y los nuevos colores de categoría. La venta o la galería de estilos de terceros no se construyen: harían falta backend, revisión previa, reporte y bloqueo de autores, y una decisión sobre cobros que este ADR no toma.
+
+---
+
+## ADR-119
+
+### El mapa principal pasa a MapLibre GL con mapas base de OpenFreeMap; Leaflet queda de respaldo sin WebGL2
+
+`2026-12-23` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** El mapa de Leaflet con teselas de OpenStreetMap se oscurece invirtiendo los colores de una imagen (filter: invert), no puede seguir los cinco estilos de la app (ADR-118) y no agrupa avisos. Además react-leaflet 5 usa la licencia Hippocratic-2.1, que no es de código abierto según la OSI, y la política de uso de tile.openstreetmap.org permite retirar el acceso a usos comerciales o con mucho tráfico. José pidió un mapa que acompañe los estilos de la app.
+
+**Alternativas descartadas.**
+
+- *Seguir con Leaflet y OpenStreetMap* — No sigue los estilos (solo se invierte), no agrupa avisos y mantiene la dependencia de una política de uso que puede cerrar el acceso.
+- *Estilos de CARTO (Positron, Dark Matter)* — Sus términos de uso exigen una cuenta o un acuerdo para uso comercial; no se usan sin aprobación de José.
+- *Mapbox GL o Google Maps* — Exigen clave y cobran por uso: nada que genere costos sin aprobación.
+- *Alojar nuestras propias teselas (PMTiles o un servidor propio)* — Es la salida si OpenFreeMap deja de servir, pero hoy sería infraestructura y costo sin que haga falta; queda anotado como plan B.
+
+**Decision.** El mapa de la pantalla Mapa usa maplibre-gl (BSD-3-Clause) con el estilo de OpenFreeMap que elige el estilo de la app (liberty, bright, positron, dark o fiord; sin clave, con atribución obligatoria que el mapa muestra siempre). Los componentes salen de mapcn (MIT, Copyright 2025 Anmoldeep Singh), copiados y recortados en src/components/mapa/mapcn con su licencia; los iconos de lucide se cambiaron por Icono y el worker sale del propio origen, no de unpkg. El servidor del mapa se configura con la variable pública NEXT_PUBLIC_MAPA_BASE (por defecto https://tiles.openfreemap.org); solo se acepta un origen https limpio (scripts/mapa-origen.mjs) y la CSP toma de la misma variable el origen que permite en connect-src e img-src. MapLibre solo se descarga al entrar a la pantalla del mapa, nunca en la portada. Los avisos se dibujan como una fuente GeoJSON con agrupación (hasta el zoom 14), con el color real de su categoría y esquema; los avisos que comparten celda se reparten ~20 m solo en pantalla (posicionesParaMapa); el radio de aviso de los contactos y la precisión del GPS son polígonos; los contactos y la persona son marcadores HTML. Sin WebGL2 se usa el mapa de Leaflet; si el mapa base no responde en 15 s o falla el estilo, se avisa, se ofrece Reintentar y los avisos siguen en la lista. El estilo y el TileJSON se piden en paralelo con la descarga de la biblioteca. No hay rutas dentro de la app: «Cómo llegar» sigue abriendo la app de mapas. La búsqueda de distrito, cuando se construya, usará la lista local de distritos y no un geocodificador externo.
+
+**Consecuencias.**
+
+- MapLibre añade ~228 KB de JavaScript comprimido (508 KB frente a 280 KB en /mapa) y un worker de ~130 KB; la portada solo sube 2 KB (232 frente a 230 KB). Medido en el servidor de producción local con Chrome emulando 4G lenta (1,6 Mbps, 150 ms) y CPU 4 veces más lenta: el primer mosaico del mapa tarda ~5,9 s con MapLibre y ~3,4 s con Leaflet (+70 %). El LCP formal baja de 3,9 s a 0,6 s porque un lienzo WebGL no cuenta como candidato a LCP; ese número no refleja lo que ve la persona.
+- El servidor de OpenFreeMap ve la zona que se mira y la dirección IP de quien mira, y no ofrece garantía de servicio; los textos de privacidad lo dicen. Sus registros de acceso no guardan la IP, pero los de error pueden guardarla hasta 7 días (30 en un incidente): no se afirma que «no guarda tu IP».
+- Los avisos dibujados en el lienzo no son elementos del teclado: la lista de avisos bajo el mapa sigue siendo la vía accesible a cada aviso y a su detalle.
+- Hay dos mapas que mantener mientras Leaflet siga de respaldo; ambos reciben las mismas propiedades (src/components/mapa/tipos.ts).
+- Los colores de las capas del mapa los lee MapLibre como valores, no como variables CSS: salen de src/lib/estilos/fijos.ts y del estilo activo.
+- Dependencia nueva: maplibre-gl. Su paquete trae el worker (~470 KB sin comprimir) como archivo estático del build.
+
+**Costo de revertir.** Bajo: la pantalla Mapa puede volver a usar solo MapaLeaflet; se quitan maplibre-gl, src/components/mapa/mapcn, src/lib/mapa y la variable NEXT_PUBLIC_MAPA_BASE.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/components/mapa/MapaMapLibre.tsx`, `src/components/mapa/mapcn/mapa.tsx`, `src/lib/mapa/estilo.ts`, `src/lib/mapa/geojson.test.ts`, `src/components/mapa/mapa-maplibre.test.ts`, `scripts/mapa-origen.mjs`
+
+> **Necesita decision humana:** Decidir si el costo en una red lenta (primer mosaico +70 % en 4G lenta) es aceptable para el estreno o si el mapa vectorial se queda solo para staging; y confirmar que OpenFreeMap (sin garantía de servicio, atribución obligatoria) es el proveedor. El plan B (alojar teselas propias) no está construido.

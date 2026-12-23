@@ -124,7 +124,8 @@ describe("el validador rechaza", () => {
   });
 
   it("falta un color, valores que no son texto o una entrada que no es objeto", () => {
-    const { marca: _marca, ...sinMarca } = noche.colores as Record<string, string>;
+    const sinMarca: Record<string, string> = { ...(noche.colores as Record<string, string>) };
+    delete sinMarca.marca;
     expect(validarEstilo({ ...noche, colores: sinMarca }).ok).toBe(false);
     for (const x of [null, undefined, "noche", 3, [], [noche]])
       expect(validarEstilo(x).ok).toBe(false);

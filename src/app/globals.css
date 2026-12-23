@@ -311,3 +311,28 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   stroke: var(--color-info);
   fill: var(--color-info);
 }
+
+/* Mapa principal (MapLibre, ADR-119): la atribucion de OpenMapTiles y OpenStreetMap va siempre
+   visible y con los colores del estilo elegido; el contenedor no crea contexto de apilamiento
+   propio mas alla del que ya aisla MapaReportes. */
+.mapa-maplibre.maplibregl-map {
+  font-family: var(--font-sans);
+  background: var(--color-fondo);
+}
+
+.mapa-maplibre .maplibregl-ctrl-attribution {
+  background: color-mix(in srgb, var(--color-fondo) 85%, transparent);
+  color: var(--color-suave);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.mapa-maplibre .maplibregl-ctrl-attribution a {
+  color: var(--color-texto);
+  text-decoration: underline;
+}
+
+.mapa-maplibre .maplibregl-canvas:focus-visible {
+  outline: 2px solid var(--color-marca);
+  outline-offset: -2px;
+}

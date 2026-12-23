@@ -41,3 +41,6 @@ Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google
 
 ## ADR-118
 Los estilos de la app son datos validados, nunca código: cinco incluidos, elegidos por el vecino y guardados solo en su teléfono.
+
+## ADR-119
+El mapa principal pasa a MapLibre GL con mapas base de OpenFreeMap; Leaflet queda de respaldo sin WebGL2.

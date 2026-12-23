@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AccesoRapido } from "@/components/inicio/AccesoRapido";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
@@ -14,7 +14,12 @@ import { Icono } from "@/components/ui/Icono";
 import { Aviso } from "@/components/ui/primitivos";
 import { CATEGORIAS } from "@/lib/categorias";
 import { estadoDeContacto, reporteMasCercano } from "@/lib/circulo";
-import type { ContactoEnMapa } from "./MapaLeaflet";
+import { urlEstiloMapa } from "@/lib/mapa/estilo";
+import { cargarMapLibre } from "@/lib/mapa/biblioteca";
+import { precalentarEstilo } from "@/lib/mapa/precarga";
+import { soportaWebGL2 } from "@/lib/mapa/webgl";
+import { useEstilo } from "@/components/proveedores/EstiloProvider";
+import type { ContactoEnMapa } from "./tipos";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 
 /**
@@ -31,17 +36,18 @@ const RANGOS_FECHA = [
 type IdRango = (typeof RANGOS_FECHA)[number]["id"];
 
 /**
- * Pantalla de mapa. El componente de Leaflet se carga solo en el navegador:
- * Leaflet toca `window` al importarse y romperia el render en el servidor.
+ * Pantalla de mapa (ADR-119). El mapa principal es MapLibre con un mapa base de OpenFreeMap;
+ * Leaflet queda como respaldo cuando el navegador no tiene WebGL2. Los dos se cargan solo en
+ * el navegador y solo al entrar aquí: tocan `window` al importarse y pesan demasiado para la
+ * portada.
  */
-const MapaLeaflet = dynamic(() => import("./MapaLeaflet"), {
-  ssr: false,
-  loading: () => (
-    <div className="grid h-full w-full place-items-center bg-superficie text-xs text-tenue">
-      Cargando mapa…
-    </div>
-  ),
-});
+const CargandoMapa = () => (
+  <div className="grid h-full w-full place-items-center bg-superficie text-xs text-tenue">
+    Cargando mapa…
+  </div>
+);
+const MapaMapLibre = dynamic(() => import("./MapaMapLibre"), { ssr: false, loading: CargandoMapa });
+const MapaLeaflet = dynamic(() => import("./MapaLeaflet"), { ssr: false, loading: CargandoMapa });
 
 /** Centro por defecto: Lima. Se mueve en cuanto hay reportes o ubicacion real. */
 const CENTRO_LIMA: Coordenada = { lat: -12.05, lng: -77.03 };
@@ -58,6 +64,30 @@ export function MapaReportes() {
   const [vista, setVista] = useState<{ centro: Coordenada; zoom: number } | null>(null);
   /** Se incrementa en cada toque para poder repetir el vuelo al mismo punto. */
   const [intento, setIntento] = useState(0);
+  /**
+   * Qué mapa se dibuja. `null` hasta saber si hay WebGL2: así no se descarga uno para tirarlo.
+   * Si MapLibre no puede dibujar (sin WebGL2), se cae a Leaflet; si el mapa base no responde,
+   * se avisa y se ofrece reintentar, y los avisos siguen en la lista de abajo.
+   */
+  const [motor, setMotor] = useState<"maplibre" | "leaflet" | null>(null);
+  const [falloBase, setFalloBase] = useState(false);
+  const [reintentos, setReintentos] = useState(0);
+  const { estilo } = useEstilo();
+  useEffect(() => {
+    const conWebGL = soportaWebGL2();
+    setMotor(conWebGL ? "maplibre" : "leaflet");
+    // Mientras baja la biblioteca del mapa, ya se pide el estilo (ADR-119).
+    if (conWebGL) {
+      precalentarEstilo(urlEstiloMapa(estilo.mapaBase));
+      void cargarMapLibre().catch(() => undefined);
+    }
+    // Solo al entrar: cambiar de estilo base dentro de la pantalla lo resuelve el mapa.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const alFallarMapa = (motivo: string) => {
+    if (motivo === "webgl") setMotor("leaflet");
+    else setFalloBase(true);
+  };
   // La ubicacion viene del proveedor compartido: se mantiene al cambiar de pestana y
   // no depende de estar logueado (ADR-023).
   const {
@@ -134,18 +164,51 @@ export function MapaReportes() {
         arriba y los botones de abajo se lo comen entero.
       */}
       <div className="relative isolate h-[46dvh] min-h-[200px] w-full overflow-hidden border-b border-borde md:h-[58dvh]">
-        <MapaLeaflet
-          reportes={visibles}
-          centro={centro}
-          zoom={zoom}
-          seleccionado={seleccionado}
-          posicionUsuario={posicionUsuario}
-          contactos={contactosEnMapa}
-          precisionUsuarioM={precisionM}
-          intento={intento}
-          onMover={(c, z) => setVista({ centro: c, zoom: z })}
-          onSeleccionar={setSeleccionado}
-        />
+        {motor === null ? (
+          <CargandoMapa />
+        ) : (
+          (() => {
+            const propiedades = {
+              reportes: visibles,
+              centro,
+              zoom,
+              seleccionado,
+              posicionUsuario,
+              contactos: contactosEnMapa,
+              precisionUsuarioM: precisionM,
+              intento,
+              onMover: (c: Coordenada, z: number) => setVista({ centro: c, zoom: z }),
+              onSeleccionar: setSeleccionado,
+            };
+            return motor === "maplibre" ? (
+              <MapaMapLibre key={reintentos} {...propiedades} onFallo={alFallarMapa} />
+            ) : (
+              <MapaLeaflet {...propiedades} />
+            );
+          })()
+        )}
+
+        {falloBase ? (
+          <div
+            role="alert"
+            className="tarjeta absolute inset-x-3 top-1/2 z-[1100] -translate-y-1/2 space-y-2 p-3 text-center"
+          >
+            <p className="text-sm font-semibold text-texto">No pudimos cargar el mapa</p>
+            <p className="text-xs leading-relaxed text-suave">
+              Tus avisos siguen aquí abajo, en la lista. Revisa tu conexión y vuelve a intentar.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setFalloBase(false);
+                setReintentos((n) => n + 1);
+              }}
+              className="toque mx-auto rounded-xl bg-marca px-4 text-sm font-semibold text-sobre-marca"
+            >
+              Reintentar
+            </button>
+          </div>
+        ) : null}
 
         {/*
           El envoltorio deja pasar los gestos al mapa; solo la tira de chips los captura.
@@ -218,7 +281,7 @@ export function MapaReportes() {
           onClick={ubicarme}
           disabled={estadoUbicacion === "buscando"}
           aria-label={posicionUsuario ? "Centrar en mi ubicación" : "Mostrar mi ubicación"}
-          className={`toque absolute bottom-3 right-3 z-[1100] grid place-items-center rounded-full border shadow-lg backdrop-blur transition ${
+          className={`toque absolute bottom-9 right-3 z-[1100] grid place-items-center rounded-full border shadow-lg backdrop-blur transition ${
             posicionUsuario
               ? "border-info/50 bg-info/20 text-info"
               : "border-borde bg-superficie/95 text-suave"
@@ -231,7 +294,7 @@ export function MapaReportes() {
           <button
             type="button"
             onClick={ubicarme}
-            className="toque absolute bottom-3 left-3 z-[1100] flex items-center gap-2 rounded-full border border-borde bg-superficie/95 px-3.5 text-xs font-medium text-suave shadow-lg backdrop-blur"
+            className="toque absolute bottom-9 left-3 z-[1100] flex items-center gap-2 rounded-full border border-borde bg-superficie/95 px-3.5 text-xs font-medium text-suave shadow-lg backdrop-blur"
           >
             {estadoUbicacion === "denegada"
               ? "Ubicación bloqueada"

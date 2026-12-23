@@ -14,7 +14,8 @@ import {
 } from "react-leaflet";
 import { obtenerCategoria } from "@/lib/categorias";
 import { posicionesParaMapa } from "@/lib/geo";
-import type { Coordenada, Reporte } from "@/lib/tipos";
+import type { Coordenada } from "@/lib/tipos";
+import type { PropsMapa } from "./tipos";
 
 /**
  * Mapa con Leaflet + OpenStreetMap (ADR-004): sin API key, para que la demo no
@@ -24,30 +25,7 @@ import type { Coordenada, Reporte } from "@/lib/tipos";
  * MapaReportes), por eso puede importar `leaflet` en el nivel superior.
  */
 
-/** Contacto del circulo de cuidado dibujado en el mapa. */
-export interface ContactoEnMapa {
-  id: string;
-  nombre: string;
-  coordenada: Coordenada;
-  /** Hay un reporte reciente dentro de su radio de aviso. */
-  enRiesgo: boolean;
-  radioAvisoM: number;
-}
-
-interface Props {
-  reportes: Reporte[];
-  centro: Coordenada;
-  zoom: number;
-  seleccionado: string | null;
-  posicionUsuario: Coordenada | null;
-  contactos?: ContactoEnMapa[];
-  /** Radio de incertidumbre del GPS, para dibujarlo en vez de fingir precision. */
-  precisionUsuarioM?: number | null;
-  /** Cambia para forzar un nuevo vuelo aunque el destino sea el mismo. */
-  intento: number;
-  onMover: (centro: Coordenada, zoom: number) => void;
-  onSeleccionar: (id: string) => void;
-}
+export type { ContactoEnMapa } from "./tipos";
 
 function iconoReporte(color: string, activo: boolean): L.DivIcon {
   const escala = activo ? 1.45 : 1;
@@ -173,7 +151,7 @@ export default function MapaLeaflet({
   intento,
   onMover,
   onSeleccionar,
-}: Props) {
+}: PropsMapa) {
   const marcadores = useMemo(() => {
     const posiciones = posicionesParaMapa(reportes);
     return reportes.map((reporte) => ({
@@ -218,7 +196,9 @@ export default function MapaLeaflet({
           center={[contacto.coordenada.lat, contacto.coordenada.lng]}
           radius={contacto.radioAvisoM}
           pathOptions={{
-            className: contacto.enRiesgo ? "radio-contacto radio-contacto-alerta" : "radio-contacto",
+            className: contacto.enRiesgo
+              ? "radio-contacto radio-contacto-alerta"
+              : "radio-contacto",
             color: contacto.enRiesgo ? "#ff6b6b" : "#2fe6a8",
             weight: 1,
             opacity: 0.45,

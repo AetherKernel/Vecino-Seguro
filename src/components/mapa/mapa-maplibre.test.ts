@@ -1,0 +1,86 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+/**
+ * El mapa de MapLibre (ADR-119) se prueba leyendo las fuentes: dibujar de verdad pide WebGL2.
+ * Lo que decide qué se ve está en src/lib/mapa (geojson.test.ts) y se prueba como funciones puras.
+ */
+const leer = (ruta: string) => readFileSync(join(process.cwd(), ruta), "utf8");
+/** Sin comentarios: un comentario puede nombrar lo que se descartó sin que el código lo use. */
+const codigo = (ruta: string) =>
+  leer(ruta)
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/^\s*\/\/.*$/gm, "");
+
+describe("mapa MapLibre", () => {
+  it("la biblioteca se importa de forma dinámica y nunca en la portada", () => {
+    const biblioteca = leer("src/lib/mapa/biblioteca.ts");
+    expect(biblioteca).toMatch(/import\("maplibre-gl"\)/);
+    expect(biblioteca).not.toMatch(/^import [^t].*from "maplibre-gl"/m);
+    // Solo la pantalla del mapa carga los dos mapas, y lo hace con import dinámico.
+    const pantalla = leer("src/components/mapa/MapaReportes.tsx");
+    expect(pantalla).toMatch(/dynamic\(\(\) => import\("\.\/MapaMapLibre"\)/);
+    for (const ruta of [
+      "src/app/page.tsx",
+      "src/components/inicio/PortalMapa.tsx",
+      "src/app/layout.tsx",
+    ]) {
+      expect(leer(ruta), ruta).not.toMatch(/maplibre/i);
+    }
+  });
+
+  it("el worker sale del propio origen y no de un CDN", () => {
+    const biblioteca = leer("src/lib/mapa/biblioteca.ts");
+    expect(biblioteca).toContain(
+      'new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url)',
+    );
+    for (const f of [
+      "src/lib/mapa/biblioteca.ts",
+      "src/components/mapa/mapcn/mapa.tsx",
+      "src/components/mapa/MapaMapLibre.tsx",
+    ]) {
+      expect(codigo(f), f).not.toMatch(/unpkg\.com|cdn\.|basemaps\.cartocdn|cartocdn/);
+    }
+  });
+
+  it("la atribución nunca se pliega y el mapa base sale de la lista cerrada del estilo", () => {
+    const mapa = leer("src/components/mapa/mapcn/mapa.tsx");
+    expect(mapa).toMatch(/attributionControl:\s*\{\s*compact:\s*false\s*\}/);
+    const maplibre = leer("src/components/mapa/MapaMapLibre.tsx");
+    expect(maplibre).toContain("urlEstiloMapa(estilo.mapaBase, ORIGEN_MAPA)");
+  });
+
+  it("la pantalla cae a Leaflet sin WebGL2 y ofrece reintentar si el mapa base falla", () => {
+    const p = leer("src/components/mapa/MapaReportes.tsx");
+    expect(p).toContain("soportaWebGL2()");
+    expect(p).toContain("MapaLeaflet");
+    expect(p).toContain("No pudimos cargar el mapa");
+    expect(p).toContain("Reintentar");
+    // La lista de avisos no depende del mapa.
+    expect(p).toContain("<TarjetaReporte");
+  });
+
+  it("MapLibre y Leaflet reciben las mismas propiedades", () => {
+    expect(leer("src/components/mapa/MapaLeaflet.tsx")).toContain("}: PropsMapa)");
+    expect(leer("src/components/mapa/MapaMapLibre.tsx")).toContain("}: PropsMapa)");
+  });
+
+  it("los avisos se separan visualmente igual que en el mapa de respaldo (posicionesParaMapa)", () => {
+    expect(leer("src/lib/mapa/geojson.ts")).toContain("posicionesParaMapa");
+    expect(leer("src/components/mapa/MapaLeaflet.tsx")).toContain("posicionesParaMapa");
+  });
+
+  it("conserva el aviso de la licencia de mapcn", () => {
+    expect(leer("src/components/mapa/mapcn/mapa.tsx")).toMatch(
+      /Copyright \(c\) 2025 Anmoldeep Singh/,
+    );
+    expect(leer("src/components/mapa/mapcn/LICENSE-mapcn.txt")).toMatch(/MIT License/);
+  });
+
+  it("la precarga solo sigue direcciones del origen del mapa", () => {
+    const p = leer("src/lib/mapa/precarga.ts");
+    expect(p).toContain("esDelOrigen");
+    expect(p).toMatch(/startsWith\(`\$\{origen\}\/`\)/);
+  });
+});
