@@ -16,7 +16,7 @@
 | Staging local | `docker-compose.yml`: Postgres, migraciones y API con límites parecidos a Cloud Run |
 | Infraestructura | `infra/terraform` y `.github/workflows/desplegar-backend.yml`: escritos y apagados |
 | Android | `android/` (Trusted Web Activity con Bubblewrap, ADR-110); sin firmar ni publicar |
-| CI | `.github/workflows/ci.yml`: "Verificación completa" (frontend) y "Backend" (Postgres 16 e imagen), en push y PR a `main` y `staging` |
+| CI | `.github/workflows/ci.yml`: "Verificación completa" (frontend), "Backend" (Postgres 16 e imagen) y "Docker compose (prueba de humo)" (levanta db, migrar, sembrar y api con `backend/scripts/humo.mjs` y recorre la API), en push y PR a `main` y `staging` |
 | Ramas | `main` estable, `staging` integración, ramas `feat/` y `fix/` por tarea (CLAUDE.md) |
 | Contratos | No hay (ADR-104) |
 

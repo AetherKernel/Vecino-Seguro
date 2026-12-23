@@ -99,3 +99,24 @@ jobs:
         # La misma imagen que correria en Cloud Run. No se publica en ningun registro.
         working-directory: .
         run: docker build -f backend/Dockerfile -t vecino-seguro-backend:ci .
+
+  compose:
+    name: Docker compose (prueba de humo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # Levanta el mismo docker-compose.yml que se usa en local (db, migrar, sembrar y api) y
+    # recorre la API contra Postgres de verdad (R-12). El job `backend` solo construye la
+    # imagen: no habria visto que el contenedor se reiniciaba en la PR 5. El script baja todo
+    # y borra el volumen al terminar, tambien si falla, y no usa secretos.
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Prueba de humo
+        run: node backend/scripts/humo.mjs
