@@ -1,6 +1,6 @@
 # 01 · Lógica
 
-> Actualizado: 2026-12-19. Las reglas con su código y sus tests están en el índice
+> Actualizado: 2026-12-23. Las reglas con su código y sus tests están en el índice
 > [docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md) y las reglas de producto vigentes en [CLAUDE.md](../CLAUDE.md).
 > Esta pestaña guarda solo las invariantes que ningún archivo concentra.
 
@@ -20,5 +20,9 @@
 - Cada sobre de posición del círculo lleva atado su vínculo (AAD de AES-GCM): fuera de su vínculo no se abre (ADR-117).
 - El registro por hashes es de solo anexar y no lleva datos personales; borrar un reporte elimina su sal (ADR-105).
 - Lo simulado se etiqueta dentro del producto.
+- Un estilo de la app es solo datos validados (hex estricto, contraste 4.5:1, 7:1 en Alto contraste, lista cerrada de
+  mapas base); nunca CSS, HTML ni scripts. Los botones 105/116/106, los colores de las categorías, los textos legales y el
+  logo los fija el sistema y ningún estilo los cambia. Un estilo que no valida no se carga y se usa Noche (ADR-118,
+  `src/lib/estilos/`).
 - La política anti-Sybil la usan el cliente (aviso previo) y el backend (decide) desde las mismas funciones
   (`src/lib/antisybil.ts`).

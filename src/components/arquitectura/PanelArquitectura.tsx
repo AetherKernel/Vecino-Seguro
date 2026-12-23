@@ -138,7 +138,7 @@ export function PanelArquitectura() {
                 <li key={paso.n} className="tarjeta flex gap-3 p-3.5">
                   <span
                     className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-semibold ${
-                      paso.enRegistro ? "bg-marca text-fondo" : "bg-superficie-alta text-suave"
+                      paso.enRegistro ? "bg-marca text-sobre-marca" : "bg-superficie-alta text-suave"
                     }`}
                   >
                     {paso.n}

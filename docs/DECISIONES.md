@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**71 decisiones registradas · 39 esperan validacion humana**
+**72 decisiones registradas · 40 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -49,6 +49,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-113 | Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps | Confirmar la licencia de uso de los datos de RENIPRESS con SUSALUD o el MINSA, aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan. |
 | ADR-117 | Los sobres de posición del Círculo llevan atado su vínculo como dato autenticado (AAD) | Privacidad: confirmar que el cambio de formato (sin compatibilidad con clientes anteriores) es aceptable durante un despliegue; con el backend aún sin desplegar no hay usuarios afectados. |
 | ADR-115 | La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse | Confirmar que 110 m es suficiente para el mapa y la corroboración, y alinear la constante con staging y el backend antes de fusionarlos: cambia los hashes que se calculan allí. En staging el backend importa DECIMALES_PRECISION de src/lib/geo.ts: frontend y backend redondean igual (3 decimales). |
+| ADR-118 | Los estilos de la app son datos validados, nunca código: cinco incluidos, elegidos por el vecino y guardados solo en su teléfono | Confirmar los cinco estilos viendo las capturas, el cambio mínimo de Noche (tenue y alerta) y los nuevos colores de categoría. La venta o la galería de estilos de terceros no se construyen: harían falta backend, revisión previa, reporte y bloqueo de autores, y una decisión sobre cobros que este ADR no toma. |
 
 ## Indice
 
@@ -125,6 +126,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-113](#adr-113) | Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps | IA+Humano | aceptada | alta | Producto y UX, Problema e impacto |
 | [ADR-117](#adr-117) | Los sobres de posición del Círculo llevan atado su vínculo como dato autenticado (AAD) | IA | aceptada | alta | Implementacion tecnica |
 | [ADR-115](#adr-115) | La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse | IA+Humano | aceptada | alta | Problema e impacto, Producto y UX |
+| [ADR-118](#adr-118) | Los estilos de la app son datos validados, nunca código: cinco incluidos, elegidos por el vecino y guardados solo en su teléfono | IA+Humano | aceptada | alta | Problema e impacto, Producto y UX, Implementacion tecnica |
 
 ---
 
@@ -2375,3 +2377,39 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/geo.ts`, `src/lib/geo.test.ts`, `src/components/mapa/MapaLeaflet.tsx`, `src/lib/flujo-reporte.ts`
 
 > **Necesita decision humana:** Confirmar que 110 m es suficiente para el mapa y la corroboración, y alinear la constante con staging y el backend antes de fusionarlos: cambia los hashes que se calculan allí. En staging el backend importa DECIMALES_PRECISION de src/lib/geo.ts: frontend y backend redondean igual (3 decimales).
+
+---
+
+## ADR-118
+
+### Los estilos de la app son datos validados, nunca código: cinco incluidos, elegidos por el vecino y guardados solo en su teléfono
+
+`2026-12-23` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** José pidió una biblioteca de estilos para todo el sistema: cinco gratuitos al inicio y, más adelante, estilos de aficionados. La app tiene botones de emergencia (105, 116, 106), colores de categoría y textos legales que no pueden cambiar de significado ni dejar de leerse; además, la auditoría 6 quiere quitar 'unsafe-inline' de la CSP, así que un estilo no puede ser CSS, HTML ni un script de nadie. Hoy los colores estaban repetidos en componentes (cerca de 40 hex sueltos, text-white y text-fondo sobre color) y el mapa se oscurecía invirtiendo los colores de una imagen.
+
+**Alternativas descartadas.**
+
+- *Estilos como hojas CSS que sube el autor* — Un CSS ajeno puede ocultar los botones de emergencia, cambiar su texto con content, cargar recursos de otro origen o romper el contraste; obligaría a mantener 'unsafe-inline' y a revisar cada hoja a mano.
+- *Modo claro/oscuro automático con prefers-color-scheme y nada más* — No cubre lo pedido (varias versiones, alto contraste, personalizar) y deja los hex sueltos sin resolver.
+- *Una biblioteca de temas de terceros (por ejemplo next-themes o Radix Themes)* — Añade una dependencia y un modelo propio de tokens para resolver algo que son 13 variables CSS; el validador de contraste que hace falta no lo trae ninguna.
+
+**Decision.** Un estilo es un objeto JSON versionado (formato 1) con id, nombre, autor, versión, licencia, esquema claro u oscuro, nivel de contraste, 13 colores (fondo, superficie, superficie alta, borde, texto, suave, tenue, marca, marca oscura, alerta, ámbar, info y sobre-marca), un mapa base de una lista cerrada (OpenFreeMap: liberty, bright, positron, dark, fiord) y un radio de bordes. src/lib/estilos/validar.ts lo valida: hex estricto en minúsculas, ninguna clave desconocida, 31 pares de color con razón de contraste mínima 4.5 (7 en Alto contraste) incluidos los fondos teñidos al 20 %, y nombre y autor sin enlaces, teléfonos ni palabras que suenen a autoridad (policía, serenazgo, municipalidad, PNP, oficial). Un estilo que no pasa no se carga y se usa Noche. Lo que ningún estilo puede cambiar lo fija el sistema en src/lib/estilos/fijos.ts: botones de emergencia (#b3261e con texto blanco y un borde que los separa del fondo), colores de las categorías (un juego para esquema claro y otro para oscuro), textos legales, logo, tamaños y posiciones. Se aplica antes de pintar con public/aplicar-estilo.js, un archivo propio servido desde 'self' que solo escribe variables de una lista cerrada y solo si el valor es hex estricto o una medida en rem. La elección se guarda en localStorage (clave vecino-seguro:estilo:v1), nunca llega al servidor, y 'Borrar mis datos' la borra. Cuenta → Estilos muestra los cinco con vista previa real. Futuros estilos de terceros caben en el mismo formato: llegarían como JSON, pasarían este mismo validador en el cliente y en el servidor y, antes de ofrecerse a otras personas, por una revisión, un canal de reporte y el bloqueo de autores; nada de eso está construido y el ADR no lo promete.
+
+**Consecuencias.**
+
+- Todo color de la interfaz sale de un token: los componentes usan bg-marca, text-sobre-marca, bg-emergencia, etc., y una prueba falla si aparece un hex suelto, text-white o bg-white fuera de la lista permitida (marca de Google, QR, imagen para compartir, pantalla de error del layout raíz).
+- El tono tenue de Noche pasa de #828d9c a #8995a4 y el rojo de alerta de #ff5c5c a #ff6b6b, para que todos los pares de Noche lleguen a 4.5 incluso sobre un fondo teñido al 20 %. Hay un cambio visual mínimo en el estilo por defecto.
+- Los colores de categoría cambian a #ff8f86, #ffc24d y #86c0ff en esquema oscuro (antes #ff5c5c, #f5b544, #62a8ff) y a #a8201a, #7a4500 y #1d4ed8 en esquema claro, porque los anteriores no llegaban a 4.5 sobre Asfalto con su tinte. Se usan como variables CSS y color-mix, no como hex con sufijo.
+- En Asfalto el rojo de emergencia solo da 2.73 contra el fondo: por eso los botones 105/116/106 llevan un borde fijo claro (esquema oscuro) u oscuro (esquema claro) y no dependen de ese contraste.
+- El script de arranque no lleva validación completa: si alguien edita su localStorage a mano solo puede poner colores hex y medidas en rem que se aplican en su propio teléfono; al hidratar, la app vuelve a resolver el estilo por id desde el catálogo y descarta lo que no esté allí.
+- Los estilos incluidos cumplen 4.5:1 (7:1 Alto contraste) en los pares que la app usa hoy; un componente nuevo con un par de color nuevo debe añadirse a PARES_CONTRASTE o no está cubierto.
+- Las vistas previas de las tarjetas usan el atributo style (variables CSS inline): si se quita 'unsafe-inline' de style-src habrá que pasar a clases generadas; el resto de la app ya depende de style inline.
+
+**Costo de revertir.** Medio: los tokens quedan (son útiles igual); habría que quitar el selector, el proveedor y el script, y volver Noche a ser el único estilo. Lo que el vecino guardó solo vive en su teléfono.
+
+**Sirve a.** Problema e impacto, Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/lib/estilos/validar.ts`, `src/lib/estilos/validar.test.ts`, `src/lib/estilos/fijos.ts`, `src/lib/estilos/aplicacion.test.ts`, `src/data/estilos.json`, `public/aplicar-estilo.js`, `src/components/cuenta/SelectorEstilos.tsx`
+
+> **Necesita decision humana:** Confirmar los cinco estilos viendo las capturas, el cambio mínimo de Noche (tenue y alerta) y los nuevos colores de categoría. La venta o la galería de estilos de terceros no se construyen: harían falta backend, revisión previa, reporte y bloqueo de autores, y una decisión sobre cobros que este ADR no toma.

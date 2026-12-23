@@ -86,13 +86,13 @@ export function BarraPestanas() {
                 >
                   <span
                     className={`grid h-12 w-12 place-items-center rounded-full border-4 border-fondo shadow-lg transition md:h-6 md:w-6 md:border-0 md:bg-transparent md:shadow-none ${
-                      activa ? "bg-marca-oscura text-marca" : "bg-marca text-fondo"
-                    } ${activa ? "md:text-marca" : "md:text-fondo"}`}
+                      activa ? "bg-marca-oscura text-marca" : "bg-marca text-sobre-marca"
+                    } ${activa ? "md:text-marca" : "md:text-sobre-marca"}`}
                   >
                     <Icono nombre={pestana.icono} className="h-6 w-6 md:h-5 md:w-5" />
                   </span>
                   <span
-                    className={`text-xs font-semibold text-suave md:text-sm ${activa ? "md:text-marca" : "md:text-fondo"}`}
+                    className={`text-xs font-semibold text-suave md:text-sm ${activa ? "md:text-marca" : "md:text-sobre-marca"}`}
                   >
                     {pestana.etiqueta}
                   </span>

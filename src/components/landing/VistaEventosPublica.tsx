@@ -192,7 +192,7 @@ export function VistaEventosPublica() {
             </p>
             <Link
               href="/reportar"
-              className="toque mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-alerta-solida px-4 py-3 text-sm font-semibold text-white transition active:scale-[0.99]"
+              className="toque mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-emergencia px-4 py-3 text-sm font-semibold text-sobre-emergencia transition active:scale-[0.99]"
             >
               <Icono nombre="reportar" className="h-4 w-4" />
               Reportar algo ahora
@@ -220,7 +220,7 @@ export function VistaEventosPublica() {
               <button
                 type="button"
                 onClick={() => void signIn("google", { redirectTo: "/reportar" })}
-                className="toque mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-marca px-4 py-3 text-sm font-semibold text-fondo transition active:scale-[0.99]"
+                className="toque mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-marca px-4 py-3 text-sm font-semibold text-sobre-marca transition active:scale-[0.99]"
               >
                 <Icono nombre="cuenta" className="h-4 w-4" />
                 Entrar con Google
@@ -228,7 +228,7 @@ export function VistaEventosPublica() {
             ) : (
               <Link
                 href="/reportar"
-                className="toque mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-marca px-4 py-3 text-sm font-semibold text-fondo transition active:scale-[0.99]"
+                className="toque mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-marca px-4 py-3 text-sm font-semibold text-sobre-marca transition active:scale-[0.99]"
               >
                 <Icono nombre="reportar" className="h-4 w-4" />
                 Empezar a reportar

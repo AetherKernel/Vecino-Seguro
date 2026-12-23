@@ -14,7 +14,7 @@ import { CabeceraResultado } from "@/components/reportar/CabeceraResultado";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato, EtiquetaSimulado } from "@/components/ui/primitivos";
-import { CATEGORIAS, esIdCategoria, obtenerCategoria } from "@/lib/categorias";
+import { CATEGORIAS, esIdCategoria, obtenerCategoria, tinte } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import { TEXTO_ETAPA, type EtapaFlujo, type ResultadoFlujo } from "@/lib/flujo-reporte";
 import { autoridadAvisada } from "@/lib/emergencias";
@@ -196,7 +196,7 @@ export function FlujoReporte() {
           >
             <span
               className="grid h-11 w-11 shrink-0 place-items-center rounded-xl"
-              style={{ backgroundColor: `${c.color}1f`, color: c.color }}
+              style={{ backgroundColor: tinte(c.color, 12), color: c.color }}
             >
               <Icono nombre={c.icono} className="h-6 w-6" />
             </span>
@@ -237,8 +237,8 @@ export function FlujoReporte() {
         <div
           className="flex items-center gap-3 rounded-xl border p-3"
           style={{
-            borderColor: `${cat.color}55`,
-            backgroundColor: `${cat.color}12`,
+            borderColor: tinte(cat.color, 33),
+            backgroundColor: tinte(cat.color, 7),
           }}
         >
           <Icono nombre={cat.icono} className="h-5 w-5" />
@@ -265,7 +265,7 @@ export function FlujoReporte() {
                     activa
                       ? {
                           borderColor: cat.color,
-                          backgroundColor: `${cat.color}1f`,
+                          backgroundColor: tinte(cat.color, 12),
                           color: cat.color,
                         }
                       : undefined
@@ -472,7 +472,7 @@ export function FlujoReporte() {
             type="button"
             disabled={!listoParaEnviar}
             onClick={() => void enviar()}
-            className="toque flex w-full items-center justify-center gap-2 rounded-2xl bg-marca py-4 text-base font-semibold text-fondo shadow-lg shadow-marca/20 transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none"
+            className="toque flex w-full items-center justify-center gap-2 rounded-2xl bg-marca py-4 text-base font-semibold text-sobre-marca shadow-lg shadow-marca/20 transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none"
           >
             <Icono nombre="reportar" className="h-5 w-5" />
             {/* El boton explica por que esta apagado, en vez de quedarse gris y mudo. */}
@@ -508,7 +508,7 @@ export function FlujoReporte() {
                 <span
                   className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-xs ${
                     hecha
-                      ? "border-marca bg-marca text-fondo"
+                      ? "border-marca bg-marca text-sobre-marca"
                       : activa
                         ? "border-marca text-marca"
                         : "border-borde text-tenue"
@@ -560,7 +560,7 @@ export function FlujoReporte() {
               setPaso("detalle");
               if (esFalloTecnico) void enviar();
             }}
-            className="toque w-full rounded-xl bg-marca text-sm font-semibold text-fondo transition active:scale-[0.99]"
+            className="toque w-full rounded-xl bg-marca text-sm font-semibold text-sobre-marca transition active:scale-[0.99]"
           >
             {esFalloTecnico ? "Reintentar" : "Volver a mi reporte"}
           </button>

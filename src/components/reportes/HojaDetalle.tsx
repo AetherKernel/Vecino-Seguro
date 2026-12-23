@@ -10,7 +10,7 @@ import { ReportarAviso } from "@/components/reportes/ReportarAviso";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato, EtiquetaSimulado } from "@/components/ui/primitivos";
 import { LIMITES_ANTISYBIL } from "@/lib/antisybil";
-import { obtenerCategoria } from "@/lib/categorias";
+import { obtenerCategoria, tinte } from "@/lib/categorias";
 import { autoridadAvisada } from "@/lib/emergencias";
 import { abreviarHash, formatearBytes, tiempoRelativo } from "@/lib/formato";
 import { formatearCoordenada } from "@/lib/geo";
@@ -110,7 +110,7 @@ export function HojaDetalle({
           <div className="flex min-w-0 items-center gap-2.5">
             <span
               className="grid h-9 w-9 shrink-0 place-items-center rounded-lg"
-              style={{ backgroundColor: `${categoria.color}1f`, color: categoria.color }}
+              style={{ backgroundColor: tinte(categoria.color, 12), color: categoria.color }}
             >
               <Icono nombre={categoria.icono} className="h-5 w-5" />
             </span>
@@ -294,7 +294,7 @@ export function HojaDetalle({
                       type="button"
                       disabled={borrando}
                       onClick={() => void manejarBorrar()}
-                      className="toque rounded-xl bg-alerta-solida py-3 text-sm font-semibold text-white disabled:opacity-50"
+                      className="toque rounded-xl bg-emergencia py-3 text-sm font-semibold text-sobre-emergencia disabled:opacity-50"
                     >
                       {borrando ? "Borrando…" : "Si, borrar"}
                     </button>

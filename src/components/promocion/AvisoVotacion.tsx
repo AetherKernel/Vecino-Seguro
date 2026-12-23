@@ -85,7 +85,7 @@ export function AvisoVotacion() {
             target="_blank"
             rel="noreferrer"
             onClick={cerrar}
-            className="toque flex items-center justify-center gap-2 rounded-xl bg-marca py-3 text-sm font-semibold text-fondo transition active:scale-[0.99]"
+            className="toque flex items-center justify-center gap-2 rounded-xl bg-marca py-3 text-sm font-semibold text-sobre-marca transition active:scale-[0.99]"
           >
             Votar por Vecino Seguro
             <Icono nombre="enlace" className="h-4 w-4" />

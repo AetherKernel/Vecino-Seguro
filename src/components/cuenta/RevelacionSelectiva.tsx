@@ -83,7 +83,7 @@ export function RevelacionSelectiva() {
                 >
                   <span
                     className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border ${
-                      firmado ? "border-marca bg-marca text-fondo" : "border-tenue text-transparent"
+                      firmado ? "border-marca bg-marca text-sobre-marca" : "border-tenue text-transparent"
                     }`}
                   >
                     <Icono nombre="check" className="h-3 w-3" />

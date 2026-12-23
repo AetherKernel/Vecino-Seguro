@@ -1,6 +1,6 @@
 "use client";
 
-import { obtenerCategoria } from "@/lib/categorias";
+import { obtenerCategoria, tinte } from "@/lib/categorias";
 import { autoridadAvisada } from "@/lib/emergencias";
 import { tiempoRelativo } from "@/lib/formato";
 import type { Reporte } from "@/lib/tipos";
@@ -28,7 +28,7 @@ export function TarjetaReporte({
       <div className="flex items-start gap-3">
         <span
           className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg"
-          style={{ backgroundColor: `${categoria.color}1f`, color: categoria.color }}
+          style={{ backgroundColor: tinte(categoria.color, 12), color: categoria.color }}
         >
           <Icono nombre={categoria.icono} className="h-4 w-4" />
         </span>

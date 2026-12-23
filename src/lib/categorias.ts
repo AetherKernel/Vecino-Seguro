@@ -20,7 +20,11 @@ export interface Categoria {
   ejemplos: string;
   /** Clave del icono en src/components/ui/Icono.tsx */
   icono: "alerta" | "foco" | "sismo";
-  /** Color de acento, usado en marcadores del mapa y en la UI. */
+  /**
+   * Color de acento: una variable CSS que fija el sistema segun el esquema (claro u oscuro),
+   * nunca el estilo elegido (ADR-118). Para el mapa de MapLibre y las pruebas, el valor real
+   * esta en `colorDeCategoria` (src/lib/estilos/fijos.ts).
+   */
   color: string;
   /** Las urgentes ofrecen escalamiento a la autoridad al terminar el reporte. */
   urgente: boolean;
@@ -40,7 +44,7 @@ export const CATEGORIAS: readonly Categoria[] = [
     descripcionCorta: "Alguien merodeando, un robo, una situación que no cuadra",
     ejemplos: "Personas vigilando casas, vehículo sin placa dando vueltas, arrebato",
     icono: "alerta",
-    color: "#ff5c5c",
+    color: "var(--color-cat-actividad)",
     urgente: true,
     sugerencias: [
       "Personas merodeando la cuadra",
@@ -59,7 +63,7 @@ export const CATEGORIAS: readonly Categoria[] = [
     descripcionCorta: "Lo que vuelve peligrosa la cuadra aunque no pase nada hoy",
     ejemplos: "Poste sin luz, cable colgando, buzón abierto, esquina a oscuras",
     icono: "foco",
-    color: "#f5b544",
+    color: "var(--color-cat-infraestructura)",
     urgente: false,
     sugerencias: [
       "Poste sin luz",
@@ -75,7 +79,7 @@ export const CATEGORIAS: readonly Categoria[] = [
     descripcionCorta: "¿Lo sentiste? Repórtalo y mira quién más lo sintió cerca",
     ejemplos: "Se movieron los muebles, se escuchó crujir la estructura, no pudiste caminar",
     icono: "sismo",
-    color: "#62a8ff",
+    color: "var(--color-cat-sismo)",
     urgente: false,
     sugerencias: [
       "Leve: apenas se sintió",
@@ -101,4 +105,9 @@ export function categoriaPorIndice(indice: number): Categoria | undefined {
 /** Los ids validos, para saber si un dato guardado o un parametro de URL es de fiar. */
 export function esIdCategoria(valor: string): valor is IdCategoria {
   return CATEGORIAS.some((c) => c.id === valor);
+}
+
+/** Un color de categoria con una fraccion de opacidad: `tinte(cat.color, 12)`. */
+export function tinte(color: string, porcentaje: number): string {
+  return `color-mix(in srgb, ${color} ${porcentaje}%, transparent)`;
 }

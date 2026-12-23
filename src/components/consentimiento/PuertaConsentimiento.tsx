@@ -119,7 +119,7 @@ function Formulario({ oculto }: { oculto: boolean }) {
         type="button"
         disabled={!acepta || guardando}
         onClick={() => void aceptar()}
-        className="toque mt-4 w-full rounded-xl bg-marca py-3 text-sm font-semibold text-fondo disabled:opacity-40"
+        className="toque mt-4 w-full rounded-xl bg-marca py-3 text-sm font-semibold text-sobre-marca disabled:opacity-40"
       >
         {guardando ? "Guardando…" : "Aceptar y continuar"}
       </button>

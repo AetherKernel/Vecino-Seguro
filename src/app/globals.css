@@ -15,18 +15,29 @@
   --color-borde: #272e38;
   --color-texto: #e9eef4;
   --color-suave: #96a1b0;
-  /* #828d9c y no #5d6875: el anterior daba 3.14:1 sobre superficie, por debajo de AA.
-     Este da 5.29:1 y sostiene todos los textos pequenos — etiquetas de seccion,
-     coordenadas, placeholders y las pestanas inactivas. */
-  --color-tenue: #828d9c;
+  /* #8995a4 y no #5d6875: el anterior daba 3.14:1 sobre superficie, por debajo de AA.
+     Con este, todos los pares de Noche pasan 4.5:1 (src/lib/estilos/validar.test.ts). */
+  --color-tenue: #8995a4;
 
   --color-marca: #2fe6a8;
   --color-marca-oscura: #0f5c44;
-  --color-alerta: #ff5c5c;
-  /* Fondo de botones con texto blanco: #ff5c5c daba 3.02:1; este da 4.7:1 (AA). */
-  --color-alerta-solida: #d63636;
+  /* Texto y iconos sobre un fondo de marca (botones de accion). */
+  --color-sobre-marca: #0a0c0f;
+  --color-alerta: #ff6b6b;
   --color-ambar: #f5b544;
   --color-info: #62a8ff;
+
+  /*
+   * Lo que ningun estilo puede cambiar (ADR-118): botones 105 / 116 / 106 y colores de las
+   * categorias. Son los valores por defecto del esquema oscuro; el esquema claro los cambia
+   * abajo. src/lib/estilos/fijos.ts tiene los mismos valores y una prueba los compara.
+   */
+  --color-emergencia: #b3261e;
+  --color-sobre-emergencia: #ffffff;
+  --color-borde-emergencia: #ffd0cc;
+  --color-cat-actividad: #ff8f86;
+  --color-cat-infraestructura: #ffc24d;
+  --color-cat-sismo: #86c0ff;
 
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
@@ -34,9 +45,22 @@
   --radius-tarjeta: 1rem;
 }
 
+/*
+ * El estilo elegido se aplica sobre <html> (public/aplicar-estilo.js antes de pintar y
+ * EstiloProvider al hidratar): variables de color y de radio, mas data-esquema. Sin nada
+ * guardado, el estilo es Noche: los valores de @theme de arriba.
+ */
 :root {
   color-scheme: dark;
   --alto-barra: 4.25rem;
+}
+
+:root[data-esquema="claro"] {
+  color-scheme: light;
+  --color-borde-emergencia: #6b100b;
+  --color-cat-actividad: #a8201a;
+  --color-cat-infraestructura: #7a4500;
+  --color-cat-sismo: #1d4ed8;
 }
 
 /*
@@ -138,43 +162,43 @@ body {
  * oscuro. Medido antes del arreglo: background rgb(221,221,221).
  */
 .mapa-oscuro.leaflet-container {
-  background: #0a0c0f;
+  background: var(--color-fondo);
   font-family: var(--font-sans);
 }
 
-/* Las teselas de OpenStreetMap son claras; se invierten para que el mapa
-   acompane el tema oscuro sin depender de un proveedor de teselas con API key.
-   Estas si son descendientes reales del contenedor. */
-.mapa-oscuro .leaflet-tile {
+/* Las teselas de OpenStreetMap son claras; con un estilo oscuro se invierten para que el
+   mapa acompane el tema sin depender de un proveedor con API key. Con un estilo claro se
+   dejan como vienen. Este es el mapa de respaldo (sin WebGL2). */
+html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.92) saturate(0.7);
 }
 
 .mapa-oscuro.leaflet-container .leaflet-control-attribution {
-  background: rgba(10, 12, 15, 0.75);
-  color: #6b7684;
-  font-size: 9px;
+  background: color-mix(in srgb, var(--color-fondo) 80%, transparent);
+  color: var(--color-suave);
+  font-size: 11px;
 }
 
 .mapa-oscuro.leaflet-container .leaflet-control-attribution a {
-  color: #8b96a5;
+  color: var(--color-texto);
 }
 
 .mapa-oscuro.leaflet-container .leaflet-control-zoom a {
-  background: #14181e;
-  color: #e9eef4;
-  border-color: #272e38;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  border-color: var(--color-borde);
 }
 
 /* Tooltips de los contactos del circulo: por defecto Leaflet los pinta en blanco. */
 .mapa-oscuro.leaflet-container .leaflet-tooltip {
-  background-color: #14181e;
-  color: #e9eef4;
-  border-color: #272e38;
+  background-color: var(--color-superficie);
+  color: var(--color-texto);
+  border-color: var(--color-borde);
   box-shadow: none;
 }
 
 .mapa-oscuro.leaflet-container .leaflet-tooltip-top::before {
-  border-top-color: #14181e;
+  border-top-color: var(--color-superficie);
 }
 
 .marcador-reporte {
@@ -187,7 +211,7 @@ body {
   width: 14px;
   height: 14px;
   border-radius: 9999px;
-  border: 2px solid rgba(10, 12, 15, 0.9);
+  border: 2px solid var(--color-fondo);
   box-shadow: 0 0 0 2px currentColor;
 }
 
@@ -198,7 +222,7 @@ body {
   width: 28px;
   height: 28px;
   border-radius: 9999px;
-  background: color-mix(in srgb, var(--color-contacto) 22%, #0a0c0f);
+  background: color-mix(in srgb, var(--color-contacto) 22%, var(--color-fondo));
   border: 2px solid var(--color-contacto);
   color: var(--color-contacto);
   font-family: var(--font-sans);
@@ -214,10 +238,10 @@ body {
 @keyframes latido-contacto {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(255, 92, 92, 0.5);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-alerta) 50%, transparent);
   }
   50% {
-    box-shadow: 0 0 0 8px rgba(255, 92, 92, 0);
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-alerta) 0%, transparent);
   }
 }
 
@@ -232,8 +256,8 @@ body {
   height: 16px;
   border-radius: 9999px;
   background: var(--color-info);
-  border: 3px solid rgba(10, 12, 15, 0.9);
-  box-shadow: 0 0 0 6px rgba(98, 168, 255, 0.18);
+  border: 3px solid var(--color-fondo);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-info) 18%, transparent);
 }
 
 /* --- Animaciones --------------------------------------------------------- */
@@ -271,4 +295,19 @@ body {
   .subir-hoja {
     animation: none;
   }
+}
+
+/* Circulos del mapa de respaldo (Leaflet): el atributo stroke no admite var(), asi que el
+   color sale de estas clases y sigue al estilo elegido. */
+.radio-contacto {
+  stroke: var(--color-marca);
+  fill: var(--color-marca);
+}
+.radio-contacto-alerta {
+  stroke: var(--color-alerta);
+  fill: var(--color-alerta);
+}
+.radio-precision {
+  stroke: var(--color-info);
+  fill: var(--color-info);
 }

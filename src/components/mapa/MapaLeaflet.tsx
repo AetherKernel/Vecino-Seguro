@@ -69,7 +69,7 @@ const ICONO_USUARIO = L.divIcon({
 
 /** Contacto del circulo: inicial dentro de un disco, rojo si tiene un reporte cerca. */
 function iconoContacto(nombre: string, enRiesgo: boolean): L.DivIcon {
-  const color = enRiesgo ? "#ff5c5c" : "#2fe6a8";
+  const color = enRiesgo ? "var(--color-alerta)" : "var(--color-marca)";
   const inicial = nombre.slice(0, 1).toUpperCase();
   return L.divIcon({
     className: "",
@@ -218,7 +218,8 @@ export default function MapaLeaflet({
           center={[contacto.coordenada.lat, contacto.coordenada.lng]}
           radius={contacto.radioAvisoM}
           pathOptions={{
-            color: contacto.enRiesgo ? "#ff5c5c" : "#2fe6a8",
+            className: contacto.enRiesgo ? "radio-contacto radio-contacto-alerta" : "radio-contacto",
+            color: contacto.enRiesgo ? "#ff6b6b" : "#2fe6a8",
             weight: 1,
             opacity: 0.45,
             fillOpacity: 0.06,
@@ -245,6 +246,7 @@ export default function MapaLeaflet({
           center={[posicionUsuario.lat, posicionUsuario.lng]}
           radius={precisionUsuarioM}
           pathOptions={{
+            className: "radio-precision",
             color: "#62a8ff",
             weight: 1,
             opacity: 0.4,

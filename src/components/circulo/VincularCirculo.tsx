@@ -157,7 +157,7 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
               type="button"
               disabled={nombre.trim() === "" || ocupado}
               onClick={() => void generar()}
-              className="toque flex-1 rounded-xl bg-marca text-sm font-semibold text-fondo disabled:opacity-50"
+              className="toque flex-1 rounded-xl bg-marca text-sm font-semibold text-sobre-marca disabled:opacity-50"
             >
               {ocupado ? "Generando…" : "Generar código"}
             </button>
@@ -190,7 +190,7 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
             <button
               type="button"
               onClick={() => void compartir()}
-              className="toque flex flex-1 items-center justify-center gap-2 rounded-xl bg-marca text-sm font-semibold text-fondo"
+              className="toque flex flex-1 items-center justify-center gap-2 rounded-xl bg-marca text-sm font-semibold text-sobre-marca"
             >
               <Icono nombre="enlace" className="h-4 w-4" />
               {copiado ? "Enlace copiado" : "Enviar enlace"}
@@ -330,7 +330,7 @@ function LeerCodigo({
         <button
           type="button"
           onClick={() => void escanear()}
-          className="toque flex w-full items-center justify-center gap-2 rounded-xl bg-marca text-sm font-semibold text-fondo"
+          className="toque flex w-full items-center justify-center gap-2 rounded-xl bg-marca text-sm font-semibold text-sobre-marca"
         >
           <Icono nombre="camara" className="h-4 w-4" />
           Escanear QR
@@ -457,7 +457,7 @@ function Consentimiento({
               );
             }
           }}
-          className="toque flex-1 rounded-xl bg-marca text-sm font-semibold text-fondo"
+          className="toque flex-1 rounded-xl bg-marca text-sm font-semibold text-sobre-marca"
         >
           Compartir mi ubicación
         </button>

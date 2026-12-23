@@ -68,7 +68,7 @@ export default function PaginaInicio() {
 
             <Link
               href="/reportar"
-              className="toque mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-marca px-4 py-4 text-base font-semibold text-fondo shadow-lg shadow-marca/20 transition active:scale-[0.98]"
+              className="toque mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-marca px-4 py-4 text-base font-semibold text-sobre-marca shadow-lg shadow-marca/20 transition active:scale-[0.98]"
             >
               <Icono nombre="reportar" className="h-5 w-5" />
               Reportar un aviso

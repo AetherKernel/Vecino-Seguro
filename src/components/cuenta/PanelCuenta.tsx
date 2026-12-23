@@ -6,6 +6,7 @@ import { AccesoGoogle } from "@/components/cuenta/AccesoGoogle";
 import { BorrarCuenta } from "@/components/cuenta/BorrarCuenta";
 import { PreferenciasAvisos } from "@/components/cuenta/PreferenciasAvisos";
 import { RevelacionSelectiva } from "@/components/cuenta/RevelacionSelectiva";
+import { SelectorEstilos } from "@/components/cuenta/SelectorEstilos";
 import { HojaDetalle } from "@/components/reportes/HojaDetalle";
 import { TarjetaReporte } from "@/components/reportes/TarjetaReporte";
 import { Icono } from "@/components/ui/Icono";
@@ -106,6 +107,8 @@ export function PanelCuenta() {
           alguien con varios dispositivos todavía puede confirmarse a sí mismo.
         </p>
       </section>
+
+      <SelectorEstilos />
 
       <PreferenciasAvisos />
 

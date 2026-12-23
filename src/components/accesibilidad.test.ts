@@ -28,9 +28,9 @@ describe("accesibilidad", () => {
     expect(malas).toEqual([]);
   });
 
-  it("el rojo solido con texto blanco llega a 4.5:1", () => {
+  it("el rojo de emergencia con texto blanco llega a 4.5:1", () => {
     const css = leer("src/app/globals.css");
-    const hex = /--color-alerta-solida:\s*#([0-9a-f]{6})/i.exec(css)?.[1];
+    const hex = /--color-emergencia:\s*#([0-9a-f]{6})/i.exec(css)?.[1];
     expect(hex).toBeDefined();
     const canal = (h: string) => {
       const v = parseInt(h, 16) / 255;

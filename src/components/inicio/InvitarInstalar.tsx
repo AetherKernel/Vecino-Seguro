@@ -118,7 +118,7 @@ export function InvitarInstalar() {
           <button
             type="button"
             onClick={plataforma === "ios" ? cerrar : () => void instalar()}
-            className="toque rounded-xl bg-marca text-sm font-semibold text-fondo"
+            className="toque rounded-xl bg-marca text-sm font-semibold text-sobre-marca"
           >
             {plataforma === "ios" ? "Entendido" : "Instalar"}
           </button>

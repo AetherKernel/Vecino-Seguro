@@ -60,8 +60,12 @@ export function MapaReportes() {
   const [intento, setIntento] = useState(0);
   // La ubicacion viene del proveedor compartido: se mantiene al cambiar de pestana y
   // no depende de estar logueado (ADR-023).
-  const { coordenada: posicionUsuario, precisionM, estado: estadoUbicacion, solicitar } =
-    useUbicacion();
+  const {
+    coordenada: posicionUsuario,
+    precisionM,
+    estado: estadoUbicacion,
+    solicitar,
+  } = useUbicacion();
 
   const visibles = useMemo(() => {
     const ms = RANGOS_FECHA.find((r) => r.id === rango)?.ms ?? null;
@@ -190,11 +194,15 @@ export function MapaReportes() {
                   type="button"
                   onClick={() => setFiltro(activo ? null : c.id)}
                   className={`toque flex shrink-0 items-center rounded-full border px-3.5 text-xs font-medium backdrop-blur transition ${
-                    activo ? "text-fondo" : "border-borde bg-superficie/90 text-suave"
+                    activo ? "" : "border-borde bg-superficie/90 text-suave"
                   }`}
                   style={
                     activo
-                      ? { backgroundColor: c.color, borderColor: c.color, color: "#0a0c0f" }
+                      ? {
+                          backgroundColor: c.color,
+                          borderColor: c.color,
+                          color: "var(--color-fondo)",
+                        }
                       : undefined
                   }
                 >
@@ -297,14 +305,16 @@ export function MapaReportes() {
                 : "Sin sismos registrados recientemente."}
           </p>
         ) : (
-          sismos.sismos.slice(0, 3).map((entrada) => (
-            <TarjetaSismo
-              key={entrada.sismo.id}
-              entrada={entrada}
-              mapa={sismos.mapaDe(entrada.sismo.id)}
-              onResponder={(intensidad) => sismos.responder(entrada.sismo.id, intensidad)}
-            />
-          ))
+          sismos.sismos
+            .slice(0, 3)
+            .map((entrada) => (
+              <TarjetaSismo
+                key={entrada.sismo.id}
+                entrada={entrada}
+                mapa={sismos.mapaDe(entrada.sismo.id)}
+                onResponder={(intensidad) => sismos.responder(entrada.sismo.id, intensidad)}
+              />
+            ))
         )}
       </section>
 

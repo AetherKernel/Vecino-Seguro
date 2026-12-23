@@ -30,7 +30,7 @@ function BotonLlamar({ telefono, ancho = false }: { telefono: string; ancho?: bo
   return (
     <a
       href={`tel:${telefonoParaLlamar(telefono)}`}
-      className={`toque flex items-center justify-center gap-2 rounded-xl bg-marca px-4 text-sm font-semibold text-fondo transition active:scale-[0.98] ${
+      className={`toque flex items-center justify-center gap-2 rounded-xl bg-marca px-4 text-sm font-semibold text-sobre-marca transition active:scale-[0.98] ${
         ancho ? "w-full" : ""
       }`}
     >
@@ -263,7 +263,7 @@ function FormularioContacto() {
             setRelacion("");
             setAbierto(false);
           }}
-          className="toque flex-1 rounded-xl bg-marca text-sm font-semibold text-fondo disabled:opacity-40"
+          className="toque flex-1 rounded-xl bg-marca text-sm font-semibold text-sobre-marca disabled:opacity-40"
         >
           Agregar
         </button>

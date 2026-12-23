@@ -1,6 +1,6 @@
 # 04 · ADRs
 
-> Actualizado: 2026-12-21
+> Actualizado: 2026-12-23
 
 Las decisiones viven en [src/data/decisiones.json](../src/data/decisiones.json), validadas por
 `scripts/validate-data.mjs` y publicadas en [docs/DECISIONES.md](../docs/DECISIONES.md) (generado). Esta pestaña no las
@@ -38,3 +38,6 @@ Las notificaciones del Círculo salen por un service worker mínimo, con caída 
 
 ## ADR-113
 Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps.
+
+## ADR-118
+Los estilos de la app son datos validados, nunca código: cinco incluidos, elegidos por el vecino y guardados solo en su teléfono.

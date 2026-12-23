@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { useSession } from "next-auth/react";
+import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import {
   VERSION_TERMINOS,
@@ -135,6 +136,7 @@ const infoDe = (registro: AdaptadorRegistro): InfoRegistro => ({
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const { data: sesion, status } = useSession();
+  const { restablecer: restablecerEstilo } = useEstilo();
   // AppProvider vive dentro de UbicacionProvider (ver layout.tsx), asi que puede leerla.
   const ubicacion = useUbicacion();
   const registro = obtenerAdaptadorDeRegistro();
@@ -476,6 +478,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // Tambien se va lo que este telefono recordaba de esa persona.
     limpiarEscalamientos();
     setEscalamientos({});
+    // Y el estilo elegido (ADR-118): vuelve a Noche.
+    restablecerEstilo();
     // Sin esto las casillas volverian a salir justo antes de cerrar la sesion.
     setAceptado(null);
     await recargar();
@@ -483,7 +487,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ok: true,
       mensaje: `Borramos ${resultado.reportesBorrados} reporte(s) y ${resultado.corroboracionesBorradas} confirmacion(es).`,
     };
-  }, [identidad, recargar, registro]);
+  }, [identidad, recargar, registro, restablecerEstilo]);
 
   /**
    * Con datos de demo encendidos, vuelve a sembrar la red con reportes frescos.

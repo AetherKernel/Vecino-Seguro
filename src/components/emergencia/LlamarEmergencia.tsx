@@ -9,7 +9,7 @@ export function LlamarEmergencia() {
           key={t.numero}
           href={`tel:${t.numero}`}
           aria-label={`${t.numero} ${t.nombre}: llamar`}
-          className="toque flex flex-col items-center justify-center rounded-xl bg-alerta-solida px-2 py-2.5 text-white transition active:scale-[0.98]"
+          className="toque flex flex-col items-center justify-center rounded-xl border-2 border-borde-emergencia bg-emergencia px-2 py-2.5 text-sobre-emergencia transition active:scale-[0.98]"
         >
           <span className="text-lg font-bold leading-none">{t.numero}</span>{" "}
           <span className="mt-1 text-xs leading-none">{t.nombre}</span>
