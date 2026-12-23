@@ -145,7 +145,7 @@ export async function crearReporte(
 
 /** Texto de cada etapa, para la pantalla de progreso. */
 export const TEXTO_ETAPA: Record<EtapaFlujo, string> = {
-  validando: "Revisando limites anti-bots",
+  validando: "Revisando límites anti-bots",
   subiendo_evidencia: "Subiendo la foto",
   guardando: "Guardando en el registro",
   listo: "Reporte publicado",

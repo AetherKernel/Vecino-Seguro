@@ -19,15 +19,8 @@ import type { Reporte } from "@/lib/tipos";
  * puedes hacer con tus datos (derechos ARCO, Ley 29733).
  */
 export function PanelCuenta() {
-  const {
-    identidad,
-    cuenta,
-    misReportes,
-    registro,
-    reiniciarDemo,
-    descargarMisDatos,
-    cargando,
-  } = useApp();
+  const { identidad, cuenta, misReportes, registro, reiniciarDemo, descargarMisDatos, cargando } =
+    useApp();
   const [detalle, setDetalle] = useState<Reporte | null>(null);
   const [reiniciando, setReiniciando] = useState(false);
   const [descargando, setDescargando] = useState(false);
@@ -73,16 +66,14 @@ export function PanelCuenta() {
               <Icono nombre="cuenta" className="h-6 w-6" />
             </span>
             <div className="min-w-0">
-              <p className="text-base font-semibold text-texto">
-                {identidad?.seudonimo ?? "…"}
-              </p>
-              <p className="text-[11px] text-tenue">Tu alias publico</p>
+              <p className="text-base font-semibold text-texto">{identidad?.seudonimo ?? "…"}</p>
+              <p className="text-xs text-tenue">Tu alias público</p>
             </div>
           </div>
           <p className="mt-3 text-xs leading-relaxed text-suave">
             {cuenta
-              ? "Este es tu alias publico y es lo unico que ve la red. Se deriva de tu cuenta, asi que entrar desde otro telefono te devuelve el mismo."
-              : "Este es tu alias publico y es lo unico que ve la red. Se creo solo en este dispositivo: no tuviste que registrarte."}
+              ? "Este es tu alias público y es lo único que ve la red. Se deriva de tu cuenta, así que entrar desde otro telefono te devuelve el mismo."
+              : "Este es tu alias publico y es lo unico que ve la red. Se creó solo en este dispositivo: no tuviste que registrarte."}
           </p>
         </div>
       </section>
@@ -110,9 +101,9 @@ export function PanelCuenta() {
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-          El servidor aplica estas mismas reglas y tienen pruebas automaticas. El limite
-          conocido: alguien con varios dispositivos todavia puede confirmarse a si mismo.
+        <p className="mt-2 text-xs leading-relaxed text-tenue">
+          El servidor aplica estas mismas reglas y tienen pruebas automáticas. El límite conocido:
+          alguien con varios dispositivos todavía puede confirmarse a sí mismo.
         </p>
       </section>
 
@@ -126,7 +117,7 @@ export function PanelCuenta() {
           <p className="py-6 text-center text-sm text-tenue">Cargando…</p>
         ) : misReportes.length === 0 ? (
           <Aviso tono="info" icono="reportar">
-            Todavia no has publicado nada. Cuando lo hagas, lo veras aqui y podras borrarlo cuando
+            Todavía no has publicado nada. Cuando lo hagas, lo verás aquí y podrás borrarlo cuando
             quieras.
           </Aviso>
         ) : (
@@ -138,13 +129,31 @@ export function PanelCuenta() {
         )}
       </section>
 
+      {registro.puedeReiniciarDemo ? (
+        <section>
+          <h2 className="etiqueta-seccion mb-2">Demo</h2>
+          <button
+            type="button"
+            onClick={() => void manejarReinicio()}
+            disabled={reiniciando}
+            className="toque w-full rounded-xl border border-borde bg-superficie-alta py-3 text-sm font-medium text-suave disabled:opacity-50"
+          >
+            {reiniciando ? "Reiniciando…" : "Reiniciar datos de demostración"}
+          </button>
+          <p className="mt-2 text-xs leading-relaxed text-tenue">
+            Borra los reportes de este dispositivo y vuelve a sembrar la red de ejemplo. Útil antes
+            de presentar.
+          </p>
+        </section>
+      ) : null}
+
       <section>
         <h2 className="etiqueta-seccion mb-2">Tus datos</h2>
         <div className="tarjeta space-y-3 p-4">
           <p className="text-xs leading-relaxed text-suave">
-            Tienes derecho a saber que guardamos de ti y a que lo borremos (Ley 29733):
-            tu alias, tus reportes con la ubicacion aproximada, tus confirmaciones, los
-            avisos que reportaste y lo que aceptaste. {registro.explicacion}
+            Tienes derecho a saber qué guardamos de ti y a que lo borremos (Ley 29733): tu alias,
+            tus reportes con la ubicación aproximada, tus confirmaciones, los avisos que reportaste
+            y lo que aceptaste. {registro.explicacion}
           </p>
 
           <button
@@ -158,7 +167,10 @@ export function PanelCuenta() {
 
           {avisoDatos ? (
             <div role={avisoDatos.ok ? "status" : "alert"}>
-              <Aviso tono={avisoDatos.ok ? "exito" : "alerta"} icono={avisoDatos.ok ? "check" : "alerta"}>
+              <Aviso
+                tono={avisoDatos.ok ? "exito" : "alerta"}
+                icono={avisoDatos.ok ? "check" : "alerta"}
+              >
                 {avisoDatos.texto}
               </Aviso>
             </div>
@@ -177,9 +189,9 @@ export function PanelCuenta() {
             disabled={reiniciando}
             className="toque w-full rounded-xl border border-borde bg-superficie-alta py-3 text-sm font-medium text-suave disabled:opacity-50"
           >
-            {reiniciando ? "Reiniciando…" : "Reiniciar datos de demostracion"}
+            {reiniciando ? "Reiniciando…" : "Reiniciar datos de demostración"}
           </button>
-          <p className="mt-2 text-[11px] leading-relaxed text-tenue">
+          <p className="mt-2 text-xs leading-relaxed text-tenue">
             Borra los reportes de este dispositivo y vuelve a sembrar la red de ejemplo. Util antes
             de presentar.
           </p>

@@ -52,15 +52,15 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
 
   const textoEstado =
     contacto.origen === "vinculo" && contacto.dejoDeCompartir
-      ? "Dejo de compartir su ubicacion"
+      ? "Dejó de compartir su ubicación"
       : contacto.origen === "vinculo" && contacto.actualizadoEn === 0
         ? contacto.invitacionExpiraEn !== undefined && ahora >= contacto.invitacionExpiraEn
-          ? "El codigo vencio sin recibir su ubicacion"
-          : "Esperando que acepte tu codigo"
+          ? "El código venció sin recibir su ubicación"
+          : "Esperando que acepte tu código"
         : {
             en_linea: `Compartiendo · ${tiempoRelativo(contacto.actualizadoEn, ahora)}`,
-            sin_senal: "Sin senal desde hace rato",
-            sin_compartir: "No esta compartiendo su ubicacion",
+            sin_senal: "Sin señal desde hace rato",
+            sin_compartir: "No esta compartiendo su ubicación",
           }[estado];
 
   const colorEstado = {
@@ -78,8 +78,8 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
 
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-texto">{contacto.nombre}</p>
-          <p className="text-[11px] text-tenue">{contacto.relacion}</p>
-          <p className={`mt-1 flex items-center gap-1.5 text-[11px] ${colorEstado}`}>
+          <p className="text-xs text-tenue">{contacto.relacion}</p>
+          <p className={`mt-1 flex items-center gap-1.5 text-xs ${colorEstado}`}>
             <span className="h-1.5 w-1.5 rounded-full bg-current" />
             {textoEstado}
           </p>
@@ -97,14 +97,14 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
           <p className="text-xs font-medium text-texto">
             {obtenerCategoria(cercano.reporte.categoria).nombre} a {cercano.distanciaM} m
           </p>
-          <p className="mt-0.5 text-[11px] leading-relaxed text-suave">
-            {cercano.reporte.descripcion || "Sin descripcion"} ·{" "}
+          <p className="mt-0.5 text-xs leading-relaxed text-suave">
+            {cercano.reporte.descripcion || "Sin descripción"} ·{" "}
             {tiempoRelativo(cercano.reporte.creadoEn, ahora)}
           </p>
         </div>
       ) : estado === "en_linea" && cercano ? (
-        <p className="mt-2 text-[11px] text-tenue">
-          Sin novedades cerca. Lo mas proximo esta a {cercano.distanciaM} m.
+        <p className="mt-2 text-xs text-tenue">
+          Sin novedades cerca. Lo más próximo esta a {cercano.distanciaM} m.
         </p>
       ) : null}
 
@@ -112,7 +112,7 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
         type="button"
         onClick={() => setAbierto(!abierto)}
         aria-expanded={abierto}
-        className="toque mt-2 flex w-full items-center justify-between text-[11px] text-tenue"
+        className="toque mt-2 flex w-full items-center justify-between text-xs text-tenue"
       >
         Ajustes del contacto
         <Icono nombre="flecha" className={`h-3.5 w-3.5 transition ${abierto ? "rotate-90" : ""}`} />
@@ -121,16 +121,16 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
       {abierto ? (
         <div className="mt-2 space-y-3 border-t border-borde pt-3">
           {contacto.origen === "vinculo" ? (
-            <p className="text-[10px] leading-relaxed text-tenue">
-              Su posicion llega cifrada desde su telefono. Compartir, por cuanto tiempo y
-              cortar es SU decision (ADR-046): aqui no hay interruptor.
+            <p className="text-xs leading-relaxed text-tenue">
+              Su posicion llega cifrada desde su teléfono. Compartir, por cuanto tiempo y
+              cortar es SU decisión (ADR-046): aquí no hay interruptor.
             </p>
           ) : (
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-xs text-texto">Comparte su ubicacion</p>
-              <p className="text-[10px] leading-relaxed text-tenue">
-                En la version real lo decide el contacto desde su telefono, no tu.
+              <p className="text-xs text-texto">Comparte su ubicación</p>
+              <p className="text-xs leading-relaxed text-tenue">
+                En la versión real lo decide el contacto desde su teléfono, no tu.
               </p>
             </div>
             <button
@@ -174,7 +174,7 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
             onClick={() => eliminarContacto(contacto.id)}
             className="toque w-full rounded-xl border border-alerta/40 text-sm font-medium text-alerta"
           >
-            Quitar del circulo
+            Quitar del círculo
           </button>
         </div>
       ) : null}
@@ -199,7 +199,7 @@ function FormularioContacto() {
         className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-borde bg-superficie text-sm text-suave"
       >
         <Icono nombre="personas" className="h-4 w-4" />
-        Agregar a alguien a mi circulo
+        Agregar a alguien a mi círculo
       </button>
     );
   }
@@ -221,7 +221,7 @@ function FormularioContacto() {
 
       <div>
         <label htmlFor="telefono-contacto" className="etiqueta-seccion mb-1 block">
-          Telefono
+          Teléfono
         </label>
         <input
           id="telefono-contacto"
@@ -247,9 +247,9 @@ function FormularioContacto() {
         />
       </div>
 
-      <p className="text-[11px] leading-relaxed text-tenue">
-        El telefono se guarda solo en este dispositivo. No viaja en ningun reporte ni sale
-        hacia ningun servidor.
+      <p className="text-xs leading-relaxed text-tenue">
+        El teléfono se guarda solo en este dispositivo. No viaja en ningún reporte ni sale
+        hacia ningún servidor.
       </p>
 
       <div className="flex gap-2">
@@ -294,14 +294,14 @@ function AccesoRequerido() {
         <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-superficie-alta text-marca">
           <Icono nombre="candado" className="h-6 w-6" />
         </span>
-        <h2 className="mt-4 text-base font-semibold text-texto">El circulo necesita tu cuenta</h2>
+        <h2 className="mt-4 text-base font-semibold text-texto">El círculo necesita tu cuenta</h2>
         <p className="mt-2 text-xs leading-relaxed text-suave">
-          Es la unica parte de la app que la pide, y por una razon concreta: aqui se guardan
-          los telefonos de tu familia y las ubicaciones que te comparten. Es el dato mas
+          Es la única parte de la app que la pide, y por una razón concreta: aquí se guardan
+          los teléfonos de tu familia y las ubicaciones que te comparten. Es el dato más
           sensible del producto, y con una cuenta detras puedes revocarlo.
         </p>
-        <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-          Si ves esto es que se cerro la sesion: vuelve a entrar para recuperar tu circulo.
+        <p className="mt-2 text-xs leading-relaxed text-tenue">
+          Si ves esto es que se cerró la sesión: vuelve a entrar para recuperar tu círculo.
         </p>
 
         {googleDisponible ? (
@@ -317,9 +317,9 @@ function AccesoRequerido() {
             {ocupado ? "Abriendo Google…" : "Continuar con Google"}
           </button>
         ) : (
-          <p className="mt-5 rounded-xl border border-borde bg-superficie-alta p-3 text-[11px] leading-relaxed text-tenue">
-            El acceso con Google todavia no esta configurado en este despliegue, asi que el
-            circulo no se puede activar aun.
+          <p className="mt-5 rounded-xl border border-borde bg-superficie-alta p-3 text-xs leading-relaxed text-tenue">
+            El acceso con Google todavía no está configurado en este despliegue, así que el
+            círculo no se puede activar aun.
           </p>
         )}
       </div>
@@ -366,7 +366,7 @@ export function PanelCirculo() {
                       {aviso.zonaNombre} · {tiempoRelativo(aviso.creadoEn)}
                     </p>
                     {aviso.descripcion ? (
-                      <p className="mt-1 text-[11px] leading-relaxed text-tenue">
+                      <p className="mt-1 text-xs leading-relaxed text-tenue">
                         {aviso.descripcion}
                       </p>
                     ) : null}
@@ -396,13 +396,13 @@ export function PanelCirculo() {
           className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-info/40 bg-info/10 text-sm font-medium text-info"
         >
           <Icono nombre="campana" className="h-4 w-4" />
-          Activar avisos en el telefono
+          Activar avisos en el teléfono
         </button>
       ) : null}
 
       {permiso === "denied" ? (
         <Aviso tono="alerta" icono="campana">
-          Bloqueaste las notificaciones para este sitio. Los avisos siguen apareciendo aqui
+          Bloqueaste las notificaciones para este sitio. Los avisos siguen apareciendo aquí
           dentro, pero no llegaran con la app cerrada.
         </Aviso>
       ) : null}
@@ -411,9 +411,9 @@ export function PanelCirculo() {
 
       <section>
         <div className="mb-2 flex items-center justify-between">
-          <h2 className="etiqueta-seccion">Mi circulo ({contactos.length})</h2>
+          <h2 className="etiqueta-seccion">Mi círculo ({contactos.length})</h2>
           {contactos.some((c) => c.origen === "demo") ? (
-            <EtiquetaSimulado titulo="Los contactos de demostracion se mueven con una simulacion local. Los vinculados por QR o enlace llegan cifrados de verdad (ADR-046)." />
+            <EtiquetaSimulado titulo="Los contactos de demostración se mueven con una simulación local. Los vinculados por QR o enlace llegan cifrados de verdad (ADR-046)." />
           ) : null}
         </div>
 
@@ -421,7 +421,7 @@ export function PanelCirculo() {
           <p className="py-6 text-center text-sm text-tenue">Cargando…</p>
         ) : contactos.length === 0 ? (
           <Aviso tono="info" icono="personas">
-            Tu circulo esta vacio. Agrega a alguien y te avisamos si pasa algo cerca de donde
+            Tu círculo está vacío. Agrega a alguien y te avisamos si pasa algo cerca de donde
             esta.
           </Aviso>
         ) : (
@@ -436,15 +436,15 @@ export function PanelCirculo() {
       <FormularioContacto />
 
       <section>
-        <h2 className="etiqueta-seccion mb-2">Como funciona</h2>
+        <h2 className="etiqueta-seccion mb-2">Cómo funciona</h2>
         <ul className="tarjeta space-y-2 p-4">
           {[
-            "Alguien de tu circulo comparte su ubicacion contigo. Es su decision, no la tuya.",
+            "Alguien de tu círculo comparte su ubicación contigo. Es su decisión, no la tuya.",
             "Si aparece un reporte dentro del radio que elegiste alrededor de esa persona, te avisamos.",
-            "El aviso trae su telefono a un toque, porque lo primero que uno hace es llamar.",
-            "Los telefonos se quedan en tu dispositivo. Las posiciones viajan cifradas de extremo a extremo: el servidor solo ve sobres que no puede abrir (ADR-046).",
+            "El aviso trae su teléfono a un toque, porque lo primero que uno hace es llamar.",
+            "Los teléfonos se quedan en tu dispositivo. Las posiciones viajan cifradas de extremo a extremo: el servidor solo ve sobres que no puede abrir (ADR-046).",
             "Quien comparte elige por cuanto tiempo (15 min, 1 h, 8 h o indefinido) y puede cortar cuando quiera con Dejar de compartir. Lo ves en unos segundos.",
-            "Cada codigo se puede aceptar durante 24 horas.",
+            "Cada código se puede aceptar durante 24 horas.",
           ].map((linea) => (
             <li key={linea} className="flex gap-2 text-xs leading-relaxed text-suave">
               <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-marca" />
@@ -460,7 +460,7 @@ export function PanelCirculo() {
           onClick={reiniciarCirculo}
           className="toque w-full rounded-xl border border-borde bg-superficie-alta text-sm font-medium text-suave"
         >
-          Vaciar mi circulo
+          Vaciar mi círculo
         </button>
       </section>
     </div>

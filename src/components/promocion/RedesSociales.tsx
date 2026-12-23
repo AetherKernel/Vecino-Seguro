@@ -25,7 +25,7 @@ export function RedesSociales({ conTitulo = false }: { conTitulo?: boolean }) {
   return (
     <div className="flex flex-col items-center gap-2">
       {conTitulo ? (
-        <p className="text-[11px] font-medium uppercase tracking-wide text-tenue">
+        <p className="text-xs font-medium uppercase tracking-wide text-tenue">
           Sigue a Vecino Seguro
         </p>
       ) : null}

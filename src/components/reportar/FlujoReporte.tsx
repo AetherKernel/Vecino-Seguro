@@ -6,8 +6,8 @@ import Link from "next/link";
 import { LIMITES_ANTISYBIL } from "@/lib/antisybil";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { EstadoDelAviso } from "@/components/emergencia/EstadoDelAviso";
 import { HospitalesCercanos } from "@/components/emergencia/HospitalesCercanos";
+import { EstadoDelAviso } from "@/components/emergencia/EstadoDelAviso";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { useApp, type ResultadoEscalamiento } from "@/components/proveedores/AppProvider";
 import { CabeceraResultado } from "@/components/reportar/CabeceraResultado";
@@ -40,7 +40,7 @@ type Paso = "categoria" | "detalle" | "enviando" | "resultado";
 /**
  * Punto de respaldo para probar la demo en un escritorio sin GPS. Solo se ofrece con los
  * datos de demo activos (NEXT_PUBLIC_DATOS_DEMO=1): sin ellos, un vecino cuyo GPS falla
- * podria publicar un aviso en un punto ficticio que la red tomaria por real.
+ * podría publicar un aviso en un punto ficticio que la red tomaría por real.
  */
 const UBICACION_DEMO: Coordenada = { lat: -11.9762, lng: -76.9941 };
 
@@ -73,9 +73,9 @@ export function FlujoReporte() {
   );
   const [etapa, setEtapa] = useState<EtapaFlujo>("validando");
   const [resultado, setResultado] = useState<ResultadoFlujo | null>(null);
+  const [escalando, setEscalando] = useState<"serenazgo" | "policia" | "ambulancia" | null>(null);
   const [escalamiento, setEscalamiento] = useState<ResultadoEscalamiento | null>(null);
   /** Que destino se esta enviando, para que solo ESE boton diga "Enviando". */
-  const [escalando, setEscalando] = useState<"serenazgo" | "policia" | "ambulancia" | null>(null);
 
   const inputArchivo = useRef<HTMLInputElement>(null);
 
@@ -146,7 +146,13 @@ export function FlujoReporte() {
     setEtapa("validando");
 
     const res = await enviarReporte(
-      { categoria, descripcion, coordenada, archivo, zonaNombreManual: zonaManual },
+      {
+        categoria,
+        descripcion,
+        coordenada,
+        archivo,
+        zonaNombreManual: zonaManual,
+      },
       setEtapa,
     );
 
@@ -166,7 +172,7 @@ export function FlujoReporte() {
   if (paso === "categoria") {
     return (
       <div className="space-y-3 px-4">
-        <p className="text-sm text-suave">Que esta pasando?</p>
+        <p className="text-sm text-suave">¿Qué está pasando?</p>
         {/*
           sismo_sentido ya no se reporta a mano (ADR-042): el sismo llega del IGP y el
           vecino responde la intensidad desde la alarma. La categoria se conserva en
@@ -199,15 +205,13 @@ export function FlujoReporte() {
               <span className="mt-0.5 block text-xs leading-relaxed text-suave">
                 {c.descripcionCorta}
               </span>
-              <span className="mt-1.5 block text-[11px] leading-relaxed text-tenue">
-                {c.ejemplos}
-              </span>
+              <span className="mt-1.5 block text-xs leading-relaxed text-tenue">{c.ejemplos}</span>
             </span>
           </button>
         ))}
 
         <Aviso tono="info" icono="candado">
-          Reportas con un alias. Tu nombre y tu correo no se muestran a la red.
+          Reportas con un nombre de usuario inventado (alias). Tu nombre y tu correo no se publican.
         </Aviso>
       </div>
     );
@@ -227,12 +231,15 @@ export function FlujoReporte() {
           className="toque -ml-1 inline-flex items-center gap-1.5 text-xs text-tenue"
         >
           <Icono nombre="flecha" className="h-3.5 w-3.5 rotate-180" />
-          Cambiar categoria
+          Cambiar categoría
         </button>
 
         <div
           className="flex items-center gap-3 rounded-xl border p-3"
-          style={{ borderColor: `${cat.color}55`, backgroundColor: `${cat.color}12` }}
+          style={{
+            borderColor: `${cat.color}55`,
+            backgroundColor: `${cat.color}12`,
+          }}
         >
           <Icono nombre={cat.icono} className="h-5 w-5" />
           <span className="text-sm font-medium">{cat.nombre}</span>
@@ -256,7 +263,11 @@ export function FlujoReporte() {
                   className="toque flex items-center rounded-full border border-borde px-3.5 text-left text-xs leading-tight transition"
                   style={
                     activa
-                      ? { borderColor: cat.color, backgroundColor: `${cat.color}1f`, color: cat.color }
+                      ? {
+                          borderColor: cat.color,
+                          backgroundColor: `${cat.color}1f`,
+                          color: cat.color,
+                        }
                       : undefined
                   }
                 >
@@ -274,7 +285,7 @@ export function FlujoReporte() {
             placeholder="Dos personas en moto dando vueltas a la cuadra…"
             className="w-full resize-none rounded-xl border border-borde bg-superficie px-3.5 py-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
           />
-          <p className="mt-1 text-right text-[11px] text-tenue">{descripcion.length}/280</p>
+          <p className="mt-1 text-right text-xs text-tenue">{descripcion.length}/280</p>
         </div>
 
         <div>
@@ -333,21 +344,21 @@ export function FlujoReporte() {
             </button>
           )}
           {errorFoto ? (
-            <p role="alert" className="mt-1.5 text-[11px] leading-relaxed text-alerta">
+            <p role="alert" className="mt-1.5 text-xs leading-relaxed text-alerta">
               {errorFoto}
             </p>
           ) : null}
-          <p className="mt-1.5 text-[11px] leading-relaxed text-tenue">
-            Antes de subirla, la foto se comprime y se le quitan los metadatos
-            (ubicacion GPS y datos del telefono): lo unico que viaja es la imagen.
+          <p className="mt-1.5 text-xs leading-relaxed text-tenue">
+            Antes de subirla, la foto se comprime y se le quitan los metadatos (ubicación GPS y
+            datos del teléfono): lo único que viaja es la imagen.
           </p>
         </div>
 
         <div>
-          <span className="etiqueta-seccion mb-1.5 block">Ubicacion</span>
+          <span className="etiqueta-seccion mb-1.5 block">Ubicación</span>
           <div className="tarjeta p-3.5">
             {estadoGps === "buscando" ? (
-              <p className="text-sm text-suave">Buscando tu ubicacion…</p>
+              <p className="text-sm text-suave">Buscando tu ubicación…</p>
             ) : coordenada ? (
               (() => {
                 const zona = describirZona(coordenada);
@@ -365,35 +376,35 @@ export function FlujoReporte() {
                       />
                       <span className="text-sm text-texto">{etiqueta}</span>
                       {zonaManual ? (
-                        <span className="rounded-full bg-superficie-alta px-2 py-0.5 text-[10px] text-tenue">
+                        <span className="rounded-full bg-superficie-alta px-2 py-0.5 text-xs text-tenue">
                           corregido
                         </span>
                       ) : null}
                     </div>
 
-                    <p className="mt-1 font-mono text-[11px] text-tenue">
+                    <p className="mt-1 font-mono text-xs text-tenue">
                       {formatearCoordenada(coordenada)}
                       {precisionM !== null ? ` · ±${Math.round(precisionM)} m` : ""}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-tenue">
-                      Se trunca a ~11 m antes de salir del telefono.
+                    <p className="mt-0.5 text-xs text-tenue">
+                      Se redondea a unos 100 m antes de salir del teléfono.
                     </p>
 
                     {precisionPobre ? (
-                      <p className="mt-2 text-[11px] leading-relaxed text-ambar">
+                      <p className="mt-2 text-xs leading-relaxed text-ambar">
                         Tu navegador te ubico con un margen de ±{Math.round(precisionM)} m
-                        (probablemente por wifi, no por GPS). El distrito de abajo puede estar
-                        mal: revisalo antes de publicar.
+                        (probablemente por wifi, no por GPS). El distrito de abajo puede estar mal:
+                        revisalo antes de publicar.
                       </p>
                     ) : null}
 
                     {!zona.confiable && !zonaManual ? (
-                      <p className="mt-2 text-[11px] leading-relaxed text-ambar">
+                      <p className="mt-2 text-xs leading-relaxed text-ambar">
                         Estas entre distritos. Lo detectado es una aproximacion.
                       </p>
                     ) : null}
 
-                    <label htmlFor="distrito" className="mt-3 block text-[11px] text-tenue">
+                    <label htmlFor="distrito" className="mt-3 block text-xs text-tenue">
                       Distrito (corrigelo si no es el tuyo)
                     </label>
                     <select
@@ -416,8 +427,8 @@ export function FlujoReporte() {
               <div className="space-y-2.5">
                 <p className="text-sm text-suave">
                   {estadoGps === "error"
-                    ? "No se pudo obtener el GPS (permiso denegado o navegador sin ubicacion)."
-                    : "Hace falta la ubicacion para publicar el reporte."}
+                    ? "No se pudo obtener el GPS (permiso denegado o navegador sin ubicación)."
+                    : "Hace falta la ubicación para publicar el reporte."}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <button
@@ -436,14 +447,14 @@ export function FlujoReporte() {
                       }}
                       className="toque inline-flex items-center gap-1.5 rounded-lg border border-ambar/40 bg-ambar/10 px-3 py-2 text-xs font-medium text-ambar"
                     >
-                      Usar ubicacion de demo
+                      Usar ubicación de demo
                     </button>
                   ) : null}
                 </div>
                 {CONFIG.datosDemo ? null : (
-                  <p className="text-[11px] leading-relaxed text-tenue">
-                    Activa la ubicacion de este sitio en los ajustes del navegador y toca Reintentar
-                    GPS. No publicamos avisos en un punto aproximado.
+                  <p className="text-xs leading-relaxed text-tenue">
+                    Activa la ubicación de este sitio en los ajustes del navegador y toca
+                    «Reintentar GPS». No publicamos avisos en un punto aproximado.
                   </p>
                 )}
               </div>
@@ -461,15 +472,15 @@ export function FlujoReporte() {
             type="button"
             disabled={!listoParaEnviar}
             onClick={() => void enviar()}
-            className="toque flex w-full items-center justify-center gap-2 rounded-2xl bg-alerta-solida py-4 text-base font-semibold text-white shadow-lg shadow-alerta/20 transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none"
+            className="toque flex w-full items-center justify-center gap-2 rounded-2xl bg-marca py-4 text-base font-semibold text-fondo shadow-lg shadow-marca/20 transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none"
           >
             <Icono nombre="reportar" className="h-5 w-5" />
             {/* El boton explica por que esta apagado, en vez de quedarse gris y mudo. */}
             {listoParaEnviar
               ? "Publicar reporte"
               : estadoGps === "buscando"
-                ? "Buscando tu ubicacion…"
-                : "Falta la ubicacion"}
+                ? "Buscando tu ubicación…"
+                : "Falta la ubicación"}
           </button>
         </div>
       </div>
@@ -495,7 +506,7 @@ export function FlujoReporte() {
             return (
               <li key={e} className="flex items-center gap-3">
                 <span
-                  className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-[10px] ${
+                  className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-xs ${
                     hecha
                       ? "border-marca bg-marca text-fondo"
                       : activa
@@ -524,7 +535,9 @@ export function FlujoReporte() {
       // ahi prometer un reintento seria mentir. Lo que sirve en ambos casos es no perder
       // el borrador: volver al paso 2 conserva foto, texto y ubicacion.
       const esFalloTecnico = ["error", "error_interno", "sin_conexion"].includes(resultado.codigo);
-      const esLimite = ["limite_horario", "zona_en_espera", "limite_tasa"].includes(resultado.codigo);
+      const esLimite = ["limite_horario", "zona_en_espera", "limite_tasa"].includes(
+        resultado.codigo,
+      );
 
       return (
         <div className="space-y-4 px-4 pt-2">
@@ -535,8 +548,8 @@ export function FlujoReporte() {
           </div>
           {esLimite ? (
             <p className="text-xs leading-relaxed text-tenue">
-              Este limite evita que una sola cuenta inunde la red. Lo aplica
-              el servidor, no solo la app.
+              Este límite evita que una sola cuenta inunde la red. Lo aplica el servidor, no solo la
+              app.
             </p>
           ) : null}
 
@@ -551,7 +564,7 @@ export function FlujoReporte() {
           >
             {esFalloTecnico ? "Reintentar" : "Volver a mi reporte"}
           </button>
-          <p className="text-center text-[11px] leading-relaxed text-tenue">
+          <p className="text-center text-xs leading-relaxed text-tenue">
             Tu foto y lo que escribiste siguen guardados.
           </p>
 
@@ -576,7 +589,7 @@ export function FlujoReporte() {
 
         {cat.urgente ? (
           <section className="space-y-2">
-            <h2 className="etiqueta-seccion">Necesitas ayuda ahora?</h2>
+            <h2 className="etiqueta-seccion">¿Necesitas ayuda ahora?</h2>
             <LlamarEmergencia />
             <HospitalesCercanos />
 
@@ -610,8 +623,8 @@ export function FlujoReporte() {
                     </button>
                   ))}
                 </div>
-                <p className="text-[11px] leading-relaxed text-tenue">
-                  El aviso desde la app esta en preparacion: estos botones no reemplazan la llamada.
+                <p className="text-xs leading-relaxed text-tenue">
+                  El aviso desde la app está en preparación: estos botones no reemplazan la llamada.
                 </p>
               </>
             ) : null}
@@ -622,31 +635,31 @@ export function FlujoReporte() {
           <div className="mb-2 flex items-center justify-between">
             <h2 className="etiqueta-seccion">Comprobante</h2>
             {reporte.registro.simulado ? (
-              <EtiquetaSimulado titulo="Se guardo solo en este telefono: aun no se comparte con otros vecinos" />
+              <EtiquetaSimulado titulo="Se guardó solo en este teléfono: aún no se comparte con otros vecinos" />
             ) : null}
           </div>
           <div className="tarjeta divide-y divide-borde px-4 py-1">
-            <Dato etiqueta="Categoria" valor={cat.nombre} />
+            <Dato etiqueta="Categoría" valor={cat.nombre} />
             <Dato etiqueta="Registro" valor={`n.° ${reporte.registro.secuencia}`} />
-            <Dato etiqueta="Codigo del reporte" valor={abreviarHash(reporte.contentHash)} mono />
+            <Dato etiqueta="Código del reporte" valor={abreviarHash(reporte.contentHash)} mono />
             {reporte.evidencia ? <Dato etiqueta="Foto" valor="Adjunta" /> : null}
           </div>
         </section>
 
-        {/* Un reporte que no salio del telefono no lo puede confirmar nadie. */}
+        {/* Un reporte que no salió del teléfono no lo puede confirmar nadie. */}
         {soloLocal ? null : (
           <section>
             <h2 className="etiqueta-seccion mb-2">Confirmaciones</h2>
             <div className="tarjeta p-4">
               <p className="text-sm leading-relaxed text-texto">
                 {reporte.corroboraciones === 0
-                  ? "Todavia nadie lo confirmo."
+                  ? "Todavía nadie lo confirmó."
                   : reporte.corroboraciones === 1
-                    ? "1 vecino ya lo confirmo."
+                    ? "1 vecino ya lo confirmó."
                     : `${reporte.corroboraciones} vecinos ya lo confirmaron.`}
               </p>
               <p className="mt-1.5 text-xs leading-relaxed text-suave">
-                Otro vecino puede confirmarlo si esta a menos de{" "}
+                Otro vecino puede confirmarlo si está a menos de{" "}
                 {LIMITES_ANTISYBIL.radioCorroboracionM} m del hecho.
               </p>
             </div>

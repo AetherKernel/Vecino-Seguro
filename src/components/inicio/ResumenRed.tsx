@@ -42,7 +42,7 @@ export function ResumenRed() {
             <p className="text-2xl font-semibold tabular-nums text-texto">
               {cargando ? "—" : m.valor}
             </p>
-            <p className="mt-0.5 text-[11px] leading-tight text-tenue">{m.etiqueta}</p>
+            <p className="mt-0.5 text-xs leading-tight text-tenue">{m.etiqueta}</p>
           </div>
         ))}
       </div>

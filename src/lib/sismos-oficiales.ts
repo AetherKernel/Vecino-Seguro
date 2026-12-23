@@ -26,7 +26,7 @@ import type { Coordenada } from "./tipos";
 
 export const FUENTE_SISMOS = {
   nombre: "IGP",
-  descripcion: "Centro Sismologico Nacional del Instituto Geofisico del Peru",
+  descripcion: "Centro Sismológico Nacional del Instituto Geofísico del Perú",
   url: "https://ultimosismo.igp.gob.pe/ultimo-sismo/sismos-reportados",
 } as const;
 

@@ -15,10 +15,10 @@ import { googleConfigurado } from "@/lib/auth/config";
 import { urlBase } from "@/lib/url-base";
 
 const DESCRIPCION =
-  "Reporta lo que pasa en tu cuadra en tres toques. Foto como evidencia, identidad pseudonima y botones para llamar en una emergencia.";
+  "Reporta lo que pasa en tu cuadra en tres toques, sin dar tu nombre. Mira los sismos del IGP, encuentra hospitales cerca, cuida a tu familia y llama al 105, 116 o 106 en una emergencia.";
 
 const ENLACES_LEGALES = [
-  { href: "/terminos", texto: "Terminos" },
+  { href: "/terminos", texto: "Términos" },
   { href: "/privacidad", texto: "Privacidad" },
   { href: "/borrar-cuenta", texto: "Borrar mi cuenta" },
 ] as const;

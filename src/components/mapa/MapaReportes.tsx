@@ -23,8 +23,8 @@ import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
  */
 const RANGOS_FECHA = [
   { id: "24h", etiqueta: "Hoy", ms: 24 * 3_600_000 },
-  { id: "7d", etiqueta: "7 dias", ms: 7 * 24 * 3_600_000 },
-  { id: "30d", etiqueta: "30 dias", ms: 30 * 24 * 3_600_000 },
+  { id: "7d", etiqueta: "7 días", ms: 7 * 24 * 3_600_000 },
+  { id: "30d", etiqueta: "30 días", ms: 30 * 24 * 3_600_000 },
   { id: "todo", etiqueta: "Todo", ms: null },
 ] as const;
 
@@ -209,7 +209,7 @@ export function MapaReportes() {
           type="button"
           onClick={ubicarme}
           disabled={estadoUbicacion === "buscando"}
-          aria-label={posicionUsuario ? "Centrar en mi ubicacion" : "Mostrar mi ubicacion"}
+          aria-label={posicionUsuario ? "Centrar en mi ubicación" : "Mostrar mi ubicación"}
           className={`toque absolute bottom-3 right-3 z-[1100] grid place-items-center rounded-full border shadow-lg backdrop-blur transition ${
             posicionUsuario
               ? "border-info/50 bg-info/20 text-info"
@@ -226,10 +226,10 @@ export function MapaReportes() {
             className="toque absolute bottom-3 left-3 z-[1100] flex items-center gap-2 rounded-full border border-borde bg-superficie/95 px-3.5 text-xs font-medium text-suave shadow-lg backdrop-blur"
           >
             {estadoUbicacion === "denegada"
-              ? "Ubicacion bloqueada"
+              ? "Ubicación bloqueada"
               : estadoUbicacion === "buscando"
                 ? "Buscando…"
-                : "Ver mi ubicacion"}
+                : "Ver mi ubicación"}
           </button>
         ) : null}
       </div>
@@ -262,7 +262,7 @@ export function MapaReportes() {
         ) : visibles.length === 0 ? (
           errorRed ? null : (
             <p className="py-8 text-center text-sm text-tenue">
-              No hay reportes de esta categoria todavia.
+              No hay reportes de esta categoría todavía.
             </p>
           )
         ) : (

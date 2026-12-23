@@ -42,7 +42,7 @@ export interface Reporte {
   id: string;
   categoria: IdCategoria;
   descripcion: string;
-  /** Coordenada ya truncada a ~11 m. La exacta nunca se guarda ni se transmite. */
+  /** Coordenada ya redondeada a ~110 m (ADR-115). La exacta nunca se guarda ni se transmite. */
   coordenada: Coordenada;
   /** Celda de ~550 m usada por la politica anti-Sybil y por el contrato. */
   zonaId: string;

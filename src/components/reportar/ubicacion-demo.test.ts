@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * "Usar ubicacion de demo" pone un punto ficticio en el reporte. Solo puede ofrecerse con
+ * "Usar ubicación de demo" pone un punto ficticio en el reporte. Solo puede ofrecerse con
  * los datos de demo activos; si no, un GPS caido deja publicar en un punto falso.
  * Se lee como texto porque el flujo necesita todos los proveedores de la app.
  */
@@ -11,7 +11,7 @@ const fuente = readFileSync(join(process.cwd(), "src/components/reportar/FlujoRe
 
 describe("ubicacion de demo en el flujo de reporte", () => {
   it("el boton solo se dibuja con CONFIG.datosDemo", () => {
-    const i = fuente.indexOf("Usar ubicacion de demo");
+    const i = fuente.indexOf("Usar ubicación de demo");
     expect(i).toBeGreaterThan(0);
     const antes = fuente.slice(Math.max(0, i - 600), i);
     expect(antes).toMatch(/CONFIG\.datosDemo \? \(/);

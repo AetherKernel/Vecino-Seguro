@@ -17,15 +17,15 @@ import { formatearCoordenada } from "@/lib/geo";
 import type { DestinoEscalamiento, Reporte } from "@/lib/tipos";
 
 /**
- * Detalle de un reporte: que paso, que quedo registrado, quien lo confirmo y como escalar.
+ * Detalle de un reporte: qué pasó, qué quedó registrado, quién lo confirmó y cómo escalar.
  *
- * La seccion "Registro" es deliberadamente explicita — es la diferencia entre este
- * producto y un grupo de WhatsApp: cada reporte tiene un numero y un codigo propios.
+ * La sección "Registro" es deliberadamente explícita — es la diferencia entre este
+ * producto y un grupo de WhatsApp: cada reporte tiene un número y un código propios.
  */
 
 const DESTINOS: { id: DestinoEscalamiento; etiqueta: string }[] = [
   { id: "serenazgo", etiqueta: "Serenazgo" },
-  { id: "policia", etiqueta: "Policia" },
+  { id: "policia", etiqueta: "Policía" },
   { id: "ambulancia", etiqueta: "Ambulancia" },
 ];
 
@@ -134,8 +134,8 @@ export function HojaDetalle({
         <div className="space-y-5 px-4 pt-4">
           {reporte.oculto ? (
             <Aviso tono="alerta" icono="alerta">
-              En revision: otros vecinos reportaron este aviso y nadie mas lo ve mientras el
-              equipo lo revisa.
+              En revision: otros vecinos reportaron este aviso y nadie mas lo ve mientras el equipo
+              lo revisa.
             </Aviso>
           ) : null}
 
@@ -155,13 +155,17 @@ export function HojaDetalle({
             <div className="mb-2 flex items-center justify-between">
               <h3 className="etiqueta-seccion">Registro</h3>
               {reporte.registro.simulado ? (
-                <EtiquetaSimulado titulo="Se guardo solo en este telefono: aun no se comparte con otros vecinos" />
+                <EtiquetaSimulado titulo="Se guardó solo en este teléfono: aún no se comparte con otros vecinos" />
               ) : null}
             </div>
             <div className="tarjeta divide-y divide-borde px-4 py-1">
               <Dato etiqueta="Registro" valor={`n.° ${reporte.registro.secuencia}`} />
-              <Dato etiqueta="Codigo del reporte" valor={abreviarHash(reporte.contentHash)} mono />
-              <Dato etiqueta="Ubicacion aproximada" valor={formatearCoordenada(reporte.coordenada)} mono />
+              <Dato etiqueta="Código del reporte" valor={abreviarHash(reporte.contentHash)} mono />
+              <Dato
+                etiqueta="Ubicación aproximada"
+                valor={formatearCoordenada(reporte.coordenada)}
+                mono
+              />
               {reporte.evidencia ? (
                 <Dato
                   etiqueta="Foto"
@@ -178,9 +182,9 @@ export function HojaDetalle({
           <section>
             <h3 className="etiqueta-seccion mb-2">
               {reporte.corroboraciones === 0
-                ? "Sin confirmar todavia"
+                ? "Sin confirmar todavía"
                 : reporte.corroboraciones === 1
-                  ? "1 vecino lo confirmo"
+                  ? "1 vecino lo confirmó"
                   : `${reporte.corroboraciones} vecinos lo confirmaron`}
             </h3>
             {esMio ? (
@@ -200,7 +204,7 @@ export function HojaDetalle({
                   className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-marca/40 bg-marca/10 py-3 text-sm font-semibold text-marca transition active:scale-[0.99] disabled:opacity-50"
                 >
                   <Icono nombre="check" className="h-4 w-4" />
-                  {corroborando ? "Confirmando…" : "Yo tambien lo vi"}
+                  {corroborando ? "Confirmando…" : "Yo también lo vi"}
                 </button>
 
                 {rechazoCorroboracion ? (
@@ -210,9 +214,10 @@ export function HojaDetalle({
                     </Aviso>
                   </div>
                 ) : (
-                  <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-                    Solo puede confirmar quien este a menos de {LIMITES_ANTISYBIL.radioCorroboracionM} m
-                    del hecho. Asi se sabe que de verdad estuviste ahi.
+                  <p className="mt-2 text-xs leading-relaxed text-tenue">
+                    Solo puede confirmar quien esté a menos de{" "}
+                    {LIMITES_ANTISYBIL.radioCorroboracionM} m del hecho. Así se sabe que de verdad
+                    estuviste ahí.
                   </p>
                 )}
               </>
@@ -260,8 +265,9 @@ export function HojaDetalle({
                     <EstadoDelAviso folio={null} simulado motivo={errorEscalamiento} />
                   </div>
                 ) : null}
-                <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-                  Todavia ninguna autoridad recibe estos avisos. El aviso lleva el codigo del reporte, la categoria, la zona y la ubicacion aproximada; nunca tu identidad.
+                <p className="mt-2 text-xs leading-relaxed text-tenue">
+                  Todavía ninguna autoridad recibe estos avisos. El aviso lleva el código del
+                  reporte, la categoría, la zona y la ubicación aproximada; nunca tu identidad.
                 </p>
               </>
             )}

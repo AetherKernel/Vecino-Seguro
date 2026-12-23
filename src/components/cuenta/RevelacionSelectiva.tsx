@@ -58,14 +58,14 @@ export function RevelacionSelectiva() {
     <section>
       <div className="mb-2 flex items-center justify-between">
         <h2 className="etiqueta-seccion">Revelacion selectiva</h2>
-        <EtiquetaSimulado titulo="Demostracion de una idea: todavia no existe ni tiene integracion legal real" />
+        <EtiquetaSimulado titulo="Demostración de una idea: todavía no existe ni tiene integración legal real" />
       </div>
 
       <div className="tarjeta space-y-3 p-4">
         <p className="text-xs leading-relaxed text-suave">
           Tu nombre y tu correo no se muestran a la red. La idea es que solo pudieran abrirse con{" "}
           {UMBRAL_REVELACION.requeridas} de {UMBRAL_REVELACION.totales} firmas. Toca las firmas
-          para ver como funcionaria el umbral.
+          para ver cómo funcionaría el umbral.
         </p>
 
         <ul className="space-y-2">
@@ -90,7 +90,7 @@ export function RevelacionSelectiva() {
                   </span>
                   <span className="min-w-0">
                     <span className="block text-sm font-medium text-texto">{g.nombre}</span>
-                    <span className="mt-0.5 block text-[11px] leading-relaxed text-tenue">
+                    <span className="mt-0.5 block text-xs leading-relaxed text-tenue">
                       {g.detalle}
                     </span>
                   </span>
@@ -107,7 +107,7 @@ export function RevelacionSelectiva() {
             puede auditar.
           </Aviso>
         ) : (
-          <p className="text-[11px] text-tenue">
+          <p className="text-xs text-tenue">
             {firmas.size}/{UMBRAL_REVELACION.requeridas} firmas. Con menos del umbral, el vinculo
             seguiria cerrado para todos, incluida la plataforma.
           </p>
