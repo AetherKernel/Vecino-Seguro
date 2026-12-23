@@ -410,7 +410,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           // Sin backend desplegado la ruta no existe: se dice tal cual, sin culpar al vecino.
           return fallo(
             respuesta.status === 404
-              ? "El aviso a la autoridad todavia no esta activo en esta version."
+              ? "El aviso a la autoridad todavia no esta activo en esta versión."
               : `El servicio de avisos respondio ${respuesta.status}.`,
           );
         }

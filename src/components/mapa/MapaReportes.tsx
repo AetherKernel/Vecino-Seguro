@@ -227,8 +227,8 @@ export function MapaReportes() {
                 aria-pressed={rango === r.id}
                 className={`toque flex shrink-0 items-center rounded-full border px-3 text-xs font-medium backdrop-blur transition ${
                   rango === r.id
-                    ? "border-info/50 bg-info/20 text-info"
-                    : "border-borde bg-superficie/90 text-suave"
+                    ? "chip-info border-info/50 text-info"
+                    : "border-borde bg-superficie text-suave"
                 }`}
               >
                 {r.etiqueta}
@@ -242,8 +242,8 @@ export function MapaReportes() {
               onClick={() => setFiltro(null)}
               className={`toque flex shrink-0 items-center rounded-full border px-3.5 text-xs font-medium backdrop-blur transition ${
                 filtro === null
-                  ? "border-marca/50 bg-marca/20 text-marca"
-                  : "border-borde bg-superficie/90 text-suave"
+                  ? "chip-marca border-marca/50 text-marca"
+                  : "border-borde bg-superficie text-suave"
               }`}
             >
               Todo ({reportes.length})
@@ -257,7 +257,7 @@ export function MapaReportes() {
                   type="button"
                   onClick={() => setFiltro(activo ? null : c.id)}
                   className={`toque flex shrink-0 items-center rounded-full border px-3.5 text-xs font-medium backdrop-blur transition ${
-                    activo ? "" : "border-borde bg-superficie/90 text-suave"
+                    activo ? "" : "border-borde bg-superficie text-suave"
                   }`}
                   style={
                     activo
@@ -283,8 +283,8 @@ export function MapaReportes() {
           aria-label={posicionUsuario ? "Centrar en mi ubicación" : "Mostrar mi ubicación"}
           className={`toque absolute bottom-9 right-3 z-[1100] grid place-items-center rounded-full border shadow-lg backdrop-blur transition ${
             posicionUsuario
-              ? "border-info/50 bg-info/20 text-info"
-              : "border-borde bg-superficie/95 text-suave"
+              ? "chip-info border-info/50 text-info"
+              : "border-borde bg-superficie text-suave"
           } ${estadoUbicacion === "buscando" ? "animate-pulse" : ""}`}
         >
           <Icono nombre="ubicacion" className="h-5 w-5" />
@@ -294,7 +294,7 @@ export function MapaReportes() {
           <button
             type="button"
             onClick={ubicarme}
-            className="toque absolute bottom-9 left-3 z-[1100] flex items-center gap-2 rounded-full border border-borde bg-superficie/95 px-3.5 text-xs font-medium text-suave shadow-lg backdrop-blur"
+            className="toque absolute bottom-9 left-3 z-[1100] flex items-center gap-2 rounded-full border border-borde bg-superficie px-3.5 text-xs font-medium text-suave shadow-lg backdrop-blur"
           >
             {estadoUbicacion === "denegada"
               ? "Ubicación bloqueada"
@@ -362,7 +362,7 @@ export function MapaReportes() {
         ) : sismos.sismos.length === 0 ? (
           <p className="py-4 text-center text-sm text-tenue">
             {sismos.noDisponible
-              ? "Los sismos oficiales aun no estan disponibles en esta version de la app."
+              ? "Los sismos oficiales aún no están disponibles en esta versión de la app."
               : sismos.degradado
                 ? "El IGP no responde en este momento. Se reintenta solo."
                 : "Sin sismos registrados recientemente."}

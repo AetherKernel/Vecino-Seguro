@@ -37,7 +37,7 @@ export function ReportarAviso({ idReporte }: { idReporte: string }) {
       {abierto ? (
         <div className="tarjeta space-y-3 p-4">
           <fieldset>
-            <legend className="text-sm font-medium text-texto">¿Que pasa con este aviso?</legend>
+            <legend className="text-sm font-medium text-texto">¿Qué pasa con este aviso?</legend>
             {MOTIVOS_DENUNCIA.map((m) => (
               <label key={m} className="toque flex items-center gap-3 text-sm text-texto">
                 <input

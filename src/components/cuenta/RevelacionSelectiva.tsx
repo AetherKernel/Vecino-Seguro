@@ -31,7 +31,7 @@ const GUARDIANES: readonly Guardian[] = [
   {
     id: "plataforma",
     nombre: "Vecino Seguro",
-    detalle: "Verifica que la solicitud llegue por un canal legitimo. No puede abrir el vinculo sola.",
+    detalle: "Verifica que la solicitud llegue por un canal legitimo. No puede abrir el vínculo sola.",
   },
   {
     id: "autoridad",
@@ -57,7 +57,7 @@ export function RevelacionSelectiva() {
   return (
     <section>
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="etiqueta-seccion">Revelacion selectiva</h2>
+        <h2 className="etiqueta-seccion">Revelación selectiva</h2>
         <EtiquetaSimulado titulo="Demostración de una idea: todavía no existe ni tiene integración legal real" />
       </div>
 

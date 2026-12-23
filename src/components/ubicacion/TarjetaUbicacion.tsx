@@ -60,7 +60,7 @@ export function TarjetaUbicacion() {
             <Icono nombre="ubicacion" className="h-4 w-4" />
           </span>
           <div className="min-w-0">
-            <p className="text-sm font-medium text-texto">Ubicacion bloqueada</p>
+            <p className="text-sm font-medium text-texto">Ubicación bloqueada</p>
             <p className="mt-0.5 text-[11px] leading-relaxed text-suave">
               Tu navegador tiene denegado el permiso para este sitio. Actívalo desde el candado
               de la barra de direcciones y recarga.
@@ -83,12 +83,12 @@ export function TarjetaUbicacion() {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium text-texto">
-          {estado === "buscando" ? "Buscando tu ubicacion…" : "Ver mi ubicacion"}
+          {estado === "buscando" ? "Buscando tu ubicación…" : "Ver mi ubicación"}
         </span>
         <span className="block text-[11px] leading-relaxed text-tenue">
           {estado === "error"
             ? "No se pudo obtener. Toca para reintentar."
-            : "Se queda en tu telefono, no viaja a ningun servidor."}
+            : "Se queda en tu teléfono, no viaja a ningun servidor."}
         </span>
       </span>
       {estado !== "buscando" ? (

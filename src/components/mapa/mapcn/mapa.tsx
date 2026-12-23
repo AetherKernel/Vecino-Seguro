@@ -232,7 +232,7 @@ export function ControlesMapa({ className = "" }: { className?: string }) {
   if (!mapa) return null;
   return (
     <div className={`absolute z-10 flex flex-col gap-2 ${className}`}>
-      <div className="flex flex-col divide-y divide-borde overflow-hidden rounded-xl border border-borde bg-superficie/95 shadow-lg backdrop-blur">
+      <div className="flex flex-col divide-y divide-borde overflow-hidden rounded-xl border border-borde bg-superficie shadow-lg backdrop-blur">
         <BotonControl onClick={() => mapa.zoomIn({ duration: 250 })} etiqueta="Acercar el mapa">
           <Icono nombre="mas" className="h-5 w-5" />
         </BotonControl>
@@ -240,7 +240,7 @@ export function ControlesMapa({ className = "" }: { className?: string }) {
           <Icono nombre="menos" className="h-5 w-5" />
         </BotonControl>
       </div>
-      <div className="overflow-hidden rounded-xl border border-borde bg-superficie/95 shadow-lg backdrop-blur">
+      <div className="overflow-hidden rounded-xl border border-borde bg-superficie shadow-lg backdrop-blur">
         <Brujula onClick={() => mapa.resetNorthPitch({ duration: 250 })} />
       </div>
     </div>

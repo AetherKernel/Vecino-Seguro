@@ -242,7 +242,7 @@ export function describirPolitica(): string[] {
   return [
     `Máximo ${LIMITES_ANTISYBIL.maxReportesPorVentana} reportes por hora desde la misma cuenta.`,
     `Una misma cuenta espera ${LIMITES_ANTISYBIL.esperaMismaZonaMs / 60000} minutos para volver a reportar en la misma zona.`,
-    `Un aviso queda confirmado cuando otro vecino reporta lo mismo a menos de ${LIMITES_ANTISYBIL.radioCorroboracionM} m dentro de ${LIMITES_ANTISYBIL.ventanaCorroboracionMs / 60000} minutos, o pulsa "Yo tambien lo vi" estando ahi.`,
+    `Un aviso queda confirmado cuando otro vecino reporta lo mismo a menos de ${LIMITES_ANTISYBIL.radioCorroboracionM} m dentro de ${LIMITES_ANTISYBIL.ventanaCorroboracionMs / 60000} minutos, o pulsa "Yo también lo vi" estando ahí.`,
     "No hay puntos ni premios: cada aviso muestra cuántos vecinos lo confirmaron.",
   ];
 }

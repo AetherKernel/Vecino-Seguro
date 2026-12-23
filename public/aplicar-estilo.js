@@ -32,6 +32,7 @@
     ];
     var MEDIDAS = ["--radius-lg", "--radius-xl", "--radius-2xl", "--radius-tarjeta"];
     var HEX = /^#[0-9a-f]{6}$/;
+    var FACTOR = /^[0-9](\.[0-9]{1,2})?$/;
     var REM = /^[0-9](\.[0-9]{1,3})?rem$/;
     var v = dato.variables;
     var i;
@@ -43,10 +44,14 @@
       if (typeof v[MEDIDAS[i]] !== "string" || !REM.test(v[MEDIDAS[i]])) return;
     }
 
+    if (typeof v["--factor-tinte"] !== "string" || !FACTOR.test(v["--factor-tinte"])) return;
+
     var raiz = document.documentElement;
     for (i = 0; i < COLORES.length; i++) raiz.style.setProperty(COLORES[i], v[COLORES[i]]);
     for (i = 0; i < MEDIDAS.length; i++) raiz.style.setProperty(MEDIDAS[i], v[MEDIDAS[i]]);
+    raiz.style.setProperty("--factor-tinte", v["--factor-tinte"]);
     raiz.setAttribute("data-esquema", dato.esquema === "claro" ? "claro" : "oscuro");
+    raiz.setAttribute("data-contraste", dato.contraste === "alto" ? "alto" : "normal");
 
     var tema = function () {
       var meta = document.querySelector('meta[name="theme-color"]');

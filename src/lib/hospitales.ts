@@ -97,3 +97,64 @@ export function textoHorario(e: Pick<Establecimiento, "horario" | "horario24h">)
 export function urlComoLlegar(e: Pick<Establecimiento, "lat" | "lon">): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${e.lat},${e.lon}`;
 }
+
+type DatosParaTipo = Pick<Establecimiento, "nombre" | "clasificacion" | "institucion">;
+
+/** El tipo que entiende un vecino: «Hospital», «Clínica», «Centro de salud»… sin siglas. */
+function tipoParaVecino(e: DatosParaTipo): string {
+  const clasif = e.clasificacion.toLowerCase();
+  const nombre = e.nombre.toLowerCase();
+  if (clasif.includes("instituto")) return "Instituto de salud";
+  if (clasif.includes("centros de salud")) return "Centro de salud";
+  if (clasif.includes("centros medicos")) return "Centro médico";
+  if (/\bcl[ií]nica\b/.test(nombre)) return "Clínica";
+  if (/\bhospital\b/.test(nombre)) return "Hospital";
+  if (clasif === "clinica") return "Clínica";
+  if (clasif.includes("hospital")) return e.institucion === "Privado" ? "Clínica" : "Hospital";
+  return "Establecimiento de salud";
+}
+
+/**
+ * Lo que dice la tarjeta de un establecimiento: «Clínica privada · Surquillo», «Hospital de
+ * EsSalud · Miraflores». La clasificación oficial (RENIPRESS: «II-E», «Atención Especializada»)
+ * no la entiende un vecino y no se muestra; sigue en los datos y los nombres propios no cambian.
+ */
+export function descripcionParaVecino(
+  e: DatosParaTipo & Pick<Establecimiento, "distrito">,
+): string {
+  const tipo = tipoParaVecino(e);
+  const institucion = e.institucion;
+  let quien: string;
+  switch (institucion) {
+    case "Privado":
+      quien = `${tipo} privad${tipo === "Clínica" ? "a" : "o"}`;
+      break;
+    case "MINSA":
+      quien = `${tipo} del MINSA`;
+      break;
+    case "EsSalud":
+      quien = `${tipo} de EsSalud`;
+      break;
+    case "Gobierno Regional":
+      quien = `${tipo} del Gobierno Regional`;
+      break;
+    case "Municipalidad Distrital":
+      quien = `${tipo} de la municipalidad`;
+      break;
+    case "Sanidad del Ejército":
+      quien = `${tipo} del Ejército`;
+      break;
+    case "Sanidad de la Marina":
+      quien = `${tipo} de la Marina`;
+      break;
+    case "Sanidad de la FAP":
+      quien = `${tipo} de la Fuerza Aérea`;
+      break;
+    case "Sanidad PNP":
+      quien = `${tipo} de la Policía`;
+      break;
+    default:
+      quien = tipo;
+  }
+  return [quien, e.distrito].filter(Boolean).join(" · ");
+}

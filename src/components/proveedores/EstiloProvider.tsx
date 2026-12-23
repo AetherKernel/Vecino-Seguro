@@ -42,6 +42,7 @@ export function aplicarEstiloAlDocumento(
     raiz.style.setProperty(nombre, valor);
   }
   raiz.setAttribute("data-esquema", estilo.esquema);
+  raiz.setAttribute("data-contraste", estilo.contraste);
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", estilo.colores.fondo);
 }
 

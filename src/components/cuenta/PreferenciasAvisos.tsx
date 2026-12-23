@@ -27,7 +27,7 @@ export function PreferenciasAvisos() {
       <div className="mb-2 flex items-center justify-between">
         <h2 className="etiqueta-seccion">Tus preferencias</h2>
         {registro.simulado ? (
-          <EtiquetaSimulado titulo="Se guardan en este telefono y aun no se envia ningun aviso" />
+          <EtiquetaSimulado titulo="Se guardan en este teléfono y aún no se envia ningun aviso" />
         ) : null}
       </div>
       <div className="tarjeta divide-y divide-borde px-4">

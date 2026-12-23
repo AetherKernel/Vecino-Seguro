@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  descripcionParaVecino,
   formatearDistancia,
   HOSPITALES,
   hospitalesCercanos,
@@ -103,8 +104,19 @@ describe("hospitales.json", () => {
 
   it("no guarda nombres de personas ni campos fuera del contrato", () => {
     const permitidos = new Set([
-      "id", "nombre", "clasificacion", "institucion", "categoria", "distrito", "direccion",
-      "telefono", "horario", "horario24h", "lat", "lon", "fuentes",
+      "id",
+      "nombre",
+      "clasificacion",
+      "institucion",
+      "categoria",
+      "distrito",
+      "direccion",
+      "telefono",
+      "horario",
+      "horario24h",
+      "lat",
+      "lon",
+      "fuentes",
     ]);
     for (const h of todos) {
       for (const clave of Object.keys(h)) expect(permitidos.has(clave)).toBe(true);
@@ -115,5 +127,50 @@ describe("hospitales.json", () => {
     const r = hospitalesCercanos({ lat: -12.0464, lng: -77.0428 });
     expect(r).toHaveLength(5);
     expect(r[0]!.distanciaM).toBeLessThan(5000);
+  });
+});
+
+describe("descripcionParaVecino", () => {
+  const sinDatos = { nombre: "X", clasificacion: "", institucion: null, distrito: null };
+
+  it("dice «Clínica privada · distrito» y «Hospital de EsSalud · distrito», sin siglas", () => {
+    expect(
+      descripcionParaVecino({
+        nombre: "Auna Clínica Delgado",
+        clasificacion: "Hospitales o Clinicas de Atencion General",
+        institucion: "Privado",
+        distrito: "Miraflores",
+      }),
+    ).toBe("Clínica privada · Miraflores");
+    expect(
+      descripcionParaVecino({
+        nombre: "Hospital Rebagliati",
+        clasificacion: "Hospitales o Clinicas de Atencion Especializada",
+        institucion: "EsSalud",
+        distrito: "Jesús María",
+      }),
+    ).toBe("Hospital de EsSalud · Jesús María");
+    expect(
+      descripcionParaVecino({
+        nombre: "Ais Hospital Santa Rosa",
+        clasificacion: "Hospitales o Clinicas de Atencion General",
+        institucion: "MINSA",
+        distrito: "Pueblo Libre",
+      }),
+    ).toBe("Hospital del MINSA · Pueblo Libre");
+  });
+
+  it("no deja pasar la clasificación oficial ni el nivel (II-E, III-1) en ningún establecimiento", () => {
+    for (const e of HOSPITALES.establecimientos) {
+      const texto = descripcionParaVecino(e);
+      expect(texto, e.id).not.toMatch(
+        /Atencion|Atención|\b(I|II|III)-[0-9E]\b|Centros de|Institutos de/,
+      );
+      expect(texto.length, e.id).toBeGreaterThan(3);
+    }
+  });
+
+  it("sin institución ni distrito igual dice qué es", () => {
+    expect(descripcionParaVecino(sinDatos)).toBe("Establecimiento de salud");
   });
 });

@@ -53,6 +53,8 @@
 :root {
   color-scheme: dark;
   --alto-barra: 4.25rem;
+  /* Tinte de las categorias: 1 normal, 0.4 en Alto contraste (lo escribe el estilo). */
+  --factor-tinte: 1;
 }
 
 :root[data-esquema="claro"] {
@@ -335,4 +337,31 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 .mapa-maplibre .maplibregl-canvas:focus-visible {
   outline: 2px solid var(--color-marca);
   outline-offset: -2px;
+}
+
+/* Controles sobre el mapa (ADR-118): el mapa es una imagen cualquiera, no un fondo del estilo,
+   asi que un tinte translucido encima no tiene contraste garantizado. Estos chips ponen la
+   superficie del estilo OPACA por debajo y el tinte encima: es exactamente el par «acento sobre
+   su fondo suave, encima de superficie» que valida src/lib/estilos/validar.ts. */
+.chip-info {
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--color-info) 20%, transparent),
+      color-mix(in srgb, var(--color-info) 20%, transparent)
+    ),
+    var(--color-superficie);
+}
+.chip-marca {
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--color-marca) 20%, transparent),
+      color-mix(in srgb, var(--color-marca) 20%, transparent)
+    ),
+    var(--color-superficie);
+}
+
+/* Alto contraste (ADR-118): todo boton con fondo de superficie lleva un borde visible. En ese
+   estilo `borde` es blanco, asi que el borde da 3:1 o mas contra el fondo y la superficie. */
+:root[data-contraste="alto"] .toque[class*="bg-superficie"]:not([class*="border"]) {
+  border: 1px solid var(--color-borde);
 }

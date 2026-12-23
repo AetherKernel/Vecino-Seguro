@@ -19,6 +19,13 @@ import type { Reporte } from "@/lib/tipos";
  * Cuenta: quien eres para la red, cuanto te han confirmado, con que reglas, y lo que
  * puedes hacer con tus datos (derechos ARCO, Ley 29733).
  */
+/**
+ * Lo que solo explica la app a un jurado, no a un vecino («Revelación selectiva» con firmas
+ * simuladas y la nota sobre pruebas automáticas). Está apagado en la vista de vecinos; los
+ * componentes siguen en el repositorio y se encienden cambiando esta constante.
+ */
+const VER_PARA_JURADO = false;
+
 export function PanelCuenta() {
   const { identidad, cuenta, misReportes, registro, reiniciarDemo, descargarMisDatos, cargando } =
     useApp();
@@ -73,8 +80,8 @@ export function PanelCuenta() {
           </div>
           <p className="mt-3 text-xs leading-relaxed text-suave">
             {cuenta
-              ? "Este es tu alias público y es lo único que ve la red. Se deriva de tu cuenta, así que entrar desde otro telefono te devuelve el mismo."
-              : "Este es tu alias publico y es lo unico que ve la red. Se creó solo en este dispositivo: no tuviste que registrarte."}
+              ? "Este es tu alias público y es lo único que ve la red. Se deriva de tu cuenta, así que entrar desde otro teléfono te devuelve el mismo."
+              : "Este es tu alias público y es lo único que ve la red. Se creó solo en este dispositivo: no tuviste que registrarte."}
           </p>
         </div>
       </section>
@@ -92,6 +99,8 @@ export function PanelCuenta() {
         </div>
       </section>
 
+      <SelectorEstilos />
+
       <section>
         <h2 className="etiqueta-seccion mb-2">Reglas de la red</h2>
         <ul className="tarjeta space-y-2 p-4">
@@ -102,17 +111,17 @@ export function PanelCuenta() {
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-xs leading-relaxed text-tenue">
-          El servidor aplica estas mismas reglas y tienen pruebas automáticas. El límite conocido:
-          alguien con varios dispositivos todavía puede confirmarse a sí mismo.
-        </p>
+        {VER_PARA_JURADO ? (
+          <p className="mt-2 text-xs leading-relaxed text-tenue">
+            El servidor aplica estas mismas reglas y tienen pruebas automáticas. El límite conocido:
+            alguien con varios dispositivos todavía puede confirmarse a sí mismo.
+          </p>
+        ) : null}
       </section>
-
-      <SelectorEstilos />
 
       <PreferenciasAvisos />
 
-      <RevelacionSelectiva />
+      {VER_PARA_JURADO ? <RevelacionSelectiva /> : null}
 
       <section>
         <h2 className="etiqueta-seccion mb-2">Tus reportes ({misReportes.length})</h2>

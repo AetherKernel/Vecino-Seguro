@@ -45,8 +45,12 @@ export const RADIOS_CSS: Record<RadioBordes, Record<string, string>> = {
 };
 
 /** Todas las variables que un estilo puede mover: la lista cerrada que acepta el script de arranque. */
+/** Cuánto se atenúa el tinte de las categorías en Alto contraste (7:1 en vez de 4.5:1). */
+export const FACTOR_TINTE_ALTO = "0.4";
+
 export const NOMBRES_DE_VARIABLES: readonly string[] = [
   ...Object.values(VARIABLE_DE_TOKEN),
+  "--factor-tinte",
   ...Object.keys(RADIOS_CSS.suave),
 ];
 
@@ -57,6 +61,7 @@ export function variablesDeEstilo(estilo: EstiloApp): Record<string, string> {
     variables[variable] = estilo.colores[token];
   }
   Object.assign(variables, RADIOS_CSS[estilo.radio]);
+  variables["--factor-tinte"] = estilo.contraste === "alto" ? FACTOR_TINTE_ALTO : "1";
   return variables;
 }
 

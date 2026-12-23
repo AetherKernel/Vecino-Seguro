@@ -93,7 +93,7 @@ export function obtenerCategoria(id: IdCategoria): Categoria {
   const encontrada = CATEGORIAS.find((c) => c.id === id);
   if (!encontrada) {
     // Imposible por tipos, pero el catalogo tambien se lee desde datos persistidos.
-    throw new Error(`Categoria desconocida: ${id}`);
+    throw new Error(`Categoría desconocida: ${id}`);
   }
   return encontrada;
 }
@@ -109,5 +109,7 @@ export function esIdCategoria(valor: string): valor is IdCategoria {
 
 /** Un color de categoria con una fraccion de opacidad: `tinte(cat.color, 12)`. */
 export function tinte(color: string, porcentaje: number): string {
-  return `color-mix(in srgb, ${color} ${porcentaje}%, transparent)`;
+  // --factor-tinte baja el tinte en Alto contraste (0.4), donde el texto de la categoria sobre
+  // su propio fondo tiene que llegar a 7:1 (ADR-118).
+  return `color-mix(in srgb, ${color} calc(${porcentaje}% * var(--factor-tinte, 1)), transparent)`;
 }

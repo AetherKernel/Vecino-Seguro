@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { Icono } from "@/components/ui/Icono";
-import { CATEGORIAS } from "@/lib/categorias";
+import { CATEGORIAS, tinte } from "@/lib/categorias";
 import { descripcionDeEstilo } from "@/lib/estilos/descripciones";
 import type { EstiloApp } from "@/lib/estilos/tipos";
 import { variablesCompletas } from "@/lib/estilos/variables";
@@ -23,38 +23,31 @@ function VistaPrevia({ estilo }: { estilo: EstiloApp }) {
     <div
       aria-hidden="true"
       style={variables}
-      className="space-y-2 rounded-tarjeta border border-borde bg-fondo p-3 text-texto"
+      className="space-y-1.5 rounded-tarjeta border border-borde bg-fondo p-2 text-texto"
     >
-      <div className="flex items-center justify-between gap-2">
-        <p className="truncate text-sm font-semibold text-texto">Tu zona</p>
-        <span className="rounded-full bg-marca/20 px-2 py-0.5 text-xs font-semibold text-marca">
-          3 avisos
+      <div className="flex items-center justify-between gap-1">
+        <p className="truncate text-xs font-semibold text-texto">Tu zona</p>
+        <span className="rounded-full bg-marca/20 px-1.5 py-0.5 text-xs font-semibold text-marca">
+          3
         </span>
       </div>
-      <div className="rounded-xl border border-borde bg-superficie p-2">
-        <p className="text-xs text-suave">Luz del poste apagada</p>
-        <div className="mt-1 flex flex-wrap gap-1">
-          {CATEGORIAS.map((c) => (
-            <span
-              key={c.id}
-              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium"
-              style={{
-                color: c.color,
-                background: `color-mix(in srgb, ${c.color} 14%, transparent)`,
-              }}
-            >
-              <span className="h-1.5 w-1.5 rounded-full" style={{ background: c.color }} />
-              {c.nombre}
-            </span>
-          ))}
-        </div>
-        <p className="mt-1 text-xs text-tenue">hace 5 min · 2 vecinos lo confirmaron</p>
+      <div className="flex flex-wrap gap-1 rounded-xl border border-borde bg-superficie p-1.5">
+        {CATEGORIAS.map((c) => (
+          <span
+            key={c.id}
+            className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-medium"
+            style={{ color: c.color, background: tinte(c.color, 14) }}
+          >
+            <span className="h-1.5 w-1.5 rounded-full" style={{ background: c.color }} />
+            {c.nombre.split(" ")[0]}
+          </span>
+        ))}
       </div>
-      <div className="grid grid-cols-[1fr_auto] gap-2">
-        <span className="grid place-items-center rounded-xl bg-marca py-2 text-xs font-semibold text-sobre-marca">
+      <div className="grid grid-cols-[1fr_auto] gap-1.5">
+        <span className="grid place-items-center rounded-lg bg-marca py-1.5 text-xs font-semibold text-sobre-marca">
           Reportar
         </span>
-        <span className="rounded-xl border-2 border-borde-emergencia bg-emergencia px-3 py-2 text-xs font-bold text-sobre-emergencia">
+        <span className="rounded-lg border-2 border-borde-emergencia bg-emergencia px-2 py-1.5 text-xs font-bold text-sobre-emergencia">
           105
         </span>
       </div>
@@ -71,12 +64,13 @@ export function SelectorEstilos() {
         Estilos
       </h2>
       <p className="mb-3 text-xs leading-relaxed text-suave">
-        Cambian los colores, los bordes y el mapa. Los botones de emergencia, los colores de las categorías y
-        los textos legales se ven igual en todos. Tu elección se guarda solo en este teléfono.
+        Cambian los colores, los bordes y el mapa. Los botones de emergencia, los colores de las
+        categorías y los textos legales se ven igual en todos. Tu elección se guarda solo en este
+        teléfono.
       </p>
       <fieldset>
         <legend className="sr-only">Estilo de la app</legend>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
           {estilos.map((e) => {
             const marcado = e.id === activo.id;
             return (
@@ -89,12 +83,12 @@ export function SelectorEstilos() {
                   onChange={() => elegir(e.id)}
                   className="peer sr-only"
                 />
-                <span className="tarjeta block space-y-2 border-2 p-3 transition peer-checked:border-marca peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-marca">
+                <span className="tarjeta block space-y-1.5 border-2 p-2 transition peer-checked:border-marca peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-marca">
                   <VistaPrevia estilo={e} />
                   <span className="flex items-start justify-between gap-2">
                     <span className="min-w-0">
                       <span className="block text-sm font-semibold text-texto">{e.nombre}</span>
-                      <span className="block text-xs leading-snug text-suave">
+                      <span className="sr-only text-xs leading-snug text-suave md:not-sr-only md:block">
                         {descripcionDeEstilo(e.id)}
                       </span>
                     </span>

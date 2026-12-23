@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import {
+  descripcionParaVecino,
   formatearDistancia,
   HOSPITALES,
   hospitalesCercanos,
@@ -84,9 +85,7 @@ export function ListaCercanos({ cercanos }: { cercanos: Cercano[] }) {
                 {formatearDistancia(distanciaM)}
               </span>
             </div>
-            <p className="text-xs leading-relaxed text-tenue">
-              {[e.clasificacion, e.institucion, e.categoria, e.distrito].filter(Boolean).join(" · ")}
-            </p>
+            <p className="text-xs leading-relaxed text-tenue">{descripcionParaVecino(e)}</p>
             <p className="text-xs leading-relaxed text-suave">{textoHorario(e)}</p>
             <div className="flex gap-2">
               {marcable ? (

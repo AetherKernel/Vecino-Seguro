@@ -10,6 +10,7 @@ import {
   seleccionDe,
 } from "./almacen";
 import { ESTILOS_INCLUIDOS, estiloPorId } from "./catalogo";
+import { razonContraste } from "./contraste";
 
 const guion = readFileSync(join(process.cwd(), "public/aplicar-estilo.js"), "utf8");
 
@@ -83,6 +84,8 @@ describe("public/aplicar-estilo.js", () => {
       expect(r.propiedades["--color-fondo"], e.id).toBe(e.colores.fondo);
       expect(r.propiedades["--color-marca"], e.id).toBe(e.colores.marca);
       expect(r.atributos["data-esquema"], e.id).toBe(e.esquema);
+      expect(r.atributos["data-contraste"], e.id).toBe(e.contraste);
+      expect(r.propiedades["--factor-tinte"], e.id).toBe(e.contraste === "alto" ? "0.4" : "1");
       expect(r.meta.content, e.id).toBe(e.colores.fondo);
     }
   });
@@ -203,5 +206,47 @@ describe("colores sueltos en los componentes", () => {
     expect(f).toContain("bg-emergencia");
     expect(f).toContain("border-borde-emergencia");
     expect(f).toContain("text-sobre-emergencia");
+  });
+});
+
+describe("controles sobre el mapa", () => {
+  it("ningún control sobre el mapa usa un fondo translúcido: el mapa no es un fondo del estilo", () => {
+    const archivos = [
+      "src/components/mapa/MapaReportes.tsx",
+      "src/components/mapa/MapaMapLibre.tsx",
+      "src/components/mapa/mapcn/mapa.tsx",
+    ];
+    const malas: string[] = [];
+    for (const f of archivos) {
+      for (const [i, linea] of readFileSync(join(process.cwd(), f), "utf8").split("\n").entries()) {
+        if (/\bbg-[a-z-]+\/\d+/.test(linea))
+          malas.push(`${f}:${i + 1}: ${linea.trim().slice(0, 80)}`);
+      }
+    }
+    expect(malas).toEqual([]);
+  });
+
+  it("los chips activos ponen la superficie opaca por debajo del tinte", () => {
+    const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+    for (const clase of ["chip-info", "chip-marca"]) {
+      const bloque = new RegExp(`\\.${clase}\\s*\\{[^}]*var\\(--color-superficie\\)`).test(css);
+      expect(bloque, clase).toBe(true);
+    }
+  });
+});
+
+describe("Alto contraste: todo botón tiene borde visible", () => {
+  it("la regla de globals.css da borde a los botones con fondo de superficie sin borde propio", () => {
+    const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+    expect(css).toMatch(
+      /:root\[data-contraste="alto"\] \.toque\[class\*="bg-superficie"\]:not\(\[class\*="border"\]\)\s*\{\s*border:\s*1px solid var\(--color-borde\)/,
+    );
+  });
+
+  it("en Alto contraste el borde separa los botones del fondo y de la superficie (3:1)", () => {
+    const e = estiloPorId("alto-contraste")!;
+    for (const f of [e.colores.fondo, e.colores.superficie, e.colores.superficieAlta]) {
+      expect(razonContraste(e.colores.borde, f)).toBeGreaterThanOrEqual(3);
+    }
   });
 });

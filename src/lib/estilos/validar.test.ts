@@ -238,6 +238,31 @@ describe("lo que ningún estilo puede cambiar", () => {
     }
   });
 
+  it("en Alto contraste las categorías llegan a 7:1 también sobre su tinte atenuado", () => {
+    const alto = estiloPorId("alto-contraste")!;
+    const factor = Number(variablesCompletas(alto)["--factor-tinte"]);
+    expect(factor).toBeLessThan(1);
+    for (const color of Object.values(COLORES_CATEGORIA[alto.esquema])) {
+      for (const fondo of [
+        alto.colores.fondo,
+        alto.colores.superficie,
+        alto.colores.superficieAlta,
+      ]) {
+        // Tintes con texto encima: 7 % (fondo de la categoría elegida), 12 % (fichas y
+        // tarjetas) y 14 % (vista previa). El 33 % es solo un borde, no lleva texto.
+        for (const pct of [7, 12, 14]) {
+          const tinte = mezclar(color, fondo, (pct / 100) * factor);
+          expect(razonContraste(color, tinte), `${color}/${fondo} ${pct}`).toBeGreaterThanOrEqual(
+            7,
+          );
+        }
+      }
+    }
+    for (const e of ESTILOS_INCLUIDOS.filter((x) => x.contraste === "normal")) {
+      expect(variablesCompletas(e)["--factor-tinte"]).toBe("1");
+    }
+  });
+
   it("las tres categorías se distinguen entre sí en cada esquema", () => {
     for (const esquema of ["claro", "oscuro"] as const) {
       expect(new Set(Object.values(COLORES_CATEGORIA[esquema])).size).toBe(3);

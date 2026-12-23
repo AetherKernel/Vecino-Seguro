@@ -73,7 +73,7 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
         radioAvisoM: 0,
       });
       if (creada.canal === "fallo") {
-        setError("No pudimos registrar el codigo. Revisa tu conexion e intenta de nuevo.");
+        setError("No pudimos registrar el código. Revisa tu conexión e intenta de nuevo.");
         return;
       }
       const nuevoEnlace = creada.enlace;
@@ -171,7 +171,7 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
           {qr ? (
             <img
               src={qr}
-              alt={`Código QR del vinculo para ${nombre.trim()}`}
+              alt={`Código QR del vínculo para ${nombre.trim()}`}
               className="mx-auto w-56 rounded-xl bg-white p-2"
             />
           ) : null}
@@ -453,7 +453,7 @@ function Consentimiento({
               setError(
                 resultado === "vencida"
                   ? TEXTO_VENCIDA
-                  : "Ya habias dejado de compartir con este codigo. Pide uno nuevo.",
+                  : "Ya habias dejado de compartir con este código. Pide uno nuevo.",
               );
             }
           }}
@@ -592,7 +592,7 @@ export function VincularCirculo() {
                 onClick={() => {
                   setAviso(null);
                   void revocarOtorgamiento(o.vinculoId).then((avisado) => {
-                    if (!avisado) setAviso("Tu telefono ya no envia tu ubicacion. No pudimos avisar al canal: tu contacto te vera como \u201csin senal\u201d.");
+                    if (!avisado) setAviso("Tu teléfono ya no envia tu ubicación. No pudimos avisar al canal: tu contacto te vera como \u201csin senal\u201d.");
                   });
                 }}
                 className="toque shrink-0 rounded-xl border border-alerta/40 px-3 text-xs font-semibold text-alerta"

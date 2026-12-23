@@ -12,6 +12,7 @@ export interface SeleccionGuardada {
   v: 1;
   id: string;
   esquema: EstiloApp["esquema"];
+  contraste: EstiloApp["contraste"];
   variables: Record<string, string>;
 }
 
@@ -26,7 +27,13 @@ function almacenLocal(): Almacen | null {
 }
 
 export function seleccionDe(estilo: EstiloApp): SeleccionGuardada {
-  return { v: 1, id: estilo.id, esquema: estilo.esquema, variables: variablesCompletas(estilo) };
+  return {
+    v: 1,
+    id: estilo.id,
+    esquema: estilo.esquema,
+    contraste: estilo.contraste,
+    variables: variablesCompletas(estilo),
+  };
 }
 
 export function guardarSeleccion(

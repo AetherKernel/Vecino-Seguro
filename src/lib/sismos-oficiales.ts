@@ -259,7 +259,7 @@ export const NIVELES_INTENSIDAD = [
     grado: 5,
     id: "muy_fuerte",
     etiqueta: "Muy fuerte",
-    detalle: "Dificil mantenerse en pie. Panico.",
+    detalle: "Difícil mantenerse en pie. Pánico.",
   },
 ] as const;
 

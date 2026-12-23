@@ -9,7 +9,7 @@ export default function NoEncontrado() {
       </span>
       <h1 className="mt-4 text-lg font-semibold text-texto">Esta pagina no existe</h1>
       <p className="mt-1.5 max-w-xs text-sm leading-relaxed text-suave">
-        El enlace esta roto o la pantalla se movio. Vuelve al inicio y sigue desde ahi.
+        El enlace esta roto o la pantalla se movio. Vuelve al inicio y sigue desde ahí.
       </p>
       <Link
         href="/"

@@ -128,7 +128,7 @@ function Formulario({ oculto }: { oculto: boolean }) {
         onClick={() => void signOut({ redirectTo: "/" })}
         className="toque mt-2 w-full rounded-xl border border-borde text-sm font-medium text-suave"
       >
-        Cerrar sesion
+        Cerrar sesión
       </button>
       <p className="mt-2 text-center">
         <Link
