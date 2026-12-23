@@ -96,7 +96,7 @@ export interface EntradaRegistro {
 
 /* --- Reportes --------------------------------------------------------------------- */
 
-/** Reporte tal como lo devuelve la API. La coordenada ya viene truncada (~11 m). */
+/** Reporte tal como lo devuelve la API. La coordenada ya viene redondeada (~110 m). */
 export interface ReportePublico {
   id: string;
   categoria: IdCategoria;

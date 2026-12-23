@@ -40,7 +40,7 @@ Guion exacto (ensayarlo con cronómetro):
    aceptar los términos (borrador en revisión legal). Frase clave: "entrar no te identifica ante
    la red; el alias es lo único que ven los demás". Categoría → foto → ubicación → publicar.
 3. **Comprobante** — "queda un número de registro y una huella. La huella no lleva tu nombre
-   ni tu ubicación. La coordenada se trunca a 11 metros antes de salir del teléfono."
+   ni tu ubicación. La coordenada se redondea a unos 100 metros antes de salir del teléfono."
 4. **Confirmación** — desde un segundo teléfono, "Yo también lo vi". "No hay puntos ni premios:
    lo que da valor a un aviso es que otro vecino, a menos de 300 metros, lo confirme."
 5. **Mapa** — el reporte aparece georreferenciado junto a los demás. Si el panel de sismos
@@ -101,7 +101,7 @@ Cerrar repitiendo la frase clave.
 > cualquiera puede reportarlo.
 
 **"¿Y la privacidad del reportante?"**
-> La coordenada se trunca a ~11 metros antes de salir del teléfono y la foto pierde sus
+> La coordenada se redondea a unos 100 metros antes de salir del teléfono y la foto pierde sus
 > metadatos. El servidor guarda una dirección seudónima, no tu correo. Puedes descargar o
 > borrar todo desde la app.
 

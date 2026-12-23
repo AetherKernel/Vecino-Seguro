@@ -15,7 +15,7 @@ import type { Coordenada, IdCategoria } from "../../src/lib/tipos";
  * (`antisybil.ts`, `geo.ts`, `hash.ts`), que se llaman desde la capa HTTP.
  *
  * Reglas que toda implementacion cumple:
- *  - Las coordenadas llegan ya truncadas (~11 m). Nunca se guarda una exacta.
+ *  - Las coordenadas llegan ya redondeadas (~110 m). Nunca se guarda una exacta.
  *  - `autorDireccion` es la direccion pseudonima derivada de la cuenta, nunca el correo.
  *  - Insertar un reporte o una corroboracion y agregar su entrada al registro encadenado
  *    es UNA transaccion: o quedan las dos cosas o ninguna.

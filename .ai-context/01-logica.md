@@ -9,7 +9,7 @@
 - La identidad real nunca se muestra a la red: el alias público se deriva de la cuenta (`src/lib/identidad.ts`).
 - El autor, la hora, la zona y el hash de un reporte los fija el servidor desde la sesión; el cliente no los elige.
 - La API nunca devuelve direcciones seudónimas: entrega alias, conteos, `esMio` y `corroboradoPorMi`.
-- Las coordenadas se truncan a ~11 m antes de salir del dispositivo (`src/lib/geo.ts`).
+- Las coordenadas se redondean a 3 decimales (~110 m) antes de salir del dispositivo, igual en el frontend y en el backend (ADR-115) (`src/lib/geo.ts`).
 - La evidencia pierde sus metadatos y se comprime en el dispositivo antes de subir (ADR-056, `src/lib/imagen.ts`).
 - Lo que se escala a la autoridad no lleva identidad: hash, categoría, zona y coordenada truncada.
 - Solo un envío real y aceptado se presenta como aviso a la autoridad; si no, la pantalla lo niega y ofrece llamar (ADR-111).
@@ -17,7 +17,7 @@
 - Sin GPS no se publica en un punto aproximado: «Usar ubicación de demo» solo existe con los datos de demo activos (`CONFIG.datosDemo`).
 - El servidor del círculo solo ve sobres cifrados; la clave viaja en el fragmento del enlace. Escribir y revocar
   exigen un HMAC derivado de esa clave; una invitación sin aceptar caduca en 24 h como máximo (ADR-107).
-- Cada sobre de posición del círculo lleva atado su vínculo (AAD de AES-GCM): fuera de su vínculo no se abre (ADR-114).
+- Cada sobre de posición del círculo lleva atado su vínculo (AAD de AES-GCM): fuera de su vínculo no se abre (ADR-117).
 - El registro por hashes es de solo anexar y no lleva datos personales; borrar un reporte elimina su sal (ADR-105).
 - Lo simulado se etiqueta dentro del producto.
 - La política anti-Sybil la usan el cliente (aviso previo) y el backend (decide) desde las mismas funciones

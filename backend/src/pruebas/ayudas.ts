@@ -6,7 +6,7 @@ import { RepositorioMemoria } from "./repositorio-memoria";
 /** 2026-12-16 15:00 UTC. Todas las pruebas parten de esta hora. */
 export const T0 = Date.UTC(2026, 11, 16, 15, 0, 0);
 
-/** Miraflores, truncada a ~11 m. */
+/** Miraflores, redondeada a ~110 m. */
 export const MIRAFLORES = { lat: -12.1219, lng: -77.0297 };
 
 export const SECRETO = "secreto-de-prueba-solo-para-vitest-0123456789";
