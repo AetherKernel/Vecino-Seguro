@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**73 decisiones registradas · 41 esperan validacion humana**
+**75 decisiones registradas · 43 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -50,7 +50,9 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-117 | Los sobres de posición del Círculo llevan atado su vínculo como dato autenticado (AAD) | Privacidad: confirmar que el cambio de formato (sin compatibilidad con clientes anteriores) es aceptable durante un despliegue; con el backend aún sin desplegar no hay usuarios afectados. |
 | ADR-115 | La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse | Confirmar que 110 m es suficiente para el mapa y la corroboración, y alinear la constante con staging y el backend antes de fusionarlos: cambia los hashes que se calculan allí. En staging el backend importa DECIMALES_PRECISION de src/lib/geo.ts: frontend y backend redondean igual (3 decimales). |
 | ADR-118 | Los estilos de la app son datos validados, nunca código: cinco incluidos, elegidos por el vecino y guardados solo en su teléfono | Confirmar los cinco estilos viendo las capturas, el cambio mínimo de Noche (tenue y alerta) y los nuevos colores de categoría. La venta o la galería de estilos de terceros no se construyen: harían falta backend, revisión previa, reporte y bloqueo de autores, y una decisión sobre cobros que este ADR no toma. |
-| ADR-119 | El mapa principal pasa a MapLibre GL con mapas base de OpenFreeMap; Leaflet queda de respaldo sin WebGL2 | Decidir si el costo en una red lenta (primer mosaico +70 % en 4G lenta) es aceptable para el estreno o si el mapa vectorial se queda solo para staging; y confirmar que OpenFreeMap (sin garantía de servicio, atribución obligatoria) es el proveedor. El plan B (alojar teselas propias) no está construido. |
+| ADR-119 | El mapa principal pasa a MapLibre GL con mapas base de OpenFreeMap; Leaflet queda de respaldo sin WebGL2 | Decidir si el mapa vectorial va a producción: en una primera visita directa con 4G lenta tarda casi el doble que Leaflet (5,3 s frente a 2,7 s), y en conexiones lentas ya se abre el mapa ligero; no entra en el estreno del 26 de diciembre; y confirmar que OpenFreeMap (sin garantía de servicio, atribución obligatoria) es el proveedor. El plan B (alojar teselas propias) no está construido. |
+| ADR-120 | Base UI para la hoja de detalle, el buscador de distritos y los avisos breves: se descarga solo al usarse | Confirmar la dependencia nueva (@base-ui/react, MIT). Probado en Chrome de escritorio con emulación móvil; falta probar el gesto de arrastre y el buscador con un lector de pantalla y en un teléfono real. |
+| ADR-121 | Editor de estilos propios: se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería | Confirmar el límite de 5 estilos y que la galería de terceros queda sin construir. El editor se probó en Chrome (romper un color, aceptar la sugerencia, guardar, recargar, borrar); falta probar con un lector de pantalla y en un teléfono real. |
 
 ## Indice
 
@@ -129,6 +131,8 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-115](#adr-115) | La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse | IA+Humano | aceptada | alta | Problema e impacto, Producto y UX |
 | [ADR-118](#adr-118) | Los estilos de la app son datos validados, nunca código: cinco incluidos, elegidos por el vecino y guardados solo en su teléfono | IA+Humano | aceptada | alta | Problema e impacto, Producto y UX, Implementacion tecnica |
 | [ADR-119](#adr-119) | El mapa principal pasa a MapLibre GL con mapas base de OpenFreeMap; Leaflet queda de respaldo sin WebGL2 | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
+| [ADR-120](#adr-120) | Base UI para la hoja de detalle, el buscador de distritos y los avisos breves: se descarga solo al usarse | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
+| [ADR-121](#adr-121) | Editor de estilos propios: se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 
 ---
 
@@ -2433,11 +2437,11 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Mapbox GL o Google Maps* — Exigen clave y cobran por uso: nada que genere costos sin aprobación.
 - *Alojar nuestras propias teselas (PMTiles o un servidor propio)* — Es la salida si OpenFreeMap deja de servir, pero hoy sería infraestructura y costo sin que haga falta; queda anotado como plan B.
 
-**Decision.** El mapa de la pantalla Mapa usa maplibre-gl (BSD-3-Clause) con el estilo de OpenFreeMap que elige el estilo de la app (liberty, bright, positron, dark o fiord; sin clave, con atribución obligatoria que el mapa muestra siempre). Los componentes salen de mapcn (MIT, Copyright 2025 Anmoldeep Singh), copiados y recortados en src/components/mapa/mapcn con su licencia; los iconos de lucide se cambiaron por Icono y el worker sale del propio origen, no de unpkg. El servidor del mapa se configura con la variable pública NEXT_PUBLIC_MAPA_BASE (por defecto https://tiles.openfreemap.org); solo se acepta un origen https limpio (scripts/mapa-origen.mjs) y la CSP toma de la misma variable el origen que permite en connect-src e img-src. MapLibre solo se descarga al entrar a la pantalla del mapa, nunca en la portada. Los avisos se dibujan como una fuente GeoJSON con agrupación (hasta el zoom 14), con el color real de su categoría y esquema; los avisos que comparten celda se reparten ~20 m solo en pantalla (posicionesParaMapa); el radio de aviso de los contactos y la precisión del GPS son polígonos; los contactos y la persona son marcadores HTML. Sin WebGL2 se usa el mapa de Leaflet; si el mapa base no responde en 15 s o falla el estilo, se avisa, se ofrece Reintentar y los avisos siguen en la lista. El estilo y el TileJSON se piden en paralelo con la descarga de la biblioteca. No hay rutas dentro de la app: «Cómo llegar» sigue abriendo la app de mapas. La búsqueda de distrito, cuando se construya, usará la lista local de distritos y no un geocodificador externo.
+**Decision.** El mapa de la pantalla Mapa usa maplibre-gl (BSD-3-Clause) con el estilo de OpenFreeMap que elige el estilo de la app (liberty, bright, positron, dark o fiord; sin clave, con atribución obligatoria que el mapa muestra siempre). Los componentes salen de mapcn (MIT, Copyright 2025 Anmoldeep Singh), copiados y recortados en src/components/mapa/mapcn con su licencia; los iconos de lucide se cambiaron por Icono y el worker sale del propio origen, no de unpkg. El servidor del mapa se configura con la variable pública NEXT_PUBLIC_MAPA_BASE (por defecto https://tiles.openfreemap.org); solo se acepta un origen https limpio (scripts/mapa-origen.mjs) y la CSP toma de la misma variable el origen que permite en connect-src e img-src. MapLibre solo se descarga al entrar a la pantalla del mapa, nunca en la portada. Los avisos se dibujan como una fuente GeoJSON con agrupación (hasta el zoom 14), con el color real de su categoría y esquema; los avisos que comparten celda se reparten ~20 m solo en pantalla (posicionesParaMapa); el radio de aviso de los contactos y la precisión del GPS son polígonos; los contactos y la persona son marcadores HTML. Sin WebGL2 se usa el mapa de Leaflet; si el mapa base no responde en 15 s o falla el estilo, se avisa, se ofrece Reintentar y los avisos siguen en la lista. El estilo y el TileJSON se piden en paralelo con la descarga de la biblioteca. El estilo que baja de OpenFreeMap se recolorea en el cliente con la paleta del estilo de la app (src/lib/mapa/paleta.ts y recolorear.ts): se quitan las capas ráster y el sprite (menos peticiones), los comercios y las casas numeradas, y todo texto lleva el color y el halo del estilo, así que los nombres de calles se leen en los cinco estilos. La paleta se comprueba con contraste (nombres 4,5 sobre suelo, agua y parque; 7 en Alto contraste; calles principales 3; colores de categoría 3). El encuadre inicial abarca los avisos y a la persona (src/lib/mapa/encuadre.ts) hasta que ella mueve el mapa. No hay rutas dentro de la app: «Cómo llegar» sigue abriendo la app de mapas. La búsqueda de distrito usa la lista local de distritos y no un geocodificador externo (ADR-120).
 
 **Consecuencias.**
 
-- MapLibre añade ~228 KB de JavaScript comprimido (508 KB frente a 280 KB en /mapa) y un worker de ~130 KB; la portada solo sube 2 KB (232 frente a 230 KB). Medido en el servidor de producción local con Chrome emulando 4G lenta (1,6 Mbps, 150 ms) y CPU 4 veces más lenta: el primer mosaico del mapa tarda ~5,9 s con MapLibre y ~3,4 s con Leaflet (+70 %). El LCP formal baja de 3,9 s a 0,6 s porque un lienzo WebGL no cuenta como candidato a LCP; ese número no refleja lo que ve la persona.
+- MapLibre añade ~228 KB de JavaScript comprimido (510 KB frente a 285 KB en /mapa) y un worker de ~130 KB. Medido en el servidor de producción local con Chrome emulando 4G lenta (1,6 Mbps, 150 ms) y CPU 4 veces más lenta, mediana de 5 corridas: primera visita directa a /mapa, primer mosaico a los ~5,3 s con MapLibre frente a ~2,7 s con Leaflet (casi el doble); entrando a Mapa desde Inicio, a los ~1,7 s (la biblioteca y el estilo ya se precargaron en reposo, solo con 4G y sin ahorro de datos); segunda visita con la caché caliente, ~1,2 s frente a ~0,7 s. La portada baja ~230 KB de JavaScript hasta que termina de cargar y ~510 KB después, por la precarga en reposo. El LCP formal de /mapa (0,6 s) no cuenta: un lienzo WebGL no es candidato a LCP. Por eso, con conexión lenta (2G/3G o ahorro de datos) se abre el mapa ligero de Leaflet con un aviso y un botón «Abrir mapa completo».
 - El servidor de OpenFreeMap ve la zona que se mira y la dirección IP de quien mira, y no ofrece garantía de servicio; los textos de privacidad lo dicen. Sus registros de acceso no guardan la IP, pero los de error pueden guardarla hasta 7 días (30 en un incidente): no se afirma que «no guarda tu IP».
 - Los avisos dibujados en el lienzo no son elementos del teclado: la lista de avisos bajo el mapa sigue siendo la vía accesible a cada aviso y a su detalle.
 - Hay dos mapas que mantener mientras Leaflet siga de respaldo; ambos reciben las mismas propiedades (src/components/mapa/tipos.ts).
@@ -2448,6 +2452,74 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Sirve a.** Producto y UX, Implementacion tecnica
 
-**Evidencia en el codigo.** `src/components/mapa/MapaMapLibre.tsx`, `src/components/mapa/mapcn/mapa.tsx`, `src/lib/mapa/estilo.ts`, `src/lib/mapa/geojson.test.ts`, `src/components/mapa/mapa-maplibre.test.ts`, `scripts/mapa-origen.mjs`
+**Evidencia en el codigo.** `src/components/mapa/MapaMapLibre.tsx`, `src/components/mapa/mapcn/mapa.tsx`, `src/lib/mapa/estilo.ts`, `src/lib/mapa/paleta.ts`, `src/lib/mapa/recolorear.ts`, `src/lib/mapa/geojson.test.ts`, `src/components/mapa/mapa-maplibre.test.ts`, `scripts/mapa-origen.mjs`
 
-> **Necesita decision humana:** Decidir si el costo en una red lenta (primer mosaico +70 % en 4G lenta) es aceptable para el estreno o si el mapa vectorial se queda solo para staging; y confirmar que OpenFreeMap (sin garantía de servicio, atribución obligatoria) es el proveedor. El plan B (alojar teselas propias) no está construido.
+> **Necesita decision humana:** Decidir si el mapa vectorial va a producción: en una primera visita directa con 4G lenta tarda casi el doble que Leaflet (5,3 s frente a 2,7 s), y en conexiones lentas ya se abre el mapa ligero; no entra en el estreno del 26 de diciembre; y confirmar que OpenFreeMap (sin garantía de servicio, atribución obligatoria) es el proveedor. El plan B (alojar teselas propias) no está construido.
+
+---
+
+## ADR-120
+
+### Base UI para la hoja de detalle, el buscador de distritos y los avisos breves: se descarga solo al usarse
+
+`2026-12-23` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** José pidió una biblioteca de interfaz que ayude con los mapas y la navegación. Tres piezas de la app lo necesitan y se hacían a mano o no existían: la hoja de detalle de un reporte (un diálogo propio sin foco atrapado, sin gesto de arrastre y con su propio manejo de Escape), un buscador de distritos para llevar el mapa a otra zona, y avisos breves que se anuncien a los lectores de pantalla («Estilo guardado en este teléfono»). Son piezas de accesibilidad difíciles de hacer bien a mano (foco, teclado, anuncio, gestos).
+
+**Alternativas descartadas.**
+
+- *Radix UI (Dialog, Popover, Toast) con vaul para la hoja* — Son varios paquetes de distintos mantenedores y vaul solo resuelve la hoja; Base UI cubre las tres piezas en un solo paquete con la misma API.
+- *React Aria Components* — Es completo pero más grande y con un modelo de colecciones propio que esta app no necesita para tres piezas.
+- *Seguir con piezas hechas a mano* — El buscador con teclado y lectores de pantalla y el gesto de arrastre de la hoja son justo lo que sale mal a mano; el costo de mantenerlas es mayor que una dependencia MIT.
+- *Un geocodificador externo para buscar lugares* — Enviaría lo que la persona escribe a un tercero y puede cobrar por uso; el buscador usa la lista local de distritos de Lima y Callao.
+
+**Decision.** Se añade @base-ui/react 1.10.0 (MIT; trae @floating-ui y utilidades propias) y se usa solo en tres sitios, sin reescribir lo que ya funciona: (1) la hoja de detalle de un reporte es un Drawer (src/components/reportes/HojaDetalle.tsx): arrastrar hacia abajo la cierra, atrapa el foco, Escape cierra y el fondo no se desplaza; el contenido y las acciones son los mismos; (2) el buscador de distritos es un Combobox (src/components/mapa/BuscarDistrito.tsx) sobre la lista local de src/lib/zonas.ts, con etiqueta accesible, sin ninguna petición de red; al elegir un distrito el mapa vuela hasta su centro; (3) los avisos breves son un Toast (src/components/ui/AvisosBreves.tsx), montado solo en Cuenta. No se agregan pestañas ni se cambia la navegación principal. La hoja y el buscador se cargan con import dinámico: /mapa pesa 7 kB propios (antes 35 kB) y la portada no cambia.
+
+**Consecuencias.**
+
+- Dependencia nueva: @base-ui/react (MIT). Su código solo viaja al abrir un reporte, al escribir en el buscador o al entrar a Cuenta.
+- La hoja de detalle ya no tiene su propio manejo de Escape ni de foco: los hace la biblioteca (probado en Chrome: abre, se arrastra hacia abajo y cierra, Escape cierra, el cuerpo queda sin desplazamiento).
+- El buscador solo encuentra distritos de la lista local; una calle o un comercio no se encuentran. Es a propósito: nada de lo que se escribe sale del teléfono.
+- Base UI está en versión 1.x pero es joven; si un cambio mayor la rompe, las tres piezas se pueden volver a hacer a mano sin tocar el resto.
+
+**Costo de revertir.** Bajo: tres archivos; se vuelve al diálogo anterior de la hoja, se quita el buscador y los avisos breves y se desinstala @base-ui/react.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/components/reportes/HojaDetalle.tsx`, `src/components/mapa/BuscarDistrito.tsx`, `src/components/ui/AvisosBreves.tsx`, `src/components/baseui.test.ts`, `src/lib/zonas.ts`
+
+> **Necesita decision humana:** Confirmar la dependencia nueva (@base-ui/react, MIT). Probado en Chrome de escritorio con emulación móvil; falta probar el gesto de arrastre y el buscador con un lector de pantalla y en un teléfono real.
+
+---
+
+## ADR-121
+
+### Editor de estilos propios: se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería
+
+`2026-12-23` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** José aceptó una galería gratuita de estilos y que más adelante los aficionados puedan crear y compartir los suyos. Antes de compartir nada hace falta que una persona pueda crear su propio estilo sin romper la app: que todo se lea, también en el mapa, y que ni el nombre ni el contenido puedan hacerse pasar por una autoridad ni llevar enlaces o teléfonos.
+
+**Alternativas descartadas.**
+
+- *Dejar elegir cualquier color sin validar* — Un estilo con texto del mismo color que el fondo deja la app inservible, y los botones de emergencia dependen de que el resto se lea.
+- *Subir y compartir estilos desde ya* — Exige servidor, revisión previa, canal de reporte y bloqueo de autores, y una decisión de cobros que nadie ha tomado; ver cómo encajaría más abajo.
+- *Un editor con CSS libre* — Rompe la regla del ADR-118: un estilo es solo datos; el CSS ajeno obligaría a mantener unsafe-inline.
+
+**Decision.** Cuenta → Estilos incluye un editor (src/components/cuenta/EditorEstilo.tsx): se parte de uno de los cinco estilos o de uno propio y se cambian los 13 colores, el borde, el mapa de fondo y el contraste. Mientras se edita se ve una vista previa real; si un color no se lee, se dice en palabras simples (qué par, cuánto da y cuánto hace falta) y se ofrece el color válido más cercano; «Guardar» queda apagado mientras haya un problema. Validan lo mismo que a los cinco incluidos (validarEstilo, ADR-118) y además la paleta del mapa (fallosDePaletaMapa, ADR-119): si el usuario cambia colores, los nombres de las calles, las calles principales y los colores de las categorías sobre suelo, agua y parque tienen que leerse. El nombre no admite enlaces, teléfonos, símbolos ni palabras de autoridad (policía, serenazgo, municipalidad…). Los botones de emergencia, los colores de las categorías y los textos legales siguen siendo del sistema y no se editan. Hasta 5 estilos propios, guardados en localStorage (vecino-seguro:estilos-propios:v1); al cargarlos se revalidan y lo que no pase se descarta. «Borrar mis datos» los borra. No hay galería ni subida ni intercambio: no se construyen. Cómo encajaría compartir: el estilo ya es un JSON con autor, versión y licencia (ADR-118), así que un estilo compartido sería el mismo archivo; pasaría este mismo validador en el servidor y en el cliente, y antes de ofrecerse a otras personas necesitaría revisión previa, un canal de reporte, bloqueo de autores y un acuerdo de licencia. Las condiciones de venta, si algún día las hay, serían otra decisión.
+
+**Consecuencias.**
+
+- Un estilo propio no puede dejar la app ni el mapa ilegibles: lo comprueban el validador y la paleta del mapa, con pruebas (src/lib/estilos/propios.test.ts).
+- Lo que alguien edite a mano en el almacenamiento del navegador se revalida al cargar; lo que no pase no se usa.
+- El color «más cercano» se busca acercando el color al blanco o al negro; si el problema es de otro color, la sugerencia aparece en ese otro.
+- El máximo de 5 evita llenar el almacenamiento del teléfono.
+- Un estilo propio no sale del teléfono: si la persona cambia de teléfono, lo pierde.
+
+**Costo de revertir.** Bajo: se quita el editor y el módulo propios.ts; los cinco estilos incluidos no cambian.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/components/cuenta/EditorEstilo.tsx`, `src/lib/estilos/propios.ts`, `src/lib/estilos/propios.test.ts`, `src/components/cuenta/editor-estilo.test.ts`, `src/components/proveedores/EstiloProvider.tsx`
+
+> **Necesita decision humana:** Confirmar el límite de 5 estilos y que la galería de terceros queda sin construir. El editor se probó en Chrome (romper un color, aceptar la sugerencia, guardar, recargar, borrar); falta probar con un lector de pantalla y en un teléfono real.

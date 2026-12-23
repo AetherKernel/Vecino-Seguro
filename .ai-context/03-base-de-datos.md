@@ -31,6 +31,6 @@ Borrar un reporte o una cuenta elimina filas y sales y anexa una sola entrada `s
 
 | Dónde | Qué guarda |
 |---|---|
-| `localStorage` | vínculos y claves del círculo, preferencias; en modo `simulado`, también los reportes |
+| `localStorage` | vínculos y claves del círculo, preferencias (estilo elegido y estilos propios: `vecino-seguro:estilo:v1`, `vecino-seguro:estilos-propios:v1`); en modo `simulado`, también los reportes |
 | Cookie de Auth.js | sesión de Google (cifrada) |
 | IPFS | evidencia sin metadatos (hoy simulado) |

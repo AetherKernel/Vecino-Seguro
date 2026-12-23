@@ -11,6 +11,13 @@ import {
 } from "react";
 import { borrarSeleccion, guardarSeleccion, leerSeleccion } from "@/lib/estilos/almacen";
 import { ESTILOS_INCLUIDOS, estiloPorDefecto, estiloPorId } from "@/lib/estilos/catalogo";
+import {
+  borrarEstiloPropio,
+  borrarEstilosPropios,
+  guardarEstiloPropio,
+  leerEstilosPropios,
+  type ResultadoGuardado,
+} from "@/lib/estilos/propios";
 import type { EstiloApp } from "@/lib/estilos/tipos";
 import { variablesCompletas } from "@/lib/estilos/variables";
 
@@ -24,9 +31,14 @@ import { variablesCompletas } from "@/lib/estilos/variables";
 interface EstadoEstilo {
   /** Estilo activo. */
   estilo: EstiloApp;
-  /** Estilos que se pueden elegir. */
+  /** Estilos que se pueden elegir: los incluidos y los propios. */
   estilos: readonly EstiloApp[];
+  /** Los que creó la persona, guardados solo en este teléfono (ADR-121). */
+  propios: readonly EstiloApp[];
   elegir: (id: string) => void;
+  /** Guarda un estilo propio (si pasa la revisión) y lo aplica. */
+  guardarPropio: (estilo: EstiloApp) => ResultadoGuardado;
+  borrarPropio: (id: string) => void;
   /** Vuelve a Noche y olvida lo guardado («Borrar mis datos»). */
   restablecer: () => void;
 }
@@ -48,12 +60,15 @@ export function aplicarEstiloAlDocumento(
 
 export function ProveedorEstilo({ children }: { children: ReactNode }) {
   const [estilo, setEstilo] = useState<EstiloApp>(() => estiloPorDefecto());
+  const [propios, setPropios] = useState<EstiloApp[]>([]);
 
   // Al hidratar: lo guardado manda, pero solo si sigue siendo un estilo valido.
   useEffect(() => {
+    const guardados = leerEstilosPropios();
+    setPropios(guardados);
     const guardado = leerSeleccion();
     if (!guardado) return;
-    const encontrado = estiloPorId(guardado.id);
+    const encontrado = estiloPorId(guardado.id) ?? guardados.find((e) => e.id === guardado.id);
     if (!encontrado) {
       borrarSeleccion();
       aplicarEstiloAlDocumento(estiloPorDefecto());
@@ -64,24 +79,67 @@ export function ProveedorEstilo({ children }: { children: ReactNode }) {
     aplicarEstiloAlDocumento(encontrado);
   }, []);
 
-  const elegir = useCallback((id: string) => {
-    const siguiente = estiloPorId(id);
-    if (!siguiente) return;
+  const aplicar = useCallback((siguiente: EstiloApp) => {
     setEstilo(siguiente);
     aplicarEstiloAlDocumento(siguiente);
     guardarSeleccion(siguiente);
   }, []);
+
+  const elegir = useCallback(
+    (id: string) => {
+      const siguiente = estiloPorId(id) ?? leerEstilosPropios().find((e) => e.id === id);
+      if (siguiente) aplicar(siguiente);
+    },
+    [aplicar],
+  );
+
+  const guardarPropio = useCallback(
+    (nuevo: EstiloApp): ResultadoGuardado => {
+      const r = guardarEstiloPropio(nuevo);
+      if (r.ok) {
+        setPropios(r.estilos);
+        aplicar(nuevo);
+      }
+      return r;
+    },
+    [aplicar],
+  );
+
+  const borrarPropio = useCallback(
+    (id: string) => {
+      setPropios(borrarEstiloPropio(id));
+      // Si era el que estaba en uso, se vuelve a Noche.
+      if (estilo.id === id) {
+        const noche = estiloPorDefecto();
+        setEstilo(noche);
+        aplicarEstiloAlDocumento(noche);
+        borrarSeleccion();
+      }
+    },
+    [estilo.id],
+  );
 
   const restablecer = useCallback(() => {
     const noche = estiloPorDefecto();
     setEstilo(noche);
     aplicarEstiloAlDocumento(noche);
     borrarSeleccion();
+    // «Borrar mis datos»: los estilos que creó la persona también se van.
+    borrarEstilosPropios();
+    setPropios([]);
   }, []);
 
   const valor = useMemo<EstadoEstilo>(
-    () => ({ estilo, estilos: ESTILOS_INCLUIDOS, elegir, restablecer }),
-    [estilo, elegir, restablecer],
+    () => ({
+      estilo,
+      estilos: [...ESTILOS_INCLUIDOS, ...propios],
+      propios,
+      elegir,
+      guardarPropio,
+      borrarPropio,
+      restablecer,
+    }),
+    [estilo, propios, elegir, guardarPropio, borrarPropio, restablecer],
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

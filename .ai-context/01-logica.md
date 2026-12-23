@@ -25,5 +25,8 @@
   mapas base); nunca CSS, HTML ni scripts. Los botones 105/116/106, los colores de las categorías, los textos legales y el
   logo los fija el sistema y ningún estilo los cambia. Un estilo que no valida no se carga y se usa Noche (ADR-118,
   `src/lib/estilos/`).
+- Un estilo propio (editor de Cuenta → Estilos) pasa el mismo validador y además la paleta del mapa: si sus nombres,
+  calles o avisos no se leen en el mapa, no se guarda. Vive solo en el teléfono (máx. 5) y «Borrar mis datos» lo borra
+  (ADR-121). No hay galería ni intercambio de estilos.
 - La política anti-Sybil la usan el cliente (aviso previo) y el backend (decide) desde las mismas funciones
   (`src/lib/antisybil.ts`).
