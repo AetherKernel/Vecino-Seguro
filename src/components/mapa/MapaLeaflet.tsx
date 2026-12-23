@@ -13,6 +13,7 @@ import {
   useMapEvents,
 } from "react-leaflet";
 import { obtenerCategoria } from "@/lib/categorias";
+import { posicionesParaMapa } from "@/lib/geo";
 import type { Coordenada, Reporte } from "@/lib/tipos";
 
 /**
@@ -122,11 +123,7 @@ function AjustarTamano() {
  * zoom al que se acaba de volar, asi que las dependencias del efecto de `Seguir` no
  * cambian y no se vuelve a volar.
  */
-function Encuadre({
-  onMover,
-}: {
-  onMover: (centro: Coordenada, zoom: number) => void;
-}) {
+function Encuadre({ onMover }: { onMover: (centro: Coordenada, zoom: number) => void }) {
   const map = useMapEvents({
     dragend: () => {
       const c = map.getCenter();
@@ -177,17 +174,14 @@ export default function MapaLeaflet({
   onMover,
   onSeleccionar,
 }: Props) {
-  const marcadores = useMemo(
-    () =>
-      reportes.map((reporte) => ({
-        reporte,
-        icono: iconoReporte(
-          obtenerCategoria(reporte.categoria).color,
-          reporte.id === seleccionado,
-        ),
-      })),
-    [reportes, seleccionado],
-  );
+  const marcadores = useMemo(() => {
+    const posiciones = posicionesParaMapa(reportes);
+    return reportes.map((reporte) => ({
+      reporte,
+      posicion: posiciones.get(reporte.id) ?? reporte.coordenada,
+      icono: iconoReporte(obtenerCategoria(reporte.categoria).color, reporte.id === seleccionado),
+    }));
+  }, [reportes, seleccionado]);
 
   return (
     <MapContainer
@@ -207,10 +201,10 @@ export default function MapaLeaflet({
       <Encuadre onMover={onMover} />
       <Seguir lat={centro.lat} lng={centro.lng} zoom={zoom} intento={intento} />
 
-      {marcadores.map(({ reporte, icono }) => (
+      {marcadores.map(({ reporte, icono, posicion }) => (
         <Marker
           key={reporte.id}
-          position={[reporte.coordenada.lat, reporte.coordenada.lng]}
+          position={[posicion.lat, posicion.lng]}
           icon={icono}
           title={`${obtenerCategoria(reporte.categoria).nombre} en ${reporte.zonaNombre}`}
           eventHandlers={{ click: () => onSeleccionar(reporte.id) }}
@@ -250,7 +244,12 @@ export default function MapaLeaflet({
         <Circle
           center={[posicionUsuario.lat, posicionUsuario.lng]}
           radius={precisionUsuarioM}
-          pathOptions={{ color: "#62a8ff", weight: 1, opacity: 0.4, fillOpacity: 0.08 }}
+          pathOptions={{
+            color: "#62a8ff",
+            weight: 1,
+            opacity: 0.4,
+            fillOpacity: 0.08,
+          }}
         />
       ) : null}
 

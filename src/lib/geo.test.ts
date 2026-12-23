@@ -4,20 +4,45 @@ import {
   aMicrogrados,
   desdeMicrogrados,
   distanciaMetros,
+  posicionesParaMapa,
   truncarCoordenada,
   zonaIdDe,
 } from "./geo";
 
 describe("privacidad de la coordenada", () => {
-  it("trunca a 4 decimales antes de que la coordenada salga del dispositivo", () => {
+  it("redondea a 3 decimales antes de que la coordenada salga del dispositivo (ADR-115)", () => {
     const exacta = { lat: -12.04638917, lng: -77.04279331 };
-    expect(truncarCoordenada(exacta)).toEqual({ lat: -12.0464, lng: -77.0428 });
-    expect(DECIMALES_PRECISION).toBe(4);
+    expect(truncarCoordenada(exacta)).toEqual({ lat: -12.046, lng: -77.043 });
+    expect(DECIMALES_PRECISION).toBe(3);
   });
 
-  it("el truncado deja un error menor a 15 m", () => {
+  it("el redondeo deja un error de unos 100 m como máximo y nunca menos de lo que dice la interfaz", () => {
     const exacta = { lat: -12.04638917, lng: -77.04279331 };
-    expect(distanciaMetros(exacta, truncarCoordenada(exacta))).toBeLessThan(15);
+    expect(distanciaMetros(exacta, truncarCoordenada(exacta))).toBeLessThan(80);
+    // El peor caso del redondeo (la esquina de la celda) en Lima.
+    const peor = { lat: -12.0465, lng: -77.0425 };
+    expect(distanciaMetros(peor, truncarCoordenada(peor))).toBeLessThan(80);
+    // Dos puntos a 40 m de distancia pueden caer en la misma celda: ya no se distingue la puerta.
+    const a = { lat: -12.04601, lng: -77.04301 };
+    const b = { lat: -12.04637, lng: -77.04299 };
+    expect(truncarCoordenada(a)).toEqual(truncarCoordenada(b));
+  });
+
+  it("al dibujar, los avisos que comparten celda se reparten y los únicos no se mueven", () => {
+    const celda = { lat: -12.046, lng: -77.043 };
+    const avisos = [
+      { id: "b", coordenada: celda },
+      { id: "a", coordenada: celda },
+      { id: "c", coordenada: { lat: -12.05, lng: -77.04 } },
+    ];
+    const pos = posicionesParaMapa(avisos);
+    expect(pos.get("c")).toEqual({ lat: -12.05, lng: -77.04 });
+    const pa = pos.get("a")!;
+    const pb = pos.get("b")!;
+    expect(pa).not.toEqual(pb);
+    expect(distanciaMetros(pa, celda)).toBeLessThan(25);
+    expect(distanciaMetros(pb, celda)).toBeLessThan(25);
+    expect(distanciaMetros(pa, pb)).toBeGreaterThan(20);
   });
 });
 
