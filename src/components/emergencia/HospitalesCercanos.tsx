@@ -26,9 +26,9 @@ export function HospitalesCercanos() {
   return (
     <div className="tarjeta space-y-3 p-4">
       <div>
-        <h3 className="text-sm font-semibold text-texto">Hospitales y clinicas cerca</h3>
+        <h3 className="text-sm font-semibold text-texto">Hospitales y clínicas cerca</h3>
         <p className="mt-0.5 text-xs leading-relaxed text-suave">
-          Calculado en tu telefono: tu ubicacion no se envia a nadie.
+          Calculado en tu teléfono: tu ubicación no se envía a nadie.
         </p>
       </div>
 
@@ -40,11 +40,11 @@ export function HospitalesCercanos() {
             disabled={estado === "buscando" || estado === "denegada" || estado === "no_soportada"}
             className="toque w-full rounded-xl bg-superficie-alta py-3 text-sm font-medium text-texto disabled:opacity-60"
           >
-            {estado === "buscando" ? "Buscando tu ubicacion…" : "Mostrar los mas cercanos"}
+            {estado === "buscando" ? "Buscando tu ubicación…" : "Mostrar los más cercanos"}
           </button>
           {estado === "denegada" ? (
             <p className="text-xs leading-relaxed text-tenue">
-              El permiso de ubicacion esta bloqueado en tu navegador. Puedes activarlo desde el
+              El permiso de ubicación está bloqueado en tu navegador. Puedes activarlo desde el
               candado de la barra de direcciones.
             </p>
           ) : null}
@@ -61,7 +61,7 @@ export function HospitalesCercanos() {
             <a href={f.url} target="_blank" rel="noopener noreferrer" className="underline">
               {f.nombre}
             </a>{" "}
-            (datos al {f.fecha})
+            (datos al {f.fecha}; licencia {f.licencia})
           </span>
         ))}
         . El horario puede estar desactualizado o incompleto.
@@ -102,10 +102,10 @@ export function ListaCercanos({ cercanos }: { cercanos: Cercano[] }) {
                 href={urlComoLlegar(e)}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`Como llegar a ${e.nombre}, se abre en Google Maps`}
+                aria-label={`Cómo llegar a ${e.nombre}, se abre en Google Maps`}
                 className="toque flex flex-1 items-center justify-center rounded-xl bg-superficie-alta text-sm font-medium text-texto"
               >
-                Como llegar
+                Cómo llegar
               </a>
             </div>
           </li>

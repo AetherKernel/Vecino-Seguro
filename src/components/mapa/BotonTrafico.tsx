@@ -22,8 +22,8 @@ export function BotonTrafico() {
         Ver el trafico en Google Maps
       </a>
       <p className="mt-1.5 text-xs leading-relaxed text-tenue">
-        Se abre en otra pagina de Google. Desde aqui solo va el centro de tu distrito, no tu
-        ubicacion exacta.
+        Se abre en otra página de Google. Desde aquí solo va el centro de tu distrito, no tu
+        ubicación exacta.
       </p>
     </div>
   );
