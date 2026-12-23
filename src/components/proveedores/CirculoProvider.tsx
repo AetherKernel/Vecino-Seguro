@@ -28,7 +28,13 @@ import {
   type AvisoCercania,
   type ContactoCirculo,
 } from "@/lib/circulo";
-import { cifrarSobre, descifrarSobre, generarClave, generarVinculoId } from "@/lib/circulo-cifrado";
+import {
+  cifrarSobre,
+  contextoDePosicion,
+  descifrarSobre,
+  generarClave,
+  generarVinculoId,
+} from "@/lib/circulo-cifrado";
 import {
   BASES_DEMO,
   cargarAvisados,
@@ -274,7 +280,11 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
           const lectura = await leerSobre(contacto.vinculoId ?? "");
           if (!lectura) return;
           const abierta = lectura.sobre
-            ? await descifrarSobre<PosicionCompartida>(contacto.clave ?? "", lectura.sobre)
+            ? await descifrarSobre<PosicionCompartida>(
+                contacto.clave ?? "",
+                lectura.sobre,
+                contextoDePosicion(contacto.vinculoId ?? ""),
+              )
             : null;
           const cambio = aplicarLectura(
             contacto,
@@ -327,7 +337,11 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
             alias: aliasRef.current,
             expiraEn: otorgamiento.expiraEn,
           };
-          const sobre = await cifrarSobre(otorgamiento.clave, contenido);
+          const sobre = await cifrarSobre(
+            otorgamiento.clave,
+            contenido,
+            contextoDePosicion(otorgamiento.vinculoId),
+          );
           return publicarSobre(otorgamiento.vinculoId, otorgamiento.clave, sobre, 300);
         }),
       );

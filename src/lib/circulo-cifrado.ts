@@ -41,15 +41,38 @@ async function importarClave(claveB64: string, uso: KeyUsage): Promise<CryptoKey
   }
 }
 
-/** Cifra un objeto JSON. Lanza solo si la clave es invalida: eso es un bug, no un dato. */
-export async function cifrarSobre(claveB64: string, contenido: unknown): Promise<SobreCifrado> {
+/**
+ * Datos autenticados adicionales (AAD): texto que GCM ata al sobre sin cifrarlo ni enviarlo.
+ * Si al descifrar no coincide exactamente, el sobre se descarta. Sirve para que un sobre
+ * solo valga para el vinculo y el uso con los que se cifro (R-10).
+ */
+function aadDe(contexto: string | undefined): { additionalData: BufferSource } | Record<string, never> {
+  return contexto === undefined
+    ? {}
+    : { additionalData: new TextEncoder().encode(contexto) as BufferSource };
+}
+
+/** Contexto de un sobre de posicion: lo ata a su vinculo. */
+export function contextoDePosicion(vinculoId: string): string {
+  return `vecino-seguro:circulo:posicion:v1:${vinculoId}`;
+}
+
+/**
+ * Cifra un objeto JSON. Lanza solo si la clave es invalida: eso es un bug, no un dato.
+ * Con `contexto` el sobre queda atado a ese texto (ver aadDe).
+ */
+export async function cifrarSobre(
+  claveB64: string,
+  contenido: unknown,
+  contexto?: string,
+): Promise<SobreCifrado> {
   const clave = await importarClave(claveB64, "encrypt");
   if (!clave) throw new Error("Clave de circulo invalida");
 
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const texto = new TextEncoder().encode(JSON.stringify(contenido));
   const cifrado = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv: iv as BufferSource },
+    { name: "AES-GCM", iv: iv as BufferSource, ...aadDe(contexto) },
     clave,
     texto as BufferSource,
   );
@@ -61,7 +84,11 @@ export async function cifrarSobre(claveB64: string, contenido: unknown): Promise
  * Descifra un sobre. Devuelve null ante CUALQUIER problema — clave equivocada, sobre
  * manipulado, base64 roto — porque un sobre ilegible es un dato hostil, no una excepcion.
  */
-export async function descifrarSobre<T>(claveB64: string, sobre: SobreCifrado): Promise<T | null> {
+export async function descifrarSobre<T>(
+  claveB64: string,
+  sobre: SobreCifrado,
+  contexto?: string,
+): Promise<T | null> {
   const clave = await importarClave(claveB64, "decrypt");
   const iv = desdeBase64url(sobre.iv);
   const datos = desdeBase64url(sobre.datos);
@@ -69,7 +96,7 @@ export async function descifrarSobre<T>(claveB64: string, sobre: SobreCifrado): 
 
   try {
     const plano = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: iv as BufferSource },
+      { name: "AES-GCM", iv: iv as BufferSource, ...aadDe(contexto) },
       clave,
       datos as BufferSource,
     );

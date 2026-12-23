@@ -15,8 +15,7 @@ Los pasos, próximos pasos y responsables están en el Project
 |---|---|---|
 | R-01 | El anti-Sybil es un límite de frecuencia más corroboración: con varios dispositivos se puede confirmar a uno mismo | Vigente |
 | R-02 | La revelación selectiva es una demostración: no hay custodio legal ni firmas reales | Vigente |
-| R-06 | Claves del círculo en `localStorage`: un XSS se las llevaría. Mitigado por la CSP estricta | Vigente |
-| R-10 | Sobres del círculo sin AAD que los ate a su vínculo (teórico: cada vínculo tiene clave propia) | Vigente |
+| R-06 | Claves del círculo en `localStorage`: un XSS se las llevaría. La CSP permite scripts inline (`'unsafe-inline'`) y no frena un XSS; solo aporta `object-src 'none'`, `base-uri` y `form-action` (ADR de CSP sin nonces). Cerrarlo exige nonces por middleware, que vuelve dinámicas las rutas estáticas | Vigente |
 | R-11 | Sin backend desplegado, producción no tendría círculo, escalamiento ni sismos: no fusionar a `main` antes | Vigente |
 | R-12 | El Terraform no se ha ejecutado; el `docker compose` solo se prueba a mano (el CI construye la imagen, no lo levanta) | Verificar |
 | R-13 | El límite por IP toma el primer salto de `x-forwarded-for`: quien llame a Cloud Run sin pasar por Vercel puede falsearlo | Vigente |
