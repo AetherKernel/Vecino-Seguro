@@ -64,7 +64,9 @@ export function TarjetaReporte({
               </span>
             ) : null}
 
-            {reporte.estadoAnclaje === "anclado" ? (
+            {/* Solo un aviso anclado de verdad en la red de pruebas antes de ADR-114; el comprobante
+                simulado de esta versión no es una cadena y no se rotula como tal. */}
+            {reporte.estadoAnclaje === "anclado" && reporte.cadena && !reporte.cadena.simulado ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-superficie-alta px-2 py-0.5 text-xs text-suave">
                 <Icono nombre="cadena" className="h-3 w-3" />
                 En cadena

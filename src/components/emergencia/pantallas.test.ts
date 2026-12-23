@@ -20,7 +20,9 @@ describe("pantallas del aviso a la autoridad", () => {
 
       it("no dice «escalado» por su cuenta ni ofrece enviar el aviso (ADR-116)", () => {
         expect(fuente).not.toContain("Aviso escalado con folio");
-        expect(fuente).not.toMatch(/Serenazgo, Policía|serenazgo", "policia|<button[^>]*serenazgo/i);
+        expect(fuente).not.toMatch(
+          /Serenazgo, Policía|serenazgo", "policia|<button[^>]*serenazgo/i,
+        );
         // Solo el detalle muestra lo ya enviado antes de ADR-116, y lo hace con EstadoDelAviso.
         if (nombre === "detalle del reporte") expect(fuente).toContain("<EstadoDelAviso");
       });
@@ -34,6 +36,13 @@ describe("pantallas del aviso a la autoridad", () => {
       });
     });
   }
+
+  it("la tarjeta no dice «En cadena» de un comprobante simulado", () => {
+    const tarjeta = leer("../reportes/TarjetaReporte.tsx");
+    expect(tarjeta).toMatch(
+      /estadoAnclaje === "anclado" && reporte\.cadena && !reporte\.cadena\.simulado/,
+    );
+  });
 
   it("la tarjeta del reporte no marca como escalado un aviso que no llego", () => {
     const tarjeta = leer("../reportes/TarjetaReporte.tsx");
