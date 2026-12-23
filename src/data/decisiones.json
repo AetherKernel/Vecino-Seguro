@@ -2523,6 +2523,50 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "Confirmar que se acepta perder el mapa compartido por la cadena para el estreno, quitar las variables de cadena y de Privy en Vercel, y decidir si se retira la dependencia de Privy y viem con un ADR aparte."
+    },
+    {
+      "id": "ADR-115",
+      "titulo": "La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse",
+      "fecha": "2026-12-22",
+      "autor": "IA+Humano",
+      "estado": "aceptada",
+      "contexto": "Con 4 decimales (~11 m) la ubicación de un aviso identifica un edificio: quien reporta desde su casa deja su casa en el mapa y en cualquier registro. La revisión de privacidad del 2026-12-21 lo señaló y José aceptó reducir la precisión para el estreno. La constante vive en src/lib/geo.ts y la importan el cliente, los contratos (en microgrados enteros) y, en staging, el backend.",
+      "opciones": [
+        {
+          "nombre": "Mostrar y enviar a ~100 m pero guardar el redondeo fino solo en el teléfono",
+          "descartada_porque": "Dos precisiones distintas para el mismo aviso complican el hash, la zona y los tests; con una sola constante el error es imposible de olvidar. Queda como mejora si se necesita más exactitud en el teléfono."
+        },
+        {
+          "nombre": "Dejar 4 decimales y solo avisarlo en /acerca",
+          "descartada_porque": "No cambia el riesgo: «se ve tu casa» sigue siendo cierto."
+        },
+        {
+          "nombre": "Usar solo la zona (celda de ~550 m)",
+          "descartada_porque": "El mapa y la corroboración a 300 m perderían sentido; 110 m ubica la manzana sin señalar una casa."
+        }
+      ],
+      "decision": "DECIMALES_PRECISION pasa de 4 a 3 en src/lib/geo.ts. truncarCoordenada (nombre histórico, redondea) lo aplica antes de calcular el hash, la zona y lo que se guarda; la ubicación se muestra con la misma precisión. La zona de ~550 m (múltiplo de 0,001°) no cambia de tamaño. Para dibujar, posicionesParaMapa reparte en ~20 m los avisos que comparten celda, solo en pantalla. Lo de los hospitales se calcula con la posición real en el teléfono y el Círculo comparte la posición que la persona elige: ninguno cambia.",
+      "consecuencias": [
+        "El redondeo desplaza el aviso hasta ~78 m: la corroboración (radio de 300 m) y la espera por zona siguen valiendo, pero el borde de los 300 m es un poco más borroso.",
+        "Cuatro o cinco avisos de una manzana comparten coordenada; sin el reparto visual se taparían entre sí en el mapa.",
+        "Los avisos guardados antes del cambio conservan sus 4 decimales (no se reescriben) y su hash; los nuevos usan 3.",
+        "Una coordenada con 3 decimales es múltiplo exacto de la mitad de la celda de zona (0,005° = 5 × 0,001°): un aviso a menos de 55 m del borde puede quedar asignado a la zona vecina.",
+        "El formato del contrato no cambia (microgrados enteros, int32), pero staging y su backend comparten esta constante: al llevar staging a main hay que alinear DECIMALES_PRECISION y revisar los hashes ya registrados, que se calcularon con 4 decimales."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: volver la constante a 4 y quitar posicionesParaMapa; los avisos ya guardados con 3 decimales no recuperan la precisión.",
+      "criterios_rubrica": [
+        "problema",
+        "ux"
+      ],
+      "evidencia": [
+        "src/lib/geo.ts",
+        "src/lib/geo.test.ts",
+        "src/components/mapa/MapaLeaflet.tsx",
+        "src/lib/flujo-reporte.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Confirmar que 110 m es suficiente para el mapa y la corroboración, y alinear la constante con staging y el backend antes de fusionarlos: cambia los hashes que se calculan allí."
     }
   ]
 }

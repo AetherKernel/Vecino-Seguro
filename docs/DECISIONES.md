@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**63 decisiones registradas · 33 esperan validacion humana**
+**64 decisiones registradas · 34 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -43,6 +43,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-112 | Las notificaciones del Círculo salen por un service worker mínimo, con caída segura | Probar en un Android real: conceder el permiso, hacer que aparezca un aviso de cercanía y tocar la notificación. Confirmar que no aparece la pantalla de error. |
 | ADR-113 | Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps | Aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan. La licencia de RENIPRESS ya está confirmada en la ficha del conjunto de datos (ODC-By, el 2026-12-21). |
 | ADR-114 | main nunca ancla ni firma en la cadena pública, sea cual sea NEXT_PUBLIC_CHAIN_MODE | Confirmar que se acepta perder el mapa compartido por la cadena para el estreno, quitar las variables de cadena y de Privy en Vercel, y decidir si se retira la dependencia de Privy y viem con un ADR aparte. |
+| ADR-115 | La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse | Confirmar que 110 m es suficiente para el mapa y la corroboración, y alinear la constante con staging y el backend antes de fusionarlos: cambia los hashes que se calculan allí. |
 
 ## Indice
 
@@ -111,6 +112,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-112](#adr-112) | Las notificaciones del Círculo salen por un service worker mínimo, con caída segura | IA | aceptada | alta | Producto y UX, Implementacion tecnica |
 | [ADR-113](#adr-113) | Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps | IA+Humano | aceptada | alta | Producto y UX, Problema e impacto |
 | [ADR-114](#adr-114) | main nunca ancla ni firma en la cadena pública, sea cual sea NEXT_PUBLIC_CHAIN_MODE | IA+Humano | aceptada | alta | Problema e impacto, Implementacion tecnica |
+| [ADR-115](#adr-115) | La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse | IA+Humano | aceptada | alta | Problema e impacto, Producto y UX |
 
 ---
 
@@ -2100,3 +2102,37 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/config.ts`, `src/lib/chain/index.test.ts`, `src/lib/chain-apagada.test.ts`, `src/app/api/gas/route.ts`, `src/components/proveedores/ProveedorPrivy.tsx`
 
 > **Necesita decision humana:** Confirmar que se acepta perder el mapa compartido por la cadena para el estreno, quitar las variables de cadena y de Privy en Vercel, y decidir si se retira la dependencia de Privy y viem con un ADR aparte.
+
+---
+
+## ADR-115
+
+### La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse
+
+`2026-12-22` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** Con 4 decimales (~11 m) la ubicación de un aviso identifica un edificio: quien reporta desde su casa deja su casa en el mapa y en cualquier registro. La revisión de privacidad del 2026-12-21 lo señaló y José aceptó reducir la precisión para el estreno. La constante vive en src/lib/geo.ts y la importan el cliente, los contratos (en microgrados enteros) y, en staging, el backend.
+
+**Alternativas descartadas.**
+
+- *Mostrar y enviar a ~100 m pero guardar el redondeo fino solo en el teléfono* — Dos precisiones distintas para el mismo aviso complican el hash, la zona y los tests; con una sola constante el error es imposible de olvidar. Queda como mejora si se necesita más exactitud en el teléfono.
+- *Dejar 4 decimales y solo avisarlo en /acerca* — No cambia el riesgo: «se ve tu casa» sigue siendo cierto.
+- *Usar solo la zona (celda de ~550 m)* — El mapa y la corroboración a 300 m perderían sentido; 110 m ubica la manzana sin señalar una casa.
+
+**Decision.** DECIMALES_PRECISION pasa de 4 a 3 en src/lib/geo.ts. truncarCoordenada (nombre histórico, redondea) lo aplica antes de calcular el hash, la zona y lo que se guarda; la ubicación se muestra con la misma precisión. La zona de ~550 m (múltiplo de 0,001°) no cambia de tamaño. Para dibujar, posicionesParaMapa reparte en ~20 m los avisos que comparten celda, solo en pantalla. Lo de los hospitales se calcula con la posición real en el teléfono y el Círculo comparte la posición que la persona elige: ninguno cambia.
+
+**Consecuencias.**
+
+- El redondeo desplaza el aviso hasta ~78 m: la corroboración (radio de 300 m) y la espera por zona siguen valiendo, pero el borde de los 300 m es un poco más borroso.
+- Cuatro o cinco avisos de una manzana comparten coordenada; sin el reparto visual se taparían entre sí en el mapa.
+- Los avisos guardados antes del cambio conservan sus 4 decimales (no se reescriben) y su hash; los nuevos usan 3.
+- Una coordenada con 3 decimales es múltiplo exacto de la mitad de la celda de zona (0,005° = 5 × 0,001°): un aviso a menos de 55 m del borde puede quedar asignado a la zona vecina.
+- El formato del contrato no cambia (microgrados enteros, int32), pero staging y su backend comparten esta constante: al llevar staging a main hay que alinear DECIMALES_PRECISION y revisar los hashes ya registrados, que se calcularon con 4 decimales.
+
+**Costo de revertir.** Bajo: volver la constante a 4 y quitar posicionesParaMapa; los avisos ya guardados con 3 decimales no recuperan la precisión.
+
+**Sirve a.** Problema e impacto, Producto y UX
+
+**Evidencia en el codigo.** `src/lib/geo.ts`, `src/lib/geo.test.ts`, `src/components/mapa/MapaLeaflet.tsx`, `src/lib/flujo-reporte.ts`
+
+> **Necesita decision humana:** Confirmar que 110 m es suficiente para el mapa y la corroboración, y alinear la constante con staging y el backend antes de fusionarlos: cambia los hashes que se calculan allí.

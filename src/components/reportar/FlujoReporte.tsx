@@ -379,7 +379,7 @@ export function FlujoReporte() {
                       {precisionM !== null ? ` · ±${Math.round(precisionM)} m` : ""}
                     </p>
                     <p className="mt-0.5 text-xs text-tenue">
-                      Se trunca a ~11 m antes de salir del teléfono.
+                      Se redondea a unos 100 m antes de salir del teléfono.
                     </p>
 
                     {precisionPobre ? (

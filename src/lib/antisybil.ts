@@ -134,7 +134,7 @@ export interface ResultadoCorroboracion {
  * Sin ubicacion NO se permite. Es deliberado: si la ausencia de GPS abriera la puerta,
  * bastaria con negar el permiso para saltarse el control.
  *
- * OJO con la precision: la coordenada del reporte esta truncada a ~11 m (ADR de geo) y
+ * OJO con la precision: la coordenada del reporte esta redondeada a ~110 m (ADR-115) y
  * el GPS del navegador tiene su propio error. Cerca del limite de 300 m la decision es
  * borrosa por construccion. Se acepta: es el mismo dato que vera el contrato, que solo
  * conoce las coordenadas truncadas en microgrados.
