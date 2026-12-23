@@ -15,6 +15,7 @@ import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato, EtiquetaSimulado } from "@/components/ui/primitivos";
 import { CATEGORIAS, esIdCategoria, obtenerCategoria } from "@/lib/categorias";
+import { CONFIG } from "@/lib/config";
 import { TEXTO_ETAPA, type EtapaFlujo, type ResultadoFlujo } from "@/lib/flujo-reporte";
 import { autoridadAvisada } from "@/lib/emergencias";
 import { abreviarHash } from "@/lib/formato";
@@ -36,7 +37,11 @@ import { describirZona, listaDistritos } from "@/lib/zonas";
 
 type Paso = "categoria" | "detalle" | "enviando" | "resultado";
 
-/** Punto de respaldo para probar la demo en un escritorio sin GPS. */
+/**
+ * Punto de respaldo para probar la demo en un escritorio sin GPS. Solo se ofrece con los
+ * datos de demo activos (NEXT_PUBLIC_DATOS_DEMO=1): sin ellos, un vecino cuyo GPS falla
+ * podria publicar un aviso en un punto ficticio que la red tomaria por real.
+ */
 const UBICACION_DEMO: Coordenada = { lat: -11.9762, lng: -76.9941 };
 
 export function FlujoReporte() {
@@ -422,17 +427,25 @@ export function FlujoReporte() {
                   >
                     Reintentar GPS
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCoordenada(UBICACION_DEMO);
-                      setEstadoGps("listo");
-                    }}
-                    className="toque inline-flex items-center gap-1.5 rounded-lg border border-ambar/40 bg-ambar/10 px-3 py-2 text-xs font-medium text-ambar"
-                  >
-                    Usar ubicacion de demo
-                  </button>
+                  {CONFIG.datosDemo ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCoordenada(UBICACION_DEMO);
+                        setEstadoGps("listo");
+                      }}
+                      className="toque inline-flex items-center gap-1.5 rounded-lg border border-ambar/40 bg-ambar/10 px-3 py-2 text-xs font-medium text-ambar"
+                    >
+                      Usar ubicacion de demo
+                    </button>
+                  ) : null}
                 </div>
+                {CONFIG.datosDemo ? null : (
+                  <p className="text-[11px] leading-relaxed text-tenue">
+                    Activa la ubicacion de este sitio en los ajustes del navegador y toca Reintentar
+                    GPS. No publicamos avisos en un punto aproximado.
+                  </p>
+                )}
               </div>
             )}
           </div>
