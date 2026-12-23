@@ -74,7 +74,7 @@ export function AccesoGoogle() {
         <Aviso tono="info" icono="candado">
           El acceso con Google no está configurado en este despliegue, así que la puerta de
           entrada está abierta y todos usan un seudónimo local. Al configurarlo, la app
-          volvera a pedir cuenta para entrar.
+          volverá a pedir cuenta para entrar.
         </Aviso>
       </section>
     );

@@ -6,6 +6,7 @@ import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { obtenerCategoria } from "@/lib/categorias";
 import { avisosAGeoJSON, circulosAGeoJSON, type CirculoEnMapa } from "@/lib/mapa/geojson";
 import { ORIGEN_MAPA, urlEstiloMapa } from "@/lib/mapa/estilo";
+import { paletaMapa } from "@/lib/mapa/paleta";
 import type { ContactoEnMapa, PropsMapa } from "./tipos";
 import { CapaAgrupada, ControlesMapa, Mapa, useMapa } from "./mapcn/mapa";
 
@@ -26,15 +27,17 @@ function Seguir({
   lat,
   lng,
   zoom,
-  intento,
+  clave,
 }: {
   lat: number;
   lng: number;
   zoom: number;
-  intento: number;
+  /** Cambia cuando la persona pide ir a un sitio (botón, aviso): ahí se vuela. Si no, se salta. */
+  clave: string;
 }) {
   const { mapa } = useMapa();
   const primero = useRef(true);
+  const clavePrevia = useRef(clave);
   useEffect(() => {
     if (!mapa) return;
     // El primer encuadre ya se pasó al crear el mapa: no se vuela hacia donde ya se está.
@@ -42,8 +45,15 @@ function Seguir({
       primero.current = false;
       return;
     }
-    mapa.flyTo({ center: [lng, lat], zoom, duration: 600 });
-  }, [mapa, intento, lat, lng, zoom]);
+    // Un cambio por datos que llegan tarde (avisos, ubicación) se aplica sin animación, para que
+    // el encuadre final no dependa de cuánto tardó cada cosa; un pedido de la persona vuela.
+    if (clavePrevia.current !== clave) {
+      clavePrevia.current = clave;
+      mapa.flyTo({ center: [lng, lat], zoom, duration: 600 });
+    } else {
+      mapa.jumpTo({ center: [lng, lat], zoom });
+    }
+  }, [mapa, clave, lat, lng, zoom]);
   return null;
 }
 
@@ -188,16 +198,24 @@ export default function MapaMapLibre({
     [estilo.colores],
   );
 
+  const paleta = useMemo(() => paletaMapa(estilo), [estilo]);
+
   return (
     <Mapa
       className="mapa-maplibre"
       estilo={urlEstiloMapa(estilo.mapaBase, ORIGEN_MAPA)}
+      paleta={paleta}
       centro={centro}
       zoom={zoom}
       onFallo={onFallo}
       onMoverFin={onMover}
     >
-      <Seguir lat={centro.lat} lng={centro.lng} zoom={zoom} intento={intento} />
+      <Seguir
+        lat={centro.lat}
+        lng={centro.lng}
+        zoom={zoom}
+        clave={`${intento}:${seleccionado ?? ""}`}
+      />
       <CapaCirculos circulos={circulos} />
       <CapaAgrupada
         datos={datos as unknown as GeoJSON.FeatureCollection<GeoJSON.Point>}

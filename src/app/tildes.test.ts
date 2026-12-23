@@ -43,6 +43,10 @@ const PALABRAS: [RegExp, string][] = [
   [/\bproximo\b/i, "próximo"],
   [/\baqui\b/i, "aquí"],
   [/\bpanico\b/i, "pánico"],
+  [
+    /\b(volvera|sera|estara|podra|tendra|hara|dira|habra|llegara|quedara|aparecera|viajara|recibira|pedira|dejara|mostrara|permitira|funcionara|guardara|enviara|borrara|cambiara)\b/i,
+    "futuro con tilde",
+  ],
   [/\bfacil\b/i, "fácil"],
   [/\bdificil\b/i, "difícil"],
   [/\brapido\b/i, "rápido"],
@@ -115,6 +119,7 @@ describe("tildes en los textos visibles", () => {
       "Ese codigo ya vencio",
       "el vinculo seguiria cerrado",
       "REVELACION SELECTIVA",
+      "Al configurarlo, la app volvera a pedir cuenta para entrar",
     ];
     for (const caso of casos) {
       expect(

@@ -14,6 +14,7 @@ import { Icono } from "@/components/ui/Icono";
 import { Aviso } from "@/components/ui/primitivos";
 import { CATEGORIAS } from "@/lib/categorias";
 import { estadoDeContacto, reporteMasCercano } from "@/lib/circulo";
+import { centroInicial } from "@/lib/mapa/encuadre";
 import { urlEstiloMapa } from "@/lib/mapa/estilo";
 import { cargarMapLibre } from "@/lib/mapa/biblioteca";
 import { precalentarEstilo } from "@/lib/mapa/precarga";
@@ -23,14 +24,14 @@ import type { ContactoEnMapa } from "./tipos";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 
 /**
- * Filtro de fechas del mapa (ADR-043). "Todo" muestra todo lo que la red todavia
+ * Filtro de fechas del mapa (ADR-043). "Siempre" muestra todo lo que la red todavia
  * conserva: la historia reciente de la zona es parte del valor.
  */
 const RANGOS_FECHA = [
   { id: "24h", etiqueta: "Hoy", ms: 24 * 3_600_000 },
   { id: "7d", etiqueta: "7 días", ms: 7 * 24 * 3_600_000 },
   { id: "30d", etiqueta: "30 días", ms: 30 * 24 * 3_600_000 },
-  { id: "todo", etiqueta: "Todo", ms: null },
+  { id: "todo", etiqueta: "Siempre", ms: null },
 ] as const;
 
 type IdRango = (typeof RANGOS_FECHA)[number]["id"];
@@ -48,9 +49,6 @@ const CargandoMapa = () => (
 );
 const MapaMapLibre = dynamic(() => import("./MapaMapLibre"), { ssr: false, loading: CargandoMapa });
 const MapaLeaflet = dynamic(() => import("./MapaLeaflet"), { ssr: false, loading: CargandoMapa });
-
-/** Centro por defecto: Lima. Se mueve en cuanto hay reportes o ubicacion real. */
-const CENTRO_LIMA: Coordenada = { lat: -12.05, lng: -77.03 };
 
 export function MapaReportes() {
   const { reportes, cargando, errorRed } = useApp();
@@ -131,11 +129,10 @@ export function MapaReportes() {
   const centro = useMemo<Coordenada>(() => {
     if (detalle) return detalle.coordenada;
     if (vista) return vista.centro;
-    // Si el filtro deja la lista vacia se cae al primer reporte de la red, no al centro
-    // de Lima: saltar a otro distrito al filtrar desorienta.
-    const primero = visibles[0] ?? reportes[0];
-    return primero ? primero.coordenada : CENTRO_LIMA;
-  }, [detalle, reportes, visibles, vista]);
+    // Antes de que la persona mueva el mapa: su ubicación o, si no, el medio de los avisos de la
+    // red (de todos, no de los filtrados: filtrar no debe cambiar de distrito).
+    return centroInicial(posicionUsuario, reportes);
+  }, [detalle, posicionUsuario, reportes, vista]);
 
   const zoom = detalle ? 16 : (vista?.zoom ?? 12);
 
@@ -177,7 +174,10 @@ export function MapaReportes() {
               contactos: contactosEnMapa,
               precisionUsuarioM: precisionM,
               intento,
-              onMover: (c: Coordenada, z: number) => setVista({ centro: c, zoom: z }),
+              onMover: (c: Coordenada, z: number, porUsuario?: boolean) => {
+                // Un vuelo o salto de la propia pantalla no cuenta como «la persona movió el mapa».
+                if (porUsuario !== false) setVista({ centro: c, zoom: z });
+              },
               onSeleccionar: setSeleccionado,
             };
             return motor === "maplibre" ? (

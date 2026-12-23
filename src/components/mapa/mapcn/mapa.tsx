@@ -31,7 +31,9 @@ import {
 } from "react";
 import { Icono } from "@/components/ui/Icono";
 import { cargarMapLibre, type BibliotecaMapa } from "@/lib/mapa/biblioteca";
-import { estiloPrecargado } from "@/lib/mapa/precarga";
+import type { PaletaMapa } from "@/lib/mapa/paleta";
+import { estiloPrecargado, type EstiloResuelto } from "@/lib/mapa/precarga";
+import { recolorearCapa, recolorearEstiloMapa, type Json } from "@/lib/mapa/recolorear";
 
 interface ContextoMapa {
   mapa: MapLibreGL.Map | null;
@@ -58,10 +60,12 @@ export interface PropsMapa {
   estilo: string;
   centro: { lat: number; lng: number };
   zoom: number;
+  /** Colores del mapa base: sale del estilo de la app, no de OpenFreeMap (ADR-119). */
+  paleta: PaletaMapa;
   /** Se llama una vez si el mapa base no se pudo cargar (sin WebGL2, red caída, estilo inaccesible). */
   onFallo?: (motivo: string) => void;
   /** Al terminar un movimiento del usuario o del programa. */
-  onMoverFin?: (centro: { lat: number; lng: number }, zoom: number) => void;
+  onMoverFin?: (centro: { lat: number; lng: number }, zoom: number, porUsuario: boolean) => void;
 }
 
 export function Mapa({
@@ -70,6 +74,7 @@ export function Mapa({
   estilo,
   centro,
   zoom,
+  paleta,
   onFallo,
   onMoverFin,
 }: PropsMapa) {
@@ -78,8 +83,13 @@ export function Mapa({
   const [mapa, setMapa] = useState<MapLibreGL.Map | null>(null);
   const [cargado, setCargado] = useState(false);
   const [estiloListo, setEstiloListo] = useState(false);
-  const inicial = useRef({ estilo, centro, zoom });
+  const inicial = useRef({ estilo, centro, zoom, paleta });
+  const paletaActual = useRef(paleta);
+  paletaActual.current = paleta;
   const estiloActual = useRef(estilo);
+  const paletaAplicada = useRef(JSON.stringify(paleta));
+  /** El estilo llegó ya recoloreado (lo normal). Si no, se recolorea al cargar, sin otra petición. */
+  const estiloRecoloreado = useRef(true);
   const alFallo = useRef(onFallo);
   alFallo.current = onFallo;
   const alMover = useRef(onMoverFin);
@@ -101,9 +111,10 @@ export function Mapa({
       .then(([biblioteca, e]) => {
         if (cancelado || !contenedor.current) return;
         const { centro: c, zoom: z } = inicial.current;
+        estiloRecoloreado.current = typeof e !== "string";
         const m = new biblioteca.Map({
           container: contenedor.current,
-          style: e as MapLibreGL.StyleSpecification | string,
+          style: pintar(e, inicial.current.paleta),
           center: [c.lng, c.lat],
           zoom: z,
           renderWorldCopies: false,
@@ -127,14 +138,20 @@ export function Mapa({
           clearTimeout(temporizador);
           setCargado(true);
         });
-        m.on("style.load", () => setEstiloListo(true));
+        m.on("style.load", () => {
+          if (!estiloRecoloreado.current) recolorearEnVivo(m, paletaActual.current);
+          setEstiloListo(true);
+        });
         m.on("error", (ev) => {
           // Un error de teselas sueltas no tumba el mapa; solo cuenta si el estilo no cargó.
           if (!m.isStyleLoaded() && !m.loaded()) fallar(String(ev.error?.message ?? "estilo"));
         });
-        m.on("moveend", () => {
+        m.on("moveend", (ev) => {
           const cc = m.getCenter();
-          alMover.current?.({ lat: cc.lat, lng: cc.lng }, m.getZoom());
+          // Gesto sobre el mapa (originalEvent) o botones de zoom (porUsuario): lo mueve la persona.
+          const datos = ev as { originalEvent?: unknown; porUsuario?: boolean };
+          const porUsuario = datos.originalEvent !== undefined || datos.porUsuario === true;
+          alMover.current?.({ lat: cc.lat, lng: cc.lng }, m.getZoom(), porUsuario);
         });
         // Un contenedor que cambia de tamaño (barra del navegador, rotar el teléfono) se
         // reajusta solo: MapLibre observa el contenedor.
@@ -154,15 +171,19 @@ export function Mapa({
   }, []);
 
   // Cambio de estilo base: se recarga y las capas hijas se quitan y se vuelven a añadir.
+  const clavePaleta = JSON.stringify(paleta);
   useEffect(() => {
-    if (!mapa || estiloActual.current === estilo) return;
+    if (!mapa) return;
+    if (estiloActual.current === estilo && paletaAplicada.current === clavePaleta) return;
     estiloActual.current = estilo;
+    paletaAplicada.current = clavePaleta;
     setEstiloListo(false);
     void estiloPrecargado(estilo).then((e) => {
-      if (estiloActual.current !== estilo) return;
-      mapa.setStyle(e as MapLibreGL.StyleSpecification | string, { diff: false });
+      if (estiloActual.current !== estilo || paletaAplicada.current !== clavePaleta) return;
+      estiloRecoloreado.current = typeof e !== "string";
+      mapa.setStyle(pintar(e, paletaActual.current), { diff: false });
     });
-  }, [mapa, estilo]);
+  }, [mapa, estilo, clavePaleta]);
 
   const valor = useMemo<ContextoMapa>(
     () => ({ mapa, lib, listo: cargado && estiloListo }),
@@ -176,6 +197,29 @@ export function Mapa({
       </div>
     </Contexto.Provider>
   );
+}
+
+/** El estilo con la paleta de la app. Si solo hay una dirección (la precarga falló), se deja así y se recolorea al cargar. */
+function pintar(e: EstiloResuelto, paleta: PaletaMapa): MapLibreGL.StyleSpecification | string {
+  if (typeof e === "string") return e;
+  return recolorearEstiloMapa(e, paleta) as unknown as MapLibreGL.StyleSpecification;
+}
+
+/** Recolorea un estilo que MapLibre ya cargó desde su dirección: mismas reglas, capa por capa. */
+function recolorearEnVivo(m: MapLibreGL.Map, paleta: PaletaMapa) {
+  try {
+    for (const capa of m.getStyle().layers ?? []) {
+      const nueva = recolorearCapa(capa as unknown as Json, paleta);
+      const paint = (nueva.paint ?? {}) as Record<string, unknown>;
+      for (const [clave, valor] of Object.entries(paint)) {
+        m.setPaintProperty(capa.id, clave as "background-color", valor as string);
+      }
+      const layout = (nueva.layout ?? {}) as Record<string, unknown>;
+      if (layout.visibility === "none") m.setLayoutProperty(capa.id, "visibility", "none");
+    }
+  } catch {
+    // Un nombre de capa inesperado no debe tumbar el mapa.
+  }
 }
 
 // --- Controles ----------------------------------------------------------------------------
@@ -233,15 +277,21 @@ export function ControlesMapa({ className = "" }: { className?: string }) {
   return (
     <div className={`absolute z-10 flex flex-col gap-2 ${className}`}>
       <div className="flex flex-col divide-y divide-borde overflow-hidden rounded-xl border border-borde bg-superficie shadow-lg backdrop-blur">
-        <BotonControl onClick={() => mapa.zoomIn({ duration: 250 })} etiqueta="Acercar el mapa">
+        <BotonControl
+          onClick={() => mapa.zoomIn({ duration: 250 }, { porUsuario: true })}
+          etiqueta="Acercar el mapa"
+        >
           <Icono nombre="mas" className="h-5 w-5" />
         </BotonControl>
-        <BotonControl onClick={() => mapa.zoomOut({ duration: 250 })} etiqueta="Alejar el mapa">
+        <BotonControl
+          onClick={() => mapa.zoomOut({ duration: 250 }, { porUsuario: true })}
+          etiqueta="Alejar el mapa"
+        >
           <Icono nombre="menos" className="h-5 w-5" />
         </BotonControl>
       </div>
       <div className="overflow-hidden rounded-xl border border-borde bg-superficie shadow-lg backdrop-blur">
-        <Brujula onClick={() => mapa.resetNorthPitch({ duration: 250 })} />
+        <Brujula onClick={() => mapa.resetNorthPitch({ duration: 250 }, { porUsuario: true })} />
       </div>
     </div>
   );

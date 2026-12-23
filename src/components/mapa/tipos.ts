@@ -25,7 +25,8 @@ export interface PropsMapa {
   precisionUsuarioM?: number | null;
   /** Cambia para forzar un nuevo vuelo aunque el destino sea el mismo. */
   intento: number;
-  onMover: (centro: Coordenada, zoom: number) => void;
+  /** `porUsuario`: el movimiento lo hizo la persona (gesto o botones), no un vuelo de la pantalla. */
+  onMover: (centro: Coordenada, zoom: number, porUsuario?: boolean) => void;
   onSeleccionar: (id: string) => void;
   /** Solo MapLibre: el mapa base no se pudo cargar. */
   onFallo?: (motivo: string) => void;

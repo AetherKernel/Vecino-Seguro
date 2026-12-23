@@ -1,4 +1,5 @@
 import { ORIGEN_MAPA } from "./estilo";
+import { quitarFuentesRaster } from "./recolorear";
 
 /**
  * Precarga del estilo del mapa base (ADR-119).
@@ -33,7 +34,8 @@ function esDelOrigen(url: unknown, origen: string): url is string {
 
 async function resolver(url: string, origen: string): Promise<EstiloResuelto> {
   try {
-    const estilo = await pedirJson(url);
+    // Las imágenes de fondo del mundo (raster) no se usan: ni se pide su TileJSON.
+    const estilo = quitarFuentesRaster(await pedirJson(url));
     const fuentes = estilo.sources as Record<string, Json> | undefined;
     if (!fuentes) return url;
     await Promise.all(
