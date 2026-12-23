@@ -27,8 +27,28 @@ const ZOOM_CALLES_CHICAS = 14;
 /** Capas que solo agregan ruido sobre el suelo del mapa o que dependen de imágenes del estilo. */
 const OCULTAS = ["poi", "aerodrome_label", "housenumber", "mountain_peak"];
 
+/** Los nombres se rotulan en español y, si no hay, con el nombre local (nunca `name_en`). */
+const NOMBRE_EN_ESPANOL = ["coalesce", ["get", "name:es"], ["get", "name"]];
+/** Cuánto se afina el trazo de las calles: así los avisos y los nombres no quedan tapados. */
+const FACTOR_ANCHO_CALLES = 0.6;
+/** Desde este zoom los distritos los rotula el propio mapa base; antes, la capa local de la app. */
+export const ZOOM_DISTRITOS_DEL_MAPA = 12.5;
+
 const esObjeto = (v: unknown): v is Json =>
   typeof v === "object" && v !== null && !Array.isArray(v);
+
+/**
+ * Multiplica el ancho de una línea por `k`. `line-width` suele ser un `interpolate` por zoom:
+ * ahí solo se escalan los valores numéricos de salida (la expresión de zoom tiene que seguir
+ * en la raíz). Un ancho que no se reconoce se deja como viene.
+ */
+export function afinarAncho(ancho: unknown, k: number): unknown {
+  if (typeof ancho === "number") return Math.round(ancho * k * 100) / 100;
+  if (!Array.isArray(ancho) || ancho[0] !== "interpolate") return ancho;
+  return ancho.map((x, i) =>
+    i >= 4 && i % 2 === 0 && typeof x === "number" ? Math.round(x * k * 100) / 100 : x,
+  );
+}
 
 function colorDeRelleno(sl: string, id: string, p: PaletaMapa): string | null {
   switch (sl) {
@@ -104,6 +124,9 @@ export function recolorearCapa(capa: Json, p: PaletaMapa): Json {
       paint["line-opacity"] = 1;
       delete paint["line-gradient"];
       delete paint["line-pattern"];
+      if (sl === "transportation" && "line-width" in paint) {
+        paint["line-width"] = afinarAncho(paint["line-width"], FACTOR_ANCHO_CALLES);
+      }
       if (sl === "transportation" && CALLES_CHICAS.test(id) && !CALLES_MAYORES.test(id)) {
         const previo = typeof capa.minzoom === "number" ? capa.minzoom : 0;
         resultado.minzoom = Math.max(previo, ZOOM_CALLES_CHICAS);
@@ -114,7 +137,20 @@ export function recolorearCapa(capa: Json, p: PaletaMapa): Json {
       // Iconos (comercios, flechas de sentido único) y rótulos menores: dependen del `sprite`
       // del estilo, que no se descarga, y no ayudan a leer dónde están los avisos.
       layout.visibility = "none";
+    } else if (esEscudoDeCarretera(layout["text-field"])) {
+      // «PE-1N», «PE-22»: números de carretera. No le dicen nada al vecino y le quitan sitio a los distritos.
+      layout.visibility = "none";
     } else if ("text-field" in layout || "text-font" in layout) {
+      if (JSON.stringify(layout["text-field"] ?? "").includes("name")) {
+        layout["text-field"] = NOMBRE_EN_ESPANOL;
+      }
+      if (sl === "place" && id === "label_other") {
+        // Los distritos son lo que la persona busca: más grandes que el resto de los rótulos.
+        layout["text-size"] = ["interpolate", ["linear"], ["zoom"], 8, 11, 12, 14];
+        layout["text-padding"] = 2;
+        // Las teselas no traen distritos antes del zoom 11; de lejos los rotula la capa local.
+        resultado.minzoom = ZOOM_DISTRITOS_DEL_MAPA;
+      }
       paint["text-color"] = p.texto;
       paint["text-halo-color"] = p.halo;
       paint["text-halo-width"] = 2;
@@ -126,6 +162,11 @@ export function recolorearCapa(capa: Json, p: PaletaMapa): Json {
     }
   }
   return resultado;
+}
+
+/** Un rótulo cuyo texto es solo el número de la carretera (`ref`). */
+function esEscudoDeCarretera(campo: unknown): boolean {
+  return JSON.stringify(campo ?? "").replace(/\s/g, "") === '["to-string",["get","ref"]]';
 }
 
 /** Quita lo que el mapa de la app no usa: imágenes de fondo del mundo y el `sprite`. */

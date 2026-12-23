@@ -20,7 +20,6 @@ import {
 } from "@/lib/api/contrato";
 import {
   cargarEscalamientos,
-  guardarEscalamientos,
   limpiarEscalamientos,
   type MapaEscalamientos,
 } from "@/lib/escalamientos-repositorio";
@@ -33,7 +32,7 @@ import {
 import { cargarOCrearIdentidad, derivarIdentidadDeCuenta } from "@/lib/identidad";
 import { obtenerAdaptadorDeRegistro, type AdaptadorRegistro } from "@/lib/registro";
 import { obtenerAdaptadorDeEvidencia } from "@/lib/storage";
-import type { DestinoEscalamiento, Identidad, Reporte } from "@/lib/tipos";
+import type { Identidad, Reporte } from "@/lib/tipos";
 
 /**
  * Estado de la aplicacion.
@@ -48,28 +47,11 @@ type SolicitudUI = Omit<SolicitudReporte, "identidad" | "reportesPrevios">;
 /** Con un servidor de por medio, la red de otros vecinos cambia sola: se refresca cada tanto. */
 const INTERVALO_REFRESCO_MS = 60_000;
 
-/**
- * Resultado del escalamiento. Se devuelve siempre un objeto, nunca null:
- * un boton que no dice nada cuando falla es el peor resultado posible en una demo
- * en vivo — el vecino no sabe si el aviso salio o no.
- */
-export interface ResultadoEscalamiento {
-  ok: boolean;
-  folio: string | null;
-  /** El canal de la autoridad acepto el aviso. */
-  aceptado: boolean;
-  simulado: boolean;
-  mensaje: string;
-}
-
 /** Veredicto de una accion del vecino sobre un reporte, con un texto para mostrarle. */
 export interface ResultadoAccion {
   ok: boolean;
   mensaje: string;
 }
-
-/** El servidor ya se corta a los 4 s; el cliente espera un poco mas por el arranque en frio. */
-const TIMEOUT_ESCALAMIENTO_MS = 10_000;
 
 /** Cuenta de Google vinculada. Privada: nunca se muestra a la red. */
 export interface CuentaVinculada {
@@ -116,7 +98,6 @@ interface EstadoApp {
   /** Devuelve el veredicto: si no se permitio, dice por que (ADR-041). */
   corroborar: (idReporte: string) => Promise<ResultadoAccion>;
   borrarReporte: (idReporte: string) => Promise<ResultadoAccion>;
-  escalar: (idReporte: string, destino: DestinoEscalamiento) => Promise<ResultadoEscalamiento>;
   /** Derechos ARCO: todo lo que se guarda de la persona. */
   descargarMisDatos: () => Promise<
     { ok: true; datos: RespuestaMisDatos } | { ok: false; mensaje: string }
@@ -378,86 +359,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [identidad, registro],
   );
 
-  const escalar = useCallback<EstadoApp["escalar"]>(
-    async (idReporte, destino) => {
-      const fallo = (mensaje: string): ResultadoEscalamiento => ({
-        ok: false,
-        folio: null,
-        aceptado: false,
-        simulado: true,
-        mensaje,
-      });
-
-      const reporte = reportes.find((r) => r.id === idReporte);
-      if (!reporte) return fallo("No se encontro el reporte en este dispositivo.");
-
-      try {
-        const respuesta = await fetch("/api/escalamiento", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            contentHash: reporte.contentHash,
-            categoria: reporte.categoria,
-            destino,
-            coordenada: reporte.coordenada,
-            zonaNombre: reporte.zonaNombre,
-            cid: reporte.evidencia?.cid ?? null,
-          }),
-          signal: AbortSignal.timeout(TIMEOUT_ESCALAMIENTO_MS),
-        });
-
-        if (!respuesta.ok) {
-          // Sin backend desplegado la ruta no existe: se dice tal cual, sin culpar al vecino.
-          return fallo(
-            respuesta.status === 404
-              ? "El aviso a la autoridad todavia no esta activo en esta versión."
-              : `El servicio de avisos respondio ${respuesta.status}.`,
-          );
-        }
-
-        const datos: unknown = await respuesta.json();
-        const cuerpo = datos as {
-          folio?: string;
-          simulado?: boolean;
-          aceptado?: boolean;
-          mensaje?: string;
-        };
-        if (!cuerpo.folio) {
-          return fallo("La respuesta del servicio llego incompleta. Intenta de nuevo.");
-        }
-
-        const resultado: ResultadoEscalamiento = {
-          ok: true,
-          folio: cuerpo.folio,
-          aceptado: cuerpo.aceptado !== false,
-          simulado: cuerpo.simulado ?? true,
-          mensaje: cuerpo.mensaje ?? "",
-        };
-
-        setEscalamientos((previos) => {
-          const siguientes: MapaEscalamientos = {
-            ...previos,
-            [idReporte]: {
-              folio: resultado.folio ?? "",
-              destino,
-              creadoEn: Date.now(),
-              simulado: resultado.simulado,
-              aceptado: resultado.aceptado,
-              mensaje: resultado.mensaje,
-            },
-          };
-          guardarEscalamientos(siguientes);
-          return siguientes;
-        });
-        return resultado;
-      } catch {
-        // Incluye el corte por AbortSignal: red del movil caida o funcion sin responder.
-        return fallo("No hubo respuesta del canal de la autoridad.");
-      }
-    },
-    [reportes],
-  );
-
   const descargarMisDatos = useCallback<EstadoApp["descargarMisDatos"]>(async () => {
     if (!identidad) {
       return { ok: false, mensaje: "Todavia estamos preparando tu cuenta. Intenta en un momento." };
@@ -529,7 +430,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       enviarReporte,
       corroborar,
       borrarReporte,
-      escalar,
       descargarMisDatos,
       borrarMisDatos,
       reiniciarDemo,
@@ -544,7 +444,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     descargarMisDatos,
     enviarReporte,
     errorRed,
-    escalar,
     faltaConsentimiento,
     guardarConsentimiento,
     identidad,

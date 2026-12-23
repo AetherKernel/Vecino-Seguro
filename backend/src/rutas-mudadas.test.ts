@@ -80,9 +80,26 @@ const ESCALAMIENTO = {
   cid: null,
 };
 
-describe("POST /api/escalamiento", () => {
+describe("POST /api/escalamiento apagado (ADR-116)", () => {
+  it("responde 410 antes de leer el cuerpo y no toca el webhook, aunque esté configurado", async () => {
+    const llamadas: string[] = [];
+    const peticion = ((url: string) => {
+      llamadas.push(url);
+      return Promise.resolve(new Response("ok"));
+    }) as unknown as typeof fetch;
+    const m = montar({ config: { escalamientoWebhookUrl: "https://serenazgo.example/aviso" }, peticion });
+    for (const cuerpo of [ESCALAMIENTO, undefined]) {
+      const r = await pedir(m, "POST", "/api/escalamiento", cuerpo ? { cuerpo } : { crudo: "no" });
+      expect(r.status).toBe(410);
+      expect(r.json.error).toMatch(/llama al 105, 116 o 106/);
+    }
+    expect(llamadas).toEqual([]);
+  });
+});
+
+describe("POST /api/escalamiento (contrato, con el interruptor encendido)", () => {
   it("sin convenio devuelve el aviso simulado con folio, igual que antes", async () => {
-    const m = montar();
+    const m = montar({ avisoAAutoridadActivo: true });
     const r = await pedir(m, "POST", "/api/escalamiento", { cuerpo: ESCALAMIENTO });
     expect(r.status).toBe(200);
     expect(r.json).toMatchObject({ folio: "VS-20261216-ABABAB", simulado: true, aceptado: true });
@@ -102,7 +119,7 @@ describe("POST /api/escalamiento", () => {
       enviado = { url, cuerpo: String(init.body) };
       return Promise.resolve(new Response("ok", { status: 200 }));
     }) as unknown as typeof fetch;
-    const m = montar({ config: { escalamientoWebhookUrl: "https://serenazgo.example/aviso" }, peticion });
+    const m = montar({ avisoAAutoridadActivo: true, config: { escalamientoWebhookUrl: "https://serenazgo.example/aviso" }, peticion });
     const r = await pedir(m, "POST", "/api/escalamiento", { cuerpo: ESCALAMIENTO, como: "ana" });
     expect(r.json).toMatchObject({ simulado: false, aceptado: true, mensaje: "Aviso entregado a Central de serenazgo del distrito." });
     expect(enviado).not.toBeNull();
@@ -110,6 +127,7 @@ describe("POST /api/escalamiento", () => {
     expect(enviado!.cuerpo).not.toMatch(/ana|0x[0-9a-f]{40}(?![0-9a-f])/);
 
     const caido = montar({
+      avisoAAutoridadActivo: true,
       config: { escalamientoWebhookUrl: "https://serenazgo.example/aviso" },
       peticion: (() => Promise.reject(new Error("timeout"))) as unknown as typeof fetch,
     });
@@ -118,7 +136,7 @@ describe("POST /api/escalamiento", () => {
   });
 
   it("valida igual que antes: 400 Cuerpo invalido y 422 por campos faltantes", async () => {
-    const m = montar();
+    const m = montar({ avisoAAutoridadActivo: true });
     const roto = await pedir(m, "POST", "/api/escalamiento", { crudo: "no" });
     expect(roto.status).toBe(400);
     expect(roto.json).toMatchObject({ error: "Cuerpo invalido", codigo: "entrada_invalida", ok: false });
@@ -131,7 +149,7 @@ describe("POST /api/escalamiento", () => {
   });
 
   it("limita a 10 por minuto y por IP", async () => {
-    const m = montar();
+    const m = montar({ avisoAAutoridadActivo: true });
     for (let i = 0; i < 10; i += 1) {
       expect((await pedir(m, "POST", "/api/escalamiento", { cuerpo: ESCALAMIENTO, ip: "203.0.113.90" })).status).toBe(200);
     }

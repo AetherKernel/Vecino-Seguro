@@ -55,7 +55,7 @@ export function AvisosBreves({ children }: { children: ReactNode }) {
     <Toast.Provider limit={1} timeout={3500}>
       <Puente>{children}</Puente>
       <Toast.Portal>
-        <Toast.Viewport className="fixed inset-x-4 bottom-[calc(var(--alto-barra,4.25rem)+1.25rem)] z-[90] mx-auto h-16 max-w-md">
+        <Toast.Viewport aria-label="Avisos" className="fixed inset-x-4 bottom-[calc(var(--alto-barra,4.25rem)+1.25rem)] z-[90] mx-auto h-16 max-w-md">
           <Lista />
         </Toast.Viewport>
       </Toast.Portal>

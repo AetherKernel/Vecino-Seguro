@@ -32,6 +32,8 @@ export function montar(
     peticion?: typeof fetch;
     /** false = nadie acepto los Terminos todavia. Por defecto todos los aceptaron. */
     consentimiento?: boolean;
+    /** Enciende el interruptor del aviso a la autoridad (apagado por defecto, ADR-116). */
+    avisoAAutoridadActivo?: boolean;
   } = {},
 ): Montaje {
   const repo = new RepositorioMemoria();
@@ -50,6 +52,7 @@ export function montar(
     ahora: () => t,
     config: { ...CONFIG_BASE, ...opciones.config },
     peticion: opciones.peticion,
+    avisoAAutoridadActivo: opciones.avisoAAutoridadActivo,
     log: (r) => logs.push(r),
   });
   return { app, repo, logs, avanzar: (ms) => (t += ms) };

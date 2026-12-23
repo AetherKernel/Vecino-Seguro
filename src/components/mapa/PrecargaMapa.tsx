@@ -12,7 +12,9 @@ import { soportaWebGL2 } from "@/lib/mapa/webgl";
  * Descarga el mapa por adelantado desde Inicio (ADR-119), para que entrar a la pantalla del
  * mapa no espere a la red. No pinta nada y no puede empeorar la portada:
  *  - espera a que la página termine de cargar y a un momento en que el navegador está libre;
- *  - solo con conexión 4G y sin ahorro de datos (si no se sabe, no se adelanta nada);
+ *  - solo si el navegador confirma wifi o cable y no hay ahorro de datos; con datos móviles, o si
+ *    no lo dice, no se baja nada por adelantado y el mapa empieza a bajar al tocar «Mapa»
+ *    (AdelantarMapa);
  *  - solo si hay WebGL2 (si no, se usará el mapa ligero y esto sería descargar para tirar).
  */
 export function PrecargaMapa() {

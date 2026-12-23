@@ -10,6 +10,7 @@ import {
   idPropioNuevo,
   leerEstilosPropios,
   problemaConElNombre,
+  problemasSencillos,
   revisarEstiloPropio,
   sugerenciasDeColor,
   sugerirColor,
@@ -149,5 +150,74 @@ describe("el color válido más cercano", () => {
 
   it("un estilo válido no recibe sugerencias", () => {
     expect(sugerenciasDeColor(nuevo())).toEqual([]);
+  });
+});
+
+import { estiloSencillo } from "./sencillo";
+
+describe("editor sencillo: tres decisiones y el resto se calcula", () => {
+  const aleatorio = (semilla: number) => () => {
+    semilla = (semilla * 1664525 + 1013904223) % 4294967296;
+    return semilla / 4294967296;
+  };
+
+  it("sea cual sea el color principal, el estilo que sale se puede guardar", () => {
+    const azar = aleatorio(7);
+    const hex = () =>
+      `#${Math.floor(azar() * 0xffffff)
+        .toString(16)
+        .padStart(6, "0")}`;
+    const colores = [
+      "#ffffff",
+      "#000000",
+      "#ff0000",
+      "#ffff00",
+      "#00ff00",
+      "#808080",
+      ...Array.from({ length: 120 }, hex),
+    ];
+    for (const esquema of ["oscuro", "claro"] as const) {
+      for (const radio of ["recto", "suave", "redondo"] as const) {
+        for (const marca of colores) {
+          const { estilo } = estiloSencillo(
+            { esquema, marca, radio },
+            "propio-abc234",
+            "Mi estilo",
+          );
+          const rev = revisarEstiloPropio(estilo);
+          expect(rev.valido, `${esquema} ${radio} ${marca}: ${JSON.stringify(rev)}`).toBe(true);
+          expect(estilo.esquema).toBe(esquema);
+          expect(estilo.radio).toBe(radio);
+        }
+      }
+    }
+  });
+
+  it("un color que ya sirve no se toca; uno que no, se acerca lo mínimo y lo dice", () => {
+    const bueno = estiloSencillo(
+      { esquema: "oscuro", marca: "#2fe6a8", radio: "suave" },
+      "propio-abc234",
+      "Mi estilo",
+    );
+    expect(bueno.marcaAjustada).toBe(false);
+    expect(bueno.estilo.colores.marca).toBe("#2fe6a8");
+    const malo = estiloSencillo(
+      { esquema: "oscuro", marca: "#0a0c10", radio: "suave" },
+      "propio-abc234",
+      "Mi estilo",
+    );
+    expect(malo.marcaAjustada).toBe(true);
+    expect(malo.estilo.colores.marca).not.toBe("#0a0c10");
+  });
+});
+
+describe("los problemas en palabras de todos los días", () => {
+  it("no llevan números y hablan de calles, nombres y avisos", () => {
+    const e = { ...nuevo(), colores: { ...noche.colores, texto: noche.colores.fondo } };
+    const frases = problemasSencillos(e);
+    expect(frases.length).toBeGreaterThan(0);
+    for (const f of frases) expect(f, f).not.toMatch(/\d/);
+    expect(frases.join(" ")).toMatch(/calles/);
+    expect(frases.join(" ")).toMatch(/nombres del mapa/);
   });
 });

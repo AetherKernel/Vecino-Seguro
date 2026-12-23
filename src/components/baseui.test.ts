@@ -15,8 +15,8 @@ describe("Base UI (ADR-120)", () => {
     for (const texto of [
       "Yo también lo vi",
       "Borrar mi reporte",
-      "AVISO A LA AUTORIDAD",
-      "Registro",
+      "Si es urgente, llama",
+      "Datos del registro",
     ]) {
       expect(h.toLowerCase()).toContain(texto.toLowerCase());
     }

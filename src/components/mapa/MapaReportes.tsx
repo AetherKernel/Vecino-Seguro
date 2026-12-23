@@ -22,6 +22,7 @@ import { precalentarEstilo } from "@/lib/mapa/precarga";
 import { soportaWebGL2 } from "@/lib/mapa/webgl";
 import type { HojaDetalle as TipoHojaDetalle } from "@/components/reportes/HojaDetalle";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
+import { BotonTrafico } from "./BotonTrafico";
 import type { ContactoEnMapa } from "./tipos";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 
@@ -63,6 +64,7 @@ const HojaDetalle = dynamic(
   () => import("@/components/reportes/HojaDetalle").then((m) => m.HojaDetalle),
   { ssr: false },
 ) as typeof TipoHojaDetalle;
+
 const BuscarDistrito = dynamic(() => import("./BuscarDistrito").then((m) => m.BuscarDistrito), {
   ssr: false,
   loading: () => (
@@ -208,7 +210,7 @@ export function MapaReportes() {
         `min-h` evita que en horizontal el mapa se quede en ~170 px, donde los chips de
         arriba y los botones de abajo se lo comen entero.
       */}
-      <div className="relative isolate h-[46dvh] min-h-[200px] w-full overflow-hidden border-b border-borde md:h-[58dvh]">
+      <div className="relative isolate h-[50dvh] min-h-[200px] w-full overflow-hidden border-b border-borde md:h-[58dvh]">
         {motor === null ? (
           <CargandoMapa />
         ) : (
@@ -367,6 +369,11 @@ export function MapaReportes() {
           </button>
         </div>
       ) : null}
+
+      {/* El tráfico va debajo del mapa: arriba le quitaba al mapa casi la mitad de la pantalla del celular. */}
+      <div className="px-4 pt-3">
+        <BotonTrafico />
+      </div>
 
       <div className="space-y-2 p-4">
         <div className="flex items-center justify-between gap-3">

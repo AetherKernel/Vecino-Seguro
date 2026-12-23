@@ -1,5 +1,6 @@
-import { fallosDePaletaMapa } from "@/lib/mapa/paleta";
+import { evaluarPaletaMapa, fallosDePaletaMapa } from "@/lib/mapa/paleta";
 import { mezclar } from "./contraste";
+import { CLAVE_ESTILOS_PROPIOS } from "./claves";
 import {
   describirPar,
   evaluarContraste,
@@ -19,7 +20,6 @@ import { TOKENS_COLOR, VERSION_FORMATO, type EstiloApp, type TokenColor } from "
  * algún día se comparten, el estilo viaje como el mismo archivo de datos validado (ADR-121).
  */
 
-export const CLAVE_ESTILOS_PROPIOS = "vecino-seguro:estilos-propios:v1";
 export const MAXIMO_ESTILOS_PROPIOS = 5;
 export const PREFIJO_ID_PROPIO = "propio-";
 /** Quién figura como autor de un estilo propio. */
@@ -133,15 +133,6 @@ export function borrarEstiloPropio(
   return restantes;
 }
 
-/** «Borrar mis datos»: ningún estilo propio queda en el teléfono. */
-export function borrarEstilosPropios(almacen: Almacen | null = almacenLocal()): void {
-  try {
-    almacen?.removeItem(CLAVE_ESTILOS_PROPIOS);
-  } catch {
-    // Nada que hacer.
-  }
-}
-
 /** Un estilo nuevo a partir de otro, listo para editar. El id lo da quien lo guarda. */
 export function estiloNuevoDesde(base: EstiloApp, id: string): EstiloApp {
   return {
@@ -170,6 +161,35 @@ export function idPropioNuevo(azar: () => number = Math.random): string {
 /** Problema con el nombre de un estilo, o `null`. */
 export function problemaConElNombre(nombre: string): string | null {
   return problemaDeTexto(nombre, 2, 24);
+}
+
+// --- Los problemas, en palabras de todos los días ---------------------------------------
+
+const mayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
+
+/**
+ * Lo que no se lee, sin números: para la vista sencilla del editor. Los números («da 1.5 y hace
+ * falta 4.5») quedan en Ajustes avanzados, que es donde se eligen los colores uno por uno.
+ */
+export function problemasSencillos(estilo: EstiloApp): string[] {
+  const frases = new Set<string>();
+  for (const r of evaluarContraste(estilo.colores, estilo.contraste)) {
+    if (r.cumple) continue;
+    frases.add(
+      r.par.tipo === "directo"
+        ? `${mayuscula(nombreDeToken(r.par.texto))} no se vería bien sobre ${nombreDeToken(r.par.fondo)}`
+        : `${mayuscula(nombreDeToken(r.par.texto))} no se vería bien sobre su propio fondo suave`,
+    );
+  }
+  for (const f of evaluarPaletaMapa(estilo)) {
+    if (f.cumple) continue;
+    if (f.id.startsWith("nombres-"))
+      frases.add("Los nombres del mapa no se leerían bien con estos colores");
+    else if (f.id.startsWith("calle-"))
+      frases.add("Las calles no se verían bien con estos colores");
+    else frases.add("Los avisos no se verían bien sobre el mapa con estos colores");
+  }
+  return [...frases];
 }
 
 // --- El color válido más cercano -------------------------------------------------------
@@ -255,3 +275,5 @@ export function sugerenciasDeColor(estilo: EstiloApp): SugerenciaColor[] {
   }
   return salida;
 }
+
+export { CLAVE_ESTILOS_PROPIOS, borrarEstilosPropios } from "./claves";

@@ -12,23 +12,16 @@ import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato, EtiquetaSimulado } from "@/components/ui/primitivos";
 import { LIMITES_ANTISYBIL } from "@/lib/antisybil";
 import { obtenerCategoria, tinte } from "@/lib/categorias";
-import { autoridadAvisada } from "@/lib/emergencias";
 import { abreviarHash, formatearBytes, tiempoRelativo } from "@/lib/formato";
 import { formatearCoordenada } from "@/lib/geo";
-import type { DestinoEscalamiento, Reporte } from "@/lib/tipos";
+import type { Reporte } from "@/lib/tipos";
 
 /**
- * Detalle de un reporte: qué pasó, qué quedó registrado, quién lo confirmó y cómo escalar.
+ * Detalle de un reporte: qué pasó, qué quedó registrado, quién lo confirmó y a quién llamar si es urgente.
  *
  * La sección "Registro" es deliberadamente explícita — es la diferencia entre este
  * producto y un grupo de WhatsApp: cada reporte tiene un número y un código propios.
  */
-
-const DESTINOS: { id: DestinoEscalamiento; etiqueta: string }[] = [
-  { id: "serenazgo", etiqueta: "Serenazgo" },
-  { id: "policia", etiqueta: "Policía" },
-  { id: "ambulancia", etiqueta: "Ambulancia" },
-];
 
 export function HojaDetalle({
   reporte: reporteInicial,
@@ -37,32 +30,20 @@ export function HojaDetalle({
   reporte: Reporte;
   onCerrar: () => void;
 }) {
-  const { reportes, corroborar, borrarReporte, escalar } = useApp();
+  const { reportes, corroborar, borrarReporte } = useApp();
   // Quien abre la hoja pasa una copia; la version viva refleja lo que cambia aqui mismo
-  // (una confirmacion nueva, un aviso a la autoridad).
+  // (una confirmación nueva).
   const reporte = reportes.find((r) => r.id === reporteInicial.id) ?? reporteInicial;
   const [confirmando, setConfirmando] = useState(false);
   const [corroborando, setCorroborando] = useState(false);
   const [borrando, setBorrando] = useState(false);
   const [errorBorrado, setErrorBorrado] = useState<string | null>(null);
-  /** Que destino se esta enviando, para que solo ESE boton lo diga. */
-  const [escalando, setEscalando] = useState<DestinoEscalamiento | null>(null);
-  const [errorEscalamiento, setErrorEscalamiento] = useState<string | null>(null);
   /** Motivo por el que se rechazo la ultima corroboracion, para decirlo en pantalla. */
   const [rechazoCorroboracion, setRechazoCorroboracion] = useState<string | null>(null);
   const categoria = obtenerCategoria(reporte.categoria);
 
   const esMio = reporte.esMio;
   const yaCorrobore = reporte.corroboradoPorMi;
-
-  const manejarEscalar = async (destino: DestinoEscalamiento) => {
-    setEscalando(destino);
-    setErrorEscalamiento(null);
-    const resultado = await escalar(reporte.id, destino);
-    setEscalando(null);
-    // Si falla, se dice. Un boton que se queda mudo hace pensar que el aviso salio.
-    if (!resultado.ok) setErrorEscalamiento(resultado.mensaje);
-  };
 
   const manejarCorroborar = async () => {
     setCorroborando(true);
@@ -128,7 +109,7 @@ export function HojaDetalle({
               <div className="space-y-5 px-4 pt-4">
                 {reporte.oculto ? (
                   <Aviso tono="alerta" icono="alerta">
-                    En revision: otros vecinos reportaron este aviso y nadie mas lo ve mientras el
+                    En revisión: otros vecinos reportaron este aviso y nadie más lo ve mientras el
                     equipo lo revisa.
                   </Aviso>
                 ) : null}
@@ -146,35 +127,38 @@ export function HojaDetalle({
                 ) : null}
 
                 <section>
-                  <div className="mb-2 flex items-center justify-between">
-                    <h3 className="etiqueta-seccion">Registro</h3>
-                    {reporte.registro.simulado ? (
-                      <EtiquetaSimulado titulo="Se guardó solo en este teléfono: aún no se comparte con otros vecinos" />
-                    ) : null}
-                  </div>
-                  <div className="tarjeta divide-y divide-borde px-4 py-1">
-                    <Dato etiqueta="Registro" valor={`n.° ${reporte.registro.secuencia}`} />
-                    <Dato
-                      etiqueta="Código del reporte"
-                      valor={abreviarHash(reporte.contentHash)}
-                      mono
-                    />
-                    <Dato
-                      etiqueta="Ubicación aproximada"
-                      valor={formatearCoordenada(reporte.coordenada)}
-                      mono
-                    />
-                    {reporte.evidencia ? (
+                  {/* Los números del registro son para quien audita; el vecino no los necesita a la vista. */}
+                  <details className="tarjeta">
+                    <summary className="toque flex cursor-pointer items-center justify-between gap-2 px-4 text-sm font-semibold text-texto">
+                      <span>Datos del registro</span>
+                      {reporte.registro.simulado ? (
+                        <EtiquetaSimulado titulo="Se guardó solo en este teléfono: aún no se comparte con otros vecinos" />
+                      ) : null}
+                    </summary>
+                    <div className="divide-y divide-borde border-t border-borde px-4 py-1">
+                      <Dato etiqueta="Registro" valor={`n.° ${reporte.registro.secuencia}`} />
                       <Dato
-                        etiqueta="Foto"
-                        valor={
-                          reporte.evidencia.bytes > 0
-                            ? `Adjunta · ${formatearBytes(reporte.evidencia.bytes)}`
-                            : "Adjunta"
-                        }
+                        etiqueta="Código del reporte"
+                        valor={abreviarHash(reporte.contentHash)}
+                        mono
                       />
-                    ) : null}
-                  </div>
+                      <Dato
+                        etiqueta="Ubicación aproximada"
+                        valor={formatearCoordenada(reporte.coordenada)}
+                        mono
+                      />
+                      {reporte.evidencia ? (
+                        <Dato
+                          etiqueta="Foto"
+                          valor={
+                            reporte.evidencia.bytes > 0
+                              ? `Adjunta · ${formatearBytes(reporte.evidencia.bytes)}`
+                              : "Adjunta"
+                          }
+                        />
+                      ) : null}
+                    </div>
+                  </details>
                 </section>
 
                 <section>
@@ -187,7 +171,7 @@ export function HojaDetalle({
                   </h3>
                   {esMio ? (
                     <p className="text-xs text-tenue">
-                      Es tu reporte. La corroboracion tiene que venir de otro vecino.
+                      Es tu reporte. La confirmación tiene que venir de otro vecino.
                     </p>
                   ) : yaCorrobore ? (
                     <Aviso tono="exito" icono="check">
@@ -223,56 +207,26 @@ export function HojaDetalle({
                 </section>
 
                 <section>
-                  <div className="mb-2 flex items-center justify-between">
-                    <h3 className="etiqueta-seccion">Aviso a la autoridad (en preparacion)</h3>
-                    {reporte.escalamiento?.simulado ? <EtiquetaSimulado /> : null}
-                  </div>
-
+                  <h3 className="etiqueta-seccion mb-2">Si es urgente, llama</h3>
                   <div className="mb-2">
                     <LlamarEmergencia />
                   </div>
-
+                  <p className="text-xs leading-relaxed text-tenue">
+                    La app todavía no avisa a la policía ni al serenazgo por ti.
+                  </p>
+                  {/* Un aviso enviado antes de ADR-116 conserva su estado en el detalle. */}
                   {reporte.escalamiento ? (
-                    <EstadoDelAviso
-                      folio={reporte.escalamiento.folio}
-                      simulado={reporte.escalamiento.simulado}
-                      aceptado={reporte.escalamiento.aceptado}
-                      motivo={
-                        reporte.escalamiento.simulado ? undefined : reporte.escalamiento.mensaje
-                      }
-                    />
+                    <div className="mt-2">
+                      <EstadoDelAviso
+                        folio={reporte.escalamiento.folio}
+                        simulado={reporte.escalamiento.simulado}
+                        aceptado={reporte.escalamiento.aceptado}
+                        motivo={
+                          reporte.escalamiento.simulado ? undefined : reporte.escalamiento.mensaje
+                        }
+                      />
+                    </div>
                   ) : null}
-
-                  {/* Se puede reintentar mientras no haya salido; un simulacro no cambia al repetirlo. */}
-                  {reporte.escalamiento &&
-                  (reporte.escalamiento.simulado ||
-                    autoridadAvisada(reporte.escalamiento)) ? null : (
-                    <>
-                      <div className="grid grid-cols-3 gap-2">
-                        {DESTINOS.map((d) => (
-                          <button
-                            key={d.id}
-                            type="button"
-                            disabled={escalando !== null}
-                            onClick={() => void manejarEscalar(d.id)}
-                            className="toque rounded-xl border border-alerta/40 bg-alerta/10 px-2 py-3 text-sm font-semibold text-alerta transition active:scale-[0.98] disabled:opacity-50"
-                          >
-                            {escalando === d.id ? "Enviando…" : d.etiqueta}
-                          </button>
-                        ))}
-                      </div>
-                      {errorEscalamiento ? (
-                        <div className="mt-2">
-                          <EstadoDelAviso folio={null} simulado motivo={errorEscalamiento} />
-                        </div>
-                      ) : null}
-                      <p className="mt-2 text-xs leading-relaxed text-tenue">
-                        Todavía ninguna autoridad recibe estos avisos. El aviso lleva el código del
-                        reporte, la categoría, la zona y la ubicación aproximada; nunca tu
-                        identidad.
-                      </p>
-                    </>
-                  )}
                 </section>
 
                 {esMio ? (

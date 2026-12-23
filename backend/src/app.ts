@@ -31,7 +31,7 @@ import { calcularContentHash } from "../../src/lib/hash";
 import { nombreDeZona } from "../../src/lib/zonas";
 import { LIMITES_TASA, TOPES_CUERPO, type Config } from "./config";
 import { leerJson, leerTexto } from "./http/cuerpo";
-import { escalar, validarEscalamiento } from "./http/escalamiento";
+import { AVISO_A_AUTORIDAD_ACTIVO, escalar, validarEscalamiento } from "./http/escalamiento";
 import { ErrorHttp } from "./http/errores";
 import { errorDeBuzon } from "./http/circulo";
 import { aReportePublico } from "./http/publico";
@@ -67,6 +67,8 @@ export interface DependenciasApp {
   config: Config;
   /** `fetch` para el IGP y el webhook de escalamiento. Por defecto el global. */
   peticion?: typeof fetch;
+  /** Solo para probar el contrato del aviso con el interruptor encendido. Por defecto, el de ADR-116. */
+  avisoAAutoridadActivo?: boolean;
   /** Destino de los logs JSON. Por defecto stdout. */
   log?: (registro: RegistroLog) => void;
 }
@@ -566,6 +568,13 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
   /* --- Escalamiento (mudado desde Next.js) ------------------------------------------ */
 
   app.post("/api/escalamiento", async (c) => {
+    if (!(deps.avisoAAutoridadActivo ?? AVISO_A_AUTORIDAD_ACTIVO)) {
+      throw new ErrorHttp(
+        "prohibido",
+        "El aviso desde la app todavía no está disponible. Si es urgente, llama al 105, 116 o 106.",
+        { status: 410 },
+      );
+    }
     await cuotaIp(c, "escalamiento", LIMITES_TASA.escalamiento.ip);
 
     let datos: unknown;

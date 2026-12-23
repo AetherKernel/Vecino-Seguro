@@ -322,17 +322,38 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   background: var(--color-fondo);
 }
 
-.mapa-maplibre .maplibregl-ctrl-attribution {
-  /* Opaca: la atribución es obligatoria y no puede perderse entre las calles (ADR-119). */
+/*
+ * Atribución de MapLibre: obligatoria (OpenFreeMap, OpenMapTiles, OpenStreetMap). Las clases
+ * reales son `maplibregl-ctrl-attrib` y `-inner`; la biblioteca las pinta en blanco y gris, así
+ * que aquí se fuerzan al fondo y al texto del estilo (4,5:1 o más en los cinco, ADR-119).
+ */
+.mapa-maplibre .maplibregl-ctrl.maplibregl-ctrl-attrib,
+.mapa-maplibre .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact,
+.mapa-maplibre .maplibregl-ctrl-attrib.maplibregl-compact-show {
   background: var(--color-superficie);
   color: var(--color-texto);
   font-size: 11px;
   line-height: 1.5;
 }
 
-.mapa-maplibre .maplibregl-ctrl-attribution a {
+.mapa-maplibre .maplibregl-ctrl-attrib-inner,
+.mapa-maplibre .maplibregl-ctrl-attrib-inner * {
+  color: var(--color-texto);
+}
+
+.mapa-maplibre .maplibregl-ctrl-attrib a,
+.mapa-maplibre .maplibregl-ctrl-attrib-inner a {
   color: var(--color-texto);
   text-decoration: underline;
+}
+
+.mapa-maplibre .maplibregl-ctrl-attrib-button {
+  background-color: var(--color-superficie);
+}
+
+/* El icono «i» de la atribución compacta es negro: en un estilo oscuro se invierte. */
+[data-esquema="oscuro"] .mapa-maplibre .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
 }
 
 .mapa-maplibre .maplibregl-canvas:focus-visible {

@@ -33,7 +33,12 @@ import { Icono } from "@/components/ui/Icono";
 import { cargarMapLibre, type BibliotecaMapa } from "@/lib/mapa/biblioteca";
 import type { PaletaMapa } from "@/lib/mapa/paleta";
 import { estiloPrecargado, type EstiloResuelto } from "@/lib/mapa/precarga";
-import { recolorearCapa, recolorearEstiloMapa, type Json } from "@/lib/mapa/recolorear";
+import {
+  recolorearCapa,
+  recolorearEstiloMapa,
+  ZOOM_DISTRITOS_DEL_MAPA,
+  type Json,
+} from "@/lib/mapa/recolorear";
 
 interface ContextoMapa {
   mapa: MapLibreGL.Map | null;
@@ -443,6 +448,67 @@ export function CapaAgrupada({ datos, seleccionado, colores, onAvisoClick }: Pro
     mapa.setPaintProperty(CAPA_GRUPOS, "circle-stroke-color", colores.contorno);
     mapa.setPaintProperty(CAPA_CUENTA, "text-color", colores.textoGrupo);
   }, [mapa, listo, seleccionado, colores]);
+
+  return null;
+}
+
+const FUENTE_DISTRITOS = "vs-distritos";
+const CAPA_DISTRITOS = "vs-distritos-nombres";
+
+/**
+ * Nombres de los distritos de Lima y Callao para la vista general (ADR-119). Las teselas del
+ * mapa base no traen distritos antes del zoom 11, así que de lejos el mapa solo mostraba
+ * números de carretera. Esta capa sale de la lista local de la app (sin ninguna petición) y
+ * se apaga donde el mapa base ya rotula los distritos.
+ */
+export function CapaDistritos({
+  distritos,
+  texto,
+  halo,
+}: {
+  distritos: GeoJSON.FeatureCollection;
+  texto: string;
+  halo: string;
+}) {
+  const { mapa, listo } = useMapa();
+  const inicial = useRef({ distritos, texto, halo });
+  inicial.current = { distritos, texto, halo };
+
+  useEffect(() => {
+    if (!mapa || !listo) return;
+    const { distritos: d, texto: t, halo: h } = inicial.current;
+    mapa.addSource(FUENTE_DISTRITOS, { type: "geojson", data: d });
+    mapa.addLayer({
+      id: CAPA_DISTRITOS,
+      type: "symbol",
+      source: FUENTE_DISTRITOS,
+      minzoom: 8.5,
+      maxzoom: ZOOM_DISTRITOS_DEL_MAPA,
+      layout: {
+        "text-field": ["get", "nombre"],
+        "text-font": ["Noto Sans Bold"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 9, 11, 12, 14],
+        "text-padding": 4,
+        "text-max-width": 7,
+      },
+      paint: { "text-color": t, "text-halo-color": h, "text-halo-width": 2 },
+    });
+    return () => {
+      try {
+        if (mapa.getLayer(CAPA_DISTRITOS)) mapa.removeLayer(CAPA_DISTRITOS);
+        if (mapa.getSource(FUENTE_DISTRITOS)) mapa.removeSource(FUENTE_DISTRITOS);
+      } catch {
+        // El mapa ya se está destruyendo.
+      }
+    };
+  }, [mapa, listo]);
+
+  // Cambio de estilo de la app: solo los colores.
+  useEffect(() => {
+    if (!mapa || !listo || !mapa.getLayer(CAPA_DISTRITOS)) return;
+    mapa.setPaintProperty(CAPA_DISTRITOS, "text-color", texto);
+    mapa.setPaintProperty(CAPA_DISTRITOS, "text-halo-color", halo);
+  }, [mapa, listo, texto, halo]);
 
   return null;
 }

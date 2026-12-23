@@ -7,9 +7,8 @@ import { LIMITES_ANTISYBIL } from "@/lib/antisybil";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { HospitalesCercanos } from "@/components/emergencia/HospitalesCercanos";
-import { EstadoDelAviso } from "@/components/emergencia/EstadoDelAviso";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
-import { useApp, type ResultadoEscalamiento } from "@/components/proveedores/AppProvider";
+import { useApp } from "@/components/proveedores/AppProvider";
 import { CabeceraResultado } from "@/components/reportar/CabeceraResultado";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { Icono } from "@/components/ui/Icono";
@@ -17,7 +16,6 @@ import { Aviso, Dato, EtiquetaSimulado } from "@/components/ui/primitivos";
 import { CATEGORIAS, esIdCategoria, obtenerCategoria, tinte } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import { TEXTO_ETAPA, type EtapaFlujo, type ResultadoFlujo } from "@/lib/flujo-reporte";
-import { autoridadAvisada } from "@/lib/emergencias";
 import { abreviarHash } from "@/lib/formato";
 import { formatearCoordenada } from "@/lib/geo";
 import { limpiarYComprimirImagen } from "@/lib/imagen";
@@ -45,7 +43,7 @@ type Paso = "categoria" | "detalle" | "enviando" | "resultado";
 const UBICACION_DEMO: Coordenada = { lat: -11.9762, lng: -76.9941 };
 
 export function FlujoReporte() {
-  const { enviarReporte, escalar } = useApp();
+  const { enviarReporte } = useApp();
   const { coordenada: ubicacionCompartida, precisionM: precisionCompartida } = useUbicacion();
 
   // El panel comunitario de sismos enlaza a /reportar?categoria=sismo_sentido para que
@@ -73,9 +71,6 @@ export function FlujoReporte() {
   );
   const [etapa, setEtapa] = useState<EtapaFlujo>("validando");
   const [resultado, setResultado] = useState<ResultadoFlujo | null>(null);
-  const [escalando, setEscalando] = useState<"serenazgo" | "policia" | "ambulancia" | null>(null);
-  const [escalamiento, setEscalamiento] = useState<ResultadoEscalamiento | null>(null);
-  /** Que destino se esta enviando, para que solo ESE boton diga "Enviando". */
 
   const inputArchivo = useRef<HTMLInputElement>(null);
 
@@ -136,8 +131,6 @@ export function FlujoReporte() {
     setZonaManual(null);
     setEstadoGps("inactivo");
     setResultado(null);
-    setEscalamiento(null);
-    setEscalando(null);
   };
 
   const enviar = async () => {
@@ -593,41 +586,10 @@ export function FlujoReporte() {
             <LlamarEmergencia />
             <HospitalesCercanos />
 
-            {escalamiento ? (
-              <EstadoDelAviso
-                folio={escalamiento.folio}
-                simulado={escalamiento.simulado}
-                aceptado={escalamiento.aceptado}
-                // El texto de un envio simulado ya lo dice el propio componente.
-                motivo={escalamiento.ok && escalamiento.simulado ? undefined : escalamiento.mensaje}
-              />
-            ) : null}
-
-            {/* Se puede reintentar mientras no haya salido; un simulacro no cambia al repetirlo. */}
-            {!escalamiento?.ok || (!escalamiento.simulado && !autoridadAvisada(escalamiento)) ? (
-              <>
-                <div className="grid grid-cols-3 gap-2">
-                  {(["serenazgo", "policia", "ambulancia"] as const).map((d) => (
-                    <button
-                      key={d}
-                      type="button"
-                      disabled={escalando !== null}
-                      onClick={async () => {
-                        setEscalando(d);
-                        setEscalamiento(await escalar(reporte.id, d));
-                        setEscalando(null);
-                      }}
-                      className="toque rounded-xl border border-alerta/40 bg-alerta/10 px-2 py-3 text-sm font-semibold capitalize text-alerta transition active:scale-[0.98] disabled:opacity-50"
-                    >
-                      {escalando === d ? "Enviando…" : d}
-                    </button>
-                  ))}
-                </div>
-                <p className="text-xs leading-relaxed text-tenue">
-                  El aviso desde la app está en preparación: estos botones no reemplazan la llamada.
-                </p>
-              </>
-            ) : null}
+            <p className="text-xs leading-relaxed text-tenue">
+              La app todavía no avisa a la policía ni al serenazgo por ti. Si es urgente, llama al
+              105, 116 o 106.
+            </p>
           </section>
         ) : null}
 

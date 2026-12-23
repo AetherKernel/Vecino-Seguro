@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import { ESTILOS_INCLUIDOS } from "@/lib/estilos/catalogo";
 import { razonContraste } from "@/lib/estilos/contraste";
 import { evaluarPaletaMapa, fallosDePaletaMapa, paletaMapa } from "./paleta";
-import { quitarFuentesRaster, recolorearCapa, recolorearEstiloMapa, type Json } from "./recolorear";
+import {
+  afinarAncho,
+  ZOOM_DISTRITOS_DEL_MAPA,
+  quitarFuentesRaster,
+  recolorearCapa,
+  recolorearEstiloMapa,
+  type Json,
+} from "./recolorear";
 
 describe("paleta del mapa", () => {
   for (const e of ESTILOS_INCLUIDOS) {
@@ -171,5 +178,78 @@ describe("recolorear el estilo del mapa", () => {
     const r = quitarFuentesRaster(estilo());
     expect(Object.keys(r.sources as Json)).toEqual(["openmaptiles"]);
     expect((r.layers as Json[]).some((c) => c.type === "raster")).toBe(false);
+  });
+});
+
+describe("rótulos del mapa en español, distritos y trazo (ADR-119)", () => {
+  const capa = (nombre: string, extra: Json): Json => ({
+    id: nombre,
+    type: "symbol",
+    source: "openmaptiles",
+    "source-layer": "place",
+    layout: {
+      "text-field": ["coalesce", ["get", "name_en"], ["get", "name"]],
+      "text-font": ["Noto Sans"],
+    },
+    paint: {},
+    ...extra,
+  });
+  const p = paletaMapa(ESTILOS_INCLUIDOS[0]!);
+
+  it("ningún rótulo usa name_en: se lee name:es y, si falta, el nombre local", () => {
+    const r = recolorearCapa(
+      capa("label_other", {
+        layout: {
+          "text-field": [
+            "case",
+            ["has", "name:nonlatin"],
+            ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]],
+            ["coalesce", ["get", "name_en"], ["get", "name"]],
+          ],
+          "text-font": ["Noto Sans"],
+        },
+      }),
+      p,
+    );
+    const campo = JSON.stringify((r.layout as Json)["text-field"]);
+    expect(campo).not.toContain("name_en");
+    expect(campo).toBe('["coalesce",["get","name:es"],["get","name"]]');
+  });
+
+  it("los números de carretera (PE-1N) no se dibujan", () => {
+    const r = recolorearCapa(
+      capa("highway-shield-non-us", {
+        "source-layer": "transportation_name",
+        layout: { "text-field": ["to-string", ["get", "ref"]], "text-font": ["Noto Sans"] },
+      }),
+      p,
+    );
+    expect((r.layout as Json).visibility).toBe("none");
+  });
+
+  it("los distritos del mapa base son más grandes y entran donde termina la capa local", () => {
+    const r = recolorearCapa(capa("label_other", { minzoom: 8 }), p);
+    expect(r.minzoom).toBe(ZOOM_DISTRITOS_DEL_MAPA);
+    const tamano = (r.layout as Json)["text-size"] as unknown[];
+    expect(tamano[tamano.length - 1]).toBeGreaterThanOrEqual(13);
+  });
+
+  it("el trazo de las calles se afina sin romper la expresión de zoom", () => {
+    expect(afinarAncho(10, 0.5)).toBe(5);
+    expect(afinarAncho(["interpolate", ["exponential", 1.2], ["zoom"], 8, 2, 20, 20], 0.5)).toEqual(
+      ["interpolate", ["exponential", 1.2], ["zoom"], 8, 1, 20, 10],
+    );
+    expect(afinarAncho(["get", "x"], 0.5)).toEqual(["get", "x"]);
+    const r = recolorearCapa(
+      {
+        id: "highway_major_inner",
+        type: "line",
+        source: "openmaptiles",
+        "source-layer": "transportation",
+        paint: { "line-width": ["interpolate", ["linear"], ["zoom"], 8, 2, 20, 20] },
+      },
+      p,
+    );
+    expect(((r.paint as Json)["line-width"] as unknown[])[4]).toBe(1.2);
   });
 });

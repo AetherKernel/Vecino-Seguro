@@ -49,4 +49,4 @@ El mapa principal pasa a MapLibre GL con mapas base de OpenFreeMap; Leaflet qued
 Base UI para la hoja de detalle, el buscador de distritos y los avisos breves: se descarga solo al usarse.
 
 ## ADR-121
-Editor de estilos propios: se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería.
+Editor de estilos propios: tres decisiones y el resto se calcula, se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería.

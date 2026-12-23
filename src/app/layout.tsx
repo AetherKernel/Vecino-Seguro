@@ -4,6 +4,7 @@ import Link from "next/link";
 import "./globals.css";
 import { PuertaAcceso } from "@/components/acceso/PuertaAcceso";
 import { PuertaConsentimiento } from "@/components/consentimiento/PuertaConsentimiento";
+import { AdelantarMapa } from "@/components/mapa/AdelantarMapa";
 import { BarraPestanas } from "@/components/navegacion/BarraPestanas";
 import { AvisoVotacion } from "@/components/promocion/AvisoVotacion";
 import { RedesSociales } from "@/components/promocion/RedesSociales";
@@ -120,6 +121,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                         </div>
                       </div>
                       <BarraPestanas />
+                      <AdelantarMapa />
                       {/* Campania de votos del hackathon: se apaga solo el 13 de agosto (ADR-055). */}
                       <AvisoVotacion />
                     </PuertaAcceso>

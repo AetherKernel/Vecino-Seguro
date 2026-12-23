@@ -7,8 +7,9 @@ import { obtenerCategoria } from "@/lib/categorias";
 import { avisosAGeoJSON, circulosAGeoJSON, type CirculoEnMapa } from "@/lib/mapa/geojson";
 import { ORIGEN_MAPA, urlEstiloMapa } from "@/lib/mapa/estilo";
 import { paletaMapa } from "@/lib/mapa/paleta";
+import { coordenadaDeDistrito, listaDistritos } from "@/lib/zonas";
 import type { ContactoEnMapa, PropsMapa } from "./tipos";
-import { CapaAgrupada, ControlesMapa, Mapa, useMapa } from "./mapcn/mapa";
+import { CapaAgrupada, CapaDistritos, ControlesMapa, Mapa, useMapa } from "./mapcn/mapa";
 
 /**
  * Mapa con MapLibre GL y un mapa base de OpenFreeMap (ADR-119). Mismo contrato que
@@ -195,6 +196,24 @@ export default function MapaMapLibre({
   );
 
   const paleta = useMemo(() => paletaMapa(estilo), [estilo]);
+  const distritos = useMemo<GeoJSON.FeatureCollection>(
+    () => ({
+      type: "FeatureCollection",
+      features: listaDistritos().flatMap((nombre) => {
+        const c = coordenadaDeDistrito(nombre);
+        return c
+          ? [
+              {
+                type: "Feature" as const,
+                properties: { nombre },
+                geometry: { type: "Point" as const, coordinates: [c.lng, c.lat] },
+              },
+            ]
+          : [];
+      }),
+    }),
+    [],
+  );
 
   return (
     <Mapa
@@ -212,6 +231,7 @@ export default function MapaMapLibre({
         zoom={zoom}
         clave={`${intento}:${seleccionado ?? ""}`}
       />
+      <CapaDistritos distritos={distritos} texto={paleta.texto} halo={paleta.halo} />
       <CapaCirculos circulos={circulos} />
       <CapaAgrupada
         datos={datos as unknown as GeoJSON.FeatureCollection<GeoJSON.Point>}

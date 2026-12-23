@@ -33,4 +33,24 @@ describe("Editor de estilos propios (ADR-121)", () => {
     expect(l).toContain("validarEstilo");
     expect(l).toContain("fallosDePaletaMapa");
   });
+
+  it("la vista inicial son tres decisiones; los 13 colores y los números quedan en Ajustes avanzados", () => {
+    const e = leer("src/components/cuenta/EditorEstilo.tsx");
+    for (const texto of ["¿Claro u oscuro?", "Color principal", "Bordes", "Ajustes avanzados"]) {
+      expect(e).toContain(texto);
+    }
+    // Los colores uno por uno están dentro del <details> de ajustes avanzados.
+    const antes = e.slice(0, e.indexOf("<details"));
+    expect(antes).not.toContain("TOKENS_COLOR.map");
+    expect(e.slice(e.indexOf("<details"))).toContain("TOKENS_COLOR.map");
+    // Fuera de los ajustes avanzados el mensaje es el sencillo, sin números.
+    expect(e).toContain("problemasSencillos");
+  });
+
+  it("el proveedor de estilo, que está en toda la app, no trae el validador de estilos propios", () => {
+    const p = leer("src/components/proveedores/EstiloProvider.tsx");
+    expect(p).not.toMatch(/^import .* from "@\/lib\/estilos\/propios"/m);
+    expect(p).toContain('import("@/lib/estilos/propios")');
+    expect(p).toContain("hayEstilosPropios()");
+  });
 });

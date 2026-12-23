@@ -10,6 +10,8 @@
 export interface DatosConexion {
   saveData?: boolean;
   effectiveType?: string;
+  /** `wifi`, `cellular`, `ethernet`… Solo Chrome en Android lo expone. */
+  type?: string;
 }
 
 const LENTAS = new Set(["slow-2g", "2g", "3g"]);
@@ -25,8 +27,18 @@ export function conexionLenta(c: DatosConexion | null = leerConexion()): boolean
   return c.saveData === true || (c.effectiveType !== undefined && LENTAS.has(c.effectiveType));
 }
 
-/** Solo se adelanta la descarga si se sabe que la conexión es buena y no hay ahorro de datos. */
+/**
+ * Solo se adelanta la descarga, sin que la persona lo pida, si el navegador CONFIRMA que no es
+ * una conexión de datos móviles: wifi o cable, y sin ahorro de datos. Con un plan prepago,
+ * 280 KB que nadie pidió cuestan dinero. Un navegador que no lo dice (Safari, Firefox) cuenta
+ * como «no confirmado»: el mapa se descarga al tocar «Mapa», no antes.
+ */
 export function puedePrecargar(c: DatosConexion | null = leerConexion()): boolean {
   if (!c) return false;
-  return c.saveData !== true && c.effectiveType === "4g";
+  return c.saveData !== true && (c.type === "wifi" || c.type === "ethernet");
+}
+
+/** La persona mostró que quiere el mapa (tocó «Mapa»): se puede empezar a bajarlo si la conexión no es lenta. */
+export function puedeAdelantarAlTocar(c: DatosConexion | null = leerConexion()): boolean {
+  return !conexionLenta(c);
 }

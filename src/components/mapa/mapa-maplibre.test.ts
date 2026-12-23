@@ -102,6 +102,15 @@ describe("mapa MapLibre", () => {
     expect(leer("src/app/page.tsx")).not.toMatch(/from "maplibre-gl"/);
   });
 
+  it("con datos móviles el mapa no se baja por adelantado: empieza al tocar «Mapa»", () => {
+    expect(leer("src/lib/mapa/conexion.ts")).toMatch(/c\.type === "wifi"/);
+    const a = leer("src/components/mapa/AdelantarMapa.tsx");
+    expect(a).toContain('a[href="/mapa"]');
+    expect(a).toContain("pointerdown");
+    expect(a).toContain("puedeAdelantarAlTocar()");
+    expect(leer("src/app/layout.tsx")).toContain("<AdelantarMapa />");
+  });
+
   it("mientras carga, el mapa muestra el color del suelo del estilo y no un hueco", () => {
     const p = leer("src/components/mapa/MapaReportes.tsx");
     expect(p).toMatch(/CargandoMapa = \(\) => \{[\s\S]*paletaMapa\(estilo\)/);
