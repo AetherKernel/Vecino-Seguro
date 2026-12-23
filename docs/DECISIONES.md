@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**62 decisiones registradas · 32 esperan validacion humana**
+**63 decisiones registradas · 33 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -42,6 +42,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-111 | Solo se dice que la autoridad fue avisada con un envío real aceptado, y siempre se ofrece llamar | Revisar los textos y los tres números. Si hay un municipio con canal real, probar que su respuesta marque el aviso como entregado. |
 | ADR-112 | Las notificaciones del Círculo salen por un service worker mínimo, con caída segura | Probar en un Android real: conceder el permiso, hacer que aparezca un aviso de cercanía y tocar la notificación. Confirmar que no aparece la pantalla de error. |
 | ADR-113 | Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps | Aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan. La licencia de RENIPRESS ya está confirmada en la ficha del conjunto de datos (ODC-By, el 2026-12-21). |
+| ADR-114 | main nunca ancla ni firma en la cadena pública, sea cual sea NEXT_PUBLIC_CHAIN_MODE | Confirmar que se acepta perder el mapa compartido por la cadena para el estreno, quitar las variables de cadena y de Privy en Vercel, y decidir si se retira la dependencia de Privy y viem con un ADR aparte. |
 
 ## Indice
 
@@ -109,6 +110,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-111](#adr-111) | Solo se dice que la autoridad fue avisada con un envío real aceptado, y siempre se ofrece llamar | IA | aceptada | alta | Producto y UX, Implementacion tecnica |
 | [ADR-112](#adr-112) | Las notificaciones del Círculo salen por un service worker mínimo, con caída segura | IA | aceptada | alta | Producto y UX, Implementacion tecnica |
 | [ADR-113](#adr-113) | Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps | IA+Humano | aceptada | alta | Producto y UX, Problema e impacto |
+| [ADR-114](#adr-114) | main nunca ancla ni firma en la cadena pública, sea cual sea NEXT_PUBLIC_CHAIN_MODE | IA+Humano | aceptada | alta | Problema e impacto, Implementacion tecnica |
 
 ---
 
@@ -2064,3 +2066,37 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `scripts/generar-hospitales.mjs`, `src/data/hospitales.json`, `src/lib/hospitales.ts`, `src/lib/trafico.ts`, `src/lib/hospitales.test.ts`
 
 > **Necesita decision humana:** Aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan. La licencia de RENIPRESS ya está confirmada en la ficha del conjunto de datos (ODC-By, el 2026-12-21).
+
+---
+
+## ADR-114
+
+### main nunca ancla ni firma en la cadena pública, sea cual sea NEXT_PUBLIC_CHAIN_MODE
+
+`2026-12-22` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** Producción desplegaba main con NEXT_PUBLIC_CHAIN_MODE=arbitrum y direcciones válidas (el sitio mostraba «Anclando de verdad en Arbitrum Sepolia»). Quien activaba la firma digital (Privy) o tenía una billetera inyectada escribía en una red pública la huella del aviso, su categoría, la zona y la ubicación redondeada (src/lib/flujo-reporte.ts), y eso no se puede borrar. La revisión de privacidad del 2026-12-21 mostró que las páginas de privacidad y borrado decían lo contrario, y José decidió que main no debe escribir datos de vecinos en una cadena pública.
+
+**Alternativas descartadas.**
+
+- *Dejar el modo arbitrum y solo avisarlo en /privacidad* — Seguiría escribiendo ubicaciones aproximadas que no se pueden borrar, y la mayoría de los vecinos no entiende qué significa firmar con una billetera.
+- *Pedir a quien despliega que quite la variable en Vercel* — Depende de una configuración que el código no controla ni prueba; basta un redeploy con la variable puesta para volver al riesgo.
+- *Borrar el adaptador de Arbitrum, Privy y /api/gas* — Es irreversible sin historial a mano y el equipo puede retomar la cadena con una decisión nueva; apagarla en la configuración basta y se puede probar.
+
+**Decision.** src/lib/config.ts fija modoCadena en «simulado» y la variable NEXT_PUBLIC_CHAIN_MODE ya no se lee. Con eso: obtenerAdaptadorDeCadena() devuelve siempre el simulado, ProveedorPrivy no monta el SDK, la tarjeta de firma digital no aparece, /api/gas responde 410 sin tocar el grifo, los avisos no se leen de la cadena (el mapa compartido por la cadena desaparece) y las pantallas no muestran «Prueba en cadena», «Transacción» ni «Costo del anclaje». El adaptador, los contratos y las pruebas del adaptador siguen en el repositorio. src/lib/chain/index.test.ts y src/lib/chain-apagada.test.ts garantizan que, aun con CHAIN_MODE=arbitrum, direcciones válidas, App ID de Privy y una wallet inyectada, no se llama a fetch ni a la wallet.
+
+**Consecuencias.**
+
+- Los avisos anclados antes de este cambio siguen en la red pública de pruebas y no se pueden borrar: /privacidad, /acerca y /borrar-cuenta lo dicen, y el detalle de esos avisos muestra una nota y el enlace al explorador.
+- Quien ya reportó mantiene sus avisos: viven en localStorage. Los avisos de otros vecinos que se leían de la cadena dejan de aparecer (los que se alcanzaron a guardar en el teléfono al publicar o confirmar quedan, sin actualizarse).
+- Sin cadena, main no tiene mapa compartido entre vecinos: cada teléfono ve solo lo suyo hasta que exista el backend (staging).
+- Quien activó la firma digital deja de ver esa tarjeta; su wallet embebida de Privy sigue existiendo en Privy pero nada la usa.
+- NEXT_PUBLIC_CHAIN_MODE, NEXT_PUBLIC_PRIVY_APP_ID, GAS_DRIP_PRIVATE_KEY y las direcciones de contratos en Vercel quedan sin efecto y conviene quitarlas.
+
+**Costo de revertir.** Bajo en código: volver a leer la variable en leerModo() y quitar los guardas; alto en lo social: reactivar la cadena exige una decisión nueva sobre privacidad, porque lo que se escribe no se puede borrar.
+
+**Sirve a.** Problema e impacto, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/lib/config.ts`, `src/lib/chain/index.test.ts`, `src/lib/chain-apagada.test.ts`, `src/app/api/gas/route.ts`, `src/components/proveedores/ProveedorPrivy.tsx`
+
+> **Necesita decision humana:** Confirmar que se acepta perder el mapa compartido por la cadena para el estreno, quitar las variables de cadena y de Privy en Vercel, y decidir si se retira la dependencia de Privy y viem con un ADR aparte.

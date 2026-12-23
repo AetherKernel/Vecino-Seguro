@@ -104,8 +104,9 @@ function PuenteFirma({ children }: { children: ReactNode }) {
 
 export function ProveedorPrivy({ children }: { children: ReactNode }) {
   const appId = CONFIG.walletAbstraction.privyAppId;
-  // Passthrough total sin App ID: cero SDK, cero red, cero riesgo para la beta.
-  if (!appId) return <>{children}</>;
+  // Passthrough total sin App ID o sin cadena real (ADR-114: `main` ya no firma ni ancla):
+  // cero SDK, cero red, y nunca se pide gas a /api/gas.
+  if (!appId || CONFIG.modoCadena !== "arbitrum") return <>{children}</>;
 
   const cadena = CADENA_POR_ID[CONFIG.chainId as keyof typeof CADENA_POR_ID] ?? arbitrumSepolia;
 

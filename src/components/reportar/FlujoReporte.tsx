@@ -12,14 +12,14 @@ import { useApp, type ResultadoEscalamiento } from "@/components/proveedores/App
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { CabeceraResultado } from "@/components/reportar/CabeceraResultado";
 import { Icono } from "@/components/ui/Icono";
-import { Aviso, Dato, EtiquetaSimulado } from "@/components/ui/primitivos";
+import { Aviso, Dato } from "@/components/ui/primitivos";
 import { POLITICA_RECOMPENSA } from "@/lib/antisybil";
 import { CATEGORIAS, esIdCategoria, obtenerCategoria } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import { textoConfirmaciones } from "@/lib/confirmaciones";
 import { autoridadAvisada } from "@/lib/emergencias";
 import { TEXTO_ETAPA, type EtapaFlujo, type ResultadoFlujo } from "@/lib/flujo-reporte";
-import { abreviarHash, formatearUsd } from "@/lib/formato";
+import { abreviarHash } from "@/lib/formato";
 import { formatearCoordenada } from "@/lib/geo";
 import { limpiarYComprimirImagen } from "@/lib/imagen";
 import type { Coordenada, IdCategoria } from "@/lib/tipos";
@@ -209,8 +209,8 @@ export function FlujoReporte() {
         ))}
 
         <Aviso tono="info" icono="candado">
-          Reportas con un alias. Tu identidad real no sale de este dispositivo y no se escribe en
-          la cadena.
+          Reportas con un nombre de usuario inventado (alias). Tu nombre y tu correo no se
+          publican.
         </Aviso>
       </div>
     );
@@ -624,17 +624,10 @@ export function FlujoReporte() {
         <section>
           <div className="mb-2 flex items-center justify-between">
             <h2 className="etiqueta-seccion">Comprobante</h2>
-            {reporte.cadena?.simulado ? <EtiquetaSimulado /> : null}
           </div>
           <div className="tarjeta divide-y divide-borde px-4 py-1">
             <Dato etiqueta="Categoría" valor={cat.nombre} />
             <Dato etiqueta="Huella del aviso" valor={abreviarHash(reporte.contentHash)} mono />
-            {reporte.cadena ? (
-              <>
-                <Dato etiqueta="Transaccion" valor={abreviarHash(reporte.cadena.txHash)} mono />
-                <Dato etiqueta="Costo del anclaje" valor={formatearUsd(reporte.cadena.costoGasUsd)} />
-              </>
-            ) : null}
             {reporte.evidencia ? (
               <Dato etiqueta="Código de la foto" valor={abreviarHash(reporte.evidencia.cid, 5)} mono />
             ) : null}

@@ -11,16 +11,15 @@ import { Aviso, Dato, EtiquetaSimulado } from "@/components/ui/primitivos";
 import { POLITICA_RECOMPENSA } from "@/lib/antisybil";
 import { textoConfirmaciones } from "@/lib/confirmaciones";
 import { obtenerCategoria } from "@/lib/categorias";
-import { abreviarHash, formatearBytes, formatearUsd, tiempoRelativo } from "@/lib/formato";
+import { abreviarHash, formatearBytes, tiempoRelativo } from "@/lib/formato";
 import { autoridadAvisada } from "@/lib/emergencias";
 import { formatearCoordenada } from "@/lib/geo";
 import type { DestinoEscalamiento, Reporte } from "@/lib/tipos";
 
 /**
- * Detalle de un reporte: que paso, que quedo en cadena, cuanto pago y como escalar.
- *
- * La seccion "Prueba en cadena" es deliberadamente explicita — es la diferencia
- * entre este producto y un grupo de WhatsApp, y el jurado tiene que poder verla.
+ * Detalle de un reporte: que paso, su comprobante local y las confirmaciones de otros vecinos.
+ * Si el aviso se envio a la red publica de pruebas antes de ADR-114, lo dice y enlaza el
+ * explorador; los avisos nuevos nunca llegan a una cadena.
  */
 
 const DESTINOS: { id: DestinoEscalamiento; etiqueta: string }[] = [
@@ -116,42 +115,34 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
           ) : null}
 
           <section>
-            <div className="mb-2 flex items-center justify-between">
-              <h3 className="etiqueta-seccion">Prueba en cadena</h3>
-              {reporte.cadena?.simulado ? <EtiquetaSimulado /> : null}
-            </div>
+            <h3 className="etiqueta-seccion mb-2">Comprobante</h3>
             <div className="tarjeta divide-y divide-borde px-4 py-1">
-              <Dato etiqueta="Hash del reporte" valor={abreviarHash(reporte.contentHash)} mono />
-              {reporte.cadena ? (
-                <>
-                  <Dato etiqueta="Transaccion" valor={abreviarHash(reporte.cadena.txHash)} mono />
-                  <Dato
-                    etiqueta="Bloque"
-                    valor={reporte.cadena.bloque.toLocaleString("es-PE")}
-                    mono
-                  />
-                  <Dato etiqueta="Costo del anclaje" valor={formatearUsd(reporte.cadena.costoGasUsd)} />
-                </>
-              ) : null}
-              <Dato etiqueta="Coordenada (truncada)" valor={formatearCoordenada(reporte.coordenada)} mono />
+              <Dato etiqueta="Huella del aviso" valor={abreviarHash(reporte.contentHash)} mono />
+              <Dato etiqueta="Ubicación redondeada" valor={formatearCoordenada(reporte.coordenada)} mono />
               {reporte.evidencia ? (
                 <Dato
-                  etiqueta="Evidencia IPFS"
+                  etiqueta="Código de la foto"
                   valor={`${abreviarHash(reporte.evidencia.cid, 5)} · ${formatearBytes(reporte.evidencia.bytes)}`}
                   mono
                 />
               ) : null}
             </div>
-            {reporte.cadena ? (
-              <a
-                href={reporte.cadena.urlExplorador}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="toque mt-2 inline-flex items-center gap-1.5 text-xs text-info"
-              >
-                Ver en el explorador
-                <Icono nombre="enlace" className="h-3.5 w-3.5" />
-              </a>
+            {reporte.cadena && !reporte.cadena.simulado ? (
+              <div className="mt-2 space-y-1">
+                <p className="text-xs leading-relaxed text-suave">
+                  Este aviso se envió a una red pública de pruebas (Arbitrum Sepolia) antes de esta
+                  versión, y ahí no se puede borrar.
+                </p>
+                <a
+                  href={reporte.cadena.urlExplorador}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="toque inline-flex items-center gap-1.5 text-xs text-info"
+                >
+                  Ver en el explorador
+                  <Icono nombre="enlace" className="h-3.5 w-3.5" />
+                </a>
+              </div>
             ) : null}
           </section>
 

@@ -4,6 +4,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { arbitrumSepolia } from "viem/chains";
 import { auth } from "@/auth";
 import { googleConfigurado } from "@/lib/auth/config";
+import { CONFIG } from "@/lib/config";
 import {
   CHAIN_ID_GOTEO,
   MONTO_GOTEO_WEI,
@@ -46,6 +47,11 @@ function excedeTopeGlobal(ahora: number): boolean {
 }
 
 export async function POST(solicitud: NextRequest): Promise<NextResponse> {
+  // ADR-114: `main` ya no firma ni ancla, así que no hay nada que fondear. Sin tocar el grifo.
+  if (CONFIG.modoCadena !== "arbitrum") {
+    return NextResponse.json({ goteado: false, codigo: "cadena_apagada" }, { status: 410 });
+  }
+
   // La misma valvula que el resto de la app: con login configurado, sesion o nada.
   if (googleConfigurado()) {
     const sesion = await auth();
