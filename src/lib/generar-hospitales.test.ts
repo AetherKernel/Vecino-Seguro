@@ -56,6 +56,7 @@ function generar(): ArchivoHospitales {
       fila("00000003", "HOSPITAL REPETIDO", "ATE", "", ""),
       fila("00000004", "HOSPITAL QUE NO ESTA EN OSM", "ATE", "", ""),
       fila("00006206", "HOSPITAL NACIONAL DOS DE MAYO", "LIMA", "", ""),
+      fila("00006218", "HOSPITAL NAC. DANIEL A. CARRION", "BELLAVISTA", "", ""),
       fila("00009251", "HOSPITAL NACIONAL GUILLERMO ALMENARA", "LA VICTORIA", -12.058273, -77.022538).replace("24 HORAS", "8.00 - 18.00"),
       fila("00007126", "HOSPITAL DE VENTANILLA", "VENTANILLA", -11.872983, -77.125724).replace("2074700", "ACTUALIZAR"),
       fila("00008266", "CENTRO MEDICO NAVAL", "BELLAVISTA", -12.06179, -77.090137),
@@ -67,7 +68,12 @@ function generar(): ArchivoHospitales {
       elements: [
         nodo("node", 7844298286, "Centro Odontológico Americano", -12.072708, -76.965038),
         nodo("way", 391950856, "Hospital Augusto B. Leguía", -12.035178, -77.033827),
+        // Dos de Mayo y Carrión: OpenStreetMap da el centro del edificio; la corrección pone la entrada,
+        // a 92 y 127 m. Tienen que seguir unidas a su ficha de RENIPRESS.
         conTelefono(nodo("way", 122554771, "Hospital Nacional Dos de Mayo", -12.055883, -77.015414)),
+        nodo("way", 777346012, "Hospital Nacional Daniel Alcides Carrión", -12.063268, -77.124118),
+        // Solo en OpenStreetMap, con el punto en el centro del contorno.
+        nodo("way", 391908588, "Policlínico Francisco Pizarro", -12.037009, -77.035138),
         conTelefono(nodo("way", 433817288, "Hospital Centro Médico Naval", -12.058758, -77.089862)),
         // OpenStreetMap trae horario y teléfono: no deben rellenar lo que se dejó vacío a propósito.
         conDatos(nodo("way", 10, "Hospital Guillermo Almenara", -12.058273, -77.022538)),
@@ -137,6 +143,21 @@ describe("generar-hospitales.mjs", () => {
     expect(establecimientos.find((h) => h.id === "renipress-00006206")!.telefono).toBeNull();
     const naval = establecimientos.filter((h) => /m[eé]dico naval/i.test(h.nombre));
     expect(naval.map((h) => [h.id, h.telefono])).toEqual([["renipress-00008266", null]]);
+  });
+
+  it("los puntos movidos a la entrada sobreviven al regenerar y no separan a Dos de Mayo ni a Carrión", () => {
+    for (const [patron, id, lat, lon] of [
+      [/dos de mayo/i, "renipress-00006206", -12.05655, -77.014911],
+      [/carri[oó]n/i, "renipress-00006218", -12.06285, -77.123034],
+    ] as const) {
+      const fichas = establecimientos.filter((h) => patron.test(h.nombre));
+      expect(fichas).toHaveLength(1);
+      expect(fichas[0]).toMatchObject({ id, lat, lon, fuentes: ["renipress", "osm"] });
+    }
+    expect(establecimientos.find((h) => h.id === "osm-way-391908588")).toMatchObject({
+      lat: -12.036912,
+      lon: -77.034891,
+    });
   });
 
   it("si el nombre se repite o no esta en OpenStreetMap, no adivina el punto", () => {

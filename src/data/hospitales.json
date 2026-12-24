@@ -2258,8 +2258,8 @@
       "direccion": "Avenida Álvarez de Arenales 1402",
       "telefono": null,
       "horario": null,
-      "lat": -12.078581,
-      "lon": -77.037148,
+      "lat": -12.078054,
+      "lon": -77.03671,
       "fuentes": [
         "osm"
       ],
@@ -2608,8 +2608,8 @@
       "direccion": "Avenida César Canevaro",
       "telefono": null,
       "horario": null,
-      "lat": -12.163468,
-      "lon": -76.969748,
+      "lat": -12.163486,
+      "lon": -76.96919,
       "fuentes": [
         "osm"
       ],
@@ -2712,8 +2712,8 @@
       "direccion": "Jirón Andrés Vigil 535",
       "telefono": "+51 1 4650048",
       "horario": null,
-      "lat": -12.063179,
-      "lon": -77.133113,
+      "lat": -12.063255,
+      "lon": -77.133631,
       "fuentes": [
         "osm"
       ],
@@ -3013,8 +3013,8 @@
       "direccion": "Jirón Almirante Miguel Grau 309",
       "telefono": null,
       "horario": null,
-      "lat": -12.144132,
-      "lon": -77.005818,
+      "lat": -12.144468,
+      "lon": -77.005495,
       "fuentes": [
         "osm"
       ],
@@ -3065,8 +3065,8 @@
       "direccion": "Av. Guardia Chalaca Nº 2176",
       "telefono": "6147474",
       "horario": "24 HORAS",
-      "lat": -12.063268,
-      "lon": -77.124118,
+      "lat": -12.06285,
+      "lon": -77.123034,
       "fuentes": [
         "renipress",
         "osm"
@@ -3155,8 +3155,8 @@
       "direccion": "Parque Historia de la Medicina Peruana S/n Altura Cuadra 13 Av Grau",
       "telefono": null,
       "horario": "24 HORAS",
-      "lat": -12.055883,
-      "lon": -77.015414,
+      "lat": -12.05655,
+      "lon": -77.014911,
       "fuentes": [
         "renipress",
         "osm"
@@ -3736,8 +3736,8 @@
       "direccion": "Avenida Francisco Pizarro 585",
       "telefono": "+511 4829995",
       "horario": null,
-      "lat": -12.037009,
-      "lon": -77.035138,
+      "lat": -12.036912,
+      "lon": -77.034891,
       "fuentes": [
         "osm"
       ],
@@ -3907,8 +3907,8 @@
       "direccion": "Avenida Próceres de la Independencia",
       "telefono": "+51 1 2531186",
       "horario": "Mo-Sa 07:00-19:00",
-      "lat": -12.008405,
-      "lon": -77.003643,
+      "lat": -12.008531,
+      "lon": -77.00396,
       "fuentes": [
         "osm"
       ],
