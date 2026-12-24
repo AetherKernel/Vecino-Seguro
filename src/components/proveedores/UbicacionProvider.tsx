@@ -30,12 +30,7 @@ import type { Coordenada } from "@/lib/tipos";
  */
 
 export type EstadoUbicacion =
-  | "inactiva"
-  | "buscando"
-  | "lista"
-  | "denegada"
-  | "no_soportada"
-  | "error";
+  "inactiva" | "buscando" | "lista" | "denegada" | "no_soportada" | "error";
 
 interface EstadoUbicacionApp {
   coordenada: Coordenada | null;
@@ -71,7 +66,17 @@ export function UbicacionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const alFallar = useCallback((error: GeolocationPositionError) => {
-    setEstado(error.code === error.PERMISSION_DENIED ? "denegada" : "error");
+    if (error.code === error.PERMISSION_DENIED) {
+      // Se suelta la vigilancia: si la persona activa el permiso y vuelve a tocar, `seguir`
+      // tiene que poder empezar otra (V1-002, V1-009). Con ella viva se quedaba sin hacer nada.
+      if (vigilancia.current !== null) {
+        navigator.geolocation.clearWatch(vigilancia.current);
+        vigilancia.current = null;
+      }
+      setEstado("denegada");
+      return;
+    }
+    setEstado("error");
   }, []);
 
   const seguir = useCallback(() => {

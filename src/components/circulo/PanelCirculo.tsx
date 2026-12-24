@@ -14,6 +14,7 @@ import {
   estadoDeContacto,
   reporteMasCercano,
   telefonoParaLlamar,
+  validarTelefono,
   type ContactoCirculo,
 } from "@/lib/circulo";
 import { tiempoRelativo } from "@/lib/formato";
@@ -122,33 +123,33 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
         <div className="mt-2 space-y-3 border-t border-borde pt-3">
           {contacto.origen === "vinculo" ? (
             <p className="text-xs leading-relaxed text-tenue">
-              Su posicion llega cifrada desde su teléfono. Compartir, por cuanto tiempo y
-              cortar es SU decisión (ADR-046): aquí no hay interruptor.
+              Su posicion llega cifrada desde su teléfono. Compartir, por cuanto tiempo y cortar es
+              SU decisión (ADR-046): aquí no hay interruptor.
             </p>
           ) : (
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs text-texto">Comparte su ubicación</p>
-              <p className="text-xs leading-relaxed text-tenue">
-                En la versión real lo decide el contacto desde su teléfono, no tu.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => alternarCompartir(contacto.id)}
-              role="switch"
-              aria-checked={contacto.compartiendo}
-              className={`relative h-6 w-11 shrink-0 rounded-full transition before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-[""] ${
-                contacto.compartiendo ? "bg-marca" : "bg-superficie-alta"
-              }`}
-            >
-              <span
-                className={`absolute top-0.5 h-5 w-5 rounded-full bg-fondo transition-all ${
-                  contacto.compartiendo ? "left-[1.375rem]" : "left-0.5"
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs text-texto">Comparte su ubicación</p>
+                <p className="text-xs leading-relaxed text-tenue">
+                  En la versión real lo decide el contacto desde su teléfono, no tu.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => alternarCompartir(contacto.id)}
+                role="switch"
+                aria-checked={contacto.compartiendo}
+                className={`relative h-6 w-11 shrink-0 rounded-full transition before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-[""] ${
+                  contacto.compartiendo ? "bg-marca" : "bg-superficie-alta"
                 }`}
-              />
-            </button>
-          </div>
+              >
+                <span
+                  className={`absolute top-0.5 h-5 w-5 rounded-full bg-fondo transition-all ${
+                    contacto.compartiendo ? "left-[1.375rem]" : "left-0.5"
+                  }`}
+                />
+              </button>
+            </div>
           )}
 
           <div>
@@ -188,8 +189,9 @@ function FormularioContacto() {
   const [nombre, setNombre] = useState("");
   const [telefono, setTelefono] = useState("");
   const [relacion, setRelacion] = useState("");
+  const [errorTelefono, setErrorTelefono] = useState<string | null>(null);
 
-  const valido = nombre.trim().length > 1 && telefono.trim().length >= 6;
+  const valido = nombre.trim().length > 1 && telefono.trim() !== "";
 
   if (!abierto) {
     return (
@@ -228,11 +230,22 @@ function FormularioContacto() {
           type="tel"
           inputMode="tel"
           value={telefono}
-          onChange={(e) => setTelefono(e.target.value.slice(0, 20))}
+          onChange={(e) => {
+            setTelefono(e.target.value.slice(0, 20));
+            setErrorTelefono(null);
+          }}
           placeholder="+51 987 654 321"
+          aria-invalid={errorTelefono !== null}
+          aria-describedby={errorTelefono ? "error-telefono-contacto" : undefined}
           className="toque w-full rounded-lg border border-borde bg-superficie-alta px-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
         />
       </div>
+
+      {errorTelefono ? (
+        <p id="error-telefono-contacto" role="alert" className="-mt-1 text-xs text-alerta">
+          {errorTelefono}
+        </p>
+      ) : null}
 
       <div>
         <label htmlFor="relacion-contacto" className="etiqueta-seccion mb-1 block">
@@ -248,8 +261,8 @@ function FormularioContacto() {
       </div>
 
       <p className="text-xs leading-relaxed text-tenue">
-        El teléfono se guarda solo en este dispositivo. No viaja en ningún reporte ni sale
-        hacia ningún servidor.
+        El teléfono se guarda solo en este dispositivo. No viaja en ningún reporte ni sale hacia
+        ningún servidor.
       </p>
 
       <div className="flex gap-2">
@@ -257,6 +270,12 @@ function FormularioContacto() {
           type="button"
           disabled={!valido}
           onClick={() => {
+            // Solo se guarda un número que sirva para llamar (V1-008).
+            const revisado = validarTelefono(telefono);
+            if (!revisado.ok) {
+              setErrorTelefono(revisado.mensaje);
+              return;
+            }
             agregarContacto({ nombre, telefono, relacion, radioAvisoM: 500 });
             setNombre("");
             setTelefono("");
@@ -296,9 +315,9 @@ function AccesoRequerido() {
         </span>
         <h2 className="mt-4 text-base font-semibold text-texto">El círculo necesita tu cuenta</h2>
         <p className="mt-2 text-xs leading-relaxed text-suave">
-          Es la única parte de la app que la pide, y por una razón concreta: aquí se guardan
-          los teléfonos de tu familia y las ubicaciones que te comparten. Es el dato más
-          sensible del producto, y con una cuenta detras puedes revocarlo.
+          Es la única parte de la app que la pide, y por una razón concreta: aquí se guardan los
+          teléfonos de tu familia y las ubicaciones que te comparten. Es el dato más sensible del
+          producto, y con una cuenta detras puedes revocarlo.
         </p>
         <p className="mt-2 text-xs leading-relaxed text-tenue">
           Si ves esto es que se cerró la sesión: vuelve a entrar para recuperar tu círculo.
@@ -318,8 +337,8 @@ function AccesoRequerido() {
           </button>
         ) : (
           <p className="mt-5 rounded-xl border border-borde bg-superficie-alta p-3 text-xs leading-relaxed text-tenue">
-            El acceso con Google todavía no está configurado en este despliegue, así que el
-            círculo no se puede activar aun.
+            El acceso con Google todavía no está configurado en este despliegue, así que el círculo
+            no se puede activar aun.
           </p>
         )}
       </div>
@@ -366,9 +385,7 @@ export function PanelCirculo() {
                       {aviso.zonaNombre} · {tiempoRelativo(aviso.creadoEn)}
                     </p>
                     {aviso.descripcion ? (
-                      <p className="mt-1 text-xs leading-relaxed text-tenue">
-                        {aviso.descripcion}
-                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-tenue">{aviso.descripcion}</p>
                     ) : null}
 
                     <div className="mt-3 flex gap-2">
@@ -402,8 +419,8 @@ export function PanelCirculo() {
 
       {permiso === "denied" ? (
         <Aviso tono="alerta" icono="campana">
-          Bloqueaste las notificaciones para este sitio. Los avisos siguen apareciendo aquí
-          dentro, pero no llegaran con la app cerrada.
+          Bloqueaste las notificaciones para este sitio. Los avisos siguen apareciendo aquí dentro,
+          pero no llegaran con la app cerrada.
         </Aviso>
       ) : null}
 
@@ -421,8 +438,7 @@ export function PanelCirculo() {
           <p className="py-6 text-center text-sm text-tenue">Cargando…</p>
         ) : contactos.length === 0 ? (
           <Aviso tono="info" icono="personas">
-            Tu círculo está vacío. Agrega a alguien y te avisamos si pasa algo cerca de donde
-            esta.
+            Tu círculo está vacío. Agrega a alguien y te avisamos si pasa algo cerca de donde esta.
           </Aviso>
         ) : (
           <div className="space-y-2">

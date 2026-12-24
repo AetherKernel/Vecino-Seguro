@@ -24,6 +24,7 @@ import type { HojaDetalle as TipoHojaDetalle } from "@/components/reportes/HojaD
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { BotonTrafico } from "./BotonTrafico";
 import type { ContactoEnMapa } from "./tipos";
+import { PASOS_PARA_ACTIVAR_UBICACION } from "@/lib/circulo-compartir";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 
 /**
@@ -121,6 +122,8 @@ export function MapaReportes() {
     if (motivo === "webgl") setMotor("leaflet");
     else setFalloBase(true);
   };
+  /** Se muestra cómo activar la ubicación cuando el navegador la tiene bloqueada (V1-002). */
+  const [ayudaBloqueo, setAyudaBloqueo] = useState(false);
   // La ubicacion viene del proveedor compartido: se mantiene al cambiar de pestana y
   // no depende de estar logueado (ADR-023).
   const {
@@ -186,6 +189,7 @@ export function MapaReportes() {
       return;
     }
     solicitar();
+    if (estadoUbicacion === "denegada") setAyudaBloqueo(true);
   };
 
   /** El buscador lleva el mapa al distrito elegido, con el mismo vuelo que «Mi ubicación». */
@@ -374,6 +378,14 @@ export function MapaReportes() {
       <div className="px-4 pt-3">
         <BotonTrafico />
       </div>
+
+      {ayudaBloqueo && estadoUbicacion === "denegada" && !posicionUsuario ? (
+        <div className="px-4 pt-3" role="status">
+          <Aviso tono="info" icono="ubicacion">
+            La ubicación está bloqueada para este sitio. {PASOS_PARA_ACTIVAR_UBICACION}
+          </Aviso>
+        </div>
+      ) : null}
 
       <div className="space-y-2 p-4">
         <div className="flex items-center justify-between gap-3">

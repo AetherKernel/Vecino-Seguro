@@ -19,6 +19,9 @@
   exigen un HMAC derivado de esa clave; una invitación sin aceptar caduca en 24 h como máximo (ADR-107).
 - Cada sobre de posición del círculo lleva atado su vínculo (AAD de AES-GCM): fuera de su vínculo no se abre (ADR-117).
 - El registro por hashes es de solo anexar y no lleva datos personales; borrar un reporte elimina su sal (ADR-105).
+- El servidor del círculo solo ve sobres cifrados; la clave viaja en el fragmento del enlace.
+- Aceptar compartir la ubicación pide el permiso del navegador en ese mismo toque; la pantalla solo dice «Compartes tu ubicación» si ya salió una posición (`estadoDeCompartir`, `src/lib/circulo-compartir.ts`), y si está bloqueada explica cómo activarla. Un teléfono del Círculo solo se guarda si sirve para llamar (`validarTelefono`).
+- «Borrar mis datos» no crea alias ni clave nuevos mientras esa pantalla está abierta (`debeCrearIdentidad`).
 - Lo simulado se etiqueta dentro del producto.
 - El mapa base lo sirve un tercero que ve la zona que se mira y la IP; los avisos nunca viajan a ese servidor. Si falla, los avisos siguen en la lista (ADR-119).
 - Un estilo de la app es solo datos validados (hex estricto, contraste 4.5:1, 7:1 en Alto contraste, lista cerrada de
