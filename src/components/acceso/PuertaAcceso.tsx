@@ -38,9 +38,9 @@ import { rutaRequiereSesion } from "@/lib/acceso";
 function mensajeDeError(codigo: string): string {
   switch (codigo) {
     case "Configuration":
-      return "El acceso con Google no está bien configurado en este despliegue. Avisa al equipo: sin eso no se puede entrar.";
+      return "El acceso con Google no está bien configurado todavía. Avisa al equipo: sin eso no se puede entrar.";
     case "AccessDenied":
-      return "Google no autorizo el acceso. Si cancelaste sin querer, puedes intentarlo otra vez.";
+      return "Google no autorizó el acceso. Si cancelaste sin querer, puedes intentarlo otra vez.";
     case "OAuthAccountNotLinked":
       return "Esa cuenta ya está vinculada de otra forma. Prueba con otra cuenta de Google.";
     case "Verification":

@@ -32,7 +32,7 @@ export default function ErrorGlobal({
             Vecino Seguro no pudo iniciar
           </h1>
           <p style={{ color: "#96a1b0", fontSize: "0.875rem", marginTop: "0.5rem" }}>
-            Recarga la pagina. Si sigue igual, cierra y vuelve a abrir el navegador.
+            Recarga la página. Si sigue igual, cierra y vuelve a abrir el navegador.
           </p>
           {error.digest ? (
             <p style={{ color: "#8995a4", fontSize: "0.6875rem", marginTop: "0.75rem" }}>

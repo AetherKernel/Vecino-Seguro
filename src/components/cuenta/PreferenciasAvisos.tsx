@@ -27,7 +27,7 @@ export function PreferenciasAvisos() {
       <div className="mb-2 flex items-center justify-between">
         <h2 className="etiqueta-seccion">Tus preferencias</h2>
         {registro.simulado ? (
-          <EtiquetaSimulado titulo="Se guardan en este teléfono y aún no se envia ningun aviso" />
+          <EtiquetaSimulado titulo="Se guardan en este teléfono y aún no se envía ningún aviso" />
         ) : null}
       </div>
       <div className="tarjeta divide-y divide-borde px-4">
@@ -45,7 +45,7 @@ export function PreferenciasAvisos() {
         />
       </div>
       <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-        Todavia no enviamos notificaciones ni correos: aqui queda lo que elegiste para cuando
+        Todavía no enviamos notificaciones ni correos: aquí queda lo que elegiste para cuando
         empecemos.
       </p>
       {error ? (

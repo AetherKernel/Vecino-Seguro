@@ -3,8 +3,8 @@ import { textoConfirmaciones } from "./confirmaciones";
 
 describe("textoConfirmaciones", () => {
   it("dice cuantos vecinos lo confirmaron", () => {
-    expect(textoConfirmaciones(0)).toBe("Todavia ningun vecino lo confirmo");
-    expect(textoConfirmaciones(1)).toBe("1 vecino lo confirmo");
+    expect(textoConfirmaciones(0)).toBe("Todavía ningún vecino lo confirmó");
+    expect(textoConfirmaciones(1)).toBe("1 vecino lo confirmó");
     expect(textoConfirmaciones(3)).toBe("3 vecinos lo confirmaron");
   });
 

@@ -11,8 +11,8 @@ export default function PaginaCirculo() {
   return (
     <div>
       <Encabezado
-        titulo="Mi circulo"
-        bajada="Con la red compartida activa: si pasa algo cerca de alguien que te comparte su ubicacion, te avisamos y le llamas al toque."
+        titulo="Mi círculo"
+        bajada="Con la red compartida activa: si pasa algo cerca de alguien que te comparte su ubicación, te avisamos y le llamas al toque."
       />
       <PanelCirculo />
     </div>

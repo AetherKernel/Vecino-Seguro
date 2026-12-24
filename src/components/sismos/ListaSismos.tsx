@@ -123,7 +123,7 @@ export function TarjetaSismo({
           ) : (
             <div className="flex items-center gap-2 text-xs text-tenue">
               <Icono nombre="ubicacion" className="h-3.5 w-3.5 shrink-0" />
-              <dd>Activa tu ubicación para saber a que distancia quedo</dd>
+              <dd>Activa tu ubicación para saber a que distancia quedó</dd>
             </div>
           )}
 
@@ -152,7 +152,7 @@ export function TarjetaSismo({
               </p>
             </div>
           ) : (
-            <p className="text-xs font-medium text-texto">¿Cómo lo sentiste tu?</p>
+            <p className="text-xs font-medium text-texto">¿Cómo lo sentiste tú?</p>
           )}
 
           <div className="mt-2 flex flex-wrap gap-1.5">

@@ -32,7 +32,7 @@ import { TEXTO_UBICACION_CIRCULO } from "@/lib/textos-consentimiento";
  * abre el enlace en el telefono, /circulo lo detecta al montar y abre el consentimiento.
  */
 
-const TEXTO_VENCIDA = "Ese codigo ya vencio: se puede aceptar durante 24 horas. Pide uno nuevo.";
+const TEXTO_VENCIDA = "Ese código ya venció: se puede aceptar durante 24 horas. Pide uno nuevo.";
 
 /** BarcodeDetector existe en Chrome/Android — el resto pega el enlace. */
 interface DetectorQR {
@@ -109,7 +109,7 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
       try {
         await navigator.share({
           title: "Vecino Seguro — círculo de cuidado",
-          text: "Compárteme tu ubicación en Vecino Seguro. Tú eliges por cuanto tiempo y puedes cortarla cuando quieras:",
+          text: "Compárteme tu ubicación en Vecino Seguro. Tú eliges por cuánto tiempo y puedes cortarla cuando quieras:",
           url: enlace,
         });
         return;
@@ -131,17 +131,17 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
     <div className="tarjeta space-y-3 p-4">
       {!enlace ? (
         <>
-          <p className="text-sm font-medium text-texto">¿A quien quieres cuidar?</p>
+          <p className="text-sm font-medium text-texto">¿A quién quieres cuidar?</p>
           <p className="text-xs leading-relaxed text-suave">
-            Genera un código y muestraselo (o mandale el enlace). Cuando lo acepte, esa
-            persona decide por cuanto tiempo te comparte su ubicación.
+            Genera un código y muéstraselo (o mándale el enlace). Cuando lo acepte, esa
+            persona decide por cuánto tiempo te comparte su ubicación.
           </p>
           <label className="block">
-            <span className="text-xs text-texto">Nombre (solo lo ves tu)</span>
+            <span className="text-xs text-texto">Nombre (solo lo ves tú)</span>
             <input
               value={nombre}
               onChange={(e) => setNombre(e.target.value)}
-              placeholder="Rosa (mama)"
+              placeholder="Rosa (mamá)"
               className="toque mt-1 w-full rounded-lg border border-borde bg-superficie-alta px-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
             />
           </label>
@@ -181,7 +181,7 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
       ) : (
         <>
           <p className="text-sm font-medium text-texto">
-            Muestrale este código a {nombre.trim()}
+            Muéstrale este código a {nombre.trim()}
           </p>
           {qr ? (
             <img
@@ -192,13 +192,13 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
           ) : null}
           <p className="text-center text-xs leading-relaxed text-tenue">
             La clave del cifrado viaja dentro del código, nunca por nuestro servidor.
-            Sirve durante 24 horas. Quien lo acepte elige por cuanto tiempo comparte — y puede
+            Sirve durante 24 horas. Quien lo acepte elige por cuánto tiempo comparte — y puede
             cortar cuando quiera.
           </p>
           {sinCanal ? (
             <Aviso tono="alerta" icono="alerta">
-              En esta version el canal del circulo todavia no esta activo: el codigo se genera,
-              pero la ubicacion no va a llegar.
+              En esta versión el canal del círculo todavía no está activo: el código se genera,
+              pero la ubicación no va a llegar.
             </Aviso>
           ) : null}
           {copiaManual ? (
@@ -432,14 +432,14 @@ function Consentimiento({
       </p>
       <p className="text-sm leading-relaxed text-texto">{TEXTO_UBICACION_CIRCULO}</p>
       <p className="text-xs leading-relaxed text-suave">
-        Si aceptas, tu posicion viajara cifrada y solo esa persona podra abrirla. Tú eliges
-        por cuanto tiempo, y puedes cortar cuando quieras con &ldquo;Dejar de
-        compartir&rdquo;, sin esperar el plazo: tu telefono deja de enviar al momento y la
+        Si aceptas, tu posición viajará cifrada y solo esa persona podrá abrirla. Tú eliges
+        por cuánto tiempo, y puedes cortar cuando quieras con &ldquo;Dejar de
+        compartir&rdquo;, sin esperar el plazo: tu teléfono deja de enviar al momento y la
         otra persona lo ve en unos segundos.
       </p>
 
       <fieldset>
-        <legend className="text-xs text-texto">¿Por cuanto tiempo?</legend>
+        <legend className="text-xs text-texto">¿Por cuánto tiempo?</legend>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {DURACIONES_COMPARTIR.map((d) => (
             <button
@@ -677,7 +677,7 @@ export function VincularCirculo() {
                 onClick={() => {
                   setAviso(null);
                   void revocarOtorgamiento(o.vinculoId).then((avisado) => {
-                    if (!avisado) setAviso("Tu teléfono ya no envia tu ubicación. No pudimos avisar al canal: tu contacto te vera como \u201csin senal\u201d.");
+                    if (!avisado) setAviso("Tu teléfono ya no envía tu ubicación. No pudimos avisar al canal: tu contacto te vera como \u201csin señal\u201d.");
                   });
                 }}
                 className="toque shrink-0 rounded-xl border border-alerta/40 px-3 text-xs font-semibold text-alerta"

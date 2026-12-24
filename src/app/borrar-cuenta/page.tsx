@@ -28,7 +28,7 @@ export default async function PaginaBorrarCuenta({
           <>
             <div role="status">
               <Aviso tono="exito" icono="check">
-                Listo: borramos tus datos y cerramos tu sesion.
+                Listo: borramos tus datos y cerramos tu sesión.
               </Aviso>
             </div>
             <Link

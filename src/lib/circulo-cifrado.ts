@@ -67,7 +67,7 @@ export async function cifrarSobre(
   contexto?: string,
 ): Promise<SobreCifrado> {
   const clave = await importarClave(claveB64, "encrypt");
-  if (!clave) throw new Error("Clave de circulo invalida");
+  if (!clave) throw new Error("Clave de círculo inválida");
 
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const texto = new TextEncoder().encode(JSON.stringify(contenido));
@@ -121,7 +121,7 @@ const ETIQUETA_ESCRITURA = "vecino-seguro:circulo:escritura:v1";
  */
 export async function tokenDeEscritura(claveB64: string): Promise<string> {
   const cruda = desdeBase64url(claveB64);
-  if (!cruda || cruda.length !== 16) throw new Error("Clave de circulo invalida");
+  if (!cruda || cruda.length !== 16) throw new Error("Clave de círculo inválida");
 
   const hmac = await crypto.subtle.importKey(
     "raw",

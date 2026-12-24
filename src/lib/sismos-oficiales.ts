@@ -246,13 +246,13 @@ export function evaluarAlerta(
  * El `grado` es lo que se agrega para pintar el mapa de intensidad.
  */
 export const NIVELES_INTENSIDAD = [
-  { grado: 1, id: "no_senti", etiqueta: "No lo senti", detalle: "Ni cuenta me di." },
-  { grado: 2, id: "leve", etiqueta: "Leve", detalle: "Apenas, como si pasara un camion." },
+  { grado: 1, id: "no_senti", etiqueta: "No lo sentí", detalle: "Ni cuenta me di." },
+  { grado: 2, id: "leve", etiqueta: "Leve", detalle: "Apenas, como si pasara un camión." },
   {
     grado: 3,
     id: "moderado",
     etiqueta: "Moderado",
-    detalle: "Se movieron las lamparas o el agua.",
+    detalle: "Se movieron las lámparas o el agua.",
   },
   { grado: 4, id: "fuerte", etiqueta: "Fuerte", detalle: "Se cayeron cosas, costo caminar." },
   {

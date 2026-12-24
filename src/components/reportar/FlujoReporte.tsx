@@ -240,7 +240,7 @@ export function FlujoReporte() {
 
         <div>
           <label htmlFor="descripcion" className="etiqueta-seccion mb-1.5 block">
-            {categoria === "sismo_sentido" ? "Que tan fuerte lo sentiste" : "Que viste (opcional)"}
+            {categoria === "sismo_sentido" ? "Qué tan fuerte lo sentiste" : "Qué viste (opcional)"}
           </label>
 
           {/* Un toque en vez de teclear. En sismos hacen de escala de intensidad. */}
@@ -387,18 +387,18 @@ export function FlujoReporte() {
                       <p className="mt-2 text-xs leading-relaxed text-ambar">
                         Tu navegador te ubico con un margen de ±{Math.round(precisionM)} m
                         (probablemente por wifi, no por GPS). El distrito de abajo puede estar mal:
-                        revisalo antes de publicar.
+                        revísalo antes de publicar.
                       </p>
                     ) : null}
 
                     {!zona.confiable && !zonaManual ? (
                       <p className="mt-2 text-xs leading-relaxed text-ambar">
-                        Estas entre distritos. Lo detectado es una aproximacion.
+                        Estás entre distritos. Lo detectado es una aproximación.
                       </p>
                     ) : null}
 
                     <label htmlFor="distrito" className="mt-3 block text-xs text-tenue">
-                      Distrito (corrigelo si no es el tuyo)
+                      Distrito (corrígelo si no es el tuyo)
                     </label>
                     <select
                       id="distrito"

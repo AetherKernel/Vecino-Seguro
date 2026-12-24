@@ -123,7 +123,7 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
         <div className="mt-2 space-y-3 border-t border-borde pt-3">
           {contacto.origen === "vinculo" ? (
             <p className="text-xs leading-relaxed text-tenue">
-              Su posicion llega cifrada desde su teléfono. Compartir, por cuanto tiempo y cortar es
+              Su posición llega cifrada desde su teléfono. Compartir, por cuánto tiempo y cortar es
               SU decisión (ADR-046): aquí no hay interruptor.
             </p>
           ) : (
@@ -216,7 +216,7 @@ function FormularioContacto() {
           id="nombre-contacto"
           value={nombre}
           onChange={(e) => setNombre(e.target.value.slice(0, 40))}
-          placeholder="Rosa (mama)"
+          placeholder="Rosa (mamá)"
           className="toque w-full rounded-lg border border-borde bg-superficie-alta px-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
         />
       </div>
@@ -249,7 +249,7 @@ function FormularioContacto() {
 
       <div>
         <label htmlFor="relacion-contacto" className="etiqueta-seccion mb-1 block">
-          Relacion (opcional)
+          Relación (opcional)
         </label>
         <input
           id="relacion-contacto"
@@ -338,7 +338,7 @@ function AccesoRequerido() {
         ) : (
           <p className="mt-5 rounded-xl border border-borde bg-superficie-alta p-3 text-xs leading-relaxed text-tenue">
             El acceso con Google todavía no está configurado en este despliegue, así que el círculo
-            no se puede activar aun.
+            no se puede activar aún.
           </p>
         )}
       </div>
@@ -420,7 +420,7 @@ export function PanelCirculo() {
       {permiso === "denied" ? (
         <Aviso tono="alerta" icono="campana">
           Bloqueaste las notificaciones para este sitio. Los avisos siguen apareciendo aquí dentro,
-          pero no llegaran con la app cerrada.
+          pero no llegarán con la app cerrada.
         </Aviso>
       ) : null}
 
@@ -438,7 +438,7 @@ export function PanelCirculo() {
           <p className="py-6 text-center text-sm text-tenue">Cargando…</p>
         ) : contactos.length === 0 ? (
           <Aviso tono="info" icono="personas">
-            Tu círculo está vacío. Agrega a alguien y te avisamos si pasa algo cerca de donde esta.
+            Tu círculo está vacío. Agrega a alguien y te avisamos si pasa algo cerca de dónde está.
           </Aviso>
         ) : (
           <div className="space-y-2">
@@ -459,7 +459,7 @@ export function PanelCirculo() {
             "Si aparece un reporte dentro del radio que elegiste alrededor de esa persona, te avisamos.",
             "El aviso trae su teléfono a un toque, porque lo primero que uno hace es llamar.",
             "Los teléfonos se quedan en tu dispositivo. Las posiciones viajan cifradas de extremo a extremo: el servidor solo ve sobres que no puede abrir (ADR-046).",
-            "Quien comparte elige por cuanto tiempo (15 min, 1 h, 8 h o indefinido) y puede cortar cuando quiera con Dejar de compartir. Lo ves en unos segundos.",
+            "Quien comparte elige por cuánto tiempo (15 min, 1 h, 8 h o hasta que lo detenga) y puede cortar cuando quiera con Dejar de compartir. Lo ves en unos segundos.",
             "Cada código se puede aceptar durante 24 horas.",
           ].map((linea) => (
             <li key={linea} className="flex gap-2 text-xs leading-relaxed text-suave">

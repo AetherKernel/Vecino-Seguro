@@ -176,7 +176,7 @@ export function VistaEventosPublica() {
             </ul>
             <p className="mt-2 text-xs leading-relaxed text-tenue">
               Sin cuenta ves qué pasó y dónde. El detalle, la ubicación exacta en el mapa y
-              quien lo confirmo no se muestran: eso es del vecindario.
+              quien lo confirmó no se muestran: eso es del vecindario.
             </p>
           </div>
         ) : null}

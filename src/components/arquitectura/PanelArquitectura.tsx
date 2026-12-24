@@ -197,7 +197,7 @@ export function PanelArquitectura() {
       {seccion === "entrega" ? (
         <div className="space-y-5">
           <section>
-            <h2 className="etiqueta-seccion mb-2">Limites honestos de esta beta</h2>
+            <h2 className="etiqueta-seccion mb-2">Límites honestos de esta beta</h2>
             <div className="space-y-2">
               {limites.map((l) => (
                 <Tarjeta key={l.tema} className="p-3.5">
@@ -289,8 +289,8 @@ function SeccionDecisiones() {
     <div className="space-y-5">
       <Tarjeta>
         <p className="text-xs leading-relaxed text-suave">
-          Este proyecto se construye con asistencia de IA. Cada decision no trivial queda registrada
-          con sus alternativas descartadas y su costo de revertir, antes de escribir el codigo.{" "}
+          Este proyecto se construye con asistencia de IA. Cada decisión no trivial queda registrada
+          con sus alternativas descartadas y su costo de revertir, antes de escribir el código.{" "}
           <span className="text-texto">{DECISIONES.length} decisiones</span> registradas,{" "}
           <span className="text-ambar">{DECISIONES_PENDIENTES.length} esperan</span> que una persona
           del equipo las apruebe.
@@ -302,7 +302,7 @@ function SeccionDecisiones() {
 
       {DECISIONES_PENDIENTES.length > 0 ? (
         <section>
-          <h2 className="etiqueta-seccion mb-2">Esperan decision humana</h2>
+          <h2 className="etiqueta-seccion mb-2">Esperan decisión humana</h2>
           <div className="space-y-2">
             {DECISIONES_PENDIENTES.map((d) => (
               <div key={d.id} className="rounded-xl border border-ambar/35 bg-ambar/8 p-3.5">

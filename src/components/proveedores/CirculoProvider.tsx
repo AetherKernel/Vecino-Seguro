@@ -502,7 +502,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
         nombre: datos.nombre.trim() || "Sin nombre",
         telefono: datos.telefono.trim(),
         relacion: datos.relacion.trim() || "Contacto",
-        alias: "esperando aceptacion",
+        alias: "esperando aceptación",
         compartiendo: false,
         coordenada: null,
         actualizadoEn: 0,

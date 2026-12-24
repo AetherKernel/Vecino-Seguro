@@ -15,8 +15,8 @@ export function DocumentoEnRevision({ titulo }: { titulo: string }) {
           Borrador en revisión legal
         </p>
         <p className="text-sm leading-relaxed text-suave">
-          El texto definitivo se publicara en esta misma direccion cuando lo apruebe la
-          revision legal. Version actual: <span className="font-mono">{VERSION_TERMINOS}</span>.
+          El texto definitivo se publicará en esta misma dirección cuando lo apruebe la
+          revision legal. Versión actual: <span className="font-mono">{VERSION_TERMINOS}</span>.
         </p>
         <p className="text-sm leading-relaxed text-suave">
           Puedes descargar tus datos desde Cuenta y borrarlos cuando quieras.

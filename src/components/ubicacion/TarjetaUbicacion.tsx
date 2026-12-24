@@ -40,7 +40,7 @@ export function TarjetaUbicacion() {
           </p>
           <p className="mt-0.5 text-[11px] text-tenue">
             {actualizadoEn ? `Actualizada ${tiempoRelativo(actualizadoEn)}` : "En seguimiento"} ·
-            no sale de tu telefono
+            no sale de tu teléfono
           </p>
           {precisionPobre ? (
             <p className="mt-1.5 text-[11px] leading-relaxed text-ambar">
@@ -88,7 +88,7 @@ export function TarjetaUbicacion() {
         <span className="block text-[11px] leading-relaxed text-tenue">
           {estado === "error"
             ? "No se pudo obtener. Toca para reintentar."
-            : "Se queda en tu teléfono, no viaja a ningun servidor."}
+            : "Se queda en tu teléfono, no viaja a ningún servidor."}
         </span>
       </span>
       {estado !== "buscando" ? (

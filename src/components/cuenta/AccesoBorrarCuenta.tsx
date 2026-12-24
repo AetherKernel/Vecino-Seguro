@@ -45,7 +45,7 @@ export function AccesoBorrarCuenta() {
     <div className="space-y-3">
       {registro.simulado ? (
         <Aviso tono="info" icono="candado">
-          En esta version tus avisos viven solo en este telefono: aqui se borra lo de este
+          En esta versión tus avisos viven solo en este teléfono: aquí se borra lo de este
           dispositivo.
         </Aviso>
       ) : null}

@@ -220,7 +220,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const guardarConsentimiento = useCallback<EstadoApp["guardarConsentimiento"]>(
     async (opciones) => {
       if (!identidad) {
-        return { ok: false, mensaje: "Todavia estamos preparando tu cuenta. Intenta en un momento." };
+        return { ok: false, mensaje: "Todavía estamos preparando tu cuenta. Intenta en un momento." };
       }
       const resultado = await registro.guardarConsentimiento(
         { versionTerminos: VERSION_TERMINOS, ...opciones },
@@ -249,7 +249,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return {
           ok: false,
           codigo: "error",
-          mensaje: "Todavia estamos preparando tu cuenta. Intenta en un momento.",
+          mensaje: "Todavía estamos preparando tu cuenta. Intenta en un momento.",
           proximoPermitidoEn: null,
         };
       }
@@ -297,7 +297,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const corroborar = useCallback<EstadoApp["corroborar"]>(
     async (idReporte) => {
       if (!identidad) {
-        return { ok: false, mensaje: "Todavia estamos preparando tu cuenta. Intenta en un momento." };
+        return { ok: false, mensaje: "Todavía estamos preparando tu cuenta. Intenta en un momento." };
       }
       const resultado = await registro.corroborar(idReporte, ubicacion.coordenada, identidad);
       if (!resultado.ok) {
@@ -319,7 +319,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const denunciar = useCallback<EstadoApp["denunciar"]>(
     async (idReporte, motivo, detalle) => {
       if (!identidad) {
-        return { ok: false, mensaje: "Todavia estamos preparando tu cuenta. Intenta en un momento." };
+        return { ok: false, mensaje: "Todavía estamos preparando tu cuenta. Intenta en un momento." };
       }
       const resultado = await registro.denunciar(
         idReporte,
@@ -333,12 +333,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       if (resultado.oculto) await recargar();
       if (registro.simulado) {
-        return { ok: true, mensaje: "Quedo anotado solo en este telefono: aun no llega a nadie." };
+        return { ok: true, mensaje: "Quedó anotado solo en este teléfono: aún no llega a nadie." };
       }
       return {
         ok: true,
         mensaje: resultado.oculto
-          ? "Gracias. El aviso quedo oculto mientras el equipo lo revisa."
+          ? "Gracias. El aviso quedó oculto mientras el equipo lo revisa."
           : "Gracias. El equipo revisara este aviso.",
       };
     },
@@ -348,7 +348,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const borrarReporte = useCallback<EstadoApp["borrarReporte"]>(
     async (idReporte) => {
       if (!identidad) {
-        return { ok: false, mensaje: "Todavia estamos preparando tu cuenta. Intenta en un momento." };
+        return { ok: false, mensaje: "Todavía estamos preparando tu cuenta. Intenta en un momento." };
       }
       const resultado = await registro.borrarReporte(idReporte, identidad);
       if (!resultado.ok) return { ok: false, mensaje: resultado.mensaje };
@@ -361,7 +361,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const descargarMisDatos = useCallback<EstadoApp["descargarMisDatos"]>(async () => {
     if (!identidad) {
-      return { ok: false, mensaje: "Todavia estamos preparando tu cuenta. Intenta en un momento." };
+      return { ok: false, mensaje: "Todavía estamos preparando tu cuenta. Intenta en un momento." };
     }
     const resultado = await registro.misDatos(identidad);
     return resultado.ok
@@ -371,7 +371,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const borrarMisDatos = useCallback<EstadoApp["borrarMisDatos"]>(async () => {
     if (!identidad) {
-      return { ok: false, mensaje: "Todavia estamos preparando tu cuenta. Intenta en un momento." };
+      return { ok: false, mensaje: "Todavía estamos preparando tu cuenta. Intenta en un momento." };
     }
     const resultado = await registro.borrarMisDatos(identidad);
     if (!resultado.ok) return { ok: false, mensaje: resultado.mensaje };

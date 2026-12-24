@@ -5,8 +5,10 @@ import { IndicadorRed } from "@/components/ui/IndicadorRed";
 export const metadata = {
   // El layout raiz aplica la plantilla "%s · Vecino Seguro".
   title: "Arquitectura",
+  // Pantalla para el equipo: no se enlaza desde la app ni la indexan los buscadores (V1-014).
+  robots: { index: false, follow: false },
   description:
-    "Como esta construido Vecino Seguro: capas, flujo de un reporte, backend y registro, bitacora de decisiones y limites declarados de la beta.",
+    "Cómo está construido Vecino Seguro: capas, flujo de un reporte, backend y registro, bitacora de decisiones y límites declarados de la beta.",
 };
 
 export default function PaginaArquitectura() {
@@ -14,7 +16,7 @@ export default function PaginaArquitectura() {
     <div>
       <Encabezado
         titulo="Arquitectura"
-        bajada="Como esta construido esto, que funciona de verdad y que todavia no. Todo sale de los mismos archivos que generan la documentacion del repositorio."
+        bajada="Cómo está construido esto, qué funciona de verdad y qué todavía no. Todo sale de los mismos archivos que generan la documentacion del repositorio."
         accion={<IndicadorRed />}
       />
       <PanelArquitectura />

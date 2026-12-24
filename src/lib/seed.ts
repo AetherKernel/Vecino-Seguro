@@ -72,7 +72,7 @@ const SEMILLAS: readonly Semilla[] = [
   },
   {
     categoria: "actividad_sospechosa",
-    descripcion: "Confirmo la moto sin placa, ahora parada frente al parque.",
+    descripcion: "Confirmó la moto sin placa, ahora parada frente al parque.",
     coordenada: { lat: -11.9772, lng: -76.9936 },
     minutosAtras: 18,
     autorDireccion: "0x22b8c7e1f9043ad65c1e88b2703f4a19de5c7f80",

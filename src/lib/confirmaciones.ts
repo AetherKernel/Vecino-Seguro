@@ -3,7 +3,7 @@
  * sin montos, puntos ni rankings. Funcion pura.
  */
 export function textoConfirmaciones(cantidad: number): string {
-  if (cantidad <= 0) return "Todavia ningun vecino lo confirmo";
-  if (cantidad === 1) return "1 vecino lo confirmo";
+  if (cantidad <= 0) return "Todavía ningún vecino lo confirmó";
+  if (cantidad === 1) return "1 vecino lo confirmó";
   return `${cantidad} vecinos lo confirmaron`;
 }
