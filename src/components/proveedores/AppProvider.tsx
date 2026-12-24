@@ -83,6 +83,8 @@ interface EstadoApp {
   cargando: boolean;
   /** Mensaje cuando no se pudo leer la red de vecinos; null si todo va bien. */
   errorRed: string | null;
+  /** Vuelve a leer los reportes. Lo usa el Circulo con la app oculta (ADR-134). */
+  recargarReportes: () => Promise<void>;
   registro: InfoRegistro;
   misReportes: Reporte[];
   /** Lo que la persona con sesion acepto (ADR-108); null si nada o sin sesion. */
@@ -448,6 +450,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       reportes,
       cargando,
       errorRed,
+      recargarReportes: recargar,
       registro: infoDe(registro),
       misReportes: mios,
       consentimiento,
@@ -474,6 +477,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     faltaConsentimiento,
     guardarConsentimiento,
     identidad,
+    recargar,
     registro,
     reiniciarDemo,
     reportes,

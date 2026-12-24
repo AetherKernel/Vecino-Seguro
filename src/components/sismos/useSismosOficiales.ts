@@ -12,6 +12,7 @@ import {
   type SismoOficial,
 } from "@/lib/sismos-oficiales";
 import { cargarRespuestas, guardarRespuesta } from "@/lib/sismos-repositorio";
+import { sondearALaVista } from "@/lib/sondeo";
 import { nombreDeZona } from "@/lib/zonas";
 
 /**
@@ -20,7 +21,7 @@ import { nombreDeZona } from "@/lib/zonas";
  * Consulta /api/sismos, que hace de puente con el IGP y vive en el backend (ADR-105).
  * Sin backend la ruta no existe: se avisa con honestidad y la pantalla sigue.
  * Refresca cada 2 minutos: el IGP tarda minutos en publicar, pedirlo mas seguido no
- * adelanta nada y castiga a un servicio publico.
+ * adelanta nada y castiga a un servicio publico. Con la app oculta no pregunta.
  */
 
 const INTERVALO_REFRESCO_MS = 2 * 60 * 1000;
@@ -83,12 +84,11 @@ export function useSismosOficiales() {
       }
     };
 
-    void consultar();
-    const id = setInterval(() => void consultar(), INTERVALO_REFRESCO_MS);
+    const parar = sondearALaVista(() => void consultar(), INTERVALO_REFRESCO_MS);
 
     return () => {
       vigente = false;
-      clearInterval(id);
+      parar();
     };
   }, []);
 

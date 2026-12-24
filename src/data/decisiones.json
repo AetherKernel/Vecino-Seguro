@@ -3471,6 +3471,47 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "José: mirar el logo en Ensayo, en un teléfono y con la app instalada. La regla de logo del núcleo sigue marcada como borrador. Kiara mantiene el Design System y tiene que enterarse de que su copia del repo se actualizó."
+    },
+    {
+      "id": "ADR-134",
+      "titulo": "Con la app oculta, el Círculo solo sigue consultando si puede avisar de un reporte cerca de un contacto",
+      "fecha": "2026-12-24",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "Los contactos del Círculo se leían cada 20 s y los sismos cada 2 min aunque la app estuviera oculta; los reportes ya se pausaban. Eso gasta batería, datos y servidor. Pero la notificación «Reporte cerca de…» sirve sobre todo cuando nadie está mirando la app, y con los reportes en pausa se comparaba contra una lista vieja.",
+      "opciones": [
+        {
+          "nombre": "Pausar todo con la app oculta",
+          "descartada_porque": "Apaga la notificación justo cuando más sirve. Es una función de cuidado y no se quita para ahorrar consultas."
+        },
+        {
+          "nombre": "Seguir igual con la app oculta, cada 20 s",
+          "descartada_porque": "Consulta también cuando no hay de quién avisar o falta el permiso, y los navegadores frenan esos temporizadores a uno por minuto."
+        },
+        {
+          "nombre": "Notificaciones enviadas por el servidor (Web Push)",
+          "descartada_porque": "Es lo único que avisaría con la app cerrada, pero el servidor no puede saber qué reporte está cerca: las posiciones le llegan cifradas. Pide un diseño propio."
+        }
+      ],
+      "decision": "Con la app oculta se pausan sismos, contactos y reportes, y al volver se consulta en el momento. Hay una excepción: si las notificaciones están permitidas y al menos un contacto comparte su ubicación por un vínculo vigente, el Círculo lee contactos y reportes cada 60 s, y la notificación sale. Las dos condiciones se revisan en cada turno. Enviar la posición propia no se pausa nunca. Está en src/lib/sondeo.ts.",
+      "consecuencias": [
+        "Un reporte cerca de un contacto puede tardar alrededor de un minuto en avisarse con la app oculta.",
+        "Límite conocido: el sistema puede congelar o cerrar la página en segundo plano, sobre todo en iPhone y con ahorro de batería. Entonces no hay consultas ni notificación hasta volver a la app; el aviso no está asegurado.",
+        "Quien tiene la app oculta sin permiso de notificaciones, o sin nadie que le comparta, no hace consultas de lectura.",
+        "Con la app cerrada no llega ningún aviso, igual que antes."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: quitar la excepción o cambiar el intervalo en un archivo.",
+      "criterios_rubrica": [
+        "ux"
+      ],
+      "evidencia": [
+        "src/lib/sondeo.ts",
+        "src/lib/sondeo.test.ts",
+        "src/components/proveedores/CirculoProvider.tsx"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "José: confirmar los 60 s con la app oculta y que se acepta el límite: si el teléfono congela la página, el aviso no sale hasta volver a abrirla."
     }
   ]
 }

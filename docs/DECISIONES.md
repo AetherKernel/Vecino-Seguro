@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**84 decisiones registradas · 40 esperan validacion humana**
+**85 decisiones registradas · 41 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -50,6 +50,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-127 | Si falla una navegación, el service worker muestra una página propia con el 105, el 116 y el 106 | Probar en un Android y un iPhone reales: abrir la app con red, activar el modo avión, tocar una pestaña, llamar desde la página y volver con «Reintentar». Confirmar también que entrar con Google sigue igual. |
 | ADR-128 | Las categorías se reconocen por su icono, y el ámbar relleno queda para actuar | Confirmar en pantalla el tamaño de los puntos con icono y que «Simulado» en gris siga notándose lo suficiente. |
 | ADR-129 | El logo de la app es el Hexágono Farola del núcleo de marca y el escudo deja de usarse | José: mirar el logo en Ensayo, en un teléfono y con la app instalada. La regla de logo del núcleo sigue marcada como borrador. Kiara mantiene el Design System y tiene que enterarse de que su copia del repo se actualizó. |
+| ADR-134 | Con la app oculta, el Círculo solo sigue consultando si puede avisar de un reporte cerca de un contacto | José: confirmar los 60 s con la app oculta y que se acepta el límite: si el teléfono congela la página, el aviso no sale hasta volver a abrirla. |
 
 ## Indice
 
@@ -139,6 +140,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-127](#adr-127) | Si falla una navegación, el service worker muestra una página propia con el 105, el 116 y el 106 | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-128](#adr-128) | Las categorías se reconocen por su icono, y el ámbar relleno queda para actuar | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-129](#adr-129) | El logo de la app es el Hexágono Farola del núcleo de marca y el escudo deja de usarse | IA+Humano | aceptada | alta | Producto y UX |
+| [ADR-134](#adr-134) | Con la app oculta, el Círculo solo sigue consultando si puede avisar de un reporte cerca de un contacto | IA | propuesta | alta | Producto y UX |
 
 ---
 
@@ -2815,3 +2817,36 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `docs/design-system/marca/03-logo.md`, `public/marca/simbolo-negativo.svg`, `src/components/ui/SimboloMarca.tsx`, `src/components/ui/marca.test.ts`, `src/app/opengraph-image.tsx`
 
 > **Necesita decision humana:** José: mirar el logo en Ensayo, en un teléfono y con la app instalada. La regla de logo del núcleo sigue marcada como borrador. Kiara mantiene el Design System y tiene que enterarse de que su copia del repo se actualizó.
+
+---
+
+## ADR-134
+
+### Con la app oculta, el Círculo solo sigue consultando si puede avisar de un reporte cerca de un contacto
+
+`2026-12-24` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Los contactos del Círculo se leían cada 20 s y los sismos cada 2 min aunque la app estuviera oculta; los reportes ya se pausaban. Eso gasta batería, datos y servidor. Pero la notificación «Reporte cerca de…» sirve sobre todo cuando nadie está mirando la app, y con los reportes en pausa se comparaba contra una lista vieja.
+
+**Alternativas descartadas.**
+
+- *Pausar todo con la app oculta* — Apaga la notificación justo cuando más sirve. Es una función de cuidado y no se quita para ahorrar consultas.
+- *Seguir igual con la app oculta, cada 20 s* — Consulta también cuando no hay de quién avisar o falta el permiso, y los navegadores frenan esos temporizadores a uno por minuto.
+- *Notificaciones enviadas por el servidor (Web Push)* — Es lo único que avisaría con la app cerrada, pero el servidor no puede saber qué reporte está cerca: las posiciones le llegan cifradas. Pide un diseño propio.
+
+**Decision.** Con la app oculta se pausan sismos, contactos y reportes, y al volver se consulta en el momento. Hay una excepción: si las notificaciones están permitidas y al menos un contacto comparte su ubicación por un vínculo vigente, el Círculo lee contactos y reportes cada 60 s, y la notificación sale. Las dos condiciones se revisan en cada turno. Enviar la posición propia no se pausa nunca. Está en src/lib/sondeo.ts.
+
+**Consecuencias.**
+
+- Un reporte cerca de un contacto puede tardar alrededor de un minuto en avisarse con la app oculta.
+- Límite conocido: el sistema puede congelar o cerrar la página en segundo plano, sobre todo en iPhone y con ahorro de batería. Entonces no hay consultas ni notificación hasta volver a la app; el aviso no está asegurado.
+- Quien tiene la app oculta sin permiso de notificaciones, o sin nadie que le comparta, no hace consultas de lectura.
+- Con la app cerrada no llega ningún aviso, igual que antes.
+
+**Costo de revertir.** Bajo: quitar la excepción o cambiar el intervalo en un archivo.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `src/lib/sondeo.ts`, `src/lib/sondeo.test.ts`, `src/components/proveedores/CirculoProvider.tsx`
+
+> **Necesita decision humana:** José: confirmar los 60 s con la app oculta y que se acepta el límite: si el teléfono congela la página, el aviso no sale hasta volver a abrirla.

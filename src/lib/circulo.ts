@@ -99,6 +99,13 @@ export function aplicarLectura(
 export const esVinculoAnterior = (contacto: ContactoCirculo): boolean =>
   contacto.origen === "vinculo" && contacto.invitacionExpiraEn === undefined;
 
+/** ¿Alguien te comparte su ubicación por un vínculo que sirve? Si no, no hay de quién avisar. */
+export const hayQuienComparte = (contactos: readonly ContactoCirculo[]): boolean =>
+  contactos.some(
+    (c) =>
+      c.origen === "vinculo" && c.compartiendo && !c.dejoDeCompartir && !esVinculoAnterior(c),
+  );
+
 export const TEXTO_CONTACTO_ANTERIOR =
   "Este vínculo es de la versión anterior y ya no recibe su ubicación. Elimínalo y vuelve a vincularte con un código nuevo.";
 

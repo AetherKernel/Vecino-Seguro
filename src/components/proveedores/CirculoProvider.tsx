@@ -25,6 +25,7 @@ import {
   RADIO_AVISO_POR_DEFECTO_M,
   aplicarLectura,
   evaluarAvisos,
+  hayQuienComparte,
   perdioFrescura,
   type AvisoCercania,
   type ContactoCirculo,
@@ -53,6 +54,7 @@ import {
   posicionSimulada,
   semillaDeTexto,
 } from "@/lib/circulo-simulacion";
+import { INTERVALO_OCULTO_MS, sondearALaVista } from "@/lib/sondeo";
 import {
   REINTENTOS_DE_CORTE,
   anotarEnvio,
@@ -156,7 +158,7 @@ const Contexto = createContext<EstadoCirculo | null>(null);
 const CENTRO_LIMA: Coordenada = { lat: -12.05, lng: -77.03 };
 
 export function CirculoProvider({ children }: { children: ReactNode }) {
-  const { reportes, cuenta, identidad } = useApp();
+  const { reportes, cuenta, identidad, recargarReportes } = useApp();
   const { coordenada: miPosicion, precisionM } = useUbicacion();
   const googleDisponible = useGoogleDisponible();
   // La misma valvula que la puerta y el canal (ADR-035/046): sin login configurado no
@@ -256,11 +258,13 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     precisionM: null,
   });
   const aliasRef = useRef("vecino");
+  const recargarReportesRef = useRef(recargarReportes);
 
   contactosRef.current = contactos;
   otorgamientosRef.current = otorgamientos;
   posicionRef.current = { coordenada: miPosicion, precisionM };
   aliasRef.current = identidad?.seudonimo ?? "vecino";
+  recargarReportesRef.current = recargarReportes;
 
   const hayVinculados = contactos.some((c) => c.origen === "vinculo" && c.vinculoId && c.clave);
   const hayOtorgamientosActivos = otorgamientos.some(
@@ -269,6 +273,8 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
 
   // Observar vinculos (ADR-046): baja los sobres de quienes te comparten y los descifra
   // con la clave que trajo la invitacion. El servidor nunca ve una posicion en claro.
+  // Con la app oculta no se pregunta, salvo que haya de quien avisar y permiso para notificar: ahi
+  // se leen tambien los reportes, que estan en pausa, para no comparar con una lista vieja (ADR-134).
   useEffect(() => {
     if (!listo || !habilitado || !hayVinculados) return;
     let vigente = true;
@@ -319,11 +325,18 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       });
     };
 
-    void consultar();
-    const id = window.setInterval(() => void consultar(), INTERVALO_SIMULACION_MS);
+    const parar = sondearALaVista(() => void consultar(), INTERVALO_SIMULACION_MS, {
+      intervaloMs: INTERVALO_OCULTO_MS,
+      haceFalta: () =>
+        permisoNotificaciones() === "granted" && hayQuienComparte(contactosRef.current),
+      consultar: () => {
+        void recargarReportesRef.current();
+        void consultar();
+      },
+    });
     return () => {
       vigente = false;
-      window.clearInterval(id);
+      parar();
     };
   }, [habilitado, hayVinculados, listo]);
 
@@ -396,6 +409,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     void publicar(pendientes);
   }, [habilitado, hayPosicion, listo, otorgamientos, publicar]);
 
+  // Este latido NO se pausa con la app oculta: quien comparte sigue contando con que lo vean.
   useEffect(() => {
     if (!listo || !habilitado || !hayOtorgamientosActivos) return;
     const id = window.setInterval(
