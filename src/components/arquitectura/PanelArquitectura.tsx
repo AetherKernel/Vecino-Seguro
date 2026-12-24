@@ -147,7 +147,7 @@ export function PanelArquitectura() {
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-sm font-medium text-texto">{paso.titulo}</h3>
                       {paso.enRegistro ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-marca/12 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-marca">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-marca/12 px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-marca">
                           <Icono nombre="registro" className="h-2.5 w-2.5" />
                           registro
                         </span>
@@ -172,7 +172,7 @@ export function PanelArquitectura() {
                     <EtiquetaEstado estado={c.estado} />
                   </div>
                   <p className="mt-1.5 text-xs leading-relaxed text-suave">{c.responsabilidad}</p>
-                  <p className="mt-1.5 text-[11px] leading-relaxed text-tenue">{c.despliegue}</p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-tenue">{c.despliegue}</p>
                   <div className="mt-2.5 space-y-1.5 border-t border-borde pt-2.5">
                     {c.rutas.map((r) => (
                       <div key={r.ruta}>
