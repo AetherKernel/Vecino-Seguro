@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { AccesoGoogle } from "@/components/cuenta/AccesoGoogle";
+import { AvisoAliasAnterior } from "@/components/cuenta/AvisoAliasAnterior";
 import { BorrarCuenta } from "@/components/cuenta/BorrarCuenta";
 import { PreferenciasAvisos } from "@/components/cuenta/PreferenciasAvisos";
 import { RevelacionSelectiva } from "@/components/cuenta/RevelacionSelectiva";
@@ -17,7 +18,7 @@ import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { describirPolitica } from "@/lib/antisybil";
 import { CONFIG } from "@/lib/config";
-import { cargarIdentidadExistente, seudonimoAnterior } from "@/lib/identidad";
+import { cargarIdentidadExistente } from "@/lib/identidad";
 import { archivoDeMisDatos, avisosQueQuedaronAqui, CIRCULO_EN_MIS_DATOS } from "@/lib/mis-datos";
 import { crearAlmacenNavegador, soloLoPropio, type ReporteLocal } from "@/lib/registro/local";
 import type { Reporte } from "@/lib/tipos";
@@ -149,12 +150,7 @@ function ContenidoCuenta() {
                 ? "Este es tu alias público y es lo único que ve la red. Se deriva de tu cuenta, así que entrar desde otro teléfono te devuelve el mismo."
                 : "Este es tu alias público y es lo único que ve la red. Se creó solo en este dispositivo: no tuviste que registrarte."}
             </p>
-            {identidad ? (
-              <p className="mt-2 text-xs leading-relaxed text-tenue">
-                ¿Usabas la versión anterior? Ahí tu alias era {seudonimoAnterior(identidad.direccion)}.
-                Es la misma identidad con otro formato.
-              </p>
-            ) : null}
+            {identidad ? <AvisoAliasAnterior direccion={identidad.direccion} /> : null}
           </Tarjeta>
         </section>
 

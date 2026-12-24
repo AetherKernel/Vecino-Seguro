@@ -6,7 +6,7 @@
 
 ## Invariantes
 
-- La identidad real nunca se muestra a la red: el alias público se deriva de la cuenta (`src/lib/identidad.ts`). Cuenta dice cuál era el alias de la versión anterior (`seudonimoAnterior`), porque el formato nuevo no se le parece (ADR-109).
+- La identidad real nunca se muestra a la red: el alias público se deriva de la cuenta (`src/lib/identidad.ts`). El formato nuevo no se parece al de la versión anterior (ADR-109): Cuenta dice cuál era, solo en los teléfonos que guardan todavía el alias corto (`aliasDeAntesSinExplicar`), y «Entendido» lo reescribe con el formato nuevo.
 - El autor, la hora, la zona y el hash de un reporte los fija el servidor desde la sesión; el cliente no los elige.
 - La API nunca devuelve direcciones seudónimas: entrega alias, conteos, `esMio` y `corroboradoPorMi`.
 - Las coordenadas de un aviso (no las del Círculo, que viajan exactas y cifradas; quien comparte lo lee antes de aceptar) se redondean a 3 decimales (~110 m) antes de salir del dispositivo y el servidor las vuelve a redondear al entrar (la del aviso y la de quien confirma); la base lo exige con un CHECK (migración 0006) y el repositorio en memoria igual (ADR-115) (`src/lib/geo.ts`, `estaRedondeada`).

@@ -106,6 +106,33 @@ export function cargarIdentidadExistente(): Identidad | null {
   }
 }
 
+/** El alias tal como está guardado: el de la versión anterior tenía un solo grupo de cuatro cifras. */
+const ALIAS_ANTERIOR = /^vecino-\d{4}$/;
+
+/**
+ * ¿Este teléfono usó la versión anterior y todavía no se explicó el cambio de alias? Esa versión guardaba
+ * el alias corto al abrirse, también antes de entrar con Google, y nadie lo reescribe al actualizar.
+ */
+export function aliasDeAntesSinExplicar(): boolean {
+  try {
+    const guardada: unknown = JSON.parse(window.localStorage.getItem(CLAVE) ?? "null");
+    return esIdentidad(guardada) && ALIAS_ANTERIOR.test(guardada.seudonimo);
+  } catch {
+    return false;
+  }
+}
+
+/** Guarda el alias con el formato nuevo: la dirección es la misma, y el aviso ya no vuelve a salir. */
+export function darPorExplicadoElAlias(): void {
+  const identidad = cargarIdentidadExistente();
+  if (!identidad) return;
+  try {
+    window.localStorage.setItem(CLAVE, JSON.stringify(identidad));
+  } catch {
+    // Sin poder guardarlo, el aviso vuelve a salir la próxima vez.
+  }
+}
+
 /** Recupera la identidad del dispositivo o crea una nueva. Solo cliente. */
 export function cargarOCrearIdentidad(): Identidad {
   if (typeof window === "undefined") {

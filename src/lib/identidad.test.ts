@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { conservarIdentidad,
+import { aliasDeAntesSinExplicar,
+  conservarIdentidad,
+  darPorExplicadoElAlias,
   abreviarDireccion,
   cargarIdentidadExistente,
   cargarOCrearIdentidad,
@@ -78,8 +80,10 @@ describe("alias legible", () => {
     expect(seudonimoAnterior("0x11111111ffffffff")).toBe("vecino-5535");
     expect(seudonimoAnterior("0x0000000000000001")).toBe("vecino-0001");
     expect(seudonimoAnterior("0x")).toBe("vecino-0000");
-    const panel = readFileSync(new URL("../components/cuenta/PanelCuenta.tsx", import.meta.url), "utf8");
-    expect(panel).toMatch(/Ahí tu alias era \{seudonimoAnterior\(identidad\.direccion\)\}/);
+    const leer = (archivo: string) =>
+      readFileSync(new URL(`../components/cuenta/${archivo}`, import.meta.url), "utf8");
+    expect(leer("AvisoAliasAnterior.tsx")).toContain("antes era {seudonimoAnterior(direccion)}");
+    expect(leer("PanelCuenta.tsx")).toContain("<AvisoAliasAnterior direccion={identidad.direccion} />");
   });
 
   it("no revienta con una direccion malformada", () => {
@@ -124,6 +128,36 @@ describe("identidad ya guardada, sin crear otra (V1-025, V2-030)", () => {
     expect(id?.direccion).toBe(direccion);
     expect(id?.seudonimo).toBe(seudonimoDeDireccion(direccion));
     expect(datos.get("vecino-seguro:identidad:v1")).toBe(guardada);
+  });
+
+  it("el cambio de alias se explica solo a quien viene de la versión anterior, y se puede quitar (V2-072)", () => {
+    const CLAVE = "vecino-seguro:identidad:v1";
+    // Quien es nuevo: lo que crea esta versión no cuenta como de antes.
+    const nuevo = almacenDe({});
+    expect(aliasDeAntesSinExplicar()).toBe(false);
+    cargarOCrearIdentidad();
+    expect(aliasDeAntesSinExplicar()).toBe(false);
+    expect(nuevo.size).toBe(1);
+
+    const direccion = "0x" + "ab".repeat(20);
+    const datos = almacenDe({
+      [CLAVE]: JSON.stringify({ seudonimo: "vecino-3947", direccion, creadoEn: 1, simulado: true }),
+    });
+    expect(aliasDeAntesSinExplicar()).toBe(true);
+    // Abrir la app no lo da por visto.
+    cargarOCrearIdentidad();
+    expect(aliasDeAntesSinExplicar()).toBe(true);
+
+    darPorExplicadoElAlias();
+    expect(aliasDeAntesSinExplicar()).toBe(false);
+    // Sin claves nuevas, y sigue siendo la misma identidad.
+    expect([...datos.keys()]).toEqual([CLAVE]);
+    expect(JSON.parse(datos.get(CLAVE) ?? "{}")).toEqual({
+      seudonimo: seudonimoDeDireccion(direccion),
+      direccion,
+      creadoEn: 1,
+      simulado: true,
+    });
   });
 
   it("un dato corrupto no cuenta como identidad, y solo cargarOCrear crea una nueva", () => {
