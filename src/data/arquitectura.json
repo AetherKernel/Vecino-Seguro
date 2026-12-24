@@ -3,7 +3,7 @@
     "nombre": "Vecino Seguro",
     "version": "0.1.0-beta.2",
     "actualizado": "2026-12-20",
-    "resumen": "Red vecinal de reporte de seguridad. El vecino reporta en 3 toques desde el celular; la foto se sube a IPFS (simulado hoy), el reporte queda en un registro encadenado por hashes y, con el backend desplegado, la red vecinal lo ve. En lo urgente ofrece llamar al 105, 116 o 106; el aviso a serenazgo o policía desde la app está en preparación. Hoy el registro corre en el propio teléfono; el backend propio existe en código pero no está desplegado (Fase 2). Nadie ve quién reportó: la red solo ve un alias."
+    "resumen": "Red vecinal de reporte de seguridad. El vecino reporta en 3 toques desde el celular; la foto se sube a IPFS (simulado hoy), el reporte queda en un registro encadenado por hashes y, con el backend desplegado, la red vecinal lo ve. En lo urgente ofrece llamar al 105, 116 o 106; la app no avisa a serenazgo ni a la policía (ADR-116). Hoy el registro corre en el propio teléfono; el backend propio existe en código pero no está desplegado (Fase 2). Nadie ve quién reportó: la red solo ve un alias."
   },
   "problema": {
     "tesis": "Complementamos al serenazgo donde no llega o no genera confianza. No lo reemplazamos.",
@@ -52,7 +52,7 @@
     "Pseudónimo por defecto: la red solo ve un alias; el nombre y el correo no se publican.",
     "El reporte queda en un registro encadenado por hashes: cambiar una entrada a escondidas rompe la cadena.",
     "El vecino puede borrar lo suyo de verdad (derechos ARCO, Ley 29733).",
-    "Doble ruta como diseño: la red vecinal y la autoridad son caminos paralelos. El aviso a la autoridad desde la app está en preparación.",
+    "Doble ruta como diseño: la red vecinal y la autoridad son caminos paralelos. El aviso a la autoridad desde la app está apagado (ADR-116): la app ofrece llamar al 105, 116 o 106.",
     "Lo simulado se etiqueta como simulado, dentro del producto.",
     "Toda pieza que otro equipo va a reemplazar vive detrás de una interfaz.",
     "Un aviso vale por cuántos vecinos lo confirman estando cerca: no hay puntos ni premios (ADR-109)."
@@ -160,11 +160,10 @@
     {
       "id": "escalamiento",
       "nombre": "Puente con la autoridad",
-      "rol": "En preparación: hoy ninguna autoridad recibe avisos. El botón de escalar envía el aviso a una ruta del backend que valida y genera folio para serenazgo, policía o ambulancia, y reenvía a un webhook real si está configurado. Esa ruta se mudó del frontend al backend (ADR-105): sin un envío real aceptado la pantalla dice que la autoridad NO fue avisada y ofrece llamar al 105, 116 o 106 (ADR-111).",
+      "rol": "Apagado (ADR-116): la app no envía avisos a ninguna autoridad y ninguna pantalla ofrece hacerlo. La ruta del backend (que se mudó del frontend, ADR-105) queda como legada y responde 410 mientras el interruptor AVISO_A_AUTORIDAD_ACTIVO esté en falso. La pantalla ofrece llamar al 105, 116 o 106 y, para un aviso enviado antes, dice que la autoridad NO fue avisada salvo un envío real aceptado (ADR-111).",
       "estado": "pendiente-equipo",
       "tecnologias": [
-        "fetch a /api/escalamiento",
-        "Backend (Hono)",
+        "Backend (Hono): /api/escalamiento responde 410 con el interruptor apagado",
         "Archivo estático de hospitales (RENIPRESS y OpenStreetMap, ADR-113)"
       ],
       "archivos": [
@@ -287,7 +286,7 @@
     {
       "n": 3,
       "titulo": "Se captura la ubicación",
-      "detalle": "GPS del navegador. Las coordenadas se truncan a ~11 m antes de salir del dispositivo: suficiente para el mapa, insuficiente para señalar una puerta. Se muestra el margen de precisión y el distrito estimado, que el vecino puede corregir a mano.",
+      "detalle": "GPS del navegador. Las coordenadas se redondean a ~110 m antes de salir del dispositivo (ADR-115): suficiente para ubicar la manzana, insuficiente para señalar una casa. Se muestra el margen de precisión y el distrito estimado, que el vecino puede corregir a mano.",
       "capa": "dominio",
       "enRegistro": false
     },
@@ -301,7 +300,7 @@
     {
       "n": 5,
       "titulo": "Se envía al registro",
-      "detalle": "El registro recibe categoría, descripción, coordenada truncada y CID. Con backend, el servidor deriva el autor de la sesión y calcula la hora y el hash canónico (SHA-256 sobre CID + coordenadas en microgrados + categoría + hora); sin backend, lo hace el propio teléfono.",
+      "detalle": "El registro recibe categoría, descripción, coordenada redondeada y CID. Con backend, el servidor deriva el autor de la sesión y calcula la hora y el hash canónico (SHA-256 sobre CID + coordenadas en microgrados + categoría + hora); sin backend, lo hace el propio teléfono.",
       "capa": "registro",
       "enRegistro": true
     },
@@ -328,8 +327,8 @@
     },
     {
       "n": 9,
-      "titulo": "Opcional: aviso a la autoridad (en preparación)",
-      "detalle": "Hoy: botones para llamar al 105, 116 o 106. El aviso desde la app, con folio, coordenadas y enlace a la foto, aún no llega a ninguna autoridad.",
+      "titulo": "Opcional: llamar a la autoridad",
+      "detalle": "Hoy: botones para llamar al 105, 116 o 106. La app no envía el aviso a ninguna autoridad (ADR-116).",
       "capa": "escalamiento",
       "enRegistro": false
     }
@@ -383,7 +382,7 @@
       "nombre": "Sismos, escalamiento y círculo",
       "despliegue": "Se mudan desde Next.js al backend con la misma forma (ADR-105). Hoy sin respuesta.",
       "estado": "pendiente-equipo",
-      "responsabilidad": "Puente con el IGP, aviso a la autoridad (en preparación, sin canal conectado) y buzón efímero de sobres cifrados del círculo.",
+      "responsabilidad": "Puente con el IGP, aviso a la autoridad (apagado, ADR-116) y buzón efímero de sobres cifrados del círculo.",
       "rutas": [
         {
           "ruta": "GET /api/sismos",
@@ -391,7 +390,7 @@
         },
         {
           "ruta": "POST /api/escalamiento",
-          "nota": "Valida y emite folio; reenvía a un webhook si está configurado."
+          "nota": "Legada (ADR-116): responde 410 mientras AVISO_A_AUTORIDAD_ACTIVO esté en falso; la app ya no la llama."
         },
         {
           "ruta": "GET|PUT|DELETE /api/circulo/:vinculoId",
@@ -468,8 +467,13 @@
     },
     {
       "tema": "Escalamiento a la autoridad",
-      "queHacemos": "Está en preparación: hoy ninguna autoridad recibe avisos y la app ofrece llamar. La ruta del backend valida y emite folio; reenvía a un webhook real si está configurado. Sin backend, el botón avisa que aún no está activo.",
-      "queFaltaria": "Desplegar el backend y firmar un convenio con un municipio y su endpoint de recepción."
+      "queHacemos": "Apagado (ADR-116): la app no envía avisos a ninguna autoridad y ofrece llamar al 105, 116 o 106. La ruta del backend responde 410 con el interruptor apagado.",
+      "queFaltaria": "Un convenio con un municipio o con la policía y su endpoint de recepción; solo entonces se enciende AVISO_A_AUTORIDAD_ACTIVO y se decide qué botón ofrecer."
+    },
+    {
+      "tema": "Ubicación redondeada",
+      "queHacemos": "La app redondea la ubicación de un aviso a unos 110 m antes de guardarla o enviarla (ADR-115).",
+      "queFaltaria": "El servidor todavía acepta coordenadas a ~11 m: la regla de 110 m solo la aplica el cliente y falta validarla en el backend. Los avisos guardados antes de ADR-115 conservan unos 11 m en el teléfono de quien los hizo."
     },
     {
       "tema": "Detección de distrito",
