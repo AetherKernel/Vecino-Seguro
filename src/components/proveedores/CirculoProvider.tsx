@@ -551,6 +551,10 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
 
   const reiniciarCirculo = useCallback(() => {
     const ahora = Date.now();
+    // Vaciar tambien deja de compartir: sin el corte, el ultimo punto seguiria viendose.
+    const activos = otorgamientosRef.current.filter((o) => vigenciaDe(o, ahora) === "activo");
+    otorgamientosRef.current = [];
+    for (const o of activos) void pedirCorte(o);
     limpiarCirculo();
     avisados.current = new Set();
     bases.current = new Map(BASES_DEMO.map(({ id, base }) => [id, base]));
@@ -558,7 +562,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     setOtorgamientos([]);
     // Sin datos de demo (ADR-040), reiniciar es simplemente vaciar el circulo.
     persistir(CONFIG.datosDemo ? contactosSembrados(ahora) : []);
-  }, [persistir]);
+  }, [pedirCorte, persistir]);
 
   const vaciarCirculo = useCallback(() => {
     avisados.current = new Set();
