@@ -55,18 +55,23 @@ export function HospitalesCercanos() {
       )}
 
       <p className="text-xs leading-relaxed text-tenue">
-        {HOSPITALES.aviso} Fuentes:{" "}
-        {HOSPITALES.fuentes.map((f, i) => (
-          <span key={f.id}>
-            {i > 0 ? " y " : ""}
-            <a href={f.url} target="_blank" rel="noopener noreferrer" className="underline">
+        {HOSPITALES.aviso} El horario puede estar desactualizado o incompleto. Fuentes:
+      </p>
+      <ul className="text-xs text-tenue">
+        {HOSPITALES.fuentes.map((f) => (
+          <li key={f.id}>
+            <a
+              href={f.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="toque inline-flex items-center underline"
+            >
               {f.nombre}
             </a>{" "}
             (datos al {f.fecha}; licencia {f.licencia})
-          </span>
+          </li>
         ))}
-        . El horario puede estar desactualizado o incompleto.
-      </p>
+      </ul>
     </div>
   );
 }

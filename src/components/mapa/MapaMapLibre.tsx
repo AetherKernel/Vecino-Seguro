@@ -133,8 +133,14 @@ function Marcadores({
         "aria-label",
         `${c.nombre}, comparte su ubicación${c.enRiesgo ? ", con un aviso cerca" : ""}`,
       );
+      // Área de toque de 44 px alrededor del disco de 28 px (V1-017).
+      const area = document.createElement("div");
+      area.className = "area-toque-contacto";
+      area.appendChild(el);
       creados.push(
-        new lib.Marker({ element: el }).setLngLat([c.coordenada.lng, c.coordenada.lat]).addTo(mapa),
+        new lib.Marker({ element: area })
+          .setLngLat([c.coordenada.lng, c.coordenada.lat])
+          .addTo(mapa),
       );
     }
     if (posicionUsuario) {

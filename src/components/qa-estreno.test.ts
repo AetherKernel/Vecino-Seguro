@@ -82,7 +82,7 @@ describe("Accesibilidad, confirmaciones y honestidad (grupos C y D de QA)", () =
   });
 
   it("el texto de las categorías y la barra no desbordan a 200 % de letra (V1-026)", () => {
-    expect(leer("./reportar/FlujoReporte.tsx")).toContain("[overflow-wrap:anywhere]");
+    expect(leer("./reportar/FlujoReporte.tsx")).toContain("[overflow-wrap:break-word]");
     expect(leer("./navegacion/BarraPestanas.tsx")).toContain("min(0.75rem,3.4vw)");
   });
 
@@ -115,5 +115,45 @@ describe("Accesibilidad, confirmaciones y honestidad (grupos C y D de QA)", () =
       expect(leer(ruta)).toContain("export const metadata");
     }
     expect(existsSync(new URL("../../public/favicon.ico", import.meta.url))).toBe(true);
+  });
+});
+
+describe("Restos de la segunda vuelta de QA (grupo F)", () => {
+  it("el marcador de un contacto tiene 44 px de área de toque (V1-017)", () => {
+    expect(leer("./mapa/MapaLeaflet.tsx")).toContain("area-toque-contacto");
+    expect(leer("./mapa/MapaMapLibre.tsx")).toContain("area-toque-contacto");
+  });
+
+  it("las fuentes de hospitales son enlaces de 44 px (V1-017)", () => {
+    expect(leer("./emergencia/HospitalesCercanos.tsx")).toContain("toque inline-flex");
+  });
+
+  it("el chip de sismos dice que cuenta lo que sintieron los vecinos (V1-033)", () => {
+    expect(leer("./mapa/MapaReportes.tsx")).toContain("Sentido por vecinos");
+  });
+
+  it("las tarjetas de categoría pasan el texto debajo del icono antes de partir palabras (V1-038)", () => {
+    const f = leer("./reportar/FlujoReporte.tsx");
+    expect(f).toContain("flex w-full flex-wrap items-start");
+    expect(f).not.toContain("[overflow-wrap:break-word]");
+  });
+
+  it("tras confirmar o cancelar, el foco no se pierde (V1-039)", () => {
+    const f = leer("./ui/BotonConfirmar.tsx");
+    expect(f).toContain("botonVolver.current?.focus()");
+    expect(f).toContain("botonOrigen.current?.focus()");
+    expect(f).toContain('getElementById("contenido")');
+    expect(leer("./circulo/VincularCirculo.tsx")).toContain("Dejaste de compartir tu ubicación con");
+  });
+
+  it("cuando aceptan la invitación, el panel del código lo dice y se cierra con «Listo» (V1-040)", () => {
+    const f = leer("./circulo/VincularCirculo.tsx");
+    expect(f).toContain("aceptada ?");
+    expect(f).toContain("aceptó: cuando esté compartiendo");
+  });
+
+  it("sin GPS, Reportar dice cómo activarlo (V1-034)", () => {
+    const f = leer("./reportar/FlujoReporte.tsx");
+    expect(f).toContain("PASOS_PARA_ACTIVAR_UBICACION} No publicamos avisos en un punto aproximado");
   });
 });

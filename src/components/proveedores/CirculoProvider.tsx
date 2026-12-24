@@ -133,7 +133,9 @@ interface EstadoCirculo {
    */
   crearInvitacion: (
     datos: NuevoContacto,
-  ) => Promise<{ canal: "ok" | "no_disponible"; enlace: string } | { canal: "fallo" }>;
+  ) => Promise<
+    { canal: "ok" | "no_disponible"; enlace: string; vinculoId: string } | { canal: "fallo" }
+  >;
   /** Acepta una invitacion leida de un QR o enlace: desde ahora TU compartes con esa persona. */
   aceptarInvitacion: (invitacion: InvitacionCirculo, duracionId: string) => ResultadoAceptar;
   /**
@@ -514,7 +516,11 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       };
       persistir([...contactos, contacto]);
 
-      return { canal, enlace: enlaceDeInvitacion(window.location.origin, invitacion) };
+      return {
+        canal,
+        enlace: enlaceDeInvitacion(window.location.origin, invitacion),
+        vinculoId: invitacion.id,
+      };
     },
     [contactos, identidad, persistir],
   );

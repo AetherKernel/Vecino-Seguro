@@ -20,6 +20,7 @@ import { abreviarHash } from "@/lib/formato";
 import { formatearCoordenada } from "@/lib/geo";
 import { limpiarYComprimirImagen } from "@/lib/imagen";
 import type { Coordenada, IdCategoria } from "@/lib/tipos";
+import { PASOS_PARA_ACTIVAR_UBICACION } from "@/lib/circulo-compartir";
 import { describirZona, listaDistritos } from "@/lib/zonas";
 
 /**
@@ -204,7 +205,7 @@ export function FlujoReporte() {
               setCategoria(c.id);
               setPaso("detalle");
             }}
-            className="tarjeta flex w-full items-start gap-3.5 p-4 text-left transition active:scale-[0.99]"
+            className="tarjeta flex w-full flex-wrap items-start gap-3.5 p-4 text-left transition active:scale-[0.99]"
           >
             <span
               className="grid h-11 w-11 shrink-0 place-items-center rounded-xl"
@@ -212,7 +213,7 @@ export function FlujoReporte() {
             >
               <Icono nombre={c.icono} className="h-6 w-6" />
             </span>
-            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+            <span className="min-w-[min(100%,9rem)] flex-1 [overflow-wrap:break-word]">
               <span className="block text-base font-semibold text-texto">{c.nombre}</span>
               <span className="mt-0.5 block text-xs leading-relaxed text-suave">
                 {c.descripcionCorta}
@@ -454,6 +455,11 @@ export function FlujoReporte() {
                     ? "No se pudo obtener el GPS (permiso denegado o navegador sin ubicación)."
                     : "Hace falta la ubicación para publicar el reporte."}
                 </p>
+                {estadoGps === "error" ? (
+                  <p className="text-xs leading-relaxed text-tenue">
+                    {PASOS_PARA_ACTIVAR_UBICACION} No publicamos avisos en un punto aproximado.
+                  </p>
+                ) : null}
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"

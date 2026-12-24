@@ -221,6 +221,13 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 }
 
 /* Contacto del circulo de cuidado (ADR-101, promovido a produccion en ADR-025). */
+.area-toque-contacto {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
 .marcador-contacto {
   display: grid;
   place-items: center;
