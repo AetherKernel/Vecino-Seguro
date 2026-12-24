@@ -556,6 +556,8 @@ describe("QA sobre la integración del 24 de diciembre", () => {
     const f = leer("./reportes/ReportarAviso.tsx");
     expect(f).toContain("useState(previo?.detalle ?? \"\")");
     expect(f).toContain("borrador = { idReporte, motivo, detalle }");
+    // Si se cierra mientras se envía, lo ya enviado no vuelve a salir como pendiente.
+    expect(f).toMatch(/await denunciar\([\s\S]*?if \(resultado\.ok\) \{[\s\S]*?borrador = null;\s*setAbierto\(false\);/);
   });
 
   it("en el panel de escritorio, otra lista u otro filtro empiezan arriba", () => {
