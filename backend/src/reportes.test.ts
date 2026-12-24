@@ -152,6 +152,21 @@ describe("GET /api/reportes", () => {
     },
   );
 
+  it("otras cabeceras de IP, que el cliente puede inventar, no evitan el limite", async () => {
+    const m = montar();
+    const falsas = (i: number) => ({
+      "x-real-ip": `198.51.100.${i.toString()}`,
+      "x-client-ip": `198.51.100.${i.toString()}`,
+      "cf-connecting-ip": `198.51.100.${i.toString()}`,
+      "x-original-forwarded-for": `198.51.100.${i.toString()}`,
+      forwarded: `for=198.51.100.${i.toString()}`,
+    });
+    for (let i = 0; i < 120; i += 1) await pedir(m, "GET", "/api/reportes", { ip: "203.0.113.51", cabeceras: falsas(i) });
+    const r = await pedir(m, "GET", "/api/reportes", { ip: "203.0.113.51", cabeceras: falsas(200) });
+    expect(r.status).toBe(429);
+    expect((await pedir(m, "GET", "/api/reportes", { ip: "203.0.113.52" })).status).toBe(200);
+  });
+
   it("limita las lecturas por IP", async () => {
     const m = montar();
     for (let i = 0; i < 120; i += 1) await pedir(m, "GET", "/api/reportes", { ip: "203.0.113.50" });

@@ -117,7 +117,10 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
 
   /* --- Utilidades por peticion ------------------------------------------------------ */
 
-  /** Primer salto de x-forwarded-for (el que pone Vercel con la IP del cliente). */
+  /**
+   * Primer salto de x-forwarded-for. Vercel sobrescribe esa cabecera con la IP real, asi que el valor
+   * que mande el cliente no llega aqui. Ninguna otra cabecera de IP se tiene en cuenta.
+   */
   const ipDe = (c: Contexto): string => {
     const reenviada = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
     return reenviada && reenviada.length <= 64 ? reenviada : "sin-ip";

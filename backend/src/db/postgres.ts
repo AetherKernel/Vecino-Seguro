@@ -52,6 +52,12 @@ export interface OpcionesPostgres {
   urlConexion: string;
   /** Conexiones maximas del pool. Con Cloud Run: concurrencia por instancia, no mas. Por defecto 10. */
   maxConexiones?: number;
+  /** Tiempo maximo para obtener una conexion, en ms. Sin definir: sin limite, el valor de pg. */
+  esperaConexionMs?: number;
+  /** Tiempo que una conexion ociosa sigue abierta, en ms. Sin definir: el valor de pg. */
+  ociosaMs?: number;
+  /** Recibe el pool recien creado; lo usan las funciones para cerrar lo ocioso al suspenderse (ADR-124). */
+  alCrearPool?: (pool: pg.Pool) => void;
 }
 
 interface Consultable {
@@ -197,11 +203,14 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
   const pool = new pg.Pool({
     connectionString: opciones.urlConexion,
     max: opciones.maxConexiones ?? 10,
+    ...(opciones.esperaConexionMs === undefined ? {} : { connectionTimeoutMillis: opciones.esperaConexionMs }),
+    ...(opciones.ociosaMs === undefined ? {} : { idleTimeoutMillis: opciones.ociosaMs }),
   });
   // Un error de un cliente ocioso (corte de red, reinicio de la base) no debe tumbar el proceso.
   pool.on("error", (error) => {
     console.error("[postgres] error en una conexion ociosa:", error.message);
   });
+  opciones.alCrearPool?.(pool);
 
   /** Ejecuta `trabajo` en una transaccion; `alInicio` (opcional) corre justo tras el BEGIN. */
   async function transaccion<T>(

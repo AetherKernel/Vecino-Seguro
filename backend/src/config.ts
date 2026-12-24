@@ -25,10 +25,10 @@ export function cargarConfig(env: Entorno): Config {
   const sesionDemo = env.SESION_DEMO === "1";
 
   // La sesion demo cree en una cabecera que cualquiera puede escribir: en un entorno
-  // real equivale a dejar la puerta abierta. K_SERVICE lo define Cloud Run.
-  if (sesionDemo && (env.K_SERVICE || env.NODE_ENV === "production")) {
+  // real equivale a dejar la puerta abierta. K_SERVICE lo define Cloud Run y VERCEL, Vercel.
+  if (sesionDemo && (env.K_SERVICE || env.VERCEL || env.NODE_ENV === "production")) {
     throw new ErrorConfiguracion(
-      "SESION_DEMO=1 no se permite en Cloud Run (K_SERVICE) ni con NODE_ENV=production.",
+      "SESION_DEMO=1 no se permite en Cloud Run (K_SERVICE), en Vercel (VERCEL) ni con NODE_ENV=production.",
     );
   }
 

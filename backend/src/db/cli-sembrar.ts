@@ -1,3 +1,4 @@
+import { exigirConexionDirecta } from "./conexion-directa";
 import { sembrarDemo } from "./demo";
 import { crearRepositorioPostgres } from "./postgres";
 
@@ -10,6 +11,7 @@ import { crearRepositorioPostgres } from "./postgres";
 async function main(): Promise<void> {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("Falta DATABASE_URL");
+  exigirConexionDirecta(url);
 
   const repo = crearRepositorioPostgres({ urlConexion: url, maxConexiones: 2 });
   try {

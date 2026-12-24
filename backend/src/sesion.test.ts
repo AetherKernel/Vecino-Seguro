@@ -113,8 +113,9 @@ describe("sesion demo", () => {
 });
 
 describe("configuracion", () => {
-  it("se niega a arrancar con SESION_DEMO=1 en Cloud Run o en produccion", () => {
+  it("se niega a arrancar con SESION_DEMO=1 en Cloud Run, en Vercel o en produccion", () => {
     expect(() => cargarConfig({ SESION_DEMO: "1", K_SERVICE: "vecino-api" })).toThrow(ErrorConfiguracion);
+    expect(() => cargarConfig({ SESION_DEMO: "1", VERCEL: "1", NODE_ENV: "development" })).toThrow(/VERCEL/);
     expect(() => cargarConfig({ SESION_DEMO: "1", NODE_ENV: "production" })).toThrow(ErrorConfiguracion);
     expect(() => cargarConfig({ SESION_DEMO: "1", AUTH_SECRET: "x".repeat(32), K_SERVICE: "a" })).toThrow(/SESION_DEMO/);
   });
