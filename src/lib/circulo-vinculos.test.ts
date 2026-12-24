@@ -21,6 +21,7 @@ import {
   type InvitacionCirculo,
   type PosicionCompartida,
 } from "./circulo-vinculos";
+import { aBase64url } from "./codificacion";
 
 const AHORA = 1_754_500_000_000;
 
@@ -62,6 +63,24 @@ describe("invitacion — codificar y decodificar", () => {
     expect(decodificarInvitacion(codificarInvitacion(v1), AHORA)).toBeNull();
     const corto = invitacion({ id: "abc" });
     expect(decodificarInvitacion(codificarInvitacion(corto), AHORA)).toBeNull();
+  });
+
+  it("rechaza una clave que no mide 16 bytes: con ella no saldría ninguna posición", () => {
+    const deLargo = (n: number) => aBase64url(new Uint8Array(n).fill(7));
+    for (const k of ["", "A", deLargo(8), deLargo(15), deLargo(17), deLargo(24), deLargo(32), "no-es=base64"]) {
+      const token = codificarInvitacion(invitacion({ k }));
+      expect(leerInvitacion(token, AHORA), k).toEqual({ estado: "invalida" });
+      expect(leerInvitacion(`https://vecinoseguro.tech/circulo#v=${token}`, AHORA)).toEqual({
+        estado: "invalida",
+      });
+    }
+    const buena = codificarInvitacion(invitacion({ k: deLargo(16) }));
+    expect(leerInvitacion(buena, AHORA).estado).toBe("vigente");
+  });
+
+  it("la clave que genera la app siempre se acepta", async () => {
+    const token = codificarInvitacion(invitacion({ k: await generarClave() }));
+    expect(leerInvitacion(token, AHORA).estado).toBe("vigente");
   });
 
   it("rechaza textos absurdamente largos sin intentar parsearlos", () => {
