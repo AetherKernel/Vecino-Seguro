@@ -46,4 +46,10 @@ describe("Base UI (ADR-120)", () => {
     expect(leer("src/app/layout.tsx")).not.toContain("AvisosBreves");
     expect(leer("src/components/ui/AvisosBreves.tsx")).toContain("() => undefined");
   });
+
+  it("la franja de avisos, vacía, no tapa lo que hay debajo; cada aviso sí recibe toques (V2-038)", () => {
+    const f = leer("src/components/ui/AvisosBreves.tsx");
+    expect(f).toMatch(/<Toast\.Viewport[^>]*className="pointer-events-none fixed/);
+    expect(f).toMatch(/className="aviso-breve tarjeta pointer-events-auto/);
+  });
 });

@@ -37,7 +37,7 @@ function Lista() {
     <Toast.Root
       key={aviso.id}
       toast={aviso}
-      className="aviso-breve tarjeta absolute inset-x-0 bottom-0 flex items-center gap-3 px-4 py-3 text-sm text-texto"
+      className="aviso-breve tarjeta pointer-events-auto absolute inset-x-0 bottom-0 flex items-center gap-3 px-4 py-3 text-sm text-texto"
     >
       <Toast.Title className="min-w-0 flex-1 font-medium" />
       <Toast.Close
@@ -55,7 +55,12 @@ export function AvisosBreves({ children }: { children: ReactNode }) {
     <Toast.Provider limit={1} timeout={3500}>
       <Puente>{children}</Puente>
       <Toast.Portal>
-        <Toast.Viewport aria-label="Avisos" className="fixed inset-x-4 bottom-[calc(var(--alto-barra,4.25rem)+1.25rem)] z-[90] mx-auto h-16 max-w-md">
+        {/* El contenedor es una franja fija que existe aunque no haya avisos: no recibe toques (los enlaces del
+            pie quedaban tapados, V2-038); cada aviso sí. */}
+        <Toast.Viewport
+          aria-label="Avisos"
+          className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--alto-barra,4.25rem)+1.25rem)] z-[90] mx-auto h-16 max-w-md"
+        >
           <Lista />
         </Toast.Viewport>
       </Toast.Portal>
