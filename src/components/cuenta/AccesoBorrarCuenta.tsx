@@ -3,13 +3,14 @@
 import { signIn, useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { BorrarCuenta } from "@/components/cuenta/BorrarCuenta";
+import { BorrarSoloTelefono } from "@/components/cuenta/BorrarSoloTelefono";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { LogoGoogle } from "@/components/ui/LogoGoogle";
 import { Aviso } from "@/components/ui/primitivos";
 import { hayDatosLocales, sinNadaQueBorrar } from "@/lib/datos-locales";
 
-/** Parte interactiva de /borrar-cuenta: entrar con Google y confirmar. */
+/** Parte interactiva de /borrar-cuenta: entrar con Google y confirmar, o borrar solo el teléfono. */
 export function AccesoBorrarCuenta() {
   const { status } = useSession();
   const disponible = useGoogleDisponible();
@@ -49,6 +50,7 @@ export function AccesoBorrarCuenta() {
           <LogoGoogle />
           {abriendo ? "Abriendo Google…" : "Continuar con Google"}
         </button>
+        {hayDatos !== false ? <BorrarSoloTelefono /> : null}
       </div>
     );
   }

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HASH_ANTERIOR_INICIAL } from "./cadena-local";
 import { crearAlmacenNavegador, migrarReportesAnteriores, type EstadoLocal } from "./local";
+import { crearAdaptadorSimulado } from "./simulado";
 
 const viejo = (id: string, creadoEn: number) => ({
   id,
@@ -160,6 +161,31 @@ describe("vuelta atras a la version anterior (Instant Rollback) y vuelta a esta"
     const d = estado.reportes.find((r) => r.id === "d");
     expect(d?.registro.secuencia).toBe(antes.cabeza.secuencia + 1);
     expect(d?.registro.hashAnterior).toBe(antes.cabeza.hashEntrada);
+  });
+});
+
+describe("con el almacenamiento bloqueado por el navegador", () => {
+  it("cargar, guardar y limpiar no lanzan, y el aviso publicado sigue en memoria", async () => {
+    vi.stubGlobal("window", {
+      get localStorage(): Storage {
+        throw new DOMException("The operation is insecure.", "SecurityError");
+      },
+    });
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const almacen = crearAlmacenNavegador();
+    expect(almacen.cargar()).toBeNull();
+    expect(() => almacen.limpiar()).not.toThrow();
+
+    const registro = crearAdaptadorSimulado({ almacen });
+    const yo = { direccion: `0x${"a".repeat(40)}`, seudonimo: "yo", creadoEn: 0, simulado: true } as const;
+    const publicado = await registro.publicarReporte(
+      { categoria: "infraestructura", descripcion: "Poste caído", coordenada: { lat: -12.04, lng: -77.04 }, evidencia: null, zonaNombreManual: null },
+      yo,
+    );
+    expect(publicado.ok).toBe(true);
+    const lista = await registro.listarReportes(yo);
+    expect(lista.ok && lista.reportes.map((r) => r.descripcion)).toEqual(["Poste caído"]);
+    expect(aviso).toHaveBeenCalledWith("[vecino-seguro] no se pudo guardar en el dispositivo");
   });
 });
 
