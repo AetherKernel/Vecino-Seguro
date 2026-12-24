@@ -4,6 +4,7 @@ import { hayQuienComparte, type ContactoCirculo } from "./circulo";
 import { INTERVALO_OCULTO_MS, sondearALaVista, type DocumentoVisible } from "./sondeo";
 
 const MINUTO = 60_000;
+const AHORA = 1_754_500_000_000;
 
 function documentoFalso(estado: DocumentVisibilityState) {
   const destino = new EventTarget();
@@ -111,12 +112,29 @@ describe("consultas solo con la app a la vista", () => {
       compartiendo: true,
       invitacionExpiraEn: 1,
     } as ContactoCirculo;
-    expect(hayQuienComparte([c])).toBe(true);
-    expect(hayQuienComparte([])).toBe(false);
-    expect(hayQuienComparte([{ ...c, compartiendo: false }])).toBe(false);
-    expect(hayQuienComparte([{ ...c, dejoDeCompartir: true }])).toBe(false);
-    expect(hayQuienComparte([{ ...c, origen: "manual" }])).toBe(false);
-    expect(hayQuienComparte([{ ...c, invitacionExpiraEn: undefined }])).toBe(false);
+    const hay = (cambio: Partial<ContactoCirculo>) => hayQuienComparte([{ ...c, ...cambio }], AHORA);
+    expect(hay({})).toBe(true);
+    expect(hayQuienComparte([], AHORA)).toBe(false);
+    expect(hay({ compartiendo: false })).toBe(false);
+    expect(hay({ dejoDeCompartir: true })).toBe(false);
+    expect(hay({ origen: "manual" })).toBe(false);
+    expect(hay({ invitacionExpiraEn: undefined })).toBe(false);
+    // Un plazo que ya venció no cuenta; «hasta que lo detenga» y uno en curso, sí.
+    expect(hay({ comparteHasta: AHORA })).toBe(false);
+    expect(hay({ comparteHasta: AHORA + 1 })).toBe(true);
+    expect(hay({ comparteHasta: null })).toBe(true);
+  });
+
+  it("una invitación vigente cuenta: la pueden aceptar, o renovar, con esta app oculta", () => {
+    const c = {
+      origen: "vinculo",
+      compartiendo: false,
+      invitacionExpiraEn: AHORA + 1,
+    } as ContactoCirculo;
+    expect(hayQuienComparte([c], AHORA)).toBe(true);
+    expect(hayQuienComparte([c], AHORA + 1)).toBe(false);
+    expect(hayQuienComparte([{ ...c, compartiendo: true, comparteHasta: AHORA - 1 }], AHORA)).toBe(true);
+    expect(hayQuienComparte([{ ...c, dejoDeCompartir: true }], AHORA)).toBe(false);
   });
 
   it("oculta, el Círculo pide permiso y contactos, y lee también los reportes", () => {
@@ -125,11 +143,23 @@ describe("consultas solo con la app a la vista", () => {
       "utf8",
     );
     expect(circulo).toMatch(
-      /permisoNotificaciones\(\) === "granted" && hayQuienComparte\(contactosRef\.current\)/,
+      /permisoNotificaciones\(\) === "granted" && hayQuienComparte\(contactosRef\.current, Date\.now\(\)\)/,
     );
     expect(circulo).toMatch(
       /consultar: \(\) => \{\s*void recargarReportesRef\.current\(\);\s*void consultar\(\);/,
     );
+  });
+
+  it("los avisos se leen una sola vez al volver y, sin servidor, no se repiten nunca", () => {
+    const app = readFileSync(
+      new URL("../components/proveedores/AppProvider.tsx", import.meta.url),
+      "utf8",
+    );
+    // La primera lectura es la del sondeo: otra suelta al montar la duplicaría.
+    expect(app).toMatch(
+      /if \(registro\.simulado\) \{\s*void recargar\(\);\s*return;\s*\}\s*return sondearALaVista\(\(\) => void recargar\(\), INTERVALO_REFRESCO_MS\);/,
+    );
+    expect(app).not.toMatch(/setInterval|visibilitychange/);
   });
 
   it("los contactos y los sismos se pausan; enviar la posición propia, nunca", () => {
@@ -138,8 +168,8 @@ describe("consultas solo con la app a la vista", () => {
     expect(circulo).toMatch(/sondearALaVista\(\(\) => void consultar\(\), INTERVALO_SIMULACION_MS, \{/);
     expect(circulo).toMatch(/setInterval\(\s*\(\) => void publicar\(otorgamientosRef\.current\),/);
     expect(circulo).not.toContain("visibilityState");
-    expect(leer("../components/sismos/useSismosOficiales.ts")).toMatch(
-      /sondearALaVista\(\(\) => void consultar\(\), INTERVALO_REFRESCO_MS\)/,
+    expect(leer("./sismos-compartidos.ts")).toMatch(
+      /sondearALaVista\(\(\) => void consultar\(miTurno\), INTERVALO_REFRESCO_MS\)/,
     );
   });
 });

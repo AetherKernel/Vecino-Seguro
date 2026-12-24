@@ -39,10 +39,14 @@ import {
 } from "@/lib/circulo-cifrado";
 import {
   BASES_DEMO,
+  alBorrarContactosEnOtraVentana,
+  alCambiarEnOtraPestana,
   cargarAvisados,
   cargarContactos,
   cargarOtorgamientos,
+  contactosBorrados,
   contactosSembrados,
+  cortadoEnOtraPestana,
   guardarAvisados,
   guardarContactos,
   guardarOtorgamientos,
@@ -158,12 +162,13 @@ const Contexto = createContext<EstadoCirculo | null>(null);
 const CENTRO_LIMA: Coordenada = { lat: -12.05, lng: -77.03 };
 
 /**
- * Pide al canal que borre el punto. Un 404 dice que no hay nada publicado, y vale como corte salvo que
- * un envio de final desconocido pueda llegar despues y dejar un punto sin borrar.
+ * Pide al canal que borre el punto. Si el servidor no conoce el vinculo no hay nada que borrar, salvo
+ * que un envio de final desconocido pueda llegar despues. Un 404 sin backend detras ("no_disponible")
+ * no confirma nada: el sobre puede seguir guardado.
  */
 async function cortarEnElCanal(o: OtorgamientoCirculo, dudoso: boolean): Promise<boolean> {
   const resultado = await revocarSobre(o.vinculoId, o.clave);
-  return resultado === "ok" || (resultado !== "fallo" && !dudoso);
+  return resultado === "ok" || (resultado === "sin_vinculo" && !dudoso);
 }
 
 export function CirculoProvider({ children }: { children: ReactNode }) {
@@ -237,6 +242,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       setContactos((previos) => {
         const demo = previos.filter((c) => c.origen === "demo");
         if (demo.length === 0) return previos;
+        if (contactosBorrados()) return [];
         const movidos = moverContactos(demo, bases.current, Date.now());
         const porId = new Map(movidos.map((c) => [c.id, c]));
         const siguientes = previos.map((c) => porId.get(c.id) ?? c);
@@ -282,12 +288,36 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     crearCortes({
       cortar: cortarEnElCanal,
       aceptadoDeNuevo: (o) =>
-        otorgamientosRef.current.some(
+        // Tambien lo guardado: pudo aceptarlo en otra pestaña, y este corte apagaria ese permiso.
+        [...otorgamientosRef.current, ...cargarOtorgamientos()].some(
           (x) => x.vinculoId === o.vinculoId && x.revocadoEn === null && x.otorgadoEn > o.otorgadoEn,
         ),
       alCambiar: setCortesPendientes,
     }),
   );
+
+  // Lo que se corta o se acepta en otra pestaña vale aqui tambien. Sin esto, esta seguiria mostrando la
+  // lista vieja y, al guardar, devolveria como activo un permiso ya cortado.
+  useEffect(() => {
+    if (!listo || !habilitado) return;
+    return alCambiarEnOtraPestana(() => {
+      otorgamientosRef.current = cargarOtorgamientos();
+      setOtorgamientos(otorgamientosRef.current);
+    });
+  }, [habilitado, listo]);
+
+  // Otra ventana vacio el Circulo o borro lo de este telefono: aqui se suelta tambien de la memoria,
+  // con sus avisos. Los permisos van en el efecto de arriba. Solo se borra; las listas no se mezclan.
+  useEffect(() => {
+    if (!listo || !habilitado) return;
+    return alBorrarContactosEnOtraVentana(() => {
+      avisados.current = cargarAvisados();
+      bases.current = new Map();
+      contactosRef.current = cargarContactos() ?? [];
+      setContactos(contactosRef.current);
+      setAvisos([]);
+    });
+  }, [habilitado, listo]);
 
   const hayVinculados = contactos.some((c) => c.origen === "vinculo" && c.vinculoId && c.clave);
   const hayOtorgamientosActivos = otorgamientos.some(
@@ -312,6 +342,11 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       const ahora = Date.now();
       const cambios = new Map<string, Partial<ContactoCirculo>>();
 
+      // Antes de esperar la red: al volver a la app, un punto vencido no puede seguir en el mapa.
+      const caduco = perdioFrescura(contactosRef.current, ultimaRevision.current, ahora);
+      ultimaRevision.current = ahora;
+      if (caduco) setContactos((previos) => [...previos]);
+
       await Promise.all(
         vinculados.map(async (contacto) => {
           const lectura = await leerSobre(contacto.vinculoId ?? "");
@@ -335,11 +370,10 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
         }),
       );
 
-      if (!vigente) return;
-      const caduco = perdioFrescura(contactosRef.current, ultimaRevision.current, ahora);
-      ultimaRevision.current = ahora;
-      if (cambios.size === 0 && !caduco) return;
+      if (!vigente || cambios.size === 0) return;
       setContactos((previos) => {
+        // Otra ventana los borro mientras esta lectura venia en camino: no se devuelven.
+        if (contactosBorrados()) return [];
         const siguientes = previos.map((c) =>
           cambios.has(c.id) ? { ...c, ...cambios.get(c.id) } : c,
         );
@@ -351,7 +385,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     const parar = sondearALaVista(() => void consultar(), INTERVALO_SIMULACION_MS, {
       intervaloMs: INTERVALO_OCULTO_MS,
       haceFalta: () =>
-        permisoNotificaciones() === "granted" && hayQuienComparte(contactosRef.current),
+        permisoNotificaciones() === "granted" && hayQuienComparte(contactosRef.current, Date.now()),
       consultar: () => {
         void recargarReportesRef.current();
         void consultar();
@@ -396,15 +430,17 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       // Lo que pasó con cada envío se muestra, no se adivina.
       await Promise.all(
         destinatarios
-          .filter((o) => vigenciaDe(o, ahora) === "activo")
+          .filter((o) => vigenciaDe(o, ahora) === "activo" && !cortadoEnOtraPestana(o.vinculoId))
           .map(async (o) => {
             const resultado = await enviar(o);
             // Cada uno se anota al terminar: uno colgado no esconde lo que paso con los demas.
             setEnvios((previos) => anotarEnvio(previos, o.vinculoId, { resultado, en: ahora }));
             // Si se corto mientras este envio iba en camino, pudo llegar despues del corte: se repite.
-            const sigueVigente = otorgamientosRef.current.some(
-              (x) => x.vinculoId === o.vinculoId && x.revocadoEn === null,
-            );
+            const sigueVigente =
+              !cortadoEnOtraPestana(o.vinculoId) &&
+              otorgamientosRef.current.some(
+                (x) => x.vinculoId === o.vinculoId && x.revocadoEn === null,
+              );
             if (!sigueVigente) void pedirCorte(o, resultado === "fallo");
           }),
       );
@@ -444,7 +480,8 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
 
   // Evaluacion de cercania: corre con cada latido y con cada reporte nuevo.
   useEffect(() => {
-    if (!listo || !habilitado || contactos.length === 0) return;
+    // Sin contactos guardados no hay de quien avisar, aunque esta ventana aun no se haya enterado.
+    if (!listo || !habilitado || contactos.length === 0 || contactosBorrados()) return;
 
     const nuevos = evaluarAvisos(contactos, reportes, Date.now(), avisados.current);
     if (nuevos.length === 0) return;
@@ -546,8 +583,18 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     setPermiso(await pedirPermisoNotificaciones());
   }, []);
 
+  /** El ultimo envio no tuvo respuesta: pudo quedar en camino y llegar despues del corte. */
+  const envioPerdido = useCallback(
+    (o: OtorgamientoCirculo) => envios[o.vinculoId]?.resultado === "fallo",
+    [envios],
+  );
+
   const reiniciarCirculo = useCallback(() => {
     const ahora = Date.now();
+    // Vaciar tambien deja de compartir: sin el corte, el ultimo punto seguiria viendose.
+    const activos = otorgamientosRef.current.filter((o) => vigenciaDe(o, ahora) === "activo");
+    otorgamientosRef.current = [];
+    for (const o of activos) void pedirCorte(o, envioPerdido(o));
     limpiarCirculo();
     avisados.current = new Set();
     bases.current = new Map(BASES_DEMO.map(({ id, base }) => [id, base]));
@@ -555,7 +602,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     setOtorgamientos([]);
     // Sin datos de demo (ADR-040), reiniciar es simplemente vaciar el circulo.
     persistir(CONFIG.datosDemo ? contactosSembrados(ahora) : []);
-  }, [persistir]);
+  }, [envioPerdido, pedirCorte, persistir]);
 
   const vaciarCirculo = useCallback(() => {
     avisados.current = new Set();
@@ -603,7 +650,8 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
         clave: invitacion.k,
         invitacionExpiraEn: invitacion.expiraEn,
       };
-      persistir([...contactos, contacto]);
+      // Del ref: mientras respondia el canal, otra ventana pudo borrar la lista.
+      persistir([...contactosRef.current, contacto]);
 
       return {
         canal,
@@ -611,7 +659,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
         vinculoId: invitacion.id,
       };
     },
-    [contactos, identidad, persistir],
+    [identidad, persistir],
   );
 
   const aceptarInvitacion = useCallback<EstadoCirculo["aceptarInvitacion"]>(
@@ -650,9 +698,9 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       persistirOtorgamientos(
         otorgamientos.map((o) => (o.vinculoId === vinculoId ? { ...o, revocadoEn: ahora } : o)),
       );
-      if (objetivo) void pedirCorte(objetivo);
+      if (objetivo) void pedirCorte(objetivo, envioPerdido(objetivo));
     },
-    [otorgamientos, pedirCorte, persistirOtorgamientos],
+    [envioPerdido, otorgamientos, pedirCorte, persistirOtorgamientos],
   );
 
   const revocarTodo = useCallback(async () => {

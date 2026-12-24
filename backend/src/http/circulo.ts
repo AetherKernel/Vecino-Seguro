@@ -5,12 +5,12 @@ import { ErrorHttp } from "./errores";
 export function errorDeBuzon(resultado: Exclude<ResultadoEscrituraBuzon, "ok">): ErrorHttp {
   switch (resultado) {
     case "sin_invitacion":
-      return new ErrorHttp("no_encontrado", "Esa invitacion no existe. Pide una nueva.");
+      return new ErrorHttp("no_encontrado", "Esa invitación no existe. Pide una nueva.");
     case "invitacion_vencida":
-      return new ErrorHttp("prohibido", "La invitacion vencio. Pide una nueva.", { status: 410 });
+      return new ErrorHttp("prohibido", "La invitación venció. Pide una nueva.", { status: 410 });
     case "token_invalido":
-      return new ErrorHttp("prohibido", "Ese vinculo ya lo esta usando otro telefono.");
+      return new ErrorHttp("prohibido", "Ese vínculo ya lo está usando otro teléfono.");
     case "revocado":
-      return new ErrorHttp("prohibido", "Dejaron de compartir en este vinculo. Pide una invitacion nueva.");
+      return new ErrorHttp("prohibido", "Dejaron de compartir en este vínculo. Pide una invitación nueva.");
   }
 }

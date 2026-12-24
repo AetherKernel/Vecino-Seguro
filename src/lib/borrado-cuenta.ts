@@ -3,7 +3,8 @@ import { soloLoAjeno, type AlmacenLocal } from "./registro/local";
 
 /**
  * Borra del teléfono todo lo de la app, salvo los reportes de otras cuentas que lo comparten: en
- * modo local esa es su única copia. Sin sesión el teléfono es de una sola persona y se va todo.
+ * modo local esa es su única copia. Sin sesión no se sabe de quién es cada cosa y se va todo.
+ * Devuelve `false` si el navegador no dejó borrar.
  */
 export function borrarDelTelefono(opciones: {
   registro: Pick<AlmacenLocal, "cargar" | "guardar">;
@@ -16,10 +17,32 @@ export function borrarDelTelefono(opciones: {
    * borrado cuando no se pudo cerrar la sesión) devuelve al teléfono lo recién borrado.
    */
   olvidarMemoria: () => void;
-}): void {
+}): boolean {
   const ajeno = opciones.conSesion ? soloLoAjeno(opciones.registro.cargar(), opciones.propias) : null;
-  if (opciones.borrarTodo() && ajeno) opciones.registro.guardar(ajeno);
+  const borrado = opciones.borrarTodo();
+  if (borrado && ajeno) opciones.registro.guardar(ajeno);
   opciones.olvidarMemoria();
+  return borrado;
+}
+
+/** Lo que se dice si el navegador no dejó borrar: nunca «Listo». */
+export const TELEFONO_SIN_BORRAR =
+  "Tu navegador no nos dejó borrar lo de este teléfono. Borra los datos del sitio desde los ajustes del navegador.";
+
+/** Con la red colgada, preguntar por la sesión no puede retener el borrado. */
+const PLAZO_SESION_MS = 5_000;
+
+/**
+ * Si la consulta de sesión falla al abrir la página, la app cree que no hay ninguna y no vuelve a
+ * preguntar. Antes de borrar «sin entrar» se pregunta otra vez: con la sesión abierta toca «Borrar mi
+ * cuenta», que respeta lo de otras cuentas y la cierra. Sin respuesta se sigue: es lo que se ve.
+ */
+export async function haySesionAbierta(preguntar: () => Promise<unknown>): Promise<boolean> {
+  try {
+    return Boolean(await conPlazo(preguntar(), PLAZO_SESION_MS));
+  } catch {
+    return false;
+  }
 }
 
 /** Con el canal caído, cortar los vínculos no puede retener el borrado. */
@@ -32,24 +55,26 @@ const PLAZO_REVOCAR_MS = 5_000;
  *     la familia ve que dejó de compartir y no «Sin señal». Si falla, el borrado sigue.
  *  1. Se vacía el Círculo en memoria. Si no, una consulta que ya estaba en camino vuelve a guardar
  *     los contactos (nombres, teléfonos, claves y posiciones) mientras se cierra la sesión.
- *  2. Se borra lo guardado, antes de tocar la red: sin conexión también tiene que irse.
+ *  2. Se borra lo guardado, antes de tocar la red: sin conexión también tiene que irse. Si el
+ *     navegador no deja, se para aquí: decir «Listo» sería falso.
  *  3. Se cierra la sesión. Si falla, los datos ya no están y la persona se entera.
  */
 export async function terminarBorrado(pasos: {
   revocarVinculos: () => Promise<unknown>;
   vaciarCirculo: () => void;
-  borrarLocales: () => void;
+  /** `false` si el navegador no dejó borrar. */
+  borrarLocales: () => boolean;
   /** `null` si no hay sesión abierta. */
   cerrarSesion: (() => Promise<unknown>) | null;
   irAListo: () => void;
-}): Promise<"listo" | "sesion_abierta"> {
+}): Promise<"listo" | "sin_borrar" | "sesion_abierta"> {
   try {
     await conPlazo(pasos.revocarVinculos(), PLAZO_REVOCAR_MS);
   } catch {
     // Sin red o sin respuesta: los sobres caducan solos en el servidor.
   }
   pasos.vaciarCirculo();
-  pasos.borrarLocales();
+  if (!pasos.borrarLocales()) return "sin_borrar";
   if (!pasos.cerrarSesion) {
     pasos.irAListo();
     return "listo";

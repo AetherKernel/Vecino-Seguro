@@ -27,6 +27,10 @@ export function borrarClavesDeLaApp(almacen: AlmacenBorrable): number {
   return claves.length;
 }
 
+type AlmacenLegible = Pick<AlmacenBorrable, "length" | "key"> & {
+  getItem?(clave: string): string | null;
+};
+
 const VALORES_VACIOS: ReadonlySet<string> = new Set(["", "[]", "{}", "null"]);
 
 /**
@@ -35,12 +39,12 @@ const VALORES_VACIOS: ReadonlySet<string> = new Set(["", "[]", "{}", "null"]);
  * que borrar» en vez de dejar un botón que no hace nada (V2-030).
  */
 export function hayDatosLocales(
-  almacenes: readonly (Pick<AlmacenBorrable, "length" | "key"> & {
-    getItem?(clave: string): string | null;
-  })[] = tomarAlmacenes(),
+  almacenes?: readonly AlmacenLegible[],
 ): boolean | null {
   try {
-    for (const almacen of almacenes) {
+    // Dentro del `try`: con el almacenamiento bloqueado, tomarlo ya lanza un error.
+    const mirar: readonly AlmacenLegible[] = almacenes ?? tomarAlmacenes();
+    for (const almacen of mirar) {
       for (let i = 0; i < almacen.length; i += 1) {
         const clave = almacen.key(i);
         if (!clave?.startsWith(PREFIJO_DATOS_LOCALES)) continue;
@@ -69,11 +73,9 @@ export function sinNadaQueBorrar(estado: {
 }
 
 /** Borra los datos de la app del teléfono. Devuelve false si el navegador no deja tocarlos. */
-export function borrarDatosLocales(
-  almacenes: readonly AlmacenBorrable[] = tomarAlmacenes(),
-): boolean {
+export function borrarDatosLocales(almacenes?: readonly AlmacenBorrable[]): boolean {
   try {
-    for (const almacen of almacenes) borrarClavesDeLaApp(almacen);
+    for (const almacen of almacenes ?? tomarAlmacenes()) borrarClavesDeLaApp(almacen);
     return true;
   } catch {
     return false;

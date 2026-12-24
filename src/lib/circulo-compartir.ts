@@ -93,9 +93,13 @@ export function anotarEnvio(
   return previo && previo.en > envio.en ? previos : { ...previos, [vinculoId]: envio };
 }
 
-/** `alias` es null cuando ningún otro vínculo activo recibe la ubicación. */
-export const textoVinculoAnterior = (alias: string | null): string =>
-  `Este vínculo es de la versión anterior y ya no funciona: tu ubicación no le llega a ${alias ?? "nadie"}. Toca «Dejar de compartir» y pídele a tu contacto un código nuevo.`;
+/**
+ * El servidor no conoce el vínculo. Desde aquí no se sabe si es de la versión anterior o si lo olvidó
+ * tras 30 días sin envíos, así que no se afirma la causa. `alias` es null cuando ningún otro vínculo
+ * activo recibe la ubicación.
+ */
+export const textoVinculoInservible = (alias: string | null): string =>
+  `Este vínculo ya no funciona: puede ser de la versión anterior o haber pasado mucho tiempo sin uso. Tu ubicación no le llega a ${alias ?? "nadie"}. Toca «Dejar de compartir» y pídele a tu contacto un código nuevo.`;
 
 /**
  * Lo que lee quien va a compartir, después del alias de la otra persona y antes de aceptar. Los
@@ -104,6 +108,17 @@ export const textoVinculoAnterior = (alias: string | null): string =>
  */
 export const TEXTO_UBICACION_EXACTA =
   "verá tu ubicación exacta, no una zona aproximada, mientras tengas la app abierta. Si la cierras o se acaba el tiempo, tu último punto puede seguir viéndose unos 15 minutos más.";
+
+/**
+ * Lo que se pregunta antes de cortar. Que la otra persona se entera se afirma solo si la ubicación le
+ * llegó hace poco; si el servidor no conoce el vínculo, no se entera; en lo demás no se sabe.
+ */
+export function preguntaDeCorte(alias: string, envio: EstadoDeEnvio): string {
+  const pregunta = `¿Dejar de compartir tu ubicación con ${alias}?`;
+  if (envio === "enviada") return `${pregunta} Esa persona verá que dejaste de compartir.`;
+  if (envio === "sin_vinculo") return pregunta;
+  return `${pregunta} Si ya le llegaba, verá que dejaste de compartir.`;
+}
 
 /** Cómo volver a activar la ubicación cuando el navegador ya la bloqueó. */
 export const PASOS_PARA_ACTIVAR_UBICACION =

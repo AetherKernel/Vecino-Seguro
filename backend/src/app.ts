@@ -83,7 +83,7 @@ interface Variables {
 
 type Contexto = Context<{ Variables: Variables }>;
 
-const MENSAJE_SIN_SESION = "Necesitas iniciar sesion para hacer esto.";
+const MENSAJE_SIN_SESION = "Necesitas iniciar sesión para hacer esto.";
 const MENSAJE_LIMITE = "Demasiadas solicitudes. Espera un momento.";
 
 /** Ventana de reportes que alimenta la politica: cubre la hora por wallet y los 30 min. */
@@ -181,14 +181,14 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     if (consentimiento?.versionTerminos !== VERSION_TERMINOS) {
       throw new ErrorHttp(
         "sin_consentimiento",
-        "Acepta los Terminos y la Politica de Privacidad vigentes para continuar.",
+        "Acepta los Términos y la Política de Privacidad vigentes para continuar.",
       );
     }
   };
 
   const idDeRuta = (c: Contexto): string => {
     const id = c.req.param("id") ?? "";
-    if (!ID_REPORTE_VALIDO.test(id)) throw new ErrorHttp("entrada_invalida", "Id de reporte invalido.");
+    if (!ID_REPORTE_VALIDO.test(id)) throw new ErrorHttp("entrada_invalida", "Id de reporte inválido.");
     return id;
   };
 
@@ -252,7 +252,7 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
       error: error.name,
       codigo: typeof codigo === "string" ? codigo : null,
     });
-    const interno = new ErrorHttp("error_interno", "Algo salio mal de nuestro lado. Intenta de nuevo.");
+    const interno = new ErrorHttp("error_interno", "Algo salió mal de nuestro lado. Intenta de nuevo.");
     return c.json(interno.cuerpo(c.get("legacy")), 500);
   });
 
@@ -435,7 +435,7 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     const fila = await repo.obtenerReporte(id);
     if (!fila) throw new ErrorHttp("no_encontrado", "Ese reporte no existe o ya fue borrado.");
     if (fila.autorDireccion.toLowerCase() === sesion.direccion.toLowerCase()) {
-      throw new ErrorHttp("denuncia_repetida", "No puedes denunciar tu propio aviso. Si quieres, borralo.");
+      throw new ErrorHttp("denuncia_repetida", "No puedes denunciar tu propio aviso. Si quieres, bórralo.");
     }
 
     const resultado = await repo.registrarDenuncia(
@@ -466,7 +466,7 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     const fila = await repo.obtenerReporte(id);
     if (!fila) throw new ErrorHttp("no_encontrado", "Ese reporte no existe o ya fue borrado.");
     if (fila.autorDireccion.toLowerCase() !== sesion.direccion.toLowerCase()) {
-      throw new ErrorHttp("prohibido", "Solo quien publico un reporte puede borrarlo.");
+      throw new ErrorHttp("prohibido", "Solo quien publicó un reporte puede borrarlo.");
     }
 
     // El repositorio vuelve a comprobar la autoria dentro de la transaccion de borrado.
@@ -603,12 +603,12 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
       datos = await leerJson(c, TOPES_CUERPO.json);
     } catch (error) {
       if (error instanceof ErrorHttp && error.status === 413) throw error;
-      throw new ErrorHttp("entrada_invalida", "Cuerpo invalido");
+      throw new ErrorHttp("entrada_invalida", "Cuerpo inválido");
     }
 
     const cuerpo = validarEscalamiento(datos);
     if (!cuerpo) {
-      throw new ErrorHttp("entrada_invalida", "Faltan campos o el hash del reporte no es valido", {
+      throw new ErrorHttp("entrada_invalida", "Faltan campos o el hash del reporte no es válido", {
         status: 422,
       });
     }
@@ -632,9 +632,9 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
    */
 
   const accesoCirculo = (c: Contexto): { sesion: Sesion; vinculoId: string } => {
-    const sesion = exigirSesion(c, "El circulo pide una cuenta.");
+    const sesion = exigirSesion(c, "El círculo pide una cuenta.");
     const vinculoId = c.req.param("vinculoId") ?? "";
-    if (!VINCULO_VALIDO.test(vinculoId)) throw new ErrorHttp("entrada_invalida", "Vinculo invalido.");
+    if (!VINCULO_VALIDO.test(vinculoId)) throw new ErrorHttp("entrada_invalida", "Vínculo inválido.");
     return { sesion, vinculoId };
   };
 
@@ -653,7 +653,7 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     const crudo = c.req.header(CIRCULO_API.cabeceraEscritura) ?? "";
     const bytes = crudo.length <= 64 && B64URL.test(crudo) ? desdeBase64url(crudo) : null;
     if (bytes?.length !== 32) {
-      throw new ErrorHttp("entrada_invalida", "Falta el token de escritura del vinculo o no es valido.");
+      throw new ErrorHttp("entrada_invalida", "Falta el token de escritura del vínculo o no es válido.");
     }
     return bytesAHex(await crypto.subtle.digest("SHA-256", new Uint8Array(bytes)));
   };
@@ -665,7 +665,7 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     const solicitud = validarSolicitudInvitacion(await leerJson(c, TOPES_CUERPO.json));
     const t = ahora();
     if (solicitud.expiraEn <= t || solicitud.expiraEn > t + CIRCULO_API.invitacionTtlMaxMs) {
-      throw new ErrorHttp("entrada_invalida", "La invitacion debe vencer en el futuro y como maximo en 24 horas.");
+      throw new ErrorHttp("entrada_invalida", "La invitación debe vencer en el futuro y como máximo en 24 horas.");
     }
 
     // Repetir el registro no es un error (reintento de red), pero tampoco cambia el plazo.
@@ -741,7 +741,7 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     const resultado = await repo.revocarBuzon(vinculoId, tokenHash, ahora());
     if (resultado === "token_invalido") throw errorDeBuzon("token_invalido");
     if (resultado === "no_existe") {
-      throw new ErrorHttp("no_encontrado", "No hay nada compartido en ese vinculo.");
+      throw new ErrorHttp("no_encontrado", "No hay nada compartido en ese vínculo.");
     }
     return c.json({ ok: true });
   });

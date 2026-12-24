@@ -137,6 +137,10 @@ describe("lo que ve quien observa", () => {
     expect(aplicarLectura(contacto, { revocado: false, posicion }, AHORA)?.coordenada).toEqual(
       posicion.coordenada,
     );
+    const conPlazo = { ...posicion, expiraEn: AHORA + 1 };
+    expect(
+      aplicarLectura(contacto, { revocado: false, posicion: conPlazo }, AHORA)?.comparteHasta,
+    ).toBe(AHORA + 1);
     const vieja = { ...posicion, timestamp: AHORA - 5000 };
     expect(aplicarLectura(contacto, { revocado: false, posicion: vieja }, AHORA)).toBeNull();
     const vencida = { ...posicion, expiraEn: AHORA - 1 };

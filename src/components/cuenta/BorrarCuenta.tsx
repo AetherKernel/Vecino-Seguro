@@ -6,7 +6,7 @@ import { useApp } from "@/components/proveedores/AppProvider";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { Aviso } from "@/components/ui/primitivos";
-import { borrarDelTelefono, terminarBorrado } from "@/lib/borrado-cuenta";
+import { borrarDelTelefono, TELEFONO_SIN_BORRAR, terminarBorrado } from "@/lib/borrado-cuenta";
 import { CONFIG } from "@/lib/config";
 import { borrarDatosLocales } from "@/lib/datos-locales";
 import { cargarIdentidadExistente } from "@/lib/identidad";
@@ -18,7 +18,14 @@ import { crearAlmacenNavegador } from "@/lib/registro/local";
  * "Borrar mi cuenta" (ADR-108): el mismo boton en Cuenta y en /borrar-cuenta. Pide
  * confirmacion, llama a DELETE /api/mis-datos y cierra la sesion.
  */
-export function BorrarCuenta({ deshabilitado = false }: { deshabilitado?: boolean }) {
+export function BorrarCuenta({
+  deshabilitado = false,
+  alFallar,
+}: {
+  deshabilitado?: boolean;
+  /** No terminó, pero algo pudo borrarse ya: quien muestra lo del teléfono tiene que volver a leerlo. */
+  alFallar?: () => void;
+}) {
   const { borrarMisDatos, cuenta, identidad } = useApp();
   const { revocarTodo, vaciarCirculo } = useCirculo();
   const [confirmando, setConfirmando] = useState(false);
@@ -65,7 +72,9 @@ export function BorrarCuenta({ deshabilitado = false }: { deshabilitado?: boolea
         });
         if (fin === "listo") return;
         problema =
-          "Borramos tus datos, pero no pudimos cerrar tu sesión. Revisa tu conexión y ciérrala desde Cuenta.";
+          fin === "sin_borrar"
+            ? `${CONFIG.modoRegistro === "api" ? "Lo del servidor ya se borró. " : ""}${TELEFONO_SIN_BORRAR}`
+            : "Borramos tus datos, pero no pudimos cerrar tu sesión. Revisa tu conexión y ciérrala desde Cuenta.";
       } else {
         problema = resultado.mensaje;
       }
@@ -75,6 +84,7 @@ export function BorrarCuenta({ deshabilitado = false }: { deshabilitado?: boolea
     setBorrando(false);
     setConfirmando(false);
     setAviso({ ok: false, texto: problema });
+    alFallar?.();
   };
 
   return (

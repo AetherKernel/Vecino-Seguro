@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { zonaIdDe } from "@/lib/geo";
+import { sismosCompartidos, sismosEnElServidor } from "@/lib/sismos-compartidos";
 import {
   construirMapaIntensidad,
   evaluarAlerta,
@@ -12,7 +13,6 @@ import {
   type SismoOficial,
 } from "@/lib/sismos-oficiales";
 import { cargarRespuestas, guardarRespuesta } from "@/lib/sismos-repositorio";
-import { sondearALaVista } from "@/lib/sondeo";
 import { nombreDeZona } from "@/lib/zonas";
 
 /**
@@ -20,17 +20,8 @@ import { nombreDeZona } from "@/lib/zonas";
  *
  * Consulta /api/sismos, que hace de puente con el IGP y vive en el backend (ADR-105).
  * Sin backend la ruta no existe: se avisa con honestidad y la pantalla sigue.
- * Refresca cada 2 minutos: el IGP tarda minutos en publicar, pedirlo mas seguido no
- * adelanta nada y castiga a un servicio publico. Con la app oculta no pregunta.
+ * La consulta es una sola para todos los que usan el hook (`sismos-compartidos.ts`).
  */
-
-const INTERVALO_REFRESCO_MS = 2 * 60 * 1000;
-
-interface RespuestaApi {
-  sismos: SismoOficial[];
-  consultadoEn: number;
-  degradado: boolean;
-}
 
 export interface SismoConContexto {
   sismo: SismoOficial;
@@ -41,55 +32,15 @@ export interface SismoConContexto {
 
 export function useSismosOficiales() {
   const { coordenada } = useUbicacion();
-  const [sismos, setSismos] = useState<SismoOficial[]>([]);
+  const { sismos, cargando, degradado, noDisponible, ahora } = useSyncExternalStore(
+    sismosCompartidos.suscribir,
+    sismosCompartidos.leer,
+    sismosEnElServidor,
+  );
   const [respuestas, setRespuestas] = useState<RespuestaIntensidad[]>([]);
-  const [cargando, setCargando] = useState(true);
-  const [degradado, setDegradado] = useState(false);
-  /** El servicio no existe en esta version (sin backend): no tiene sentido reintentar. */
-  const [noDisponible, setNoDisponible] = useState(false);
-  /**
-   * Se fija al montar y NO se actualiza con cada render: si `ahora` cambiara sin parar,
-   * la lista se reordenaria sola y las alertas parpadearian. Se refresca con los datos.
-   */
-  const [ahora, setAhora] = useState<number>(() => Date.now());
 
   useEffect(() => {
     setRespuestas(cargarRespuestas());
-  }, []);
-
-  useEffect(() => {
-    let vigente = true;
-
-    const consultar = async () => {
-      try {
-        const r = await fetch("/api/sismos");
-        if (r.status === 404) {
-          if (vigente) setNoDisponible(true);
-          throw new Error("HTTP 404");
-        }
-        if (!r.ok) throw new Error(`HTTP ${r.status.toString()}`);
-        const datos = (await r.json()) as RespuestaApi;
-        if (!vigente) return;
-        setSismos(datos.sismos);
-        setDegradado(datos.degradado);
-        setNoDisponible(false);
-        setAhora(Date.now());
-      } catch (error) {
-        if (!vigente) return;
-        // Sin datos del IGP la app sigue: se marca degradado y la interfaz lo dice.
-        setDegradado(true);
-        console.warn("[vecino-seguro] no se pudieron cargar los sismos oficiales", error);
-      } finally {
-        if (vigente) setCargando(false);
-      }
-    };
-
-    const parar = sondearALaVista(() => void consultar(), INTERVALO_REFRESCO_MS);
-
-    return () => {
-      vigente = false;
-      parar();
-    };
   }, []);
 
   const responder = useCallback(

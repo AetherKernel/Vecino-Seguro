@@ -39,6 +39,7 @@ import {
   derivarIdentidadDeCuenta,
 } from "@/lib/identidad";
 import { obtenerAdaptadorDeRegistro, type AdaptadorRegistro } from "@/lib/registro";
+import { sondearALaVista } from "@/lib/sondeo";
 import { obtenerAdaptadorDeEvidencia } from "@/lib/storage";
 import type { Identidad, Reporte } from "@/lib/tipos";
 
@@ -195,25 +196,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Primera lectura (y cada vez que cambia quien mira): hay que esperar la identidad,
   // porque la implementacion local la necesita para saber cuales reportes son tuyos.
+  // Con servidor, la red cambia sola: se vuelve a leer al volver a la app y cada minuto desde ahi.
   useEffect(() => {
     if (direccion === null) return;
-    void recargar();
-  }, [direccion, recargar]);
-
-  // Con servidor, la red cambia sola: se vuelve a leer al volver a la app y cada minuto.
-  useEffect(() => {
-    if (registro.simulado) return;
-
-    const alVolver = () => {
-      if (document.visibilityState === "visible") void recargar();
-    };
-    document.addEventListener("visibilitychange", alVolver);
-    const id = setInterval(alVolver, INTERVALO_REFRESCO_MS);
-    return () => {
-      document.removeEventListener("visibilitychange", alVolver);
-      clearInterval(id);
-    };
-  }, [recargar, registro.simulado]);
+    if (registro.simulado) {
+      void recargar();
+      return;
+    }
+    return sondearALaVista(() => void recargar(), INTERVALO_REFRESCO_MS);
+  }, [direccion, recargar, registro.simulado]);
 
   // Con sesion, se consulta si ya acepto la version vigente. Si no se puede saber (sin
   // servidor), no se bloquea nada: el servidor vuelve a exigirlo al publicar. Si falla, se repite al

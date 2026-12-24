@@ -102,9 +102,13 @@ jobs:
           gcloud run deploy "$SERVICIO" --region "$REGION" \
             --project "${{ steps.gcp.outputs.proyecto }}" \
             --image "${{ steps.imagen.outputs.imagen }}"
+          # Si una vuelta atras fijo el trafico en una revision vieja, la nueva no lo recibiria.
+          gcloud run services update-traffic "$SERVICIO" --region "$REGION" \
+            --project "${{ steps.gcp.outputs.proyecto }}" --to-latest
 
       - name: Comprobar salud
         run: |
           url=$(gcloud run services describe "$SERVICIO" --region "$REGION" \
             --project "${{ steps.gcp.outputs.proyecto }}" --format 'value(status.url)')
-          curl --fail --silent --show-error --max-time 15 "$url/api/salud"
+          # La imagen de ejemplo de Google responde 200 en cualquier ruta: se exige la base conectada.
+          curl --fail --silent --show-error --max-time 15 "$url/api/salud" | grep -q '"baseDeDatos":true'

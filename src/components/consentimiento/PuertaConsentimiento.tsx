@@ -86,11 +86,11 @@ function Formulario({ oculto }: { oculto: boolean }) {
           {TEXTO_ACEPTACION.despues}
         </Casilla>
         <Casilla id="acepta-notificaciones" marcada={notificaciones} onCambio={setNotificaciones}>
-          <span className="block text-[11px] uppercase tracking-wide text-tenue">Opcional</span>
+          <span className="block text-xs uppercase tracking-wide text-tenue">Opcional</span>
           {TEXTO_NOTIFICACIONES}
         </Casilla>
         <Casilla id="acepta-correo" marcada={correoNovedades} onCambio={setCorreoNovedades}>
-          <span className="block text-[11px] uppercase tracking-wide text-tenue">Opcional</span>
+          <span className="block text-xs uppercase tracking-wide text-tenue">Opcional</span>
           {TEXTO_CORREO}
         </Casilla>
       </Tarjeta>
