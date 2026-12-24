@@ -53,13 +53,24 @@ async function pedir(metodo, ruta, { cuerpo, sesion } = {}) {
   const cabeceras = {};
   if (cuerpo !== undefined) cabeceras["content-type"] = "application/json";
   if (sesion) cabeceras["x-vecino-demo"] = sesion;
-  const r = await fetch(`${API}${ruta}`, {
-    method: metodo,
-    headers: cabeceras,
-    body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
-    signal: AbortSignal.timeout(10_000),
-  });
-  const texto = await r.text();
+  // Temporizador propio y no AbortSignal.timeout: aquel no mantiene vivo a Node. Si la conexion se cae
+  // mientras el contenedor arranca y fetch queda pendiente sin nada abierto, Node salia con codigo 13
+  // («unsettled top-level await») antes de llegar al finally que baja los contenedores.
+  const control = new AbortController();
+  const reloj = setTimeout(() => control.abort(new Error("sin respuesta en 10 s")), 10_000);
+  let r;
+  let texto;
+  try {
+    r = await fetch(`${API}${ruta}`, {
+      method: metodo,
+      headers: cabeceras,
+      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+      signal: control.signal,
+    });
+    texto = await r.text();
+  } finally {
+    clearTimeout(reloj);
+  }
   let json = null;
   try {
     json = JSON.parse(texto);
