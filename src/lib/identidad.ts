@@ -34,6 +34,15 @@ export function seudonimoDeDireccion(direccion: string): string {
   return `vecino-${numero.slice(0, 4)}-${numero.slice(4)}`;
 }
 
+/**
+ * El alias que mostraba la version anterior para la misma direccion (`vecino-NNNN`). Solo para
+ * explicar el cambio a quien lo recuerda (V2-072): los dos numeros no se parecen.
+ */
+export function seudonimoAnterior(direccion: string): string {
+  const bruto = parseInt(direccion.slice(-4), 16);
+  return `vecino-${(Number.isNaN(bruto) ? 0 : bruto % 10_000).toString().padStart(4, "0")}`;
+}
+
 function crearIdentidad(): Identidad {
   const direccion = `0x${hexAleatorio(20)}`;
   return {
@@ -94,6 +103,33 @@ export function cargarIdentidadExistente(): Identidad | null {
       : null;
   } catch {
     return null;
+  }
+}
+
+/** El alias tal como está guardado: el de la versión anterior tenía un solo grupo de cuatro cifras. */
+const ALIAS_ANTERIOR = /^vecino-\d{4}$/;
+
+/**
+ * ¿Este teléfono usó la versión anterior y todavía no se explicó el cambio de alias? Esa versión guardaba
+ * el alias corto al abrirse, también antes de entrar con Google, y nadie lo reescribe al actualizar.
+ */
+export function aliasDeAntesSinExplicar(): boolean {
+  try {
+    const guardada: unknown = JSON.parse(window.localStorage.getItem(CLAVE) ?? "null");
+    return esIdentidad(guardada) && ALIAS_ANTERIOR.test(guardada.seudonimo);
+  } catch {
+    return false;
+  }
+}
+
+/** Guarda el alias con el formato nuevo: la dirección es la misma, y el aviso ya no vuelve a salir. */
+export function darPorExplicadoElAlias(): void {
+  const identidad = cargarIdentidadExistente();
+  if (!identidad) return;
+  try {
+    window.localStorage.setItem(CLAVE, JSON.stringify(identidad));
+  } catch {
+    // Sin poder guardarlo, el aviso vuelve a salir la próxima vez.
   }
 }
 
