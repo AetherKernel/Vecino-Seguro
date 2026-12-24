@@ -2628,7 +2628,7 @@
           "descartada_porque": "Casi no se distingue del ámbar de marca en un punto de 14 px del mapa."
         }
       ],
-      "decision": "Los tokens de globals.css toman la paleta oscura del núcleo: fondo #0F1729, superficies #16213A y #1C2945, marca #F0A73A con texto #0F1729 encima, y peligro, aviso, info y éxito del núcleo sin cambios. El verde (`exito`) queda solo para lo hecho o confirmado, siempre con icono o texto. Se ajustan dos tonos: los controles usan `borde-control` #5872AA, el tono de `linea` aclarado hasta 3:1, y la categoría Infraestructura usa #FDE047. 105, 116 y 106 siguen en rojo #D63636 con texto blanco. El isotipo oficial reemplaza al escudo como marca, copiado byte a byte del núcleo, y la imagen para compartir usa ese mismo archivo. Los iconos llevan ese dibujo sobre el fondo de la app, #0f1729: sin fondo se perdían en una pestaña clara.",
+      "decision": "Los tokens de globals.css toman la paleta oscura del núcleo: fondo #0F1729, superficies #16213A y #1C2945, marca #F0A73A con texto #0F1729 encima, y peligro, aviso, info y éxito del núcleo sin cambios. El verde (`exito`) queda solo para lo hecho o confirmado, siempre con icono o texto. Se ajustan dos tonos: los controles usan `borde-control` #5872AA, el tono de `linea` aclarado hasta 3:1, y la categoría Infraestructura usa #FDE047. 105, 116 y 106 siguen en rojo #D63636 con texto blanco. El isotipo oficial reemplaza al escudo como marca, copiado byte a byte del núcleo, y la imagen para compartir usa ese mismo archivo. Los iconos llevan ese dibujo sobre el fondo de la app, #0f1729: sin fondo se perdían en una pestaña clara. En el mapa, los contactos del Círculo pasan del verde al color del texto, y quien tiene un aviso cerca lleva además del rojo un «!» y un borde de radio más grueso.",
       "consecuencias": [
         "Una prueba mide el contraste de los pares principales, exige que las categorías se distingan entre sí y del ámbar, y falla si aparece un color fuera de los tokens (src/app/colores.test.ts).",
         "Otra prueba falla si una pantalla vuelve a usar el escudo como marca o si el isotipo deja de ser idéntico al oficial (src/app/logo.test.ts).",
@@ -2645,6 +2645,7 @@
         "src/app/globals.css",
         "src/app/colores.test.ts",
         "src/app/logo.test.ts",
+        "src/lib/mapa/contacto.ts",
         "src/lib/categorias.ts",
         "public/marca/simbolo-negativo.svg"
       ],

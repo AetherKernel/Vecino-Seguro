@@ -15,6 +15,7 @@ import {
 } from "react-leaflet";
 import { obtenerCategoria } from "@/lib/categorias";
 import { posicionesParaMapa } from "@/lib/geo";
+import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
 import type { Coordenada, Reporte } from "@/lib/tipos";
 
 /**
@@ -68,14 +69,12 @@ const ICONO_USUARIO = L.divIcon({
   iconAnchor: [8, 8],
 });
 
-/** Contacto del circulo: inicial dentro de un disco, rojo si tiene un reporte cerca. */
+/** Contacto del círculo: inicial dentro de un disco; con un reporte cerca, rojo y con «!». */
 function iconoContacto(nombre: string, enRiesgo: boolean): L.DivIcon {
-  const color = enRiesgo ? "#f87171" : "#f0a73a";
-  const inicial = nombre.slice(0, 1).toUpperCase();
   return L.divIcon({
     className: "",
     // Área de toque de 44 px alrededor del disco de 28 px (V1-017).
-    html: `<div class="area-toque-contacto"><div class="marcador-contacto${enRiesgo ? " marcador-contacto-alerta" : ""}" style="--color-contacto:${color}">${inicial}</div></div>`,
+    html: `<div class="area-toque-contacto">${htmlDeContacto(nombre, enRiesgo)}</div>`,
     iconSize: [44, 44],
     iconAnchor: [22, 22],
   });
@@ -222,8 +221,8 @@ export default function MapaLeaflet({
           center={[contacto.coordenada.lat, contacto.coordenada.lng]}
           radius={contacto.radioAvisoM}
           pathOptions={{
-            color: contacto.enRiesgo ? "#f87171" : "#f0a73a",
-            weight: 1,
+            color: contacto.enRiesgo ? "#f87171" : "#e6eaf2",
+            weight: contacto.enRiesgo ? BORDE_RADIO.alerta : BORDE_RADIO.contacto,
             opacity: 0.45,
             fillOpacity: 0.06,
           }}
@@ -232,12 +231,14 @@ export default function MapaLeaflet({
 
       {(contactos ?? []).map((contacto) => (
         <Marker
-          key={contacto.id}
+          // Leaflet solo lee el título al crear el marcador: si cambia el riesgo, es otro marcador.
+          key={`${contacto.id}-${contacto.enRiesgo}`}
           position={[contacto.coordenada.lat, contacto.coordenada.lng]}
           icon={iconoContacto(contacto.nombre, contacto.enRiesgo)}
           // Leaflet no usa `alt` en un marcador div: el nombre accesible es el title (V1-042).
           title={`${contacto.nombre}, comparte su ubicación${contacto.enRiesgo ? ", con un aviso cerca" : ""}`}
-          zIndexOffset={500}
+          // Quien tiene un aviso cerca queda por encima de los demás contactos.
+          zIndexOffset={contacto.enRiesgo ? 750 : 500}
         >
           <Tooltip direction="top" offset={[0, -16]}>
             {contacto.nombre}
