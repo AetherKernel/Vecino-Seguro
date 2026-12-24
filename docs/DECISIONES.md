@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**76 decisiones registradas · 32 esperan validacion humana**
+**77 decisiones registradas · 33 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -42,6 +42,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-119 | El mapa principal pasa a MapLibre GL con mapas base de OpenFreeMap; Leaflet queda de respaldo sin WebGL2 | Decidir si el mapa vectorial va a producción: en una primera visita directa con 4G lenta tarda casi el doble que Leaflet (5,3 s frente a 2,7 s), y en conexiones lentas ya se abre el mapa ligero; no entra en el estreno del 26 de diciembre; y confirmar que OpenFreeMap (sin garantía de servicio, atribución obligatoria) es el proveedor. El plan B (alojar teselas propias) no está construido. |
 | ADR-120 | Base UI para la hoja de detalle, el buscador de distritos y los avisos breves: se descarga solo al usarse | Confirmar la dependencia nueva (@base-ui/react, MIT). Probado en Chrome de escritorio con emulación móvil; falta probar el gesto de arrastre y el buscador con un lector de pantalla y en un teléfono real. |
 | ADR-121 | Editor de estilos propios: se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería | Confirmar el límite de 5 estilos y que la galería de terceros queda sin construir. El editor se probó en Chrome (romper un color, aceptar la sugerencia, guardar, recargar, borrar); falta probar con un lector de pantalla y en un teléfono real. |
+| ADR-122 | Movimiento de la interfaz solo con CSS: pocas duraciones con nombre, sin librería, y apagado si el vecino pidió menos movimiento | Las duraciones son criterio de diseño: confirmarlas en un teléfono real de gama baja, con y sin «Reducir movimiento». |
 
 ## Indice
 
@@ -123,6 +124,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-119](#adr-119) | El mapa principal pasa a MapLibre GL con mapas base de OpenFreeMap; Leaflet queda de respaldo sin WebGL2 | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-120](#adr-120) | Base UI para la hoja de detalle, el buscador de distritos y los avisos breves: se descarga solo al usarse | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-121](#adr-121) | Editor de estilos propios: se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
+| [ADR-122](#adr-122) | Movimiento de la interfaz solo con CSS: pocas duraciones con nombre, sin librería, y apagado si el vecino pidió menos movimiento | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 
 ---
 
@@ -2520,3 +2522,38 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/components/cuenta/EditorEstilo.tsx`, `src/lib/estilos/propios.ts`, `src/lib/estilos/propios.test.ts`, `src/components/cuenta/editor-estilo.test.ts`, `src/components/proveedores/EstiloProvider.tsx`
 
 > **Necesita decision humana:** Confirmar el límite de 5 estilos y que la galería de terceros queda sin construir. El editor se probó en Chrome (romper un color, aceptar la sugerencia, guardar, recargar, borrar); falta probar con un lector de pantalla y en un teléfono real.
+
+---
+
+## ADR-122
+
+### Movimiento de la interfaz solo con CSS: pocas duraciones con nombre, sin librería, y apagado si el vecino pidió menos movimiento
+
+`2026-12-24` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Cada pantalla tenía sus propias duraciones (150 ms de Tailwind, 0,22 s, 0,24 s, 0,28 s) y curvas, los interruptores no se comportaban igual y el resultado de un reporte entraba deslizando también los botones 105, 116 y 106. Se quiere una respuesta visual pareja al tocar, sin hacer más pesada la app en un Android modesto con 4G lenta y sin molestar a quien pidió menos movimiento en su teléfono.
+
+**Alternativas descartadas.**
+
+- *Motion (antes Framer Motion), completo o con LazyMotion* — Según su documentación suma unos 33 kB, o unos 5 kB al inicio y de 24 a 38 kB diferidos, para efectos que CSS ya cubre. Se reconsidera si hace falta reordenar listas o animar un elemento entre pantallas.
+- *View Transitions entre pantallas* — En Next 15.5 el componente de React solo existe con experimental.viewTransition, que pasa toda la app al canal experimental de React; a mano, con las rutas, es frágil.
+- *Dejar que cada componente elija su duración* — Es lo que había: valores distintos para lo mismo y ningún sitio donde apagarlos todos.
+
+**Decision.** Las duraciones y curvas viven en src/app/globals.css: --dur-rapida 120 ms (botones, chips, pestaña activa, desplegables), --dur-media 200 ms (interruptores y alertas que aparecen), --dur-hoja 280 ms (hoja de detalle y su fondo), --curva y --curva-hoja. La utilidad transition de Tailwind toma por defecto la duración rápida y esa curva, así que los componentes no repiten números. Dos valores quedan escritos en su regla porque se usan una vez: 180 ms para el paso nuevo de Reportar y 250 ms para los avisos breves. Con prefers-reduced-motion las tres duraciones valen 0 ms, los fundidos no existen y los iconos no laten. Llamar al 105, 116 o 106, publicar un reporte y reintentar su envío llevan la clase accion-inmediata: solo cambia el brillo, sin transición, sin escala y sin fundido de entrada; el fundido del paso nuevo se salta el bloque que las contiene. Reglas: solo se mueve con transform y opacity, y ninguna acción espera a que termine una animación.
+
+**Consecuencias.**
+
+- No hay dependencia nueva ni JavaScript de animación; el costo es CSS.
+- Un componente nuevo que use transition queda con la duración y la curva de la app y se apaga solo con movimiento reducido; si escribe su propia duración, no.
+- El primer paso de Reportar aparece sin fundido, también al volver a él: lleva los números de emergencia arriba y es lo primero que se pinta.
+- Con movimiento reducido el cambio de color también es inmediato, no solo el desplazamiento.
+- La hoja de detalle se monta ya abierta y se desmonta al cerrarla: aparece y desaparece de golpe, y --dur-hoja solo se nota al soltar un arrastre a medias. Para que se deslice al abrir y cerrar habría que cambiar su ciclo de montaje.
+- El fundido del paso usa :has(); un navegador que no lo entienda descarta la regla y muestra el paso sin fundido.
+
+**Costo de revertir.** Bajo: se quitan los tokens y las clases accion-inmediata, paso-entra y desplegado de globals.css y de los componentes que las usan.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/app/globals.css`, `src/components/movimiento-y-peligro.test.ts`, `src/components/emergencia/LlamarEmergencia.tsx`, `src/components/reportar/FlujoReporte.tsx`
+
+> **Necesita decision humana:** Las duraciones son criterio de diseño: confirmarlas en un teléfono real de gama baja, con y sin «Reducir movimiento».

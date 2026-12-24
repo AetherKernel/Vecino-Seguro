@@ -43,6 +43,12 @@
   --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
 
   --radius-tarjeta: 1rem;
+
+  /* Movimiento (ADR-122): toda utilidad `transition` de Tailwind usa la duración rápida y la
+     curva de la app; el pulso de «buscando» y de las alertas va a 1,6 s. */
+  --default-transition-duration: var(--dur-rapida);
+  --default-transition-timing-function: var(--curva);
+  --animate-pulse: pulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
 /*
@@ -55,6 +61,21 @@
   --alto-barra: 4.25rem;
   /* Tinte de las categorias: 1 normal, 0.4 en Alto contraste (lo escribe el estilo). */
   --factor-tinte: 1;
+  /* Duraciones y curvas (ADR-122): botones y chips, interruptores, hoja de detalle. */
+  --dur-rapida: 120ms;
+  --dur-media: 200ms;
+  --dur-hoja: 280ms;
+  --curva: cubic-bezier(0.2, 0, 0, 1);
+  --curva-hoja: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Con movimiento reducido no dura nada: ni transiciones ni colores que se funden. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-rapida: 0ms;
+    --dur-media: 0ms;
+    --dur-hoja: 0ms;
+  }
 }
 
 :root[data-esquema="claro"] {
@@ -289,6 +310,25 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 }
 
 /* --- Animaciones --------------------------------------------------------- */
+/*
+ * Reglas (ADR-122): solo se mueve con transform y opacity, y ninguna acción espera a que
+ * termine una animación.
+ */
+
+/* Llamar al 105, 116 o 106 y publicar un reporte: responden al instante, solo con el brillo.
+   Sin transición, sin escala y sin fundido de entrada. */
+.accion-inmediata {
+  transition: none;
+}
+.accion-inmediata:active:not(:disabled) {
+  filter: brightness(0.85);
+}
+
+@keyframes fundido {
+  from {
+    opacity: 0;
+  }
+}
 
 @keyframes aparecer {
   from {
@@ -301,27 +341,21 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   }
 }
 
-.aparecer {
-  animation: aparecer 0.22s ease-out both;
-}
-
-@keyframes subir-hoja {
-  from {
-    transform: translateY(100%);
+@media (prefers-reduced-motion: no-preference) {
+  /* Alertas que llegan solas: un sismo o un reporte cerca de un contacto. */
+  .aparecer {
+    animation: aparecer var(--dur-media) var(--curva) both;
   }
-  to {
-    transform: translateY(0);
+
+  /* Paso nuevo de Reportar: se funde el contenido, nunca el bloque con una acción inmediata. */
+  .paso-entra > :not(.accion-inmediata, :has(.accion-inmediata)) {
+    animation: fundido 180ms var(--curva);
   }
-}
 
-.subir-hoja {
-  animation: subir-hoja 0.24s cubic-bezier(0.32, 0.72, 0, 1) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .aparecer,
-  .subir-hoja {
-    animation: none;
+  /* Lo que se despliega: contenido de un <details> o detrás de un botón con aria-expanded. */
+  details[open] > :not(summary),
+  .desplegado {
+    animation: fundido var(--dur-rapida) var(--curva);
   }
 }
 
@@ -422,8 +456,8 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 /* Avisos breves y hoja de detalle (Base UI, ADR-120). */
 .aviso-breve {
   transition:
-    transform 0.25s cubic-bezier(0.32, 0.72, 0, 1),
-    opacity 0.25s;
+    transform 250ms var(--curva-hoja),
+    opacity 250ms;
   transform: translateY(var(--toast-swipe-movement-y, 0px));
 }
 .aviso-breve[data-starting-style],
@@ -438,7 +472,7 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   z-index: 60;
   background: rgb(0 0 0 / 0.6);
   opacity: calc(1 - var(--drawer-swipe-progress, 0));
-  transition: opacity 0.24s;
+  transition: opacity var(--dur-hoja);
 }
 .hoja-fondo[data-starting-style],
 .hoja-fondo[data-ending-style] {
@@ -449,7 +483,7 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 }
 .hoja-popup {
   transform: translateY(var(--drawer-swipe-movement-y, 0px));
-  transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: transform var(--dur-hoja) var(--curva-hoja);
 }
 .hoja-popup[data-starting-style],
 .hoja-popup[data-ending-style] {

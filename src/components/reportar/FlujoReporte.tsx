@@ -240,11 +240,12 @@ export function FlujoReporte() {
 
     return (
       <div
+        key="detalle"
         id="paso-reporte"
         tabIndex={-1}
         role="group"
         aria-label="Paso 2: cuenta qué viste"
-        className="space-y-4 px-4 outline-none"
+        className="paso-entra space-y-4 px-4 outline-none"
       >
         <button
           type="button"
@@ -504,7 +505,7 @@ export function FlujoReporte() {
             type="button"
             disabled={!listoParaEnviar}
             onClick={() => void enviar()}
-            className="toque flex w-full items-center justify-center gap-2 rounded-2xl bg-marca py-4 text-base font-semibold text-sobre-marca shadow-lg shadow-marca/20 transition motion-safe:active:scale-[0.98] disabled:bg-superficie-alta disabled:text-tenue disabled:shadow-none"
+            className="toque flex w-full items-center justify-center gap-2 rounded-2xl bg-marca py-4 text-base font-semibold text-sobre-marca shadow-lg shadow-marca/20 accion-inmediata disabled:bg-superficie-alta disabled:text-tenue disabled:shadow-none"
           >
             <Icono nombre="reportar" className="h-5 w-5" />
             {/* El boton explica por que esta apagado, en vez de quedarse gris y mudo. */}
@@ -579,11 +580,12 @@ export function FlujoReporte() {
 
       return (
         <div
+          key="resultado"
           id="paso-reporte"
           tabIndex={-1}
           role="group"
           aria-label="No se publicó el reporte"
-          className="space-y-4 px-4 pt-2 outline-none"
+          className="paso-entra space-y-4 px-4 pt-2 outline-none"
         >
           <div role="alert">
             <Aviso tono="alerta" icono="alerta">
@@ -616,7 +618,7 @@ export function FlujoReporte() {
               setPaso("detalle");
               if (esFalloTecnico) void enviar();
             }}
-            className="toque w-full rounded-xl bg-marca text-sm font-semibold text-sobre-marca transition motion-safe:active:scale-[0.99]"
+            className="toque w-full rounded-xl bg-marca text-sm font-semibold text-sobre-marca accion-inmediata"
           >
             {esFalloTecnico ? "Reintentar" : "Volver a mi reporte"}
           </button>
@@ -647,11 +649,12 @@ export function FlujoReporte() {
 
     return (
       <div
+        key="resultado"
         id="paso-reporte"
         tabIndex={-1}
         role="group"
         aria-label="Tu reporte se guardó"
-        className="aparecer space-y-5 px-4 pt-2 outline-none"
+        className="paso-entra space-y-5 px-4 pt-2 outline-none"
       >
         <CabeceraResultado soloLocal={soloLocal} zonaNombre={reporte.zonaNombre} />
 

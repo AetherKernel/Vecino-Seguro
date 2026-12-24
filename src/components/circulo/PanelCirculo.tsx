@@ -124,7 +124,7 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
       </button>
 
       {abierto ? (
-        <div className="mt-2 space-y-3 border-t border-borde pt-3">
+        <div className="desplegado mt-2 space-y-3 border-t border-borde pt-3">
           {contacto.origen === "vinculo" ? (
             <p className="text-xs leading-relaxed text-tenue">
               Su posición llega cifrada desde su teléfono. Compartir, por cuánto tiempo y cortar es
@@ -152,7 +152,7 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
                 }`}
               >
                 <span
-                  className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-fondo motion-safe:transition-transform ${
+                  className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-fondo motion-safe:transition-transform duration-(--dur-media) ${
                     contacto.compartiendo ? "translate-x-5" : "translate-x-0"
                   }`}
                 />

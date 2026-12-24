@@ -52,3 +52,6 @@ Base UI para la hoja de detalle, el buscador de distritos y los avisos breves: s
 
 ## ADR-121
 Editor de estilos propios: tres decisiones y el resto se calcula, se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería.
+
+## ADR-122
+Movimiento de la interfaz solo con CSS: pocas duraciones con nombre, sin librería, y apagado si el vecino pidió menos movimiento.

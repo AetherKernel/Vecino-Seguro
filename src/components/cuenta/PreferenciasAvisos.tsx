@@ -83,10 +83,14 @@ function Interruptor({
       <span
         aria-hidden
         className={`flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition ${
-          activo ? "justify-end bg-marca" : "justify-start bg-borde"
+          activo ? "bg-marca" : "bg-borde"
         }`}
       >
-        <span className="h-5 w-5 rounded-full bg-white" />
+        <span
+          className={`h-5 w-5 rounded-full bg-white motion-safe:transition-transform duration-(--dur-media) ${
+            activo ? "translate-x-5" : "translate-x-0"
+          }`}
+        />
       </span>
     </button>
   );

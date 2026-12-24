@@ -39,6 +39,11 @@ const leer = (rel: string) => {
   if (!f) throw new Error(`no existe ${rel}`);
   return f.texto;
 };
+const CSS = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8").replaceAll("\r\n", "\n");
+/** El contenido de los bloques `@media (prefers-reduced-motion: …)`, que cierran en la columna 0. */
+const bloques = (valor: string) =>
+  new RegExp(`@media \\(prefers-reduced-motion: ${valor}\\) \\{\\n[\\s\\S]*?\\n\\}`, "g");
+const REDUCIDO = [...CSS.matchAll(bloques("reduce"))].map((m) => m[0]).join("\n");
 /** Cada palabra de las cadenas de clases, con sus variantes: `motion-safe:active:scale-[0.98]`. */
 const palabras = (texto: string) => texto.split(/[\s"'`{}]+/);
 
@@ -70,9 +75,12 @@ describe("rojo de emergencia", () => {
     for (const m of enlaces) {
       const clases = m[2] ?? m[3] ?? "";
       expect(clases).toContain("bg-emergencia");
-      expect(clases).toContain("active:brightness-");
+      expect(clases.split(" ")).toContain("accion-inmediata");
       expect(clases).not.toMatch(/scale|translate|rotate|transition|animate|marca/);
     }
+    // La clase solo cambia el brillo, sin transición ni nada que se mueva.
+    const reglas = [...CSS.matchAll(/^\.accion-inmediata[^{,]*\{([^}]*)\}/gm)].map((m) => m[1]!.trim());
+    expect(reglas).toEqual(["transition: none;", "filter: brightness(0.85);"]);
   });
 });
 
@@ -106,6 +114,40 @@ describe("variante «peligro»", () => {
   });
 });
 
+describe("movimiento (ADR-122)", () => {
+  it("las duraciones y curvas son tokens y valen 0 con movimiento reducido", () => {
+    for (const [token, valor] of [
+      ["--dur-rapida", "120ms"],
+      ["--dur-media", "200ms"],
+      ["--dur-hoja", "280ms"],
+    ]) {
+      expect(CSS).toContain(`${token}: ${valor};`);
+      expect(REDUCIDO).toContain(`${token}: 0ms;`);
+    }
+    expect(CSS).toContain("--default-transition-duration: var(--dur-rapida);");
+    expect(CSS).toContain("--default-transition-timing-function: var(--curva);");
+  });
+
+  it("toda animación y toda transición de globals.css se apaga con movimiento reducido", () => {
+    // Animaciones: o viven en `no-preference`, o el bloque `reduce` las quita por su nombre.
+    const fuera = CSS.replace(bloques("no-preference"), "").replace(bloques("reduce"), "");
+    const sueltas = [...fuera.matchAll(/([^{}]+)\{[^{}]*\b(?:animation|transition):(?! none)[^{}]*\}/g)].map(
+      (m) => m[1]!.replace(/\/\*[\s\S]*?\*\//g, "").trim(),
+    );
+    expect(sueltas.sort()).toEqual([".aviso-breve", ".hoja-fondo", ".hoja-popup", ".marcador-contacto-alerta"]);
+    for (const selector of sueltas) expect(REDUCIDO).toContain(selector);
+  });
+
+  it("el paso nuevo de Reportar no funde los números de emergencia ni el botón de publicar", () => {
+    expect(CSS).toContain(".paso-entra > :not(.accion-inmediata, :has(.accion-inmediata))");
+    const flujo = leer("src/components/reportar/FlujoReporte.tsx");
+    const publicar = flujo.slice(flujo.indexOf("onClick={() => void enviar()}"), flujo.indexOf('"Publicar reporte"'));
+    expect(publicar).toContain("accion-inmediata");
+    expect(publicar).not.toMatch(/transition|scale|animate/);
+    expect(flujo).not.toMatch(/className="[^"]*\baparecer\b/);
+  });
+});
+
 describe("movimiento reducido", () => {
   it("todo animate-* y todo encogido al tocar va con motion-safe:", () => {
     const malas = FUENTES.filter((f) => !SIN_USO.includes(f.rel) && f.rel !== APAGADO).flatMap((f) =>
@@ -116,11 +158,14 @@ describe("movimiento reducido", () => {
     expect(malas).toEqual([]);
   });
 
-  it("el interruptor del contacto se desplaza con transform, no con left", () => {
-    const texto = leer("src/components/circulo/PanelCirculo.tsx");
-    expect(texto).not.toContain("transition-all");
-    expect(texto).toContain("motion-safe:transition-transform");
-    expect(texto).toContain('contacto.compartiendo ? "translate-x-5" : "translate-x-0"');
+  it.each([
+    ["src/components/circulo/PanelCirculo.tsx", "contacto.compartiendo"],
+    ["src/components/cuenta/PreferenciasAvisos.tsx", "activo"],
+  ])("%s: el interruptor se desplaza con transform", (rel, estado) => {
+    const texto = leer(rel);
+    expect(texto).not.toMatch(/transition-all|justify-end/);
+    expect(texto).toContain("motion-safe:transition-transform duration-(--dur-media)");
+    expect(texto).toContain(`${estado} ? "translate-x-5" : "translate-x-0"`);
   });
 });
 

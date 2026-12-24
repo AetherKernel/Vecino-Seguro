@@ -98,7 +98,7 @@ function Formulario({ oculto }: { oculto: boolean }) {
         >
           {verProveedores ? "Ocultar" : "Ver cuáles"}
         </button>
-        <ul id="lista-proveedores" hidden={!verProveedores} className="tarjeta space-y-2 p-3">
+        <ul id="lista-proveedores" hidden={!verProveedores} className="desplegado tarjeta space-y-2 p-3">
           {PROVEEDORES.map((p) => (
             <li key={p.nombre} className="text-xs leading-relaxed text-suave">
               <span className="font-medium text-texto">{p.nombre}</span> · {p.uso} · {p.pais}

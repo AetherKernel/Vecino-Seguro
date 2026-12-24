@@ -3092,6 +3092,51 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "Confirmar el límite de 5 estilos y que la galería de terceros queda sin construir. El editor se probó en Chrome (romper un color, aceptar la sugerencia, guardar, recargar, borrar); falta probar con un lector de pantalla y en un teléfono real."
+    },
+    {
+      "id": "ADR-122",
+      "titulo": "Movimiento de la interfaz solo con CSS: pocas duraciones con nombre, sin librería, y apagado si el vecino pidió menos movimiento",
+      "fecha": "2026-12-24",
+      "autor": "IA+Humano",
+      "estado": "propuesta",
+      "contexto": "Cada pantalla tenía sus propias duraciones (150 ms de Tailwind, 0,22 s, 0,24 s, 0,28 s) y curvas, los interruptores no se comportaban igual y el resultado de un reporte entraba deslizando también los botones 105, 116 y 106. Se quiere una respuesta visual pareja al tocar, sin hacer más pesada la app en un Android modesto con 4G lenta y sin molestar a quien pidió menos movimiento en su teléfono.",
+      "opciones": [
+        {
+          "nombre": "Motion (antes Framer Motion), completo o con LazyMotion",
+          "descartada_porque": "Según su documentación suma unos 33 kB, o unos 5 kB al inicio y de 24 a 38 kB diferidos, para efectos que CSS ya cubre. Se reconsidera si hace falta reordenar listas o animar un elemento entre pantallas."
+        },
+        {
+          "nombre": "View Transitions entre pantallas",
+          "descartada_porque": "En Next 15.5 el componente de React solo existe con experimental.viewTransition, que pasa toda la app al canal experimental de React; a mano, con las rutas, es frágil."
+        },
+        {
+          "nombre": "Dejar que cada componente elija su duración",
+          "descartada_porque": "Es lo que había: valores distintos para lo mismo y ningún sitio donde apagarlos todos."
+        }
+      ],
+      "decision": "Las duraciones y curvas viven en src/app/globals.css: --dur-rapida 120 ms (botones, chips, pestaña activa, desplegables), --dur-media 200 ms (interruptores y alertas que aparecen), --dur-hoja 280 ms (hoja de detalle y su fondo), --curva y --curva-hoja. La utilidad transition de Tailwind toma por defecto la duración rápida y esa curva, así que los componentes no repiten números. Dos valores quedan escritos en su regla porque se usan una vez: 180 ms para el paso nuevo de Reportar y 250 ms para los avisos breves. Con prefers-reduced-motion las tres duraciones valen 0 ms, los fundidos no existen y los iconos no laten. Llamar al 105, 116 o 106, publicar un reporte y reintentar su envío llevan la clase accion-inmediata: solo cambia el brillo, sin transición, sin escala y sin fundido de entrada; el fundido del paso nuevo se salta el bloque que las contiene. Reglas: solo se mueve con transform y opacity, y ninguna acción espera a que termine una animación.",
+      "consecuencias": [
+        "No hay dependencia nueva ni JavaScript de animación; el costo es CSS.",
+        "Un componente nuevo que use transition queda con la duración y la curva de la app y se apaga solo con movimiento reducido; si escribe su propia duración, no.",
+        "El primer paso de Reportar aparece sin fundido, también al volver a él: lleva los números de emergencia arriba y es lo primero que se pinta.",
+        "Con movimiento reducido el cambio de color también es inmediato, no solo el desplazamiento.",
+        "La hoja de detalle se monta ya abierta y se desmonta al cerrarla: aparece y desaparece de golpe, y --dur-hoja solo se nota al soltar un arrastre a medias. Para que se deslice al abrir y cerrar habría que cambiar su ciclo de montaje.",
+        "El fundido del paso usa :has(); un navegador que no lo entienda descarta la regla y muestra el paso sin fundido."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: se quitan los tokens y las clases accion-inmediata, paso-entra y desplegado de globals.css y de los componentes que las usan.",
+      "criterios_rubrica": [
+        "ux",
+        "tecnica"
+      ],
+      "evidencia": [
+        "src/app/globals.css",
+        "src/components/movimiento-y-peligro.test.ts",
+        "src/components/emergencia/LlamarEmergencia.tsx",
+        "src/components/reportar/FlujoReporte.tsx"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Las duraciones son criterio de diseño: confirmarlas en un teléfono real de gama baja, con y sin «Reducir movimiento»."
     }
   ]
 }

@@ -379,7 +379,7 @@ function FichaDecision({
       </button>
 
       {abierta ? (
-        <div className="space-y-3 border-t border-borde px-3.5 py-3.5 text-xs leading-relaxed">
+        <div className="desplegado space-y-3 border-t border-borde px-3.5 py-3.5 text-xs leading-relaxed">
           <Bloque titulo="Contexto">{decision.contexto}</Bloque>
 
           <div>

@@ -186,7 +186,7 @@ export function TarjetaSismo({
           </button>
 
           {verMapa ? (
-            <div className="mt-3">
+            <div className="desplegado mt-3">
               <BarraIntensidad mapa={mapa} />
             </div>
           ) : null}
