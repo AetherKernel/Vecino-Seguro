@@ -41,7 +41,7 @@ function responderSinServicio(): Response {
   const cuerpo: ErrorApi = {
     ok: false,
     codigo: "error_interno",
-    mensaje: "El servicio no esta disponible en este momento.",
+    mensaje: "El servicio no está disponible en este momento.",
     proximoPermitidoEn: null,
   };
   return Response.json(cuerpo, {

@@ -9,7 +9,7 @@ export async function leerTexto(c: Context, maxBytes: number): Promise<string> {
   const declarado = c.req.header("content-length");
   if (declarado !== undefined) {
     const n = Number(declarado);
-    if (!Number.isFinite(n) || n < 0) throw new ErrorHttp("entrada_invalida", "Content-Length invalido.");
+    if (!Number.isFinite(n) || n < 0) throw new ErrorHttp("entrada_invalida", "Content-Length inválido.");
     if (n > maxBytes) throw new ErrorHttp("entrada_invalida", "Cuerpo demasiado grande.", { status: 413 });
   }
 
@@ -45,6 +45,6 @@ export async function leerJson(c: Context, maxBytes: number): Promise<unknown> {
   try {
     return JSON.parse(texto);
   } catch {
-    throw new ErrorHttp("entrada_invalida", "El cuerpo no es JSON valido.");
+    throw new ErrorHttp("entrada_invalida", "El cuerpo no es JSON válido.");
   }
 }

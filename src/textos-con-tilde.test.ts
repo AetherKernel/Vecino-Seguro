@@ -27,6 +27,7 @@ const SIN_TILDE = [
   "sentiste tu", "esta a menos", "estas entre", "solo lo ves tu", "a quien quieres",
   "por cuanto", "politica", "terminos", "circulo", "confirmacion\\(es\\)", "autorizo", "aun no", "aun asi", "que tan", "que viste", "que vista", "donde esta",
   "demostracion", "ninos", "buzon", "desague", "semaforo", "malogro", "movio", "escucho crujir", "ya paso",
+  "salio", "valido", "valida", "vinculo", "vinculos", "vencio", "borralo", "tamano", "no esta disponible", "ya lo esta", "quien publico",
 ] as const;
 
 const RAIZ = join(import.meta.dirname, ".");
@@ -34,6 +35,10 @@ const RAIZ = join(import.meta.dirname, ".");
 const TEXTOS = [...archivos(RAIZ)].map((ruta) => ({ ruta, textos: textosDelArchivo(ruta) }));
 /** Avisos inventados que se siembran en Ensayo y se ven en la app. */
 const DEMO = join(RAIZ, "../backend/src/db/demo.ts");
+/** Los mensajes de error del backend llegan tal cual a la pantalla. */
+const MENSAJES_BACKEND = [
+  "app.ts", "http/validacion.ts", "http/circulo.ts", "http/cuerpo.ts", "serverless.ts",
+].map((ruta) => join(RAIZ, "../backend/src", ruta));
 
 describe("textos visibles con tildes y eñes", () => {
   const rx = new RegExp(
@@ -43,7 +48,8 @@ describe("textos visibles con tildes y eñes", () => {
 
   it("ningún texto visible lleva las palabras comunes sin su tilde", () => {
     const fallos: string[] = [];
-    for (const { ruta, textos } of [...TEXTOS, { ruta: DEMO, textos: textosDelArchivo(DEMO) }]) {
+    const delBackend = [DEMO, ...MENSAJES_BACKEND].map((ruta) => ({ ruta, textos: textosDelArchivo(ruta) }));
+    for (const { ruta, textos } of [...TEXTOS, ...delBackend]) {
       for (const { linea, texto } of textos) {
         const m = rx.exec(texto);
         if (m) fallos.push(`${relative(RAIZ, ruta)}:${linea} «${m[1]}» en «${texto.trim().slice(0, 70)}»`);
