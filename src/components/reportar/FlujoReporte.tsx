@@ -22,6 +22,7 @@ import { CONFIG } from "@/lib/config";
 import { TEXTO_ETAPA, type EtapaFlujo, type ResultadoFlujo } from "@/lib/flujo-reporte";
 import { abreviarHash } from "@/lib/formato";
 import { formatearCoordenada } from "@/lib/geo";
+import { esReciente, puntoReciente } from "@/lib/punto-para-reportar";
 import { limpiarYComprimirImagen } from "@/lib/imagen";
 import type { Coordenada, IdCategoria } from "@/lib/tipos";
 import { PASOS_PARA_ACTIVAR_UBICACION } from "@/lib/circulo-compartir";
@@ -56,7 +57,7 @@ const EJEMPLO_DE_TEXTO: Partial<Record<IdCategoria, string>> = {
 
 export function FlujoReporte() {
   const { enviarReporte } = useApp();
-  const { coordenada: ubicacionCompartida, precisionM: precisionCompartida } = useUbicacion();
+  const compartida = useUbicacion();
 
   // El panel comunitario de sismos enlaza a /reportar?categoria=sismo_sentido para que
   // "Yo tambien lo senti" sea un solo toque. Se valida contra el catalogo: un parametro
@@ -87,10 +88,20 @@ export function FlujoReporte() {
   const [resultado, setResultado] = useState<ResultadoFlujo | null>(null);
 
   const inputArchivo = useRef<HTMLInputElement>(null);
+  /** Cuándo se leyó el punto que está en pantalla. */
+  const leidoEn = useRef<number | null>(null);
 
   const pedirUbicacion = useCallback(() => {
-    if (!("geolocation" in navigator)) {
+    const alFallar = (sinPermiso: boolean) => {
+      // Un punto viejo pondría el aviso donde la persona ya no está: se queda solo si es de hace poco.
+      if (sinPermiso || !esReciente(leidoEn.current, Date.now())) {
+        setCoordenada(null);
+        setPrecisionM(null);
+      }
       setEstadoGps("error");
+    };
+    if (!("geolocation" in navigator)) {
+      alFallar(true);
       return;
     }
     setEstadoGps("buscando");
@@ -102,9 +113,10 @@ export function FlujoReporte() {
         // distrito detectado no va a ser el correcto por mas fina que sea nuestra lista.
         // Mostrarla es lo que permite al vecino saber si puede confiar en el resultado.
         setPrecisionM(Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null);
+        leidoEn.current = Date.now();
         setEstadoGps("listo");
       },
-      () => setEstadoGps("error"),
+      (error) => alFallar(error.code === error.PERMISSION_DENIED),
       // maximumAge: 0 evita que el navegador reutilice una posicion vieja y ya invalida.
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
     );
@@ -127,13 +139,15 @@ export function FlujoReporte() {
     // Si el proveedor compartido ya tiene una posicion reciente, se muestra al instante
     // y aun asi se pide una lectura fresca: en una emergencia, esperar al GPS con la
     // pantalla en blanco es justo lo que hace que la gente cierre la app.
-    if (ubicacionCompartida) {
-      setCoordenada(ubicacionCompartida);
-      setPrecisionM(precisionCompartida);
+    const punto = puntoReciente(compartida, Date.now());
+    if (punto) {
+      setCoordenada(punto);
+      setPrecisionM(compartida.precisionM);
+      leidoEn.current = compartida.actualizadoEn;
       setEstadoGps("listo");
     }
     pedirUbicacion();
-  }, [estadoGps, paso, pedirUbicacion, precisionCompartida, ubicacionCompartida]);
+  }, [compartida, estadoGps, paso, pedirUbicacion]);
 
   useEffect(() => {
     if (!archivo) {
@@ -153,6 +167,7 @@ export function FlujoReporte() {
     setErrorFoto(null);
     setCoordenada(null);
     setPrecisionM(null);
+    leidoEn.current = null;
     setZonaManual(null);
     setEstadoGps("inactivo");
     setResultado(null);
@@ -375,79 +390,93 @@ export function FlujoReporte() {
             {estadoGps === "buscando" ? (
               <p className="text-sm text-suave">Buscando tu ubicación…</p>
             ) : coordenada ? (
-              (() => {
-                const zona = describirZona(coordenada);
-                const etiqueta = zonaManual ?? zona.etiqueta;
-                // El navegador se ubica por wifi o IP cuando no hay GPS: ahi el error puede
-                // ser de kilometros y ningun catalogo de distritos lo puede arreglar.
-                const precisionPobre = precisionM !== null && precisionM > 200;
+              <>
+                {estadoGps === "error" ? (
+                  <div role="alert" className="mb-3 space-y-2.5">
+                    <Aviso tono="alerta" icono="ubicacion">
+                      No pudimos saber dónde estás ahora. Este es el último punto que tenemos, de hace
+                      unos minutos como mucho. Si ya te moviste, toca «Reintentar GPS» antes de publicar.
+                    </Aviso>
+                    <Boton onClick={pedirUbicacion} variante="secundario" className="w-full">
+                      Reintentar GPS
+                    </Boton>
+                  </div>
+                ) : null}
+                {(() => {
+                  const zona = describirZona(coordenada);
+                  const etiqueta = zonaManual ?? zona.etiqueta;
+                  // El navegador se ubica por wifi o IP cuando no hay GPS: ahi el error puede
+                  // ser de kilometros y ningun catalogo de distritos lo puede arreglar.
+                  const precisionPobre = precisionM !== null && precisionM > 200;
+                  const alDia = estadoGps !== "error";
 
-                return (
-                  <>
-                    <div className="flex items-center gap-2">
-                      <Icono
-                        nombre="ubicacion"
-                        className={`h-4 w-4 ${zona.confiable && !precisionPobre ? "text-exito" : "text-ambar"}`}
-                      />
-                      <span className="text-sm text-texto">{etiqueta}</span>
-                      {zonaManual ? (
-                        <span className="rounded-full bg-superficie-alta px-2 py-0.5 text-xs text-tenue">
-                          corregido
-                        </span>
+                  return (
+                    <>
+                      <div className="flex items-center gap-2">
+                        <Icono
+                          nombre="ubicacion"
+                          className={`h-4 w-4 ${alDia && zona.confiable && !precisionPobre ? "text-exito" : "text-ambar"}`}
+                        />
+                        <span className="text-sm text-texto">{etiqueta}</span>
+                        {zonaManual ? (
+                          <span className="rounded-full bg-superficie-alta px-2 py-0.5 text-xs text-tenue">
+                            corregido
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <p className="mt-1 font-mono text-xs text-tenue">
+                        {formatearCoordenada(coordenada)}
+                        {precisionM !== null ? ` · ±${Math.round(precisionM)} m` : ""}
+                      </p>
+                      <p className="mt-0.5 text-xs text-tenue">
+                        Se redondea a unos 100 m antes de salir del teléfono.
+                      </p>
+
+                      {precisionPobre ? (
+                        <p className="mt-2 text-xs leading-relaxed text-ambar">
+                          Tu navegador te ubicó con un margen de ±{Math.round(precisionM)} m
+                          (probablemente por wifi, no por GPS). El distrito de abajo puede estar mal:
+                          revísalo antes de publicar.
+                        </p>
                       ) : null}
-                    </div>
 
-                    <p className="mt-1 font-mono text-xs text-tenue">
-                      {formatearCoordenada(coordenada)}
-                      {precisionM !== null ? ` · ±${Math.round(precisionM)} m` : ""}
-                    </p>
-                    <p className="mt-0.5 text-xs text-tenue">
-                      Se redondea a unos 100 m antes de salir del teléfono.
-                    </p>
+                      {!zona.confiable && !zonaManual ? (
+                        <p className="mt-2 text-xs leading-relaxed text-ambar">
+                          Estás entre distritos. Lo detectado es una aproximación.
+                        </p>
+                      ) : null}
 
-                    {precisionPobre ? (
-                      <p className="mt-2 text-xs leading-relaxed text-ambar">
-                        Tu navegador te ubicó con un margen de ±{Math.round(precisionM)} m
-                        (probablemente por wifi, no por GPS). El distrito de abajo puede estar mal:
-                        revísalo antes de publicar.
-                      </p>
-                    ) : null}
-
-                    {!zona.confiable && !zonaManual ? (
-                      <p className="mt-2 text-xs leading-relaxed text-ambar">
-                        Estás entre distritos. Lo detectado es una aproximación.
-                      </p>
-                    ) : null}
-
-                    <div className="mt-3">
-                      <CampoLista
-                        id="distrito"
-                        etiqueta="Distrito (corrígelo si no es el tuyo)"
-                        value={zonaManual ?? zona.distrito ?? ""}
-                        onChange={(e) => setZonaManual(e.target.value || null)}
-                      >
-                        <option value="">Sin especificar</option>
-                        {listaDistritos().map((d) => (
-                          <option key={d} value={d}>
-                            {d}
-                          </option>
-                        ))}
-                      </CampoLista>
-                    </div>
-                    {zonaManual !== null && zonaManual !== zona.distrito ? (
-                      <p className="mt-2 text-xs leading-relaxed text-tenue">
-                        Tu aviso dirá «{zonaManual}», pero el punto en el mapa sigue siendo el de
-                        tu ubicación real: así se evita publicar avisos desde lejos.
-                      </p>
-                    ) : null}
-                  </>
-                );
-              })()
+                      <div className="mt-3">
+                        <CampoLista
+                          id="distrito"
+                          etiqueta="Distrito (corrígelo si no es el tuyo)"
+                          value={zonaManual ?? zona.distrito ?? ""}
+                          onChange={(e) => setZonaManual(e.target.value || null)}
+                        >
+                          <option value="">Sin especificar</option>
+                          {listaDistritos().map((d) => (
+                            <option key={d} value={d}>
+                              {d}
+                            </option>
+                          ))}
+                        </CampoLista>
+                      </div>
+                      {zonaManual !== null && zonaManual !== zona.distrito ? (
+                        <p className="mt-2 text-xs leading-relaxed text-tenue">
+                          Tu aviso dirá «{zonaManual}», pero el punto en el mapa sigue siendo el de
+                          tu ubicación real: así se evita publicar avisos desde lejos.
+                        </p>
+                      ) : null}
+                    </>
+                  );
+                })()}
+              </>
             ) : (
               <div className="space-y-2.5">
                 <p className="text-sm text-suave">
                   {estadoGps === "error"
-                    ? "No se pudo obtener el GPS (permiso denegado o navegador sin ubicación)."
+                    ? "No pudimos saber dónde estás: la ubicación está apagada, sin permiso o sin señal."
                     : "Hace falta la ubicación para publicar el reporte."}
                 </p>
                 {estadoGps === "error" || !CONFIG.datosDemo ? (
@@ -466,6 +495,7 @@ export function FlujoReporte() {
                     <Boton
                       onClick={() => {
                         setCoordenada(UBICACION_DEMO);
+                        leidoEn.current = Date.now();
                         setEstadoGps("listo");
                       }}
                       variante="secundario"

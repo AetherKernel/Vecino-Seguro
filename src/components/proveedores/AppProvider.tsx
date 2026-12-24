@@ -38,6 +38,7 @@ import {
   conservarIdentidad,
   derivarIdentidadDeCuenta,
 } from "@/lib/identidad";
+import { leerPuntoAhora, NO_SABEMOS_DONDE_ESTAS, puntoParaConfirmar } from "@/lib/punto-para-reportar";
 import { obtenerAdaptadorDeRegistro, type AdaptadorRegistro } from "@/lib/registro";
 import { sondearALaVista } from "@/lib/sondeo";
 import { obtenerAdaptadorDeEvidencia } from "@/lib/storage";
@@ -130,7 +131,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const { data: sesion, status } = useSession();
   const { restablecer: restablecerEstilo } = useEstilo();
   // AppProvider vive dentro de UbicacionProvider (ver layout.tsx), asi que puede leerla.
-  const ubicacion = useUbicacion();
+  const { coordenada, actualizadoEn, sinLecturaDesde } = useUbicacion();
   const registro = obtenerAdaptadorDeRegistro();
   const [identidad, setIdentidad] = useState<Identidad | null>(null);
   const [base, setBase] = useState<Reporte[]>([]);
@@ -309,14 +310,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
   /**
    * Confirmar el reporte de otro exige estar a menos de 300 m del hecho (ADR-041).
    * La decision vive en `evaluarCorroboracion`, que es pura y tiene tests, y la toma
-   * el registro; aqui solo se le pasa la ubicacion actual.
+   * el registro; aqui solo se le pasa la ubicacion actual: un punto viejo diria que la
+   * persona esta donde ya no esta.
    */
   const corroborar = useCallback<EstadoApp["corroborar"]>(
     async (idReporte) => {
       if (!identidad) {
         return { ok: false, mensaje: "Todavía estamos preparando tu cuenta. Intenta en un momento." };
       }
-      const resultado = await registro.corroborar(idReporte, ubicacion.coordenada, identidad);
+      const punto = await puntoParaConfirmar(
+        { coordenada, actualizadoEn, sinLecturaDesde },
+        Date.now(),
+        leerPuntoAhora,
+      );
+      if (punto === "sin_lectura") return { ok: false, mensaje: NO_SABEMOS_DONDE_ESTAS };
+      const resultado = await registro.corroborar(idReporte, punto, identidad);
       if (!resultado.ok) {
         if (resultado.codigo === "sin_consentimiento") pedirConsentimiento();
         return { ok: false, mensaje: resultado.mensaje };
@@ -330,7 +338,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       );
       return { ok: true, mensaje: "Listo, confirmaste este reporte." };
     },
-    [identidad, pedirConsentimiento, registro, ubicacion.coordenada],
+    [actualizadoEn, coordenada, identidad, pedirConsentimiento, registro, sinLecturaDesde],
   );
 
   const denunciar = useCallback<EstadoApp["denunciar"]>(
