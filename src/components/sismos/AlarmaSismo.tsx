@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Icono } from "@/components/ui/Icono";
 import { tiempoRelativo } from "@/lib/formato";
-import { NIVELES_INTENSIDAD } from "@/lib/sismos-oficiales";
+import { NIVELES_INTENSIDAD, POLITICA_ALERTA } from "@/lib/sismos-oficiales";
 import { useSismosOficiales } from "./useSismosOficiales";
 
 /**
@@ -43,17 +43,20 @@ function marcarAlarmado(sismoId: string): void {
 
 export function AlarmaSismo() {
   const { alertaActiva, responder } = useSismosOficiales();
-  /** El último sismo por el que vibró, y no un sí o no: una réplica fuerte también tiene que avisar. */
-  const vibrado = useRef<string | null>(null);
+  /** Todos los sismos por los que ya vibró: con el almacén bloqueado es la única memoria que queda. */
+  const vibrados = useRef(new Set<string>());
 
   // Vibracion al aparecer la alerta, una vez por sismo. Nunca es la unica senal:
   // iOS Safari no la soporta, y por eso la tarjeta ocupa la parte alta de la pantalla.
   useEffect(() => {
-    if (!alertaActiva || vibrado.current === alertaActiva.sismo.id) return;
-    if (yaAlarmado(alertaActiva.sismo.id)) return;
+    if (!alertaActiva) return;
+    const { id, ocurridoEn } = alertaActiva.sismo;
+    if (vibrados.current.has(id) || yaAlarmado(id)) return;
+    // La alerta se calculó con la hora de la última lectura, que puede ser vieja: aquí cuenta la de ahora.
+    if (Date.now() - ocurridoEn > POLITICA_ALERTA.antiguedadMaximaMs) return;
 
-    marcarAlarmado(alertaActiva.sismo.id);
-    vibrado.current = alertaActiva.sismo.id;
+    vibrados.current.add(id);
+    marcarAlarmado(id);
     if ("vibrate" in navigator) navigator.vibrate([260, 120, 260]);
   }, [alertaActiva]);
 

@@ -13,12 +13,13 @@ vi.mock("./useSismosOficiales", () => ({
   useSismosOficiales: () => ({ alertaActiva: activa, responder: () => undefined }),
 }));
 const { AlarmaSismo } = await import("./AlarmaSismo");
+const { POLITICA_ALERTA } = await import("@/lib/sismos-oficiales");
 
 const vibrar = vi.fn();
 /** Cada lectura del IGP trae un objeto nuevo, aunque el sismo sea el mismo. */
-const llega = (id: string | null) => {
+const llega = (id: string | null, haceMs = 0) => {
   activa = id && {
-    sismo: { id, magnitud: 5, tipoMagnitud: "ML", ocurridoEn: 0, referencia: "x", fuente: "IGP" },
+    sismo: { id, magnitud: 5, tipoMagnitud: "ML", ocurridoEn: Date.now() - haceMs, referencia: "x", fuente: "IGP" },
     alerta: { distanciaKm: 10, rumbo: "N" },
     miIntensidad: null,
   };
@@ -58,6 +59,9 @@ it.each([
   llega("b");
   llega("b");
   expect(vibrar).toHaveBeenCalledTimes(2);
+  // Si el IGP los alterna en su lista, el primero no vuelve a sonar.
+  llega("a");
+  expect(vibrar).toHaveBeenCalledTimes(2);
 });
 
 it("al volver a Inicio no vibra otra vez por el mismo", () => {
@@ -67,4 +71,17 @@ it("al volver a Inicio no vibra otra vez por el mismo", () => {
   llega(null);
   llega("a");
   expect(vibrar).toHaveBeenCalledTimes(1);
+});
+
+it("no vibra por un sismo que ya pasó la antigüedad máxima, aunque la lectura vieja lo dé por reciente", () => {
+  conAlmacen();
+  vi.useFakeTimers();
+  try {
+    llega("viejo", POLITICA_ALERTA.antiguedadMaximaMs + 1);
+    expect(vibrar).not.toHaveBeenCalled();
+    llega("justo", POLITICA_ALERTA.antiguedadMaximaMs);
+    expect(vibrar).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
 });
