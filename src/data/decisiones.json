@@ -3655,6 +3655,49 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "José: mirar en Ensayo, en un teléfono Android y en un iPhone, si te gustan los títulos con Archivo y si se nota el cambio de letra al abrir la app por primera vez."
+    },
+    {
+      "id": "ADR-135",
+      "titulo": "La app toma del núcleo los bordes, los espacios y los títulos, y una prueba la compara con sus tokens",
+      "fecha": "2026-12-24",
+      "autor": "IA+Humano",
+      "estado": "propuesta",
+      "contexto": "El núcleo de marca pide 6 px de borde en controles y 10 px en paneles, espacios en múltiplos de 8 y títulos en Archivo de 700 a 800. La app usaba 12 y 16 px de borde, rellenos de 6, 10 y 14 px, y títulos con tres pesos distintos según la pantalla. Nada avisaba si los colores de la app y los del núcleo se separaban.",
+      "opciones": [
+        {
+          "nombre": "Quitar la opción «Bordes» de los estilos y dejar una sola medida",
+          "descartada_porque": "Rompería los estilos propios guardados y ADR-118, que permite elegir la forma. Alto contraste y Barrio no salen del núcleo."
+        },
+        {
+          "nombre": "Cambiar el peso del título en cada pantalla",
+          "descartada_porque": "Son más de veinte sitios y el siguiente título volvería a salir distinto. Una sola regla los iguala a todos."
+        },
+        {
+          "nombre": "Copiar los colores del núcleo tal cual",
+          "descartada_porque": "Cuatro de Día y dos de Asfalto no llegan a 4.5:1 sobre su propio tinte, que la app usa en etiquetas y avisos (ADR-126)."
+        }
+      ],
+      "decision": "«Suaves», los bordes de Día, Asfalto y Noche, pasan a 6 px en controles y 10 px en paneles; «Rectos» baja a 2 y 4 px para que se siga notando la diferencia, y «Redondos» no cambia. Las píldoras de los filtros se quedan. Un estilo guarda el nombre de la forma y no su medida, así que el formato no cambia. Boton, Aviso, Tarjeta y GrupoChips usan espacios de 8 o 16 px, sin bajar de 44 px de alto; a los lados del texto casi no crecen con la letra grande, para no quitarle lugar. h1, h2 y h3 van en Archivo a 700 con -0,01em por una regla de globals.css fuera de las capas; los rótulos en mayúsculas suben a 0,75rem. Los filtros sin elegir llevan el borde en tenue y el elegido, en el color completo. src/lib/estilos/nucleo.test.ts compara Día y Asfalto con docs/design-system/tokens, lista cada diferencia permitida y comprueba que todavía haga falta.",
+      "consecuencias": [
+        "Quien usa «Suaves» o «Rectos», también en un estilo propio, ve esquinas más cerradas sin haber tocado nada.",
+        "Un estilo propio elegido antes de este cambio se dibuja un instante con las esquinas viejas en cada carga, hasta que se vuelva a elegir: la app pone al día sola únicamente los incluidos.",
+        "Una clase de peso o de separación de letras puesta en un título no tiene efecto: manda la regla común.",
+        "Si el núcleo cambia un color, un radio o deja de hacer falta una diferencia, falla una prueba.",
+        "Los filtros son unos 4 px más anchos cada uno."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: devolver las medidas de variables.ts y globals.css y las clases de cuatro piezas.",
+      "criterios_rubrica": [
+        "ux"
+      ],
+      "evidencia": [
+        "docs/design-system/DESIGN.md",
+        "docs/design-system/tokens/tokens.json",
+        "src/lib/estilos/variables.ts",
+        "src/app/globals.css"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "José: mirar en Ensayo si te gustan las esquinas más cerradas y los títulos más gruesos, y que «Rectos», «Suaves» y «Redondos» se distingan en Crear mi estilo."
     }
   ]
 }

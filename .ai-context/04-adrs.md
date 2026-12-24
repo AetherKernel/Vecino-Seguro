@@ -88,3 +88,6 @@ Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no admin
 
 ## ADR-134
 Archivo en títulos, Public Sans en el texto y JetBrains Mono en códigos, servidas por la app desde `src/app/letras`, sin frenar la pantalla ni adelantar ninguna, con respaldo de medidas parecidas (propuesta).
+
+## ADR-135
+Bordes de 6 px en controles y 10 px en paneles, espacios de 8 o 16 px y títulos iguales en toda la app, como pide el núcleo; una prueba compara los estilos con sus tokens (propuesta).

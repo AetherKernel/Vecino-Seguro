@@ -247,3 +247,32 @@ it("Dialogo: confirmar no se cierra tocando fuera y siempre queda montado para a
   expect(d).toContain('"alertdialog"');
   expect(d).toContain("open={abierto}");
 });
+
+describe("medidas del núcleo (ADR-135)", () => {
+  const css = leer("src/app/globals.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const chips = (valor: "a" | "b", tono: "marca" | "info") =>
+    etiquetas(
+      renderToStaticMarkup(
+        createElement(GrupoChips<"a" | "b">, {
+          etiqueta: "x",
+          opciones: [{ valor: "a", texto: "A" }, { valor: "b", texto: "B" }],
+          valor,
+          onCambio: nada,
+          tono,
+        }),
+      ),
+      "button",
+    );
+
+  it("botones con radio de control, avisos con radio de panel y filtros como píldora", () => {
+    for (const t of ["chico", "normal", "grande"] as const) expect(clasesDeBoton("primario", t), t).toContain("rounded-xl");
+    expect(leer("src/components/ui/primitivos.tsx")).toMatch(/rounded-tarjeta border p-/);
+    expect(chips("a", "marca")[0]).toContain("rounded-[22px]");
+  });
+
+  it("recibir el foco no cambia la forma de una píldora", () => {
+    const [antesDeCapas, base] = css.split("@layer base");
+    expect(/:focus-visible \{([^}]*)\}/.exec(antesDeCapas!)?.[1]).not.toContain("border-radius");
+    expect(/:focus-visible \{([^}]*)\}/.exec(base!)?.[1]).toContain("border-radius");
+  });
+});

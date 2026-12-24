@@ -112,7 +112,7 @@ export function Aviso({
   return (
     // Con letra grande el texto baja debajo del icono en vez de salirse del recuadro.
     <div
-      className={`flex flex-wrap items-start gap-2.5 rounded-xl border p-3 text-sm ${clases[tono]}`}
+      className={`flex flex-wrap items-start gap-2.5 rounded-tarjeta border p-3 text-sm ${clases[tono]}`}
     >
       {icono ? <Icono nombre={icono} className="mt-0.5 h-4 w-4 shrink-0" /> : null}
       <div className="min-w-[min(100%,9rem)] flex-1 text-texto/90 [overflow-wrap:break-word]">

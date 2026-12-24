@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**88 decisiones registradas · 44 esperan validacion humana**
+**89 decisiones registradas · 45 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -54,6 +54,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-131 | En pantalla ancha, el mapa y su lista van lado a lado | Mirar en un portátil si 22rem de panel a 1024 px deja suficiente mapa, y si se prefiere que el detalle tape la lista o que se abra en una tercera columna en monitores grandes. |
 | ADR-133 | Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform | Toca credenciales y la forma de entrar a la base de producción. Confirmar que el usuario se crea a mano con gcloud (y no en Terraform) y que el webhook de la autoridad queda apagado. |
 | ADR-134 | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | José: mirar en Ensayo, en un teléfono Android y en un iPhone, si te gustan los títulos con Archivo y si se nota el cambio de letra al abrir la app por primera vez. |
+| ADR-135 | La app toma del núcleo los bordes, los espacios y los títulos, y una prueba la compara con sus tokens | José: mirar en Ensayo si te gustan las esquinas más cerradas y los títulos más gruesos, y que «Rectos», «Suaves» y «Redondos» se distingan en Crear mi estilo. |
 
 ## Indice
 
@@ -147,6 +148,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-131](#adr-131) | En pantalla ancha, el mapa y su lista van lado a lado | IA+Humano | propuesta | alta | Producto y UX |
 | [ADR-133](#adr-133) | Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform | IA+Humano | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-134](#adr-134) | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | IA+Humano | propuesta | alta | Producto y UX |
+| [ADR-135](#adr-135) | La app toma del núcleo los bordes, los espacios y los títulos, y una prueba la compara con sus tokens | IA+Humano | propuesta | alta | Producto y UX |
 
 ---
 
@@ -2959,3 +2961,37 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `docs/design-system/marca/05-tipografia.md`, `src/app/letras.ts`, `src/app/letras.test.ts`, `src/app/globals.css`
 
 > **Necesita decision humana:** José: mirar en Ensayo, en un teléfono Android y en un iPhone, si te gustan los títulos con Archivo y si se nota el cambio de letra al abrir la app por primera vez.
+
+---
+
+## ADR-135
+
+### La app toma del núcleo los bordes, los espacios y los títulos, y una prueba la compara con sus tokens
+
+`2026-12-24` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** El núcleo de marca pide 6 px de borde en controles y 10 px en paneles, espacios en múltiplos de 8 y títulos en Archivo de 700 a 800. La app usaba 12 y 16 px de borde, rellenos de 6, 10 y 14 px, y títulos con tres pesos distintos según la pantalla. Nada avisaba si los colores de la app y los del núcleo se separaban.
+
+**Alternativas descartadas.**
+
+- *Quitar la opción «Bordes» de los estilos y dejar una sola medida* — Rompería los estilos propios guardados y ADR-118, que permite elegir la forma. Alto contraste y Barrio no salen del núcleo.
+- *Cambiar el peso del título en cada pantalla* — Son más de veinte sitios y el siguiente título volvería a salir distinto. Una sola regla los iguala a todos.
+- *Copiar los colores del núcleo tal cual* — Cuatro de Día y dos de Asfalto no llegan a 4.5:1 sobre su propio tinte, que la app usa en etiquetas y avisos (ADR-126).
+
+**Decision.** «Suaves», los bordes de Día, Asfalto y Noche, pasan a 6 px en controles y 10 px en paneles; «Rectos» baja a 2 y 4 px para que se siga notando la diferencia, y «Redondos» no cambia. Las píldoras de los filtros se quedan. Un estilo guarda el nombre de la forma y no su medida, así que el formato no cambia. Boton, Aviso, Tarjeta y GrupoChips usan espacios de 8 o 16 px, sin bajar de 44 px de alto; a los lados del texto casi no crecen con la letra grande, para no quitarle lugar. h1, h2 y h3 van en Archivo a 700 con -0,01em por una regla de globals.css fuera de las capas; los rótulos en mayúsculas suben a 0,75rem. Los filtros sin elegir llevan el borde en tenue y el elegido, en el color completo. src/lib/estilos/nucleo.test.ts compara Día y Asfalto con docs/design-system/tokens, lista cada diferencia permitida y comprueba que todavía haga falta.
+
+**Consecuencias.**
+
+- Quien usa «Suaves» o «Rectos», también en un estilo propio, ve esquinas más cerradas sin haber tocado nada.
+- Un estilo propio elegido antes de este cambio se dibuja un instante con las esquinas viejas en cada carga, hasta que se vuelva a elegir: la app pone al día sola únicamente los incluidos.
+- Una clase de peso o de separación de letras puesta en un título no tiene efecto: manda la regla común.
+- Si el núcleo cambia un color, un radio o deja de hacer falta una diferencia, falla una prueba.
+- Los filtros son unos 4 px más anchos cada uno.
+
+**Costo de revertir.** Bajo: devolver las medidas de variables.ts y globals.css y las clases de cuatro piezas.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `docs/design-system/DESIGN.md`, `docs/design-system/tokens/tokens.json`, `src/lib/estilos/variables.ts`, `src/app/globals.css`
+
+> **Necesita decision humana:** José: mirar en Ensayo si te gustan las esquinas más cerradas y los títulos más gruesos, y que «Rectos», «Suaves» y «Redondos» se distingan en Crear mi estilo.
