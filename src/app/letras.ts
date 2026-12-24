@@ -1,7 +1,7 @@
 import localFont from "next/font/local";
 
 /**
- * Las tres letras del núcleo de marca, servidas desde la propia app (ADR-134). Licencia OFL al lado
+ * Las tres letras del núcleo de marca, servidas desde la propia app (ADR-136). Licencia OFL al lado
  * de cada archivo. Ninguna frena la pantalla: mientras llegan se lee con las de respaldo de
  * `globals.css`, que miden casi igual. Tampoco se adelanta ninguna (`preload: false`): con 4G lenta,
  * adelantar la del texto le quitaba el turno al CSS y la primera pantalla salía 0,2 s o más tarde.

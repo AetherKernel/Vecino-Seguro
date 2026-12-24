@@ -54,8 +54,8 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-131 | En pantalla ancha, el mapa y su lista van lado a lado | Mirar en un portátil si 22rem de panel a 1024 px deja suficiente mapa, y si se prefiere que el detalle tape la lista o que se abra en una tercera columna en monitores grandes. |
 | ADR-132 | Vercel le dice al backend la IP real, y el backend solo la cree con un secreto compartido | Decide cómo se trata la IP, que es dato personal, y agrega un secreto entre Vercel y el backend. Confirmar que se prefiere a la opción «solo DNS», y comprobar en el despliegue real que las IP que ve Vercel en el dominio propio son de Cloudflare. |
 | ADR-133 | Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform | Toca credenciales y la forma de entrar a la base de producción. Confirmar que el usuario se crea a mano con gcloud (y no en Terraform) y que el webhook de la autoridad queda apagado. |
-| ADR-134 | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | José: mirar en Ensayo, en un teléfono Android y en un iPhone, si te gustan los títulos con Archivo y si se nota el cambio de letra al abrir la app por primera vez. |
 | ADR-135 | La app toma del núcleo los bordes, los espacios y los títulos, y una prueba la compara con sus tokens | José: mirar en Ensayo si te gustan las esquinas más cerradas y los títulos más gruesos, y que «Rectos», «Suaves» y «Redondos» se distingan en Crear mi estilo. |
+| ADR-136 | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | José: mirar en Ensayo, en un teléfono Android y en un iPhone, si te gustan los títulos con Archivo y si se nota el cambio de letra al abrir la app por primera vez. |
 
 ## Indice
 
@@ -149,8 +149,8 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-131](#adr-131) | En pantalla ancha, el mapa y su lista van lado a lado | IA+Humano | propuesta | alta | Producto y UX |
 | [ADR-132](#adr-132) | Vercel le dice al backend la IP real, y el backend solo la cree con un secreto compartido | IA+Humano | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-133](#adr-133) | Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform | IA+Humano | propuesta | alta | Implementacion tecnica, Problema e impacto |
-| [ADR-134](#adr-134) | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | IA+Humano | propuesta | alta | Producto y UX |
 | [ADR-135](#adr-135) | La app toma del núcleo los bordes, los espacios y los títulos, y una prueba la compara con sus tokens | IA+Humano | propuesta | alta | Producto y UX |
+| [ADR-136](#adr-136) | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | IA+Humano | propuesta | alta | Producto y UX |
 
 ---
 
@@ -2970,41 +2970,6 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ---
 
-## ADR-134
-
-### La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna
-
-`2026-12-24` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
-
-**Contexto.** El núcleo de marca pide Archivo en títulos, Public Sans en el texto y JetBrains Mono en códigos. La app usaba la letra de cada teléfono, así que no se parecía a las publicaciones ni se veía igual en dos teléfonos. Mucha gente la abre con un Android modesto y 4G lenta, a veces en una emergencia: una letra no puede hacer esperar la pantalla.
-
-**Alternativas descartadas.**
-
-- *Seguir con la letra del teléfono* — No pesa nada, pero no sigue el núcleo de marca y cambia de un teléfono a otro.
-- *next/font/google o la hoja de Google Fonts* — La primera baja los archivos de internet en cada compilación. La segunda le diría a Google quién abre la app, y la CSP no lo permite.
-- *Adelantar la descarga de Public Sans (preload)* — Medido en Inicio con 4G lenta y un procesador 4 veces más lento: le quita el turno al CSS y la primera pantalla sale entre 0,2 y 0,35 s más tarde. Sin adelantarla, sale igual que antes de tener letras propias.
-- *Un archivo por cada peso* — Harían falta seis o más archivos y otra fuente de descarga. Los tres variables que ya usa Estudio-Contenido cubren todos los pesos y el ancho de Archivo.
-
-**Decision.** src/app/letras.ts carga con next/font/local los tres archivos variables de src/app/letras (juego latino, con su licencia SIL OFL 1.1 al lado). Todos van con font-display swap y ninguno se adelanta. Mientras llegan, se lee con Roboto o Arial del propio teléfono, ajustadas en globals.css a las medidas de cada letra para que el texto no salte. Archivo va en h1, h2 y h3 con un ancho de 112 %; los rótulos en mayúsculas van en Public Sans. JetBrains Mono va sin ligaduras y solo se descarga en las pantallas que muestran códigos. El mapa base sigue con sus propias letras y la página sin conexión, con la del sistema.
-
-**Consecuencias.**
-
-- La primera visita a Inicio descarga 117 kB más (de 297 a 415 kB); luego quedan guardadas en el teléfono. JetBrains Mono suma 40 kB donde se usa.
-- Durante uno o dos segundos con 4G lenta se ve la letra de respaldo y luego cambia. En la medición el cambio casi no movió el texto (CLS de 0 a 0,006).
-- Archivo pesa 90 kB, más de la mitad del total, porque trae todos los anchos. Recortarlo pide una herramienta que hoy no está en el proyecto.
-- Las flechas y otros signos que no traen estas letras salen con la del teléfono.
-- Los títulos ocupan más ancho que antes.
-
-**Costo de revertir.** Bajo: quitar la clase de layout.tsx y devolver las tres familias de globals.css.
-
-**Sirve a.** Producto y UX
-
-**Evidencia en el codigo.** `docs/design-system/marca/05-tipografia.md`, `src/app/letras.ts`, `src/app/letras.test.ts`, `src/app/globals.css`
-
-> **Necesita decision humana:** José: mirar en Ensayo, en un teléfono Android y en un iPhone, si te gustan los títulos con Archivo y si se nota el cambio de letra al abrir la app por primera vez.
-
----
-
 ## ADR-135
 
 ### La app toma del núcleo los bordes, los espacios y los títulos, y una prueba la compara con sus tokens
@@ -3036,3 +3001,38 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `docs/design-system/DESIGN.md`, `docs/design-system/tokens/tokens.json`, `src/lib/estilos/variables.ts`, `src/lib/estilos/nucleo.test.ts`, `src/app/globals.css`
 
 > **Necesita decision humana:** José: mirar en Ensayo si te gustan las esquinas más cerradas y los títulos más gruesos, y que «Rectos», «Suaves» y «Redondos» se distingan en Crear mi estilo.
+
+---
+
+## ADR-136
+
+### La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna
+
+`2026-12-24` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** El núcleo de marca pide Archivo en títulos, Public Sans en el texto y JetBrains Mono en códigos. La app usaba la letra de cada teléfono, así que no se parecía a las publicaciones ni se veía igual en dos teléfonos. Mucha gente la abre con un Android modesto y 4G lenta, a veces en una emergencia: una letra no puede hacer esperar la pantalla.
+
+**Alternativas descartadas.**
+
+- *Seguir con la letra del teléfono* — No pesa nada, pero no sigue el núcleo de marca y cambia de un teléfono a otro.
+- *next/font/google o la hoja de Google Fonts* — La primera baja los archivos de internet en cada compilación. La segunda le diría a Google quién abre la app, y la CSP no lo permite.
+- *Adelantar la descarga de Public Sans (preload)* — Medido en Inicio con 4G lenta y un procesador 4 veces más lento: le quita el turno al CSS y la primera pantalla sale entre 0,2 y 0,35 s más tarde. Sin adelantarla, sale igual que antes de tener letras propias.
+- *Un archivo por cada peso* — Harían falta seis o más archivos y otra fuente de descarga. Los tres variables que ya usa Estudio-Contenido cubren todos los pesos y el ancho de Archivo.
+
+**Decision.** src/app/letras.ts carga con next/font/local los tres archivos variables de src/app/letras (juego latino, con su licencia SIL OFL 1.1 al lado). Todos van con font-display swap y ninguno se adelanta. Mientras llegan, se lee con Roboto o Arial del propio teléfono, ajustadas en globals.css a las medidas de cada letra para que el texto no salte. Archivo va en h1, h2 y h3 con un ancho de 112 %; los rótulos en mayúsculas van en Public Sans. JetBrains Mono va sin ligaduras y solo se descarga en las pantallas que muestran códigos. El mapa base sigue con sus propias letras y la página sin conexión, con la del sistema.
+
+**Consecuencias.**
+
+- La primera visita a Inicio descarga 117 kB más (de 297 a 415 kB); luego quedan guardadas en el teléfono. JetBrains Mono suma 40 kB donde se usa.
+- Durante uno o dos segundos con 4G lenta se ve la letra de respaldo y luego cambia. En la medición el cambio casi no movió el texto (CLS de 0 a 0,006).
+- Archivo pesa 90 kB, más de la mitad del total, porque trae todos los anchos. Recortarlo pide una herramienta que hoy no está en el proyecto.
+- Las flechas y otros signos que no traen estas letras salen con la del teléfono.
+- Los títulos ocupan más ancho que antes.
+
+**Costo de revertir.** Bajo: quitar la clase de layout.tsx y devolver las tres familias de globals.css.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `docs/design-system/marca/05-tipografia.md`, `src/app/letras.ts`, `src/app/letras.test.ts`, `src/app/globals.css`
+
+> **Necesita decision humana:** José: mirar en Ensayo, en un teléfono Android y en un iPhone, si te gustan los títulos con Archivo y si se nota el cambio de letra al abrir la app por primera vez.
