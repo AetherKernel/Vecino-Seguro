@@ -64,8 +64,12 @@ describe("105, 116 y 106 donde alguien en peligro puede quedarse sin salida", ()
     const f = leer("../consentimiento/PuertaConsentimiento.tsx");
     expect(f.match(/<LlamadaUrgente/g)).toHaveLength(1);
     // Suelto en el formulario: ni dentro de un condicional ni después de las casillas.
-    expect(f).toMatch(/<\/h1>\s*\{\/\*[^*]*\*\/\}\s*<LlamadaUrgente className="mt-4" \/>/);
+    expect(f).toMatch(/<\/h1>\s*\{\/\*[^*]*\*\/\}\s*<LlamadaUrgente className="mt-2" \/>/);
+    // Nada por encima del título: con letra al 200 % empujaba el 106 fuera de la pantalla.
+    expect(f).toMatch(/pt-4"\s*>\s*<h1 id="titulo-consentimiento"/);
     expect(f.indexOf("<LlamadaUrgente")).toBeLessThan(f.indexOf("<Casilla"));
+    // Y abre arriba aunque ya se hubiera bajado en la app.
+    expect(f).toMatch(/if \(!oculto\) window\.scrollTo\(\{ top: 0/);
   });
 });
 

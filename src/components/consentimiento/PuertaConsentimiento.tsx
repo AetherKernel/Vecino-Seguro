@@ -3,12 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useState, type ReactNode } from "react";
 import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { Boton } from "@/components/ui/Boton";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
-import { Icono } from "@/components/ui/Icono";
 import { Aviso, Tarjeta } from "@/components/ui/primitivos";
 import { rutaExigeConsentimiento } from "@/lib/acceso";
 import {
@@ -46,6 +45,12 @@ function Formulario({ oculto }: { oculto: boolean }) {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Sale cuando responde el servidor: si ya se había bajado en la app, abriría a la mitad y sin
+  // los números a la vista.
+  useLayoutEffect(() => {
+    if (!oculto) window.scrollTo({ top: 0, behavior: "instant" });
+  }, [oculto]);
+
   const aceptar = async () => {
     setGuardando(true);
     setError(null);
@@ -58,16 +63,14 @@ function Formulario({ oculto }: { oculto: boolean }) {
     <main
       hidden={oculto}
       aria-labelledby="titulo-consentimiento"
-      className="mx-auto min-h-dvh w-full max-w-lg px-4 py-8"
+      className="mx-auto min-h-dvh w-full max-w-lg px-4 pb-8 pt-4"
     >
-      <span className="grid h-12 w-12 place-items-center rounded-2xl bg-marca/15 text-marca">
-        <Icono nombre="candado" className="h-6 w-6" />
-      </span>
-      <h1 id="titulo-consentimiento" className="mt-4 text-xl font-semibold tracking-tight text-texto">
+      <h1 id="titulo-consentimiento" className="text-xl font-semibold tracking-tight text-texto">
         Antes de seguir
       </h1>
-      {/* Esta pantalla tapa toda la app en el primer uso: llamar no puede depender de aceptar. */}
-      <LlamadaUrgente className="mt-4" />
+      {/* Esta pantalla tapa toda la app en el primer uso: llamar no puede depender de aceptar.
+          Sin adornos encima, para que los tres se vean sin desplazarse con letra al 200 %. */}
+      <LlamadaUrgente className="mt-2" />
       <p className="mt-2 text-xs font-medium text-ambar">Borrador en revisión legal</p>
 
       <Tarjeta como="div" relleno="ninguno" className="mt-4 divide-y divide-borde px-4">
