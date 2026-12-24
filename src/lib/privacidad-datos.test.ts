@@ -9,6 +9,7 @@ import {
   hechosTerminos,
   LO_ANTERIOR_A_ESTA_VERSION,
   textoConfirmarBorrado,
+  textoConfirmarBorradoTelefono,
   loQueNoSeBorra,
   quienInterviene,
 } from "./privacidad-datos";
@@ -52,6 +53,22 @@ describe("privacidad-datos: hechos según el modo de registro", () => {
     // Sin backend no hay nada en un servidor que borrar.
     expect(sinBackend).not.toMatch(/servidor|avisos ajenos/);
     expect(conBackend).toMatch(/avisos ajenos/);
+  });
+
+  it("sin entrar se puede borrar lo del teléfono, y se dice qué alcanza y qué no", () => {
+    expect(textoConfirmarBorradoTelefono(false)).toMatch(/los reportes guardados aquí, el Círculo.*No se puede recuperar/);
+    expect(textoConfirmarBorradoTelefono(false)).not.toContain("servidor");
+    expect(textoConfirmarBorradoTelefono(true)).toMatch(/en nuestro servidor siguen ahí: para borrarlos, entra con Google/);
+    for (const modo of [true, false]) {
+      expect(textoConfirmarBorradoTelefono(modo)).toContain("también si lo usó otra persona");
+    }
+    const acceso = leer("../components/cuenta/AccesoBorrarCuenta.tsx");
+    const sinSesion = acceso.slice(acceso.indexOf('disponible && status !== "authenticated"'));
+    expect(sinSesion.slice(0, sinSesion.indexOf("sinNadaQueBorrar"))).toMatch(
+      /Continuar con Google[\s\S]*hayDatos !== false \? <BorrarSoloTelefono \/>/,
+    );
+    // Sin sesión el servidor respondería 401: solo se toca el teléfono.
+    expect(leer("../components/cuenta/BorrarSoloTelefono.tsx")).not.toContain("borrarMisDatos");
   });
 
   it("/borrar-cuenta no repite el aviso del modo: lo dice un solo párrafo (V2-031)", () => {

@@ -61,6 +61,18 @@ export function textoConfirmarBorrado(modoApi: boolean): string {
     : "Se borran tus reportes, tus confirmaciones, tu Círculo, tu alias y lo que la app recuerda en este teléfono. No se pueden recuperar. Tu cuenta de Google no se toca.";
 }
 
+/**
+ * Lo que dice la confirmación de «Borrar solo lo de este teléfono», sin sesión: no se sabe de quién
+ * es cada cosa, así que también se va lo de otras personas que lo usaron.
+ */
+export function textoConfirmarBorradoTelefono(modoApi: boolean): string {
+  return `Se borra todo lo que la app guardó en este teléfono, también si lo usó otra persona: los reportes guardados aquí, el Círculo, el alias y lo que recuerda. No se puede recuperar.${
+    modoApi
+      ? " Los avisos que están en nuestro servidor siguen ahí: para borrarlos, entra con Google."
+      : ""
+  }`;
+}
+
 /** Lo que «Borrar mi cuenta» no alcanza. Fuente: `datos-locales.ts`, `backend/migrations`. */
 export function loQueNoSeBorra(modoApi: boolean): readonly string[] {
   return [
