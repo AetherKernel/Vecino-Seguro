@@ -1,3 +1,4 @@
+import { traducirTextoAtribucion } from "./atribucion-dom";
 import type { PaletaMapa } from "./paleta";
 
 /**
@@ -205,7 +206,7 @@ export function traducirAtribucion(estilo: Json): Json {
   for (const [id, fuente] of Object.entries(fuentes)) {
     nuevas[id] =
       esObjeto(fuente) && typeof fuente.attribution === "string"
-        ? { ...fuente, attribution: fuente.attribution.replace(/\bData from\b/g, "Datos de") }
+        ? { ...fuente, attribution: traducirTextoAtribucion(fuente.attribution) }
         : fuente;
   }
   return { ...estilo, sources: nuevas };

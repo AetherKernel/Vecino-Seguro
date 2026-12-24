@@ -248,7 +248,7 @@ export default function MapaMapLibre({
         onAvisoClick={onSeleccionar}
       />
       <Marcadores contactos={contactos ?? []} posicionUsuario={posicionUsuario} />
-      <ControlesMapa className="right-3 top-28 [@media(max-height:500px)]:top-14" />
+      <ControlesMapa className="right-3" />
     </Mapa>
   );
 }

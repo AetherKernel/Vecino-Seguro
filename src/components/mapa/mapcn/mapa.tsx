@@ -31,6 +31,8 @@ import {
 } from "react";
 import { Icono } from "@/components/ui/Icono";
 import { cargarMapLibre, type BibliotecaMapa } from "@/lib/mapa/biblioteca";
+import { observarAtribucion } from "@/lib/mapa/atribucion-dom";
+import { controlesEnFila } from "@/lib/mapa/controles";
 import type { PaletaMapa } from "@/lib/mapa/paleta";
 import { estiloPrecargado, type EstiloResuelto } from "@/lib/mapa/precarga";
 import {
@@ -111,6 +113,7 @@ export function Mapa({
     let cancelado = false;
     let instancia: MapLibreGL.Map | undefined;
     let temporizador: ReturnType<typeof setTimeout> | undefined;
+    let dejarDeTraducir: (() => void) | undefined;
     let fallado = false;
     const fallar = (motivo: string) => {
       if (fallado || cancelado) return;
@@ -158,6 +161,8 @@ export function Mapa({
           return;
         }
         instancia = m;
+        // Si la precarga falló, MapLibre pide el TileJSON por su cuenta y la atribución llega en inglés.
+        dejarDeTraducir = observarAtribucion(contenedor.current);
         temporizador = setTimeout(() => fallar("tiempo"), ESPERA_MAXIMA_MS);
         m.on("load", () => {
           clearTimeout(temporizador);
@@ -190,6 +195,7 @@ export function Mapa({
     return () => {
       cancelado = true;
       clearTimeout(temporizador);
+      dejarDeTraducir?.();
       instancia?.remove();
       setCargado(false);
       setEstiloListo(false);
@@ -314,12 +320,40 @@ function Brujula({ onClick }: { onClick: () => void }) {
 /** Zoom y brújula. «Mi ubicación» lo pone la pantalla, porque el permiso lo gestiona el proveedor de ubicación. */
 export function ControlesMapa({ className = "" }: { className?: string }) {
   const { mapa } = useMapa();
+  const [enFila, setEnFila] = useState(false);
+
+  // Con un mapa bajo (teléfono acostado o letra al 200 %) la columna choca con «Mostrar mi
+  // ubicación»: los controles pasan a una fila justo encima de ese botón, anclada abajo como
+  // él, así que no se pisan sea cual sea el tamaño de la letra (V2-022).
+  useEffect(() => {
+    if (!mapa) return;
+    const contenedor = mapa.getContainer();
+    const medir = () => {
+      const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+      setEnFila(controlesEnFila(contenedor.clientHeight, rem));
+    };
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(contenedor);
+    window.addEventListener("resize", medir);
+    return () => {
+      observador.disconnect();
+      window.removeEventListener("resize", medir);
+    };
+  }, [mapa]);
+
   if (!mapa) return null;
-  // En pantallas bajas (≤500 px de alto) los controles van en fila para no montarse sobre
-  // «Mostrar mi ubicación» (V2-022).
   return (
-    <div className={`absolute z-10 flex flex-col gap-2 [@media(max-height:500px)]:flex-row ${className}`}>
-      <div className="flex flex-col divide-y divide-borde [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:divide-x [@media(max-height:500px)]:divide-y-0 overflow-hidden rounded-xl border border-borde bg-superficie shadow-lg backdrop-blur">
+    <div
+      className={`absolute z-10 flex gap-2 ${enFila ? "flex-row" : "top-28 flex-col"} ${className}`}
+      // Misma base que el botón de ubicación (bottom-9, 44 px): encima, con un hueco de 0,5 rem.
+      style={enFila ? { bottom: "calc(2.25rem + 44px + 0.5rem)" } : undefined}
+    >
+      <div
+        className={`flex divide-borde overflow-hidden rounded-xl border border-borde bg-superficie shadow-lg backdrop-blur ${
+          enFila ? "flex-row divide-x" : "flex-col divide-y"
+        }`}
+      >
         <BotonControl
           onClick={() => mapa.zoomIn({ duration: 250 }, { porUsuario: true })}
           etiqueta="Acercar el mapa"

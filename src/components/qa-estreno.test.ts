@@ -327,11 +327,15 @@ describe("Capa de carga y atribución del mapa completo (V2-018, V2-021)", () =>
   });
 });
 
-describe("Controles del mapa en horizontal (V2-022)", () => {
-  it("en pantallas bajas los controles suben y van en fila, sin tapar «Mostrar mi ubicación»", () => {
-    expect(leer("./mapa/MapaMapLibre.tsx")).toContain("[@media(max-height:500px)]:top-14");
+describe("Controles del mapa con poco alto (V2-022)", () => {
+  it("con un mapa bajo van en fila, anclados abajo justo encima de «Mostrar mi ubicación»", () => {
     const f = leer("./mapa/mapcn/mapa.tsx");
-    expect(f).toContain("[@media(max-height:500px)]:flex-row");
-    expect(f).toContain("[@media(max-height:500px)]:divide-x");
+    expect(f).toContain("controlesEnFila(contenedor.clientHeight, rem)");
+    expect(f).toContain('bottom: "calc(2.25rem + 44px + 0.5rem)"');
+    // La misma base (bottom-9) y los mismos 44 px que el botón de ubicación.
+    expect(leer("./mapa/MapaReportes.tsx")).toContain("toque absolute bottom-9 right-3");
+    // La posición ya no depende de un top fijo en rem ni de una media query solo en píxeles.
+    expect(leer("./mapa/MapaMapLibre.tsx")).toContain('<ControlesMapa className="right-3" />');
+    expect(f).not.toContain("max-height:500px");
   });
 });

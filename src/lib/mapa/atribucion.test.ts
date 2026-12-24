@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { recolorearEstiloMapa, traducirAtribucion } from "./recolorear";
 import { paletaMapa } from "./paleta";
@@ -33,5 +34,19 @@ describe("atribución del mapa en español (V2-013)", () => {
   it("el estilo recoloreado también sale traducido", () => {
     const r = recolorearEstiloMapa(estilo, paletaMapa(ESTILOS_INCLUIDOS[0]!)) as typeof estilo;
     expect(r.sources.openmaptiles.attribution).toContain("Datos de");
+  });
+});
+
+describe("atribución en español también cuando la precarga falla (V2-023)", () => {
+  it("traducirTextoAtribucion cambia solo «Data from»", async () => {
+    const { traducirTextoAtribucion } = await import("./atribucion-dom");
+    expect(traducirTextoAtribucion("© OpenMapTiles Data from ")).toBe("© OpenMapTiles Datos de ");
+    expect(traducirTextoAtribucion("OpenStreetMap")).toBe("OpenStreetMap");
+  });
+
+  it("el mapa observa la atribución sin importar cómo llegó el estilo", () => {
+    const fuente = readFileSync(new URL("../../components/mapa/mapcn/mapa.tsx", import.meta.url), "utf8");
+    expect(fuente).toContain("observarAtribucion(contenedor.current)");
+    expect(fuente).toContain("dejarDeTraducir?.()");
   });
 });

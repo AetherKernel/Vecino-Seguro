@@ -58,14 +58,22 @@ async function resolver(url: string, origen: string): Promise<EstiloResuelto> {
   }
 }
 
-/** Estilo ya resuelto si se pudo; si no, la misma dirección. Nunca rechaza. Se guarda por dirección. */
+/**
+ * Estilo ya resuelto si se pudo; si no, la misma dirección. Nunca rechaza. Se guarda por
+ * dirección, pero solo lo que salió bien: un fallo no se queda en la caché, porque «Reintentar»
+ * tiene que volver a precargar (si no, MapLibre pide el TileJSON por su cuenta y la atribución
+ * vuelve en inglés, V2-023).
+ */
 export function estiloPrecargado(
   url: string,
   origen: string = ORIGEN_MAPA,
 ): Promise<EstiloResuelto> {
   let promesa = cache.get(url);
   if (!promesa) {
-    promesa = resolver(url, origen);
+    promesa = resolver(url, origen).then((resuelto) => {
+      if (typeof resuelto === "string") cache.delete(url);
+      return resuelto;
+    });
     cache.set(url, promesa);
   }
   return promesa;
