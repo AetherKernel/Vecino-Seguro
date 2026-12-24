@@ -35,8 +35,6 @@ const ALTO_PX = 300;
 const ZOOM_MAXIMO = 14;
 const ZOOM_MINIMO = 9;
 const ZOOM_POR_DEFECTO = 12;
-/** Con el que se ve un distrito, al buscarlo o al abrir en el que se eligió en Inicio. */
-export const ZOOM_DISTRITO = 13;
 
 function percentil(ordenados: number[], p: number): number {
   const i = Math.min(ordenados.length - 1, Math.max(0, Math.round(p * (ordenados.length - 1))));
@@ -52,7 +50,6 @@ const mercatorY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + aRad(lat) / 2
  * la red y la ubicación de la persona si se conoce. Depende solo de lo que se sabe, no de en
  * qué orden llegaron los datos (antes seguía al primer aviso, que cambiaba según la carga).
  *
- *  - Si eligió su distrito en Inicio: ese distrito. Es lo que dijo que quiere ver.
  *  - Sin avisos ni ubicación: Lima.
  *  - Con un solo punto: ese punto, a zoom 14.
  *  - Con varios: la caja que los contiene (sin el 10 % más lejano de cada lado si hay 10 o
@@ -61,9 +58,7 @@ const mercatorY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + aRad(lat) / 2
 export function encuadreInicial(
   usuario: Coordenada | null,
   avisos: readonly { coordenada: Coordenada }[],
-  distrito: Coordenada | null = null,
 ): Encuadre {
-  if (distrito) return { centro: distrito, zoom: ZOOM_DISTRITO };
   const puntos: Coordenada[] = avisos.map((a) => a.coordenada);
   if (puntos.length === 0 && !usuario) return { centro: CENTRO_LIMA, zoom: ZOOM_POR_DEFECTO };
   const lats = puntos.map((p) => p.lat).sort((a, b) => a - b);

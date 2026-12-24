@@ -34,6 +34,35 @@ describe("archivo de mis datos", () => {
     expect(parseado.descargadoEn).toBe("2026-12-16T15:30:00.000Z");
   });
 
+  it("del Círculo van tus fechas y ningún dato de la otra persona ni la clave", () => {
+    const { contenido } = archivoDeMisDatos(datos, AHORA, [
+      {
+        vinculoId: "vinculo-secreto",
+        clave: "clave-secreta",
+        aliasObservador: "vecina-3311",
+        otorgadoEn: AHORA - 5000,
+        expiraEn: null,
+        revocadoEn: AHORA - 100,
+      },
+    ]);
+    const { circulo } = JSON.parse(contenido) as {
+      circulo: { ubicacionCompartida: unknown[]; noIncluido: string };
+    };
+    expect(circulo.ubicacionCompartida).toEqual([
+      { otorgadoEn: AHORA - 5000, expiraEn: null, revocadoEn: AHORA - 100 },
+    ]);
+    expect(circulo.noIncluido).toMatch(/no va aquí.*otras personas/);
+    expect(contenido).not.toMatch(/vinculo-secreto|clave-secreta|vecina-3311/);
+  });
+
+  it("sin la lista del Círculo no afirma que nunca compartió, pero dice qué falta", () => {
+    const { circulo } = JSON.parse(archivoDeMisDatos(datos, AHORA).contenido) as {
+      circulo: Record<string, unknown>;
+    };
+    expect("ubicacionCompartida" in circulo).toBe(false);
+    expect(circulo.noIncluido).toMatch(/otras personas/);
+  });
+
   it("no incluye el indicador ok de la respuesta HTTP", () => {
     const parseado = JSON.parse(archivoDeMisDatos(datos, AHORA).contenido) as Record<string, unknown>;
     expect("ok" in parseado).toBe(false);

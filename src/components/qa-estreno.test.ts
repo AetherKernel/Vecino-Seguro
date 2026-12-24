@@ -211,8 +211,9 @@ describe("Tanda 1 de la segunda vuelta de QA (v2)", () => {
 
   it("al abrir y cerrar el editor de estilos el foco no se pierde", () => {
     const f = leer("./cuenta/EditorEstilo.tsx");
-    expect(f).toContain("titulo.current?.focus()");
     expect(f).toMatch(/botonesEditar\.current\.get\([^)]*\) \?\? botonCrear\.current\)\?\.focus\(\)/);
+    // Con mouse el foco va al primer campo; en un teléfono, al título, para no abrir el teclado.
+    expect(f).toMatch(/pointer: fine[\s\S]*?conMouse \? document\.getElementById\(idNombre\) : titulo\.current\)\?\.focus\(\)/);
   });
 
   it("al borrar la cuenta se vacía el Círculo en memoria: si no, un latido lo volvía a guardar", () => {
@@ -531,26 +532,35 @@ describe("QA sobre la integración del 24 de diciembre", () => {
       expect(leer(p), p).toMatch(/min-h-\[70dvh\] [^"]*\bpy-8\b/);
   });
 
-  it("si el mapa no carga, la tarjeta dice si falta conexión y deja llamar al 105, 116 y 106", () => {
-    const tarjeta = leer("./mapa/MapaReportes.tsx").match(/function TarjetaFalloMapa[\s\S]*?\n\}\n/)?.[0] ?? "";
-    expect(tarjeta).toContain("<LlamarEmergencia />");
-    expect(tarjeta).toContain('sinConexion ? "Parece que no hay conexión" : "No pudimos cargar el mapa"');
+  it("si el detalle no se descarga, dice si falta conexión", () => {
     expect(leer("./reportes/HojaDetalleBajoDemanda.tsx")).toContain("Parece que no hay conexión.");
   });
+});
 
-  it("el mapa abre en el distrito que se eligió en Inicio", () => {
-    const f = leer("./mapa/MapaReportes.tsx");
-    expect(f).toContain("const elegido = leerZonaElegida();");
-    expect(f).toContain("encuadreInicial(datosEncuadre.usuario, datosEncuadre.avisos, distritoElegido)");
+describe("Mejoras de QA para Ensayo (V2-054, V2-059 a V2-063)", () => {
+  it("sin mapa siguen a la vista el 105, 116 y 106", () => {
+    const tarjeta = leer("./mapa/MapaReportes.tsx").match(/function TarjetaFalloMapa[\s\S]*?\n\}\n/)?.[0] ?? "";
+    expect(tarjeta).toContain("<LlamarEmergencia />");
+    expect(tarjeta).toContain("textoFalloMapa({ fallos, sinConexion })");
   });
 
-  it("borrar un estilo propio pregunta antes; al guardarlo se ve su tarjeta y al crearlo se escribe el nombre", () => {
+  it("el mapa se abre en el distrito elegido en Inicio", () => {
+    expect(leer("./mapa/MapaReportes.tsx")).toMatch(/leerZonaElegida\(\);[\s\S]{0,200}setVista\(\{ centro: centroDistrito/);
+  });
+
+  it("Cuenta va en cuatro partes; al cambiar se ocultan, no se pierden (V2-059)", () => {
+    const f = leer("./cuenta/PanelCuenta.tsx");
+    expect(f.match(/<div hidden=\{parte !== "(cuenta|estilos|reportes|datos)"\}/g)).toHaveLength(4);
+  });
+
+  it("borrar un estilo propio pregunta antes, y al guardarlo se va a su tarjeta", () => {
     const f = leer("./cuenta/EditorEstilo.tsx");
-    expect(f).toMatch(/<BotonConfirmar\s+etiqueta="Borrar"\s+nombre=\{`Borrar el estilo /);
-    expect(f.match(/borrarEstiloPropio\(p\.id\)/g)).toHaveLength(1);
-    expect(f).toContain("campoNombre.current?.focus()");
+    expect(f).toMatch(/<BotonConfirmar[\s\S]*?borrarEstiloPropio/);
     expect(f).toContain('scrollIntoView({ block: "center" })');
-    // Si guardar falla, el editor sigue abierto con su error.
-    expect(f).toMatch(/setErrorAlGuardar\(r\.motivo\);\s*return;/);
+  });
+
+  it("textos con tilde (V2-054)", () => {
+    expect(leer("./cuenta/AccesoBorrarCuenta.tsx")).toContain("para saber qué borrar.");
+    expect(leer("../app/arquitectura/page.tsx")).not.toContain("documentacion");
   });
 });

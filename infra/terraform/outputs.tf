@@ -17,3 +17,8 @@ output "repositorio_imagenes" {
   description = "Prefijo de las imagenes en Artifact Registry."
   value       = "${var.region}-docker.pkg.dev/${var.proyecto_id}/${google_artifact_registry_repository.imagenes.repository_id}"
 }
+
+output "conexion_cloud_sql" {
+  description = "Nombre de conexion de Cloud SQL para el host de DATABASE_URL (/cloudsql/<este valor>). null sin Cloud SQL."
+  value       = one(google_sql_database_instance.principal[*].connection_name)
+}

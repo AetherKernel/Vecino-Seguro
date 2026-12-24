@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { AccesoGoogle } from "@/components/cuenta/AccesoGoogle";
 import { BorrarCuenta } from "@/components/cuenta/BorrarCuenta";
@@ -30,6 +30,15 @@ import type { Reporte } from "@/lib/tipos";
  */
 const VER_PARA_JURADO = false;
 
+/** Partes de Cuenta (V2-059): eran diez secciones seguidas. `#datos` en la dirección abre la suya. */
+const PARTES = [
+  { valor: "cuenta", texto: "Cuenta" },
+  { valor: "estilos", texto: "Estilos" },
+  { valor: "reportes", texto: "Reportes" },
+  { valor: "datos", texto: "Datos" },
+] as const;
+type Parte = (typeof PARTES)[number]["valor"];
+
 /** Los avisos breves (Base UI) solo existen en Cuenta: el resto de la app no los descarga. */
 export function PanelCuenta() {
   return (
@@ -42,9 +51,17 @@ export function PanelCuenta() {
 function ContenidoCuenta() {
   const { identidad, cuenta, misReportes, registro, reiniciarDemo, descargarMisDatos, cargando } =
     useApp();
-  /** Eran diez secciones seguidas y los datos personales quedaban al final (V2-059). */
-  const [seccion, setSeccion] = useState<"identidad" | "estilos" | "reportes" | "datos">("identidad");
   const [detalle, setDetalle] = useState<Reporte | null>(null);
+  const [parte, setParte] = useState<Parte>("cuenta");
+  useEffect(() => {
+    const leer = () => {
+      const pedida = PARTES.find((p) => `#${p.valor}` === window.location.hash);
+      if (pedida) setParte(pedida.valor);
+    };
+    leer();
+    window.addEventListener("hashchange", leer);
+    return () => window.removeEventListener("hashchange", leer);
+  }, []);
   const [reiniciando, setReiniciando] = useState(false);
   const [descargando, setDescargando] = useState(false);
   /** Resultado de la ultima accion sobre los datos, para decirlo en pantalla. */
@@ -79,21 +96,18 @@ function ContenidoCuenta() {
 
   return (
     <div className="space-y-6 px-4">
-      <GrupoChips
-        etiqueta="Secciones de tu cuenta"
-        opciones={[
-          { valor: "identidad", texto: "Identidad" },
-          { valor: "estilos", texto: "Estilos" },
-          { valor: "reportes", texto: `Tus reportes (${misReportes.length})` },
-          { valor: "datos", texto: "Tus datos" },
-        ]}
-        valor={seccion}
-        onCambio={setSeccion}
-        className="*:flex-[1_1_40%] md:*:flex-1"
+      <GrupoChips<Parte>
+        etiqueta="Partes de tu cuenta"
+        opciones={PARTES}
+        valor={parte}
+        onCambio={(p) => {
+          setParte(p);
+          window.history.replaceState(window.history.state, "", `#${p}`);
+        }}
       />
 
-      {/* Se ocultan sin desmontarse: un estilo a medio crear o un borrado en curso no se pierden. */}
-      <div hidden={seccion !== "identidad"} className="space-y-6">
+      {/* Las partes se ocultan, no se desmontan: un estilo a medio crear no se pierde al cambiar. */}
+      <div hidden={parte !== "cuenta"} className="space-y-6">
         <section>
           <TituloSeccion>Tu identidad en la red</TituloSeccion>
           <Tarjeta como="div">
@@ -127,6 +141,32 @@ function ContenidoCuenta() {
           </Tarjeta>
         </section>
 
+        <PreferenciasAvisos />
+      </div>
+
+      <div hidden={parte !== "estilos"}>
+        <SelectorEstilos />
+      </div>
+
+      <div hidden={parte !== "reportes"} className="space-y-6">
+        <section>
+          <TituloSeccion>Tus reportes ({misReportes.length})</TituloSeccion>
+          {cargando ? (
+            <p className="py-6 text-center text-sm text-tenue">Cargando…</p>
+          ) : misReportes.length === 0 ? (
+            <Aviso tono="info" icono="reportar">
+              Todavía no has publicado nada. Cuando lo hagas, lo verás aquí y podrás borrarlo cuando
+              quieras.
+            </Aviso>
+          ) : (
+            <div className="space-y-2">
+              {misReportes.map((r) => (
+                <TarjetaReporte key={r.id} reporte={r} onClick={() => setDetalle(r)} />
+              ))}
+            </div>
+          )}
+        </section>
+
         <section>
           <TituloSeccion>Reglas de la red</TituloSeccion>
           <Tarjeta como="ul" className="space-y-2">
@@ -148,50 +188,7 @@ function ContenidoCuenta() {
         {VER_PARA_JURADO ? <RevelacionSelectiva /> : null}
       </div>
 
-      <div hidden={seccion !== "estilos"}>
-        <SelectorEstilos />
-      </div>
-
-      <div hidden={seccion !== "reportes"} className="space-y-6">
-        <section>
-          <TituloSeccion>Tus reportes ({misReportes.length})</TituloSeccion>
-          {cargando ? (
-            <p className="py-6 text-center text-sm text-tenue">Cargando…</p>
-          ) : misReportes.length === 0 ? (
-            <Aviso tono="info" icono="reportar">
-              Todavía no has publicado nada. Cuando lo hagas, lo verás aquí y podrás borrarlo cuando
-              quieras.
-            </Aviso>
-          ) : (
-            <div className="space-y-2">
-              {misReportes.map((r) => (
-                <TarjetaReporte key={r.id} reporte={r} onClick={() => setDetalle(r)} />
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* Solo con datos de demostración: sin ellos un toque no puede borrar los reportes (V2-002). */}
-        {registro.puedeReiniciarDemo && CONFIG.datosDemo ? (
-          <section>
-            <TituloSeccion>Demo</TituloSeccion>
-            <Boton
-              onClick={() => void manejarReinicio()}
-              cargando={reiniciando}
-              variante="secundario"
-              className="w-full"
-            >
-              {reiniciando ? "Reiniciando…" : "Reiniciar datos de demostración"}
-            </Boton>
-            <p className="mt-2 text-xs leading-relaxed text-tenue">
-              Borra los reportes de este dispositivo y vuelve a sembrar la red de ejemplo. Útil antes
-              de presentar.
-            </p>
-          </section>
-        ) : null}
-      </div>
-
-      <div hidden={seccion !== "datos"} className="space-y-6">
+      <div hidden={parte !== "datos"} className="space-y-6">
         <section>
           <TituloSeccion>Tus datos</TituloSeccion>
           <Tarjeta como="div" className="space-y-3">
@@ -226,7 +223,24 @@ function ContenidoCuenta() {
           </Tarjeta>
         </section>
 
-        <PreferenciasAvisos />
+        {/* Solo con datos de demostración: sin ellos un toque no puede borrar los reportes (V2-002). */}
+        {registro.puedeReiniciarDemo && CONFIG.datosDemo ? (
+          <section>
+            <TituloSeccion>Demo</TituloSeccion>
+            <Boton
+              onClick={() => void manejarReinicio()}
+              cargando={reiniciando}
+              variante="secundario"
+              className="w-full"
+            >
+              {reiniciando ? "Reiniciando…" : "Reiniciar datos de demostración"}
+            </Boton>
+            <p className="mt-2 text-xs leading-relaxed text-tenue">
+              Borra los reportes de este dispositivo y vuelve a sembrar la red de ejemplo. Útil antes
+              de presentar.
+            </p>
+          </section>
+        ) : null}
       </div>
 
       <HojaDetalle reporte={detalle} onCerrar={() => setDetalle(null)} />

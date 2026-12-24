@@ -52,15 +52,15 @@ export function SelectorEstilos() {
                 />
                 <span className="tarjeta block space-y-1.5 border-2 p-2 transition peer-checked:border-marca peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-marca">
                   <VistaPrevia estilo={e} />
-                  <span className="flex items-start justify-between gap-2">
-                    <span className="min-w-0">
+                  <span className="block">
+                    <span className="block min-w-0">
                       <span className="block text-sm font-semibold text-texto [overflow-wrap:break-word]">{e.nombre}</span>
                       <span className="sr-only text-xs leading-snug text-suave md:not-sr-only md:block">
                         {descripcionDeEstilo(e.id)}
                       </span>
                     </span>
                     {marcado ? (
-                      <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-marca">
+                      <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-marca">
                         <Icono nombre="check" className="h-4 w-4" />
                         En uso
                       </span>

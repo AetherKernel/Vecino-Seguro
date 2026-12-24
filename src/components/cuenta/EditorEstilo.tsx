@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { useAvisoBreve } from "@/components/ui/AvisosBreves";
 import { Boton, FilaBotones, clasesDeBoton } from "@/components/ui/Boton";
@@ -70,7 +70,6 @@ function Editando({
 }: {
   inicial: EstiloApp;
   nuevo: boolean;
-  /** `guardado` dice si el estilo quedó guardado o se canceló. */
   onCerrar: (guardado: boolean) => void;
 }) {
   const { actualizarPropios } = useEstilo();
@@ -81,17 +80,13 @@ function Editando({
   const [ajustada, setAjustada] = useState(false);
   const [errorAlGuardar, setErrorAlGuardar] = useState<string | null>(null);
   const titulo = useRef<HTMLHeadingElement | null>(null);
-  const campoNombre = useRef<HTMLInputElement | null>(null);
-  // El botón que abrió el editor ya no existe. Al crear, el foco va al nombre, seleccionado para
-  // escribir encima; al editar va al título, para no abrir el teclado sobre la vista previa.
+  const idNombre = useId();
+  // El botón que abrió el editor ya no existe: el foco va al primer campo. En un teléfono va al título,
+  // para no abrir el teclado encima de la vista previa.
   useEffect(() => {
-    if (nuevo) {
-      campoNombre.current?.focus();
-      campoNombre.current?.select();
-    } else titulo.current?.focus();
-    // Solo al abrir.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    const conMouse = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    (conMouse ? document.getElementById(idNombre) : titulo.current)?.focus();
+  }, [idNombre]);
 
   const revision = useMemo(() => revisarEstiloPropio(borrador), [borrador]);
   const sencillos = useMemo(() => problemasSencillos(borrador), [borrador]);
@@ -148,7 +143,7 @@ function Editando({
       <VistaPrevia estilo={borrador} />
 
       <CampoTexto
-        ref={campoNombre}
+        id={idNombre}
         etiqueta="Nombre de tu estilo"
         value={borrador.nombre}
         maxLength={24}
@@ -347,7 +342,6 @@ const ESQUEMAS_EDITOR: readonly Esquema[] = ["oscuro", "claro"];
 /** Crear, editar y borrar estilos propios, debajo de los cinco incluidos. */
 export function EditorEstilo() {
   const { propios, actualizarPropios } = useEstilo();
-  const avisar = useAvisoBreve();
   const [editando, setEditando] = useState<EstiloApp | null>(null);
   const botonCrear = useRef<HTMLButtonElement | null>(null);
   const botonesEditar = useRef(new Map<string, HTMLButtonElement>());
@@ -358,7 +352,7 @@ export function EditorEstilo() {
     if (editando || recienCerrado.current === null) return;
     const { id, guardado } = recienCerrado.current;
     recienCerrado.current = null;
-    // Guardado: ya está en uso y su tarjeta quedó arriba, fuera de la vista. Se lleva ahí.
+    // Recién guardado: se va a su tarjeta, arriba, que ya está en uso.
     const tarjeta = guardado
       ? document.querySelector<HTMLInputElement>(`input[name="estilo-app"][value="${CSS.escape(id)}"]`)
       : null;
@@ -426,10 +420,7 @@ export function EditorEstilo() {
                 nombre={`Borrar el estilo ${p.nombre}`}
                 pregunta={`¿Borrar el estilo «${p.nombre}»? No se puede deshacer.`}
                 etiquetaConfirmar="Sí, borrar"
-                onConfirmar={() => {
-                  actualizarPropios(borrarEstiloPropio(p.id));
-                  avisar(`Estilo «${p.nombre}» borrado.`);
-                }}
+                onConfirmar={() => actualizarPropios(borrarEstiloPropio(p.id))}
                 className={clasesDeBoton("peligro", "chico")}
               />
             </Tarjeta>
