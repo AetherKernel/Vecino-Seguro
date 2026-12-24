@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { useAvisoBreve } from "@/components/ui/AvisosBreves";
+import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { estiloPorDefecto } from "@/lib/estilos/catalogo";
 import {
   MAXIMO_ESTILOS_PROPIOS,
@@ -240,10 +241,11 @@ function Editando({
                     />
                     <code className="w-16 text-xs text-tenue">{borrador.colores[token]}</code>
                     {sug ? (
-                      <button
-                        type="button"
+                      <Boton
                         onClick={() => cambiarColor(token, sug.sugerido)}
-                        className="toque flex w-full items-center gap-2 rounded-lg border border-borde bg-superficie-alta px-3 text-xs font-semibold text-texto"
+                        variante="secundario"
+                        tamano="chico"
+                        className="w-full"
                       >
                         <span
                           aria-hidden="true"
@@ -251,7 +253,7 @@ function Editando({
                           style={{ background: sug.sugerido }}
                         />
                         Usar el color más cercano que sí se lee ({sug.sugerido})
-                      </button>
+                      </Boton>
                     ) : null}
                   </div>
                 );
@@ -333,23 +335,20 @@ function Editando({
         {errorAlGuardar ? <p className="text-alerta">{errorAlGuardar}</p> : null}
       </div>
 
-      <div className="flex gap-2">
-        <button
-          type="button"
+      <FilaBotones>
+        <Boton
           onClick={guardar}
           disabled={!revision.valido || problemaNombre !== null}
-          className="toque flex-1 rounded-xl bg-marca px-4 text-sm font-semibold text-sobre-marca disabled:cursor-not-allowed disabled:opacity-40"
         >
           Guardar en este teléfono
-        </button>
-        <button
-          type="button"
+        </Boton>
+        <Boton
           onClick={onCerrar}
-          className="toque rounded-xl border border-borde px-4 text-sm font-semibold text-texto"
+          variante="secundario"
         >
           Cancelar
-        </button>
-      </div>
+        </Boton>
+      </FilaBotones>
     </div>
   );
 }
@@ -411,38 +410,37 @@ export function EditorEstilo() {
               <span className="min-w-0 flex-1 truncate text-sm font-semibold text-texto">
                 {p.nombre}
               </span>
-              <button
+              <Boton
                 ref={(el) => {
                   if (el) botonesEditar.current.set(p.id, el);
                   else botonesEditar.current.delete(p.id);
                 }}
-                type="button"
                 onClick={() => setEditando({ ...p })}
-                className="toque rounded-lg border border-borde px-3 text-xs font-semibold text-texto"
+                variante="secundario"
+                tamano="chico"
               >
                 Editar
-              </button>
-              <button
-                type="button"
+              </Boton>
+              <Boton
                 onClick={() => actualizarPropios(borrarEstiloPropio(p.id))}
                 aria-label={`Borrar el estilo ${p.nombre}`}
-                className="toque rounded-lg border border-borde px-3 text-xs font-semibold text-alerta"
+                variante="peligro"
+                tamano="chico"
               >
                 Borrar
-              </button>
+              </Boton>
             </li>
           ))}
         </ul>
       )}
-      <button
+      <Boton
         ref={botonCrear}
-        type="button"
         onClick={empezar}
         disabled={lleno}
-        className="toque w-full rounded-xl bg-marca px-4 text-sm font-semibold text-sobre-marca disabled:cursor-not-allowed disabled:opacity-40"
+        className="w-full"
       >
         Crear mi estilo
-      </button>
+      </Boton>
       {lleno ? (
         <p className="text-xs text-suave">
           Ya tienes {MAXIMO_ESTILOS_PROPIOS} estilos propios. Borra uno para crear otro.
