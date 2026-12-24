@@ -117,6 +117,10 @@ export function anotarEnvio(
 export const textoVinculoInservible = (alias: string | null): string =>
   `Este vínculo ya no funciona: puede ser de la versión anterior o haber pasado mucho tiempo sin uso. Tu ubicación no le llega a ${alias ?? "nadie"}. Toca «Dejar de compartir» y pídele a tu contacto un código nuevo.`;
 
+/** Permisos guardados sin cuenta (ADR-139): no se sabe quién los aceptó. */
+export const TEXTO_PERMISOS_SIN_CUENTA =
+  "En este teléfono hay permisos del Círculo de una versión anterior y no sabemos de qué cuenta son, así que con ellos ya no se envía tu ubicación. Para compartirla, pide un código nuevo y acéptalo con tu cuenta.";
+
 /**
  * Lo que lee quien va a compartir, después del alias de la otra persona y antes de aceptar. Los
  * avisos se redondean a ~110 m; el Círculo no. Los 15 minutos son `FRESCURA_UBICACION_MS`: quien ya

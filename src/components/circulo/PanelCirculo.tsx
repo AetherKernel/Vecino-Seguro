@@ -406,7 +406,8 @@ export function PanelCirculo() {
         </Aviso>
       ) : null}
 
-      <VincularCirculo />
+      {/* Hasta saber de qué cuenta es lo guardado no se acepta ni se crea nada. */}
+      {listo ? <VincularCirculo /> : null}
 
       <section>
         <TituloSeccion
@@ -434,7 +435,7 @@ export function PanelCirculo() {
         )}
       </section>
 
-      <FormularioContacto />
+      {listo ? <FormularioContacto /> : null}
 
       <section>
         <TituloSeccion>Cómo funciona</TituloSeccion>

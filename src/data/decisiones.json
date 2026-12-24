@@ -3757,6 +3757,47 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "José: confirmar el minuto de espera antes de dejar de enviar cuando el GPS solo da errores."
+    },
+    {
+      "id": "ADR-139",
+      "titulo": "El Círculo se guarda por cuenta: quien entra después no comparte con los contactos de la persona anterior",
+      "fecha": "2026-12-24",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "Los permisos para compartir la ubicación y los contactos se guardaban en el teléfono sin decir de qué cuenta eran, y cerrar sesión no los tocaba. Si otra persona entraba con su cuenta de Google, el teléfono enviaba su ubicación exacta a quienes había aceptado la anterior, sin que lo hubiera decidido, y le mostraba los nombres y teléfonos de esa familia.",
+      "opciones": [
+        {
+          "nombre": "Borrar el Círculo al cerrar sesión",
+          "descartada_porque": "Los contactos solo existen en el teléfono: quien sale y vuelve a entrar los perdería sin haberlo pedido."
+        },
+        {
+          "nombre": "Una sola lista con la cuenta anotada en cada permiso",
+          "descartada_porque": "Cada escritura tendría que conservar lo de las demás cuentas, también con varias ventanas abiertas. Un olvido mezcla los datos, que es la falla que se corrige."
+        },
+        {
+          "nombre": "Dar los permisos antiguos a la primera cuenta que entre",
+          "descartada_porque": "No se sabe quién los aceptó. Si entra otra persona, se enviaría su ubicación sin su consentimiento."
+        }
+      ],
+      "decision": "Contactos, permisos y avisos ya vistos se guardan con la dirección seudónima derivada de la cuenta en la clave de `localStorage`; solo se lee lo de la cuenta que entró. Al cambiar de cuenta se suelta la memoria antes de cargar lo nuevo. Con los permisos guardados sin cuenta no se envía nada: la pantalla pide un código nuevo y la persona los quita con «Entendido». Los contactos sin cuenta pasan a la primera que entra, porque no hay otra copia y por ellos no sale ninguna ubicación. Está en src/lib/circulo-repositorio.ts.",
+      "consecuencias": [
+        "Quien compartía su ubicación antes de este cambio tiene que aceptar un código nuevo.",
+        "La primera cuenta que entra después de actualizar ve los contactos que ya estaban en el teléfono, aunque sean de otra persona, igual que antes. Las siguientes no.",
+        "Lo de cada cuenta sigue guardado en el teléfono, sin cifrar: esto separa lo que muestra y envía la app, no protege de quien revise el almacenamiento del navegador.",
+        "Si se vuelve a una versión anterior de la app, esta no ve los contactos ni los permisos nuevos. No se borran: reaparecen al actualizar."
+      ],
+      "reversibilidad": "media",
+      "costo_de_revertir": "Medio: habría que decidir de qué cuenta son los datos al volver a una sola lista.",
+      "criterios_rubrica": [
+        "ux"
+      ],
+      "evidencia": [
+        "src/lib/circulo-repositorio.ts",
+        "src/lib/circulo-repositorio.test.ts",
+        "src/components/proveedores/CirculoProvider.tsx"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "José: confirmar que los permisos sin cuenta se vuelvan a aceptar y que los contactos sin cuenta pasen a la primera que entra."
     }
   ]
 }

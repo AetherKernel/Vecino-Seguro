@@ -22,6 +22,7 @@ import {
 } from "@/lib/circulo-vinculos";
 import {
   PASOS_PARA_ACTIVAR_UBICACION,
+  TEXTO_PERMISOS_SIN_CUENTA,
   TEXTO_UBICACION_EXACTA,
   estadoDeCompartir,
   estadoDeEnvio,
@@ -538,7 +539,14 @@ const ETIQUETA_ENVIO: Record<EstadoDeEnvio, string> = {
 };
 
 export function VincularCirculo() {
-  const { otorgamientos, revocarOtorgamiento, envios, cortesPendientes } = useCirculo();
+  const {
+    otorgamientos,
+    revocarOtorgamiento,
+    envios,
+    cortesPendientes,
+    permisosSinCuenta,
+    olvidarPermisosSinCuenta,
+  } = useCirculo();
   const ubicacion = useUbicacion();
   const { solicitar } = ubicacion;
   const [vista, setVista] = useState<Vista>("cerrado");
@@ -623,6 +631,16 @@ export function VincularCirculo() {
           <Aviso tono="alerta" icono="alerta">
             {aviso}
           </Aviso>
+        </div>
+      ) : null}
+      {permisosSinCuenta ? (
+        <div role="status">
+          <Aviso tono="info" icono="ubicacion">
+            {TEXTO_PERMISOS_SIN_CUENTA}
+          </Aviso>
+          <Boton onClick={olvidarPermisosSinCuenta} variante="secundario" className="mt-2 w-full">
+            Entendido
+          </Boton>
         </div>
       ) : null}
       {sinConfirmar.map(({ vinculoId, alias }) => (

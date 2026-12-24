@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**90 decisiones registradas · 46 esperan validacion humana**
+**91 decisiones registradas · 47 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -56,6 +56,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-133 | Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform | Toca credenciales y la forma de entrar a la base de producción. Confirmar que el usuario se crea a mano con gcloud (y no en Terraform) y que el webhook de la autoridad queda apagado. Confirmar el orden de PROXY_SECRET: Vercel primero, Secret Manager después. |
 | ADR-134 | Con la app oculta, el Círculo solo sigue consultando si puede avisar de un reporte cerca de un contacto | José: confirmar los 60 s con la app oculta y que se acepta el límite: si el teléfono congela la página, el aviso no sale hasta volver a abrirla. |
 | ADR-138 | Con el GPS apagado o sin permiso, el Círculo deja de enviar el último punto | José: confirmar el minuto de espera antes de dejar de enviar cuando el GPS solo da errores. |
+| ADR-139 | El Círculo se guarda por cuenta: quien entra después no comparte con los contactos de la persona anterior | José: confirmar que los permisos sin cuenta se vuelvan a aceptar y que los contactos sin cuenta pasen a la primera que entra. |
 
 ## Indice
 
@@ -151,6 +152,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-133](#adr-133) | Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform | IA+Humano | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-134](#adr-134) | Con la app oculta, el Círculo solo sigue consultando si puede avisar de un reporte cerca de un contacto | IA | propuesta | alta | Producto y UX |
 | [ADR-138](#adr-138) | Con el GPS apagado o sin permiso, el Círculo deja de enviar el último punto | IA | propuesta | alta | Producto y UX |
+| [ADR-139](#adr-139) | El Círculo se guarda por cuenta: quien entra después no comparte con los contactos de la persona anterior | IA | propuesta | media | Producto y UX |
 
 ---
 
@@ -3037,3 +3039,36 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/circulo-compartir.ts`, `src/lib/circulo-compartir.test.ts`, `src/components/proveedores/UbicacionProvider.tsx`, `src/components/proveedores/CirculoProvider.tsx`
 
 > **Necesita decision humana:** José: confirmar el minuto de espera antes de dejar de enviar cuando el GPS solo da errores.
+
+---
+
+## ADR-139
+
+### El Círculo se guarda por cuenta: quien entra después no comparte con los contactos de la persona anterior
+
+`2026-12-24` · autor: **IA** · estado: **propuesta** · reversibilidad: **media**
+
+**Contexto.** Los permisos para compartir la ubicación y los contactos se guardaban en el teléfono sin decir de qué cuenta eran, y cerrar sesión no los tocaba. Si otra persona entraba con su cuenta de Google, el teléfono enviaba su ubicación exacta a quienes había aceptado la anterior, sin que lo hubiera decidido, y le mostraba los nombres y teléfonos de esa familia.
+
+**Alternativas descartadas.**
+
+- *Borrar el Círculo al cerrar sesión* — Los contactos solo existen en el teléfono: quien sale y vuelve a entrar los perdería sin haberlo pedido.
+- *Una sola lista con la cuenta anotada en cada permiso* — Cada escritura tendría que conservar lo de las demás cuentas, también con varias ventanas abiertas. Un olvido mezcla los datos, que es la falla que se corrige.
+- *Dar los permisos antiguos a la primera cuenta que entre* — No se sabe quién los aceptó. Si entra otra persona, se enviaría su ubicación sin su consentimiento.
+
+**Decision.** Contactos, permisos y avisos ya vistos se guardan con la dirección seudónima derivada de la cuenta en la clave de `localStorage`; solo se lee lo de la cuenta que entró. Al cambiar de cuenta se suelta la memoria antes de cargar lo nuevo. Con los permisos guardados sin cuenta no se envía nada: la pantalla pide un código nuevo y la persona los quita con «Entendido». Los contactos sin cuenta pasan a la primera que entra, porque no hay otra copia y por ellos no sale ninguna ubicación. Está en src/lib/circulo-repositorio.ts.
+
+**Consecuencias.**
+
+- Quien compartía su ubicación antes de este cambio tiene que aceptar un código nuevo.
+- La primera cuenta que entra después de actualizar ve los contactos que ya estaban en el teléfono, aunque sean de otra persona, igual que antes. Las siguientes no.
+- Lo de cada cuenta sigue guardado en el teléfono, sin cifrar: esto separa lo que muestra y envía la app, no protege de quien revise el almacenamiento del navegador.
+- Si se vuelve a una versión anterior de la app, esta no ve los contactos ni los permisos nuevos. No se borran: reaparecen al actualizar.
+
+**Costo de revertir.** Medio: habría que decidir de qué cuenta son los datos al volver a una sola lista.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `src/lib/circulo-repositorio.ts`, `src/lib/circulo-repositorio.test.ts`, `src/components/proveedores/CirculoProvider.tsx`
+
+> **Necesita decision humana:** José: confirmar que los permisos sin cuenta se vuelvan a aceptar y que los contactos sin cuenta pasen a la primera que entra.
