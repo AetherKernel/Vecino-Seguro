@@ -557,6 +557,7 @@ export function VincularCirculo() {
   /** A quiénes se acaba de cortar, para que no se sienta que no pasó nada (V1-039). */
   const [cortados, setCortados] = useState<readonly OtorgamientoCirculo[]>([]);
   const [enlaceRoto, setEnlaceRoto] = useState(false);
+  const seccion = useRef<HTMLElement>(null);
 
   // Si la persona llego con un enlace de invitacion (#v=...), se abre el consentimiento
   // directo: es el gesto de "el otro lo lee" hecho por WhatsApp en vez de camara.
@@ -629,7 +630,7 @@ export function VincularCirculo() {
   const todoSale = compartir === "compartiendo" && activos.every((o) => envioDe(o) === "enviada");
 
   return (
-    <section className="space-y-2">
+    <section ref={seccion} tabIndex={-1} className="space-y-2 outline-none">
       <TituloSeccion>Vincular por QR o enlace</TituloSeccion>
 
       {aviso ? (
@@ -644,7 +645,15 @@ export function VincularCirculo() {
           <Aviso tono="info" icono="ubicacion">
             {TEXTO_PERMISOS_SIN_CUENTA}
           </Aviso>
-          <Boton onClick={olvidarPermisosSinCuenta} variante="secundario" className="mt-2 w-full">
+          <Boton
+            onClick={() => {
+              olvidarPermisosSinCuenta();
+              // El botón desaparece: el foco pasa a donde se acepta el código nuevo.
+              seccion.current?.focus({ preventScroll: true });
+            }}
+            variante="secundario"
+            className="mt-2 w-full"
+          >
             Entendido
           </Boton>
         </div>

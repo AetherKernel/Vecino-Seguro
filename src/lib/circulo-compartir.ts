@@ -141,6 +141,22 @@ export const textoVinculoInservible = (alias: string | null): string =>
 export const TEXTO_PERMISOS_SIN_CUENTA =
   "En este teléfono hay permisos del Círculo de una versión anterior y no sabemos de qué cuenta son, así que con ellos ya no se envía tu ubicación. Para compartirla, pide un código nuevo y acéptalo con tu cuenta.";
 
+/** Lo mismo en Inicio, con enlace al Círculo: quien no abre esa pestaña creería que sigue compartiendo. */
+export const TEXTO_PERMISOS_SIN_CUENTA_CORTO =
+  "Los permisos del Círculo de una versión anterior ya no envían tu ubicación. Si la compartías con tu familia, tienes que aceptar un código nuevo.";
+
+/** Contactos guardados sin cuenta (ADR-139). Sin nombres ni teléfonos: pueden ser de otra persona. */
+export const TEXTO_CONTACTOS_SIN_CUENTA =
+  "En este teléfono hay contactos guardados de antes. ¿Son tuyos?";
+
+export const TEXTO_CONTACTOS_UNIDOS = "Listo: ya están en tu círculo.";
+
+export const TEXTO_CONTACTOS_AJENOS =
+  "No los agregamos. Quedan guardados en este teléfono para cuando entre su dueño.";
+
+export const TEXTO_CONTACTOS_SIN_ESPACIO =
+  "No pudimos pasarlos a tu cuenta porque a este teléfono casi no le queda espacio. Siguen guardados: libera un poco y vuelve a intentarlo.";
+
 /**
  * Lo que lee quien va a compartir, después del alias de la otra persona y antes de aceptar. Los
  * avisos se redondean a ~110 m; el Círculo no. Los 15 minutos son `FRESCURA_UBICACION_MS`: quien ya

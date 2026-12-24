@@ -227,7 +227,7 @@ describe("Tanda 1 de la segunda vuelta de QA (v2)", () => {
   it("al borrar la cuenta se vacía el Círculo en memoria: si no, un latido lo volvía a guardar", () => {
     expect(leer("./cuenta/BorrarCuenta.tsx")).toMatch(/terminarBorrado\(\{\s*revocarVinculos: revocarTodo,\s*vaciarCirculo,/);
     const vaciar = leer("./proveedores/CirculoProvider.tsx").match(
-      /const vaciarCirculo = useCallback\([\s\S]*?\n {2}\}, \[\]\);/,
+      /const vaciarCirculo = useCallback\([\s\S]*?\n {2}\}, \[dueno\]\);/,
     )?.[0];
     for (const parte of ["setContactos([])", "setOtorgamientos([])", "otorgamientosRef.current = []"]) {
       expect(vaciar).toContain(parte);

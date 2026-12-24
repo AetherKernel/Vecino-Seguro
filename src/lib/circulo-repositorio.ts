@@ -14,6 +14,8 @@ import type { Coordenada } from "./tipos";
 const CLAVE_CONTACTOS = "vecino-seguro:circulo:v1";
 const CLAVE_AVISADOS = "vecino-seguro:circulo-avisados:v1";
 const CLAVE_OTORGADOS = "vecino-seguro:circulo-otorgados:v1";
+/** Los ids de los contactos sin cuenta que esa cuenta dijo que no son suyos. */
+const CLAVE_AJENOS = "vecino-seguro:circulo-ajenos:v1";
 
 /**
  * Cada cuenta tiene lo suyo (ADR-139): `dueno` es la dirección que se deriva de la cuenta de Google. Lo
@@ -23,6 +25,14 @@ const deCuenta = (clave: string, dueno: string): string => `${clave}:${dueno}`;
 
 /** El dueño cuando el login no está configurado: ahí no hay cuentas que distinguir. */
 export const DUENO_SIN_LOGIN = "sin-login";
+
+/**
+ * Sin login, los contactos y los avisos van en la clave sin dueño: si la consulta del login falló, o si
+ * el login se activa después, la persona los vuelve a encontrar. Los permisos no: por ellos sale la
+ * ubicación, y no pueden pasar a quien entre.
+ */
+const deLista = (clave: string, dueno: string): string =>
+  dueno === DUENO_SIN_LOGIN ? clave : deCuenta(clave, dueno);
 
 /**
  * Puntos base de los contactos sembrados. Estan junto a los reportes de demo para que
@@ -94,28 +104,97 @@ function leerContactos(bruto: string | null): ContactoCirculo[] | null {
   }
 }
 
-/**
- * Los contactos guardados sin cuenta pasan a la primera que entra: son nombres y teléfonos que alguien
- * escribió aquí y no hay otra copia. No sale ninguna ubicación por ellos; con los permisos no se hace.
- */
-export function heredarContactosSinCuenta(dueno: string): void {
-  if (typeof window === "undefined") return;
+const contactosSinCuenta = (): ContactoCirculo[] => {
+  if (typeof window === "undefined") return [];
   try {
-    for (const clave of [CLAVE_CONTACTOS, CLAVE_AVISADOS]) {
-      const previo = window.localStorage.getItem(clave);
-      if (previo === null || window.localStorage.getItem(deCuenta(clave, dueno)) !== null) continue;
-      window.localStorage.setItem(deCuenta(clave, dueno), previo);
-      window.localStorage.removeItem(clave);
-    }
+    const lista = leerContactos(window.localStorage.getItem(CLAVE_CONTACTOS)) ?? [];
+    return lista.filter((c) => c.origen !== "demo");
   } catch {
-    // Sin espacio para la copia, lo de antes se queda donde estaba.
+    return [];
   }
+};
+
+/**
+ * ¿Hay contactos guardados sin cuenta por los que preguntar? No se dan sin más a quien entra: pueden ser
+ * de otra persona. A quien ya dijo que no son suyos se le pregunta otra vez solo si aparece alguno
+ * nuevo, que es lo que pasa si se vuelve a una versión anterior y se agrega a alguien.
+ */
+export function hayContactosSinCuenta(dueno: string): boolean {
+  if (dueno === DUENO_SIN_LOGIN) return false;
+  const ajenos = leerTextos(deCuenta(CLAVE_AJENOS, dueno));
+  return contactosSinCuenta().some((c) => !ajenos.has(c.id));
+}
+
+/** «No»: se quedan donde están, para quien entre después. */
+export function dejarContactosSinCuenta(dueno: string): void {
+  try {
+    window.localStorage.setItem(
+      deCuenta(CLAVE_AJENOS, dueno),
+      JSON.stringify(contactosSinCuenta().map((c) => c.id)),
+    );
+  } catch {
+    // Sin espacio para anotarlo se vuelve a preguntar la próxima vez.
+  }
+}
+
+/**
+ * «Sí»: se suman a los de esa cuenta, sin repetir los que ya tiene. Devuelve la lista completa, o null si
+ * no cupo: entonces no cambia nada y los de antes siguen donde estaban.
+ */
+export function unirContactosSinCuenta(
+  dueno: string,
+  suyos: readonly ContactoCirculo[],
+): ContactoCirculo[] | null {
+  const tiene = new Set(suyos.map((c) => c.id));
+  const union = [...suyos, ...contactosSinCuenta().filter((c) => !tiene.has(c.id))];
+  try {
+    const { localStorage } = window;
+    const previo = localStorage.getItem(CLAVE_CONTACTOS);
+    const copia = JSON.stringify(union);
+    try {
+      localStorage.setItem(deLista(CLAVE_CONTACTOS, dueno), copia);
+    } catch {
+      // Con el teléfono casi lleno no caben los dos a la vez: se deja sitio, y si aun así no entra, el
+      // original vuelve a su lugar.
+      localStorage.removeItem(CLAVE_CONTACTOS);
+      try {
+        localStorage.setItem(deLista(CLAVE_CONTACTOS, dueno), copia);
+      } catch {
+        if (previo !== null) localStorage.setItem(CLAVE_CONTACTOS, previo);
+        return null;
+      }
+    }
+    contactosAlDia = true;
+    localStorage.removeItem(CLAVE_CONTACTOS);
+  } catch {
+    return null;
+  }
+  // Los avisos ya vistos van con sus contactos, para no repetirlos. Si no caben, no pasa nada.
+  guardarAvisados(dueno, new Set([...leerTextos(CLAVE_AVISADOS), ...cargarAvisados(dueno)]));
+  try {
+    window.localStorage.removeItem(CLAVE_AVISADOS);
+  } catch {
+    // sin almacenamiento: no hay nada que quitar
+  }
+  return union;
+}
+
+/**
+ * Avisa cuando otra ventana unió los contactos sin cuenta. Esta tiene en memoria la lista de antes y, al
+ * guardarla, los borraría. La unión se escribe primero, así que al llegar el aviso ya se puede leer.
+ */
+export function alUnirContactosEnOtraVentana(avisar: () => void): () => void {
+  const oir = (e: StorageEvent) => {
+    if (contactosAlDia && e.key === CLAVE_CONTACTOS && e.newValue === null) avisar();
+  };
+  window.addEventListener("storage", oir);
+  return () => window.removeEventListener("storage", oir);
 }
 
 export function cargarContactos(dueno: string): ContactoCirculo[] | null {
   if (typeof window === "undefined") return null;
   try {
-    return leerContactos(window.localStorage.getItem(deCuenta(CLAVE_CONTACTOS, dueno)));
+    return leerContactos(window.localStorage.getItem(deLista(CLAVE_CONTACTOS, dueno)));
   } catch {
     return null;
   }
@@ -137,7 +216,7 @@ export const contactosBorrados = (dueno: string): boolean =>
  */
 export function alBorrarContactosEnOtraVentana(dueno: string, avisar: () => void): () => void {
   const oir = (e: StorageEvent) => {
-    if (!contactosAlDia || (e.key !== null && e.key !== deCuenta(CLAVE_CONTACTOS, dueno))) return;
+    if (!contactosAlDia || (e.key !== null && e.key !== deLista(CLAVE_CONTACTOS, dueno))) return;
     // Lo que trajo el aviso, no lo guardado: la otra pudo vaciar y agregar a alguien enseguida.
     if ((leerContactos(e.newValue) ?? []).length === 0) avisar();
   };
@@ -155,7 +234,7 @@ export function alBorrarContactosEnOtraVentana(dueno: string, avisar: () => void
 export function guardarContactos(dueno: string, contactos: readonly ContactoCirculo[]): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(deCuenta(CLAVE_CONTACTOS, dueno), JSON.stringify(contactos));
+    window.localStorage.setItem(deLista(CLAVE_CONTACTOS, dueno), JSON.stringify(contactos));
     contactosAlDia = true;
   } catch {
     contactosAlDia = false;
@@ -163,10 +242,10 @@ export function guardarContactos(dueno: string, contactos: readonly ContactoCirc
   }
 }
 
-export function cargarAvisados(dueno: string): Set<string> {
+function leerTextos(clave: string): Set<string> {
   if (typeof window === "undefined") return new Set();
   try {
-    const bruto = window.localStorage.getItem(deCuenta(CLAVE_AVISADOS, dueno));
+    const bruto = window.localStorage.getItem(clave);
     if (!bruto) return new Set();
     const parseado: unknown = JSON.parse(bruto);
     return new Set(Array.isArray(parseado) ? parseado.filter((x) => typeof x === "string") : []);
@@ -175,12 +254,15 @@ export function cargarAvisados(dueno: string): Set<string> {
   }
 }
 
+export const cargarAvisados = (dueno: string): Set<string> =>
+  leerTextos(deLista(CLAVE_AVISADOS, dueno));
+
 export function guardarAvisados(dueno: string, claves: ReadonlySet<string>): void {
   if (typeof window === "undefined") return;
   try {
     // Se conservan solo las ultimas: la lista no tiene por que crecer sin limite.
     window.localStorage.setItem(
-      deCuenta(CLAVE_AVISADOS, dueno),
+      deLista(CLAVE_AVISADOS, dueno),
       JSON.stringify([...claves].slice(-200)),
     );
   } catch {
@@ -192,9 +274,10 @@ export function guardarAvisados(dueno: string, claves: ReadonlySet<string>): voi
 export function limpiarCirculo(dueno: string): void {
   if (typeof window === "undefined") return;
   try {
-    for (const clave of [CLAVE_CONTACTOS, CLAVE_AVISADOS, CLAVE_OTORGADOS]) {
-      window.localStorage.removeItem(deCuenta(clave, dueno));
+    for (const clave of [CLAVE_CONTACTOS, CLAVE_AVISADOS]) {
+      window.localStorage.removeItem(deLista(clave, dueno));
     }
+    window.localStorage.removeItem(deCuenta(CLAVE_OTORGADOS, dueno));
   } catch {
     // nada que limpiar
   }
@@ -232,13 +315,13 @@ export const cargarOtorgamientos = (dueno: string): OtorgamientoCirculo[] =>
   leerOtorgamientos(deCuenta(CLAVE_OTORGADOS, dueno));
 
 /**
- * ¿Quedan permisos vigentes de cuando se guardaban sin cuenta? No se sabe quién los aceptó, así que no
- * se envía nada con ellos: se pide aceptar otra vez.
+ * Los permisos vigentes de cuando se guardaban sin cuenta. No se sabe quién los aceptó, así que no se
+ * envía nada con ellos: se pide aceptar otra vez.
  */
-export const hayPermisosSinCuenta = (ahora: number): boolean =>
-  leerOtorgamientos(CLAVE_OTORGADOS).some((o) => vigenciaDe(o, ahora) === "activo");
+export const permisosSinCuentaActivos = (ahora: number): OtorgamientoCirculo[] =>
+  leerOtorgamientos(CLAVE_OTORGADOS).filter((o) => vigenciaDe(o, ahora) === "activo");
 
-/** Los quita la persona, cuando ya leyó el aviso. */
+/** Quien los quita tiene que cortarlos además en el canal: ahí puede seguir el último punto. */
 export function olvidarPermisosSinCuenta(): void {
   try {
     window.localStorage.removeItem(CLAVE_OTORGADOS);
