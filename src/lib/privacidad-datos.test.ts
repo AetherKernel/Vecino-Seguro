@@ -47,6 +47,10 @@ describe("privacidad-datos", () => {
     expect(anterior).toMatch(/firma digital o usó una billetera/);
     expect(anterior).not.toMatch(/\d{4}/);
     expect(anterior).toMatch(/Serenazgo, Policía y Ambulancia/);
+    // Lo que viajaba de verdad (V2-033): también el código de la foto, y el reenvío iba a un servicio externo, no a una autoridad.
+    expect(anterior).toMatch(/si había foto, su código/);
+    expect(anterior).toMatch(/servicio externo conectado/);
+    expect(anterior).not.toMatch(/en su poder|canal con una autoridad/);
     for (const linea of LO_ANTERIOR_A_ESTA_VERSION) expect(LO_QUE_NO_SE_BORRA).toContain(linea);
     expect(leer("src/app/privacidad/page.tsx")).toContain("LO_ANTERIOR_A_ESTA_VERSION");
     expect(leer("src/app/borrar-cuenta/page.tsx")).toContain("LO_QUE_NO_SE_BORRA");

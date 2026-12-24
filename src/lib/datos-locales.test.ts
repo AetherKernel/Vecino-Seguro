@@ -3,6 +3,7 @@ import {
   borrarClavesDeLaApp,
   borrarDatosLocales,
   debeCrearIdentidad,
+  hayDatosLocales,
   type AlmacenBorrable,
 } from "./datos-locales";
 
@@ -19,6 +20,34 @@ function almacenDe(inicial: Record<string, string>): AlmacenBorrable & { claves:
 }
 
 describe("datos locales", () => {
+  it("sabe si hay algo de la app guardado, y calla si el navegador no deja mirar (V2-030)", () => {
+    expect(hayDatosLocales([almacenDe({}), almacenDe({ "otra-app:tema": "oscuro" })])).toBe(false);
+    expect(hayDatosLocales([almacenDe({}), almacenDe({ "vecino-seguro:identidad:v1": "{}" })])).toBe(
+      true,
+    );
+    const bloqueado: AlmacenBorrable = {
+      get length(): number {
+        throw new Error("SecurityError");
+      },
+      key: () => null,
+      removeItem: () => undefined,
+    };
+    expect(hayDatosLocales([bloqueado])).toBeNull();
+  });
+
+  it("las listas vacías que la app escribe al abrirse no cuentan como datos (V2-030)", () => {
+    const conGetItem = (inicial: Record<string, string>) => {
+      const base = almacenDe(inicial);
+      return Object.assign(base, { getItem: (c: string) => inicial[c] ?? null });
+    };
+    const vacio = conGetItem({ "vecino-seguro:reportes:v1": "[]", "vecino-seguro:circulo:v1": "[]" });
+    expect(hayDatosLocales([vacio])).toBe(false);
+    const conReporte = conGetItem({ "vecino-seguro:reportes:v1": '[{"id":"r1"}]' });
+    expect(hayDatosLocales([conReporte])).toBe(true);
+    // Sin poder leer el valor, se prefiere ofrecer el botón.
+    expect(hayDatosLocales([almacenDe({ "vecino-seguro:reportes:v1": "[]" })])).toBe(true);
+  });
+
   it("borra solo las claves de la app y deja las de otros sitios", () => {
     const almacen = almacenDe({
       "vecino-seguro:reportes:v1": "[]",

@@ -1,6 +1,6 @@
 # 01 · Lógica
 
-> Actualizado: 2026-12-22. Las reglas con su código y sus tests están en el índice
+> Actualizado: 2026-12-24. Las reglas con su código y sus tests están en el índice
 > [docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md) y las reglas de producto vigentes en [CLAUDE.md](../CLAUDE.md).
 > Esta pestaña guarda solo las invariantes que ningún archivo concentra.
 
@@ -13,7 +13,7 @@
 - Solo un envío real y aceptado se presenta como aviso a la autoridad; si no, la pantalla lo niega y ofrece llamar (ADR-111).
 - El servidor del círculo solo ve sobres cifrados; la clave viaja en el fragmento del enlace.
 - Aceptar compartir la ubicación pide el permiso del navegador en ese mismo toque; la pantalla solo dice «Compartes tu ubicación» si ya salió una posición (`estadoDeCompartir`, `src/lib/circulo-compartir.ts`), y si está bloqueada explica cómo activarla. Un teléfono del Círculo solo se guarda si sirve para llamar (`validarTelefono`).
-- «Borrar mis datos» no crea alias ni clave nuevos mientras esa pantalla está abierta (`debeCrearIdentidad`).
+- «Borrar mis datos» no crea alias ni clave nuevos mientras esa pantalla está abierta (`debeCrearIdentidad`). Al cargar `/borrar-cuenta` de una vez, el botón mira primero si hay algo que borrar (`hayDatosLocales`, que no cuenta las listas vacías `[]` que la app escribe al abrirse) y, si no hay nada y no hay sesión, lo dice en vez de ofrecer un botón que no haría nada; si el navegador no deja mirar, el botón queda disponible.
 - Los textos visibles van en español de vecino, con tildes y eñes, sin siglas del equipo (ADR, huella, sobre, 0x…). `src/textos-con-tilde.test.ts` lee los textos del código y falla si vuelve una palabra común sin tilde; una palabra nueva mal escrita se agrega a su lista. Los códigos del registro de un aviso van plegados en «Datos del registro».
 - Lo simulado se etiqueta dentro del producto.
 - La portada solo promete lo que existe: llamar al 105, 116 y 106, hospitales cerca, sismos del IGP, el Círculo con la app abierta y reportar con el aviso guardado en el teléfono. No promete avisar a la policía, alertas con la app cerrada ni que los vecinos vean tu aviso (eso depende de la red compartida, que no está activa). `src/app/textos-publicos.test.ts` falla si vuelven la cadena, la red de pruebas o cifras sin fuente.
@@ -29,3 +29,4 @@
 - Los botones de acciones que no se deshacen (`BotonConfirmar`) no pierden el foco: al preguntar va a «No, volver», al cancelar vuelve al botón y al confirmar pasa al contenido; «Dejar de compartir» dice que se cortó, y el panel del código dice cuándo aceptan la invitación. El chip del mapa para sismos se llama «Sentido por vecinos»: cuenta avisos de vecinos, no los sismos del IGP.
 - El aviso «Reporte cerca de…» solo ofrece «Llamar» si el contacto tiene teléfono; si no, dice que se le avise por otro medio. «Borrar mis datos de este teléfono» conserva el foco como `BotonConfirmar`. En los chips del mapa, el de sismos se lee «Sentido» con el nombre completo en su etiqueta accesible.
 - Los tres números de emergencia (`TELEFONOS_EMERGENCIA`, vía `LlamadaUrgente`) están al abrir Reportar —en el paso de categoría y, sin sesión, en la puerta de acceso antes del botón de Google— y en `error.tsx` y `not-found.tsx`; `global-error.tsx`, que reemplaza `<html>`, usa enlaces `tel:` con estilos en línea (≥44 px, blanco sobre #d63636). No dicen que la app avise a nadie. `emergencia-en-pantallas.test.ts` lo guarda. Con letra grande la rejilla baja de 3 columnas a 2 (`auto-fit`, mínimo 4,25 rem) en vez de desbordar «Bomberos»; en el error y la 404 los números van justo después del título; `global-error` lleva `viewport` y `title` (V2-024, 025, 027).
+- Con letra al 200 % el chip «Ubicación bloqueada» tiene ancho máximo y baja de renglón (no pisa el botón de ubicación) y la cabecera del detalle deja bajar el nombre de la categoría y la zona en vez de cortarlos con `truncate` (V2-028, V2-029).

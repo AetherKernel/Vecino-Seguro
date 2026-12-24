@@ -14,7 +14,7 @@
 /** Lo que quedó fuera de la app antes de esta versión: no se puede borrar y hay que decirlo. */
 export const LO_ANTERIOR_A_ESTA_VERSION = [
   "Antes de esta versión, quien activó su firma digital o usó una billetera enviaba a una red pública de pruebas (Arbitrum Sepolia) la huella de su aviso, su categoría, la zona y la ubicación redondeada. Ya no lo hacemos, pero lo que se envió sigue ahí y no se puede borrar.",
-  "Antes de esta versión, los botones Serenazgo, Policía y Ambulancia enviaban a nuestro servidor la huella del aviso, su categoría, la zona y la ubicación, sin tu nombre. Ya no existen; lo enviado antes quedó en los registros del servidor y, si había un canal con una autoridad, en su poder.",
+  "Antes de esta versión, los botones Serenazgo, Policía y Ambulancia enviaban a nuestro servidor la huella del aviso, su categoría, la zona, la ubicación y, si había foto, su código, sin tu nombre. Ya no existen; lo enviado antes quedó en los registros del servidor y, si había un servicio externo conectado, también ahí.",
 ] as const;
 
 /** Qué guarda la app y dónde. Fuente: `src/lib/storage`, `src/lib/geo.ts`, `/api/circulo`. */

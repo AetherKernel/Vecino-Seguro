@@ -94,7 +94,7 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-borde bg-superficie px-4 pb-3 pt-3">
-          <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex min-w-0 items-start gap-2.5">
             <span
               className="grid h-9 w-9 shrink-0 place-items-center rounded-lg"
               style={{
@@ -105,8 +105,8 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
               <Icono nombre={categoria.icono} className="h-5 w-5" />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-texto">{categoria.nombre}</p>
-              <p className="truncate text-xs text-tenue">
+              <p className="break-words text-sm font-semibold text-texto">{categoria.nombre}</p>
+              <p className="break-words text-xs text-tenue">
                 {reporte.zonaNombre} · {tiempoRelativo(reporte.creadoEn)}
               </p>
             </div>
