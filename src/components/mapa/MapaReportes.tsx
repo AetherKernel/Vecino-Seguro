@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AccesoRapido } from "@/components/inicio/AccesoRapido";
 import { PieLegal } from "@/components/navegacion/PieLegal";
 import { RedesSociales } from "@/components/promocion/RedesSociales";
+import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { TarjetaReporte } from "@/components/reportes/TarjetaReporte";
@@ -16,11 +17,12 @@ import { Icono } from "@/components/ui/Icono";
 import { bajoDemanda, type FalloDeCarga } from "@/components/ui/bajoDemanda";
 import { BotonReintento } from "@/components/ui/BotonReintento";
 import { Aviso } from "@/components/ui/primitivos";
+import { useSinConexion } from "@/components/ui/useSinConexion";
 import { CATEGORIAS } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import { estadoDeContacto, reporteMasCercano } from "@/lib/circulo";
 import { conexionLenta } from "@/lib/mapa/conexion";
-import { encuadreInicial, fijarEncuadre, SIN_DATOS_ENCUADRE } from "@/lib/mapa/encuadre";
+import { encuadreInicial, fijarEncuadre, SIN_DATOS_ENCUADRE, ZOOM_DISTRITO } from "@/lib/mapa/encuadre";
 import { filtrarAvisos, RANGOS_FECHA, type IdRango } from "@/lib/mapa/filtros";
 import { paletaMapa } from "@/lib/mapa/paleta";
 import { AVISOS_POR_PARTE, SISMOS_POR_PARTE } from "@/lib/mapa/partes";
@@ -38,6 +40,8 @@ import { useEscritorio } from "./useEscritorio";
 import { PASOS_PARA_ACTIVAR_UBICACION } from "@/lib/circulo-compartir";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 import { textoSinSismos } from "@/lib/sismos-oficiales";
+import { leerZonaElegida } from "@/lib/zona-elegida";
+import { coordenadaDeDistrito } from "@/lib/zonas";
 
 /**
  * Pantalla de mapa (ADR-119). El mapa principal es MapLibre con un mapa base de OpenFreeMap;
@@ -66,19 +70,27 @@ const CargandoMapa = () => {
  * recuadro del mapa crece con ella (`data-fallo-mapa`), así cabe entera con letra grande (V2-047).
  */
 function TarjetaFalloMapa({ fallos, onReintentar }: { fallos: number; onReintentar: () => void }) {
+  const sinConexion = useSinConexion();
   return (
     <div
       role="alert"
       data-fallo-mapa=""
       className="tarjeta relative z-[1100] mb-2 ml-3 mr-16 mt-[calc(88px+1.875rem)] space-y-2 self-center p-3 text-center [@media(max-height:500px)]:mt-[calc(44px+1rem)]"
     >
-      <p className="text-sm font-semibold text-texto">No pudimos cargar el mapa</p>
+      <p className="text-sm font-semibold text-texto">
+        {sinConexion ? "Parece que no hay conexión" : "No pudimos cargar el mapa"}
+      </p>
       <p className="text-xs leading-relaxed text-suave">
-        {fallos > 1
-          ? "Sigue sin cargar. Tus avisos están en la lista. Si tienes conexión, recarga la página."
-          : "Tus avisos siguen en la lista. Revisa tu conexión y vuelve a intentar."}
+        {sinConexion
+          ? "Sin internet no se ve el mapa. Tus avisos siguen en la lista. Cuando vuelva, inténtalo de nuevo."
+          : fallos > 1
+            ? "Sigue sin cargar. Tus avisos están en la lista. Si tienes conexión, recarga la página."
+            : "Tus avisos siguen en la lista. Revisa tu conexión y vuelve a intentar."}
       </p>
       <BotonReintento fallos={fallos} reintentar={onReintentar} className="mx-auto" />
+      {/* Quien abre el mapa puede estar en peligro: llamar no necesita internet. */}
+      <p className="pt-1 text-xs font-semibold text-texto">Si estás en peligro, llama ahora.</p>
+      <LlamarEmergencia />
     </div>
   );
 }
@@ -150,7 +162,11 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   /** Los reintentos seguidos sin éxito: al segundo fallo se ofrece recargar. */
   const [reintentosFallidos, setReintentosFallidos] = useState(0);
   const { estilo } = useEstilo();
+  /** El distrito que se eligió en Inicio. Se lee al montar, antes de que se dibuje el mapa. */
+  const [distritoElegido, setDistritoElegido] = useState<Coordenada | null>(null);
   useEffect(() => {
+    const elegido = leerZonaElegida();
+    if (elegido) setDistritoElegido(coordenadaDeDistrito(elegido));
     const conWebGL = soportaWebGL2();
     // Con ahorro de datos o conexión lenta se abre el mapa ligero sin descargar el completo.
     const lenta = conWebGL && conexionLenta();
@@ -229,8 +245,8 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     setDatosEncuadre((previo) => fijarEncuadre(previo, { usuario: posicionUsuario, avisos: reportes }));
   }, [posicionUsuario, reportes]);
   const inicial = useMemo(
-    () => encuadreInicial(datosEncuadre.usuario, datosEncuadre.avisos),
-    [datosEncuadre],
+    () => encuadreInicial(datosEncuadre.usuario, datosEncuadre.avisos, distritoElegido),
+    [datosEncuadre, distritoElegido],
   );
 
   const centro = useMemo<Coordenada>(() => {
@@ -261,7 +277,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     setCentroBuscado(centroDistrito);
     setIntento((n) => n + 1);
     setSeleccionado(null);
-    setVista({ centro: centroDistrito, zoom: 13 });
+    setVista({ centro: centroDistrito, zoom: ZOOM_DISTRITO });
   };
 
   return (

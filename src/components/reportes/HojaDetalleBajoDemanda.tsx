@@ -4,6 +4,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { bajoDemanda } from "@/components/ui/bajoDemanda";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonReintento } from "@/components/ui/BotonReintento";
+import { useSinConexion } from "@/components/ui/useSinConexion";
 import type { Reporte } from "@/lib/tipos";
 import { focoAlCerrar } from "./foco-al-cerrar";
 
@@ -24,13 +25,16 @@ function FalloDelDetalle({
   reintentar: () => void;
   onCerrar: () => void;
 }) {
+  const sinConexion = useSinConexion();
   return (
     <>
       <p className="text-sm font-semibold text-texto">No pudimos abrir este aviso</p>
       <p className="text-xs leading-relaxed text-suave">
-        {fallos > 1
-          ? "Sigue sin abrir. Si tienes conexión, puede haber una versión nueva de la app: recarga la página."
-          : "Revisa tu conexión y vuelve a intentar. Lo demás de esta pantalla sigue aquí."}
+        {sinConexion
+          ? "Parece que no hay conexión. Cuando vuelva, inténtalo de nuevo."
+          : fallos > 1
+            ? "Sigue sin abrir. Si tienes conexión, puede haber una versión nueva de la app: recarga la página."
+            : "Revisa tu conexión y vuelve a intentar. Lo demás de esta pantalla sigue aquí."}
       </p>
       <FilaBotones>
         <Boton onClick={onCerrar} variante="secundario">

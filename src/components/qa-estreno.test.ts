@@ -530,4 +530,27 @@ describe("QA sobre la integración del 24 de diciembre", () => {
     for (const p of ["../app/not-found.tsx", "../app/error.tsx"])
       expect(leer(p), p).toMatch(/min-h-\[70dvh\] [^"]*\bpy-8\b/);
   });
+
+  it("si el mapa no carga, la tarjeta dice si falta conexión y deja llamar al 105, 116 y 106", () => {
+    const tarjeta = leer("./mapa/MapaReportes.tsx").match(/function TarjetaFalloMapa[\s\S]*?\n\}\n/)?.[0] ?? "";
+    expect(tarjeta).toContain("<LlamarEmergencia />");
+    expect(tarjeta).toContain('sinConexion ? "Parece que no hay conexión" : "No pudimos cargar el mapa"');
+    expect(leer("./reportes/HojaDetalleBajoDemanda.tsx")).toContain("Parece que no hay conexión.");
+  });
+
+  it("el mapa abre en el distrito que se eligió en Inicio", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f).toContain("const elegido = leerZonaElegida();");
+    expect(f).toContain("encuadreInicial(datosEncuadre.usuario, datosEncuadre.avisos, distritoElegido)");
+  });
+
+  it("borrar un estilo propio pregunta antes; al guardarlo se ve su tarjeta y al crearlo se escribe el nombre", () => {
+    const f = leer("./cuenta/EditorEstilo.tsx");
+    expect(f).toMatch(/<BotonConfirmar\s+etiqueta="Borrar"\s+nombre=\{`Borrar el estilo /);
+    expect(f.match(/borrarEstiloPropio\(p\.id\)/g)).toHaveLength(1);
+    expect(f).toContain("campoNombre.current?.focus()");
+    expect(f).toContain('scrollIntoView({ block: "center" })');
+    // Si guardar falla, el editor sigue abierto con su error.
+    expect(f).toMatch(/setErrorAlGuardar\(r\.motivo\);\s*return;/);
+  });
 });

@@ -8,6 +8,12 @@ describe("encuadreInicial", () => {
     expect(encuadreInicial(null, [])).toEqual({ centro: CENTRO_LIMA, zoom: 12 });
   });
 
+  it("con un distrito elegido abre ahí, aunque los avisos y la persona estén en otro lado", () => {
+    const comas = { lat: -11.93, lng: -77.05 };
+    const yo = { lat: -12.12, lng: -77.03 };
+    expect(encuadreInicial(yo, [aviso(-12.1, -77.0)], comas)).toEqual({ centro: comas, zoom: 13 });
+  });
+
   it("con un solo punto, ese punto de cerca", () => {
     const yo = { lat: -12.12, lng: -77.03 };
     expect(encuadreInicial(yo, [])).toEqual({ centro: yo, zoom: 14 });
