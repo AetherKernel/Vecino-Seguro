@@ -23,7 +23,7 @@ Los pasos, próximos pasos y responsables están en el Project
 | R-15 | Quien administre la base podría reescribir la cadena de hashes entera: su último eslabón no se publica fuera | Vigente |
 | R-16 | Los términos y la política son borradores sin revisión legal; el banco de datos no está inscrito (Ley 29733) | Vigente |
 | R-17 | Ninguna autoridad recibe avisos sin `ESCALATION_WEBHOOK_URL`. Los textos dicen que el aviso está en preparación; al conectar un canal real hay que actualizarlos (pantallas, portada, landing y `arquitectura.json`) | Vigente |
-| R-20 | `src/data/hospitales.json` envejece y es parcial: se regenera a mano con `scripts/generar-hospitales.mjs` (RENIPRESS del 2026-11-30, licencia ODC-By, y OpenStreetMap del 2026-12-20); 281 de 317 establecimientos con camas o I-4 o superior tienen coordenadas en RENIPRESS y el horario es texto libre a veces cortado (ADR-113) | Vigente |
+| R-20 | `src/data/hospitales.json` envejece y es parcial: se regenera a mano con `scripts/generar-hospitales.mjs` (RENIPRESS del 2026-11-30, licencia ODC-By, y OpenStreetMap del 2026-12-20); 281 de 317 establecimientos con camas o I-4 o superior tienen coordenadas en RENIPRESS, el horario es texto libre a veces cortado, y Dos de Mayo y Carrión usan datos del RENIPRESS de 2025: hay que regenerar con el archivo completo cuando se tenga (ADR-113) | Vigente |
 | R-23 | Con datos de demostración encendidos, el Círculo de ejemplo se vuelve a sembrar al cargar `/borrar-cuenta?listo=1`, así que tras «Listo» queda `vecino-seguro:circulo:v1` con contactos demo. Sin demo no pasa; detalle leve | Vigente |
 
 Lo resuelto se borra de esta pestaña: su registro es el commit que lo resolvió (`git log`).
