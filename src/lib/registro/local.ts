@@ -45,6 +45,14 @@ const CLAVE_V1 = "vecino-seguro:reportes:v1";
 const esObjeto = (valor: unknown): valor is Record<string, unknown> =>
   typeof valor === "object" && valor !== null;
 
+function leerJson(texto: string): unknown {
+  try {
+    return JSON.parse(texto);
+  } catch {
+    return null;
+  }
+}
+
 function esRecibo(valor: unknown): valor is ReciboRegistro {
   return (
     esObjeto(valor) &&
@@ -71,9 +79,12 @@ function esReporteLocal(valor: unknown): valor is ReporteLocal {
 /**
  * Reportes guardados antes del retiro de la cadena publica (ADR-104): traian un recibo de transaccion y la
  * lista de direcciones que corroboraron. Se conservan y se les da un recibo de registro
- * local, en el orden en que se publicaron.
+ * local, en el orden en que se publicaron, a continuacion de `desde`.
  */
-export function migrarReportesAnteriores(bruto: unknown): EstadoLocal | null {
+export function migrarReportesAnteriores(
+  bruto: unknown,
+  desde: CabezaRegistro = CABEZA_INICIAL,
+): EstadoLocal | null {
   if (!Array.isArray(bruto)) return null;
 
   const viejos = bruto
@@ -89,7 +100,7 @@ export function migrarReportesAnteriores(bruto: unknown): EstadoLocal | null {
     )
     .sort((a, b) => Number(a.creadoEn) - Number(b.creadoEn));
 
-  let cabeza: CabezaRegistro = CABEZA_INICIAL;
+  let cabeza: CabezaRegistro = desde;
   const reportes: ReporteLocal[] = [];
 
   for (const v of viejos) {
@@ -165,6 +176,23 @@ export function soloLoPropio(
   return (estado?.reportes ?? []).filter((r) => !r.esSemilla && mias.has(r.autorDireccion.toLowerCase()));
 }
 
+/**
+ * Suma a `estado` los avisos de la clave anterior que no tiene. La version anterior de la app (`main`
+ * antes del 26 de diciembre) solo lee y escribe esa clave: si se vuelve a ella con un Instant Rollback y
+ * alguien publica, su aviso queda ahi. Sin esto, el siguiente `guardar()` lo borraria.
+ *
+ * No revive lo borrado: `guardar()` quita la clave anterior, asi que lo que esta en ella se publico
+ * despues del ultimo guardado de esta version.
+ */
+export function unirReportesAnteriores(estado: EstadoLocal, brutoAnterior: unknown): EstadoLocal {
+  if (!Array.isArray(brutoAnterior)) return estado;
+  const ids = new Set(estado.reportes.map((r) => r.id));
+  const faltan = brutoAnterior.filter((v) => !(esObjeto(v) && typeof v.id === "string" && ids.has(v.id)));
+  const migrados = migrarReportesAnteriores(faltan, estado.cabeza);
+  if (!migrados || migrados.reportes.length === 0) return estado;
+  return { ...estado, reportes: [...migrados.reportes, ...estado.reportes], cabeza: migrados.cabeza };
+}
+
 /** Almacen real: localStorage. Si no hay (modo privado, servidor), la sesion sigue en memoria. */
 export function crearAlmacenNavegador(): AlmacenLocal {
   return {
@@ -172,11 +200,12 @@ export function crearAlmacenNavegador(): AlmacenLocal {
       if (typeof window === "undefined") return null;
       try {
         const bruto = window.localStorage.getItem(CLAVE_V2);
+        const anterior = window.localStorage.getItem(CLAVE_V1);
         if (bruto) {
           const parseado: unknown = JSON.parse(bruto);
           if (esObjeto(parseado) && Array.isArray(parseado.reportes) && esObjeto(parseado.cabeza)) {
             const cabeza = parseado.cabeza;
-            return {
+            const actual: EstadoLocal = {
               reportes: parseado.reportes.filter(esReporteLocal),
               cabeza:
                 typeof cabeza.secuencia === "number" && typeof cabeza.hashEntrada === "string"
@@ -186,9 +215,9 @@ export function crearAlmacenNavegador(): AlmacenLocal {
                 ? (parseado.consentimientos as Record<string, Consentimiento>)
                 : {},
             };
+            return anterior ? unirReportesAnteriores(actual, leerJson(anterior)) : actual;
           }
         }
-        const anterior = window.localStorage.getItem(CLAVE_V1);
         return anterior ? migrarReportesAnteriores(JSON.parse(anterior)) : null;
       } catch {
         return null;
@@ -197,13 +226,36 @@ export function crearAlmacenNavegador(): AlmacenLocal {
 
     guardar(estado) {
       if (typeof window === "undefined") return;
+      const almacen = window.localStorage;
+      const texto = JSON.stringify(estado);
       try {
-        window.localStorage.setItem(CLAVE_V2, JSON.stringify(estado));
-        window.localStorage.removeItem(CLAVE_V1);
+        almacen.setItem(CLAVE_V2, texto);
+        almacen.removeItem(CLAVE_V1);
+        return;
       } catch {
-        // Cuota llena (fotos grandes) o modo privado: la sesion sigue en memoria.
-        console.warn("[vecino-seguro] no se pudo guardar en el dispositivo");
+        // Sigue abajo: puede que la clave anterior ocupe el espacio que falta.
       }
+      // Con muchas fotos, la clave anterior y la nueva juntas pueden no caber. Lo de la anterior ya esta
+      // en `estado` (cargar() lo unio), asi que se quita para hacer sitio y se repone si ni asi cabe.
+      let anterior: string | null = null;
+      try {
+        anterior = almacen.getItem(CLAVE_V1);
+        if (anterior !== null) {
+          almacen.removeItem(CLAVE_V1);
+          almacen.setItem(CLAVE_V2, texto);
+          return;
+        }
+      } catch {
+        if (anterior !== null) {
+          try {
+            almacen.setItem(CLAVE_V1, anterior);
+          } catch {
+            // No deberia pasar: ocupaba ese mismo espacio hace un momento.
+          }
+        }
+      }
+      // Cuota llena o modo privado: la sesion sigue en memoria.
+      console.warn("[vecino-seguro] no se pudo guardar en el dispositivo");
     },
 
     limpiar() {
