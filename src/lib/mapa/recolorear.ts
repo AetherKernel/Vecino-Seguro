@@ -198,6 +198,23 @@ export function quitarFuentesRaster(estilo: Json): Json {
  * El estilo completo recoloreado. Si algo falla en una capa, esa capa queda como venía; si el
  * estilo no tiene el formato esperado, se devuelve tal cual.
  */
+/**
+ * La atribución de OpenFreeMap viene en inglés («Data from OpenStreetMap»). Se traduce el
+ * texto, no los enlaces ni los nombres: la atribución sigue visible y con sus enlaces.
+ */
+export function traducirAtribucion(estilo: Json): Json {
+  const fuentes = estilo.sources;
+  if (!esObjeto(fuentes)) return estilo;
+  const nuevas: Json = {};
+  for (const [id, fuente] of Object.entries(fuentes)) {
+    nuevas[id] =
+      esObjeto(fuente) && typeof fuente.attribution === "string"
+        ? { ...fuente, attribution: fuente.attribution.replace(/\bData from\b/g, "Datos de") }
+        : fuente;
+  }
+  return { ...estilo, sources: nuevas };
+}
+
 export function recolorearEstiloMapa(estilo: Json, p: PaletaMapa): Json {
   if (!Array.isArray(estilo.layers)) return estilo;
   const base = quitarFuentesRaster(estilo);
@@ -209,7 +226,7 @@ export function recolorearEstiloMapa(estilo: Json, p: PaletaMapa): Json {
       return capa;
     }
   });
-  const resultado: Json = { ...base, layers: capas };
+  const resultado: Json = { ...traducirAtribucion(base), layers: capas };
   // Ya no queda ninguna capa que use iconos del `sprite`: se evita descargarlo.
   delete resultado.sprite;
   return resultado;

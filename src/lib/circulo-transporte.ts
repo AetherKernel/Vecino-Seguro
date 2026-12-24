@@ -31,6 +31,22 @@ async function cabecerasDeEscritura(clave: string): Promise<Record<string, strin
   return { [CIRCULO_API.cabeceraEscritura]: await tokenDeEscritura(clave) };
 }
 
+/**
+ * ¿Hay un canal detrás de /api? Se pregunta ANTES de generar un código, para no dejar un
+ * contacto «esperando» que nunca va a recibir nada (V2-010). Solo `no_disponible` (404 de Next:
+ * no hay backend) bloquea; si la consulta falla por la red se deja intentar y el error sale al
+ * generar, como siempre.
+ */
+export async function consultarCanal(): Promise<"ok" | "no_disponible" | "desconocido"> {
+  try {
+    const respuesta = await fetch(`${PREFIJO_API}/salud`, { cache: "no-store" });
+    if (respuesta.ok) return "ok";
+    return respuesta.status === 404 ? "no_disponible" : "desconocido";
+  } catch {
+    return "desconocido";
+  }
+}
+
 /** Lo llama quien observa al crear la invitacion: sin esto nadie puede escribir en el buzon. */
 export async function registrarInvitacion(
   vinculoId: string,

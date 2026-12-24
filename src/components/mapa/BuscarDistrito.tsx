@@ -1,7 +1,7 @@
 "use client";
 
 import { Combobox } from "@base-ui/react/combobox";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Icono } from "@/components/ui/Icono";
 import { coordenadaDeDistrito, listaDistritos } from "@/lib/zonas";
 import type { Coordenada } from "@/lib/tipos";
@@ -18,9 +18,27 @@ export function BuscarDistrito({
   onElegir: (distrito: string, centro: Coordenada) => void;
 }) {
   const distritos = useMemo(() => listaDistritos(), []);
+  const [abierto, setAbierto] = useState(false);
+
+  // Base UI pone un botón invisible «Dismiss» para el lector de pantalla y su texto no se puede
+  // cambiar desde fuera: mientras la lista está abierta se lo traduce (V2-013).
+  useEffect(() => {
+    if (!abierto) return;
+    const traducir = () => {
+      for (const el of document.querySelectorAll('[aria-label="Dismiss"]')) {
+        el.setAttribute("aria-label", "Cerrar la lista de distritos");
+      }
+    };
+    traducir();
+    const observador = new MutationObserver(traducir);
+    observador.observe(document.body, { childList: true, subtree: true });
+    return () => observador.disconnect();
+  }, [abierto]);
+
   return (
     <Combobox.Root
       items={distritos}
+      onOpenChange={setAbierto}
       onValueChange={(valor) => {
         if (typeof valor !== "string") return;
         const centro = coordenadaDeDistrito(valor);

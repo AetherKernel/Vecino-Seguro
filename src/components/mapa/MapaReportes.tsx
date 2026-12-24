@@ -219,7 +219,22 @@ export function MapaReportes() {
         `min-h` evita que en horizontal el mapa se quede en ~170 px, donde los chips de
         arriba y los botones de abajo se lo comen entero.
       */}
-      <div className="relative isolate h-[50dvh] min-h-[200px] w-full overflow-hidden border-b border-borde md:h-[58dvh]">
+      {/* El mapa se dibuja en un canvas: los avisos, completos, están en la lista de abajo (V2-014). */}
+      <a
+        href="#lista-avisos"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById("lista-avisos")?.focus();
+        }}
+        className="sr-only focus:not-sr-only focus:mx-4 focus:mb-2 focus:flex focus:min-h-11 focus:items-center focus:rounded-xl focus:bg-superficie-alta focus:px-4 focus:text-sm focus:font-semibold focus:text-texto"
+      >
+        Ir a la lista de avisos
+      </a>
+      <div
+        role="region"
+        aria-label="Mapa de avisos. Los avisos también están en la lista debajo del mapa."
+        className="relative isolate h-[50dvh] min-h-[200px] w-full overflow-hidden border-b border-borde md:h-[58dvh]"
+      >
         {motor === null ? (
           <CargandoMapa />
         ) : (
@@ -275,9 +290,9 @@ export function MapaReportes() {
           a 320 px los chips median 430 px y no habia forma de arrastrar para alcanzar el
           ultimo: el filtro de sismos era inaccesible.
         */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-[1100] flex flex-col gap-1.5 px-3 py-3">
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-[1100] flex flex-col gap-1.5 px-3 py-3 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:py-2">
           {/* Fila 2 (ADR-043): el rango de fechas, debajo del tipo de hallazgo. */}
-          <div className="sin-barra-scroll pointer-events-auto order-2 flex min-w-0 max-w-full gap-1.5 overflow-x-auto">
+          <div className="sin-barra-scroll pointer-events-auto order-2 flex min-w-0 max-w-full gap-1.5 overflow-x-auto [@media(max-height:500px)]:flex-1">
             {RANGOS_FECHA.map((r) => (
               <button
                 key={r.id}
@@ -295,7 +310,7 @@ export function MapaReportes() {
             ))}
           </div>
 
-          <div className="sin-barra-scroll pointer-events-auto order-1 flex min-w-0 max-w-full gap-1.5 overflow-x-auto">
+          <div className="sin-barra-scroll pointer-events-auto order-1 flex min-w-0 max-w-full gap-1.5 overflow-x-auto [@media(max-height:500px)]:flex-1">
             <button
               type="button"
               onClick={() => setFiltro(null)}
@@ -393,7 +408,7 @@ export function MapaReportes() {
         </div>
       ) : null}
 
-      <div className="space-y-2 p-4">
+      <div id="lista-avisos" tabIndex={-1} className="space-y-2 p-4 outline-none">
         <div className="flex items-center justify-between gap-3">
           <h2 className="etiqueta-seccion">
             {visibles.length} reporte{visibles.length === 1 ? "" : "s"}

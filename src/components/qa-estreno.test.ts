@@ -261,3 +261,33 @@ describe("Restos de la tanda 1 de v2 (V2-004, 009 a 013, 015, 019, 020)", () => 
     expect(leer("./cuenta/SelectorEstilos.tsx")).toContain("aria-label={e.nombre}");
   });
 });
+
+describe("Últimos leves de la v2 (V2-010, 013, 014, 017)", () => {
+  it("con el canal apagado, el Círculo lo dice antes de generar y no deja generar (V2-010)", () => {
+    const f = leer("./circulo/VincularCirculo.tsx");
+    expect(f).toContain("consultarCanal()");
+    expect(f).toContain("ocupado || canalApagado");
+    expect(f).toContain("motivo-sin-canal");
+    expect(leer("../lib/circulo-transporte.ts")).toContain("export async function consultarCanal");
+  });
+
+  it("hay un enlace «Ir a la lista de avisos» antes del mapa y la región dice dónde está la lista (V2-014)", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f).toContain("Ir a la lista de avisos");
+    expect(f).toContain('id="lista-avisos"');
+    expect(f).toContain("Los avisos también están en la lista debajo del mapa");
+  });
+
+  it("en pantallas bajas los dos renglones de filtros van lado a lado (V2-017)", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f.match(/\[@media\(max-height:500px\)\]:flex-1/g)?.length).toBe(2);
+    expect(f).toContain("[@media(max-height:500px)]:flex-row");
+  });
+
+  it("el mapa y el buscador hablan español (V2-013)", () => {
+    const m = leer("./mapa/mapcn/mapa.tsx");
+    expect(m).toContain('"Map.Title": "Mapa de avisos"');
+    expect(m).toContain('"NavigationControl.ZoomIn"');
+    expect(leer("./mapa/BuscarDistrito.tsx")).toContain("Cerrar la lista de distritos");
+  });
+});

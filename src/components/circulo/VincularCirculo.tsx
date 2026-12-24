@@ -18,6 +18,7 @@ import {
 } from "@/lib/circulo-vinculos";
 import { PASOS_PARA_ACTIVAR_UBICACION, estadoDeCompartir } from "@/lib/circulo-compartir";
 import { validarTelefono } from "@/lib/circulo";
+import { consultarCanal } from "@/lib/circulo-transporte";
 import { TEXTO_UBICACION_CIRCULO } from "@/lib/textos-consentimiento";
 
 /**
@@ -67,6 +68,17 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [sinCanal, setSinCanal] = useState(false);
   const [copiaManual, setCopiaManual] = useState(false);
+  /** Si no hay canal, se dice antes de generar y no se deja un contacto «esperando» sin fin (V2-010). */
+  const [canalApagado, setCanalApagado] = useState(false);
+  useEffect(() => {
+    let vigente = true;
+    void consultarCanal().then((estado) => {
+      if (vigente) setCanalApagado(estado === "no_disponible");
+    });
+    return () => {
+      vigente = false;
+    };
+  }, []);
 
   const generar = async () => {
     if (nombre.trim() === "" || ocupado) return;
@@ -153,6 +165,14 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
         </div>
       ) : !enlace ? (
         <>
+          {canalApagado ? (
+            <div role="status">
+              <Aviso tono="info" icono="candado">
+                En esta versión el Círculo todavía no está activo: no se puede generar un código
+                porque la ubicación no llegaría. Cuando se active, vas a poder invitar desde aquí.
+              </Aviso>
+            </div>
+          ) : null}
           <p className="text-sm font-medium text-texto">¿A quién quieres cuidar?</p>
           <p className="text-xs leading-relaxed text-suave">
             Genera un código y muéstraselo (o mándale el enlace). Cuando lo acepte, esa
@@ -192,13 +212,19 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
             </button>
             <button
               type="button"
-              disabled={nombre.trim() === "" || ocupado}
+              disabled={nombre.trim() === "" || ocupado || canalApagado}
+              aria-describedby={canalApagado ? "motivo-sin-canal" : undefined}
               onClick={() => void generar()}
               className="toque flex-1 rounded-xl bg-marca text-sm font-semibold text-sobre-marca disabled:opacity-50"
             >
               {ocupado ? "Generando…" : "Generar código"}
             </button>
           </div>
+          {canalApagado ? (
+            <p id="motivo-sin-canal" className="text-xs leading-relaxed text-tenue">
+              «Generar código» está apagado porque el Círculo todavía no funciona en esta versión.
+            </p>
+          ) : null}
         </>
       ) : (
         <>

@@ -135,6 +135,18 @@ export function Mapa({
           // La atribución (OpenMapTiles y OpenStreetMap) es obligatoria: siempre visible,
           // nunca plegada tras un icono.
           attributionControl: { compact: false },
+          // Los textos del mapa para lector de pantalla y tooltips, en español (V2-013).
+          locale: {
+            "AttributionControl.ToggleAttribution": "Mostrar u ocultar la atribución del mapa",
+            "AttributionControl.MapFeedback": "Enviar comentarios sobre el mapa",
+            "Map.Title": "Mapa de avisos",
+            "Marker.Title": "Marcador",
+            "NavigationControl.ResetBearing": "Volver el mapa al norte",
+            "NavigationControl.ZoomIn": "Acercar el mapa",
+            "NavigationControl.ZoomOut": "Alejar el mapa",
+            "LogoControl.Title": "Logotipo de MapLibre",
+            "Popup.Close": "Cerrar",
+          },
         });
         // Sin `painter` no hay WebGL2.
         if (!(m as unknown as { painter?: unknown }).painter) {
