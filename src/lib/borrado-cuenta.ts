@@ -1,9 +1,10 @@
+import { esCirculoAjeno } from "./datos-locales";
 import { conPlazo } from "./plazo";
 import { soloLoAjeno, type AlmacenLocal } from "./registro/local";
 
 /**
- * Borra del teléfono todo lo de la app, salvo los reportes de otras cuentas que lo comparten: en
- * modo local esa es su única copia. Sin sesión no se sabe de quién es cada cosa y se va todo.
+ * Borra del teléfono todo lo de la app, salvo los reportes y el Círculo de otras cuentas que lo
+ * comparten: es su única copia. Sin sesión no se sabe de quién es cada cosa y se va todo.
  * Devuelve `false` si el navegador no dejó borrar.
  */
 export function borrarDelTelefono(opciones: {
@@ -11,7 +12,8 @@ export function borrarDelTelefono(opciones: {
   conSesion: boolean;
   /** Direcciones de quien borra: la de su cuenta y la del alias local. */
   propias: readonly (string | null | undefined)[];
-  borrarTodo: () => boolean;
+  /** Recibe qué claves se quedan. */
+  borrarTodo: (conservar?: (clave: string) => boolean) => boolean;
   /**
    * El adaptador guarda en memoria lo que leyó. Si no lo suelta, su próxima escritura (repetir el
    * borrado cuando no se pudo cerrar la sesión) devuelve al teléfono lo recién borrado.
@@ -19,7 +21,9 @@ export function borrarDelTelefono(opciones: {
   olvidarMemoria: () => void;
 }): boolean {
   const ajeno = opciones.conSesion ? soloLoAjeno(opciones.registro.cargar(), opciones.propias) : null;
-  const borrado = opciones.borrarTodo();
+  const borrado = opciones.borrarTodo(
+    opciones.conSesion ? esCirculoAjeno(opciones.propias) : undefined,
+  );
   if (borrado && ajeno) opciones.registro.guardar(ajeno);
   opciones.olvidarMemoria();
   return borrado;

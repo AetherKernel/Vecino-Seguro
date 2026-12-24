@@ -202,7 +202,7 @@ describe("Restos de la segunda vuelta de QA (grupo F)", () => {
 describe("Tanda 1 de la segunda vuelta de QA (v2)", () => {
   it("«Borrar mi cuenta» borra todo lo que la app guardó en el teléfono (V2-001)", () => {
     const f = leer("./cuenta/BorrarCuenta.tsx");
-    expect(f).toContain("borrarTodo: () => borrarDatosLocales()");
+    expect(f).toContain("borrarTodo: (conservar) => borrarDatosLocales(undefined, conservar)");
     expect(leer("./proveedores/AppProvider.tsx")).toContain("debeCrearIdentidad(pathname, idCuenta)");
   });
 

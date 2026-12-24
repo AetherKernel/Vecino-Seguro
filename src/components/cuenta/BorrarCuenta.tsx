@@ -57,13 +57,13 @@ export function BorrarCuenta({
           revocarVinculos: revocarTodo,
           vaciarCirculo,
           // Se va todo lo que la app guardó en este teléfono: alias, clave, Círculo y estilo (V2-001).
-          // Con sesión, los reportes de las otras cuentas del mismo teléfono se quedan.
+          // Con sesión, los reportes y el Círculo de las otras cuentas del mismo teléfono se quedan.
           borrarLocales: () =>
             borrarDelTelefono({
               registro: crearAlmacenNavegador(),
               conSesion: cuenta !== null,
               propias: [identidad?.direccion, cargarIdentidadExistente()?.direccion],
-              borrarTodo: () => borrarDatosLocales(),
+              borrarTodo: (conservar) => borrarDatosLocales(undefined, conservar),
               olvidarMemoria: () => obtenerAdaptadorDeRegistro().olvidarMemoria?.(),
             }),
           cerrarSesion: cuenta ? () => signOut({ redirectTo: "/borrar-cuenta?listo=1" }) : null,
