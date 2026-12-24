@@ -12,8 +12,8 @@ import { Icono, type NombreIcono } from "./Icono";
 export function EtiquetaSimulado({ titulo }: { titulo?: string }) {
   return (
     <span
-      title={titulo ?? "Esta pieza aun no esta conectada a un servicio real"}
-      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-ambar/40 bg-ambar/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ambar"
+      title={titulo ?? "Esta pieza aún no está conectada a un servicio real"}
+      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-ambar/40 bg-ambar/10 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-ambar"
     >
       Simulado
     </span>
@@ -33,7 +33,7 @@ export function EtiquetaEstado({ estado }: { estado: "listo" | "simulado" | "pen
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${clase}`}
+      className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ${clase}`}
     >
       {texto}
     </span>

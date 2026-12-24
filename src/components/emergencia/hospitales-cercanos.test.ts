@@ -14,8 +14,8 @@ describe("ListaCercanos", () => {
   it("muestra cinco establecimientos con distancia, horario y como llegar", () => {
     expect(html.match(/<li /g)).toHaveLength(5);
     expect(html).toMatch(/\d+ m|\d\.\d km/);
-    expect(html).toMatch(/segun el registro|llama antes/i);
-    expect(html.match(/Como llegar/g)!.length).toBeGreaterThanOrEqual(5);
+    expect(html).toMatch(/según el registro|llama antes/i);
+    expect(html.match(/Cómo llegar/g)!.length).toBeGreaterThanOrEqual(5);
   });
 
   it("los enlaces externos se abren sin pasar el origen y los de llamada usan tel:", () => {

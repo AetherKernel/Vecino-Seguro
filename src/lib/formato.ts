@@ -11,7 +11,7 @@ export function tiempoRelativo(epoch: number, ahora: number = Date.now()): strin
   if (horas < 24) return `hace ${horas} h`;
 
   const dias = Math.round(horas / 24);
-  return dias === 1 ? "ayer" : `hace ${dias} dias`;
+  return dias === 1 ? "ayer" : `hace ${dias} días`;
 }
 
 export function abreviarHash(hash: string, visibles = 6): string {

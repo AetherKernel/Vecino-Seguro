@@ -39,7 +39,7 @@ export function crearAdaptadorSimulado(chainId: number): AdaptadorCadena {
     red,
     simulado: true,
     explicacion:
-      "Los contratos aun no estan desplegados. El anclaje se simula con la misma latencia y el mismo formato de comprobante que tendra en Arbitrum.",
+      "Los contratos aún no están desplegados. El anclaje se simula con la misma latencia y el mismo formato de comprobante que tendrá en Arbitrum.",
 
     async anclarReporte(entrada: EntradaAnclaje): Promise<ReciboCadena> {
       await dormir(LATENCIA_MS);

@@ -11,8 +11,10 @@ import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { TarjetaSismo } from "@/components/sismos/ListaSismos";
 import { useSismosOficiales } from "@/components/sismos/useSismosOficiales";
 import { Icono } from "@/components/ui/Icono";
+import { Aviso } from "@/components/ui/primitivos";
 import { CATEGORIAS } from "@/lib/categorias";
 import { estadoDeContacto, reporteMasCercano } from "@/lib/circulo";
+import { PASOS_PARA_ACTIVAR_UBICACION } from "@/lib/circulo-compartir";
 import type { ContactoEnMapa } from "./MapaLeaflet";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 
@@ -22,8 +24,8 @@ import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
  */
 const RANGOS_FECHA = [
   { id: "24h", etiqueta: "Hoy", ms: 24 * 3_600_000 },
-  { id: "7d", etiqueta: "7 dias", ms: 7 * 24 * 3_600_000 },
-  { id: "30d", etiqueta: "30 dias", ms: 30 * 24 * 3_600_000 },
+  { id: "7d", etiqueta: "7 días", ms: 7 * 24 * 3_600_000 },
+  { id: "30d", etiqueta: "30 días", ms: 30 * 24 * 3_600_000 },
   { id: "todo", etiqueta: "Todo", ms: null },
 ] as const;
 
@@ -57,10 +59,16 @@ export function MapaReportes() {
   const [vista, setVista] = useState<{ centro: Coordenada; zoom: number } | null>(null);
   /** Se incrementa en cada toque para poder repetir el vuelo al mismo punto. */
   const [intento, setIntento] = useState(0);
+  /** Se muestra cómo activar la ubicación cuando el navegador la tiene bloqueada (V1-002). */
+  const [ayudaBloqueo, setAyudaBloqueo] = useState(false);
   // La ubicacion viene del proveedor compartido: se mantiene al cambiar de pestana y
   // no depende de estar logueado (ADR-023).
-  const { coordenada: posicionUsuario, precisionM, estado: estadoUbicacion, solicitar } =
-    useUbicacion();
+  const {
+    coordenada: posicionUsuario,
+    precisionM,
+    estado: estadoUbicacion,
+    solicitar,
+  } = useUbicacion();
 
   const visibles = useMemo(() => {
     const ms = RANGOS_FECHA.find((r) => r.id === rango)?.ms ?? null;
@@ -114,6 +122,7 @@ export function MapaReportes() {
       return;
     }
     solicitar();
+    if (estadoUbicacion === "denegada") setAyudaBloqueo(true);
   };
 
   return (
@@ -157,7 +166,7 @@ export function MapaReportes() {
                 type="button"
                 onClick={() => setRango(r.id)}
                 aria-pressed={rango === r.id}
-                className={`toque flex shrink-0 items-center rounded-full border px-3 text-[11px] font-medium backdrop-blur transition ${
+                className={`toque flex shrink-0 items-center rounded-full border px-3 text-xs font-medium backdrop-blur transition ${
                   rango === r.id
                     ? "border-info/50 bg-info/20 text-info"
                     : "border-borde bg-superficie/90 text-suave"
@@ -196,8 +205,9 @@ export function MapaReportes() {
                       ? { backgroundColor: c.color, borderColor: c.color, color: "#0a0c0f" }
                       : undefined
                   }
+                  aria-label={c.id === "sismo_sentido" ? `Sismos sentidos por vecinos (${total})` : undefined}
                 >
-                  {c.nombre.split(" ")[0]} ({total})
+                  {c.id === "sismo_sentido" ? "Sentido" : c.nombre.split(" ")[0]} ({total})
                 </button>
               );
             })}
@@ -208,7 +218,7 @@ export function MapaReportes() {
           type="button"
           onClick={ubicarme}
           disabled={estadoUbicacion === "buscando"}
-          aria-label={posicionUsuario ? "Centrar en mi ubicacion" : "Mostrar mi ubicacion"}
+          aria-label={posicionUsuario ? "Centrar en mi ubicación" : "Mostrar mi ubicación"}
           className={`toque absolute bottom-3 right-3 z-[1100] grid place-items-center rounded-full border shadow-lg backdrop-blur transition ${
             posicionUsuario
               ? "border-info/50 bg-info/20 text-info"
@@ -225,13 +235,21 @@ export function MapaReportes() {
             className="toque absolute bottom-3 left-3 z-[1100] flex items-center gap-2 rounded-full border border-borde bg-superficie/95 px-3.5 text-xs font-medium text-suave shadow-lg backdrop-blur"
           >
             {estadoUbicacion === "denegada"
-              ? "Ubicacion bloqueada"
+              ? "Ubicación bloqueada"
               : estadoUbicacion === "buscando"
                 ? "Buscando…"
-                : "Ver mi ubicacion"}
+                : "Ver mi ubicación"}
           </button>
         ) : null}
       </div>
+
+      {ayudaBloqueo && estadoUbicacion === "denegada" && !posicionUsuario ? (
+        <div className="px-4 pt-3" role="status">
+          <Aviso tono="info" icono="ubicacion">
+            La ubicación está bloqueada para este sitio. {PASOS_PARA_ACTIVAR_UBICACION}
+          </Aviso>
+        </div>
+      ) : null}
 
       <div className="space-y-2 p-4">
         <div className="flex items-center justify-between gap-3">
@@ -241,7 +259,7 @@ export function MapaReportes() {
           </h2>
           <div className="flex items-center gap-2">
             {reportes.some((r) => r.esSemilla) ? (
-              <span className="text-[10px] text-tenue">Incluye datos sembrados de demo</span>
+              <span className="text-xs text-tenue">Incluye datos sembrados de demo</span>
             ) : null}
             {/* Mirar el mapa no pide cuenta (ADR-043); entrar queda a un toque. */}
             <AccesoRapido />
@@ -251,8 +269,10 @@ export function MapaReportes() {
         {cargando ? (
           <p className="py-8 text-center text-sm text-tenue">Cargando la red…</p>
         ) : visibles.length === 0 ? (
-          <p className="py-8 text-center text-sm text-tenue">
-            No hay reportes de esta categoria todavia.
+          <p className="py-8 text-center text-sm leading-relaxed text-tenue">
+            {filtro === null
+              ? "Todavía no hay avisos de vecinos. Por ahora ves los que guardaste en este teléfono y los sismos del IGP; cuando la red compartida esté activa, los de tu zona aparecerán aquí."
+              : "No hay avisos de esta categoría todavía."}
           </p>
         ) : (
           visibles.map((reporte) => (
@@ -271,7 +291,7 @@ export function MapaReportes() {
         <div className="flex items-baseline justify-between">
           <h2 className="etiqueta-seccion">Sismos recientes · IGP</h2>
           {sismos.degradado ? (
-            <span className="text-[10px] text-ambar">Fuente sin responder ahora</span>
+            <span className="text-xs text-ambar">Fuente sin responder ahora</span>
           ) : null}
         </div>
 
@@ -284,14 +304,16 @@ export function MapaReportes() {
               : "Sin sismos registrados recientemente."}
           </p>
         ) : (
-          sismos.sismos.slice(0, 3).map((entrada) => (
-            <TarjetaSismo
-              key={entrada.sismo.id}
-              entrada={entrada}
-              mapa={sismos.mapaDe(entrada.sismo.id)}
-              onResponder={(intensidad) => sismos.responder(entrada.sismo.id, intensidad)}
-            />
-          ))
+          sismos.sismos
+            .slice(0, 3)
+            .map((entrada) => (
+              <TarjetaSismo
+                key={entrada.sismo.id}
+                entrada={entrada}
+                mapa={sismos.mapaDe(entrada.sismo.id)}
+                onResponder={(intensidad) => sismos.responder(entrada.sismo.id, intensidad)}
+              />
+            ))
         )}
       </section>
 

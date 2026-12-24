@@ -61,9 +61,9 @@ function TarjetaFirma() {
           <Icono nombre="candado" className="h-4 w-4" />
           {ocupado ? "Abriendo…" : "Activar firma con Google"}
         </button>
-        <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-          Veras el consentimiento de Google una vez mas: la sesion de la app y la firma son
-          dos permisos separados a proposito — puedes retirar cualquiera sin perder el otro.
+        <p className="mt-2 text-xs leading-relaxed text-tenue">
+          Verás el consentimiento de Google una vez más: la sesión de la app y la firma son
+          dos permisos separados a propósito — puedes retirar cualquiera sin perder el otro.
         </p>
       </Tarjeta>
     );
@@ -78,7 +78,7 @@ function TarjetaFirma() {
             Firma activa
           </p>
           <p className="mt-1 text-xs leading-relaxed text-suave">
-            Tus proximos reportes se anclan de verdad, firmados por tu wallet embebida.
+            Tus próximos reportes se anclan de verdad, firmados por tu wallet embebida.
           </p>
           <a
             href={urlDireccion(CONFIG.chainId, embebida.address)}
@@ -98,11 +98,11 @@ function TarjetaFirma() {
           Desactivar
         </button>
       </div>
-      <p className="mt-3 rounded-xl border border-borde bg-superficie-alta p-2.5 text-[11px] leading-relaxed text-suave">
+      <p className="mt-3 rounded-xl border border-borde bg-superficie-alta p-2.5 text-xs leading-relaxed text-suave">
         <span className="font-semibold text-texto">Gas:</span> anclar cuesta fracciones de
         centavo de prueba que la app deposita sola en esta wallet al activarla (ADR-051) —
         no tienes que conseguir nada. Si un anclaje saliera marcado como simulado, la carga
-        aun estaba en camino: reintenta en unos segundos.
+        aún estaba en camino: reintenta en unos segundos.
         {user?.google?.email ? " Atada a tu Google actual." : ""}
       </p>
     </Tarjeta>

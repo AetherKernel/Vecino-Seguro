@@ -81,18 +81,18 @@ export function AlarmaSismo() {
               ? ` — a ${alerta.distanciaKm} km de ti, hacia el ${alerta.rumbo ?? ""}`
               : ""}
           </p>
-          <p className="mt-1 text-[11px] text-tenue">
+          <p className="mt-1 text-xs text-tenue">
             Detectado por el {sismo.fuente}. La app avisa, no mide.
           </p>
 
           {miIntensidad ? (
             <p className="mt-2.5 flex items-center gap-1.5 text-xs text-marca">
               <Icono nombre="check" className="h-3.5 w-3.5" />
-              Gracias. Tu respuesta ya cuenta para el mapa de intensidad.
+              Gracias. Tu respuesta ya cuenta en lo que sintieron los vecinos.
             </p>
           ) : (
             <>
-              <p className="mt-2.5 text-xs font-medium text-texto">¿Como lo sentiste?</p>
+              <p className="mt-2.5 text-xs font-medium text-texto">¿Cómo lo sentiste?</p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {NIVELES_INTENSIDAD.map((nivel) => (
                   <button
@@ -100,7 +100,7 @@ export function AlarmaSismo() {
                     type="button"
                     onClick={() => responder(sismo.id, nivel.id)}
                     title={nivel.detalle}
-                    className="toque rounded-lg border border-borde bg-superficie px-2.5 py-2 text-[11px] font-medium text-suave transition active:scale-[0.98]"
+                    className="toque rounded-lg border border-borde bg-superficie px-2.5 py-2 text-xs font-medium text-suave transition active:scale-[0.98]"
                   >
                     {nivel.etiqueta}
                   </button>

@@ -1,62 +1,55 @@
+import { EnlacesLegales } from "@/components/legal/EnlacesLegales";
 import Link from "next/link";
 import { HospitalesCercanos } from "@/components/emergencia/HospitalesCercanos";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { AccesoRapido } from "@/components/inicio/AccesoRapido";
-import { PortalMapa } from "@/components/inicio/PortalMapa";
-import { ResumenRed } from "@/components/inicio/ResumenRed";
+import { InvitarInstalar } from "@/components/inicio/InvitarInstalar";
+import { MiZona } from "@/components/inicio/MiZona";
+import { UltimoSismo } from "@/components/inicio/UltimoSismo";
 import { AlarmaSismo } from "@/components/sismos/AlarmaSismo";
 import { Icono } from "@/components/ui/Icono";
-import { IndicadorRed } from "@/components/ui/IndicadorRed";
-import { TarjetaUbicacion } from "@/components/ubicacion/TarjetaUbicacion";
-import { Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
-import { ARQUITECTURA } from "@/lib/arquitectura";
+import { TituloSeccion } from "@/components/ui/primitivos";
 
 /**
- * Inicio: para que existe la app, en que estado esta la red y como reportar.
+ * Inicio: qué puedo hacer hoy y hacerlo sin que me pidan nada.
  *
- * Las cifras del problema salen de src/data/arquitectura.json — las mismas que
- * el pitch, con su fuente al lado. Si la fuente cambia, cambia en un solo sitio.
+ * Solo promete lo que existe: llamar al 105, 116 o 106, hospitales cerca, los sismos del
+ * IGP, el Círculo (con la app abierta) y reportar guardando el aviso en el teléfono. No
+ * promete avisar a la policía, alertas con la app cerrada ni que los vecinos vean tu aviso
+ * (eso depende de la red compartida, que todavía no está activa).
  */
 
 const COMO_FUNCIONA = [
   {
-    icono: "reportar" as const,
-    titulo: "Reportas en tres toques",
-    detalle: "Categoria, foto opcional y ubicacion automatica. Tu nombre no se publica.",
-  },
-  {
-    icono: "cadena" as const,
-    titulo: "Queda como prueba",
+    titulo: "Avisa en tres toques",
     detalle:
-      "El hash del reporte se ancla en Arbitrum. Fecha cierta que ninguna institucion puede editar.",
+      "Eliges qué pasó, sumas una foto si quieres y se usa tu ubicación. Tu nombre no aparece.",
   },
   {
-    icono: "personas" as const,
-    titulo: "Tu cuadra puede enterarse",
-    detalle: "Con la red compartida activa, sale en el mapa de tus vecinos. En lo urgente, llama al 105, 116 o 106; el aviso a la autoridad esta en preparacion.",
+    titulo: "Queda guardado",
+    detalle: "Tu aviso queda con fecha y hora en tu teléfono.",
   },
-];
+  {
+    titulo: "Tu cuadra se entera",
+    detalle:
+      "Cuando la red compartida esté activa, tus vecinos verán tu aviso. En lo urgente, llama al 105, 116 o 106.",
+  },
+] as const;
 
 export default function PaginaInicio() {
-  const { problema, meta } = ARQUITECTURA;
-
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-2 lg:relative lg:left-1/2 lg:w-[min(60rem,calc(100vw_-_17rem))] lg:-translate-x-1/2">
       <header className="px-4 pt-5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-marca/15 text-marca">
               <Icono nombre="escudo" className="h-5 w-5" />
             </span>
-            <h1 className="text-base font-semibold tracking-tight">Vecino Seguro</h1>
+            <p className="text-base font-semibold tracking-tight">Vecino Seguro</p>
           </div>
           {/* Entrada permanente al acceso: la bienvenida solo sale una vez (ADR-026). */}
           <AccesoRapido />
         </div>
-        <div className="mt-2 flex justify-end">
-          <IndicadorRed />
-        </div>
-        <p className="mt-3 text-sm leading-relaxed text-suave">{problema.tesis}</p>
       </header>
 
       {/* Alarma desde el IGP (ADR-042): solo aparece si hay un sismo reciente y cercano. */}
@@ -64,108 +57,117 @@ export default function PaginaInicio() {
         <AlarmaSismo />
       </section>
 
-      {/* La pieza central de la portada: el mapa en vivo, a un toque (ADR-043). */}
-      <section className="px-4">
-        <PortalMapa />
-      </section>
+      <div className="space-y-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-6 lg:space-y-0">
+        <div className="space-y-6">
+          <section className="px-4">
+            <h1 className="text-3xl font-semibold leading-tight tracking-tight text-texto">
+              Tu cuadra, más atenta. Sin dar tu nombre.
+            </h1>
+            <p className="mt-3 text-base leading-relaxed text-suave">
+              Mira los sismos del IGP, encuentra hospitales cerca y cuida a tu familia.
+            </p>
+
+            <Link
+              href="/reportar"
+              className="toque mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-marca px-4 py-4 text-base font-semibold text-fondo shadow-lg shadow-marca/20 transition active:scale-[0.98]"
+            >
+              <Icono nombre="reportar" className="h-5 w-5" />
+              Reportar un aviso
+            </Link>
+            <p className="mt-2 text-center text-xs text-tenue">
+              Tres toques. Tu nombre no se muestra.
+            </p>
+
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <Link
+                href="/mapa"
+                className="toque flex flex-col items-center justify-center gap-1 rounded-xl border border-borde bg-superficie px-2 py-3 text-center transition active:scale-[0.98]"
+              >
+                <span className="flex items-center gap-1.5 text-sm font-semibold text-texto">
+                  <Icono nombre="mapa" className="h-4 w-4" />
+                  Ver el mapa
+                </span>
+                <span className="text-xs text-tenue">Avisos y sismos cerca</span>
+              </Link>
+              <Link
+                href="/circulo"
+                className="toque flex flex-col items-center justify-center gap-1 rounded-xl border border-borde bg-superficie px-2 py-3 text-center transition active:scale-[0.98]"
+              >
+                <span className="flex items-center gap-1.5 text-sm font-semibold text-texto">
+                  <Icono nombre="circulo" className="h-4 w-4" />
+                  Cuidar a mi familia
+                </span>
+                <span className="text-xs text-tenue">Comparte tu ubicación</span>
+              </Link>
+            </div>
+          </section>
+
+          <section className="space-y-2 px-4">
+            <TituloSeccion>Si necesitas ayuda ahora, llama</TituloSeccion>
+            <LlamarEmergencia />
+            <p className="text-xs leading-relaxed text-suave">
+              Esta app todavía no avisa a la policía ni al serenazgo por ti. Si es urgente, llama
+              al 105, 116 o 106.
+            </p>
+            <HospitalesCercanos />
+          </section>
+        </div>
+
+        <div className="space-y-6">
+          <section className="space-y-2 px-4">
+            <TituloSeccion>Tu zona</TituloSeccion>
+            <MiZona />
+            <UltimoSismo />
+          </section>
+
+          <section className="px-4">
+            <div className="tarjeta p-4">
+              <h2 className="text-sm font-semibold text-texto">Cuida a tu familia</h2>
+              <p className="mt-1 text-xs leading-relaxed text-suave">
+                Comparte tu ubicación solo con quien tú elijas, por 15 minutos, 1 hora u 8 horas.
+                Va cifrada y la puedes detener cuando quieras. Funciona mientras la app esté
+                abierta.
+              </p>
+              <Link
+                href="/circulo"
+                className="toque mt-3 flex items-center justify-center rounded-xl bg-superficie-alta text-sm font-semibold text-texto"
+              >
+                Crear mi Círculo
+              </Link>
+              <p className="mt-2 text-center text-xs text-tenue">Entras con Google.</p>
+            </div>
+          </section>
+
+          <section className="px-4 empty:hidden">
+            <InvitarInstalar />
+          </section>
+        </div>
+      </div>
 
       <section className="px-4">
-        <TarjetaUbicacion />
-      </section>
-
-      <section className="space-y-2 px-4">
-        <TituloSeccion>Si necesitas ayuda ahora</TituloSeccion>
-        <LlamarEmergencia />
-        <HospitalesCercanos />
-      </section>
-
-      <section className="px-4">
-        <ResumenRed />
-      </section>
-
-      <section className="px-4">
-        <TituloSeccion>Como funciona</TituloSeccion>
-        <div className="space-y-2">
+        <TituloSeccion>Cómo funciona</TituloSeccion>
+        <ol className="space-y-2 lg:grid lg:grid-cols-3 lg:gap-4 lg:space-y-0">
           {COMO_FUNCIONA.map((paso, i) => (
-            <div key={paso.titulo} className="tarjeta flex gap-3 p-3.5">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-superficie-alta text-marca">
-                <Icono nombre={paso.icono} className="h-4 w-4" />
+            <li key={paso.titulo} className="tarjeta flex gap-3 p-3.5">
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-superficie-alta text-sm font-semibold tabular-nums text-marca">
+                {i + 1}
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-medium text-texto">
-                  <span className="mr-1.5 text-tenue tabular-nums">{i + 1}.</span>
-                  {paso.titulo}
-                </p>
+                <p className="text-sm font-medium text-texto">{paso.titulo}</p>
                 <p className="mt-0.5 text-xs leading-relaxed text-suave">{paso.detalle}</p>
               </div>
-            </div>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
 
-      <section className="px-4">
-        <TituloSeccion>Por que existe</TituloSeccion>
-        <div className="space-y-2">
-          {problema.evidencia.map((e) => (
-            <Tarjeta key={e.dato} className="p-3.5">
-              <p className="text-sm font-medium leading-snug text-texto">{e.dato}</p>
-              <p className="mt-1 text-xs leading-relaxed text-suave">{e.detalle}</p>
-              <p className="mt-2 text-[11px] text-tenue">Fuente: {e.fuente}</p>
-            </Tarjeta>
-          ))}
-        </div>
-      </section>
-
-      <section className="px-4">
-        <TituloSeccion>Para quien</TituloSeccion>
-        <Tarjeta className="divide-y divide-borde p-0">
-          {problema.usuarios.map((u) => (
-            <div key={u.perfil} className="px-4 py-3">
-              <p className="text-sm font-medium text-texto">{u.perfil}</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-suave">{u.necesidad}</p>
-            </div>
-          ))}
-        </Tarjeta>
-      </section>
-
-      <section className="space-y-2 px-4">
-        {/* La landing (ADR-037) es la URL que se comparte fuera; desde dentro es un destino mas. */}
-        <Link
-          href="/landing"
-          className="tarjeta flex items-center gap-3 px-4 py-3.5 transition active:scale-[0.99]"
-        >
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-superficie-alta text-marca">
-            <Icono nombre="escudo" className="h-4 w-4" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium text-texto">Que es Vecino Seguro</span>
-            <span className="block text-xs text-tenue">
-              El problema, por que en Arbitrum y que funciona de verdad · 2 min
-            </span>
-          </span>
-          <Icono nombre="flecha" className="h-4 w-4 shrink-0 text-tenue" />
-        </Link>
-
-        <Link
-          href="/arquitectura"
-          className="tarjeta flex items-center gap-3 px-4 py-3.5 transition active:scale-[0.99]"
-        >
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-superficie-alta text-info">
-            <Icono nombre="arquitectura" className="h-4 w-4" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium text-texto">Como esta construido</span>
-            <span className="block text-xs text-tenue">
-              Capas, contratos, decisiones y limites de esta beta
-            </span>
-          </span>
-          <Icono nombre="flecha" className="h-4 w-4 shrink-0 text-tenue" />
-        </Link>
-      </section>
-
-      <p className="px-4 pb-2 text-center text-[11px] text-tenue">
-        {meta.nombre} {meta.version}
-      </p>
+      <footer className="space-y-2 px-4 pb-2 text-center">
+        <p className="text-xs leading-relaxed text-tenue">
+          Vecino Seguro no es una institución del Estado ni reemplaza a la policía o al
+          serenazgo.
+        </p>
+        <EnlacesLegales />
+      </footer>
     </div>
   );
 }

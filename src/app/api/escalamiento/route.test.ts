@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { autoridadAvisada } from "@/lib/emergencias";
 import { POST } from "./route";
 
 const CUERPO = {
@@ -11,48 +10,27 @@ const CUERPO = {
   cid: null,
 };
 
-const pedir = () =>
-  POST(
-    new Request("http://localhost/api/escalamiento", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(CUERPO),
-    }),
-  );
-
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
 
-/** Lo que la pantalla decide a partir de la respuesta (ADR-111). */
+/** ADR-116: main no envía avisos a ninguna autoridad; la ruta se niega siempre. */
 describe("POST /api/escalamiento", () => {
-  it("sin webhook devuelve un envio simulado que NO cuenta como aviso", async () => {
-    vi.stubEnv("ESCALATION_WEBHOOK_URL", "");
-    const cuerpo = (await (await pedir()).json()) as { simulado: boolean; aceptado: boolean };
-
-    expect(cuerpo.simulado).toBe(true);
-    expect(autoridadAvisada(cuerpo)).toBe(false);
-  });
-
-  it("con webhook que acepta devuelve un aviso entregado", async () => {
+  it("responde 410 y no reenvía nada aunque haya un webhook configurado", async () => {
     vi.stubEnv("ESCALATION_WEBHOOK_URL", "https://municipio.example/avisos");
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("ok", { status: 200 })));
-    const cuerpo = (await (await pedir()).json()) as { simulado: boolean; aceptado: boolean };
+    const fetchEspia = vi.fn().mockResolvedValue(new Response("ok", { status: 200 }));
+    vi.stubGlobal("fetch", fetchEspia);
 
-    expect(cuerpo).toMatchObject({ simulado: false, aceptado: true });
-    expect(autoridadAvisada(cuerpo)).toBe(true);
-  });
+    const respuesta = await POST(
+      new Request("http://localhost/api/escalamiento", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(CUERPO),
+      }),
+    );
 
-  it("con webhook que rechaza o no responde no cuenta como aviso", async () => {
-    vi.stubEnv("ESCALATION_WEBHOOK_URL", "https://municipio.example/avisos");
-    for (const respuesta of [
-      vi.fn().mockResolvedValue(new Response("no", { status: 500 })),
-      vi.fn().mockRejectedValue(new Error("sin red")),
-    ]) {
-      vi.stubGlobal("fetch", respuesta);
-      const cuerpo = (await (await pedir()).json()) as { simulado: boolean; aceptado: boolean };
-      expect(autoridadAvisada(cuerpo)).toBe(false);
-    }
+    expect(respuesta.status).toBe(410);
+    expect(fetchEspia).not.toHaveBeenCalled();
   });
 });

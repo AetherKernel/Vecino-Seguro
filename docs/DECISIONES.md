@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**61 decisiones registradas · 31 esperan validacion humana**
+**65 decisiones registradas · 35 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -40,7 +40,11 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-051 | Grifo automatico de gas de testnet: la app deposita sola la primera carga al activar la firma | El grifo necesita su wallet: crear una NUEVA (jamas reutilizar la del despliegue ni una con fondos reales), fondearla con ETH de Sepolia de un faucet (con ~0.05 alcanza para cien probadores), y cargar su clave privada como GAS_DRIP_PRIVATE_KEY en .env.local (para la prueba local) y en Vercel como Sensitive (Production y Preview). Yo no debo ver ni manejar esa clave: pegarla directamente. Sin ella todo sigue funcionando en modo simulado. |
 | ADR-103 | El vinculo cifrado de identidad entra como funcion pura, sin conectarlo a la cadena ni a la pantalla | Definir la custodia de la clave de descifrado (por ejemplo un servicio de claves con umbral 2-de-3) y la regla de inmutabilidad del vinculo antes de conectar esta funcion al backend o a la pantalla. |
 | ADR-111 | Solo se dice que la autoridad fue avisada con un envío real aceptado, y siempre se ofrece llamar | Revisar los textos y los tres números. Si hay un municipio con canal real, probar que su respuesta marque el aviso como entregado. |
-| ADR-113 | Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps | Confirmar la licencia de uso de los datos de RENIPRESS con SUSALUD o el MINSA, aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan. |
+| ADR-112 | Las notificaciones del Círculo salen por un service worker mínimo, con caída segura | Probar en un Android real: conceder el permiso, hacer que aparezca un aviso de cercanía y tocar la notificación. Confirmar que no aparece la pantalla de error. |
+| ADR-113 | Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps | Aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan. La licencia de RENIPRESS ya está confirmada en la ficha del conjunto de datos (ODC-By, el 2026-12-21). |
+| ADR-114 | main nunca ancla ni firma en la cadena pública, sea cual sea NEXT_PUBLIC_CHAIN_MODE | Confirmar que se acepta perder el mapa compartido por la cadena para el estreno, quitar las variables de cadena y de Privy en Vercel, y decidir si se retira la dependencia de Privy y viem con un ADR aparte. |
+| ADR-115 | La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse | Confirmar que 110 m es suficiente para el mapa y la corroboración, y alinear la constante con staging y el backend antes de fusionarlos: cambia los hashes que se calculan allí. |
+| ADR-116 | main no ofrece avisar a Serenazgo, Policía o Ambulancia desde la app y no envía nada a /api/escalamiento | Quitar ESCALATION_WEBHOOK_URL de Vercel y decidir si hay que revisar o borrar registros de envíos anteriores. |
 
 ## Indice
 
@@ -106,7 +110,11 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-056](#adr-056) | La evidencia fotografica se limpia de metadatos y se comprime en el dispositivo antes de subir | IA+Humano | aceptada | alta | Problema e impacto, Implementacion tecnica, Producto y UX |
 | [ADR-103](#adr-103) | El vinculo cifrado de identidad entra como funcion pura, sin conectarlo a la cadena ni a la pantalla | IA+Humano | aceptada | alta | Implementacion tecnica |
 | [ADR-111](#adr-111) | Solo se dice que la autoridad fue avisada con un envío real aceptado, y siempre se ofrece llamar | IA | aceptada | alta | Producto y UX, Implementacion tecnica |
+| [ADR-112](#adr-112) | Las notificaciones del Círculo salen por un service worker mínimo, con caída segura | IA | aceptada | alta | Producto y UX, Implementacion tecnica |
 | [ADR-113](#adr-113) | Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps | IA+Humano | aceptada | alta | Producto y UX, Problema e impacto |
+| [ADR-114](#adr-114) | main nunca ancla ni firma en la cadena pública, sea cual sea NEXT_PUBLIC_CHAIN_MODE | IA+Humano | aceptada | alta | Problema e impacto, Implementacion tecnica |
+| [ADR-115](#adr-115) | La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse | IA+Humano | aceptada | alta | Problema e impacto, Producto y UX |
+| [ADR-116](#adr-116) | main no ofrece avisar a Serenazgo, Policía o Ambulancia desde la app y no envía nada a /api/escalamiento | IA+Humano | aceptada | alta | Problema e impacto, Producto y UX |
 
 ---
 
@@ -1997,13 +2005,46 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ---
 
+## ADR-112
+
+### Las notificaciones del Círculo salen por un service worker mínimo, con caída segura
+
+`2026-12-20` · autor: **IA** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** El Círculo mostraba el aviso de cercanía con `new Notification()`, sin capturar errores. En casi todos los navegadores móviles ese constructor lanza TypeError y solo se puede notificar con `ServiceWorkerRegistration.showNotification()`; con el permiso concedido, un aviso de cercanía podía romper la pantalla. Es una inferencia del código y de la documentación del navegador, no se probó en un teléfono.
+
+**Alternativas descartadas.**
+
+- *Solo capturar el error del constructor* — Evita la pantalla de error pero en el celular nunca saldría una notificación del sistema.
+- *Web Push con un servicio de envío* — Pide claves, un servidor que envíe y datos de suscripción de cada persona; es otro costo y otra superficie de privacidad para una función que hoy solo funciona con la app abierta.
+- *Una librería de notificaciones* — Una dependencia nueva para algo que cabe en 40 líneas y exige un ADR propio.
+
+**Decision.** `public/sw.js` es un service worker mínimo: sin caché, sin interceptar peticiones y sin push; solo abre la app al tocar una notificación. `src/lib/notificaciones.ts` intenta `showNotification()` por ese service worker, cae a `new Notification()` donde funciona (escritorio) y, si nada sirve, devuelve false sin lanzar: el aviso sigue en el panel del Círculo. El permiso se lee y se pide desde el mismo módulo.
+
+**Consecuencias.**
+
+- En el celular la notificación del sistema depende de que el service worker se registre; si no, el aviso queda solo dentro de la app.
+- Sigue sin haber avisos con la app cerrada: no hay push ni proceso de fondo.
+- La CSP ya permite `worker-src 'self'`; no cambia.
+- Pendiente de probar en un Android real antes de promover el Círculo.
+
+**Costo de revertir.** Bajo: se borra `public/sw.js` y el módulo, y se vuelve a `new Notification()` dentro de un try/catch.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `public/sw.js`, `src/lib/notificaciones.ts`, `src/lib/notificaciones.test.ts`
+
+> **Necesita decision humana:** Probar en un Android real: conceder el permiso, hacer que aparezca un aviso de cercanía y tocar la notificación. Confirmar que no aparece la pantalla de error.
+
+---
+
 ## ADR-113
 
 ### Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps
 
 `2026-12-20` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
 
-**Contexto.** Para las fiestas de fin de año (estreno del 26/12/2026) José pidió que la app muestre los hospitales cercanos con su horario y un acceso al tráfico, sin claves ni costos. Los datos oficiales son RENIPRESS (SUSALUD) en datosabiertos.gob.pe, que el 20/12/2026 solo tiene una versión del 2025-08-07, con licencia no especificada y coordenadas para 105 de los 300 establecimientos de Lima y Callao que tienen camas o categoría I-4 o superior; OpenStreetMap completa con unos 155 hospitales y clínicas con emergencias, de los que 104 pasan el filtro de nombre (licencia ODbL, exige atribución). La ubicación de la persona no debe salir del teléfono (ADR-015).
+**Contexto.** Para las fiestas de fin de año (estreno del 26/12/2026) José pidió que la app muestre los hospitales cercanos con su horario y un acceso al tráfico, sin claves ni costos. Los datos oficiales son RENIPRESS (SUSALUD) en datosabiertos.gob.pe, que publica un CSV por mes con licencia ODC-By (atribución); el último, del 2026-11-30, trae 317 establecimientos activos de Lima y Callao con camas o categoría I-4 o superior, 281 con coordenadas. La primera versión de esta decisión usaba por error el archivo MINSA - IPRESS de 2017 (fecha 2025-08-07, licencia no especificada, 105 de 300 con coordenadas); se reemplazó el 2026-12-21. OpenStreetMap completa con unos 155 hospitales y clínicas con emergencias, de los que 104 pasan el filtro de nombre (licencia ODbL, exige atribución). La ubicación de la persona no debe salir del teléfono (ADR-015).
 
 **Alternativas descartadas.**
 
@@ -2011,15 +2052,15 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Google Places o una API con clave* — Requiere clave, facturación y enviar la ubicación; José pidió explícitamente no usar nada con costo ni clave.
 - *Capa de tráfico propia con un proveedor con clave* — Costo y datos del usuario hacia el proveedor; queda para una decisión posterior (opción B de la propuesta del bloque C).
 
-**Decision.** scripts/generar-hospitales.mjs une RENIPRESS y OpenStreetMap en src/data/hospitales.json (146 establecimientos al 2026-12-20; sin nombres de personas). Se incluyen los que están en funcionamiento, con camas de internamiento o categoría I-4 o superior (los especializados II-E y III-E solo si dicen que atienden 24 horas), y los de OSM con emergencias o con un nombre que lo identifica como hospital o clínica, y se unen cuando coinciden por cercanía y nombre. La app ordena por distancia en el teléfono (src/lib/hospitales.ts), muestra el horario tal como lo dice el registro, la fuente con su fecha y la atribución de OpenStreetMap, y siempre recuerda el 106. El botón de tráfico abre https://www.google.com/maps con el parámetro de la capa de tráfico y el centro del distrito de referencia, nunca la coordenada exacta.
+**Decision.** scripts/generar-hospitales.mjs une RENIPRESS y OpenStreetMap en src/data/hospitales.json (234 establecimientos: RENIPRESS al 2026-11-30 y OpenStreetMap al 2026-12-20; sin nombres de personas). Se incluyen los que tienen estado ACTIVO, con camas de internamiento o categoría I-4 o superior (los especializados II-E y III-E solo si dicen que atienden 24 horas), y los de OSM con emergencias o con un nombre que lo identifica como hospital o clínica, y se unen cuando coinciden por cercanía y nombre. La app ordena por distancia en el teléfono (src/lib/hospitales.ts), muestra el horario tal como lo dice el registro, cada fuente con su fecha y su licencia (la atribución que piden ODC-By y ODbL), y siempre recuerda el 106. El botón de tráfico abre https://www.google.com/maps con el parámetro de la capa de tráfico y el centro del distrito de referencia, nunca la coordenada exacta.
 
 **Consecuencias.**
 
-- El archivo envejece: hay que regenerarlo con una descarga nueva de RENIPRESS y OSM; la fecha de cada fuente está a la vista.
+- El archivo envejece: hay que regenerarlo con una descarga nueva de RENIPRESS (un CSV por mes) y OSM; la fecha de cada fuente está a la vista. En el archivo de 2026 NORTE es la latitud y ESTE la longitud (el de 2017 los traía cruzados); el script lo documenta y se verificó contra Lima.
 - El horario del registro es texto libre, a veces cortado a 20 caracteres: la app no promete más de lo que dice y pide llamar antes.
-- La base derivada incluye datos de OpenStreetMap (ODbL): se atribuye en la app y el archivo se publica con el repositorio; la licencia de RENIPRESS no está especificada y conviene que una persona la confirme.
+- La base derivada incluye datos de OpenStreetMap (ODbL) y de RENIPRESS (ODC-By): ambos exigen atribución y se muestra en la app junto a cada fuente; el archivo se publica con el repositorio.
 - Al tocar Cómo llegar o Ver el tráfico se abre Google Maps: Google ve el destino o el centro del distrito, no nuestra app.
-- Cobertura parcial: 105 de 300 establecimientos con camas de RENIPRESS tienen coordenadas; los demás solo aparecen si OSM los tiene.
+- Cobertura parcial: 281 de 317 establecimientos con camas o I-4 o superior tienen coordenadas en RENIPRESS (y los especializados II-E y III-E solo entran si dicen atender 24 horas); los demás solo aparecen si OSM los tiene.
 - En `main` solo se integró la parte de interfaz (portada, mapa y pantalla urgente del reporte); `main` no tiene los ADR-104 a 110, así que este ADR convive con un salto de numeración hasta el paso de `staging` a `main`.
 
 **Costo de revertir.** Bajo: se borran el archivo, el script y los dos componentes; no toca el contrato ni el backend.
@@ -2028,4 +2069,103 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Evidencia en el codigo.** `scripts/generar-hospitales.mjs`, `src/data/hospitales.json`, `src/lib/hospitales.ts`, `src/lib/trafico.ts`, `src/lib/hospitales.test.ts`
 
-> **Necesita decision humana:** Confirmar la licencia de uso de los datos de RENIPRESS con SUSALUD o el MINSA, aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan.
+> **Necesita decision humana:** Aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan. La licencia de RENIPRESS ya está confirmada en la ficha del conjunto de datos (ODC-By, el 2026-12-21).
+
+---
+
+## ADR-114
+
+### main nunca ancla ni firma en la cadena pública, sea cual sea NEXT_PUBLIC_CHAIN_MODE
+
+`2026-12-22` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** Producción desplegaba main con NEXT_PUBLIC_CHAIN_MODE=arbitrum y direcciones válidas (el sitio mostraba «Anclando de verdad en Arbitrum Sepolia»). Quien activaba la firma digital (Privy) o tenía una billetera inyectada escribía en una red pública la huella del aviso, su categoría, la zona y la ubicación redondeada (src/lib/flujo-reporte.ts), y eso no se puede borrar. La revisión de privacidad del 2026-12-21 mostró que las páginas de privacidad y borrado decían lo contrario, y José decidió que main no debe escribir datos de vecinos en una cadena pública.
+
+**Alternativas descartadas.**
+
+- *Dejar el modo arbitrum y solo avisarlo en /privacidad* — Seguiría escribiendo ubicaciones aproximadas que no se pueden borrar, y la mayoría de los vecinos no entiende qué significa firmar con una billetera.
+- *Pedir a quien despliega que quite la variable en Vercel* — Depende de una configuración que el código no controla ni prueba; basta un redeploy con la variable puesta para volver al riesgo.
+- *Borrar el adaptador de Arbitrum, Privy y /api/gas* — Es irreversible sin historial a mano y el equipo puede retomar la cadena con una decisión nueva; apagarla en la configuración basta y se puede probar.
+
+**Decision.** src/lib/config.ts fija modoCadena en «simulado» y la variable NEXT_PUBLIC_CHAIN_MODE ya no se lee. Con eso: obtenerAdaptadorDeCadena() devuelve siempre el simulado, ProveedorPrivy no monta el SDK, la tarjeta de firma digital no aparece, /api/gas responde 410 sin tocar el grifo, los avisos no se leen de la cadena (el mapa compartido por la cadena desaparece) y las pantallas no muestran «Prueba en cadena», «Transacción» ni «Costo del anclaje». El adaptador, los contratos y las pruebas del adaptador siguen en el repositorio. src/lib/chain/index.test.ts y src/lib/chain-apagada.test.ts garantizan que, aun con CHAIN_MODE=arbitrum, direcciones válidas, App ID de Privy y una wallet inyectada, no se llama a fetch ni a la wallet.
+
+**Consecuencias.**
+
+- Los avisos anclados antes de este cambio siguen en la red pública de pruebas y no se pueden borrar: /privacidad, /acerca y /borrar-cuenta lo dicen, y el detalle de esos avisos muestra una nota y el enlace al explorador.
+- Quien ya reportó mantiene sus avisos: viven en localStorage. Los avisos de otros vecinos que se leían de la cadena dejan de aparecer (los que se alcanzaron a guardar en el teléfono al publicar o confirmar quedan, sin actualizarse).
+- Sin cadena, main no tiene mapa compartido entre vecinos: cada teléfono ve solo lo suyo hasta que exista el backend (staging).
+- Quien activó la firma digital deja de ver esa tarjeta; su wallet embebida de Privy sigue existiendo en Privy pero nada la usa.
+- NEXT_PUBLIC_CHAIN_MODE, NEXT_PUBLIC_PRIVY_APP_ID, GAS_DRIP_PRIVATE_KEY y las direcciones de contratos en Vercel quedan sin efecto y conviene quitarlas.
+
+**Costo de revertir.** Bajo en código: volver a leer la variable en leerModo() y quitar los guardas; alto en lo social: reactivar la cadena exige una decisión nueva sobre privacidad, porque lo que se escribe no se puede borrar.
+
+**Sirve a.** Problema e impacto, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/lib/config.ts`, `src/lib/chain/index.test.ts`, `src/lib/chain-apagada.test.ts`, `src/app/api/gas/route.ts`, `src/components/proveedores/ProveedorPrivy.tsx`
+
+> **Necesita decision humana:** Confirmar que se acepta perder el mapa compartido por la cadena para el estreno, quitar las variables de cadena y de Privy en Vercel, y decidir si se retira la dependencia de Privy y viem con un ADR aparte.
+
+---
+
+## ADR-115
+
+### La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse
+
+`2026-12-22` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** Con 4 decimales (~11 m) la ubicación de un aviso identifica un edificio: quien reporta desde su casa deja su casa en el mapa y en cualquier registro. La revisión de privacidad del 2026-12-21 lo señaló y José aceptó reducir la precisión para el estreno. La constante vive en src/lib/geo.ts y la importan el cliente, los contratos (en microgrados enteros) y, en staging, el backend.
+
+**Alternativas descartadas.**
+
+- *Mostrar y enviar a ~100 m pero guardar el redondeo fino solo en el teléfono* — Dos precisiones distintas para el mismo aviso complican el hash, la zona y los tests; con una sola constante el error es imposible de olvidar. Queda como mejora si se necesita más exactitud en el teléfono.
+- *Dejar 4 decimales y solo avisarlo en /acerca* — No cambia el riesgo: «se ve tu casa» sigue siendo cierto.
+- *Usar solo la zona (celda de ~550 m)* — El mapa y la corroboración a 300 m perderían sentido; 110 m ubica la manzana sin señalar una casa.
+
+**Decision.** DECIMALES_PRECISION pasa de 4 a 3 en src/lib/geo.ts. truncarCoordenada (nombre histórico, redondea) lo aplica antes de calcular el hash, la zona y lo que se guarda; la ubicación se muestra con la misma precisión. La zona de ~550 m (múltiplo de 0,001°) no cambia de tamaño. Para dibujar, posicionesParaMapa reparte en ~20 m los avisos que comparten celda, solo en pantalla. Lo de los hospitales se calcula con la posición real en el teléfono y el Círculo comparte la posición que la persona elige: ninguno cambia.
+
+**Consecuencias.**
+
+- El redondeo desplaza el aviso hasta ~78 m: la corroboración (radio de 300 m) y la espera por zona siguen valiendo, pero el borde de los 300 m es un poco más borroso.
+- Cuatro o cinco avisos de una manzana comparten coordenada; sin el reparto visual se taparían entre sí en el mapa.
+- Los avisos guardados antes del cambio conservan sus 4 decimales (no se reescriben) y su hash; los nuevos usan 3.
+- Una coordenada con 3 decimales es múltiplo exacto de la mitad de la celda de zona (0,005° = 5 × 0,001°): un aviso a menos de 55 m del borde puede quedar asignado a la zona vecina.
+- El formato del contrato no cambia (microgrados enteros, int32), pero staging y su backend comparten esta constante: al llevar staging a main hay que alinear DECIMALES_PRECISION y revisar los hashes ya registrados, que se calcularon con 4 decimales.
+
+**Costo de revertir.** Bajo: volver la constante a 4 y quitar posicionesParaMapa; los avisos ya guardados con 3 decimales no recuperan la precisión.
+
+**Sirve a.** Problema e impacto, Producto y UX
+
+**Evidencia en el codigo.** `src/lib/geo.ts`, `src/lib/geo.test.ts`, `src/components/mapa/MapaLeaflet.tsx`, `src/lib/flujo-reporte.ts`
+
+> **Necesita decision humana:** Confirmar que 110 m es suficiente para el mapa y la corroboración, y alinear la constante con staging y el backend antes de fusionarlos: cambia los hashes que se calculan allí.
+
+---
+
+## ADR-116
+
+### main no ofrece avisar a Serenazgo, Policía o Ambulancia desde la app y no envía nada a /api/escalamiento
+
+`2026-12-22` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** Los botones «Serenazgo», «Policía» y «Ambulancia» del resultado de un reporte y del detalle decían «en preparación» pero enviaban a /api/escalamiento la huella del aviso, su categoría, la zona, la ubicación y el código de la foto, y, con ESCALATION_WEBHOOK_URL configurada, lo reenviaban a un tercero. No hay convenio con ninguna autoridad (ADR-111), así que el envío no servía para avisar a nadie y sí movía datos. José aceptó quitarlos para el estreno.
+
+**Alternativas descartadas.**
+
+- *Dejar los botones y avisar mejor qué se envía* — Sigue enviando datos sin ninguna entrega real a una autoridad; el aviso honesto es «llama».
+- *Borrar la ruta /api/escalamiento y sus pruebas* — No se borran archivos sin aprobación y el contrato de integración puede retomarse con un convenio real; basta con que la ruta se niegue.
+
+**Decision.** FlujoReporte y HojaDetalle ya no muestran los botones ni llaman a escalar(): se quitó esa función del AppProvider. Quedan las llamadas 105, 116 y 106, los hospitales y un texto que dice que la app todavía no avisa a la policía ni al serenazgo. La ruta /api/escalamiento responde 410 antes de leer el cuerpo, aunque haya webhook, y su prueba lo verifica. Un test recorre src/components y src/lib y falla si algo vuelve a llamar a esa ruta. Los avisos que ya habían sido enviados antes conservan su estado (EstadoDelAviso) en el detalle.
+
+**Consecuencias.**
+
+- El vecino no tiene en la app un camino de aviso a la autoridad: solo llamar. La portada, la landing y los textos ya decían eso (ADR-111).
+- El código del envío y el de la ruta se conservan sin uso (la ruta tras un interruptor en false) para retomarlos con un convenio y una decisión nueva.
+- Lo que ya se envió antes de este cambio quedó en los registros del servidor y, si hubo webhook, en el tercero: la app no puede borrarlo.
+
+**Costo de revertir.** Bajo: devolver el interruptor a true, restaurar escalar() y los botones desde el historial de git.
+
+**Sirve a.** Problema e impacto, Producto y UX
+
+**Evidencia en el codigo.** `src/app/api/escalamiento/route.ts`, `src/app/api/escalamiento/route.test.ts`, `src/lib/chain-apagada.test.ts`, `src/components/reportar/FlujoReporte.tsx`, `src/components/reportes/HojaDetalle.tsx`
+
+> **Necesita decision humana:** Quitar ESCALATION_WEBHOOK_URL de Vercel y decidir si hay que revisar o borrar registros de envíos anteriores.

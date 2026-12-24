@@ -27,12 +27,12 @@ export default function ErrorApp({
       <span className="grid h-14 w-14 place-items-center rounded-2xl bg-alerta/12 text-alerta">
         <Icono nombre="alerta" className="h-7 w-7" />
       </span>
-      <h1 className="mt-4 text-lg font-semibold text-texto">Algo se rompio en esta pantalla</h1>
+      <h1 className="mt-4 text-lg font-semibold text-texto">Algo se rompió en esta pantalla</h1>
       <p className="mt-1.5 max-w-xs text-sm leading-relaxed text-suave">
         Tus reportes siguen guardados en este dispositivo. Puedes reintentar sin perder nada.
       </p>
       {error.digest ? (
-        <p className="mt-3 font-mono text-[11px] text-tenue">ref: {error.digest}</p>
+        <p className="mt-3 font-mono text-xs text-tenue">ref: {error.digest}</p>
       ) : null}
 
       <div className="mt-6 flex w-full max-w-xs gap-2">

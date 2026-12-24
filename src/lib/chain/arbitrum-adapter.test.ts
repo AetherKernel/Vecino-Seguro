@@ -34,7 +34,7 @@ describe("crearAdaptadorArbitrum — construccion", () => {
       ...configBase(),
       direcciones: { ...configBase().direcciones, reportRegistry: "0xNoEsUnaDireccion" },
     };
-    expect(() => crearAdaptadorArbitrum(config)).toThrow(/invalida/);
+    expect(() => crearAdaptadorArbitrum(config)).toThrow(/inválida/);
   });
 
   it("revierte si el chainId no tiene red de viem asociada (ej. una testnet no soportada)", () => {
@@ -106,6 +106,6 @@ describe("anclarReporte con una wallet inyectada simulada", () => {
     vi.stubGlobal("window", { ethereum: { request } });
 
     const adaptador = crearAdaptadorArbitrum(configBase());
-    await expect(adaptador.anclarReporte(entradaDePrueba)).rejects.toThrow(/rechazo o no pudo enviar/i);
+    await expect(adaptador.anclarReporte(entradaDePrueba)).rejects.toThrow(/rechazó o no pudo enviar/i);
   });
 });

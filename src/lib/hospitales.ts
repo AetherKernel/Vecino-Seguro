@@ -88,8 +88,8 @@ export function numeroMarcable(telefono: string | null): string | null {
 
 /** Texto de horario para mostrar, sin prometer mas de lo que dice el registro. */
 export function textoHorario(e: Pick<Establecimiento, "horario" | "horario24h">): string {
-  if (e.horario24h) return "Atiende las 24 horas (segun el registro)";
-  if (e.horario) return `Horario segun el registro: ${e.horario}`;
+  if (e.horario24h) return "Atiende las 24 horas (según el registro)";
+  if (e.horario) return `Horario según el registro: ${e.horario}`;
   return "Horario no registrado: llama antes de ir";
 }
 

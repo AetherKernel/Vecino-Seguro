@@ -84,7 +84,7 @@ export const DECISIONES_PENDIENTES = DECISIONES.filter((d) => d.requiere_validac
 export const NOMBRE_CRITERIO: Record<string, string> = {
   problema: "Problema e impacto",
   ux: "Producto y UX",
-  tecnica: "Implementacion tecnica",
+  tecnica: "Implementación técnica",
   arbitrum: "Ecosistema Arbitrum",
   pitch: "Pitch y demo",
 };

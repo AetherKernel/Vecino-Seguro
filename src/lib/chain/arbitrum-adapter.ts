@@ -41,7 +41,7 @@ type Config = typeof CONFIG;
 
 function requerirDireccion(valor: string, nombre: string): Address {
   if (!valor || !/^0x[0-9a-fA-F]{40}$/.test(valor)) {
-    throw new Error(`Direccion de ${nombre} invalida o vacia. Revisa las variables de entorno.`);
+    throw new Error(`Dirección de ${nombre} inválida o vacía. Revisa las variables de entorno.`);
   }
   return valor as Address;
 }
@@ -70,7 +70,7 @@ export function crearAdaptadorArbitrum(config: Config): AdaptadorCadena {
       const proveedor = obtenerProveedorInyectado();
       if (!proveedor) {
         throw new Error(
-          "No se encontro una wallet compatible en el navegador. Instala MetaMask (u otra wallet " +
+          "No se encontró una wallet compatible en el navegador. Instala MetaMask (u otra wallet " +
             "inyectada) y conectala a Arbitrum Sepolia para anclar tu reporte.",
         );
       }
@@ -108,14 +108,14 @@ export function crearAdaptadorArbitrum(config: Config): AdaptadorCadena {
       } catch (error) {
         throw new Error(
           error instanceof Error
-            ? `La wallet rechazo o no pudo enviar la transaccion: ${error.message}`
-            : "La wallet rechazo o no pudo enviar la transaccion.",
+            ? `La wallet rechazó o no pudo enviar la transacción: ${error.message}`
+            : "La wallet rechazó o no pudo enviar la transacción.",
         );
       }
 
       const recibo = await publicClient.waitForTransactionReceipt({ hash: txHash });
       if (recibo.status !== "success") {
-        throw new Error("La transaccion se revirtio en Arbitrum. El reporte no quedo anclado.");
+        throw new Error("La transacción se revirtió en Arbitrum. El reporte no quedó anclado.");
       }
 
       let costoGasUsd = red.costoAnclajeUsd;

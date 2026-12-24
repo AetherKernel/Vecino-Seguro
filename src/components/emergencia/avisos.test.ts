@@ -44,7 +44,7 @@ describe("confirmacion del reporte", () => {
 
   it("en modo local no promete que la red lo ve", () => {
     const html = cabecera(true);
-    expect(html).toContain("solo en este telefono");
+    expect(html).toContain("solo en este teléfono");
     expect(html).not.toContain("ya lo puede ver");
   });
 

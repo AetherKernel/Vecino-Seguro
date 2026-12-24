@@ -134,7 +134,7 @@ export interface ResultadoCorroboracion {
  * Sin ubicacion NO se permite. Es deliberado: si la ausencia de GPS abriera la puerta,
  * bastaria con negar el permiso para saltarse el control.
  *
- * OJO con la precision: la coordenada del reporte esta truncada a ~11 m (ADR de geo) y
+ * OJO con la precision: la coordenada del reporte esta redondeada a ~110 m (ADR-115) y
  * el GPS del navegador tiene su propio error. Cerca del limite de 300 m la decision es
  * borrosa por construccion. Se acepta: es el mismo dato que vera el contrato, que solo
  * conoce las coordenadas truncadas en microgrados.
@@ -148,7 +148,7 @@ export function evaluarCorroboracion(entrada: EntradaCorroboracion): ResultadoCo
     return {
       permitido: false,
       codigo: "es_tuyo",
-      mensaje: "Es tu reporte. La corroboracion tiene que venir de otro vecino.",
+      mensaje: "Es tu reporte. La corroboración tiene que venir de otro vecino.",
       distanciaM: null,
     };
   }
@@ -167,7 +167,7 @@ export function evaluarCorroboracion(entrada: EntradaCorroboracion): ResultadoCo
       permitido: false,
       codigo: "sin_ubicacion",
       mensaje:
-        "Necesitamos tu ubicacion para confirmar que estuviste cerca. Activa el permiso de ubicacion.",
+        "Necesitamos tu ubicación para confirmar que estuviste cerca. Activa el permiso de ubicación.",
       distanciaM: null,
     };
   }
@@ -178,7 +178,7 @@ export function evaluarCorroboracion(entrada: EntradaCorroboracion): ResultadoCo
     return {
       permitido: false,
       codigo: "demasiado_lejos",
-      mensaje: `Estas a ${distanciaM} m del hecho. Solo puede confirmar quien este a menos de ${POLITICA_RECOMPENSA.radioCorroboracionM} m: es la prueba de que estuviste ahi.`,
+      mensaje: `Estás a ${distanciaM} m del hecho. Solo puede confirmar quien esté a menos de ${POLITICA_RECOMPENSA.radioCorroboracionM} m: es la prueba de que estuviste ahí.`,
       distanciaM,
     };
   }
@@ -186,7 +186,7 @@ export function evaluarCorroboracion(entrada: EntradaCorroboracion): ResultadoCo
   return {
     permitido: true,
     codigo: "ok",
-    mensaje: `Estas a ${distanciaM} m del hecho.`,
+    mensaje: `Estás a ${distanciaM} m del hecho.`,
     distanciaM,
   };
 }
@@ -229,7 +229,7 @@ export function evaluarReporte(entrada: EntradaEvaluacion): ResultadoEvaluacion 
   const enVentana = propios.filter((r) => ahora - r.creadoEn < POLITICA_RECOMPENSA.ventanaMs);
   if (enVentana.length >= POLITICA_RECOMPENSA.maxReportesPorVentana) {
     const masAntiguo = Math.min(...enVentana.map((r) => r.creadoEn));
-    const mensaje = `Llegaste al limite de ${POLITICA_RECOMPENSA.maxReportesPorVentana} reportes por hora. Es el freno anti-bots.`;
+    const mensaje = `Llegaste al límite de ${POLITICA_RECOMPENSA.maxReportesPorVentana} reportes por hora. Es el freno anti-bots.`;
     return {
       permitido: false,
       codigo: "limite_horario",
@@ -247,7 +247,7 @@ export function evaluarReporte(entrada: EntradaEvaluacion): ResultadoEvaluacion 
     const minutos = Math.ceil(
       (POLITICA_RECOMPENSA.esperaMismaZonaMs - (ahora - ultimoEnZona)) / 60000,
     );
-    const mensaje = `Ya reportaste en esta zona hace poco. Puedes volver a reportar aqui en ${minutos} min.`;
+    const mensaje = `Ya reportaste en esta zona hace poco. Puedes volver a reportar aquí en ${minutos} min.`;
     return {
       permitido: false,
       codigo: "zona_en_espera",
@@ -263,7 +263,7 @@ export function evaluarReporte(entrada: EntradaEvaluacion): ResultadoEvaluacion 
   return {
     permitido: true,
     codigo: "ok",
-    mensaje: "Reporte valido.",
+    mensaje: "Reporte válido.",
     proximoPermitidoEn: null,
     recompensa: construirRecompensa(corroboraciones.length),
     corroboraciones,
@@ -281,10 +281,10 @@ export function recompensaTrasCorroborar(corroboraciones: number): Recompensa {
 /** Texto de la politica para mostrarla al vecino sin que tenga que leer el codigo. */
 export function describirPolitica(): string[] {
   return [
-    `Recompensa base: ${POLITICA_RECOMPENSA.recompensaBase} ${POLITICA_RECOMPENSA.simbolo} por reporte valido.`,
-    `Maximo ${POLITICA_RECOMPENSA.maxReportesPorVentana} reportes por hora desde la misma cuenta.`,
+    `Recompensa base: ${POLITICA_RECOMPENSA.recompensaBase} ${POLITICA_RECOMPENSA.simbolo} por reporte válido.`,
+    `Máximo ${POLITICA_RECOMPENSA.maxReportesPorVentana} reportes por hora desde la misma cuenta.`,
     `Una misma cuenta espera ${POLITICA_RECOMPENSA.esperaMismaZonaMs / 60000} minutos para volver a reportar en la misma zona.`,
     `Si otro vecino confirma el hecho a menos de ${POLITICA_RECOMPENSA.radioCorroboracionM} m dentro de ${POLITICA_RECOMPENSA.ventanaCorroboracionMs / 60000} minutos, la recompensa se multiplica por ${POLITICA_RECOMPENSA.multiplicadorCorroborado}.`,
-    "Sin corroboracion la recompensa queda pendiente: se premia estar donde pasan las cosas, no tener la app abierta.",
+    "Sin corroboración la recompensa queda pendiente: se premia estar donde pasan las cosas, no tener la app abierta.",
   ];
 }

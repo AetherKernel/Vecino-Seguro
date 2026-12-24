@@ -54,12 +54,12 @@ export default function ImagenOpenGraph() {
             Reporta tu cuadra en tres toques.
           </span>
           <span style={{ fontSize: 34, color: "#2fe6a8", lineHeight: 1.3 }}>
-            Identidad pseudonima. Sin tu nombre.
+            Identidad pseudónima. Sin tu nombre.
           </span>
         </div>
 
         <div style={{ display: "flex", gap: 14 }}>
-          {["Alias, sin tu nombre", "Coordenada truncada a 11 m", "Llama al 105, 116 o 106"].map((t) => (
+          {["Alias, sin tu nombre", "Ubicación a unos 100 m", "Llama al 105, 116 o 106"].map((t) => (
             <span
               key={t}
               style={{

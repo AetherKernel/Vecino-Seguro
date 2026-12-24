@@ -25,7 +25,7 @@ export function RedesSociales({ conTitulo = false }: { conTitulo?: boolean }) {
   return (
     <div className="flex flex-col items-center gap-2">
       {conTitulo ? (
-        <p className="text-[11px] font-medium uppercase tracking-wide text-tenue">
+        <p className="text-xs font-medium uppercase tracking-wide text-tenue">
           Sigue a Vecino Seguro
         </p>
       ) : null}
@@ -36,7 +36,7 @@ export function RedesSociales({ conTitulo = false }: { conTitulo?: boolean }) {
             href={red.url}
             target="_blank"
             rel="noreferrer"
-            aria-label={`${red.nombre} de Vecino Seguro (se abre en otra pestana)`}
+            aria-label={`${red.nombre} de Vecino Seguro (se abre en otra pestaña)`}
             className="toque grid h-9 w-9 place-items-center rounded-full border border-borde text-suave transition hover:border-marca/50 hover:text-marca"
           >
             <svg

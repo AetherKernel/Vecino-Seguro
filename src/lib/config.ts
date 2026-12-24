@@ -17,8 +17,14 @@ export type ModoCadena = "simulado" | "arbitrum";
 
 const CHAIN_ID_POR_DEFECTO = 421614; // Arbitrum Sepolia
 
+/**
+ * Desde el 2026-12-22 `main` NO ancla en la cadena pública, sea cual sea el valor de
+ * NEXT_PUBLIC_CHAIN_MODE (ADR-114): lo que se anclaba incluía la huella del aviso, su
+ * categoría, la zona y la ubicación, y no se puede borrar. El adaptador de Arbitrum sigue en
+ * el repositorio para quien lo retome con una decisión nueva, pero nada lo activa.
+ */
 function leerModo(): ModoCadena {
-  return process.env.NEXT_PUBLIC_CHAIN_MODE === "arbitrum" ? "arbitrum" : "simulado";
+  return "simulado";
 }
 
 function leerChainId(): number {

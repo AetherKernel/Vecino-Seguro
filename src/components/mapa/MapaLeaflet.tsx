@@ -11,8 +11,10 @@ import {
   Tooltip,
   useMap,
   useMapEvents,
+  ZoomControl,
 } from "react-leaflet";
 import { obtenerCategoria } from "@/lib/categorias";
+import { posicionesParaMapa } from "@/lib/geo";
 import type { Coordenada, Reporte } from "@/lib/tipos";
 
 /**
@@ -53,8 +55,9 @@ function iconoReporte(color: string, activo: boolean): L.DivIcon {
   return L.divIcon({
     className: "marcador-reporte",
     html: `<span style="color:${color};background:${color};transform:scale(${escala})"></span>`,
-    iconSize: [18, 18],
-    iconAnchor: [9, 9],
+    // 44 px de area de toque (V1-017); el punto visible sigue midiendo 14.
+    iconSize: [44, 44],
+    iconAnchor: [22, 22],
   });
 }
 
@@ -71,9 +74,10 @@ function iconoContacto(nombre: string, enRiesgo: boolean): L.DivIcon {
   const inicial = nombre.slice(0, 1).toUpperCase();
   return L.divIcon({
     className: "",
-    html: `<div class="marcador-contacto${enRiesgo ? " marcador-contacto-alerta" : ""}" style="--color-contacto:${color}">${inicial}</div>`,
-    iconSize: [28, 28],
-    iconAnchor: [14, 14],
+    // Área de toque de 44 px alrededor del disco de 28 px (V1-017).
+    html: `<div class="area-toque-contacto"><div class="marcador-contacto${enRiesgo ? " marcador-contacto-alerta" : ""}" style="--color-contacto:${color}">${inicial}</div></div>`,
+    iconSize: [44, 44],
+    iconAnchor: [22, 22],
   });
 }
 
@@ -121,11 +125,7 @@ function AjustarTamano() {
  * zoom al que se acaba de volar, asi que las dependencias del efecto de `Seguir` no
  * cambian y no se vuelve a volar.
  */
-function Encuadre({
-  onMover,
-}: {
-  onMover: (centro: Coordenada, zoom: number) => void;
-}) {
+function Encuadre({ onMover }: { onMover: (centro: Coordenada, zoom: number) => void }) {
   const map = useMapEvents({
     dragend: () => {
       const c = map.getCenter();
@@ -176,17 +176,14 @@ export default function MapaLeaflet({
   onMover,
   onSeleccionar,
 }: Props) {
-  const marcadores = useMemo(
-    () =>
-      reportes.map((reporte) => ({
-        reporte,
-        icono: iconoReporte(
-          obtenerCategoria(reporte.categoria).color,
-          reporte.id === seleccionado,
-        ),
-      })),
-    [reportes, seleccionado],
-  );
+  const marcadores = useMemo(() => {
+    const posiciones = posicionesParaMapa(reportes);
+    return reportes.map((reporte) => ({
+      reporte,
+      posicion: posiciones.get(reporte.id) ?? reporte.coordenada,
+      icono: iconoReporte(obtenerCategoria(reporte.categoria).color, reporte.id === seleccionado),
+    }));
+  }, [reportes, seleccionado]);
 
   return (
     <MapContainer
@@ -202,15 +199,18 @@ export default function MapaLeaflet({
         maxZoom={19}
       />
 
+      {/* Botones + y − para quien no puede hacer pinza (V1-018). */}
+      <ZoomControl position="bottomright" zoomInTitle="Acercar el mapa" zoomOutTitle="Alejar el mapa" />
       <AjustarTamano />
       <Encuadre onMover={onMover} />
       <Seguir lat={centro.lat} lng={centro.lng} zoom={zoom} intento={intento} />
 
-      {marcadores.map(({ reporte, icono }) => (
+      {marcadores.map(({ reporte, icono, posicion }) => (
         <Marker
           key={reporte.id}
-          position={[reporte.coordenada.lat, reporte.coordenada.lng]}
+          position={[posicion.lat, posicion.lng]}
           icon={icono}
+          title={`${obtenerCategoria(reporte.categoria).nombre} en ${reporte.zonaNombre}`}
           eventHandlers={{ click: () => onSeleccionar(reporte.id) }}
         />
       ))}
@@ -235,6 +235,8 @@ export default function MapaLeaflet({
           key={contacto.id}
           position={[contacto.coordenada.lat, contacto.coordenada.lng]}
           icon={iconoContacto(contacto.nombre, contacto.enRiesgo)}
+          // Leaflet no usa `alt` en un marcador div: el nombre accesible es el title (V1-042).
+          title={`${contacto.nombre}, comparte su ubicación${contacto.enRiesgo ? ", con un aviso cerca" : ""}`}
           zIndexOffset={500}
         >
           <Tooltip direction="top" offset={[0, -16]}>
@@ -248,7 +250,12 @@ export default function MapaLeaflet({
         <Circle
           center={[posicionUsuario.lat, posicionUsuario.lng]}
           radius={precisionUsuarioM}
-          pathOptions={{ color: "#62a8ff", weight: 1, opacity: 0.4, fillOpacity: 0.08 }}
+          pathOptions={{
+            color: "#62a8ff",
+            weight: 1,
+            opacity: 0.4,
+            fillOpacity: 0.08,
+          }}
         />
       ) : null}
 

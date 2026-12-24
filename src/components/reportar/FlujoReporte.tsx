@@ -5,23 +5,23 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { EstadoDelAviso } from "@/components/emergencia/EstadoDelAviso";
 import { HospitalesCercanos } from "@/components/emergencia/HospitalesCercanos";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
-import { useApp, type ResultadoEscalamiento } from "@/components/proveedores/AppProvider";
+import { useApp } from "@/components/proveedores/AppProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { CabeceraResultado } from "@/components/reportar/CabeceraResultado";
 import { Icono } from "@/components/ui/Icono";
-import { Aviso, Dato, EtiquetaSimulado } from "@/components/ui/primitivos";
+import { Aviso, Dato } from "@/components/ui/primitivos";
 import { POLITICA_RECOMPENSA } from "@/lib/antisybil";
 import { CATEGORIAS, esIdCategoria, obtenerCategoria } from "@/lib/categorias";
+import { CONFIG } from "@/lib/config";
 import { textoConfirmaciones } from "@/lib/confirmaciones";
-import { autoridadAvisada } from "@/lib/emergencias";
 import { TEXTO_ETAPA, type EtapaFlujo, type ResultadoFlujo } from "@/lib/flujo-reporte";
-import { abreviarHash, formatearUsd } from "@/lib/formato";
+import { abreviarHash } from "@/lib/formato";
 import { formatearCoordenada } from "@/lib/geo";
 import { limpiarYComprimirImagen } from "@/lib/imagen";
 import type { Coordenada, IdCategoria } from "@/lib/tipos";
+import { PASOS_PARA_ACTIVAR_UBICACION } from "@/lib/circulo-compartir";
 import { describirZona, listaDistritos } from "@/lib/zonas";
 
 /**
@@ -37,11 +37,22 @@ import { describirZona, listaDistritos } from "@/lib/zonas";
 
 type Paso = "categoria" | "detalle" | "enviando" | "resultado";
 
-/** Punto de respaldo para probar la demo en un escritorio sin GPS. */
+/**
+ * Punto de respaldo para probar la demo en un escritorio sin GPS. Solo se ofrece con los
+ * datos de demo activos (NEXT_PUBLIC_DATOS_DEMO=1): sin ellos, un vecino cuyo GPS falla
+ * podría publicar un aviso en un punto ficticio que la red tomaría por real.
+ */
 const UBICACION_DEMO: Coordenada = { lat: -11.9762, lng: -76.9941 };
 
+/** Un ejemplo de cada categoría para el cuadro de texto: el mismo para todas confundía (V1-007). */
+const EJEMPLO_DE_TEXTO: Partial<Record<IdCategoria, string>> = {
+  actividad_sospechosa: "Dos personas en moto dando vueltas a la cuadra…",
+  infraestructura: "Un poste caído o un hueco grande en la pista…",
+  sismo_sentido: "Cuenta qué sentiste y dónde estabas…",
+};
+
 export function FlujoReporte() {
-  const { enviarReporte, escalar } = useApp();
+  const { enviarReporte } = useApp();
   const { coordenada: ubicacionCompartida, precisionM: precisionCompartida } = useUbicacion();
 
   // El panel comunitario de sismos enlaza a /reportar?categoria=sismo_sentido para que
@@ -50,7 +61,9 @@ export function FlujoReporte() {
   const parametros = useSearchParams();
   const preseleccion = parametros.get("categoria");
   const categoriaPrevia =
-    preseleccion !== null && esIdCategoria(preseleccion) ? preseleccion : null;
+    preseleccion !== null && esIdCategoria(preseleccion) && preseleccion !== "sismo_sentido"
+      ? preseleccion
+      : null;
 
   const [paso, setPaso] = useState<Paso>(categoriaPrevia ? "detalle" : "categoria");
   const [categoria, setCategoria] = useState<IdCategoria | null>(categoriaPrevia);
@@ -69,11 +82,20 @@ export function FlujoReporte() {
   );
   const [etapa, setEtapa] = useState<EtapaFlujo>("validando");
   const [resultado, setResultado] = useState<ResultadoFlujo | null>(null);
-  const [escalamiento, setEscalamiento] = useState<ResultadoEscalamiento | null>(null);
   /** Que destino se esta enviando, para que solo ESE boton diga "Enviando". */
-  const [escalando, setEscalando] = useState<"serenazgo" | "policia" | "ambulancia" | null>(null);
 
   const inputArchivo = useRef<HTMLInputElement>(null);
+
+  // Al cambiar de paso el contenido anterior desaparece: el foco pasa al paso nuevo para que
+  // el teclado y el lector de pantalla no vuelvan al inicio de la página (V1-028).
+  const primerPaso = useRef(true);
+  useEffect(() => {
+    if (primerPaso.current) {
+      primerPaso.current = false;
+      return;
+    }
+    document.getElementById("paso-reporte")?.focus({ preventScroll: false });
+  }, [paso]);
 
   const pedirUbicacion = useCallback(() => {
     if (!("geolocation" in navigator)) {
@@ -132,8 +154,6 @@ export function FlujoReporte() {
     setZonaManual(null);
     setEstadoGps("inactivo");
     setResultado(null);
-    setEscalamiento(null);
-    setEscalando(null);
   };
 
   const enviar = async () => {
@@ -142,7 +162,13 @@ export function FlujoReporte() {
     setEtapa("validando");
 
     const res = await enviarReporte(
-      { categoria, descripcion, coordenada, archivo, zonaNombreManual: zonaManual },
+      {
+        categoria,
+        descripcion,
+        coordenada,
+        archivo,
+        zonaNombreManual: zonaManual,
+      },
       setEtapa,
     );
 
@@ -161,8 +187,14 @@ export function FlujoReporte() {
 
   if (paso === "categoria") {
     return (
-      <div className="space-y-3 px-4">
-        <p className="text-sm text-suave">Que esta pasando?</p>
+      <div
+        id="paso-reporte"
+        tabIndex={-1}
+        role="group"
+        aria-label="Paso 1: elige qué está pasando"
+        className="space-y-3 px-4 outline-none"
+      >
+        <p className="text-sm text-suave">¿Qué está pasando?</p>
         {/*
           sismo_sentido ya no se reporta a mano (ADR-042): el sismo llega del IGP y el
           vecino responde la intensidad desde la alarma. El indiceContrato 2 se conserva
@@ -183,7 +215,7 @@ export function FlujoReporte() {
               setCategoria(c.id);
               setPaso("detalle");
             }}
-            className="tarjeta flex w-full items-start gap-3.5 p-4 text-left transition active:scale-[0.99]"
+            className="tarjeta flex w-full flex-wrap items-start gap-3.5 p-4 text-left transition active:scale-[0.99]"
           >
             <span
               className="grid h-11 w-11 shrink-0 place-items-center rounded-xl"
@@ -191,21 +223,18 @@ export function FlujoReporte() {
             >
               <Icono nombre={c.icono} className="h-6 w-6" />
             </span>
-            <span className="min-w-0 flex-1">
+            <span className="min-w-[min(100%,9rem)] flex-1 [overflow-wrap:break-word]">
               <span className="block text-base font-semibold text-texto">{c.nombre}</span>
               <span className="mt-0.5 block text-xs leading-relaxed text-suave">
                 {c.descripcionCorta}
               </span>
-              <span className="mt-1.5 block text-[11px] leading-relaxed text-tenue">
-                {c.ejemplos}
-              </span>
+              <span className="mt-1.5 block text-xs leading-relaxed text-tenue">{c.ejemplos}</span>
             </span>
           </button>
         ))}
 
         <Aviso tono="info" icono="candado">
-          Reportas con un alias. Tu identidad real no sale de este dispositivo y no se escribe en
-          la cadena.
+          Reportas con un nombre de usuario inventado (alias). Tu nombre y tu correo no se publican.
         </Aviso>
       </div>
     );
@@ -218,19 +247,28 @@ export function FlujoReporte() {
     const listoParaEnviar = coordenada !== null;
 
     return (
-      <div className="space-y-4 px-4">
+      <div
+        id="paso-reporte"
+        tabIndex={-1}
+        role="group"
+        aria-label="Paso 2: cuenta qué viste"
+        className="space-y-4 px-4 outline-none"
+      >
         <button
           type="button"
           onClick={() => setPaso("categoria")}
           className="toque -ml-1 inline-flex items-center gap-1.5 text-xs text-tenue"
         >
           <Icono nombre="flecha" className="h-3.5 w-3.5 rotate-180" />
-          Cambiar categoria
+          Cambiar categoría
         </button>
 
         <div
           className="flex items-center gap-3 rounded-xl border p-3"
-          style={{ borderColor: `${cat.color}55`, backgroundColor: `${cat.color}12` }}
+          style={{
+            borderColor: `${cat.color}55`,
+            backgroundColor: `${cat.color}12`,
+          }}
         >
           <Icono nombre={cat.icono} className="h-5 w-5" />
           <span className="text-sm font-medium">{cat.nombre}</span>
@@ -238,7 +276,7 @@ export function FlujoReporte() {
 
         <div>
           <label htmlFor="descripcion" className="etiqueta-seccion mb-1.5 block">
-            {categoria === "sismo_sentido" ? "Que tan fuerte lo sentiste" : "Que viste (opcional)"}
+            {categoria === "sismo_sentido" ? "Qué tan fuerte lo sentiste" : "Qué viste (opcional)"}
           </label>
 
           {/* Un toque en vez de teclear. En sismos hacen de escala de intensidad. */}
@@ -254,7 +292,11 @@ export function FlujoReporte() {
                   className="toque flex items-center rounded-full border border-borde px-3.5 text-left text-xs leading-tight transition"
                   style={
                     activa
-                      ? { borderColor: cat.color, backgroundColor: `${cat.color}1f`, color: cat.color }
+                      ? {
+                          borderColor: cat.color,
+                          backgroundColor: `${cat.color}1f`,
+                          color: cat.color,
+                        }
                       : undefined
                   }
                 >
@@ -269,10 +311,10 @@ export function FlujoReporte() {
             value={descripcion}
             onChange={(e) => setDescripcion(e.target.value.slice(0, 280))}
             rows={3}
-            placeholder="Dos personas en moto dando vueltas a la cuadra…"
+            placeholder={EJEMPLO_DE_TEXTO[cat.id] ?? "Cuenta con pocas palabras qué pasó…"}
             className="w-full resize-none rounded-xl border border-borde bg-superficie px-3.5 py-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
           />
-          <p className="mt-1 text-right text-[11px] text-tenue">{descripcion.length}/280</p>
+          <p className="mt-1 text-right text-xs text-tenue">{descripcion.length}/280</p>
         </div>
 
         <div>
@@ -331,21 +373,21 @@ export function FlujoReporte() {
             </button>
           )}
           {errorFoto ? (
-            <p role="alert" className="mt-1.5 text-[11px] leading-relaxed text-alerta">
+            <p role="alert" className="mt-1.5 text-xs leading-relaxed text-alerta">
               {errorFoto}
             </p>
           ) : null}
-          <p className="mt-1.5 text-[11px] leading-relaxed text-tenue">
-            Antes de subirla, la foto se comprime y se le quitan los metadatos
-            (ubicacion GPS y datos del telefono): lo unico que viaja es la imagen.
+          <p className="mt-1.5 text-xs leading-relaxed text-tenue">
+            Antes de subirla, la foto se comprime y se le quitan los metadatos (ubicación GPS y
+            datos del teléfono): lo único que viaja es la imagen.
           </p>
         </div>
 
         <div>
-          <span className="etiqueta-seccion mb-1.5 block">Ubicacion</span>
+          <span className="etiqueta-seccion mb-1.5 block">Ubicación</span>
           <div className="tarjeta p-3.5">
             {estadoGps === "buscando" ? (
-              <p className="text-sm text-suave">Buscando tu ubicacion…</p>
+              <p className="text-sm text-suave">Buscando tu ubicación…</p>
             ) : coordenada ? (
               (() => {
                 const zona = describirZona(coordenada);
@@ -363,36 +405,36 @@ export function FlujoReporte() {
                       />
                       <span className="text-sm text-texto">{etiqueta}</span>
                       {zonaManual ? (
-                        <span className="rounded-full bg-superficie-alta px-2 py-0.5 text-[10px] text-tenue">
+                        <span className="rounded-full bg-superficie-alta px-2 py-0.5 text-xs text-tenue">
                           corregido
                         </span>
                       ) : null}
                     </div>
 
-                    <p className="mt-1 font-mono text-[11px] text-tenue">
+                    <p className="mt-1 font-mono text-xs text-tenue">
                       {formatearCoordenada(coordenada)}
                       {precisionM !== null ? ` · ±${Math.round(precisionM)} m` : ""}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-tenue">
-                      Se trunca a ~11 m antes de salir del telefono.
+                    <p className="mt-0.5 text-xs text-tenue">
+                      Se redondea a unos 100 m antes de salir del teléfono.
                     </p>
 
                     {precisionPobre ? (
-                      <p className="mt-2 text-[11px] leading-relaxed text-ambar">
-                        Tu navegador te ubico con un margen de ±{Math.round(precisionM)} m
-                        (probablemente por wifi, no por GPS). El distrito de abajo puede estar
-                        mal: revisalo antes de publicar.
+                      <p className="mt-2 text-xs leading-relaxed text-ambar">
+                        Tu navegador te ubicó con un margen de ±{Math.round(precisionM)} m
+                        (probablemente por wifi, no por GPS). El distrito de abajo puede estar mal:
+                        revísalo antes de publicar.
                       </p>
                     ) : null}
 
                     {!zona.confiable && !zonaManual ? (
-                      <p className="mt-2 text-[11px] leading-relaxed text-ambar">
-                        Estas entre distritos. Lo detectado es una aproximacion.
+                      <p className="mt-2 text-xs leading-relaxed text-ambar">
+                        Estás entre distritos. Lo detectado es una aproximación.
                       </p>
                     ) : null}
 
-                    <label htmlFor="distrito" className="mt-3 block text-[11px] text-tenue">
-                      Distrito (corrigelo si no es el tuyo)
+                    <label htmlFor="distrito" className="mt-3 block text-xs text-tenue">
+                      Distrito (corrígelo si no es el tuyo)
                     </label>
                     <select
                       id="distrito"
@@ -407,6 +449,12 @@ export function FlujoReporte() {
                         </option>
                       ))}
                     </select>
+                    {zonaManual !== null && zonaManual !== zona.distrito ? (
+                      <p className="mt-2 text-xs leading-relaxed text-tenue">
+                        Tu aviso dirá «{zonaManual}», pero el punto en el mapa sigue siendo el de
+                        tu ubicación real: así se evita publicar avisos desde lejos.
+                      </p>
+                    ) : null}
                   </>
                 );
               })()
@@ -414,9 +462,14 @@ export function FlujoReporte() {
               <div className="space-y-2.5">
                 <p className="text-sm text-suave">
                   {estadoGps === "error"
-                    ? "No se pudo obtener el GPS (permiso denegado o navegador sin ubicacion)."
-                    : "Hace falta la ubicacion para publicar el reporte."}
+                    ? "No se pudo obtener el GPS (permiso denegado o navegador sin ubicación)."
+                    : "Hace falta la ubicación para publicar el reporte."}
                 </p>
+                {estadoGps === "error" ? (
+                  <p className="text-xs leading-relaxed text-tenue">
+                    {PASOS_PARA_ACTIVAR_UBICACION} No publicamos avisos en un punto aproximado.
+                  </p>
+                ) : null}
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
@@ -425,17 +478,25 @@ export function FlujoReporte() {
                   >
                     Reintentar GPS
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCoordenada(UBICACION_DEMO);
-                      setEstadoGps("listo");
-                    }}
-                    className="toque inline-flex items-center gap-1.5 rounded-lg border border-ambar/40 bg-ambar/10 px-3 py-2 text-xs font-medium text-ambar"
-                  >
-                    Usar ubicacion de demo
-                  </button>
+                  {CONFIG.datosDemo ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCoordenada(UBICACION_DEMO);
+                        setEstadoGps("listo");
+                      }}
+                      className="toque inline-flex items-center gap-1.5 rounded-lg border border-ambar/40 bg-ambar/10 px-3 py-2 text-xs font-medium text-ambar"
+                    >
+                      Usar ubicación de demo
+                    </button>
+                  ) : null}
                 </div>
+                {CONFIG.datosDemo ? null : (
+                  <p className="text-xs leading-relaxed text-tenue">
+                    Activa la ubicación de este sitio en los ajustes del navegador y toca
+                    «Reintentar GPS». No publicamos avisos en un punto aproximado.
+                  </p>
+                )}
               </div>
             )}
           </div>
@@ -451,15 +512,15 @@ export function FlujoReporte() {
             type="button"
             disabled={!listoParaEnviar}
             onClick={() => void enviar()}
-            className="toque flex w-full items-center justify-center gap-2 rounded-2xl bg-alerta py-4 text-base font-semibold text-white shadow-lg shadow-alerta/20 transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none"
+            className="toque flex w-full items-center justify-center gap-2 rounded-2xl bg-marca py-4 text-base font-semibold text-fondo shadow-lg shadow-marca/20 transition active:scale-[0.98] disabled:bg-superficie-alta disabled:text-tenue disabled:shadow-none"
           >
             <Icono nombre="reportar" className="h-5 w-5" />
             {/* El boton explica por que esta apagado, en vez de quedarse gris y mudo. */}
             {listoParaEnviar
               ? "Publicar reporte"
               : estadoGps === "buscando"
-                ? "Buscando tu ubicacion…"
-                : "Falta la ubicacion"}
+                ? "Buscando tu ubicación…"
+                : "Falta la ubicación"}
           </button>
         </div>
       </div>
@@ -485,7 +546,7 @@ export function FlujoReporte() {
             return (
               <li key={e} className="flex items-center gap-3">
                 <span
-                  className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-[10px] ${
+                  className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-xs ${
                     hecha
                       ? "border-marca bg-marca text-fondo"
                       : activa
@@ -516,16 +577,32 @@ export function FlujoReporte() {
       const esFalloTecnico = resultado.codigo === "error";
 
       return (
-        <div className="space-y-4 px-4 pt-2">
+        <div
+          id="paso-reporte"
+          tabIndex={-1}
+          role="group"
+          aria-label="No se publicó el reporte"
+          className="space-y-4 px-4 pt-2 outline-none"
+        >
           <div role="alert">
             <Aviso tono="alerta" icono="alerta">
               {resultado.mensaje}
             </Aviso>
           </div>
           {!esFalloTecnico ? (
-            <p className="text-xs leading-relaxed text-tenue">
-              Este limite evita que una sola cuenta inunde la red con avisos falsos.
-            </p>
+            <>
+              <p className="text-xs leading-relaxed text-tenue">
+                Este límite evita que una sola cuenta inunde la red con avisos falsos.
+              </p>
+              {/* La espera no aplica a una llamada: quien está en peligro ve cómo pedir ayuda. */}
+              <section className="space-y-2" aria-label="Si es urgente, llama">
+                <h2 className="etiqueta-seccion">Si es urgente, llama ahora</h2>
+                <LlamarEmergencia />
+                <p className="text-xs leading-relaxed text-tenue">
+                  La espera es solo para publicar avisos en la app. Una llamada no tiene espera.
+                </p>
+              </section>
+            </>
           ) : null}
 
           <button
@@ -539,9 +616,15 @@ export function FlujoReporte() {
           >
             {esFalloTecnico ? "Reintentar" : "Volver a mi reporte"}
           </button>
-          <p className="text-center text-[11px] leading-relaxed text-tenue">
-            Tu foto y lo que escribiste siguen guardados.
-          </p>
+          {archivo !== null || descripcion.trim() !== "" ? (
+            <p className="text-center text-xs leading-relaxed text-tenue">
+              {archivo !== null && descripcion.trim() !== ""
+                ? "Tu foto y lo que escribiste siguen guardados."
+                : archivo !== null
+                  ? "Tu foto sigue guardada."
+                  : "Lo que escribiste sigue guardado."}
+            </p>
+          ) : null}
 
           <button
             type="button"
@@ -558,7 +641,13 @@ export function FlujoReporte() {
     const cat = obtenerCategoria(reporte.categoria);
 
     return (
-      <div className="aparecer space-y-5 px-4 pt-2">
+      <div
+        id="paso-reporte"
+        tabIndex={-1}
+        role="group"
+        aria-label="Tu reporte se guardó"
+        className="aparecer space-y-5 px-4 pt-2 outline-none"
+      >
         <CabeceraResultado
           soloLocal={!reporte.cadena || reporte.cadena.simulado}
           zonaNombre={reporte.zonaNombre}
@@ -566,67 +655,34 @@ export function FlujoReporte() {
 
         {cat.urgente ? (
           <section className="space-y-2">
-            <h2 className="etiqueta-seccion">Necesitas ayuda ahora?</h2>
+            <h2 className="etiqueta-seccion">¿Necesitas ayuda ahora?</h2>
             <LlamarEmergencia />
             <HospitalesCercanos />
 
-            {escalamiento ? (
-              <EstadoDelAviso
-                folio={escalamiento.folio}
-                simulado={escalamiento.simulado}
-                aceptado={escalamiento.aceptado}
-                // El texto de un envio simulado ya lo dice el propio componente.
-                motivo={escalamiento.ok && escalamiento.simulado ? undefined : escalamiento.mensaje}
-              />
-            ) : null}
-
-            {/* Se puede reintentar mientras no haya salido; un simulacro no cambia al repetirlo. */}
-            {!escalamiento?.ok || (!escalamiento.simulado && !autoridadAvisada(escalamiento)) ? (
-              <>
-                <div className="grid grid-cols-3 gap-2">
-                  {(["serenazgo", "policia", "ambulancia"] as const).map((d) => (
-                    <button
-                      key={d}
-                      type="button"
-                      disabled={escalando !== null}
-                      onClick={async () => {
-                        setEscalando(d);
-                        setEscalamiento(await escalar(reporte.id, d));
-                        setEscalando(null);
-                      }}
-                      className="toque rounded-xl border border-alerta/40 bg-alerta/10 px-2 py-3 text-sm font-semibold capitalize text-alerta transition active:scale-[0.98] disabled:opacity-50"
-                    >
-                      {escalando === d ? "Enviando…" : d}
-                    </button>
-                  ))}
-                </div>
-                <p className="text-[11px] leading-relaxed text-tenue">
-                  El aviso desde la app esta en preparacion: estos botones no reemplazan la llamada.
-                </p>
-              </>
-            ) : null}
+            <p className="text-xs leading-relaxed text-tenue">
+              La app todavía no avisa a la policía ni al serenazgo por ti. Si es urgente, llama al
+              105, 116 o 106.
+            </p>
           </section>
         ) : null}
 
-        <section>
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="etiqueta-seccion">Comprobante</h2>
-            {reporte.cadena?.simulado ? <EtiquetaSimulado /> : null}
-          </div>
-          <div className="tarjeta divide-y divide-borde px-4 py-1">
-            <Dato etiqueta="Categoria" valor={cat.nombre} />
-            <Dato etiqueta="Hash del reporte" valor={abreviarHash(reporte.contentHash)} mono />
-            {reporte.cadena ? (
-              <>
-                <Dato etiqueta="Transaccion" valor={abreviarHash(reporte.cadena.txHash)} mono />
-                <Dato etiqueta="Costo del anclaje" valor={formatearUsd(reporte.cadena.costoGasUsd)} />
-              </>
-            ) : null}
+        {/* Los códigos del registro no le dicen nada a un vecino: quedan plegados (V1-004). */}
+        <details className="tarjeta px-4 py-3">
+          <summary className="toque flex cursor-pointer items-center text-sm font-medium text-texto">
+            Datos del registro
+          </summary>
+          <div className="mt-2 divide-y divide-borde">
+            <Dato etiqueta="Categoría" valor={cat.nombre} />
+            <Dato etiqueta="Código del aviso" valor={abreviarHash(reporte.contentHash)} mono />
             {reporte.evidencia ? (
-              <Dato etiqueta="Evidencia IPFS" valor={abreviarHash(reporte.evidencia.cid, 5)} mono />
+              <Dato
+                etiqueta="Código de la foto"
+                valor={abreviarHash(reporte.evidencia.cid, 5)}
+                mono
+              />
             ) : null}
           </div>
-        </section>
+        </details>
 
         <section>
           <h2 className="etiqueta-seccion mb-2">Confirmaciones</h2>
@@ -634,8 +690,9 @@ export function FlujoReporte() {
             <p className="text-sm font-semibold text-texto">
               {textoConfirmaciones(reporte.corroboraciones.length)}
             </p>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-tenue">
-              Solo confirma quien esta a menos de {POLITICA_RECOMPENSA.radioCorroboracionM} m del hecho.
+            <p className="mt-1.5 text-xs leading-relaxed text-tenue">
+              Solo confirma quien está a menos de {POLITICA_RECOMPENSA.radioCorroboracionM} m del
+              hecho.
             </p>
           </div>
         </section>

@@ -66,14 +66,14 @@ export function VistaEventosPublica() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-marca opacity-60" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-marca" />
               </span>
-              Lo que esta pasando en Lima ahora
+              Lo que está pasando en Lima ahora
             </p>
             <p className="mt-1 text-xs leading-relaxed text-suave">
-              Ultimas 24 horas, agregado por zona. Abierto: no hace falta cuenta ni pagar.
+              Últimas 24 horas, agregado por zona. Abierto: no hace falta cuenta ni pagar.
             </p>
           </div>
           {hayDatosSembrados ? (
-            <EtiquetaSimulado titulo="Incluye reportes sembrados de demostracion. El indice compartido entre telefonos necesita el contrato desplegado." />
+            <EtiquetaSimulado titulo="Incluye reportes sembrados de demostración. El índice compartido entre teléfonos necesita el contrato desplegado." />
           ) : null}
         </div>
 
@@ -83,10 +83,10 @@ export function VistaEventosPublica() {
               <Icono nombre="mapa" className="h-5 w-5" />
             </span>
             <p className="mt-2.5 text-sm font-medium text-texto">
-              Todavia no hay reportes en esta red
+              Todavía no hay reportes en esta red
             </p>
             <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-suave">
-              Esta empezando. El primer aviso de tu cuadra puede ser el tuyo.
+              Está empezando. El primer aviso de tu cuadra puede ser el tuyo.
             </p>
           </div>
         ) : (
@@ -101,7 +101,7 @@ export function VistaEventosPublica() {
                 <p className="text-2xl font-semibold tabular-nums text-texto">
                   {cargando ? "—" : m.valor}
                 </p>
-                <p className="mt-0.5 text-[11px] leading-tight text-tenue">{m.etiqueta}</p>
+                <p className="mt-0.5 text-xs leading-tight text-tenue">{m.etiqueta}</p>
               </div>
             ))}
           </div>
@@ -110,7 +110,7 @@ export function VistaEventosPublica() {
         {/* --- Mapa de calor por zona, en texto ------------------------------ */}
         {porZona.length > 0 ? (
           <div className="mt-4">
-            <p className="etiqueta-seccion mb-2">Zonas con mas actividad</p>
+            <p className="etiqueta-seccion mb-2">Zonas con más actividad</p>
             <ul className="space-y-1.5">
               {porZona.map(([zona, cuantos]) => (
                 <li key={zona} className="flex items-center gap-2.5">
@@ -134,7 +134,7 @@ export function VistaEventosPublica() {
         {/* --- Ultimos eventos ----------------------------------------------- */}
         {ultimos.length > 0 ? (
           <div className="mt-4">
-            <p className="etiqueta-seccion mb-2">Ultimos avisos</p>
+            <p className="etiqueta-seccion mb-2">Últimos avisos</p>
             <ul className="divide-y divide-borde rounded-xl border border-borde">
               {ultimos.map((r) => {
                 const categoria = obtenerCategoria(r.categoria);
@@ -147,12 +147,12 @@ export function VistaEventosPublica() {
                       <span className="block truncate text-xs font-medium text-texto">
                         {categoria.nombre}
                       </span>
-                      <span className="block truncate text-[11px] text-tenue">
+                      <span className="block truncate text-xs text-tenue">
                         {r.zonaNombre} · {tiempoRelativo(r.creadoEn, ahora)}
                       </span>
                     </span>
                     {r.corroboraciones.length > 0 ? (
-                      <span className="shrink-0 rounded-full bg-marca/10 px-2 py-0.5 text-[10px] font-semibold text-marca">
+                      <span className="shrink-0 rounded-full bg-marca/10 px-2 py-0.5 text-xs font-semibold text-marca">
                         {r.corroboraciones.length} confirman
                       </span>
                     ) : null}
@@ -160,9 +160,9 @@ export function VistaEventosPublica() {
                 );
               })}
             </ul>
-            <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-              Sin cuenta ves que paso y donde. El detalle, la ubicacion exacta en el mapa y
-              quien lo confirmo no se muestran: eso es del vecindario.
+            <p className="mt-2 text-xs leading-relaxed text-tenue">
+              Sin cuenta ves qué pasó y dónde. El detalle, la ubicación exacta en el mapa y
+              quién lo confirmó no se muestran: eso es del vecindario.
             </p>
           </div>
         ) : null}
@@ -172,13 +172,13 @@ export function VistaEventosPublica() {
       <Tarjeta className="border-marca/30 bg-marca/5 p-4">
         {cuenta ? (
           <>
-            <p className="text-sm font-semibold text-texto">Ya estas dentro</p>
+            <p className="text-sm font-semibold text-texto">Ya estás dentro</p>
             <p className="mt-1 text-xs leading-relaxed text-suave">
-              Puedes reportar, corroborar lo de otros y armar tu circulo de cuidado.
+              Puedes reportar, corroborar lo de otros y armar tu círculo de cuidado.
             </p>
             <Link
               href="/reportar"
-              className="toque mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-alerta px-4 py-3 text-sm font-semibold text-white transition active:scale-[0.99]"
+              className="toque mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-alerta-solida px-4 py-3 text-sm font-semibold text-white transition active:scale-[0.99]"
             >
               <Icono nombre="reportar" className="h-4 w-4" />
               Reportar algo ahora
@@ -187,12 +187,12 @@ export function VistaEventosPublica() {
         ) : (
           <>
             <p className="text-sm font-semibold text-texto">
-              Mirar es gratis. Participar tambien.
+              Mirar es gratis. Participar también.
             </p>
             <ul className="mt-2.5 space-y-1.5">
               {[
                 "Reportar lo que ves, con tu alias y sin dar tu nombre",
-                "Confirmar el aviso de un vecino cuando estas cerca del hecho",
+                "Confirmar el aviso de un vecino cuando estás cerca del hecho",
                 "Avisar a tu familia cuando pasa algo cerca de ellos",
               ].map((t) => (
                 <li key={t} className="flex gap-2">
@@ -221,9 +221,9 @@ export function VistaEventosPublica() {
               </Link>
             )}
 
-            <p className="mt-2 text-[11px] leading-relaxed text-tenue">
+            <p className="mt-2 text-xs leading-relaxed text-tenue">
               El vecino nunca paga. Entrar con Google solo sirve para recuperar tu mismo alias
-              en otro telefono — la red te sigue viendo como <code>vecino-1234</code>.
+              en otro teléfono — la red te sigue viendo como <code>vecino-1234</code>.
             </p>
           </>
         )}

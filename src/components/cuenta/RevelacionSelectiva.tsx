@@ -10,7 +10,7 @@ import { UMBRAL_REVELACION } from "@/lib/chain/abis";
  *
  * Es una demo conceptual y se dice: no hay integracion con el Poder Judicial ni
  * custodia de claves por un tercero acreditado. Lo que si muestra, y es lo que
- * importa del diseno, es que ninguna de las tres partes puede abrir el vinculo
+ * importa del diseno, es que ninguna de las tres partes puede abrir el vínculo
  * sola — ni siquiera la plataforma — y que toda solicitud deja rastro publico.
  */
 
@@ -29,7 +29,7 @@ const GUARDIANES: readonly Guardian[] = [
   {
     id: "plataforma",
     nombre: "Vecino Seguro",
-    detalle: "Verifica que la solicitud llegue por un canal legitimo. No puede abrir el vinculo sola.",
+    detalle: "Verifica que la solicitud llegue por un canal legítimo. No puede abrir el vínculo sola.",
   },
   {
     id: "autoridad",
@@ -55,13 +55,13 @@ export function RevelacionSelectiva() {
   return (
     <section>
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="etiqueta-seccion">Revelacion selectiva</h2>
-        <EtiquetaSimulado titulo="Demostracion del mecanismo, sin integracion legal real" />
+        <h2 className="etiqueta-seccion">Revelación selectiva</h2>
+        <EtiquetaSimulado titulo="Demostración del mecanismo, sin integración legal real" />
       </div>
 
       <div className="tarjeta space-y-3 p-4">
         <p className="text-xs leading-relaxed text-suave">
-          Tu identidad real no esta en la cadena ni en nuestros servidores: esta cifrada y solo se
+          Tu identidad real no está en la cadena ni en nuestros servidores: está cifrada y solo se
           abre con {UMBRAL_REVELACION.requeridas} de {UMBRAL_REVELACION.totales} firmas. Toca las
           firmas para ver como funciona el umbral.
         </p>
@@ -88,7 +88,7 @@ export function RevelacionSelectiva() {
                   </span>
                   <span className="min-w-0">
                     <span className="block text-sm font-medium text-texto">{g.nombre}</span>
-                    <span className="mt-0.5 block text-[11px] leading-relaxed text-tenue">
+                    <span className="mt-0.5 block text-xs leading-relaxed text-tenue">
                       {g.detalle}
                     </span>
                   </span>
@@ -100,13 +100,13 @@ export function RevelacionSelectiva() {
 
         {alcanzado ? (
           <Aviso tono="alerta" icono="candado">
-            Umbral alcanzado ({firmas.size}/{UMBRAL_REVELACION.totales}). El vinculo se descifra
+            Umbral alcanzado ({firmas.size}/{UMBRAL_REVELACION.totales}). El vínculo se descifra
             solo para el expediente indicado, y la solicitud queda registrada en cadena — cualquiera
-            puede auditar que se pidio revelar una identidad.
+            puede auditar que se pidió revelar una identidad.
           </Aviso>
         ) : (
-          <p className="text-[11px] text-tenue">
-            {firmas.size}/{UMBRAL_REVELACION.requeridas} firmas. Con menos del umbral, el vinculo
+          <p className="text-xs text-tenue">
+            {firmas.size}/{UMBRAL_REVELACION.requeridas} firmas. Con menos del umbral, el vínculo
             sigue cerrado para todos, incluida la plataforma.
           </p>
         )}

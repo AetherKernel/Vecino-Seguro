@@ -134,7 +134,7 @@ async function validarAcceso(contexto: Contexto): Promise<
     if (!sesion?.user) {
       return {
         ok: false,
-        respuesta: NextResponse.json({ error: "El circulo pide una cuenta." }, { status: 401 }),
+        respuesta: NextResponse.json({ error: "El Círculo pide una cuenta." }, { status: 401 }),
       };
     }
     sesionId = sesion.user.id ?? sesion.user.email ?? "anonima";
@@ -144,7 +144,7 @@ async function validarAcceso(contexto: Contexto): Promise<
   if (!VINCULO_VALIDO.test(vinculoId)) {
     return {
       ok: false,
-      respuesta: NextResponse.json({ error: "Vinculo invalido." }, { status: 400 }),
+      respuesta: NextResponse.json({ error: "Vínculo inválido." }, { status: 400 }),
     };
   }
 
@@ -201,7 +201,7 @@ export async function PUT(solicitud: NextRequest, contexto: Contexto): Promise<N
       await kvSet(`circulo:${acceso.vinculoId}`, sobre, ttl);
       efimero = false;
     } catch (error) {
-      console.warn("[vecino-seguro] KV del circulo fallo; se usa memoria", error);
+      console.warn("[vecino-seguro] KV del Círculo fallo; se usa memoria", error);
       memoria.set(acceso.vinculoId, sobre);
     }
   } else {
@@ -223,7 +223,7 @@ export async function GET(_solicitud: NextRequest, contexto: Contexto): Promise<
     try {
       sobre = await kvGet(`circulo:${acceso.vinculoId}`);
     } catch (error) {
-      console.warn("[vecino-seguro] KV del circulo fallo al leer", error);
+      console.warn("[vecino-seguro] KV del Círculo fallo al leer", error);
       sobre = memoria.get(acceso.vinculoId) ?? null;
     }
   } else {
@@ -253,7 +253,7 @@ export async function DELETE(_solicitud: NextRequest, contexto: Contexto): Promi
     try {
       await kvDel(`circulo:${acceso.vinculoId}`);
     } catch (error) {
-      console.warn("[vecino-seguro] KV del circulo fallo al borrar", error);
+      console.warn("[vecino-seguro] KV del Círculo fallo al borrar", error);
     }
   }
 

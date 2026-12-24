@@ -26,7 +26,7 @@ import type { Coordenada } from "./tipos";
 
 export const FUENTE_SISMOS = {
   nombre: "IGP",
-  descripcion: "Centro Sismologico Nacional del Instituto Geofisico del Peru",
+  descripcion: "Centro Sismológico Nacional del Instituto Geofísico del Perú",
   url: "https://ultimosismo.igp.gob.pe/ultimo-sismo/sismos-reportados",
 } as const;
 
@@ -239,27 +239,27 @@ export function evaluarAlerta(
   return { alertar: true, codigo: "alertar", distanciaKm: km, rumbo, radioKm };
 }
 
-/* --- Como lo sentiste: la escala de intensidad -------------------------------------- */
+/* --- Cómo lo sentiste: la escala de intensidad -------------------------------------- */
 
 /**
  * Escala simplificada, alineada con Mercalli abreviada y con lo que pregunta el USGS.
  * El `grado` es lo que se agrega para pintar el mapa de intensidad.
  */
 export const NIVELES_INTENSIDAD = [
-  { grado: 1, id: "no_senti", etiqueta: "No lo senti", detalle: "Ni cuenta me di." },
-  { grado: 2, id: "leve", etiqueta: "Leve", detalle: "Apenas, como si pasara un camion." },
+  { grado: 1, id: "no_senti", etiqueta: "No lo sentí", detalle: "Ni cuenta me di." },
+  { grado: 2, id: "leve", etiqueta: "Leve", detalle: "Apenas, como si pasara un camión." },
   {
     grado: 3,
     id: "moderado",
     etiqueta: "Moderado",
-    detalle: "Se movieron las lamparas o el agua.",
+    detalle: "Se movieron las lámparas o el agua.",
   },
-  { grado: 4, id: "fuerte", etiqueta: "Fuerte", detalle: "Se cayeron cosas, costo caminar." },
+  { grado: 4, id: "fuerte", etiqueta: "Fuerte", detalle: "Se cayeron cosas, costó caminar." },
   {
     grado: 5,
     id: "muy_fuerte",
     etiqueta: "Muy fuerte",
-    detalle: "Dificil mantenerse en pie. Panico.",
+    detalle: "Difícil mantenerse en pie. Pánico.",
   },
 ] as const;
 

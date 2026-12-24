@@ -55,7 +55,7 @@ export function obtenerRed(chainId: number): RedArbitrum {
   const red = REDES[chainId];
   if (red) return red;
   const fallback = REDES[421614];
-  if (!fallback) throw new Error("Catalogo de redes vacio");
+  if (!fallback) throw new Error("Catálogo de redes vacío");
   return fallback;
 }
 

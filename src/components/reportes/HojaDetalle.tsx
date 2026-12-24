@@ -7,33 +7,23 @@ import { EstadoDelAviso } from "@/components/emergencia/EstadoDelAviso";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { Icono } from "@/components/ui/Icono";
-import { Aviso, Dato, EtiquetaSimulado } from "@/components/ui/primitivos";
+import { Aviso, Dato } from "@/components/ui/primitivos";
 import { POLITICA_RECOMPENSA } from "@/lib/antisybil";
 import { textoConfirmaciones } from "@/lib/confirmaciones";
 import { obtenerCategoria } from "@/lib/categorias";
-import { abreviarHash, formatearBytes, formatearUsd, tiempoRelativo } from "@/lib/formato";
-import { autoridadAvisada } from "@/lib/emergencias";
+import { abreviarHash, formatearBytes, tiempoRelativo } from "@/lib/formato";
 import { formatearCoordenada } from "@/lib/geo";
-import type { DestinoEscalamiento, Reporte } from "@/lib/tipos";
+import type { Reporte } from "@/lib/tipos";
 
 /**
- * Detalle de un reporte: que paso, que quedo en cadena, cuanto pago y como escalar.
- *
- * La seccion "Prueba en cadena" es deliberadamente explicita — es la diferencia
- * entre este producto y un grupo de WhatsApp, y el jurado tiene que poder verla.
+ * Detalle de un reporte: que paso, su comprobante local y las confirmaciones de otros vecinos.
+ * Si el aviso se envio a la red publica de pruebas antes de ADR-114, lo dice y enlaza el
+ * explorador; los avisos nuevos nunca llegan a una cadena.
  */
 
-const DESTINOS: { id: DestinoEscalamiento; etiqueta: string }[] = [
-  { id: "serenazgo", etiqueta: "Serenazgo" },
-  { id: "policia", etiqueta: "Policia" },
-  { id: "ambulancia", etiqueta: "Ambulancia" },
-];
-
 export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar: () => void }) {
-  const { identidad, corroborar, escalar } = useApp();
+  const { identidad, corroborar } = useApp();
   /** Que destino se esta enviando, para que solo ESE boton lo diga. */
-  const [escalando, setEscalando] = useState<DestinoEscalamiento | null>(null);
-  const [errorEscalamiento, setErrorEscalamiento] = useState<string | null>(null);
   /** Motivo por el que se rechazo la ultima corroboracion, para decirlo en pantalla. */
   const [rechazoCorroboracion, setRechazoCorroboracion] = useState<string | null>(null);
   const categoria = obtenerCategoria(reporte.categoria);
@@ -50,22 +40,45 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
   const cerrarRef = useRef(onCerrar);
   cerrarRef.current = onCerrar;
 
+  const hojaRef = useRef<HTMLDivElement | null>(null);
+  const cerrarBotonRef = useRef<HTMLButtonElement | null>(null);
+
   useEffect(() => {
+    // El foco entra a la hoja al abrirla, se queda dentro mientras esté abierta y vuelve a
+    // donde estaba al cerrarla: con teclado o lector de pantalla no se sigue por la página
+    // de atrás (V1-019).
+    const previo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    cerrarBotonRef.current?.focus();
+
     const alPulsar = (e: KeyboardEvent) => {
-      if (e.key === "Escape") cerrarRef.current();
+      if (e.key === "Escape") {
+        cerrarRef.current();
+        return;
+      }
+      if (e.key !== "Tab" || !hojaRef.current) return;
+      const enfocables = Array.from(
+        hojaRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), summary, input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      const primero = enfocables[0];
+      const ultimo = enfocables[enfocables.length - 1];
+      if (!primero || !ultimo) return;
+      const actual = document.activeElement;
+      if (e.shiftKey && (actual === primero || !hojaRef.current.contains(actual))) {
+        e.preventDefault();
+        ultimo.focus();
+      } else if (!e.shiftKey && (actual === ultimo || !hojaRef.current.contains(actual))) {
+        e.preventDefault();
+        primero.focus();
+      }
     };
     window.addEventListener("keydown", alPulsar);
-    return () => window.removeEventListener("keydown", alPulsar);
+    return () => {
+      window.removeEventListener("keydown", alPulsar);
+      previo?.focus();
+    };
   }, []);
-
-  const manejarEscalar = async (destino: DestinoEscalamiento) => {
-    setEscalando(destino);
-    setErrorEscalamiento(null);
-    const resultado = await escalar(reporte.id, destino);
-    setEscalando(null);
-    // Si falla, se dice. Un boton que se queda mudo hace pensar que el aviso salio.
-    if (!resultado.ok) setErrorEscalamiento(resultado.mensaje);
-  };
 
   return (
     <div
@@ -76,6 +89,7 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
       onClick={onCerrar}
     >
       <div
+        ref={hojaRef}
         className="subir-hoja max-h-[85dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border-t border-borde bg-superficie pb-8"
         onClick={(e) => e.stopPropagation()}
       >
@@ -83,7 +97,10 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
           <div className="flex min-w-0 items-center gap-2.5">
             <span
               className="grid h-9 w-9 shrink-0 place-items-center rounded-lg"
-              style={{ backgroundColor: `${categoria.color}1f`, color: categoria.color }}
+              style={{
+                backgroundColor: `${categoria.color}1f`,
+                color: categoria.color,
+              }}
             >
               <Icono nombre={categoria.icono} className="h-5 w-5" />
             </span>
@@ -95,6 +112,7 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
             </div>
           </div>
           <button
+            ref={cerrarBotonRef}
             type="button"
             onClick={onCerrar}
             aria-label="Cerrar"
@@ -116,55 +134,54 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
           ) : null}
 
           <section>
-            <div className="mb-2 flex items-center justify-between">
-              <h3 className="etiqueta-seccion">Prueba en cadena</h3>
-              {reporte.cadena?.simulado ? <EtiquetaSimulado /> : null}
-            </div>
-            <div className="tarjeta divide-y divide-borde px-4 py-1">
-              <Dato etiqueta="Hash del reporte" valor={abreviarHash(reporte.contentHash)} mono />
-              {reporte.cadena ? (
-                <>
-                  <Dato etiqueta="Transaccion" valor={abreviarHash(reporte.cadena.txHash)} mono />
-                  <Dato
-                    etiqueta="Bloque"
-                    valor={reporte.cadena.bloque.toLocaleString("es-PE")}
-                    mono
-                  />
-                  <Dato etiqueta="Costo del anclaje" valor={formatearUsd(reporte.cadena.costoGasUsd)} />
-                </>
-              ) : null}
-              <Dato etiqueta="Coordenada (truncada)" valor={formatearCoordenada(reporte.coordenada)} mono />
-              {reporte.evidencia ? (
+            {/* Los códigos del registro no le dicen nada a un vecino: quedan plegados (V1-004). */}
+            <details className="tarjeta px-4 py-3">
+              <summary className="toque flex cursor-pointer items-center text-sm font-medium text-texto">
+                Datos del registro
+              </summary>
+              <div className="mt-2 divide-y divide-borde">
+                <Dato etiqueta="Código del aviso" valor={abreviarHash(reporte.contentHash)} mono />
                 <Dato
-                  etiqueta="Evidencia IPFS"
-                  valor={`${abreviarHash(reporte.evidencia.cid, 5)} · ${formatearBytes(reporte.evidencia.bytes)}`}
+                  etiqueta="Ubicación redondeada"
+                  valor={formatearCoordenada(reporte.coordenada)}
                   mono
                 />
-              ) : null}
-            </div>
-            {reporte.cadena ? (
-              <a
-                href={reporte.cadena.urlExplorador}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="toque mt-2 inline-flex items-center gap-1.5 text-xs text-info"
-              >
-                Ver en el explorador
-                <Icono nombre="enlace" className="h-3.5 w-3.5" />
-              </a>
+                {reporte.evidencia ? (
+                  <Dato
+                    etiqueta="Código de la foto"
+                    valor={`${abreviarHash(reporte.evidencia.cid, 5)} · ${formatearBytes(reporte.evidencia.bytes)}`}
+                    mono
+                  />
+                ) : null}
+              </div>
+            </details>
+            {reporte.cadena && !reporte.cadena.simulado ? (
+              <div className="mt-2 space-y-1">
+                <p className="text-xs leading-relaxed text-suave">
+                  Este aviso se envió a una red pública de pruebas (Arbitrum Sepolia) antes de esta
+                  versión, y ahí no se puede borrar.
+                </p>
+                <a
+                  href={reporte.cadena.urlExplorador}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="toque inline-flex items-center gap-1.5 text-xs text-info"
+                >
+                  Ver en el explorador
+                  <Icono nombre="enlace" className="h-3.5 w-3.5" />
+                </a>
+              </div>
             ) : null}
           </section>
 
           <section>
-            <h3 className="etiqueta-seccion mb-2">
-              Confirmaciones
-            </h3>
+            <h3 className="etiqueta-seccion mb-2">Confirmaciones</h3>
             <p className="mb-2 text-sm font-semibold text-texto">
               {textoConfirmaciones(reporte.corroboraciones.length)}
             </p>
             {esMio ? (
               <p className="text-xs text-tenue">
-                Es tu reporte. La corroboracion tiene que venir de otro vecino.
+                Es tu reporte. La corroboración tiene que venir de otro vecino.
               </p>
             ) : yaCorrobore ? (
               <Aviso tono="exito" icono="check">
@@ -183,7 +200,7 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
                   className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-marca/40 bg-marca/10 py-3 text-sm font-semibold text-marca transition active:scale-[0.99]"
                 >
                   <Icono nombre="check" className="h-4 w-4" />
-                  Yo tambien lo vi
+                  Yo también lo vi
                 </button>
 
                 {rechazoCorroboracion ? (
@@ -193,9 +210,10 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
                     </Aviso>
                   </div>
                 ) : (
-                  <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-                    Solo puede confirmar quien este a menos de {POLITICA_RECOMPENSA.radioCorroboracionM} m
-                    del hecho: asi se sabe que estuvo ahi.
+                  <p className="mt-2 text-xs leading-relaxed text-tenue">
+                    Solo puede confirmar quien esté a menos de{" "}
+                    {POLITICA_RECOMPENSA.radioCorroboracionM} m del hecho: así se sabe que estuvo
+                    ahí.
                   </p>
                 )}
               </>
@@ -203,51 +221,23 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
           </section>
 
           <section>
-            <div className="mb-2 flex items-center justify-between">
-              <h3 className="etiqueta-seccion">Aviso a la autoridad (en preparacion)</h3>
-              {reporte.escalamiento?.simulado ? <EtiquetaSimulado /> : null}
-            </div>
-
+            <h3 className="etiqueta-seccion mb-2">Si es urgente, llama</h3>
             <div className="mb-2">
               <LlamarEmergencia />
             </div>
-
+            <p className="text-xs leading-relaxed text-tenue">
+              La app todavía no avisa a la policía ni al serenazgo por ti.
+            </p>
             {reporte.escalamiento ? (
-              <EstadoDelAviso
-                folio={reporte.escalamiento.folio}
-                simulado={reporte.escalamiento.simulado}
-                aceptado={reporte.escalamiento.aceptado}
-                motivo={reporte.escalamiento.simulado ? undefined : reporte.escalamiento.mensaje}
-              />
+              <div className="mt-2">
+                <EstadoDelAviso
+                  folio={reporte.escalamiento.folio}
+                  simulado={reporte.escalamiento.simulado}
+                  aceptado={reporte.escalamiento.aceptado}
+                  motivo={reporte.escalamiento.simulado ? undefined : reporte.escalamiento.mensaje}
+                />
+              </div>
             ) : null}
-
-            {/* Se puede reintentar mientras no haya salido; un simulacro no cambia al repetirlo. */}
-            {reporte.escalamiento &&
-            (reporte.escalamiento.simulado || autoridadAvisada(reporte.escalamiento)) ? null : (
-              <>
-                <div className="grid grid-cols-3 gap-2">
-                  {DESTINOS.map((d) => (
-                    <button
-                      key={d.id}
-                      type="button"
-                      disabled={escalando !== null}
-                      onClick={() => void manejarEscalar(d.id)}
-                      className="toque rounded-xl border border-alerta/40 bg-alerta/10 px-2 py-3 text-sm font-semibold text-alerta transition active:scale-[0.98] disabled:opacity-50"
-                    >
-                      {escalando === d.id ? "Enviando…" : d.etiqueta}
-                    </button>
-                  ))}
-                </div>
-                {errorEscalamiento ? (
-                  <div className="mt-2">
-                    <EstadoDelAviso folio={null} simulado motivo={errorEscalamiento} />
-                  </div>
-                ) : null}
-                <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-                  Se envia hash, categoria, zona y coordenada truncada. Nunca tu identidad.
-                </p>
-              </>
-            )}
           </section>
         </div>
       </div>

@@ -2,8 +2,8 @@
   "meta": {
     "nombre": "Vecino Seguro",
     "version": "0.1.0-beta.2",
-    "actualizado": "2026-12-20",
-    "resumen": "Red vecinal de reporte de seguridad. El vecino reporta en 3 toques desde el celular; la evidencia se sube a IPFS, su hash se ancla en Arbitrum y la red vecinal se entera al instante. Un botón aparte escala a serenazgo o policía. Nadie ve quién reportó salvo que el propio usuario lo autorice o exista una orden judicial verificable."
+    "actualizado": "2026-12-22",
+    "resumen": "Red vecinal de reporte de seguridad. El vecino reporta en 3 toques desde el celular y su aviso queda guardado en el teléfono con una huella y la ubicación redondeada a unos 100 m. Llamar al 105, 116 o 106 es un toque; la app todavía no avisa a ninguna autoridad. Nadie ve quién reportó: la red vería solo un nombre de usuario inventado."
   },
   "problema": {
     "tesis": "Complementamos al serenazgo donde no llega o no genera confianza. No lo reemplazamos.",
@@ -60,7 +60,7 @@
     {
       "id": "ui",
       "nombre": "Interfaz mobile-first",
-      "rol": "Seis pestañas (la de Círculo solo con sesión iniciada), flujo de reporte en 3 pasos, mapa y panel de arquitectura. Diseñada para una mano, de noche, con prisa.",
+      "rol": "Hasta cinco pestañas (la de Círculo solo con sesión iniciada), flujo de reporte en 3 pasos y mapa. Diseñada para una mano, de noche, con prisa.",
       "estado": "listo",
       "tecnologias": [
         "Next.js 15 (App Router)",
@@ -110,8 +110,8 @@
     {
       "id": "cadena",
       "nombre": "Capa de cadena (Arbitrum)",
-      "rol": "Interfaz ChainAdapter: anclar reporte, consultar recompensa, resolver enlaces al explorador, leer el índice compartido. Los tres contratos están desplegados y verificados en Arbitrum Sepolia (2026-08-08) y ya registran reportes reales de la prueba de campo. ArbitrumChainAdapter firma con la wallet embebida de Privy (ADR-050) — o con una inyectada si existe — y el gas llega solo por el grifo automático (ADR-051). Gas medido del anclaje: 216,804 por submitReport. En producción (Vercel) el modo arbitrum se activa al cargar las variables y redesplegar; hasta entonces solo producción sigue en simulado, con el respaldo etiquetado del ADR-049 para quien no tenga firma.",
-      "estado": "listo",
+      "rol": "Interfaz ChainAdapter: desde ADR-114 `main` fuerza el adaptador simulado, sea cual sea NEXT_PUBLIC_CHAIN_MODE: no ancla, no firma, no lee la cadena y no pide gas. El adaptador de Arbitrum, Privy y los contratos (desplegados en Arbitrum Sepolia) se conservan en el repositorio sin que nada los active. Lo que se ancló antes de ADR-114 sigue en la red pública de pruebas y no se puede borrar.",
+      "estado": "simulado",
       "tecnologias": [
         "Arbitrum Sepolia (421614)",
         "Arbitrum One (42161)",
@@ -146,7 +146,7 @@
     {
       "id": "escalamiento",
       "nombre": "Puente con la autoridad",
-      "rol": "Ruta API que valida el aviso y genera folio para serenazgo, policía o ambulancia. Reenvía a un webhook real si está configurado. Sin un envío real aceptado la pantalla dice que la autoridad NO fue avisada y ofrece llamar al 105, 116 o 106 (ADR-111).",
+      "rol": "Apagado desde ADR-116: la app no ofrece avisar a serenazgo, policía o ambulancia y la ruta /api/escalamiento responde 410 aunque haya webhook. La pantalla dice que la autoridad NO fue avisada y ofrece llamar al 105, 116 o 106 (ADR-111). Aquí también viven los hospitales cercanos y el tráfico.",
       "estado": "simulado",
       "tecnologias": [
         "Next.js Route Handler",
@@ -165,7 +165,7 @@
     {
       "id": "identidad",
       "nombre": "Identidad, acceso y revelación selectiva",
-      "rol": "Puerta de acceso selectiva con Google (ADR-035, amend de ADR-027): navegar la app es libre, reportar y el circulo exigen sesion. El alias publico se deriva de la cuenta, asi que entrar desde otro telefono devuelve el mismo. La cuenta nunca se muestra a la red ni toca la cadena: es la identidad real que IdentityEscrow custodiaria bajo 2-de-3.",
+      "rol": "Puerta de acceso selectiva con Google (ADR-035, amend de ADR-027): navegar la app es libre, reportar y el círculo exigen sesión. El alias publico se deriva de la cuenta, así que entrar desde otro telefono devuelve el mismo. La cuenta nunca se muestra a la red ni toca la cadena: es la identidad real que IdentityEscrow custodiaria bajo 2-de-3.",
       "estado": "simulado",
       "tecnologias": [
         "Auth.js v5 (Google)",
@@ -207,7 +207,7 @@
       "estado": "simulado",
       "tecnologias": [
         "Funciones puras con tests",
-        "Notification API",
+        "Service worker mínimo para notificaciones (ADR-112)",
         "localStorage"
       ],
       "archivos": [
@@ -218,6 +218,8 @@
         "src/lib/circulo-vinculos.ts",
         "src/lib/circulo-transporte.ts",
         "src/lib/circulo-repositorio.ts",
+        "src/lib/notificaciones.ts",
+        "public/sw.js",
         "src/app/api/circulo/[vinculoId]/route.ts"
       ]
     },
@@ -273,14 +275,14 @@
     {
       "n": 3,
       "titulo": "Se captura la ubicación",
-      "detalle": "GPS del navegador. Las coordenadas se truncan a ~11 m antes de salir del dispositivo: suficiente para el mapa, insuficiente para señalar una puerta. Se muestra el margen de precisión y el distrito estimado, que el vecino puede corregir a mano.",
+      "detalle": "GPS del navegador. Las coordenadas se redondean a ~110 m antes de salir del dispositivo (ADR-115): suficiente para ubicar la manzana, insuficiente para señalar una casa. Se muestra el margen de precisión y el distrito estimado, que el vecino puede corregir a mano.",
       "capa": "dominio",
       "onchain": false
     },
     {
       "n": 4,
-      "titulo": "La evidencia va a IPFS",
-      "detalle": "El archivo se sube y devuelve un CID. La foto nunca pasa por un servidor nuestro.",
+      "titulo": "La foto se prepara en el teléfono",
+      "detalle": "Se quitan los datos ocultos de la cámara y se comprime. Se calcula un código de la foto; el archivo no se envía a ningún servidor.",
       "capa": "storage",
       "onchain": false
     },
@@ -293,30 +295,23 @@
     },
     {
       "n": 6,
-      "titulo": "Se ancla en Arbitrum",
-      "detalle": "ReportRegistry.submitReport() guarda el hash y emite ReportSubmitted. Es lo único que toca la cadena: ni foto, ni nombre, ni dirección exacta.",
+      "titulo": "Se guarda el comprobante en el teléfono",
+      "detalle": "El adaptador simulado devuelve un comprobante local (ADR-114). Nada se escribe en una cadena pública.",
       "capa": "cadena",
-      "onchain": true
+      "onchain": false
     },
     {
       "n": 7,
       "titulo": "Se evalúa la recompensa",
       "detalle": "La política anti-Sybil revisa límites por wallet y por zona. La corroboración de otro vecino a menos de 300 m se muestra como «N vecinos lo confirmaron»; no hay puntos, saldo ni recompensas (ADR-109).",
       "capa": "dominio",
-      "onchain": true
+      "onchain": false
     },
     {
       "n": 8,
       "titulo": "La red vecinal puede ver el reporte",
       "detalle": "Con la red compartida activa, el mapa se actualiza con el marcador y el vecindario recibe el aviso; sin ella el reporte queda en tu teléfono.",
       "capa": "ui",
-      "onchain": false
-    },
-    {
-      "n": 9,
-      "titulo": "Opcional: aviso a la autoridad (en preparación)",
-      "detalle": "Botón aparte. Genera un folio con las coordenadas y el enlace a la evidencia, pero hoy ninguna autoridad lo recibe: junto a él están los botones para llamar al 105, 116 y 106.",
-      "capa": "escalamiento",
       "onchain": false
     }
   ],
@@ -407,12 +402,12 @@
     {
       "tema": "Hospitales cercanos y tráfico",
       "queHacemos": "Muestra los 5 hospitales y clínicas con urgencias más cercanos, con horario, teléfono y cómo llegar, desde un archivo estático (RENIPRESS de SUSALUD y OpenStreetMap) con su fuente y fecha a la vista; la distancia se calcula en el teléfono. El mapa tiene un botón que abre Google Maps con la capa de tráfico y solo envía el centro del distrito (ADR-113).",
-      "queFaltaria": "El archivo se regenera a mano con scripts/generar-hospitales.mjs y hoy trae RENIPRESS del 2025-08-07: solo 105 de 300 establecimientos con camas tienen coordenadas, el horario del registro puede estar incompleto y la licencia de RENIPRESS no está especificada. No hay datos de tráfico propios ni de saturación de zonas."
+      "queFaltaria": "El archivo se regenera a mano con scripts/generar-hospitales.mjs (RENIPRESS del 2026-11-30 y OpenStreetMap del 2026-12-20): 281 de 317 establecimientos con camas o categoría I-4 o superior tienen coordenadas, el horario del registro puede estar incompleto y los especializados solo entran si dicen atender 24 horas. No hay datos de tráfico propios ni de saturación de zonas."
     },
     {
-      "tema": "Anclaje on-chain",
-      "queHacemos": "Anclaje REAL en Arbitrum Sepolia: contratos desplegados y verificados, la wallet embebida de Privy firma (ADR-050), el gas llega solo (ADR-051) y hay reportes reales de la prueba de campo en el contrato. Quien no active la firma conserva el comprobante simulado, etiquetado (ADR-049).",
-      "queFaltaria": "Producción: cargar en Vercel NEXT_PUBLIC_PRIVY_APP_ID, NEXT_PUBLIC_REPORT_REGISTRY_DEPLOY_BLOCK y GAS_DRIP_PRIVATE_KEY, y hacer push (bloqueado hoy por la conexión a GitHub del equipo). La app de Privy sigue en modo development."
+      "tema": "Cadena pública apagada",
+      "queHacemos": "`main` no ancla ni firma en Arbitrum (ADR-114): el modo simulado está forzado en el código. Los contratos siguen desplegados en Arbitrum Sepolia y el adaptador sigue en el repositorio, sin uso.",
+      "queFaltaria": "Lo anclado antes de ADR-114 no se puede borrar. Sin cadena, `main` no tiene mapa compartido entre vecinos: llega con el backend (staging). Conviene quitar de Vercel las variables de cadena, de Privy y del grifo."
     },
     {
       "tema": "Anti-Sybil",
@@ -426,7 +421,7 @@
     },
     {
       "tema": "Acceso con Google",
-      "queHacemos": "Puerta de acceso selectiva con Auth.js (ADR-035): navegar no pide sesion, reportar y el circulo si. El alias se deriva de la cuenta, asi que entrar desde otro telefono devuelve el mismo seudonimo. Sin base de datos: la sesion es una cookie firmada en el dispositivo. Con Privy (ADR-050), la misma cuenta de Google activa una wallet embebida que firma los anclajes de verdad, con el gas goteado por la plataforma (ADR-051).",
+      "queHacemos": "Puerta de acceso selectiva con Auth.js (ADR-035): navegar no pide sesión, reportar y el círculo sí. El alias se deriva de la cuenta, así que entrar desde otro telefono devuelve el mismo seudonimo. Sin base de datos: la sesion es una cookie firmada en el dispositivo. Con Privy (ADR-050), la misma cuenta de Google activa una wallet embebida que firma los anclajes de verdad, con el gas goteado por la plataforma (ADR-051).",
       "queFaltaria": "Si el despliegue no tiene credenciales de Google, tambien reportar y el circulo se abren solos para no dejar esas rutas inaccesibles. La derivacion del alias es de demostracion, no una KDF."
     },
     {
@@ -458,6 +453,11 @@
       "tema": "Evidencia en IPFS",
       "queHacemos": "CID determinista calculado desde el hash del archivo.",
       "queFaltaria": "Pinata con JWT en variables de entorno de Vercel."
+    },
+    {
+      "tema": "Ubicación redondeada y sin aviso a la autoridad",
+      "queHacemos": "La ubicación de un aviso se redondea a unos 110 m (ADR-115) y la app no envía avisos a ninguna autoridad (ADR-116): quedan las llamadas 105, 116 y 106.",
+      "queFaltaria": "Los avisos guardados antes de ADR-115 conservan unos 11 m en el teléfono de quien los hizo. Un canal real con serenazgo o policía necesita un convenio."
     }
   ],
   "siguientesPasos": [
@@ -488,7 +488,7 @@
     {
       "titulo": "Evaluar Stylus para verificación geoespacial",
       "responsable": "Equipo de contratos",
-      "detalle": "Sigue siendo candidato de roadmap: medir el gas de corroborate() con coordenadas contra una versión Stylus antes de prometer nada en el pitch.",
+      "detalle": "Sigue siendo candidato de roadmap: medir el gas de corroborate() con coordenadas contra una versión Stylus antes de prometer nada.",
       "bloquea": "Nada: es roadmap honesto."
     }
   ],
@@ -535,9 +535,8 @@
       "criterio": "Pitch y demo",
       "peso": 15,
       "evidencia": [
-        "Pestaña Arquitectura que expone el estado real de cada módulo ante el jurado.",
-        "Límites de la beta declarados dentro del producto.",
-        "docs/PITCH.md con guion, tiempos y respuestas a las preguntas difíciles."
+        "Pantalla de arquitectura con el estado real de cada módulo.",
+        "Límites de la beta declarados dentro del producto."
       ]
     }
   ]
