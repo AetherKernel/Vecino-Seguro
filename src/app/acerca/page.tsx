@@ -21,7 +21,9 @@ export const metadata: Metadata = {
 
 const HACEMOS = [
   "Reportar un aviso con foto y ubicación, con tu alias y sin tu nombre.",
-  "Ver el mapa y los sismos que publica el Instituto Geofísico del Perú (IGP).",
+  CONFIG.haySismos
+    ? "Ver el mapa y los sismos que publica el Instituto Geofísico del Perú (IGP)."
+    : "Ver en el mapa los avisos guardados en tu teléfono.",
   "Llamar a la policía, los bomberos o el SAMU (ambulancia) con un toque.",
   "Mostrar los hospitales y clínicas más cercanos, con su horario si lo tenemos.",
   "Compartir tu ubicación con tu familia por un rato, con la app abierta.",
@@ -61,8 +63,9 @@ export default function PaginaAcerca() {
       <section className="space-y-2 px-4">
         <TituloSeccion>Qué es</TituloSeccion>
         <p className="text-sm leading-relaxed text-suave">
-          Una app gratuita para que los vecinos de Lima y Callao avisen de lo que ven, se informen
-          de sismos y de hospitales cercanos, y cuiden a su familia. Se usa desde el celular y no
+          Una app gratuita para que los vecinos de Lima y Callao avisen de lo que ven,{" "}
+          {CONFIG.haySismos ? "se informen de sismos y de" : "encuentren"} hospitales cercanos y
+          cuiden a su familia. Se usa desde el celular y no
           hace falta descargarla de una tienda.
         </p>
         <p className="text-sm leading-relaxed text-suave">

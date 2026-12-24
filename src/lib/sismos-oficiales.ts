@@ -254,7 +254,7 @@ export const NIVELES_INTENSIDAD = [
     etiqueta: "Moderado",
     detalle: "Se movieron las lámparas o el agua.",
   },
-  { grado: 4, id: "fuerte", etiqueta: "Fuerte", detalle: "Se cayeron cosas, costo caminar." },
+  { grado: 4, id: "fuerte", etiqueta: "Fuerte", detalle: "Se cayeron cosas, costó caminar." },
   {
     grado: 5,
     id: "muy_fuerte",

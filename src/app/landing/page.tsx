@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   // `absolute`: la plantilla del layout repetiría el nombre («… · Vecino Seguro»).
   title: { absolute: "Qué es Vecino Seguro" },
   description:
-    "Avisa lo que ves en tu cuadra en tres toques, sin dar tu nombre. Mira los sismos del IGP, encuentra hospitales cerca y cuida a tu familia.",
+    `Avisa lo que ves en tu cuadra en tres toques, sin dar tu nombre. ${CONFIG.haySismos ? "Mira los sismos del IGP, encuentra" : "Encuentra"} hospitales cerca y cuida a tu familia.`,
   alternates: { canonical: "/landing" },
 };
 
@@ -68,7 +68,9 @@ const PREGUNTAS = [
   },
   {
     p: "¿Me avisa si estoy con la app cerrada?",
-    r: "Todavía no. Los avisos del Círculo y los sismos funcionan mientras la app está abierta.",
+    r: CONFIG.haySismos
+      ? "Todavía no. Los avisos del Círculo y los sismos funcionan mientras la app está abierta."
+      : "Todavía no. Los avisos del Círculo funcionan mientras la app está abierta.",
   },
 ] as const;
 
@@ -84,8 +86,8 @@ export default function PaginaLanding() {
           Tu cuadra, más atenta. Sin dar tu nombre.
         </h1>
         <p className="mt-3 text-base leading-relaxed text-suave">
-          Mira los sismos del IGP, encuentra hospitales cerca y cuida a tu familia. Avisa lo que
-          ves en tres toques.
+          {CONFIG.haySismos ? "Mira los sismos del IGP, encuentra" : "Encuentra"} hospitales cerca y
+          cuida a tu familia. Avisa lo que ves en tres toques.
         </p>
 
         <div className="mt-5 flex flex-wrap gap-2">

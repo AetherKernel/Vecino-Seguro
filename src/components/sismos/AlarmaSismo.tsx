@@ -88,7 +88,7 @@ export function AlarmaSismo() {
           {miIntensidad ? (
             <p className="mt-2.5 flex items-center gap-1.5 text-xs text-marca">
               <Icono nombre="check" className="h-3.5 w-3.5" />
-              Gracias. Tu respuesta ya cuenta en lo que sintieron los vecinos.
+              Gracias. Tu respuesta quedó guardada en este teléfono.
             </p>
           ) : (
             <>

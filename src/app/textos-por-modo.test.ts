@@ -36,6 +36,27 @@ describe("textos que dependen del modo de registro", () => {
     expect(html).not.toContain("en tu teléfono.");
   });
 
+  it("sin backend, ningún texto promete los sismos del IGP; con él, sí", async () => {
+    const textos = async (modo: "api" | "simulado") => {
+      const html = await landing(modo);
+      const pagina = (await import("./landing/page")) as { metadata: { description: string } };
+      const { default: Acerca } = (await import("./acerca/page")) as { default: ComponentType };
+      const { default: manifest } = await import("./manifest");
+      return [
+        html,
+        pagina.metadata.description,
+        renderToStaticMarkup(createElement(Acerca)),
+        manifest().description ?? "",
+      ];
+    };
+    for (const texto of await textos("simulado")) expect(texto).not.toMatch(/IGP|sismos/);
+    for (const texto of await textos("api")) expect(texto).toContain("IGP");
+    // Estas piden todo el proveedor de la app para montarse.
+    for (const ruta of ["./layout.tsx", "./page.tsx", "../components/inicio/MiZona.tsx"]) {
+      expect(leer(ruta)).toMatch(/CONFIG\.haySismos\s*\? "(Mira los|Los) sismos/);
+    }
+  });
+
   it("ninguna portada promete un aviso a la autoridad «en preparación»", () => {
     for (const ruta of ["./page.tsx", "./landing/page.tsx"]) {
       expect(leer(ruta)).not.toMatch(/en preparaci[oó]n/);
