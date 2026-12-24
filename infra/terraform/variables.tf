@@ -66,6 +66,12 @@ variable "usar_webhook_autoridad" {
   default     = false
 }
 
+variable "usar_proxy_secret" {
+  description = "true crea el secreto PROXY_SECRET (ADR-132) y lo pasa al servicio. Su valor tiene que estar antes en Vercel (Production): si solo lo tiene el backend, todas las peticiones comparten un cupo."
+  type        = bool
+  default     = false
+}
+
 variable "cuenta_facturacion" {
   description = "ID de la cuenta de facturacion para las alertas de presupuesto. null = sin alertas."
   type        = string
