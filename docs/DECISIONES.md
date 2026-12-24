@@ -2579,7 +2579,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Alargar el tiempo que Next conserva lo adelantado (staleTimes)* — Es experimental, solo retrasa el fallo y no cubre recargar ni abrir la app.
 - *Una librería de service worker* — Una dependencia nueva para unas 40 líneas.
 
-**Decision.** Amplía el ADR-112. public/sw.js se instala al abrir la app en producción (RegistroSinConexion) y atiende solo las navegaciones GET del propio sitio que no van a /api: pide siempre a la red y, solo si ese pedido falla, entrega public/sin-conexion.html. Es lo único que guarda: una página estática sin scripts, sin datos y sin recursos aparte, con los tres números en enlaces tel:, «Reintentar» e «Ir al inicio». El nombre de la caché lleva la huella de la página; al cambiarla cambia sw.js, el teléfono instala la versión nueva y borra la caché anterior. Para apagarlo se pone SIN_CONEXION en false en sw.js y se publica.
+**Decision.** Amplía el ADR-112. public/sw.js se instala al abrir la app en producción (RegistroSinConexion) y atiende solo las navegaciones GET del propio sitio que no van a /api: pide siempre a la red y, solo si ese pedido falla, entrega public/sin-conexion.html. Es lo único que guarda: una página estática sin datos ni recursos aparte, que sirve sin JavaScript, con los tres números en enlaces tel:, «Reintentar» e «Ir al inicio». «Reintentar» recarga para conservar lo que va tras «#», donde viaja la invitación al Círculo. El nombre de la caché lleva la huella de la página; al cambiarla cambia sw.js, el teléfono instala la versión nueva y borra la caché anterior. Para apagarlo se pone SIN_CONEXION en false en sw.js y se publica.
 
 **Consecuencias.**
 

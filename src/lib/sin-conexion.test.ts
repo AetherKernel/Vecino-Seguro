@@ -70,13 +70,17 @@ function montar(opciones: { guion?: string; cajas?: Record<string, Record<string
 }
 
 describe("página sin conexión (ADR-127)", () => {
-  it("lleva los tres números con tel:, sin JavaScript y sin pedir nada más", () => {
+  it("lleva los tres números con tel:, sirve sin JavaScript y no pide nada más", () => {
     for (const t of TELEFONOS_EMERGENCIA) {
       expect(PAGINA).toContain(`href="tel:${t.numero}" aria-label="${t.numero} ${t.nombre}: llamar"`);
     }
     expect(PAGINA.match(/href="tel:/g)).toHaveLength(TELEFONOS_EMERGENCIA.length);
-    expect(PAGINA).not.toMatch(/<script|<link|<img|\bsrc=|url\(|@import|https?:|\son\w+=/i);
-    expect(PAGINA).toContain('<a class="reintentar" href="">');
+    expect(PAGINA).not.toMatch(/<script|<link|<img|\bsrc=|url\(|@import|https?:/i);
+  });
+
+  it("«Reintentar» recarga sin perder la invitación que va tras «#»; sin JavaScript queda el enlace", () => {
+    expect(PAGINA).toContain('<a class="reintentar" href="" onclick="location.reload(); return false">');
+    expect(PAGINA.match(/\son\w+=/gi)).toHaveLength(1);
   });
 
   it("se lee en un celular y usa los colores del estilo de fábrica", () => {

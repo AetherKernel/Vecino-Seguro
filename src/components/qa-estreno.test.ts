@@ -45,6 +45,12 @@ describe("Mapa: la ubicación bloqueada explica qué hacer (V1-002)", () => {
     expect(fuente).toContain('estadoUbicacion === "denegada"');
     expect(fuente).toContain("PASOS_PARA_ACTIVAR_UBICACION");
   });
+
+  it("también si la rechaza en ese momento: con el mapa caído no hay píldora que lo diga", () => {
+    const fuente = leer("./mapa/MapaReportes.tsx");
+    expect(fuente).toMatch(/solicitar\(\);\n\s*setAyudaBloqueo\(true\);/);
+    expect(fuente).toContain('ayudaBloqueo && estadoUbicacion === "denegada" && !posicionUsuario');
+  });
 });
 
 describe("Reportar: la espera deja ver cómo llamar (V1-006)", () => {

@@ -180,7 +180,7 @@ export function MapaReportes() {
     if (motivo === "webgl") setMotor("leaflet");
     else setFalloBase(true);
   };
-  /** Se muestra cómo activar la ubicación cuando el navegador la tiene bloqueada (V1-002). */
+  /** Ya la pidió aquí: si está bloqueada, o la rechaza ahora, se explica cómo activarla (V1-002). */
   const [ayudaBloqueo, setAyudaBloqueo] = useState(false);
   // La ubicacion viene del proveedor compartido: se mantiene al cambiar de pestana y
   // no depende de estar logueado (ADR-023).
@@ -251,7 +251,7 @@ export function MapaReportes() {
       return;
     }
     solicitar();
-    if (estadoUbicacion === "denegada") setAyudaBloqueo(true);
+    setAyudaBloqueo(true);
   };
 
   /** El buscador lleva el mapa al distrito elegido, con el mismo vuelo que «Mi ubicación». */
