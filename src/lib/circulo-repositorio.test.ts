@@ -12,10 +12,12 @@ import {
   DUENO_SIN_LOGIN,
   guardarContactos,
   guardarOtorgamientos,
+  hayContactosAjenos,
   hayContactosSinCuenta,
   limpiarCirculo,
   olvidarPermisosSinCuenta,
   permisosSinCuentaActivos,
+  revisarContactosSinCuenta,
   unirContactosSinCuenta,
 } from "./circulo-repositorio";
 import type { ContactoCirculo } from "./circulo";
@@ -297,6 +299,7 @@ describe("dos cuentas en el mismo teléfono (ADR-139)", () => {
     expect(hayContactosSinCuenta(YO)).toBe(true);
     expect(cargarContactos(YO)).toBeNull();
     const suya = { ...ANA, nombre: "Ana (tía)" };
+    guardarContactos(YO, [suya]);
     expect(unirContactosSinCuenta(YO, [suya])).toEqual([suya, LUIS]);
     expect(cargarContactos(YO)).toEqual([suya, LUIS]);
     expect(hayContactosSinCuenta(YO)).toBe(false);
@@ -311,6 +314,37 @@ describe("dos cuentas en el mismo teléfono (ADR-139)", () => {
     expect(cargarContactos(OTRA)).toBeNull();
     expect(hayContactosSinCuenta(YO)).toBe(true);
     expect(unirContactosSinCuenta(YO, [])).toEqual([LUIS]);
+  });
+
+  it("un «No» por error se puede volver a revisar mientras sigan ahí", () => {
+    const ventana = abrir();
+    ventana.localStorage.setItem(VIEJOS, JSON.stringify([LUIS]));
+    expect(hayContactosAjenos(YO)).toBe(false);
+    dejarContactosSinCuenta(YO);
+    expect(hayContactosAjenos(YO)).toBe(true);
+    revisarContactosSinCuenta(YO);
+    expect(hayContactosAjenos(YO)).toBe(false);
+    expect(hayContactosSinCuenta(YO)).toBe(true);
+    expect(unirContactosSinCuenta(YO, [])).toEqual([LUIS]);
+    expect(hayContactosAjenos(YO)).toBe(false);
+  });
+
+  it("«Sí» conserva a quien se vinculó en otra ventana, que esta no tiene en memoria", () => {
+    const ventana = abrir();
+    ventana.localStorage.setItem(VIEJOS, JSON.stringify([LUIS]));
+    guardarContactos(YO, [ANA]);
+    expect(unirContactosSinCuenta(YO, [])).toEqual([ANA, LUIS]);
+    expect(cargarContactos(YO)).toEqual([ANA, LUIS]);
+  });
+
+  it("si esta ventana no pudo guardar los suyos, «Sí» parte de los que tiene en memoria", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const ventana = abrir();
+    ventana.localStorage.setItem(VIEJOS, JSON.stringify([LUIS]));
+    lleno = true;
+    guardarContactos(YO, [ANA]);
+    lleno = false;
+    expect(unirContactosSinCuenta(YO, [ANA])).toEqual([ANA, LUIS]);
   });
 
   it("si la clave vieja reaparece tras volver a una versión anterior, se pregunta otra vez", () => {
@@ -372,14 +406,18 @@ describe("dos cuentas en el mismo teléfono (ADR-139)", () => {
   it("si ni así entran, el original y los suyos quedan como estaban", () => {
     const viejo = JSON.stringify([LUIS]);
     const suyo = JSON.stringify([ANA]);
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const guardado = casiLleno(viejo.length + suyo.length);
     guardado.set(VIEJOS, viejo);
     guardado.set(`${VIEJOS}:${YO}`, suyo);
     // En memoria tiene a alguien más, que tampoco se pudo guardar.
+    guardarContactos(YO, [ANA, { ...ANA, id: "c4" }]);
     expect(unirContactosSinCuenta(YO, [ANA, { ...ANA, id: "c4" }])).toBeNull();
     expect(guardado.get(VIEJOS)).toBe(viejo);
     expect(guardado.get(`${VIEJOS}:${YO}`)).toBe(suyo);
     expect(hayContactosSinCuenta(YO)).toBe(true);
+    // Que el fallo al guardar no quede anotado para la prueba siguiente.
+    guardarContactos(YO, []);
   });
 
   it("otra ventana de la misma cuenta se entera, para no guardar encima su lista vieja", () => {

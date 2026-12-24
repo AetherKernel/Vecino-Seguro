@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AvisoPermisosDeAntes } from "@/components/circulo/AvisosDeAntes";
+import { AvisosDeAntesEnInicio } from "@/components/circulo/AvisosDeAntes";
 import { HospitalesCercanos } from "@/components/emergencia/HospitalesCercanos";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { AccesoRapido } from "@/components/inicio/AccesoRapido";
@@ -67,7 +67,7 @@ export default function PaginaInicio() {
         <AlarmaSismo />
       </section>
       <section className="px-4 empty:hidden">
-        <AvisoPermisosDeAntes />
+        <AvisosDeAntesEnInicio />
       </section>
 
       <div className="space-y-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-6 lg:space-y-0">

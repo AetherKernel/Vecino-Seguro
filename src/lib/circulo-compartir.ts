@@ -149,6 +149,10 @@ export const TEXTO_PERMISOS_SIN_CUENTA_CORTO =
 export const TEXTO_CONTACTOS_SIN_CUENTA =
   "En este teléfono hay contactos guardados de antes. ¿Son tuyos?";
 
+/** Lo mismo en Inicio. No promete que volverán los avisos: los vínculos viejos piden un código nuevo. */
+export const TEXTO_CONTACTOS_SIN_CUENTA_CORTO =
+  "En este teléfono hay contactos guardados de antes. Dinos en tu Círculo si son tuyos.";
+
 export const TEXTO_CONTACTOS_UNIDOS = "Listo: ya están en tu círculo.";
 
 export const TEXTO_CONTACTOS_AJENOS =

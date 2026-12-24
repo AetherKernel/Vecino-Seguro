@@ -125,6 +125,19 @@ export function hayContactosSinCuenta(dueno: string): boolean {
   return contactosSinCuenta().some((c) => !ajenos.has(c.id));
 }
 
+/** ¿Dijo que no son suyos y siguen ahí? Pudo ser un error: se le deja volver a revisarlos. */
+export const hayContactosAjenos = (dueno: string): boolean =>
+  dueno !== DUENO_SIN_LOGIN && !hayContactosSinCuenta(dueno) && contactosSinCuenta().length > 0;
+
+/** Olvida el «No», así que se pregunta otra vez. */
+export function revisarContactosSinCuenta(dueno: string): void {
+  try {
+    window.localStorage.removeItem(deCuenta(CLAVE_AJENOS, dueno));
+  } catch {
+    // sin almacenamiento: no hay nada que olvidar
+  }
+}
+
 /** «No»: se quedan donde están, para quien entre después. */
 export function dejarContactosSinCuenta(dueno: string): void {
   try {
@@ -140,11 +153,15 @@ export function dejarContactosSinCuenta(dueno: string): void {
 /**
  * «Sí»: se suman a los de esa cuenta, sin repetir los que ya tiene. Devuelve la lista completa, o null si
  * no cupo: entonces no cambia nada y los de antes siguen donde estaban.
+ *
+ * Los suyos se leen de lo guardado, porque otra ventana pudo agregar a alguien. `enMemoria` solo vale si
+ * esta no pudo guardar.
  */
 export function unirContactosSinCuenta(
   dueno: string,
-  suyos: readonly ContactoCirculo[],
+  enMemoria: readonly ContactoCirculo[],
 ): ContactoCirculo[] | null {
+  const suyos = contactosAlDia ? (cargarContactos(dueno) ?? []) : enMemoria;
   const tiene = new Set(suyos.map((c) => c.id));
   const union = [...suyos, ...contactosSinCuenta().filter((c) => !tiene.has(c.id))];
   try {
