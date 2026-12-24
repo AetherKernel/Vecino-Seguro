@@ -7,6 +7,7 @@ import {
   borrarSeleccion,
   guardarSeleccion,
   leerSeleccion,
+  ponerAlDiaSeleccion,
   seleccionDe,
   seleccionIlegible,
 } from "./almacen";
@@ -75,6 +76,62 @@ describe("almacén del estilo elegido", () => {
     expect(() => guardarSeleccion(estiloPorId("noche")!, null)).not.toThrow();
     expect(leerSeleccion(null)).toBeNull();
     expect(() => borrarSeleccion(null)).not.toThrow();
+  });
+});
+
+describe("la paleta de un estilo incluido cambia en una versión nueva", () => {
+  const noche = estiloPorId("noche")!;
+  const viejo = seleccionDe(noche);
+  viejo.variables = { ...viejo.variables, "--color-marca": "#123456" };
+
+  it("se vuelve a guardar una vez: el script de arranque ya pinta la nueva en la carga siguiente", () => {
+    const a = almacenFalso({ [CLAVE_ESTILO]: JSON.stringify(viejo) });
+    expect(correrGuion(a.getItem(CLAVE_ESTILO)).propiedades["--color-marca"]).toBe("#123456");
+    expect(ponerAlDiaSeleccion(noche, leerSeleccion(a)!, a)).toBe(true);
+    expect(leerSeleccion(a)?.id).toBe("noche");
+    expect(correrGuion(a.getItem(CLAVE_ESTILO)).propiedades["--color-marca"]).toBe(noche.colores.marca);
+    expect(ponerAlDiaSeleccion(noche, leerSeleccion(a)!, a)).toBe(false);
+  });
+
+  it("también si cambian los bordes, el tinte, el contraste o el esquema", () => {
+    const s = seleccionDe(noche);
+    const cambios = [
+      { ...s, variables: { ...s.variables, "--radius-xl": "0.1rem" } },
+      { ...s, variables: { ...s.variables, "--factor-tinte": "0.9" } },
+      { ...s, contraste: "alto" as const },
+      { ...s, esquema: "claro" as const },
+    ];
+    for (const c of cambios) expect(ponerAlDiaSeleccion(noche, c, almacenFalso())).toBe(true);
+  });
+
+  it("si ya está al día no escribe, aunque le falte un color fijo que el script no usa", () => {
+    for (const e of ESTILOS_INCLUIDOS) {
+      const s = seleccionDe(e);
+      delete s.variables["--color-exito"];
+      const a = almacenFalso();
+      expect(ponerAlDiaSeleccion(e, s, a), e.id).toBe(false);
+      expect(a.datos.size, e.id).toBe(0);
+    }
+  });
+
+  it("sin espacio para guardar, la app sigue y la elección no se pierde", () => {
+    const texto = JSON.stringify(viejo);
+    const lleno = {
+      ...almacenFalso({ [CLAVE_ESTILO]: texto }),
+      setItem: () => {
+        throw new Error("QuotaExceededError");
+      },
+    };
+    expect(() => ponerAlDiaSeleccion(noche, viejo, lleno)).not.toThrow();
+    expect(lleno.getItem(CLAVE_ESTILO)).toBe(texto);
+  });
+
+  it("el proveedor lo hace al hidratar, solo con los incluidos: un estilo propio no se toca", () => {
+    const f = readFileSync(join(process.cwd(), "src/components/proveedores/EstiloProvider.tsx"), "utf8");
+    expect(f.match(/ponerAlDiaSeleccion\(/g)).toHaveLength(1);
+    expect(f).toMatch(
+      /if \(guardado && incluido\) \{[^}]*aplicarEstiloAlDocumento\(incluido\);\s*ponerAlDiaSeleccion\(incluido, guardado\);\s*\}/,
+    );
   });
 });
 

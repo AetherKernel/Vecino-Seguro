@@ -9,7 +9,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { borrarSeleccion, guardarSeleccion, leerSeleccion, seleccionIlegible } from "@/lib/estilos/almacen";
+import {
+  borrarSeleccion,
+  guardarSeleccion,
+  leerSeleccion,
+  ponerAlDiaSeleccion,
+  seleccionIlegible,
+} from "@/lib/estilos/almacen";
 import { ESTILOS_INCLUIDOS, estiloPorDefecto, estiloPorId } from "@/lib/estilos/catalogo";
 import { borrarEstilosPropios, hayEstilosPropios } from "@/lib/estilos/claves";
 import type { EstiloApp } from "@/lib/estilos/tipos";
@@ -63,10 +69,11 @@ export function ProveedorEstilo({ children }: { children: ReactNode }) {
   useEffect(() => {
     const guardado = leerSeleccion();
     const incluido = guardado ? estiloPorId(guardado.id) : undefined;
-    if (incluido) {
+    if (guardado && incluido) {
       // Lo guardado puede haberse editado a mano: manda el estilo del catalogo, no sus variables.
       setEstilo(incluido);
       aplicarEstiloAlDocumento(incluido);
+      ponerAlDiaSeleccion(incluido, guardado);
     } else if (seleccionIlegible() || (guardado && !hayEstilosPropios())) {
       borrarSeleccion();
       aplicarEstiloAlDocumento(estiloPorDefecto());
