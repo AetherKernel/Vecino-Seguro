@@ -2,6 +2,10 @@ import { readFileSync } from "node:fs";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+// La primera carga, lenta en frío, va aquí y no dentro del límite de tiempo de una prueba.
+import "./landing/page";
+import "./acerca/page";
+import "./manifest";
 
 /**
  * Lo que la app dice de dónde viven los avisos depende del modo de registro: sin backend se
