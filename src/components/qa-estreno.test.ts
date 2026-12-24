@@ -445,7 +445,7 @@ describe("QA de la integración a006af1 (V2-040 a V2-044)", () => {
   it("los chips de categoría dicen cuál está activo, también «Todo» (V2-041)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
     // `aria-pressed` lo pone GrupoChips en cada opción (`ui/controles.test.ts` lo comprueba al dibujarlo).
-    expect(f).toMatch(/\{ valor: "todo", texto: `Todo \(/);
+    expect(f).toMatch(/\{ valor: "todo", texto: conMarca\(filtro === null, `Todo \(/);
     expect(f).toContain('valor={filtro ?? "todo"}');
     expect(f).toContain("alQuitar={() => setFiltro(null)}");
   });
@@ -540,6 +540,16 @@ describe("QA sobre la integración del 24 de diciembre", () => {
     expect(leer("../app/layout.tsx")).not.toMatch(/\bmd:(pl|pb|mt)-/);
     for (const p of ["../app/page.tsx", "../app/landing/page.tsx"]) expect(leer(p), p).toContain(" lateral:hidden");
     expect(leer("./ui/AvisosBreves.tsx")).toContain("lateral:left-64");
+  });
+
+  it("el filtro elegido lleva un visto y no va en azul: «info» queda para lo pendiente (C9, ADR-128)", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f).not.toContain('tono="info"\n              desplaza');
+    expect(f.match(/texto: conMarca\(/g)).toHaveLength(3);
+    expect(f).toMatch(/const conMarca = [\s\S]{0,120}nombre="check"/);
+    expect(leer("./inicio/UltimoSismo.tsx")).not.toContain("text-info");
+    expect(leer("./circulo/PanelCirculo.tsx")).not.toContain("border-info/40");
+    expect(leer("./arquitectura/PanelArquitectura.tsx").match(/text-info/g)).toHaveLength(1);
   });
 
   it("en 192 px Inicio no se desborda y las cinco pestañas caben (V2-063)", () => {

@@ -125,6 +125,17 @@ const MapaLeaflet = bajoDemanda<PropsMapa>(
   opcionesMapa,
 );
 
+/** El filtro elegido lleva un visto además del color, igual en las fechas y en las categorías. */
+const conMarca = (elegido: boolean, texto: string): ReactNode =>
+  elegido ? (
+    <>
+      <Icono nombre="check" className="mr-1 h-3.5 w-3.5 shrink-0" />
+      {texto}
+    </>
+  ) : (
+    texto
+  );
+
 /**
  * En el teléfono va una cosa debajo de otra. Desde 1024 px, el mapa a la izquierda a todo el alto y a
  * la derecha un panel con el buscador, la lista y el detalle; desde 1440 el panel se ensancha.
@@ -383,10 +394,13 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             {/* Fila 2 (ADR-043): el rango de fechas, debajo del tipo de hallazgo. */}
             <GrupoChips
               etiqueta="Desde cuándo"
-              opciones={RANGOS_FECHA.map((r) => ({ valor: r.id, texto: r.etiqueta, nombre: r.nombre }))}
+              opciones={RANGOS_FECHA.map((r) => ({
+                valor: r.id,
+                texto: conMarca(r.id === rango, r.etiqueta),
+                nombre: r.nombre,
+              }))}
               valor={rango}
               onCambio={setRango}
-              tono="info"
               desplaza
               className="pointer-events-auto order-2 [@media(max-height:500px)]:flex-1"
             />
@@ -394,12 +408,15 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             <GrupoChips<IdCategoria | "todo">
               etiqueta="Qué se muestra"
               opciones={[
-                { valor: "todo", texto: `Todo (${totales.todo})` },
+                { valor: "todo", texto: conMarca(filtro === null, `Todo (${totales.todo})`) },
                 ...CATEGORIAS.map((c) => {
                   const total = totales[c.id];
                   return {
                     valor: c.id,
-                    texto: `${c.id === "sismo_sentido" ? "Sentido" : c.nombre.split(" ")[0]} (${total})`,
+                    texto: conMarca(
+                      filtro === c.id,
+                      `${c.id === "sismo_sentido" ? "Sentido" : c.nombre.split(" ")[0]} (${total})`,
+                    ),
                     nombre:
                       c.id === "sismo_sentido" ? `Sismos sentidos por vecinos (${total})` : undefined,
                     categoria: { color: c.color, icono: c.icono },
