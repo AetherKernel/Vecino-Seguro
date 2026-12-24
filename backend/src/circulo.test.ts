@@ -33,7 +33,7 @@ describe("circulo: sesion y entrada", () => {
     ] as const) {
       const r = await pedir(m, metodo, ruta, { cabeceras: conToken(TOKEN) });
       expect(r.status, metodo).toBe(401);
-      expect(r.json).toMatchObject({ ok: false, codigo: "no_autenticado", mensaje: "El circulo pide una cuenta." });
+      expect(r.json).toMatchObject({ ok: false, codigo: "no_autenticado", mensaje: "El círculo pide una cuenta." });
     }
   });
 

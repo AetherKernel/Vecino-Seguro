@@ -1,5 +1,12 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cargarOtorgamientos, guardarOtorgamientos } from "./circulo-repositorio";
+import {
+  alCambiarEnOtraPestana,
+  cargarOtorgamientos,
+  cortadoEnOtraPestana,
+  guardarOtorgamientos,
+  limpiarCirculo,
+} from "./circulo-repositorio";
 import type { OtorgamientoCirculo } from "./circulo-vinculos";
 
 const otorgamiento = (vinculoId: string, clave: string): OtorgamientoCirculo => ({
@@ -25,5 +32,100 @@ describe("permisos del Círculo guardados en el teléfono", () => {
     const bueno = otorgamiento("bueno", "MTIzNDU2Nzg5MDEyMzQ1Ng");
     guardarOtorgamientos([bueno, otorgamiento("malo", "Y29ydGE")]);
     expect(cargarOtorgamientos()).toEqual([bueno]);
+  });
+});
+
+describe("dos pestañas con el mismo Círculo", () => {
+  const CLAVE = "MTIzNDU2Nzg5MDEyMzQ1Ng";
+  const ROSA = otorgamiento("rosa", CLAVE);
+  let lleno = false;
+
+  /** El almacenamiento es común a las dos pestañas; cada una tiene además su copia en memoria. */
+  function abrir() {
+    const guardado = new Map<string, string>();
+    const ventana = Object.assign(new EventTarget(), {
+      localStorage: {
+        getItem: (k: string) => guardado.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          if (lleno) throw new Error("QuotaExceededError");
+          guardado.set(k, v);
+        },
+        removeItem: (k: string) => void guardado.delete(k),
+      },
+    });
+    vi.stubGlobal("window", ventana);
+    return ventana;
+  }
+
+  afterEach(() => {
+    lleno = false;
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("no se envía con un permiso que la otra cortó, vació o nunca guardó", () => {
+    abrir();
+    guardarOtorgamientos([ROSA]);
+    expect(cortadoEnOtraPestana("rosa")).toBe(false);
+    guardarOtorgamientos([{ ...ROSA, revocadoEn: 2 }]);
+    expect(cortadoEnOtraPestana("rosa")).toBe(true);
+    guardarOtorgamientos([ROSA]);
+    limpiarCirculo();
+    expect(cortadoEnOtraPestana("rosa")).toBe(true);
+  });
+
+  it("sin almacenamiento no se calla a quien comparte", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    abrir();
+    lleno = true;
+    guardarOtorgamientos([ROSA]);
+    expect(cortadoEnOtraPestana("rosa")).toBe(false);
+    lleno = false;
+    guardarOtorgamientos([]);
+    expect(cortadoEnOtraPestana("rosa")).toBe(true);
+  });
+
+  it("al recortar la lista, uno en pie no se cae por muchos cortados", () => {
+    abrir();
+    const cortados = Array.from({ length: 40 }, (_, i) => ({
+      ...otorgamiento(`viejo-${i.toString()}`, CLAVE),
+      revocadoEn: 2,
+    }));
+    guardarOtorgamientos([...cortados, ROSA]);
+    expect(cargarOtorgamientos()).toHaveLength(30);
+    expect(cortadoEnOtraPestana("rosa")).toBe(false);
+  });
+
+  it("se entera de lo que cambia la otra, y solo de los permisos", () => {
+    const ventana = abrir();
+    const avisar = vi.fn();
+    const parar = alCambiarEnOtraPestana(avisar);
+    const llega = (key: string | null) =>
+      ventana.dispatchEvent(Object.assign(new Event("storage"), { key }));
+    llega("vecino-seguro:circulo:v1");
+    expect(avisar).not.toHaveBeenCalled();
+    llega("vecino-seguro:circulo-otorgados:v1");
+    llega(null);
+    expect(avisar).toHaveBeenCalledTimes(2);
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    lleno = true;
+    guardarOtorgamientos([ROSA]);
+    llega(null);
+    expect(avisar).toHaveBeenCalledTimes(2);
+    lleno = false;
+    guardarOtorgamientos([ROSA]);
+    parar();
+    llega(null);
+    expect(avisar).toHaveBeenCalledTimes(2);
+  });
+
+  it("el envío, su final y el reintento del corte miran lo guardado", () => {
+    const proveedor = readFileSync(
+      new URL("../components/proveedores/CirculoProvider.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(proveedor).toContain('"activo" && !cortadoEnOtraPestana(o.vinculoId))');
+    expect(proveedor).toMatch(/const sigueVigente =\s*!cortadoEnOtraPestana\(o\.vinculoId\) &&/);
+    expect(proveedor).toContain("[...otorgamientosRef.current, ...cargarOtorgamientos()].some(");
   });
 });

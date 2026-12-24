@@ -99,6 +99,17 @@ describe("dejar de compartir", () => {
     expect(m.cortar).toHaveBeenCalledTimes(2 + 3);
   });
 
+  it("espera un minuto a un envío perdido; después, que el servidor no conozca el vínculo ya vale", async () => {
+    // `montar` da por malo el corte mientras haya duda, como el 404 de un vínculo sin envíos.
+    const m = montar(() => true);
+    void m.pedir(ROSA, true);
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(m.alias()).toEqual(["vecina-1"]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(m.alias()).toEqual([]);
+    expect(m.cortar.mock.calls.map(([, dudoso]) => dudoso)).toEqual([true, true, true, false]);
+  });
+
   it("volver a aceptar lo cancela, sin pedir otro corte que apagaría lo nuevo", async () => {
     const m = montar(() => false);
     void m.pedir(ROSA);
@@ -109,8 +120,19 @@ describe("dejar de compartir", () => {
     expect(m.alias()).toEqual([]);
   });
 
-  it("el aviso dice a quién, el plazo, y que ya no se envía", () => {
-    expect(textoCorteSinConfirmar("vecina-1")).toMatch(/ya no le envía tu ubicación a vecina-1.*unos 15 minutos/);
+  it("el aviso dice a quién, el plazo, y no afirma que le llegó un punto", () => {
+    expect(textoCorteSinConfirmar("vecina-1")).toMatch(
+      /ya no le envía tu ubicación a vecina-1.*si ya le había llegado tu ubicación.*unos 15 minutos/,
+    );
+  });
+
+  it("el aviso no sale si el vínculo volvió a estar activo", () => {
+    const pantalla = readFileSync(
+      new URL("../components/circulo/VincularCirculo.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(pantalla).toMatch(/cortesPendientes\.filter\(\s*\(c\) => !activos\.some/);
+    expect(pantalla).toContain("{sinConfirmar.map(");
   });
 
   it("todo lo que corta pasa por aquí, y vaciar el Círculo no lo cancela", () => {
@@ -121,6 +143,18 @@ describe("dejar de compartir", () => {
     // Solo cuenta un permiso NUEVO: que la lista quede vacía no es volver a aceptar.
     expect(proveedor).toMatch(/x\.revocadoEn === null && x\.otorgadoEn > o\.otorgadoEn/);
     expect(proveedor).toMatch(/if \(!sigueVigente\) void pedirCorte\(o, resultado === "fallo"\)/);
-    expect(proveedor).toMatch(/if \(objetivo\) void pedirCorte\(objetivo\)/);
+    expect(proveedor).toMatch(/if \(objetivo\) void pedirCorte\(objetivo, envioPerdido\(objetivo\)\)/);
+  });
+
+  it("vaciar el Círculo también corta a cada persona activa, y la pregunta lo dice", () => {
+    const leer = (ruta: string) => readFileSync(new URL(ruta, import.meta.url), "utf8");
+    const vaciar = /const reiniciarCirculo = useCallback\([\s\S]*?\n  \}, \[/.exec(
+      leer("../components/proveedores/CirculoProvider.tsx"),
+    )?.[0];
+    expect(vaciar).toMatch(/vigenciaDe\(o, ahora\) === "activo"/);
+    expect(vaciar).toContain("for (const o of activos) void pedirCorte(o, envioPerdido(o));");
+    expect(leer("../components/circulo/PanelCirculo.tsx")).toContain(
+      "También dejas de compartir tu ubicación.",
+    );
   });
 });

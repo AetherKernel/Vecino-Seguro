@@ -136,16 +136,16 @@ describe("POST /api/escalamiento (contrato, con el interruptor encendido)", () =
     expect(rc.json).toMatchObject({ simulado: false, aceptado: false });
   });
 
-  it("valida igual que antes: 400 Cuerpo invalido y 422 por campos faltantes", async () => {
+  it("valida igual que antes: 400 Cuerpo inválido y 422 por campos faltantes", async () => {
     const m = montar({ avisoAAutoridadActivo: true });
     const roto = await pedir(m, "POST", "/api/escalamiento", { crudo: "no" });
     expect(roto.status).toBe(400);
-    expect(roto.json).toMatchObject({ error: "Cuerpo invalido", codigo: "entrada_invalida", ok: false });
+    expect(roto.json).toMatchObject({ error: "Cuerpo inválido", codigo: "entrada_invalida", ok: false });
 
     for (const malo of [{ ...ESCALAMIENTO, contentHash: "0x1234" }, { ...ESCALAMIENTO, destino: "bomberos" }, { ...ESCALAMIENTO, coordenada: { lat: "x", lng: 1 } }]) {
       const r = await pedir(m, "POST", "/api/escalamiento", { cuerpo: malo });
       expect(r.status).toBe(422);
-      expect(r.json.error).toBe("Faltan campos o el hash del reporte no es valido");
+      expect(r.json.error).toBe("Faltan campos o el hash del reporte no es válido");
     }
   });
 
