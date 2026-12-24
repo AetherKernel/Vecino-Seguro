@@ -583,6 +583,12 @@ describe("QA sobre la integración del 24 de diciembre", () => {
     );
   });
 
+  it("«Ver tu respuesta» sale solo cuando ya hay una (V2-064)", () => {
+    const f = leer("./sismos/ListaSismos.tsx");
+    expect(f).toMatch(/\{mapa\.totalRespuestas > 0 \? \([\s\S]*?"Ver"\} tu respuesta/);
+    expect(f).not.toContain("Todavía no respondiste cómo");
+  });
+
   it("en 192 px Inicio no se desborda y las cinco pestañas caben (V2-063)", () => {
     expect(leer("../app/page.tsx")).toContain("flex flex-wrap items-center justify-between");
     expect(leer("./navegacion/BarraPestanas.tsx").match(/toque max-\[14rem\]:min-w-0!/g)).toHaveLength(2);
