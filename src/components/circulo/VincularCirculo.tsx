@@ -12,8 +12,11 @@ import { Aviso } from "@/components/ui/primitivos";
 import { validarTelefono } from "@/lib/circulo";
 import {
   PASOS_PARA_ACTIVAR_UBICACION,
+  TEXTO_CORTE_SIN_CONFIRMAR,
   TEXTO_UBICACION_EXACTA,
   estadoDeCompartir,
+  estadoDeEnvio,
+  type EstadoDeEnvio,
 } from "@/lib/circulo-compartir";
 import {
   DURACIONES_COMPARTIR,
@@ -21,6 +24,7 @@ import {
   restanteLegible,
   vigenciaDe,
   type InvitacionCirculo,
+  type OtorgamientoCirculo,
 } from "@/lib/circulo-vinculos";
 
 /**
@@ -501,8 +505,15 @@ function Consentimiento({
 
 type Vista = "cerrado" | "mostrar" | "leer";
 
+const ETIQUETA_ENVIO: Record<EstadoDeEnvio, string> = {
+  enviando: "Enviando tu ubicación…",
+  enviada: "Tu ubicación se envió",
+  efimero: "Puede que no le llegue",
+  falla: "No se está enviando",
+};
+
 export function VincularCirculo() {
-  const { otorgamientos, revocarOtorgamiento, estadoCanal } = useCirculo();
+  const { otorgamientos, revocarOtorgamiento, envios } = useCirculo();
   const { coordenada, estado: estadoUbicacion, solicitar } = useUbicacion();
   const [vista, setVista] = useState<Vista>("cerrado");
   const [pendiente, setPendiente] = useState<InvitacionCirculo | null>(null);
@@ -555,6 +566,10 @@ export function VincularCirculo() {
   const activos = otorgamientos.filter((o) => vigenciaDe(o, ahora) === "activo");
   // «Compartes» solo si ya salió una posición del teléfono (V1-009).
   const compartir = estadoDeCompartir(estadoUbicacion, coordenada !== null);
+  const envioDe = (o: OtorgamientoCirculo) => estadoDeEnvio(envios[o.vinculoId], Date.now());
+  const hayEnvio = (estado: EstadoDeEnvio) =>
+    compartir === "compartiendo" && activos.some((o) => envioDe(o) === estado);
+  const todoSale = compartir === "compartiendo" && activos.every((o) => envioDe(o) === "enviada");
 
   return (
     <section className="space-y-2">
@@ -612,15 +627,18 @@ export function VincularCirculo() {
         />
       ) : null}
 
-      {/* Si el canal no confirma, quien comparte lo VE — fingir que se comparte cuando
+      {/* Si un envío no sale, quien comparte lo VE — fingir que se comparte cuando
           nada llega seria repetir la mentira que este rediseno vino a matar. */}
-      {activos.length > 0 && estadoCanal === "fallando" ? (
-        <Aviso tono="alerta" icono="alerta">
-          Tus posiciones no están llegando al canal. Revisa tu conexión; tu contacto te verá como
-          &ldquo;sin señal&rdquo; mientras tanto.
-        </Aviso>
+      {hayEnvio("falla") ? (
+        <div role="alert">
+          <Aviso tono="alerta" icono="alerta">
+            Tu ubicación no se está enviando a{" "}
+            {activos.filter((o) => envioDe(o) === "falla").map((o) => o.aliasObservador).join(", ")}.
+            Revisa tu conexión: lo volvemos a intentar cada 20 segundos.
+          </Aviso>
+        </div>
       ) : null}
-      {activos.length > 0 && estadoCanal === "efimero" ? (
+      {hayEnvio("efimero") ? (
         <Aviso tono="info" icono="alerta">
           Por ahora entre teléfonos distintos puede que el Círculo no funcione bien: lo estamos
           terminando de preparar. Si no te llega la ubicación de alguien, vuelve a intentarlo en un rato.
@@ -661,7 +679,7 @@ export function VincularCirculo() {
       {activos.length > 0 ? (
         <div className="tarjeta divide-y divide-borde p-0">
           <p className="px-4 pt-3 text-xs font-medium text-texto">
-            {compartir === "compartiendo"
+            {todoSale
               ? "Compartes tu ubicación con"
               : "Aceptaste compartir tu ubicación con"}
           </p>
@@ -673,7 +691,7 @@ export function VincularCirculo() {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-mono text-xs text-texto">{o.aliasObservador}</p>
                 <p className="text-xs text-tenue">
-                  {compartir === "compartiendo" ? "" : "Todavía no se comparte · "}
+                  {todoSale ? "" : `${compartir === "compartiendo" ? ETIQUETA_ENVIO[envioDe(o)] : "Todavía no se comparte"} · `}
                   {restanteLegible(o.expiraEn, ahora)}
                 </p>
               </div>
@@ -682,8 +700,10 @@ export function VincularCirculo() {
                 pregunta={`¿Dejar de compartir tu ubicación con ${o.aliasObservador}? Esa persona verá que dejaste de compartir.`}
                 etiquetaConfirmar="Sí, dejar"
                 onConfirmar={() => {
-                  revocarOtorgamiento(o.vinculoId);
                   setCorte(`Dejaste de compartir tu ubicación con ${o.aliasObservador}.`);
+                  void revocarOtorgamiento(o.vinculoId).then((avisado) => {
+                    if (!avisado) setCorte(TEXTO_CORTE_SIN_CONFIRMAR);
+                  });
                 }}
                 className="toque shrink-0 rounded-xl border border-alerta/40 px-3 text-xs font-semibold text-alerta"
               />
