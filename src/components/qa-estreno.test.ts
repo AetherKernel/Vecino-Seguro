@@ -455,6 +455,10 @@ describe("QA sobre la integración del 24 de diciembre", () => {
     expect(tarjeta).toContain("mt-[calc(88px+1.875rem)]");
     expect(tarjeta).not.toContain("absolute");
     expect(f).toContain("recuadro-mapa relative");
+    // El chip de ubicación tapaba «Reintentar»: se oculta, y el botón redondo hace lo mismo.
+    expect(f).toContain('className="chip-ubicacion ');
+    expect(f.match(/onClick=\{ubicarme\}/g)).toHaveLength(2);
+    expect(leer("../app/globals.css")).toMatch(/^\.recuadro-mapa:has\(\[data-fallo-mapa\]\) \.chip-ubicacion \{\s*display: none;/m);
     expect(leer("../app/globals.css")).toMatch(/^\.recuadro-mapa:has\(\[data-fallo-mapa\]\) \{[^}]*height: auto;/m);
   });
 

@@ -429,6 +429,10 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 .recuadro-mapa:has([data-fallo-mapa]) > * {
   grid-area: 1 / 1;
 }
+/* Flota donde va la tarjeta. El botón redondo de la derecha hace lo mismo y queda libre. */
+.recuadro-mapa:has([data-fallo-mapa]) .chip-ubicacion {
+  display: none;
+}
 @media (min-width: 48rem) {
   .recuadro-mapa:has([data-fallo-mapa]) {
     min-height: 58dvh;

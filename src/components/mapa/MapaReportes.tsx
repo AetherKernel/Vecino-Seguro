@@ -420,7 +420,7 @@ export function MapaReportes() {
           <button
             type="button"
             onClick={ubicarme}
-            className="toque absolute bottom-9 left-3 z-[1100] flex max-w-[calc(100%-2.5rem-136px)] items-center gap-2 rounded-[22px] border border-borde bg-superficie px-[clamp(8px,calc(20px-0.375rem),14px)] py-1.5 text-center text-xs font-medium leading-tight wrap-anywhere text-suave shadow-lg backdrop-blur"
+            className="chip-ubicacion toque absolute bottom-9 left-3 z-[1100] flex max-w-[calc(100%-2.5rem-136px)] items-center gap-2 rounded-[22px] border border-borde bg-superficie px-[clamp(8px,calc(20px-0.375rem),14px)] py-1.5 text-center text-xs font-medium leading-tight wrap-anywhere text-suave shadow-lg backdrop-blur"
           >
             {estadoUbicacion === "denegada"
               ? "Ubicación bloqueada"
