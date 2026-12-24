@@ -439,8 +439,8 @@ function Consentimiento({
       </p>
       <p className="text-xs leading-relaxed text-suave">
         Si aceptas, tu posición viajará cifrada y solo esa persona podrá abrirla. Tú eliges por
-        cuánto tiempo, y puedes cortar cuando quieras con &ldquo;Dejar de compartir&rdquo; — sin
-        avisar ni esperar el plazo.
+        cuánto tiempo. Puedes cortar cuando quieras con &ldquo;Dejar de compartir&rdquo;, sin
+        esperar el plazo. Esa persona verá que dejaste de compartir.
       </p>
 
       <fieldset>
@@ -672,7 +672,7 @@ export function VincularCirculo() {
               </div>
               <BotonConfirmar
                 etiqueta="Dejar de compartir"
-                pregunta={`¿Dejar de compartir tu ubicación con ${o.aliasObservador}?`}
+                pregunta={`¿Dejar de compartir tu ubicación con ${o.aliasObservador}? Esa persona verá que dejaste de compartir.`}
                 etiquetaConfirmar="Sí, dejar"
                 onConfirmar={() => {
                   revocarOtorgamiento(o.vinculoId);
