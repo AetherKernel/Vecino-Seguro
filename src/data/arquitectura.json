@@ -158,6 +158,7 @@
         "src/lib/hospitales.ts",
         "src/data/hospitales.json",
         "scripts/generar-hospitales.mjs",
+        "scripts/correcciones-hospitales.mjs",
         "src/components/mapa/BotonTrafico.tsx",
         "src/lib/trafico.ts"
       ]
