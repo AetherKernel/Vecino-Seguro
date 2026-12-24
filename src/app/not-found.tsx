@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
 import { Icono } from "@/components/ui/Icono";
 
 export const metadata = { title: "Esta página no existe" };
@@ -19,6 +20,8 @@ export default function NoEncontrado() {
       >
         Ir al inicio
       </Link>
+
+      <LlamadaUrgente className="mt-8 w-full max-w-xs text-left" />
     </div>
   );
 }
