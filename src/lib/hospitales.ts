@@ -114,15 +114,21 @@ export function urlComoLlegar(e: Pick<Establecimiento, "lat" | "lon">): string {
 
 type DatosParaTipo = Pick<Establecimiento, "nombre" | "clasificacion" | "institucion">;
 
+/** Los datos traen tildes unas veces sí y otras no: se compara sin ellas. */
+const paraComparar = (texto: string) =>
+  texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
 /** El tipo que entiende un vecino: «Hospital», «Clínica», «Centro de salud»… sin siglas. */
 function tipoParaVecino(e: DatosParaTipo): string {
-  const clasif = e.clasificacion.toLowerCase();
-  const nombre = e.nombre.toLowerCase();
+  const clasif = paraComparar(e.clasificacion);
+  const nombre = paraComparar(e.nombre);
   if (clasif.includes("instituto")) return "Instituto de salud";
   if (clasif.includes("centros de salud")) return "Centro de salud";
   if (clasif.includes("centros medicos")) return "Centro médico";
-  if (/\bcl[ií]nica\b/.test(nombre)) return "Clínica";
+  if (/\bclinica\b/.test(nombre)) return "Clínica";
   if (/\bhospital\b/.test(nombre)) return "Hospital";
+  if (/\bcentro medico\b/.test(nombre)) return "Centro médico";
+  if (/\bpoliclinico\b/.test(nombre)) return "Policlínico";
   if (clasif === "clinica") return "Clínica";
   if (clasif.includes("hospital")) return e.institucion === "Privado" ? "Clínica" : "Hospital";
   return "Establecimiento de salud";
@@ -156,7 +162,6 @@ export function descripcionParaVecino(
       quien = `${tipo} de la municipalidad`;
       break;
     case "Sanidad del Ejército":
-    case "Sanidad del Ejercito": // asi viene en los datos generados
       quien = `${tipo} del Ejército`;
       break;
     case "Sanidad de la Marina":
