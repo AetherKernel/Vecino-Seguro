@@ -62,6 +62,9 @@ export function BarraPestanas() {
        * Una sola barra con dos formas (ADR-028): abajo y horizontal en movil, lateral y
        * vertical desde `md`. Se resuelve con clases responsivas y no con JavaScript para
        * que no haya diferencia entre lo que se pinta en el servidor y en el cliente.
+       *
+       * En un reloj (menos de 224 px) cinco pestañas de 44 px no caben y «Cuenta» quedaba
+       * cortada: ahí se reparten el ancho (V2-063). El alto sigue siendo de 44.
        */
       className="fixed inset-x-0 bottom-0 z-50 border-t border-borde bg-superficie/95 backdrop-blur safe-abajo md:inset-y-0 md:right-auto md:w-60 md:border-r md:border-t-0 md:pb-0"
     >
@@ -81,7 +84,7 @@ export function BarraPestanas() {
                   href={pestana.href}
                   aria-current={activa ? "page" : undefined}
                   aria-label="Reportar: crear un reporte nuevo"
-                  className={`toque -mt-5 flex w-full flex-col items-center gap-1 pb-2 md:mt-2 md:mb-1 md:flex-row md:justify-start md:gap-3 ${activa ? "md:bg-marca-oscura" : "md:border md:border-marca/60"} md:rounded-xl md:px-3 md:pb-0`}
+                  className={`toque max-[14rem]:min-w-0! -mt-5 flex w-full flex-col items-center gap-1 pb-2 md:mt-2 md:mb-1 md:flex-row md:justify-start md:gap-3 ${activa ? "md:bg-marca-oscura" : "md:border md:border-marca/60"} md:rounded-xl md:px-3 md:pb-0`}
                 >
                   <span
                     className={`grid h-12 w-12 place-items-center rounded-full border-4 border-fondo shadow-lg transition md:h-6 md:w-6 md:border-0 md:bg-transparent md:shadow-none ${
@@ -105,7 +108,7 @@ export function BarraPestanas() {
               <Link
                 href={pestana.href}
                 aria-current={activa ? "page" : undefined}
-                className={`toque flex w-full flex-col items-center justify-center gap-1 py-2.5 transition md:flex-row md:justify-start md:gap-3 md:rounded-xl md:px-3 md:py-2 ${
+                className={`toque max-[14rem]:min-w-0! flex w-full flex-col items-center justify-center gap-1 py-2.5 transition md:flex-row md:justify-start md:gap-3 md:rounded-xl md:px-3 md:py-2 ${
                   activa ? "text-marca md:bg-marca/10" : "text-tenue md:hover:bg-superficie-alta"
                 }`}
               >

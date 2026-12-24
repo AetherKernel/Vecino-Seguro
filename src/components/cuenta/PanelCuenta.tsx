@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
+import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { AccesoGoogle } from "@/components/cuenta/AccesoGoogle";
 import { BorrarCuenta } from "@/components/cuenta/BorrarCuenta";
 import { PreferenciasAvisos } from "@/components/cuenta/PreferenciasAvisos";
@@ -16,7 +17,7 @@ import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { describirPolitica } from "@/lib/antisybil";
 import { CONFIG } from "@/lib/config";
-import { archivoDeMisDatos } from "@/lib/mis-datos";
+import { archivoDeMisDatos, CIRCULO_EN_MIS_DATOS } from "@/lib/mis-datos";
 import type { Reporte } from "@/lib/tipos";
 
 /**
@@ -51,6 +52,8 @@ export function PanelCuenta() {
 function ContenidoCuenta() {
   const { identidad, cuenta, misReportes, registro, reiniciarDemo, descargarMisDatos, cargando } =
     useApp();
+  /** Hasta leer el Círculo del teléfono no se sabe qué se compartió: ni va al archivo ni se promete. */
+  const { listo: circuloListo, otorgamientos } = useCirculo();
   const [detalle, setDetalle] = useState<Reporte | null>(null);
   const [parte, setParte] = useState<Parte>("cuenta");
   useEffect(() => {
@@ -83,7 +86,11 @@ function ContenidoCuenta() {
       return;
     }
 
-    const archivo = archivoDeMisDatos(resultado.datos, Date.now());
+    const archivo = archivoDeMisDatos(
+      resultado.datos,
+      Date.now(),
+      circuloListo ? otorgamientos : undefined,
+    );
     const url = URL.createObjectURL(new Blob([archivo.contenido], { type: archivo.tipo }));
     const enlace = document.createElement("a");
     enlace.href = url;
@@ -197,6 +204,10 @@ function ContenidoCuenta() {
               tus reportes con la ubicación aproximada, tus confirmaciones, los avisos que reportaste
               y lo que aceptaste. {registro.explicacion}
             </p>
+
+            {circuloListo ? (
+              <p className="text-xs leading-relaxed text-suave">{CIRCULO_EN_MIS_DATOS}</p>
+            ) : null}
 
             <Boton
               onClick={() => void manejarDescarga()}

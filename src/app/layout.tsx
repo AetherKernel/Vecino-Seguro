@@ -94,11 +94,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                       md:pl-60 deja sitio a la barra lateral de escritorio; en movil la barra
                       va abajo y ese hueco no existe. La columna de lectura se ensancha un
                       poco en pantallas grandes, pero no tanto como para que las lineas de
-                      texto se vuelvan incomodas.
+                      texto se vuelvan incomodas. Una pantalla con data-pantalla-ancha (el mapa)
+                      usa todo el ancho desde 1024 y pone ella misma el pie.
                     */}
                       <div className="md:pl-60">
-                        <div className="mx-auto flex min-h-dvh max-w-lg flex-col md:max-w-2xl">
-                          <main id="contenido" tabIndex={-1} className="flex-1 espacio-barra outline-none md:pb-10">
+                        <div className="group/columna mx-auto flex min-h-dvh max-w-lg flex-col md:max-w-2xl lg:has-[[data-pantalla-ancha]]:max-w-none">
+                          <main id="contenido" tabIndex={-1} className="flex-1 espacio-barra outline-none md:pb-10 lg:has-[[data-pantalla-ancha]]:pb-0!">
                             {children}
                           </main>
                           {/*
@@ -106,7 +107,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                           recupera parte del colchon que main deja para la barra movil;
                           espacio-barra le da al pie su propia holgura sobre esa barra.
                         */}
-                          <footer className="espacio-barra -mt-10 px-4 md:mt-0 md:pb-8">
+                          <footer className="espacio-barra -mt-10 px-4 md:mt-0 md:pb-8 lg:group-has-[[data-pantalla-ancha]]/columna:hidden">
                             <RedesSociales conTitulo />
                             <PieLegal />
                           </footer>
