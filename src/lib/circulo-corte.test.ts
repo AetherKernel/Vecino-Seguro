@@ -126,13 +126,24 @@ describe("dejar de compartir", () => {
     );
   });
 
+  it("el aviso trae el foco o se anuncia como `alert`, nunca las dos cosas (V2-070)", () => {
+    const leer = (n: string) =>
+      readFileSync(new URL(`../components/circulo/${n}.tsx`, import.meta.url), "utf8");
+    const aviso = leer("AvisosDeCorte");
+    expect(aviso).toContain('role={conFoco ? "group" : "alert"}');
+    // Los que ya estaban al abrir la página no mueven la vista.
+    expect(aviso).toContain("esNuevo && focoLibre(document)");
+    expect(aviso).toContain("esNuevo={!deAntes.includes(vinculoId)}");
+    expect(leer("VincularCirculo")).toContain("<AvisosDeCorte />");
+  });
+
   it("el aviso no sale si el vínculo volvió a estar activo", () => {
     const pantalla = readFileSync(
-      new URL("../components/circulo/VincularCirculo.tsx", import.meta.url),
+      new URL("../components/circulo/AvisosDeCorte.tsx", import.meta.url),
       "utf8",
     );
     expect(pantalla).toMatch(/cortesPendientes\.filter\(\s*\(c\) => !activos\.some/);
-    expect(pantalla).toContain("{sinConfirmar.map(");
+    expect(pantalla).toContain("sinConfirmar.map(");
   });
 
   it("todo lo que corta pasa por aquí, y vaciar el Círculo no lo cancela", () => {
