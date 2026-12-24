@@ -3,13 +3,14 @@
 import { useSismosOficiales } from "@/components/sismos/useSismosOficiales";
 import { Icono } from "@/components/ui/Icono";
 import { tiempoRelativo } from "@/lib/formato";
+import { textoSinSismos } from "@/lib/sismos-oficiales";
 
 /**
  * El último sismo que publicó el IGP. Es lo único "vivo" en cualquier zona, así que la
  * portada nunca queda vacía. La app no detecta nada: la detección es del IGP.
  */
 export function UltimoSismo() {
-  const { sismos, cargando, degradado, ahora } = useSismosOficiales();
+  const { sismos, cargando, degradado, noDisponible, ahora } = useSismosOficiales();
   const ultimo = sismos[0]?.sismo;
 
   return (
@@ -29,11 +30,7 @@ export function UltimoSismo() {
           </>
         ) : (
           <p className="mt-0.5 text-xs leading-relaxed text-suave">
-            {cargando
-              ? "Consultando al IGP…"
-              : degradado
-                ? "No pudimos consultar al IGP ahora. Vuelve a intentarlo en unos minutos."
-                : "El IGP no tiene sismos recientes que mostrar."}
+            {cargando ? "Consultando al IGP…" : textoSinSismos({ degradado, noDisponible })}
           </p>
         )}
       </div>

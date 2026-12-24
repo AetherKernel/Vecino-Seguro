@@ -4,6 +4,7 @@ import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { AccesoRapido } from "@/components/inicio/AccesoRapido";
 import { InvitarInstalar } from "@/components/inicio/InvitarInstalar";
 import { MiZona } from "@/components/inicio/MiZona";
+import { NotaAcceso } from "@/components/inicio/NotaAcceso";
 import { PrecargaMapa } from "@/components/mapa/PrecargaMapa";
 import { UltimoSismo } from "@/components/inicio/UltimoSismo";
 import { AlarmaSismo } from "@/components/sismos/AlarmaSismo";
@@ -71,7 +72,9 @@ export default function PaginaInicio() {
               Tu cuadra, más atenta. Sin dar tu nombre.
             </h1>
             <p className="mt-3 text-base leading-relaxed text-suave">
-              Mira los sismos del IGP, encuentra hospitales cerca y cuida a tu familia.
+              {CONFIG.modoRegistro === "api"
+                ? "Mira los sismos del IGP, encuentra hospitales cerca y cuida a tu familia."
+                : "Encuentra hospitales cerca y cuida a tu familia."}
             </p>
 
             <Link
@@ -141,7 +144,7 @@ export default function PaginaInicio() {
               >
                 Crear mi Círculo
               </Link>
-              <p className="mt-2 text-center text-xs text-tenue">Entras con Google.</p>
+              <NotaAcceso />
             </div>
           </section>
 

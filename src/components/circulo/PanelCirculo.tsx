@@ -345,8 +345,8 @@ function AccesoRequerido() {
           </button>
         ) : (
           <p className="mt-5 rounded-xl border border-borde bg-superficie-alta p-3 text-xs leading-relaxed text-tenue">
-            El acceso con Google todavía no está configurado en este despliegue, así que el círculo
-            no se puede activar aún.
+            Por ahora entrar con Google no está disponible, así que el Círculo no se puede activar
+            todavía.
           </p>
         )}
       </div>

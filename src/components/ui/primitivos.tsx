@@ -75,9 +75,10 @@ export function Dato({
   mono?: boolean;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 py-1.5">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5">
       <span className="text-xs text-tenue">{etiqueta}</span>
-      <span className={`text-right text-sm text-texto ${mono ? "font-mono text-xs" : ""}`}>
+      {/* Baja de renglón solo si su palabra más larga no cabe al lado: letra al 200 % (V2-042). */}
+      <span className={`min-w-0 grow basis-[min-content] break-words text-right text-sm text-texto ${mono ? "font-mono text-xs" : ""}`}>
         {valor}
       </span>
     </div>

@@ -69,13 +69,12 @@ export function AccesoGoogle() {
       <section>
         <div className="mb-2 flex items-center justify-between">
           <h2 className="etiqueta-seccion">Acceso</h2>
-          <EtiquetaSimulado titulo="Falta configurar las credenciales de Google en el entorno" />
+          <EtiquetaSimulado titulo="Por ahora no se pide entrar con Google" />
         </div>
         {avisoError}
         <Aviso tono="info" icono="candado">
-          El acceso con Google no está configurado en este despliegue, así que la puerta de
-          entrada está abierta y todos usan un seudónimo local. Al configurarlo, la app
-          volverá a pedir cuenta para entrar.
+          Por ahora puedes usar la app sin entrar con Google: tu nombre de usuario inventado se
+          crea solo en este teléfono. Cuando se active, la app te pedirá entrar con tu cuenta.
         </Aviso>
       </section>
     );

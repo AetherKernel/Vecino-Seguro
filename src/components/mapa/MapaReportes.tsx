@@ -28,6 +28,7 @@ import { BotonTrafico } from "./BotonTrafico";
 import type { ContactoEnMapa, PropsMapa } from "./tipos";
 import { PASOS_PARA_ACTIVAR_UBICACION } from "@/lib/circulo-compartir";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
+import { textoSinSismos } from "@/lib/sismos-oficiales";
 
 /**
  * Filtro de fechas del mapa (ADR-043). "Siempre" muestra todo lo que la red todavia
@@ -349,6 +350,7 @@ export function MapaReportes() {
             <button
               type="button"
               onClick={() => setFiltro(null)}
+              aria-pressed={filtro === null}
               className={`toque flex shrink-0 items-center rounded-full border px-3.5 text-xs font-medium backdrop-blur transition ${
                 filtro === null
                   ? "chip-marca border-marca/50 text-marca"
@@ -365,6 +367,7 @@ export function MapaReportes() {
                   key={c.id}
                   type="button"
                   onClick={() => setFiltro(activo ? null : c.id)}
+                  aria-pressed={activo}
                   className={`toque flex shrink-0 items-center rounded-full border px-3.5 text-xs font-medium backdrop-blur transition ${
                     activo ? "" : "border-borde bg-superficie text-suave"
                   }`}
@@ -505,11 +508,7 @@ export function MapaReportes() {
           <p className="py-4 text-center text-sm text-tenue">Consultando al IGP…</p>
         ) : sismos.sismos.length === 0 ? (
           <p className="py-4 text-center text-sm text-tenue">
-            {sismos.noDisponible
-              ? "Los sismos oficiales aún no están disponibles en esta versión de la app."
-              : sismos.degradado
-                ? "El IGP no responde en este momento. Se reintenta solo."
-                : "Sin sismos registrados recientemente."}
+            {textoSinSismos(sismos)}
           </p>
         ) : (
           sismos.sismos
