@@ -72,16 +72,16 @@ export function validarSolicitudPublicar(cuerpo: unknown): SolicitudPublicarRepo
   const { categoria, descripcion, zonaNombreManual, evidencia } = cuerpo;
 
   if (typeof categoria !== "string" || !CATEGORIAS.has(categoria)) {
-    return invalida("Categoria desconocida.");
+    return invalida("Categoría desconocida.");
   }
 
   // El campo va siempre, pero puede ir vacio: el texto es opcional (ADR-011).
-  if (typeof descripcion !== "string") return invalida("La descripcion debe ser texto.");
+  if (typeof descripcion !== "string") return invalida("La descripción debe ser texto.");
   const texto = descripcion.trim();
   if (texto.length > LIMITES_API.descripcionMax) {
-    return invalida(`La descripcion admite hasta ${LIMITES_API.descripcionMax.toString()} caracteres.`);
+    return invalida(`La descripción admite hasta ${LIMITES_API.descripcionMax.toString()} caracteres.`);
   }
-  if (!sinControl(texto)) return invalida("La descripcion tiene caracteres no permitidos.");
+  if (!sinControl(texto)) return invalida("La descripción tiene caracteres no permitidos.");
 
   const coordenada = validarCoordenada(cuerpo.coordenada, "coordenada");
 
@@ -101,9 +101,9 @@ export function validarSolicitudPublicar(cuerpo: unknown): SolicitudPublicarRepo
     if (!esObjeto(evidencia)) return invalida("evidencia debe ser {cid, bytes} o null.");
     soloClaves(evidencia, ["cid", "bytes"], "evidencia");
     const { cid, bytes } = evidencia;
-    if (typeof cid !== "string" || !CID_VALIDO.test(cid)) return invalida("CID de evidencia invalido.");
+    if (typeof cid !== "string" || !CID_VALIDO.test(cid)) return invalida("CID de evidencia inválido.");
     if (typeof bytes !== "number" || !Number.isInteger(bytes) || bytes < 1 || bytes > EVIDENCIA_BYTES_MAX) {
-      return invalida("Tamano de evidencia invalido.");
+      return invalida("Tamaño de evidencia inválido.");
     }
     ev = { cid, bytes };
   }
@@ -127,7 +127,7 @@ export function validarSolicitudCorroborar(cuerpo: unknown): SolicitudCorroborar
 
 export function validarSolicitudInvitacion(cuerpo: unknown): SolicitudRegistrarInvitacion {
   if (!esObjeto(cuerpo)) return invalida("El cuerpo debe ser un objeto JSON.");
-  soloClaves(cuerpo, ["expiraEn"], "la invitacion");
+  soloClaves(cuerpo, ["expiraEn"], "la invitación");
   const { expiraEn } = cuerpo;
   if (typeof expiraEn !== "number" || !Number.isSafeInteger(expiraEn)) {
     return invalida("expiraEn debe ser un instante en milisegundos.");
@@ -140,7 +140,7 @@ export function validarSolicitudConsentimiento(cuerpo: unknown): SolicitudConsen
   soloClaves(cuerpo, ["versionTerminos", "notificaciones", "correoNovedades"], "el consentimiento");
   const { versionTerminos, notificaciones, correoNovedades } = cuerpo;
   if (versionTerminos !== VERSION_TERMINOS) {
-    return invalida("Esa no es la version vigente de los Terminos. Actualiza la app e intenta de nuevo.");
+    return invalida("Esa no es la versión vigente de los Términos. Actualiza la app e intenta de nuevo.");
   }
   if (typeof notificaciones !== "boolean" || typeof correoNovedades !== "boolean") {
     return invalida("notificaciones y correoNovedades deben ser verdadero o falso.");

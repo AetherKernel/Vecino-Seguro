@@ -4,6 +4,7 @@ import { hayQuienComparte, type ContactoCirculo } from "./circulo";
 import { INTERVALO_OCULTO_MS, sondearALaVista, type DocumentoVisible } from "./sondeo";
 
 const MINUTO = 60_000;
+const AHORA = 1_754_500_000_000;
 
 function documentoFalso(estado: DocumentVisibilityState) {
   const destino = new EventTarget();
@@ -111,12 +112,29 @@ describe("consultas solo con la app a la vista", () => {
       compartiendo: true,
       invitacionExpiraEn: 1,
     } as ContactoCirculo;
-    expect(hayQuienComparte([c])).toBe(true);
-    expect(hayQuienComparte([])).toBe(false);
-    expect(hayQuienComparte([{ ...c, compartiendo: false }])).toBe(false);
-    expect(hayQuienComparte([{ ...c, dejoDeCompartir: true }])).toBe(false);
-    expect(hayQuienComparte([{ ...c, origen: "manual" }])).toBe(false);
-    expect(hayQuienComparte([{ ...c, invitacionExpiraEn: undefined }])).toBe(false);
+    const hay = (cambio: Partial<ContactoCirculo>) => hayQuienComparte([{ ...c, ...cambio }], AHORA);
+    expect(hay({})).toBe(true);
+    expect(hayQuienComparte([], AHORA)).toBe(false);
+    expect(hay({ compartiendo: false })).toBe(false);
+    expect(hay({ dejoDeCompartir: true })).toBe(false);
+    expect(hay({ origen: "manual" })).toBe(false);
+    expect(hay({ invitacionExpiraEn: undefined })).toBe(false);
+    // Un plazo que ya venció no cuenta; «hasta que lo detenga» y uno en curso, sí.
+    expect(hay({ comparteHasta: AHORA })).toBe(false);
+    expect(hay({ comparteHasta: AHORA + 1 })).toBe(true);
+    expect(hay({ comparteHasta: null })).toBe(true);
+  });
+
+  it("una invitación vigente cuenta: la pueden aceptar, o renovar, con esta app oculta", () => {
+    const c = {
+      origen: "vinculo",
+      compartiendo: false,
+      invitacionExpiraEn: AHORA + 1,
+    } as ContactoCirculo;
+    expect(hayQuienComparte([c], AHORA)).toBe(true);
+    expect(hayQuienComparte([c], AHORA + 1)).toBe(false);
+    expect(hayQuienComparte([{ ...c, compartiendo: true, comparteHasta: AHORA - 1 }], AHORA)).toBe(true);
+    expect(hayQuienComparte([{ ...c, dejoDeCompartir: true }], AHORA)).toBe(false);
   });
 
   it("oculta, el Círculo pide permiso y contactos, y lee también los reportes", () => {
@@ -125,7 +143,7 @@ describe("consultas solo con la app a la vista", () => {
       "utf8",
     );
     expect(circulo).toMatch(
-      /permisoNotificaciones\(\) === "granted" && hayQuienComparte\(contactosRef\.current\)/,
+      /permisoNotificaciones\(\) === "granted" && hayQuienComparte\(contactosRef\.current, Date\.now\(\)\)/,
     );
     expect(circulo).toMatch(
       /consultar: \(\) => \{\s*void recargarReportesRef\.current\(\);\s*void consultar\(\);/,

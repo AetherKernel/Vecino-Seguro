@@ -13,16 +13,19 @@ export interface CortePendiente {
   alias: string;
 }
 
+/** Un envío perdido llega en segundos o no llega: después de esto ya no se le espera. */
+const DUDA_MS = 60_000;
+
 /** Se insiste lo que el último punto puede seguir viéndose (`FRESCURA_UBICACION_MS`), no más. */
 export const REINTENTO_DE_CORTE = { esperaMs: 20_000, duracionMs: 15 * 60_000 } as const;
 
 export const textoCorteSinConfirmar = (alias: string): string =>
-  `Tu teléfono ya no le envía tu ubicación a ${alias}, pero no pudimos confirmar que se borró tu último punto: puede seguir viéndolo unos 15 minutos. Seguimos intentando borrarlo mientras tengas la app abierta.`;
+  `Tu teléfono ya no le envía tu ubicación a ${alias}, pero no pudimos confirmar el corte: si ya le había llegado tu ubicación, puede seguir viendo el último punto unos 15 minutos. Lo seguimos intentando mientras tengas la app abierta.`;
 
 interface Dependencias {
   /**
    * Pide el corte al canal. true = confirmado. `dudoso` avisa de que justo antes salió un envío del
-   * que no se supo el final y que todavía podría llegar. No debe lanzar.
+   * que no se supo el final y que todavía podría llegar; se retira al pasar `DUDA_MS`. No debe lanzar.
    */
   cortar: (otorgamiento: OtorgamientoCirculo, dudoso: boolean) => Promise<boolean>;
   /** La persona volvió a aceptar ese código después: ya no hay nada que cortar. */
@@ -48,7 +51,9 @@ export function crearCortes({ cortar, aceptadoDeNuevo, alCambiar }: Dependencias
     turnos.set(o.vinculoId, turno);
     const esMio = () => turnos.get(o.vinculoId) === turno;
     const sinEste = () => pendientes.filter((p) => p.vinculoId !== o.vinculoId);
-    const terminado = async () => aceptadoDeNuevo(o) || (await cortar(o, dudoso));
+    const dudaHasta = Date.now() + DUDA_MS;
+    const terminado = async () =>
+      aceptadoDeNuevo(o) || (await cortar(o, dudoso && Date.now() < dudaHasta));
 
     if (!(await terminado()) && esMio()) {
       publicar([...sinEste(), { vinculoId: o.vinculoId, alias: o.aliasObservador }]);

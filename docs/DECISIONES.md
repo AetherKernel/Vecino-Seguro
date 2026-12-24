@@ -2986,13 +2986,13 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Seguir igual con la app oculta, cada 20 s* — Consulta también cuando no hay de quién avisar o falta el permiso, y los navegadores frenan esos temporizadores a uno por minuto.
 - *Notificaciones enviadas por el servidor (Web Push)* — Es lo único que avisaría con la app cerrada, pero el servidor no puede saber qué reporte está cerca: las posiciones le llegan cifradas. Pide un diseño propio.
 
-**Decision.** Con la app oculta se pausan sismos, contactos y reportes, y al volver se consulta en el momento. Hay una excepción: si las notificaciones están permitidas y al menos un contacto comparte su ubicación por un vínculo vigente, el Círculo lee contactos y reportes cada 60 s, y la notificación sale. Las dos condiciones se revisan en cada turno. Enviar la posición propia no se pausa nunca. Está en src/lib/sondeo.ts.
+**Decision.** Con la app oculta se pausan sismos, contactos y reportes, y al volver se consulta en el momento. Hay una excepción: si las notificaciones están permitidas y al menos un contacto comparte su ubicación por un vínculo cuyo plazo no venció, o tiene una invitación vigente que puede aceptar en cualquier momento, el Círculo lee contactos y reportes cada 60 s, y la notificación sale. Las dos condiciones se revisan en cada turno. Enviar la posición propia no se pausa nunca. Está en src/lib/sondeo.ts.
 
 **Consecuencias.**
 
 - Un reporte cerca de un contacto puede tardar alrededor de un minuto en avisarse con la app oculta.
 - Límite conocido: el sistema puede congelar o cerrar la página en segundo plano, sobre todo en iPhone y con ahorro de batería. Entonces no hay consultas ni notificación hasta volver a la app; el aviso no está asegurado.
-- Quien tiene la app oculta sin permiso de notificaciones, o sin nadie que le comparta, no hace consultas de lectura.
+- Quien tiene la app oculta sin permiso de notificaciones, o sin nadie que le comparta ni invitación vigente, no hace consultas de lectura.
 - Con la app cerrada no llega ningún aviso, igual que antes.
 
 **Costo de revertir.** Bajo: quitar la excepción o cambiar el intervalo en un archivo.
