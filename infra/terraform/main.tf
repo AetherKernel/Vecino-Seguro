@@ -14,6 +14,8 @@ locals {
     "sqladmin.googleapis.com",
     "billingbudgets.googleapis.com",
   ]
+  # El webhook de la autoridad es opcional y queda apagado: sin el, el aviso es simulado y la app lo dice.
+  secretos = concat(["AUTH_SECRET", "DATABASE_URL"], var.usar_webhook_autoridad ? ["ESCALATION_WEBHOOK_URL"] : [])
 }
 
 data "google_project" "actual" {}
@@ -51,18 +53,20 @@ resource "google_artifact_registry_repository" "imagenes" {
 resource "google_service_account" "api" {
   account_id   = "vecino-api"
   display_name = "Vecino Seguro API (${var.entorno})"
+  depends_on   = [google_project_service.apis]
 }
 
 # Identidad que usa GitHub Actions via Workload Identity Federation: sin llaves JSON.
 resource "google_service_account" "despliegue" {
   account_id   = "github-despliegue"
   display_name = "Despliegue desde GitHub Actions (${var.entorno})"
+  depends_on   = [google_project_service.apis]
 }
 
 # --- Secretos (sin valores: se cargan a mano con gcloud en la Fase 2) ------------------
 
 resource "google_secret_manager_secret" "secretos" {
-  for_each  = toset(["AUTH_SECRET", "DATABASE_URL"])
+  for_each  = toset(local.secretos)
   secret_id = each.value
   labels    = local.etiquetas
 
@@ -84,6 +88,14 @@ resource "google_secret_manager_secret_iam_member" "api_lee_secretos" {
   member    = "serviceAccount:${google_service_account.api.email}"
 }
 
+# Conectarse a Cloud SQL por el socket que Cloud Run monta en /cloudsql (solo prod).
+resource "google_project_iam_member" "api_cloud_sql" {
+  count   = var.crear_cloud_sql ? 1 : 0
+  project = var.proyecto_id
+  role    = "roles/cloudsql.client"
+  member  = "serviceAccount:${google_service_account.api.email}"
+}
+
 # --- Servicio y job de migraciones -------------------------------------------------------
 
 resource "google_cloud_run_v2_service" "api" {
@@ -101,6 +113,17 @@ resource "google_cloud_run_v2_service" "api" {
     scaling {
       min_instance_count = var.min_instancias
       max_instance_count = var.max_instancias
+    }
+
+    # Socket de Cloud SQL en /cloudsql/<proyecto>:<region>:<instancia>. Sin Cloud SQL (staging) no se monta nada.
+    dynamic "volumes" {
+      for_each = google_sql_database_instance.principal[*].connection_name
+      content {
+        name = "cloudsql"
+        cloud_sql_instance {
+          instances = [volumes.value]
+        }
+      }
     }
 
     containers {
@@ -132,6 +155,14 @@ resource "google_cloud_run_v2_service" "api" {
         }
       }
 
+      dynamic "volume_mounts" {
+        for_each = google_sql_database_instance.principal[*].connection_name
+        content {
+          name       = "cloudsql"
+          mount_path = "/cloudsql"
+        }
+      }
+
       startup_probe {
         http_get {
           path = "/api/salud"
@@ -147,7 +178,7 @@ resource "google_cloud_run_v2_service" "api" {
     ignore_changes = [template[0].containers[0].image, client, client_version]
   }
 
-  depends_on = [google_secret_manager_secret_iam_member.api_lee_secretos]
+  depends_on = [google_secret_manager_secret_iam_member.api_lee_secretos, google_project_iam_member.api_cloud_sql]
 }
 
 # La API es publica: Vercel le reenvia /api/... desde el navegador del vecino.
@@ -172,9 +203,27 @@ resource "google_cloud_run_v2_job" "migrar" {
       max_retries     = 0
       timeout         = "120s"
 
+      dynamic "volumes" {
+        for_each = google_sql_database_instance.principal[*].connection_name
+        content {
+          name = "cloudsql"
+          cloud_sql_instance {
+            instances = [volumes.value]
+          }
+        }
+      }
+
       containers {
         image   = var.imagen
         command = ["node", "dist/migrar.js"]
+
+        dynamic "volume_mounts" {
+          for_each = google_sql_database_instance.principal[*].connection_name
+          content {
+            name       = "cloudsql"
+            mount_path = "/cloudsql"
+          }
+        }
 
         env {
           name = "DATABASE_URL"
@@ -193,10 +242,12 @@ resource "google_cloud_run_v2_job" "migrar" {
     ignore_changes = [template[0].template[0].containers[0].image, client, client_version]
   }
 
-  depends_on = [google_secret_manager_secret_iam_member.api_lee_secretos]
+  depends_on = [google_secret_manager_secret_iam_member.api_lee_secretos, google_project_iam_member.api_cloud_sql]
 }
 
 # --- Cloud SQL (solo prod) ---------------------------------------------------------------
+# El usuario de la base no se crea aqui: su contrasena quedaria en el estado de Terraform. Se crea con
+# `gcloud sql users create` y DATABASE_URL = postgresql://<usuario>:<clave>@/vecino?host=/cloudsql/<conexion>.
 
 resource "google_sql_database_instance" "principal" {
   count               = var.crear_cloud_sql ? 1 : 0
@@ -206,6 +257,8 @@ resource "google_sql_database_instance" "principal" {
   deletion_protection = true
 
   settings {
+    # Sin edicion explicita, PostgreSQL 16 nace Enterprise Plus, que no admite db-g1-small.
+    edition           = "ENTERPRISE"
     tier              = "db-g1-small"
     availability_type = "ZONAL"
     user_labels       = local.etiquetas
@@ -215,8 +268,11 @@ resource "google_sql_database_instance" "principal" {
       point_in_time_recovery_enabled = true
     }
 
+    # IP publica sin redes autorizadas: solo se entra por el conector de Cloud SQL (el socket de Cloud Run o el
+    # Cloud SQL Auth Proxy), que cifra y autentica con IAM.
     ip_configuration {
-      ssl_mode = "ENCRYPTED_ONLY"
+      ipv4_enabled = true
+      ssl_mode     = "ENCRYPTED_ONLY"
     }
   }
 
