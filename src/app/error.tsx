@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
 import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
+import { Boton, FilaBotones } from "@/components/ui/Boton";
+import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Icono } from "@/components/ui/Icono";
 
 /**
@@ -38,21 +39,20 @@ export default function ErrorApp({
         <p className="mt-3 font-mono text-[11px] text-tenue">ref: {error.digest}</p>
       ) : null}
 
-      <div className="mt-6 flex w-full max-w-xs gap-2">
-        <button
-          type="button"
+      <FilaBotones className="mt-6 w-full max-w-xs">
+        <Boton
           onClick={reset}
-          className="toque flex-1 rounded-xl bg-superficie-alta text-sm font-medium text-texto"
+          variante="secundario"
         >
           Reintentar
-        </button>
-        <Link
+        </Boton>
+        <BotonEnlace
           href="/"
-          className="toque flex flex-1 items-center justify-center rounded-xl border border-borde text-sm font-medium text-suave"
+          variante="secundario"
         >
           Ir al inicio
-        </Link>
-      </div>
+        </BotonEnlace>
+      </FilaBotones>
     </div>
   );
 }

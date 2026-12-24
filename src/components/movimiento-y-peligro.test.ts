@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
+import { clasesDeBoton } from "@/components/ui/Boton";
 import estilos from "@/data/estilos.json";
 import type { TokenColor } from "@/lib/estilos/tipos";
 import { evaluarContraste } from "@/lib/estilos/validar";
@@ -64,7 +65,7 @@ describe("rojo de emergencia", () => {
       .filter((rel) => !SIN_USO.includes(rel));
     expect(con.sort()).toEqual([
       "src/components/cuenta/VistaPrevia.tsx",
-      "src/components/emergencia/LlamarEmergencia.tsx",
+      "src/components/ui/BotonEmergencia.tsx",
     ]);
   });
 
@@ -85,20 +86,34 @@ describe("rojo de emergencia", () => {
 });
 
 describe("variante «peligro»", () => {
-  const BOTONES: [string, string][] = [
-    ["src/components/reportes/ReportarAviso.tsx", '"Enviar"'],
-    ["src/components/reportes/HojaDetalle.tsx", '"Sí, borrar"'],
-    ["src/components/cuenta/BorrarCuenta.tsx", '"Sí, borrar mi cuenta"'],
-  ];
-
-  it.each(BOTONES)("%s: el botón %s lleva borde y texto en alerta, sin relleno", (rel, etiqueta) => {
+  const etiquetaDe = (rel: string, etiqueta: string) => {
     const texto = leer(rel);
     const fin = texto.indexOf(etiqueta);
-    expect(fin).toBeGreaterThan(-1);
-    const boton = texto.slice(texto.lastIndexOf("<button", fin), fin);
-    const clases = /className="([^"]*)"/.exec(boton)?.[1]?.split(" ") ?? [];
+    expect(fin, `${rel}: ${etiqueta}`).toBeGreaterThan(-1);
+    return texto.slice(Math.max(texto.lastIndexOf("<button", fin), texto.lastIndexOf("<Boton", fin)), fin);
+  };
+  const sinRelleno = (clases: string[]) => {
     expect(clases).toEqual(expect.arrayContaining(["toque", "border", "border-alerta", "text-alerta"]));
     expect(clases.filter((c) => /(^|:)bg-/.test(c))).toEqual([]);
+  };
+
+  it("lleva borde y texto en alerta, sin relleno", () => {
+    sinRelleno(clasesDeBoton("peligro").split(" "));
+  });
+
+  it.each([
+    ["src/components/reportes/ReportarAviso.tsx", '"Enviar"'],
+    ["src/components/cuenta/BorrarCuenta.tsx", '"Sí, borrar mi cuenta"'],
+    ["src/components/cuenta/BorrarCuenta.tsx", "          Borrar mi cuenta"],
+    ["src/components/ui/BotonConfirmar.tsx", "{etiquetaConfirmar}"],
+  ])("%s: el botón %s es de peligro", (rel, etiqueta) => {
+    expect(etiquetaDe(rel, etiqueta)).toMatch(/^<Boton\b[^]*variante="peligro"/);
+  });
+
+  // La hoja de detalle pasa a Boton cuando se rehaga su apertura.
+  it("HojaDetalle: «Sí, borrar» lleva las mismas clases", () => {
+    const boton = etiquetaDe("src/components/reportes/HojaDetalle.tsx", '"Sí, borrar"');
+    sinRelleno(/className="([^"]*)"/.exec(boton)?.[1]?.split(" ") ?? []);
   });
 
   it("el texto en alerta se lee sobre los tres fondos en los cinco estilos", () => {

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Encabezado } from "@/components/ui/Encabezado";
 import { VERSION_TERMINOS } from "@/lib/api/contrato";
 
@@ -45,18 +45,18 @@ export function DocumentoEnRevision({
             </ul>
           </section>
         ))}
-        <Link
+        <BotonEnlace
           href="/borrar-cuenta"
-          className="toque flex items-center justify-center rounded-xl border border-borde text-sm font-medium text-suave"
+          variante="secundario"
         >
           Borrar mi cuenta
-        </Link>
-        <Link
+        </BotonEnlace>
+        <BotonEnlace
           href="/"
-          className="toque flex items-center justify-center rounded-xl bg-superficie-alta text-sm font-medium text-texto"
+          variante="secundario"
         >
           Volver al inicio
-        </Link>
+        </BotonEnlace>
       </div>
     </div>
   );

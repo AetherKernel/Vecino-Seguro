@@ -8,6 +8,7 @@ import { TarjetaReporte } from "@/components/reportes/TarjetaReporte";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { TarjetaSismo } from "@/components/sismos/ListaSismos";
 import { useSismosOficiales } from "@/components/sismos/useSismosOficiales";
+import { Boton } from "@/components/ui/Boton";
 import { Icono } from "@/components/ui/Icono";
 import { bajoDemanda } from "@/components/ui/bajoDemanda";
 import { Aviso } from "@/components/ui/primitivos";
@@ -74,13 +75,12 @@ function TarjetaFalloMapa({ onReintentar }: { onReintentar: () => void }) {
       <p className="text-xs leading-relaxed text-suave">
         Tus avisos siguen aquí abajo, en la lista. Revisa tu conexión y vuelve a intentar.
       </p>
-      <button
-        type="button"
+      <Boton
         onClick={onReintentar}
-        className="toque mx-auto rounded-xl bg-marca px-4 text-sm font-semibold text-sobre-marca"
+        className="mx-auto"
       >
         Reintentar
-      </button>
+      </Boton>
     </div>
   );
 }
@@ -94,13 +94,13 @@ const BuscarDistrito = bajoDemanda(
       <div aria-hidden="true" className="toque rounded-xl border border-borde bg-superficie" />
     ),
     fallo: (_props, { reintentar }) => (
-      <button
-        type="button"
+      <Boton
         onClick={reintentar}
-        className="toque w-full rounded-xl border border-borde bg-superficie px-3 text-left text-sm text-suave"
+        variante="secundario"
+        className="w-full"
       >
         No pudimos cargar el buscador. Toca para reintentar.
-      </button>
+      </Boton>
     ),
   },
 );
@@ -423,13 +423,14 @@ export function MapaReportes() {
           <p className="text-xs leading-snug text-suave">
             Mapa ligero: tu conexión es lenta o tienes el ahorro de datos activado.
           </p>
-          <button
-            type="button"
+          <Boton
             onClick={abrirMapaCompleto}
-            className="toque shrink-0 rounded-xl border border-borde bg-superficie-alta px-3 text-xs font-semibold text-texto"
+            variante="secundario"
+            tamano="chico"
+            className="shrink-0"
           >
             Abrir mapa completo
-          </button>
+          </Boton>
         </div>
       ) : null}
 

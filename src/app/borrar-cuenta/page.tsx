@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { AccesoBorrarCuenta } from "@/components/cuenta/AccesoBorrarCuenta";
+import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Encabezado } from "@/components/ui/Encabezado";
 import { Aviso } from "@/components/ui/primitivos";
 import { CONFIG } from "@/lib/config";
@@ -34,12 +34,12 @@ export default async function PaginaBorrarCuenta({
                 Listo: borramos tus datos de este teléfono.
               </Aviso>
             </div>
-            <Link
+            <BotonEnlace
               href="/"
-              className="toque flex items-center justify-center rounded-xl bg-superficie-alta text-sm font-medium text-texto"
+              variante="secundario"
             >
               Volver al inicio
-            </Link>
+            </BotonEnlace>
           </>
         ) : (
           <>

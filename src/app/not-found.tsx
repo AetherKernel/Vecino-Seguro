@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
+import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Icono } from "@/components/ui/Icono";
 
 export const metadata = { title: "Esta página no existe" };
@@ -16,12 +16,13 @@ export default function NoEncontrado() {
       <p className="mt-1.5 max-w-xs text-sm leading-relaxed text-suave">
         El enlace está roto o la pantalla se movió. Vuelve al inicio y sigue desde ahí.
       </p>
-      <Link
+      <BotonEnlace
         href="/"
-        className="toque mt-6 flex items-center justify-center rounded-xl bg-superficie-alta px-6 text-sm font-medium text-texto"
+        variante="secundario"
+        className="mt-6"
       >
         Ir al inicio
-      </Link>
+      </BotonEnlace>
     </div>
   );
 }

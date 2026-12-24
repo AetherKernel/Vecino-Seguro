@@ -4,6 +4,7 @@ import { signOut } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
+import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { Aviso } from "@/components/ui/primitivos";
 import { terminarBorrado } from "@/lib/borrado-cuenta";
 import { CONFIG } from "@/lib/config";
@@ -73,36 +74,34 @@ export function BorrarCuenta({ deshabilitado = false }: { deshabilitado?: boolea
               {textoConfirmarBorrado(CONFIG.modoRegistro === "api")}
             </Aviso>
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <button
+          <FilaBotones>
+            <Boton
               ref={botonCancelar}
-              type="button"
               onClick={() => setConfirmando(false)}
               disabled={borrando}
-              className="toque rounded-xl border border-borde bg-superficie-alta py-3 text-sm font-medium text-suave disabled:opacity-50"
+              variante="secundario"
             >
               Cancelar
-            </button>
-            <button
-              type="button"
+            </Boton>
+            <Boton
               onClick={() => void borrar()}
-              disabled={borrando}
-              className="toque rounded-xl border border-alerta py-3 text-sm font-semibold text-alerta disabled:opacity-50"
+              cargando={borrando}
+              variante="peligro"
             >
               {borrando ? "Borrando…" : "Sí, borrar mi cuenta"}
-            </button>
-          </div>
+            </Boton>
+          </FilaBotones>
         </>
       ) : (
-        <button
+        <Boton
           ref={botonOrigen}
-          type="button"
           onClick={() => setConfirmando(true)}
           disabled={deshabilitado || identidad === null}
-          className="toque w-full rounded-xl border border-alerta/40 bg-alerta/10 py-3 text-sm font-semibold text-alerta disabled:opacity-50"
+          variante="peligro"
+          className="w-full"
         >
           Borrar mi cuenta
-        </button>
+        </Boton>
       )}
 
       {aviso ? (

@@ -1,11 +1,11 @@
 "use client";
 
 import { signIn, useSession } from "next-auth/react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
+import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Icono } from "@/components/ui/Icono";
 import { LogoGoogle } from "@/components/ui/LogoGoogle";
 import { rutaRequiereSesion } from "@/lib/acceso";
@@ -187,12 +187,12 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
           {abriendo ? "Abriendo Google…" : "Continuar con Google"}
         </button>
 
-        <Link
+        <BotonEnlace
           href="/"
-          className="toque flex w-full items-center justify-center rounded-xl border border-borde text-sm font-medium text-suave"
+          variante="secundario"
         >
           Volver al inicio
-        </Link>
+        </BotonEnlace>
 
         <p className="text-center text-xs leading-relaxed text-tenue">
           Tu correo no se publica ni se comparte con la red. La red solo ve tu alias.

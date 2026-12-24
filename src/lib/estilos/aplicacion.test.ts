@@ -200,7 +200,7 @@ describe("colores sueltos en los componentes", () => {
 
   it("los botones 105 / 116 / 106 llevan borde propio y colores de emergencia", () => {
     const f = readFileSync(
-      join(process.cwd(), "src/components/emergencia/LlamarEmergencia.tsx"),
+      join(process.cwd(), "src/components/ui/BotonEmergencia.tsx"),
       "utf8",
     );
     expect(f).toContain("bg-emergencia");

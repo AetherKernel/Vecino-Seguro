@@ -7,6 +7,7 @@ import { MiZona } from "@/components/inicio/MiZona";
 import { PrecargaMapa } from "@/components/mapa/PrecargaMapa";
 import { UltimoSismo } from "@/components/inicio/UltimoSismo";
 import { AlarmaSismo } from "@/components/sismos/AlarmaSismo";
+import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Icono } from "@/components/ui/Icono";
 import { TituloSeccion } from "@/components/ui/primitivos";
 import { EnlacesLegales } from "@/components/legal/EnlacesLegales";
@@ -74,13 +75,14 @@ export default function PaginaInicio() {
               Mira los sismos del IGP, encuentra hospitales cerca y cuida a tu familia.
             </p>
 
-            <Link
+            <BotonEnlace
               href="/reportar"
-              className="toque mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-marca px-4 py-4 text-base font-semibold text-sobre-marca shadow-lg shadow-marca/20 transition motion-safe:active:scale-[0.98]"
+              tamano="grande"
+              className="mt-5"
             >
               <Icono nombre="reportar" className="h-5 w-5" />
               Reportar un aviso
-            </Link>
+            </BotonEnlace>
             <p className="mt-2 text-center text-xs text-tenue">
               Tres toques. Tu nombre no se muestra.
             </p>
@@ -135,12 +137,13 @@ export default function PaginaInicio() {
                 Va cifrada y la puedes detener cuando quieras. Funciona mientras la app esté
                 abierta.
               </p>
-              <Link
+              <BotonEnlace
                 href="/circulo"
-                className="toque mt-3 flex items-center justify-center rounded-xl bg-superficie-alta text-sm font-semibold text-texto"
+                variante="secundario"
+                className="mt-3"
               >
                 Crear mi Círculo
-              </Link>
+              </BotonEnlace>
               <p className="mt-2 text-center text-xs text-tenue">Entras con Google.</p>
             </div>
           </section>

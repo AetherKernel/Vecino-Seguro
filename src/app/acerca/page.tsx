@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Encabezado } from "@/components/ui/Encabezado";
 import { Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { ARQUITECTURA } from "@/lib/arquitectura";
@@ -106,12 +107,12 @@ export default function PaginaAcerca() {
       </section>
 
       <section className="space-y-2 px-4">
-        <Link
+        <BotonEnlace
           href="/borrar-cuenta"
-          className="toque flex items-center justify-center rounded-xl border border-borde text-sm font-medium text-suave"
+          variante="secundario"
         >
           Borrar mis datos
-        </Link>
+        </BotonEnlace>
         <Tarjeta className="px-4 py-3">
           <p className="text-xs text-tenue">
             {meta.nombre} · versión de prueba {meta.version.split("-")[0]}

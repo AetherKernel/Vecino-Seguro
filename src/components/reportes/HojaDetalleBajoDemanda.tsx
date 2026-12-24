@@ -1,6 +1,7 @@
 "use client";
 
 import { bajoDemanda } from "@/components/ui/bajoDemanda";
+import { Boton, FilaBotones } from "@/components/ui/Boton";
 import type { Reporte } from "@/lib/tipos";
 
 /**
@@ -21,22 +22,19 @@ export const HojaDetalle = bajoDemanda<{ reporte: Reporte; onCerrar: () => void 
             ? "Sigue sin abrir. Si tienes conexión, puede haber una versión nueva de la app: recarga la página."
             : "Revisa tu conexión y vuelve a intentar. El mapa y la lista siguen aquí."}
         </p>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
+        <FilaBotones>
+          <Boton
             onClick={onCerrar}
-            className="toque flex-1 rounded-xl border border-borde bg-superficie-alta px-3 text-sm font-medium text-suave"
+            variante="secundario"
           >
             Cerrar
-          </button>
-          <button
-            type="button"
+          </Boton>
+          <Boton
             onClick={fallos > 1 ? () => window.location.reload() : reintentar}
-            className="toque flex-1 rounded-xl bg-marca px-3 text-sm font-semibold text-sobre-marca"
           >
             {fallos > 1 ? "Recargar" : "Reintentar"}
-          </button>
-        </div>
+          </Boton>
+        </FilaBotones>
       </div>
     ),
   },

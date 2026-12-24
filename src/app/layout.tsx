@@ -1,6 +1,5 @@
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
 import "./globals.css";
 import { PuertaAcceso } from "@/components/acceso/PuertaAcceso";
 import { PuertaConsentimiento } from "@/components/consentimiento/PuertaConsentimiento";
@@ -13,6 +12,7 @@ import { ProveedorEstilo } from "@/components/proveedores/EstiloProvider";
 import { CirculoProvider } from "@/components/proveedores/CirculoProvider";
 import { SesionProvider } from "@/components/proveedores/SesionProvider";
 import { UbicacionProvider } from "@/components/proveedores/UbicacionProvider";
+import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { googleConfigurado } from "@/lib/auth/config";
 import { urlBase } from "@/lib/url-base";
 
@@ -117,13 +117,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                               className="mt-2 flex flex-wrap justify-center gap-x-4"
                             >
                               {ENLACES_LEGALES.map((e) => (
-                                <Link
+                                <BotonEnlace
                                   key={e.href}
                                   href={e.href}
-                                  className="toque inline-flex items-center justify-center text-xs text-tenue underline"
+                                  variante="texto"
                                 >
                                   {e.texto}
-                                </Link>
+                                </BotonEnlace>
                               ))}
                             </nav>
                           </footer>

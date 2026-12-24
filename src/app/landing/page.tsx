@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { FilaBotones } from "@/components/ui/Boton";
+import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Icono } from "@/components/ui/Icono";
 import { TituloSeccion } from "@/components/ui/primitivos";
 import { EnlacesLegales } from "@/components/legal/EnlacesLegales";
@@ -88,22 +89,19 @@ export default function PaginaLanding() {
           ves en tres toques.
         </p>
 
-        <div className="mt-5 flex flex-wrap gap-2">
-          <Link
-            href="/reportar"
-            className="toque inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-marca px-4 py-3 text-sm font-semibold text-sobre-marca transition motion-safe:active:scale-[0.99]"
-          >
+        <FilaBotones className="mt-5">
+          <BotonEnlace href="/reportar">
             <Icono nombre="reportar" className="h-4 w-4" />
             Reportar un aviso
-          </Link>
-          <Link
+          </BotonEnlace>
+          <BotonEnlace
             href="/mapa"
-            className="toque inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-borde bg-superficie px-4 py-3 text-sm font-semibold text-texto transition motion-safe:active:scale-[0.99]"
+            variante="secundario"
           >
             <Icono nombre="mapa" className="h-4 w-4" />
             Ver el mapa
-          </Link>
-        </div>
+          </BotonEnlace>
+        </FilaBotones>
       </header>
 
       <section className="px-4">

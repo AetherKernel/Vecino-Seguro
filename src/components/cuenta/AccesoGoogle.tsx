@@ -6,6 +6,7 @@ import { signIn, signOut } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
+import { Boton } from "@/components/ui/Boton";
 import { Icono } from "@/components/ui/Icono";
 import { LogoGoogle } from "@/components/ui/LogoGoogle";
 import { Aviso, EtiquetaSimulado } from "@/components/ui/primitivos";
@@ -114,19 +115,19 @@ export function AccesoGoogle() {
             </p>
           </div>
 
-          <button
-            type="button"
-            disabled={ocupado}
+          <Boton
+            cargando={ocupado}
             onClick={() => {
               setOcupado(true);
               // A la home, no a /cuenta: desde ADR-043 la cuenta es ruta protegida, y
               // volver ahi recien deslogueado te plantaba en el acceso otra vez (ADR-045).
               void signOut({ redirectTo: "/" });
             }}
-            className="toque mt-3 w-full rounded-xl border border-borde bg-superficie-alta text-sm font-medium text-suave disabled:opacity-50"
+            variante="secundario"
+            className="mt-3 w-full"
           >
             {ocupado ? "Cerrando…" : "Cerrar sesión"}
-          </button>
+          </Boton>
           <p className="mt-2 text-xs leading-relaxed text-tenue">
             Al cerrar sesión vuelves a tu nombre de usuario local.{" "}
             {CONFIG.modoRegistro === "api"

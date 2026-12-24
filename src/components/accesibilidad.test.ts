@@ -42,9 +42,9 @@ describe("accesibilidad", () => {
   });
 
   it("el nombre accesible de cada boton de llamada contiene su texto visible", () => {
-    const f = leer("src/components/emergencia/LlamarEmergencia.tsx");
-    expect(f).toContain("aria-label={`${t.numero} ${t.nombre}: llamar`}");
-    expect(f).toMatch(/\{t\.numero\}<\/span>\{" "\}/);
+    const f = leer("src/components/ui/BotonEmergencia.tsx");
+    expect(f).toContain("aria-label={`${numero} ${nombre}: llamar`}");
+    expect(f).toMatch(/\{numero\}<\/span>\{" "\}/);
   });
 
   it("los marcadores del mapa tienen nombre y un area de toque de al menos 24 px", () => {

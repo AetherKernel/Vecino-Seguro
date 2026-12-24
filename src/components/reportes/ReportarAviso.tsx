@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
+import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { Aviso } from "@/components/ui/primitivos";
 import { MODERACION_API, MOTIVOS_DENUNCIA, type MotivoDenuncia } from "@/lib/api/contrato";
 
@@ -65,33 +66,32 @@ export function ReportarAviso({ idReporte }: { idReporte: string }) {
               {detalle.length}/{MODERACION_API.detalleMax}
             </span>
           </label>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
+          <FilaBotones>
+            <Boton
               onClick={() => setAbierto(false)}
               disabled={enviando}
-              className="toque rounded-xl border border-borde bg-superficie-alta py-3 text-sm font-medium text-suave disabled:opacity-50"
+              variante="secundario"
             >
               Cancelar
-            </button>
-            <button
-              type="button"
+            </Boton>
+            <Boton
               onClick={() => void enviar()}
-              disabled={!motivo || enviando}
-              className="toque rounded-xl border border-alerta py-3 text-sm font-semibold text-alerta disabled:opacity-50"
+              disabled={!motivo}
+              cargando={enviando}
+              variante="peligro"
             >
               {enviando ? "Enviando…" : "Enviar"}
-            </button>
-          </div>
+            </Boton>
+          </FilaBotones>
         </div>
       ) : respuesta?.ok ? null : (
-        <button
-          type="button"
+        <Boton
           onClick={() => setAbierto(true)}
-          className="toque w-full rounded-xl border border-borde py-3 text-sm font-medium text-suave"
+          variante="secundario"
+          className="w-full"
         >
           Reportar este aviso
-        </button>
+        </Boton>
       )}
 
       {respuesta ? (

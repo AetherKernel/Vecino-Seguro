@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useState, type ReactNode } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
+import { Boton } from "@/components/ui/Boton";
+import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso } from "@/components/ui/primitivos";
 import { rutaExigeConsentimiento } from "@/lib/acceso";
@@ -89,15 +91,14 @@ function Formulario({ oculto }: { oculto: boolean }) {
 
       <div className="mt-4">
         <p className="text-xs leading-relaxed text-suave">{TEXTO_PROVEEDORES}</p>
-        <button
-          type="button"
+        <Boton
           aria-expanded={verProveedores}
           aria-controls="lista-proveedores"
           onClick={() => setVerProveedores((v) => !v)}
-          className="toque text-left text-xs font-medium text-marca underline"
+          variante="texto"
         >
           {verProveedores ? "Ocultar" : "Ver cuáles"}
-        </button>
+        </Boton>
         <ul id="lista-proveedores" hidden={!verProveedores} className="desplegado tarjeta space-y-2 p-3">
           {PROVEEDORES.map((p) => (
             <li key={p.nombre} className="text-xs leading-relaxed text-suave">
@@ -115,28 +116,28 @@ function Formulario({ oculto }: { oculto: boolean }) {
         </div>
       ) : null}
 
-      <button
-        type="button"
-        disabled={!acepta || guardando}
+      <Boton
+        disabled={!acepta}
+        cargando={guardando}
         onClick={() => void aceptar()}
-        className="toque mt-4 w-full rounded-xl bg-marca py-3 text-sm font-semibold text-sobre-marca disabled:opacity-40"
+        className="mt-4 w-full"
       >
         {guardando ? "Guardando…" : "Aceptar y continuar"}
-      </button>
-      <button
-        type="button"
+      </Boton>
+      <Boton
         onClick={() => void signOut({ redirectTo: "/" })}
-        className="toque mt-2 w-full rounded-xl border border-borde text-sm font-medium text-suave"
+        variante="secundario"
+        className="mt-2 w-full"
       >
         Cerrar sesión
-      </button>
+      </Boton>
       <p className="mt-2 text-center">
-        <Link
+        <BotonEnlace
           href="/borrar-cuenta"
-          className="toque inline-flex items-center justify-center text-xs text-tenue underline"
+          variante="texto"
         >
           Borrar mi cuenta
-        </Link>
+        </BotonEnlace>
       </p>
     </main>
   );

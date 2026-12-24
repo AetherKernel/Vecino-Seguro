@@ -10,6 +10,7 @@ import { AvisosBreves } from "@/components/ui/AvisosBreves";
 import { SelectorEstilos } from "@/components/cuenta/SelectorEstilos";
 import { HojaDetalle } from "@/components/reportes/HojaDetalleBajoDemanda";
 import { TarjetaReporte } from "@/components/reportes/TarjetaReporte";
+import { Boton } from "@/components/ui/Boton";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato } from "@/components/ui/primitivos";
 import { describirPolitica } from "@/lib/antisybil";
@@ -161,14 +162,15 @@ function ContenidoCuenta() {
             y lo que aceptaste. {registro.explicacion}
           </p>
 
-          <button
-            type="button"
+          <Boton
             onClick={() => void manejarDescarga()}
-            disabled={descargando || identidad === null}
-            className="toque w-full rounded-xl border border-borde bg-superficie-alta py-3 text-sm font-medium text-texto disabled:opacity-50"
+            disabled={identidad === null}
+            cargando={descargando}
+            variante="secundario"
+            className="w-full"
           >
             {descargando ? "Preparando…" : "Descargar mis datos"}
-          </button>
+          </Boton>
 
           {avisoDatos ? (
             <div role={avisoDatos.ok ? "status" : "alert"}>
@@ -189,14 +191,14 @@ function ContenidoCuenta() {
       {registro.puedeReiniciarDemo && CONFIG.datosDemo ? (
         <section>
           <h2 className="etiqueta-seccion mb-2">Demo</h2>
-          <button
-            type="button"
+          <Boton
             onClick={() => void manejarReinicio()}
-            disabled={reiniciando}
-            className="toque w-full rounded-xl border border-borde bg-superficie-alta py-3 text-sm font-medium text-suave disabled:opacity-50"
+            cargando={reiniciando}
+            variante="secundario"
+            className="w-full"
           >
             {reiniciando ? "Reiniciando…" : "Reiniciar datos de demostración"}
-          </button>
+          </Boton>
           <p className="mt-2 text-xs leading-relaxed text-tenue">
             Borra los reportes de este dispositivo y vuelve a sembrar la red de ejemplo. Útil antes
             de presentar.

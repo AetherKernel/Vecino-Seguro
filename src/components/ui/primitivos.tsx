@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Etiqueta } from "./Etiqueta";
 import { Icono, type NombreIcono } from "./Icono";
 
 /**
@@ -11,33 +12,24 @@ import { Icono, type NombreIcono } from "./Icono";
  */
 export function EtiquetaSimulado({ titulo }: { titulo?: string }) {
   return (
-    <span
-      title={titulo ?? "Esta pieza aún no está conectada a un servicio real"}
-      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-ambar/40 bg-ambar/10 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-ambar"
+    <Etiqueta
+      tono="simulado"
+      titulo={titulo ?? "Esta pieza aún no está conectada a un servicio real"}
     >
       Simulado
-    </span>
+    </Etiqueta>
   );
 }
 
-export function EtiquetaEstado({ estado }: { estado: "listo" | "simulado" | "pendiente-equipo" }) {
-  const mapa = {
-    listo: { texto: "Listo", clase: "border-marca/40 bg-marca/10 text-marca" },
-    simulado: { texto: "Simulado", clase: "border-ambar/40 bg-ambar/10 text-ambar" },
-    "pendiente-equipo": {
-      texto: "Pendiente de despliegue",
-      clase: "border-info/40 bg-info/10 text-info",
-    },
-  } as const;
-  const { texto, clase } = mapa[estado];
+const ESTADOS = {
+  listo: { tono: "listo", texto: "Listo" },
+  simulado: { tono: "simulado", texto: "Simulado" },
+  "pendiente-equipo": { tono: "pendiente", texto: "Pendiente de despliegue" },
+} as const;
 
-  return (
-    <span
-      className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ${clase}`}
-    >
-      {texto}
-    </span>
-  );
+export function EtiquetaEstado({ estado }: { estado: keyof typeof ESTADOS }) {
+  const { tono, texto } = ESTADOS[estado];
+  return <Etiqueta tono={tono}>{texto}</Etiqueta>;
 }
 
 export function Tarjeta({
@@ -100,9 +92,14 @@ export function Aviso({
   } as const;
 
   return (
-    <div className={`flex items-start gap-2.5 rounded-xl border p-3 text-sm ${clases[tono]}`}>
+    // Con letra grande el texto baja debajo del icono en vez de salirse del recuadro.
+    <div
+      className={`flex flex-wrap items-start gap-2.5 rounded-xl border p-3 text-sm ${clases[tono]}`}
+    >
       {icono ? <Icono nombre={icono} className="mt-0.5 h-4 w-4 shrink-0" /> : null}
-      <div className="text-texto/90">{children}</div>
+      <div className="min-w-[min(100%,9rem)] flex-1 text-texto/90 [overflow-wrap:break-word]">
+        {children}
+      </div>
     </div>
   );
 }
