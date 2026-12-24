@@ -115,9 +115,41 @@ describe("anexoDe", () => {
 
 describe("textoHorario", () => {
   it("no promete mas que el registro", () => {
-    expect(textoHorario({ horario: "24 HORAS", horario24h: true })).toMatch(/24 horas.*registro/);
-    expect(textoHorario({ horario: "8:00 - 20:00", horario24h: false })).toContain("8:00 - 20:00");
-    expect(textoHorario({ horario: null, horario24h: null })).toMatch(/llama antes/i);
+    const categoria = "I-4";
+    expect(textoHorario({ categoria, horario: "24 HORAS", horario24h: true })).toMatch(
+      /24 horas.*registro/,
+    );
+    expect(textoHorario({ categoria, horario: "8:00 - 20:00", horario24h: false })).toContain(
+      "8:00 - 20:00",
+    );
+    expect(textoHorario({ categoria: null, horario: null, horario24h: null })).toMatch(
+      /llama antes/i,
+    );
+  });
+
+  it.each(["II-1", "II-2", "II-E", "III-1", "III-2", "III-E"])(
+    "categoría %s sin 24 horas claras: por confirmar, sin mostrar el horario ni afirmar 24 horas",
+    (categoria) => {
+      for (const e of [
+        { categoria, horario: "8:00 - 18:00", horario24h: false },
+        { categoria, horario: null, horario24h: null },
+      ]) {
+        expect(textoHorario(e)).toBe("Horario por confirmar. En una emergencia, llama al 106.");
+      }
+      expect(textoHorario({ categoria, horario: "24 HORAS", horario24h: true })).toMatch(/24 horas/);
+    },
+  );
+
+  it("las ocho fichas revisadas el 24/12 dicen «Horario por confirmar»", () => {
+    const porConfirmar = HOSPITALES.establecimientos
+      .filter((e) => textoHorario(e).startsWith("Horario por confirmar"))
+      .map((e) => e.id.replace("renipress-", ""));
+    expect(porConfirmar).toEqual(
+      expect.arrayContaining([
+        "00009251", "00005945", "00008786", "00010743", "00008266", "00027320", "00008398",
+        "00012975",
+      ]),
+    );
   });
 });
 
@@ -242,6 +274,18 @@ describe("descripcionParaVecino", () => {
     expect(genericos.map((e) => `${e.nombre} (${e.clasificacion})`)).toEqual([]);
   });
 
+  it("EsSalud con «Institutos de Salud Especializados» es «Hospital de EsSalud»", () => {
+    const fichas = HOSPITALES.establecimientos.filter(
+      (e) => e.institucion === "EsSalud" && /^institutos/i.test(e.clasificacion),
+    );
+    expect(fichas.length).toBeGreaterThanOrEqual(3);
+    for (const e of fichas) {
+      expect(descripcionParaVecino(e), e.nombre).toBe(`Hospital de EsSalud · ${e.distrito}`);
+    }
+    const ninez = HOSPITALES.establecimientos.find((e) => e.id === "renipress-00006216")!;
+    expect(descripcionParaVecino(ninez)).not.toMatch(/hospital/i);
+  });
+
   it("sin institución ni distrito igual dice qué es", () => {
     expect(descripcionParaVecino(sinDatos)).toBe("Establecimiento de salud");
   });
@@ -284,7 +328,9 @@ describe("correcciones revisadas a mano", () => {
     expect(marcable).toMatch(/^\+51/);
     if (numero) expect(marcable).toBe(numero);
     expect(ficha!.distrito).toBeTruthy();
-    expect(ficha!.horario).toBeTruthy();
+    // Almenara queda sin horario a propósito: el del registro no es el de su emergencia.
+    if (nombre === "Guillermo Almenara") expect(ficha!.horario).toBeNull();
+    else expect(ficha!.horario).toBeTruthy();
   });
 
   it("el Hospital Augusto B. Leguia sale una sola vez, con los datos de RENIPRESS", () => {
