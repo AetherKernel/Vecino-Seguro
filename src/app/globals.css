@@ -467,6 +467,14 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
     animation: fundido 180ms var(--curva);
   }
 
+  /* Pantalla nueva (ADR-137, src/app/template.tsx): se funde cada bloque más grande que no tenga
+     dentro un número de emergencia, una acción inmediata o el mapa. Esos, y lo que los contiene, se
+     ven desde el primer cuadro. Lo que ya trae su animación conserva la suya. */
+  :is(.pantalla-entra, .pantalla-entra :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa))
+    > :not(.accion-inmediata, [href^="tel:"], .recuadro-mapa, :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa), .aparecer, [class*="animate-"]) {
+    animation: fundido var(--dur-media) var(--curva);
+  }
+
   /* Lo que se despliega: contenido de un <details> o detrás de un botón con aria-expanded. */
   details[open] > :not(summary),
   .desplegado {

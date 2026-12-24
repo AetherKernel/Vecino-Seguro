@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**90 decisiones registradas · 46 esperan validacion humana**
+**91 decisiones registradas · 46 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -151,6 +151,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-133](#adr-133) | Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform | IA+Humano | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-135](#adr-135) | La app toma del núcleo los bordes, los espacios y los títulos, y una prueba la compara con sus tokens | IA+Humano | propuesta | alta | Producto y UX |
 | [ADR-136](#adr-136) | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | IA+Humano | propuesta | alta | Producto y UX |
+| [ADR-137](#adr-137) | Al cambiar de pantalla el contenido entra con un fundido corto, puesto por una plantilla de Next | IA+Humano | propuesta | alta | Producto y UX |
 
 ---
 
@@ -3036,3 +3037,36 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `docs/design-system/marca/05-tipografia.md`, `src/app/letras.ts`, `src/app/letras.test.ts`, `src/app/globals.css`
 
 > **Necesita decision humana:** José: mirar en Ensayo, en un teléfono Android y en un iPhone, si te gustan los títulos con Archivo y si se nota el cambio de letra al abrir la app por primera vez.
+
+---
+
+## ADR-137
+
+### Al cambiar de pantalla el contenido entra con un fundido corto, puesto por una plantilla de Next
+
+`2026-12-24` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Al pasar de una pestaña a otra solo cambiaba el color de la pestaña: el contenido se reemplazaba de golpe (V2-058). Se quiere una entrada corta que no retrase la primera pantalla, no tape los números de emergencia y no toque el mapa, la barra ni el foco.
+
+**Alternativas descartadas.**
+
+- *View Transitions, de React o a mano* — Sigue lo dicho en ADR-122: en Next 15.5 pide el canal experimental de React y a mano es frágil con las rutas.
+- *Fundir toda la pantalla con una sola regla* — El 105, el 116, el 106 y el mapa quedarían transparentes los primeros cuadros: la opacidad de un bloque alcanza a todo lo que tiene dentro.
+- *Poner el efecto en cada página* — Son once páginas, y la siguiente nacería sin él.
+- *Mover el contenido unos píxeles además de fundirlo* — Un transform en un contenedor cambia la referencia de lo que va fijo a la pantalla.
+
+**Decision.** src/app/template.tsx envuelve cada pantalla en un elemento sin caja (display: contents) y, solo si la ruta cambió dentro de la app, le pone 300 ms la clase pantalla-entra. La regla de globals.css funde en --dur-media los bloques más grandes que no contengan accion-inmediata, un enlace tel: ni el recuadro del mapa. Vive dentro de prefers-reduced-motion: no-preference.
+
+**Consecuencias.**
+
+- La primera carga no lleva la clase: su HTML se ve igual si el JavaScript falla o tarda.
+- Un bloque con un número de teléfono o el mapa aparece al instante mientras lo que tiene al lado se funde.
+- Lo que llega después de 300 ms, como un componente que se descarga, aparece sin fundido.
+- Un navegador que no entienda :has() descarta la regla y cambia de pantalla como antes.
+- Al ser una plantilla, un estado guardado en ella se perdería al cambiar de ruta; hoy solo guarda la clase.
+
+**Costo de revertir.** Bajo: quitar template.tsx y una regla de globals.css.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `src/app/template.tsx`, `src/app/globals.css`, `src/components/movimiento-y-peligro.test.ts`

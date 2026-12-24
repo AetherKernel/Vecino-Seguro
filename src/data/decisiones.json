@@ -3759,6 +3759,51 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "José: mirar en Ensayo, en un teléfono Android y en un iPhone, si te gustan los títulos con Archivo y si se nota el cambio de letra al abrir la app por primera vez."
+    },
+    {
+      "id": "ADR-137",
+      "titulo": "Al cambiar de pantalla el contenido entra con un fundido corto, puesto por una plantilla de Next",
+      "fecha": "2026-12-24",
+      "autor": "IA+Humano",
+      "estado": "propuesta",
+      "contexto": "Al pasar de una pestaña a otra solo cambiaba el color de la pestaña: el contenido se reemplazaba de golpe (V2-058). Se quiere una entrada corta que no retrase la primera pantalla, no tape los números de emergencia y no toque el mapa, la barra ni el foco.",
+      "opciones": [
+        {
+          "nombre": "View Transitions, de React o a mano",
+          "descartada_porque": "Sigue lo dicho en ADR-122: en Next 15.5 pide el canal experimental de React y a mano es frágil con las rutas."
+        },
+        {
+          "nombre": "Fundir toda la pantalla con una sola regla",
+          "descartada_porque": "El 105, el 116, el 106 y el mapa quedarían transparentes los primeros cuadros: la opacidad de un bloque alcanza a todo lo que tiene dentro."
+        },
+        {
+          "nombre": "Poner el efecto en cada página",
+          "descartada_porque": "Son once páginas, y la siguiente nacería sin él."
+        },
+        {
+          "nombre": "Mover el contenido unos píxeles además de fundirlo",
+          "descartada_porque": "Un transform en un contenedor cambia la referencia de lo que va fijo a la pantalla."
+        }
+      ],
+      "decision": "src/app/template.tsx envuelve cada pantalla en un elemento sin caja (display: contents) y, solo si la ruta cambió dentro de la app, le pone 300 ms la clase pantalla-entra. La regla de globals.css funde en --dur-media los bloques más grandes que no contengan accion-inmediata, un enlace tel: ni el recuadro del mapa. Vive dentro de prefers-reduced-motion: no-preference.",
+      "consecuencias": [
+        "La primera carga no lleva la clase: su HTML se ve igual si el JavaScript falla o tarda.",
+        "Un bloque con un número de teléfono o el mapa aparece al instante mientras lo que tiene al lado se funde.",
+        "Lo que llega después de 300 ms, como un componente que se descarga, aparece sin fundido.",
+        "Un navegador que no entienda :has() descarta la regla y cambia de pantalla como antes.",
+        "Al ser una plantilla, un estado guardado en ella se perdería al cambiar de ruta; hoy solo guarda la clase."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: quitar template.tsx y una regla de globals.css.",
+      "criterios_rubrica": [
+        "ux"
+      ],
+      "evidencia": [
+        "src/app/template.tsx",
+        "src/app/globals.css",
+        "src/components/movimiento-y-peligro.test.ts"
+      ],
+      "requiere_validacion_humana": false
     }
   ]
 }
