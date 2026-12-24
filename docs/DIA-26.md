@@ -58,7 +58,7 @@ estar ahí antes del merge del paso 8 (8c): desde la publicación de 8f, el trá
    ([ediciones de Cloud SQL](https://docs.cloud.google.com/sql/docs/postgres/editions-intro) y la documentación del
    recurso `google_sql_database_instance` del proveedor de Terraform, revisadas el 24 de diciembre de 2026).
 3. **IP real detrás de Cloudflare — escrita, todavía no en `staging`.** El código está en `feat/vs-14-ip-real`
-   (ADR-132), aprobado con dos ajustes en curso (sección más abajo). Sin esto, el límite por IP agrupa a muchos vecinos
+   (ADR-132), con los dos ajustes de la revisión hechos (`9b20656`) (sección más abajo). Sin esto, el límite por IP agrupa a muchos vecinos
    en un mismo cupo y les responde 429. Con esto, el backend y Vercel comparten el secreto `PROXY_SECRET` (pasos 3 y 5).
 4. **Orden de creación y webhook — cumplida.** Las cuentas de servicio esperan a que las APIs estén habilitadas. El
    webhook de la autoridad es un secreto opcional (`usar_webhook_autoridad`, apagado por defecto): sin él, el aviso a
@@ -238,6 +238,12 @@ Remove-Variable proxy, b
 ```
 
 Si el historial del portapapeles de Windows está activo, borrar también esa entrada (Win+V).
+
+`DOMINIO_CLOUDFLARE` (no es secreta) **no se pone** en producción. La lee solo la app de Vercel, para saber en qué
+dominios creer la IP que manda Cloudflare; sin definir vale `www.vecinoseguro.tech`, que es por donde entran todos los
+vecinos (`vecinoseguro.tech` redirige a `www`). Solo hace falta si cambia el dominio o si otro dominio pasa a ir por
+Cloudflare, y entonces reemplaza la lista entera: hay que escribir también `www.vecinoseguro.tech`, separado por coma.
+No va en Terraform ni en Secret Manager.
 
 - **Comprobar:** `gcloud secrets versions list DATABASE_URL` y `... AUTH_SECRET` (y `... PROXY_SECRET`) muestran una
   versión `enabled`; en Vercel, `PROXY_SECRET` aparece solo con Production marcado. No
@@ -444,7 +450,7 @@ implementar la salida que se elija.
 Además, la URL `run.app` es pública (la llama Vercel), y quien la llame directo puede escribir cualquier
 `x-forwarded-for` y saltarse el límite por IP. El límite por sesión sí se mantiene.
 
-Dos salidas. ADR-132 elige la B; su código está en `feat/vs-14-ip-real`, aprobado con dos ajustes en curso, y todavía
+Dos salidas. ADR-132 elige la B; su código está en `feat/vs-14-ip-real` (`9b20656`, con los ajustes de la revisión), y todavía
 no está en `staging`:
 
 - **A. Pasar el dominio a «solo DNS» en Cloudflare** (nube gris). Vercel vuelve a ver la IP real sin tocar código. Se
