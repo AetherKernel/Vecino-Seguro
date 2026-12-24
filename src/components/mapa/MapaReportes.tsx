@@ -34,6 +34,7 @@ import { soportaWebGL2 } from "@/lib/mapa/webgl";
 import { DetalleEnPanel, HojaDetalle } from "@/components/reportes/HojaDetalleBajoDemanda";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { BotonTrafico } from "./BotonTrafico";
+import { EstadoVacio } from "./EstadoVacio";
 import { ListaPorPartes } from "./ListaPorPartes";
 import type { ContactoEnMapa, PropsMapa } from "./tipos";
 import { useEscritorio } from "./useEscritorio";
@@ -521,7 +522,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                   <p className="py-8 text-center text-sm text-tenue">Cargando la red…</p>
                 ) : visibles.length === 0 ? (
                   errorRed ? null : (
-                    <p className="py-8 text-center text-sm leading-relaxed text-tenue">
+                    <EstadoVacio icono="mapa">
                       {textoSinAvisos({
                         hayAvisos: reportes.length > 0,
                         conCategoria: filtro !== null,
@@ -529,7 +530,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                         modoApi: CONFIG.modoRegistro === "api",
                         sinSismos: sismos.noDisponible,
                       })}
-                    </p>
+                    </EstadoVacio>
                   )
                 ) : (
                   <ListaPorPartes
@@ -558,7 +559,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                 {sismos.cargando ? (
                   <p className="py-8 text-center text-sm text-tenue">Consultando al IGP…</p>
                 ) : sismos.sismos.length === 0 ? (
-                  <p className="py-8 text-center text-sm leading-relaxed text-tenue">{textoSinSismos(sismos)}</p>
+                  <EstadoVacio icono="sismo">{textoSinSismos(sismos)}</EstadoVacio>
                 ) : (
                   <ListaPorPartes
                     elementos={sismos.sismos.map((entrada) => ({ id: entrada.sismo.id, entrada }))}
