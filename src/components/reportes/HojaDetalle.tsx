@@ -100,22 +100,27 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
           ) : null}
 
           <section>
-            <h3 className="etiqueta-seccion mb-2">Comprobante</h3>
-            <div className="tarjeta divide-y divide-borde px-4 py-1">
-              <Dato etiqueta="Huella del aviso" valor={abreviarHash(reporte.contentHash)} mono />
-              <Dato
-                etiqueta="Ubicación redondeada"
-                valor={formatearCoordenada(reporte.coordenada)}
-                mono
-              />
-              {reporte.evidencia ? (
+            {/* Los códigos del registro no le dicen nada a un vecino: quedan plegados (V1-004). */}
+            <details className="tarjeta px-4 py-3">
+              <summary className="toque flex cursor-pointer items-center text-sm font-medium text-texto">
+                Datos del registro
+              </summary>
+              <div className="mt-2 divide-y divide-borde">
+                <Dato etiqueta="Código del aviso" valor={abreviarHash(reporte.contentHash)} mono />
                 <Dato
-                  etiqueta="Código de la foto"
-                  valor={`${abreviarHash(reporte.evidencia.cid, 5)} · ${formatearBytes(reporte.evidencia.bytes)}`}
+                  etiqueta="Ubicación redondeada"
+                  valor={formatearCoordenada(reporte.coordenada)}
                   mono
                 />
-              ) : null}
-            </div>
+                {reporte.evidencia ? (
+                  <Dato
+                    etiqueta="Código de la foto"
+                    valor={`${abreviarHash(reporte.evidencia.cid, 5)} · ${formatearBytes(reporte.evidencia.bytes)}`}
+                    mono
+                  />
+                ) : null}
+              </div>
+            </details>
             {reporte.cadena && !reporte.cadena.simulado ? (
               <div className="mt-2 space-y-1">
                 <p className="text-xs leading-relaxed text-suave">
@@ -172,7 +177,7 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
                   </div>
                 ) : (
                   <p className="mt-2 text-xs leading-relaxed text-tenue">
-                    Solo puede confirmar quien este a menos de{" "}
+                    Solo puede confirmar quien esté a menos de{" "}
                     {POLITICA_RECOMPENSA.radioCorroboracionM} m del hecho: así se sabe que estuvo
                     ahí.
                   </p>

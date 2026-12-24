@@ -23,7 +23,7 @@ describe("privacidad-datos", () => {
 
   it("no promete que todo vive solo en el teléfono: el Círculo pasa por el servidor", () => {
     const privacidad = HECHOS_DE_PRIVACIDAD.join(" ");
-    expect(privacidad).toMatch(/sobre cifrado/);
+    expect(privacidad).toMatch(/mensaje cifrado/);
     expect(privacidad).toMatch(/menos de 15 minutos/);
     for (const linea of todas) {
       expect(linea).not.toMatch(/no en un servidor nuestro|no hay un servidor|sirve para evitar avisos falsos/i);

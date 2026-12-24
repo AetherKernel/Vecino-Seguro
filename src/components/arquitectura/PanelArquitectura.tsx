@@ -135,7 +135,7 @@ export function PanelArquitectura() {
       {seccion === "flujo" ? (
         <div className="space-y-5">
           <section>
-            <h2 className="etiqueta-seccion mb-2">De la calle a la cadena</h2>
+            <h2 className="etiqueta-seccion mb-2">De la calle al aviso</h2>
             <ol className="space-y-1.5">
               {flujo.map((paso) => (
                 <li key={paso.n} className="tarjeta flex gap-3 p-3.5">
@@ -199,7 +199,7 @@ export function PanelArquitectura() {
       {seccion === "entrega" ? (
         <div className="space-y-5">
           <section>
-            <h2 className="etiqueta-seccion mb-2">Limites honestos de esta beta</h2>
+            <h2 className="etiqueta-seccion mb-2">Límites honestos de esta beta</h2>
             <div className="space-y-2">
               {limites.map((l) => (
                 <Tarjeta key={l.tema} className="p-3.5">
@@ -235,7 +235,7 @@ export function PanelArquitectura() {
           </section>
 
           <section>
-            <h2 className="etiqueta-seccion mb-2">Como responde a la rubrica</h2>
+            <h2 className="etiqueta-seccion mb-2">Qué evidencia hay por criterio</h2>
             <div className="space-y-2">
               {rubrica.map((c) => (
                 <Tarjeta key={c.criterio} className="p-3.5">
@@ -292,7 +292,7 @@ function SeccionArbitrum({ datos }: { datos: (typeof ARQUITECTURA)["arbitrum"] }
             />
           </div>
           <p className="mt-3 border-t border-borde pt-3 text-xs leading-relaxed text-suave">
-            Unas <span className="font-semibold text-marca">{factor}x</span> mas barato. Con un
+            Unas <span className="font-semibold text-marca">{factor}x</span> más barato. Con un
             reporte diario por vecino, en L1 el proyecto no existe: el costo de la prueba no es
             sostenible. Ya no es estimacion: 216,804 de gas medidos por anclaje contra
             el contrato real (2026-08-09).
@@ -301,7 +301,7 @@ function SeccionArbitrum({ datos }: { datos: (typeof ARQUITECTURA)["arbitrum"] }
       </section>
 
       <section>
-        <h2 className="etiqueta-seccion mb-2">Donde se usa</h2>
+        <h2 className="etiqueta-seccion mb-2">Dónde se usa</h2>
         <div className="space-y-2">
           {datos.usos.map((u) => (
             <Tarjeta key={u.titulo} className="p-3.5">
@@ -374,8 +374,8 @@ function SeccionDecisiones() {
     <div className="space-y-5">
       <Tarjeta>
         <p className="text-xs leading-relaxed text-suave">
-          Este proyecto se construye con asistencia de IA. Cada decision no trivial queda registrada
-          con sus alternativas descartadas y su costo de revertir, antes de escribir el codigo.{" "}
+          Este proyecto se construye con asistencia de IA. Cada decisión no trivial queda registrada
+          con sus alternativas descartadas y su costo de revertir, antes de escribir el código.{" "}
           <span className="text-texto">{DECISIONES.length} decisiones</span> registradas,{" "}
           <span className="text-ambar">{DECISIONES_PENDIENTES.length} esperan</span> que una persona
           del equipo las apruebe.
@@ -387,7 +387,7 @@ function SeccionDecisiones() {
 
       {DECISIONES_PENDIENTES.length > 0 ? (
         <section>
-          <h2 className="etiqueta-seccion mb-2">Esperan decision humana</h2>
+          <h2 className="etiqueta-seccion mb-2">Esperan una decisión humana</h2>
           <div className="space-y-2">
             {DECISIONES_PENDIENTES.map((d) => (
               <div key={d.id} className="rounded-xl border border-ambar/35 bg-ambar/8 p-3.5">
@@ -402,7 +402,7 @@ function SeccionDecisiones() {
       ) : null}
 
       <section>
-        <h2 className="etiqueta-seccion mb-2">Bitacora completa</h2>
+        <h2 className="etiqueta-seccion mb-2">Registro completo</h2>
         <div className="space-y-2">
           {DECISIONES.map((d) => (
             <FichaDecision
@@ -472,7 +472,7 @@ function FichaDecision({
             </ul>
           </div>
 
-          <Bloque titulo="Decision">{decision.decision}</Bloque>
+          <Bloque titulo="Decisión">{decision.decision}</Bloque>
 
           <div>
             <p className="etiqueta-seccion mb-1">Consecuencias</p>

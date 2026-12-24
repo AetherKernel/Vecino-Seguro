@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Encabezado } from "@/components/ui/Encabezado";
-import { Icono } from "@/components/ui/Icono";
 import { Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { ARQUITECTURA } from "@/lib/arquitectura";
 import { PRIVACIDAD_RESUMIDA } from "@/lib/privacidad-datos";
@@ -109,21 +108,6 @@ export default function PaginaAcerca() {
           className="toque flex items-center justify-center rounded-xl border border-borde text-sm font-medium text-suave"
         >
           Borrar mis datos de este teléfono
-        </Link>
-        <Link
-          href="/arquitectura"
-          className="tarjeta flex items-center gap-3 px-4 py-3.5 transition active:scale-[0.99]"
-        >
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-superficie-alta text-info">
-            <Icono nombre="arquitectura" className="h-4 w-4" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium text-texto">Detalles técnicos</span>
-            <span className="block text-xs text-tenue">
-              Para quien programa o evalúa la app: capas, decisiones y límites
-            </span>
-          </span>
-          <Icono nombre="flecha" className="h-4 w-4 shrink-0 text-tenue" />
         </Link>
         <Tarjeta className="px-4 py-3">
           <p className="text-xs text-tenue">

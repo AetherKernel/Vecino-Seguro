@@ -28,7 +28,7 @@ export function contactosSembrados(ahora: number): ContactoCirculo[] {
   return [
     {
       id: "demo-mama",
-      nombre: "Rosa (mama)",
+      nombre: "Rosa (mamá)",
       telefono: "+51 987 654 321",
       relacion: "Madre",
       alias: "vecina-3311",
@@ -52,7 +52,7 @@ export function contactosSembrados(ahora: number): ContactoCirculo[] {
     },
     {
       id: "demo-papa",
-      nombre: "Luis (papa)",
+      nombre: "Luis (papá)",
       telefono: "+51 999 300 145",
       relacion: "Padre",
       alias: "vecino-1284",
@@ -91,7 +91,7 @@ export function guardarContactos(contactos: readonly ContactoCirculo[]): void {
   try {
     window.localStorage.setItem(CLAVE_CONTACTOS, JSON.stringify(contactos));
   } catch {
-    console.warn("[vecino-seguro] no se pudo guardar el circulo");
+    console.warn("[vecino-seguro] no se pudo guardar el Círculo");
   }
 }
 
@@ -160,6 +160,6 @@ export function guardarOtorgamientos(otorgamientos: readonly OtorgamientoCirculo
     // Los revocados y expirados viejos no hacen falta para siempre: se conservan pocos.
     window.localStorage.setItem(CLAVE_OTORGADOS, JSON.stringify(otorgamientos.slice(0, 30)));
   } catch {
-    console.warn("[vecino-seguro] no se pudieron guardar los otorgamientos del circulo");
+    console.warn("[vecino-seguro] no se pudieron guardar los otorgamientos del Círculo");
   }
 }

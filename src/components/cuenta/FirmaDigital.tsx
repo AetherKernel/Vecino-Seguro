@@ -63,7 +63,7 @@ function TarjetaFirma() {
         </button>
         <p className="mt-2 text-xs leading-relaxed text-tenue">
           Verás el consentimiento de Google una vez más: la sesión de la app y la firma son
-          dos permisos separados a proposito — puedes retirar cualquiera sin perder el otro.
+          dos permisos separados a propósito — puedes retirar cualquiera sin perder el otro.
         </p>
       </Tarjeta>
     );
@@ -78,7 +78,7 @@ function TarjetaFirma() {
             Firma activa
           </p>
           <p className="mt-1 text-xs leading-relaxed text-suave">
-            Tus proximos reportes se anclan de verdad, firmados por tu wallet embebida.
+            Tus próximos reportes se anclan de verdad, firmados por tu wallet embebida.
           </p>
           <a
             href={urlDireccion(CONFIG.chainId, embebida.address)}

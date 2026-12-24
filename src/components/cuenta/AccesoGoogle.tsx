@@ -48,9 +48,9 @@ function LogoGoogle() {
 function mensajeDeError(codigo: string): string {
   switch (codigo) {
     case "Configuration":
-      return "El acceso con Google no está bien configurado en este despliegue. Avisa al equipo: sin eso no se puede entrar.";
+      return "Entrar con Google no está funcionando bien en este momento. Inténtalo más tarde; si sigue igual, avísanos.";
     case "AccessDenied":
-      return "Google no autorizo el acceso. Si cancelaste, puedes intentarlo de nuevo.";
+      return "Google no autorizó el acceso. Si cancelaste, puedes intentarlo de nuevo.";
     case "OAuthAccountNotLinked":
       return "Esa cuenta ya está vinculada de otra forma. Prueba con otra cuenta de Google.";
     default:
@@ -90,13 +90,12 @@ export function AccesoGoogle() {
       <section>
         <div className="mb-2 flex items-center justify-between">
           <h2 className="etiqueta-seccion">Acceso</h2>
-          <EtiquetaSimulado titulo="Falta configurar las credenciales de Google en el entorno" />
+          <EtiquetaSimulado titulo="Por ahora no se pide entrar con Google" />
         </div>
         {avisoError}
         <Aviso tono="info" icono="candado">
-          El acceso con Google no está configurado en este despliegue, así que la puerta de
-          entrada está abierta y todos usan un seudónimo local. Al configurarlo, la app
-          volvera a pedir cuenta para entrar.
+          Por ahora puedes usar la app sin entrar con Google: tu nombre de usuario inventado se
+          crea solo en este teléfono. Cuando se active, la app te pedirá entrar con tu cuenta.
         </Aviso>
       </section>
     );

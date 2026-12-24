@@ -2,16 +2,13 @@ import type { MetadataRoute } from "next";
 import { urlBase } from "@/lib/url-base";
 import { ARQUITECTURA } from "@/lib/arquitectura";
 
-// /circulo queda fuera a proposito: exige sesion (ADR-102), asi que indexarla solo
-// llevaria a un muro. /landing si entra, y con prioridad alta: es la URL que se comparte
-// con el jurado y con quien llega en frio (ADR-037).
+// Solo van las pantallas que se pueden ver sin entrar: /circulo, /reportar y /cuenta piden
+// sesión (ADR-102) y /arquitectura es interna y no se enlaza (V1-014, V1-027). /landing entra
+// con prioridad alta: es la URL que se comparte con quien llega en frío (ADR-037).
 const RUTAS = [
   "/",
   "/landing",
   "/mapa",
-  "/reportar",
-  "/cuenta",
-  "/arquitectura",
   "/acerca",
   "/privacidad",
   "/terminos",

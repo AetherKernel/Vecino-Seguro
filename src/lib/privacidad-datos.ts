@@ -21,7 +21,7 @@ export const LO_ANTERIOR_A_ESTA_VERSION = [
 export const HECHOS_DE_PRIVACIDAD = [
   "Tus reportes, tu nombre de usuario inventado (alias) y tu lista del Círculo se guardan en este teléfono.",
   "Al reportar guardamos tu ubicación redondeada a unos 100 m: se ve tu manzana, no tu casa. Los avisos guardados antes de esta versión tienen la ubicación a unos 11 m; puedes borrarlos.",
-  "Si compartes tu ubicación con tu Círculo, un sobre cifrado pasa por nuestro servidor y se borra solo en menos de 15 minutos. Nosotros no podemos leerlo.",
+  "Si compartes tu ubicación con tu Círculo, un mensaje cifrado pasa por nuestro servidor y se borra solo en menos de 15 minutos. Nosotros no podemos leerlo.",
   "La ubicación para los hospitales cercanos se calcula en tu teléfono y no se envía a nadie. El mapa se descarga de OpenStreetMap, que ve tu dirección de internet y la zona que miras.",
   "Entrar con Google nos permite darte siempre el mismo nombre de usuario inventado y aplicar un límite de avisos por cuenta, que hoy se controla desde tu teléfono. Google nos entrega tu nombre, tu correo y tu foto al entrar; no los publicamos.",
   "La app no envía tus avisos a la policía, al serenazgo ni a ninguna autoridad. Si es urgente, llama al 105, 116 o 106.",
@@ -33,7 +33,7 @@ export const QUIEN_INTERVIENE = [
   "Google: te identifica cuando entras.",
   "Vercel: aloja la app, guarda registros técnicos y estadísticas de visitas, y sus servidores pueden estar fuera del Perú.",
   "OpenStreetMap: te entrega el mapa.",
-  "Upstash: guarda los sobres cifrados del Círculo, si está configurado; si no, quedan en la memoria del servidor.",
+  "Upstash: guarda los mensajes cifrados del Círculo, si está configurado; si no, quedan en la memoria del servidor.",
   "Instituto Geofísico del Perú (IGP): los sismos se piden desde nuestro servidor, no desde tu teléfono.",
 ] as const;
 

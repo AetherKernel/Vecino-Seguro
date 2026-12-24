@@ -44,7 +44,7 @@ async function importarClave(claveB64: string, uso: KeyUsage): Promise<CryptoKey
 /** Cifra un objeto JSON. Lanza solo si la clave es invalida: eso es un bug, no un dato. */
 export async function cifrarSobre(claveB64: string, contenido: unknown): Promise<SobreCifrado> {
   const clave = await importarClave(claveB64, "encrypt");
-  if (!clave) throw new Error("Clave de circulo invalida");
+  if (!clave) throw new Error("Clave de Círculo inválida");
 
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const texto = new TextEncoder().encode(JSON.stringify(contenido));

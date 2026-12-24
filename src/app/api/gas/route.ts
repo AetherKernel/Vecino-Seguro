@@ -81,7 +81,7 @@ export async function POST(solicitud: NextRequest): Promise<NextResponse> {
   }
 
   if (!esDireccionValida(direccion)) {
-    return NextResponse.json({ error: "Direccion invalida." }, { status: 400 });
+    return NextResponse.json({ error: "Dirección inválida." }, { status: 400 });
   }
 
   const ahora = Date.now();

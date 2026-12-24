@@ -11,7 +11,6 @@ import { Icono } from "@/components/ui/Icono";
 import { Aviso } from "@/components/ui/primitivos";
 import { POLITICA_RECOMPENSA } from "@/lib/antisybil";
 import { CONFIG } from "@/lib/config";
-import { abreviarDireccion } from "@/lib/identidad";
 import type { Reporte } from "@/lib/tipos";
 
 /**
@@ -32,7 +31,7 @@ export function PanelCuenta() {
   return (
     <div className="space-y-6 px-4">
       <section>
-        <h2 className="etiqueta-seccion mb-2">Tu identidad en la red</h2>
+        <h2 className="etiqueta-seccion mb-2">Tu nombre de usuario</h2>
         <div className="tarjeta p-4">
           <div className="flex items-center gap-3">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-superficie-alta text-marca">
@@ -40,9 +39,6 @@ export function PanelCuenta() {
             </span>
             <div className="min-w-0">
               <p className="text-base font-semibold text-texto">{identidad?.seudonimo ?? "…"}</p>
-              <p className="font-mono text-xs text-tenue">
-                {identidad ? abreviarDireccion(identidad.direccion) : ""}
-              </p>
             </div>
           </div>
           <p className="mt-3 text-xs leading-relaxed text-suave">
@@ -56,12 +52,12 @@ export function PanelCuenta() {
       <AccesoGoogle />
 
       <section>
-        <h2 className="etiqueta-seccion mb-2">Límites contra el abuso</h2>
+        <h2 className="etiqueta-seccion mb-2">Cómo cuidamos la red de avisos falsos</h2>
         <ul className="tarjeta space-y-2 p-4">
           {[
             `Máximo ${POLITICA_RECOMPENSA.maxReportesPorVentana} reportes por hora desde la misma cuenta.`,
             `Una misma cuenta espera ${POLITICA_RECOMPENSA.esperaMismaZonaMs / 60000} minutos para volver a reportar en la misma zona.`,
-            `Un vecino solo puede confirmar un aviso si esta a menos de ${POLITICA_RECOMPENSA.radioCorroboracionM} m del hecho.`,
+            `Un vecino solo puede confirmar un aviso si está a menos de ${POLITICA_RECOMPENSA.radioCorroboracionM} m del hecho.`,
           ].map((linea) => (
             <li key={linea} className="flex gap-2 text-xs leading-relaxed text-suave">
               <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-tenue" />
@@ -70,8 +66,7 @@ export function PanelCuenta() {
           ))}
         </ul>
         <p className="mt-2 text-xs leading-relaxed text-tenue">
-          Un adversario con varios dispositivos todavía puede crear avisos falsos: estos límites lo
-          frenan, no lo impiden.
+          Estos límites ayudan a frenar los avisos falsos, pero no los impiden del todo.
         </p>
       </section>
 

@@ -89,7 +89,7 @@ export function obtenerCategoria(id: IdCategoria): Categoria {
   const encontrada = CATEGORIAS.find((c) => c.id === id);
   if (!encontrada) {
     // Imposible por tipos, pero el catalogo tambien se lee desde datos persistidos.
-    throw new Error(`Categoria desconocida: ${id}`);
+    throw new Error(`Categoría desconocida: ${id}`);
   }
   return encontrada;
 }

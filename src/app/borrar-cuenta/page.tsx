@@ -49,8 +49,8 @@ export default async function PaginaBorrarCuenta({
             </p>
             <p className="text-sm leading-relaxed text-suave">
               No tenemos una cuenta tuya en un servidor propio, así que no hay nada más que
-              borrar de nuestro lado. Si compartiste tu ubicación con tu Círculo, el sobre cifrado
-              se borra solo en menos de 15 minutos.
+              borrar de nuestro lado. Si compartiste tu ubicación con tu Círculo, el mensaje cifrado
+              con tu ubicación se borra solo en menos de 15 minutos.
             </p>
             <BorrarDatosLocales />
             <section className="space-y-2">

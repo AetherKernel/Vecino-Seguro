@@ -72,7 +72,7 @@ function generarFolio(contentHash: string): string {
 
 const ETIQUETA_DESTINO: Record<string, string> = {
   serenazgo: "Central de serenazgo del distrito",
-  policia: "Comisaria de la jurisdiccion",
+  policia: "Comisaría de la jurisdicción",
   ambulancia: "Central de emergencias medicas",
 };
 
@@ -98,13 +98,13 @@ export async function POST(request: Request) {
   try {
     datos = await request.json();
   } catch {
-    return NextResponse.json({ error: "Cuerpo invalido" }, { status: 400 });
+    return NextResponse.json({ error: "Cuerpo inválido" }, { status: 400 });
   }
 
   const cuerpo = validar(datos);
   if (!cuerpo) {
     return NextResponse.json(
-      { error: "Faltan campos o el hash del reporte no es valido" },
+      { error: "Faltan campos o el hash del reporte no es válido" },
       { status: 422 },
     );
   }

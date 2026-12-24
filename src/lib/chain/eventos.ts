@@ -171,7 +171,7 @@ function reporteDeRemoto(remoto: ReporteRemoto): Reporte {
       simbolo: "VSG",
       multiplicador: 1,
       estado: remoto.recompensaOtorgada ? "otorgada" : "pendiente_corroboracion",
-      motivo: "Sincronizado desde Arbitrum. Las corroboraciones de otros dispositivos aun no se leen en esta version.",
+      motivo: "Sincronizado desde Arbitrum. Las corroboraciones de otros dispositivos aún no se leen en esta versión.",
     },
     // No se leen eventos de TokenReward.corroborate() todavia (fuera de alcance, ADR-032).
     corroboraciones: [],

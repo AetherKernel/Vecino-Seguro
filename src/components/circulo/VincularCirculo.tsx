@@ -101,7 +101,7 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
       try {
         await navigator.share({
           title: "Vecino Seguro — círculo de cuidado",
-          text: "Compárteme tu ubicación en Vecino Seguro. Tú eliges por cuanto tiempo y puedes cortarla cuando quieras:",
+          text: "Compárteme tu ubicación en Vecino Seguro. Tú eliges por cuánto tiempo y puedes cortarla cuando quieras:",
           url: enlace,
         });
         return;
@@ -123,17 +123,17 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
     <div className="tarjeta space-y-3 p-4">
       {!enlace ? (
         <>
-          <p className="text-sm font-medium text-texto">¿A quien quieres cuidar?</p>
+          <p className="text-sm font-medium text-texto">¿A quién quieres cuidar?</p>
           <p className="text-xs leading-relaxed text-suave">
-            Genera un código y muestraselo (o mandale el enlace). Cuando lo acepte, esa persona
-            decide por cuanto tiempo te comparte su ubicación.
+            Genera un código y muéstraselo (o mándale el enlace). Cuando lo acepte, esa persona
+            decide por cuánto tiempo te comparte su ubicación.
           </p>
           <label className="block">
-            <span className="text-xs text-texto">Nombre (solo lo ves tu)</span>
+            <span className="text-xs text-texto">Nombre (solo lo ves tú)</span>
             <input
               value={nombre}
               onChange={(e) => setNombre(e.target.value)}
-              placeholder="Rosa (mama)"
+              placeholder="Rosa (mamá)"
               className="toque mt-1 w-full rounded-lg border border-borde bg-superficie-alta px-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
             />
           </label>
@@ -179,17 +179,17 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
         </>
       ) : (
         <>
-          <p className="text-sm font-medium text-texto">Muestrale este código a {nombre.trim()}</p>
+          <p className="text-sm font-medium text-texto">Muéstrale este código a {nombre.trim()}</p>
           {qr ? (
             <img
               src={qr}
-              alt={`Código QR del vinculo para ${nombre.trim()}`}
+              alt={`Código QR de la invitación para ${nombre.trim()}`}
               className="mx-auto w-56 rounded-xl bg-white p-2"
             />
           ) : null}
           <p className="text-center text-xs leading-relaxed text-tenue">
             La clave del cifrado viaja dentro del código, nunca por nuestro servidor. Quien lo
-            escanee elige por cuanto tiempo comparte — y puede cortar cuando quiera.
+            escanee elige por cuánto tiempo comparte — y puede cortar cuando quiera.
           </p>
           {copiaManual ? (
             <label className="block">
@@ -246,7 +246,7 @@ function LeerCodigo({
     (texto: string) => {
       const invitacion = decodificarInvitacion(texto);
       if (!invitacion) {
-        setError("Ese código no es una invitacion valida de Vecino Seguro.");
+        setError("Ese código no es una invitación válida de Vecino Seguro.");
         return false;
       }
       onInvitacion(invitacion);
@@ -416,13 +416,13 @@ function Consentimiento({
         <span className="font-mono text-marca">{invitacion.alias}</span> quiere ver tu ubicación
       </p>
       <p className="text-xs leading-relaxed text-suave">
-        Si aceptas, tu posicion viajara cifrada y solo esa persona podra abrirla. Tú eliges por
-        cuanto tiempo, y puedes cortar cuando quieras con &ldquo;Dejar de compartir&rdquo; — sin
+        Si aceptas, tu posición viajará cifrada y solo esa persona podrá abrirla. Tú eliges por
+        cuánto tiempo, y puedes cortar cuando quieras con &ldquo;Dejar de compartir&rdquo; — sin
         avisar ni esperar el plazo.
       </p>
 
       <fieldset>
-        <legend className="text-xs text-texto">¿Por cuanto tiempo?</legend>
+        <legend className="text-xs text-texto">¿Por cuánto tiempo?</legend>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {DURACIONES_COMPARTIR.map((d) => (
             <button
@@ -578,14 +578,14 @@ export function VincularCirculo() {
           nada llega seria repetir la mentira que este rediseno vino a matar. */}
       {activos.length > 0 && estadoCanal === "fallando" ? (
         <Aviso tono="alerta" icono="alerta">
-          Tus posiciones no están llegando al canal. Revisa tu conexión; tu contacto te vera como
+          Tus posiciones no están llegando al canal. Revisa tu conexión; tu contacto te verá como
           &ldquo;sin señal&rdquo; mientras tanto.
         </Aviso>
       ) : null}
       {activos.length > 0 && estadoCanal === "efimero" ? (
         <Aviso tono="info" icono="alerta">
-          El canal está en modo de un solo servidor: entre teléfonos distintos puede no funcionar.
-          Si esto es un despliegue en Vercel, falta configurar el KV (ADR-046).
+          Por ahora entre teléfonos distintos puede que el Círculo no funcione bien: lo estamos
+          terminando de preparar. Si no te llega la ubicación de alguien, vuelve a intentarlo en un rato.
         </Aviso>
       ) : null}
 

@@ -9,7 +9,7 @@
 |---|---|
 | Frontend y rutas `/api` | Next.js en Vercel, desplegado desde `main` (`vercel.json`) |
 | Hospitales y tráfico | `src/data/hospitales.json` (generado con `scripts/generar-hospitales.mjs` desde RENIPRESS de SUSALUD, noviembre de 2026, y OpenStreetMap, ADR-113): estático, sin llamadas desde la app; el botón de tráfico es un enlace a Google Maps con el centro del distrito |
-| Portada y páginas del vecino | `/` (valor, reportar, llamar, hospitales, tu zona, sismo del IGP, Círculo, instalar), `/acerca`, `/landing`, `/privacidad` y `/terminos` (borrador en revisión legal), `/borrar-cuenta`. «Arquitectura» ya no está en la barra: se llega desde `/acerca` |
+| Portada y páginas del vecino | `/` (valor, reportar, llamar, hospitales, tu zona, sismo del IGP, Círculo, instalar), `/acerca`, `/landing`, `/privacidad` y `/terminos` (borrador en revisión legal), `/borrar-cuenta`. `/arquitectura` es interna: no está en la barra ni se enlaza desde `/acerca`, lleva `noindex` y no sale en el sitemap (que solo lista `/`, `/landing`, `/mapa`, `/acerca`, `/privacidad` y `/terminos`) |
 | Notificaciones del Círculo | `public/sw.js` y `src/lib/notificaciones.ts` (ADR-112): `showNotification()` desde el service worker, con `new Notification()` solo como respaldo |
 | Contratos | Paquete Hardhat aparte en `contracts/`; Vercel no lo compila |
 | CI | `.github/workflows/ci.yml`: job "Verificación completa" (frontend) y job "Contratos", en push y PR a `main` y `staging` |

@@ -19,7 +19,7 @@ export function BotonTrafico() {
         className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-borde bg-superficie-alta py-3 text-sm font-medium text-texto"
       >
         <Icono nombre="mapa" className="h-4 w-4" />
-        Ver el trafico en Google Maps
+        Ver el tráfico en Google Maps
       </a>
       <p className="mt-1.5 text-xs leading-relaxed text-tenue">
         Se abre en otra página de Google. Desde aquí solo va el centro de tu distrito, no tu

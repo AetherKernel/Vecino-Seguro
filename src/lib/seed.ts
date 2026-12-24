@@ -35,7 +35,7 @@ const SEMILLAS: readonly Semilla[] = [
   // que es el comportamiento correcto. Antes de presentar: Cuenta > Reiniciar datos.
   {
     categoria: "sismo_sentido",
-    descripcion: "Moderado: se movieron las cosas. Se escucho crujir la estructura.",
+    descripcion: "Moderado: se movieron las cosas. Se escuchó crujir la estructura.",
     coordenada: { lat: -11.9748, lng: -76.9968 },
     minutosAtras: 4,
     autorSeudonimo: "vecina-4410",
@@ -43,7 +43,7 @@ const SEMILLAS: readonly Semilla[] = [
   },
   {
     categoria: "sismo_sentido",
-    descripcion: "Fuerte: dificil mantenerse en pie, se cayo un cuadro.",
+    descripcion: "Fuerte: difícil mantenerse en pie, se cayó un cuadro.",
     coordenada: { lat: -12.0451, lng: -77.0402 },
     minutosAtras: 6,
     autorSeudonimo: "vecino-9037",
@@ -51,7 +51,7 @@ const SEMILLAS: readonly Semilla[] = [
   },
   {
     categoria: "sismo_sentido",
-    descripcion: "Moderado: se balancearon las lamparas.",
+    descripcion: "Moderado: se balancearon las lámparas.",
     coordenada: { lat: -12.1596, lng: -76.9712 },
     minutosAtras: 7,
     autorSeudonimo: "vecina-1725",
@@ -59,7 +59,7 @@ const SEMILLAS: readonly Semilla[] = [
   },
   {
     categoria: "sismo_sentido",
-    descripcion: "Leve: apenas se sintio, pero se movio el agua del bidon.",
+    descripcion: "Leve: apenas se sintió, pero se movió el agua del bidón.",
     coordenada: { lat: -11.9518, lng: -77.0601 },
     minutosAtras: 9,
     autorSeudonimo: "vecino-6284",
@@ -77,7 +77,7 @@ const SEMILLAS: readonly Semilla[] = [
   },
   {
     categoria: "actividad_sospechosa",
-    descripcion: "Confirmo la moto sin placa, ahora parada frente al parque.",
+    descripcion: "Confirmé la moto sin placa, ahora parada frente al parque.",
     coordenada: { lat: -11.9772, lng: -76.9936 },
     minutosAtras: 18,
     autorSeudonimo: "vecina-8842",
@@ -103,7 +103,7 @@ const SEMILLAS: readonly Semilla[] = [
   },
   {
     categoria: "infraestructura",
-    descripcion: "Buzon abierto en plena vereda, sin senalizacion.",
+    descripcion: "Buzón abierto en plena vereda, sin señalización.",
     coordenada: { lat: -12.0431, lng: -76.9973 },
     minutosAtras: 220,
     autorSeudonimo: "vecino-1284",
@@ -111,7 +111,7 @@ const SEMILLAS: readonly Semilla[] = [
   },
   {
     categoria: "actividad_sospechosa",
-    descripcion: "Vehiculo con lunas polarizadas estacionado frente al colegio a la hora de salida.",
+    descripcion: "Vehículo con lunas polarizadas estacionado frente al colegio a la hora de salida.",
     coordenada: { lat: -12.1573, lng: -76.9688 },
     minutosAtras: 310,
     autorSeudonimo: "vecina-7031",
@@ -119,7 +119,7 @@ const SEMILLAS: readonly Semilla[] = [
   },
   {
     categoria: "infraestructura",
-    descripcion: "Cable de alta tension colgando sobre la pista despues del viento de anoche.",
+    descripcion: "Cable de alta tensión colgando sobre la pista después del viento de anoche.",
     coordenada: { lat: -12.0098, lng: -77.0864 },
     minutosAtras: 430,
     autorSeudonimo: "vecino-5573",

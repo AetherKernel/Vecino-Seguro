@@ -59,7 +59,7 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
         : {
             en_linea: `Compartiendo · ${tiempoRelativo(contacto.actualizadoEn, ahora)}`,
             sin_senal: "Sin señal desde hace rato",
-            sin_compartir: "No esta compartiendo su ubicación",
+            sin_compartir: "No está compartiendo su ubicación",
           }[estado];
 
   const colorEstado = {
@@ -103,7 +103,7 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
         </div>
       ) : estado === "en_linea" && cercano ? (
         <p className="mt-2 text-xs text-tenue">
-          Sin novedades cerca. Lo más próximo esta a {cercano.distanciaM} m.
+          Sin novedades cerca. Lo más próximo está a {cercano.distanciaM} m.
         </p>
       ) : null}
 
@@ -121,15 +121,15 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
         <div className="mt-2 space-y-3 border-t border-borde pt-3">
           {contacto.origen === "vinculo" ? (
             <p className="text-xs leading-relaxed text-tenue">
-              Su posicion llega cifrada desde su teléfono. Compartir, por cuanto tiempo y cortar es
-              SU decisión (ADR-046): aquí no hay interruptor.
+              Su posición llega cifrada desde su teléfono. Compartir, por cuánto tiempo y cortar es
+              SU decisión: aquí no hay interruptor.
             </p>
           ) : (
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-xs text-texto">Comparte su ubicación</p>
                 <p className="text-xs leading-relaxed text-tenue">
-                  En la versión real lo decide el contacto desde su teléfono, no tu.
+                  En la versión real lo decide el contacto desde su teléfono, no tú.
                 </p>
               </div>
               <button
@@ -214,7 +214,7 @@ function FormularioContacto() {
           id="nombre-contacto"
           value={nombre}
           onChange={(e) => setNombre(e.target.value.slice(0, 40))}
-          placeholder="Rosa (mama)"
+          placeholder="Rosa (mamá)"
           className="toque w-full rounded-lg border border-borde bg-superficie-alta px-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
         />
       </div>
@@ -247,7 +247,7 @@ function FormularioContacto() {
 
       <div>
         <label htmlFor="relacion-contacto" className="etiqueta-seccion mb-1 block">
-          Relacion (opcional)
+          Relación (opcional)
         </label>
         <input
           id="relacion-contacto"
@@ -315,7 +315,7 @@ function AccesoRequerido() {
         <p className="mt-2 text-xs leading-relaxed text-suave">
           Es la única parte de la app que la pide, y por una razón concreta: aquí se guardan los
           teléfonos de tu familia y las ubicaciones que te comparten. Es el dato más sensible del
-          producto, y con una cuenta detras puedes revocarlo.
+          producto, y con una cuenta detrás puedes revocarlo.
         </p>
         <p className="mt-2 text-xs leading-relaxed text-tenue">
           Si ves esto es que se cerró la sesión: vuelve a entrar para recuperar tu círculo.
@@ -335,8 +335,8 @@ function AccesoRequerido() {
           </button>
         ) : (
           <p className="mt-5 rounded-xl border border-borde bg-superficie-alta p-3 text-xs leading-relaxed text-tenue">
-            El acceso con Google todavía no está configurado en este despliegue, así que el círculo
-            no se puede activar aun.
+            Por ahora entrar con Google no está disponible, así que el Círculo no se puede activar
+            todavía.
           </p>
         )}
       </div>
@@ -416,9 +416,9 @@ export function PanelCirculo() {
       ) : null}
 
       {permiso === "denied" ? (
-        <Aviso tono="alerta" icono="campana">
+        <Aviso tono="info" icono="campana">
           Bloqueaste las notificaciones para este sitio. Los avisos siguen apareciendo aquí dentro,
-          pero no llegaran con la app cerrada.
+          pero no llegarán con la app cerrada.
         </Aviso>
       ) : null}
 
@@ -428,7 +428,7 @@ export function PanelCirculo() {
         <div className="mb-2 flex items-center justify-between">
           <h2 className="etiqueta-seccion">Mi círculo ({contactos.length})</h2>
           {contactos.some((c) => c.origen === "demo") ? (
-            <EtiquetaSimulado titulo="Los contactos de demostración se mueven con una simulación local. Los vinculados por QR o enlace llegan cifrados de verdad (ADR-046)." />
+            <EtiquetaSimulado titulo="Los contactos de demostración se mueven con una simulación local. Los vinculados por QR o enlace llegan cifrados de verdad." />
           ) : null}
         </div>
 
@@ -436,7 +436,7 @@ export function PanelCirculo() {
           <p className="py-6 text-center text-sm text-tenue">Cargando…</p>
         ) : contactos.length === 0 ? (
           <Aviso tono="info" icono="personas">
-            Tu círculo está vacío. Agrega a alguien y te avisamos si pasa algo cerca de donde esta.
+            Tu círculo está vacío. Agrega a alguien y te avisamos si pasa algo cerca de dónde está.
           </Aviso>
         ) : (
           <div className="space-y-2">
@@ -456,8 +456,8 @@ export function PanelCirculo() {
             "Alguien de tu círculo comparte su ubicación contigo. Es su decisión, no la tuya.",
             "Si aparece un reporte dentro del radio que elegiste alrededor de esa persona, te avisamos.",
             "El aviso trae su teléfono a un toque, porque lo primero que uno hace es llamar.",
-            "Los teléfonos se quedan en tu dispositivo. Las posiciones viajan cifradas de extremo a extremo: el servidor solo ve sobres que no puede abrir (ADR-046).",
-            "Quien comparte elige por cuanto tiempo (15 min, 1 h, 8 h o indefinido) y puede cortar cuando quiera con Dejar de compartir.",
+            "Los teléfonos se quedan en tu dispositivo. Las posiciones viajan cifradas de extremo a extremo: nuestro servidor solo ve datos cerrados que no puede leer.",
+            "Quien comparte elige por cuánto tiempo (15 min, 1 h, 8 h o hasta que lo detenga) y puede cortar cuando quiera con Dejar de compartir.",
           ].map((linea) => (
             <li key={linea} className="flex gap-2 text-xs leading-relaxed text-suave">
               <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-marca" />

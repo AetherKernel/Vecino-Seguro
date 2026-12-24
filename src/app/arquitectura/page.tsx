@@ -1,12 +1,12 @@
 import { PanelArquitectura } from "@/components/arquitectura/PanelArquitectura";
 import { Encabezado } from "@/components/ui/Encabezado";
-import { IndicadorRed } from "@/components/ui/IndicadorRed";
 
 export const metadata = {
-  // El layout raiz aplica la plantilla "%s · Vecino Seguro".
+  // El layout raíz aplica la plantilla "%s · Vecino Seguro".
   title: "Arquitectura",
-  description:
-    "Como esta construido Vecino Seguro: capas, flujo de un reporte, contratos en Arbitrum, bitacora de decisiones y limites declarados de la beta.",
+  description: "Cómo está construido Vecino Seguro: capas, flujo de un reporte y decisiones.",
+  // Pantalla interna: no se enlaza desde la app ni se ofrece a los buscadores (V1-014).
+  robots: { index: false, follow: false },
 };
 
 export default function PaginaArquitectura() {
@@ -14,8 +14,7 @@ export default function PaginaArquitectura() {
     <div>
       <Encabezado
         titulo="Arquitectura"
-        bajada="Como esta construido esto, que funciona de verdad y que todavia no. Todo sale de los mismos archivos que generan la documentacion del repositorio."
-        accion={<IndicadorRed />}
+        bajada="Cómo está construido esto, qué funciona de verdad y qué todavía no. Todo sale de los mismos archivos que generan la documentación del repositorio."
       />
       <PanelArquitectura />
     </div>

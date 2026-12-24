@@ -86,7 +86,7 @@ export function VistaEventosPublica() {
               Todavía no hay reportes en esta red
             </p>
             <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-suave">
-              Esta empezando. El primer aviso de tu cuadra puede ser el tuyo.
+              Está empezando. El primer aviso de tu cuadra puede ser el tuyo.
             </p>
           </div>
         ) : (
@@ -162,7 +162,7 @@ export function VistaEventosPublica() {
             </ul>
             <p className="mt-2 text-xs leading-relaxed text-tenue">
               Sin cuenta ves qué pasó y dónde. El detalle, la ubicación exacta en el mapa y
-              quien lo confirmo no se muestran: eso es del vecindario.
+              quién lo confirmó no se muestran: eso es del vecindario.
             </p>
           </div>
         ) : null}

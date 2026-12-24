@@ -1,0 +1,103 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import ts from "typescript";
+import { describe, expect, it } from "vitest";
+
+/**
+ * Los textos que ve el vecino van en español correcto, con tildes y eñes. Esta prueba lee los
+ * textos visibles del código (literales con espacios y texto JSX, no identificadores) y falla
+ * si vuelve alguna de las palabras más comunes sin su tilde (V1-001, V1-007, V1-012).
+ *
+ * La lista solo lleva palabras que sin tilde no son otra palabra válida; las ambiguas («esta»,
+ * «solo», «quien»…) las revisa una persona. Una palabra nueva mal escrita se agrega aquí.
+ */
+const SIN_TILDE = [
+  "ubicacion", "posicion", "aproximacion", "tambien", "aqui",
+  "camion", "pestana", "pestanas", "lamparas", "dificil", "panico", "senti", "ningun",
+  "todavia", "corrigelo", "revisalo", "muestraselo", "mandale", "muestrale", "numero",
+  "numeros", "telefono", "telefonos", "codigo", "codigos", "invalida", "invalido", "relacion",
+  "descripcion", "informacion", "direccion", "notificacion", "navegacion",
+  "configuracion", "sesion", "seccion", "version", "decision", "despues",
+  "ademas", "podra", "podran", "viajara", "llegaran", "volvera", "senal", "senales",
+  "contrasena", "limite", "limites", "segun", "ultimo", "ultima", "ultimos", "minimo",
+  "maximo", "rapido", "facil", "tecnica", "tecnico", "clinica", "policia", "confirmacion",
+   "invitacion", "aceptacion", "conexion", "atencion", "accion", "opcion",
+   "funcion", "situacion", "pagina", "paginas", "camara", "categoria", "categorias",
+  "trafico", "intensidad de la", "mama", "papa", "tia", "indefinido", "lampara",
+  "sentiste tu", "esta a menos", "estas entre", "solo lo ves tu", "a quien quieres",
+  "por cuanto", "autorizo", "aun no", "aun asi", "que tan", "que viste", "que vista", "donde esta",
+] as const;
+
+const RAIZ = join(import.meta.dirname, ".");
+
+function* archivos(dir: string): Generator<string> {
+  for (const nombre of readdirSync(dir)) {
+    const ruta = join(dir, nombre);
+    if (statSync(ruta).isDirectory()) {
+      if (nombre !== "node_modules") yield* archivos(ruta);
+    } else if (/\.tsx?$/.test(nombre) && !/\.test\./.test(nombre)) {
+      yield ruta;
+    }
+  }
+}
+
+const ATRIBUTOS_DE_CODIGO =
+  /^(className|id|type|rel|href|target|role|htmlFor|name|inputMode|key|d|viewBox|fill|stroke|style|nombre|icono)$/;
+
+function textosVisibles(ruta: string): { linea: number; texto: string }[] {
+  const fuente = readFileSync(ruta, "utf8");
+  const sf = ts.createSourceFile(
+    ruta,
+    fuente,
+    ts.ScriptTarget.Latest,
+    true,
+    ruta.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
+  const salida: { linea: number; texto: string }[] = [];
+  const tomar = (texto: string, nodo: ts.Node) => {
+    if (!/\s/.test(texto.trim())) return; // un solo token es un identificador, no un texto
+    salida.push({ linea: sf.getLineAndCharacterOfPosition(nodo.getStart()).line + 1, texto });
+  };
+  const visitar = (n: ts.Node) => {
+    if (ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) return;
+    if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) {
+      const padre = n.parent;
+      const esAtributoDeCodigo =
+        ts.isJsxAttribute(padre) && ATRIBUTOS_DE_CODIGO.test(padre.name.getText());
+      if (!esAtributoDeCodigo) tomar(n.text, n);
+    } else if (
+      ts.isTemplateHead(n) ||
+      ts.isTemplateMiddle(n) ||
+      ts.isTemplateTail(n) ||
+      ts.isJsxText(n)
+    ) {
+      tomar(n.text, n);
+    }
+    ts.forEachChild(n, visitar);
+  };
+  visitar(sf);
+  return salida;
+}
+
+describe("textos visibles con tildes y eñes", () => {
+  const rx = new RegExp(
+    `(?<![\\p{L}\\d_-])(${SIN_TILDE.join("|")})(?![\\p{L}\\d_-])`,
+    "iu",
+  );
+
+  it("ningún texto visible lleva las palabras comunes sin su tilde", () => {
+    const fallos: string[] = [];
+    for (const ruta of archivos(RAIZ)) {
+      for (const { linea, texto } of textosVisibles(ruta)) {
+        const m = rx.exec(texto);
+        if (m) fallos.push(`${relative(RAIZ, ruta)}:${linea} «${m[1]}» en «${texto.trim().slice(0, 70)}»`);
+      }
+    }
+    expect(fallos).toEqual([]);
+  });
+
+  it("la prueba detecta una palabra sin tilde (que no se pase de largo)", () => {
+    expect(rx.test("Activa tu ubicacion para ver el trafico")).toBe(true);
+    expect(rx.test("Activa tu ubicación para ver el tráfico")).toBe(false);
+  });
+});

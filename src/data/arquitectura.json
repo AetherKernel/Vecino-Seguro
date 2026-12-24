@@ -60,7 +60,7 @@
     {
       "id": "ui",
       "nombre": "Interfaz mobile-first",
-      "rol": "Seis pestañas (la de Círculo solo con sesión iniciada), flujo de reporte en 3 pasos, mapa y panel de arquitectura. Diseñada para una mano, de noche, con prisa.",
+      "rol": "Hasta cinco pestañas (la de Círculo solo con sesión iniciada), flujo de reporte en 3 pasos y mapa. Diseñada para una mano, de noche, con prisa.",
       "estado": "listo",
       "tecnologias": [
         "Next.js 15 (App Router)",
@@ -313,13 +313,6 @@
       "detalle": "Con la red compartida activa, el mapa se actualiza con el marcador y el vecindario recibe el aviso; sin ella el reporte queda en tu teléfono.",
       "capa": "ui",
       "onchain": false
-    },
-    {
-      "n": 9,
-      "titulo": "Opcional: aviso a la autoridad (en preparación)",
-      "detalle": "Botón aparte. Genera un folio con las coordenadas y el enlace a la evidencia, pero hoy ninguna autoridad lo recibe: junto a él están los botones para llamar al 105, 116 y 106.",
-      "capa": "escalamiento",
-      "onchain": false
     }
   ],
   "contratos": [
@@ -495,7 +488,7 @@
     {
       "titulo": "Evaluar Stylus para verificación geoespacial",
       "responsable": "Equipo de contratos",
-      "detalle": "Sigue siendo candidato de roadmap: medir el gas de corroborate() con coordenadas contra una versión Stylus antes de prometer nada en el pitch.",
+      "detalle": "Sigue siendo candidato de roadmap: medir el gas de corroborate() con coordenadas contra una versión Stylus antes de prometer nada.",
       "bloquea": "Nada: es roadmap honesto."
     }
   ],
@@ -542,9 +535,8 @@
       "criterio": "Pitch y demo",
       "peso": 15,
       "evidencia": [
-        "Pestaña Arquitectura que expone el estado real de cada módulo ante el jurado.",
-        "Límites de la beta declarados dentro del producto.",
-        "docs/PITCH.md con guion, tiempos y respuestas a las preguntas difíciles."
+        "Pantalla de arquitectura con el estado real de cada módulo.",
+        "Límites de la beta declarados dentro del producto."
       ]
     }
   ]

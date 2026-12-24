@@ -43,6 +43,13 @@ type Paso = "categoria" | "detalle" | "enviando" | "resultado";
  */
 const UBICACION_DEMO: Coordenada = { lat: -11.9762, lng: -76.9941 };
 
+/** Un ejemplo de cada categoría para el cuadro de texto: el mismo para todas confundía (V1-007). */
+const EJEMPLO_DE_TEXTO: Partial<Record<IdCategoria, string>> = {
+  actividad_sospechosa: "Dos personas en moto dando vueltas a la cuadra…",
+  infraestructura: "Un poste caído o un hueco grande en la pista…",
+  sismo_sentido: "Cuenta qué sentiste y dónde estabas…",
+};
+
 export function FlujoReporte() {
   const { enviarReporte } = useApp();
   const { coordenada: ubicacionCompartida, precisionM: precisionCompartida } = useUbicacion();
@@ -243,7 +250,7 @@ export function FlujoReporte() {
 
         <div>
           <label htmlFor="descripcion" className="etiqueta-seccion mb-1.5 block">
-            {categoria === "sismo_sentido" ? "Que tan fuerte lo sentiste" : "Que viste (opcional)"}
+            {categoria === "sismo_sentido" ? "Qué tan fuerte lo sentiste" : "Qué viste (opcional)"}
           </label>
 
           {/* Un toque en vez de teclear. En sismos hacen de escala de intensidad. */}
@@ -278,7 +285,7 @@ export function FlujoReporte() {
             value={descripcion}
             onChange={(e) => setDescripcion(e.target.value.slice(0, 280))}
             rows={3}
-            placeholder="Dos personas en moto dando vueltas a la cuadra…"
+            placeholder={EJEMPLO_DE_TEXTO[cat.id] ?? "Cuenta con pocas palabras qué pasó…"}
             className="w-full resize-none rounded-xl border border-borde bg-superficie px-3.5 py-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
           />
           <p className="mt-1 text-right text-xs text-tenue">{descripcion.length}/280</p>
@@ -388,20 +395,20 @@ export function FlujoReporte() {
 
                     {precisionPobre ? (
                       <p className="mt-2 text-xs leading-relaxed text-ambar">
-                        Tu navegador te ubico con un margen de ±{Math.round(precisionM)} m
+                        Tu navegador te ubicó con un margen de ±{Math.round(precisionM)} m
                         (probablemente por wifi, no por GPS). El distrito de abajo puede estar mal:
-                        revisalo antes de publicar.
+                        revísalo antes de publicar.
                       </p>
                     ) : null}
 
                     {!zona.confiable && !zonaManual ? (
                       <p className="mt-2 text-xs leading-relaxed text-ambar">
-                        Estas entre distritos. Lo detectado es una aproximacion.
+                        Estás entre distritos. Lo detectado es una aproximación.
                       </p>
                     ) : null}
 
                     <label htmlFor="distrito" className="mt-3 block text-xs text-tenue">
-                      Distrito (corrigelo si no es el tuyo)
+                      Distrito (corrígelo si no es el tuyo)
                     </label>
                     <select
                       id="distrito"
@@ -610,13 +617,14 @@ export function FlujoReporte() {
           </section>
         ) : null}
 
-        <section>
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="etiqueta-seccion">Comprobante</h2>
-          </div>
-          <div className="tarjeta divide-y divide-borde px-4 py-1">
+        {/* Los códigos del registro no le dicen nada a un vecino: quedan plegados (V1-004). */}
+        <details className="tarjeta px-4 py-3">
+          <summary className="toque flex cursor-pointer items-center text-sm font-medium text-texto">
+            Datos del registro
+          </summary>
+          <div className="mt-2 divide-y divide-borde">
             <Dato etiqueta="Categoría" valor={cat.nombre} />
-            <Dato etiqueta="Huella del aviso" valor={abreviarHash(reporte.contentHash)} mono />
+            <Dato etiqueta="Código del aviso" valor={abreviarHash(reporte.contentHash)} mono />
             {reporte.evidencia ? (
               <Dato
                 etiqueta="Código de la foto"
@@ -625,7 +633,7 @@ export function FlujoReporte() {
               />
             ) : null}
           </div>
-        </section>
+        </details>
 
         <section>
           <h2 className="etiqueta-seccion mb-2">Confirmaciones</h2>
@@ -634,7 +642,7 @@ export function FlujoReporte() {
               {textoConfirmaciones(reporte.corroboraciones.length)}
             </p>
             <p className="mt-1.5 text-xs leading-relaxed text-tenue">
-              Solo confirma quien esta a menos de {POLITICA_RECOMPENSA.radioCorroboracionM} m del
+              Solo confirma quien está a menos de {POLITICA_RECOMPENSA.radioCorroboracionM} m del
               hecho.
             </p>
           </div>
