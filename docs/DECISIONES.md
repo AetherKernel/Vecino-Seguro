@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**87 decisiones registradas · 43 esperan validacion humana**
+**88 decisiones registradas · 44 esperan validacion humana**
 
 ## Esperan que una persona decida
 
