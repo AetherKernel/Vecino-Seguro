@@ -205,8 +205,9 @@ export function MapaReportes() {
                       ? { backgroundColor: c.color, borderColor: c.color, color: "#0a0c0f" }
                       : undefined
                   }
+                  aria-label={c.id === "sismo_sentido" ? `Sismos sentidos por vecinos (${total})` : undefined}
                 >
-                  {c.id === "sismo_sentido" ? "Sentido por vecinos" : c.nombre.split(" ")[0]} ({total})
+                  {c.id === "sismo_sentido" ? "Sentido" : c.nombre.split(" ")[0]} ({total})
                 </button>
               );
             })}

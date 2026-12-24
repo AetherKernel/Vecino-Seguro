@@ -395,7 +395,13 @@ export function PanelCirculo() {
                     ) : null}
 
                     <div className="mt-3 flex gap-2">
-                      <BotonLlamar telefono={aviso.contactoTelefono} />
+                      {aviso.contactoTelefono !== "" ? (
+                        <BotonLlamar telefono={aviso.contactoTelefono} />
+                      ) : (
+                        <p className="flex-1 self-center text-xs leading-relaxed text-tenue">
+                          Sin teléfono de {aviso.contactoNombre}: avísale por otro medio.
+                        </p>
+                      )}
                       <button
                         type="button"
                         onClick={() => descartarAviso(aviso.clave)}
