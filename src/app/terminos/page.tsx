@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DocumentoEnRevision } from "@/components/legal/DocumentoEnRevision";
+import { hechosTerminos } from "@/lib/privacidad-datos";
 
 export const metadata: Metadata = {
   title: "Términos y Condiciones",
@@ -7,5 +8,10 @@ export const metadata: Metadata = {
 };
 
 export default function PaginaTerminos() {
-  return <DocumentoEnRevision titulo="Términos y Condiciones" />;
+  return (
+    <DocumentoEnRevision
+      titulo="Términos y Condiciones"
+      secciones={[{ titulo: "Lo que ya podemos afirmar", lineas: hechosTerminos() }]}
+    />
+  );
 }

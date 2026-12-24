@@ -1,0 +1,74 @@
+import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import PaginaPrivacidad from "@/app/privacidad/page";
+import PaginaTerminos from "@/app/terminos/page";
+import {
+  hechosDePrivacidad,
+  hechosTerminos,
+  LO_ANTERIOR_A_ESTA_VERSION,
+  loQueNoSeBorra,
+  quienInterviene,
+} from "./privacidad-datos";
+
+const leer = (ruta: string) => readFileSync(new URL(ruta, import.meta.url), "utf8");
+const MODOS = [false, true] as const;
+
+describe("privacidad-datos: hechos según el modo de registro", () => {
+  it("lo anterior a esta versión se dice en /privacidad y en /borrar-cuenta, en los dos modos", () => {
+    const privacidad = renderToStaticMarkup(createElement(PaginaPrivacidad));
+    expect(privacidad).toContain("Lo que pasó antes de esta versión");
+    expect(privacidad).toContain("Arbitrum Sepolia");
+    expect(privacidad).toContain("Serenazgo, Policía y Ambulancia");
+    expect(privacidad).toContain("Borrador en revisión legal");
+    // /borrar-cuenta es async y pide el AppProvider: se comprueba que lista lo que no se borra.
+    expect(leer("../app/borrar-cuenta/page.tsx")).toContain("loQueNoSeBorra(modoApi)");
+    for (const modoApi of MODOS) {
+      for (const linea of LO_ANTERIOR_A_ESTA_VERSION) {
+        expect(loQueNoSeBorra(modoApi)).toContain(linea);
+      }
+    }
+  });
+
+  it("sin backend dice que todo queda en el teléfono; con backend dice que va al servidor", () => {
+    const simulado = hechosDePrivacidad(false).join(" ");
+    const api = hechosDePrivacidad(true).join(" ");
+    expect(simulado).toContain("no llegan a un servidor nuestro");
+    expect(simulado).not.toContain("se guardan en nuestro servidor");
+    expect(api).toContain("se guardan en nuestro servidor");
+    expect(api).not.toContain("no llegan a un servidor nuestro");
+  });
+
+  it("solo con backend nombra al servidor y al IGP como intervinientes", () => {
+    expect(quienInterviene(false).join(" ")).not.toMatch(/IGP|Postgres/);
+    expect(quienInterviene(true).join(" ")).toMatch(/IGP/);
+    expect(quienInterviene(true).join(" ")).toMatch(/Postgres/);
+    for (const modoApi of MODOS) {
+      expect(quienInterviene(modoApi).join(" ")).toMatch(/Google/);
+      expect(quienInterviene(modoApi).join(" ")).toMatch(/Vercel/);
+      expect(quienInterviene(modoApi).join(" ")).toMatch(/OpenFreeMap/);
+      expect(quienInterviene(modoApi).join(" ")).not.toMatch(/Upstash/);
+    }
+  });
+
+  it("dice la ubicación que se guarda hoy (~100 m) y que nada va a una autoridad", () => {
+    for (const modoApi of MODOS) {
+      const hechos = hechosDePrivacidad(modoApi).join(" ");
+      expect(hechos).toMatch(/redondea la ubicación de un aviso a unos 100 m/);
+      expect(hechos).toMatch(/no envía tus avisos a la policía, al serenazgo ni a ninguna autoridad/);
+      expect(hechos).toMatch(/menos de 15 minutos/);
+      expect(hechos).not.toMatch(/11 m antes de salir|tocas Serenazgo/);
+    }
+  });
+
+  it("los términos muestran las fuentes y licencias de los hospitales y que no se avisa a la policía", () => {
+    const html = renderToStaticMarkup(createElement(PaginaTerminos));
+    expect(html).toContain("Borrador en revisión legal");
+    expect(html).toContain("RENIPRESS");
+    expect(html).toContain("ODC-By");
+    expect(html).toContain("OpenStreetMap");
+    expect(html).toContain("ODbL");
+    expect(hechosTerminos().join(" ")).toContain("todavía no avisa a la policía ni al serenazgo");
+  });
+});
