@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**76 decisiones registradas · 32 esperan validacion humana**
+**77 decisiones registradas · 33 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -42,6 +42,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-119 | El mapa principal pasa a MapLibre GL con mapas base de OpenFreeMap; Leaflet queda de respaldo sin WebGL2 | Decidir si el mapa vectorial va a producción: en una primera visita directa con 4G lenta tarda casi el doble que Leaflet (5,3 s frente a 2,7 s), y en conexiones lentas ya se abre el mapa ligero; no entra en el estreno del 26 de diciembre; y confirmar que OpenFreeMap (sin garantía de servicio, atribución obligatoria) es el proveedor. El plan B (alojar teselas propias) no está construido. |
 | ADR-120 | Base UI para la hoja de detalle, el buscador de distritos y los avisos breves: se descarga solo al usarse | Confirmar la dependencia nueva (@base-ui/react, MIT). Probado en Chrome de escritorio con emulación móvil; falta probar el gesto de arrastre y el buscador con un lector de pantalla y en un teléfono real. |
 | ADR-121 | Editor de estilos propios: se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería | Confirmar el límite de 5 estilos y que la galería de terceros queda sin construir. El editor se probó en Chrome (romper un color, aceptar la sugerencia, guardar, recargar, borrar); falta probar con un lector de pantalla y en un teléfono real. |
+| ADR-124 | El backend de Ensayo corre en Vercel, dentro del mismo proyecto de Next.js; Cloud Run queda para producción | Falta la validación de Alexis: matiza el ADR-105, solo para staging. Falta comprobar en el despliegue real la base de Neon, la región y que Vercel sobrescribe x-forwarded-for. |
 
 ## Indice
 
@@ -123,6 +124,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-119](#adr-119) | El mapa principal pasa a MapLibre GL con mapas base de OpenFreeMap; Leaflet queda de respaldo sin WebGL2 | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-120](#adr-120) | Base UI para la hoja de detalle, el buscador de distritos y los avisos breves: se descarga solo al usarse | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-121](#adr-121) | Editor de estilos propios: se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
+| [ADR-124](#adr-124) | El backend de Ensayo corre en Vercel, dentro del mismo proyecto de Next.js; Cloud Run queda para producción | IA+Humano | propuesta | alta | Implementacion tecnica |
 
 ---
 
@@ -2520,3 +2522,40 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/components/cuenta/EditorEstilo.tsx`, `src/lib/estilos/propios.ts`, `src/lib/estilos/propios.test.ts`, `src/components/cuenta/editor-estilo.test.ts`, `src/components/proveedores/EstiloProvider.tsx`
 
 > **Necesita decision humana:** Confirmar el límite de 5 estilos y que la galería de terceros queda sin construir. El editor se probó en Chrome (romper un color, aceptar la sugerencia, guardar, recargar, borrar); falta probar con un lector de pantalla y en un teléfono real.
+
+---
+
+## ADR-124
+
+### El backend de Ensayo corre en Vercel, dentro del mismo proyecto de Next.js; Cloud Run queda para producción
+
+`2026-12-24` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** El ADR-105 lleva el backend a un contenedor en Cloud Run, que necesita facturación y todavía no existe. Sin backend, staging solo puede probarse en modo simulado: cada teléfono ve lo suyo, y el Círculo y los sismos del IGP no responden. José aprobó el 2026-12-24 que el entorno de Ensayo use Vercel con una base Postgres de Neon. La API ya son funciones Request a Response (Hono, ADR-106), así que la misma app puede correr dentro de una ruta de Next.js sin copiar reglas.
+
+**Alternativas descartadas.**
+
+- *Esperar a Cloud Run para tener Ensayo* — Depende de la facturación de Google Cloud, y mientras tanto nadie puede probar la red compartida entre dos teléfonos.
+- *Un segundo proyecto de Vercel solo para la API, con BACKEND_URL* — Son dos despliegues, dos juegos de variables y un AUTH_SECRET que mantener iguales, para un entorno que es temporal.
+- *Llevar también producción a Vercel* — El ADR-105 eligió Cloud Run con Cloud SQL para los datos reales. Cambiar eso es otra decisión y no hace falta para ensayar.
+- *Reescribir las rutas como manejadores de Next.js* — Duplicaría la capa HTTP: dos versiones de los límites, los errores y la sesión que podrían divergir.
+
+**Decision.** Matiza el ADR-105 solo para staging. src/app/api/[...ruta]/route.ts (runtime nodejs) entrega cada petición a la app de backend/ por medio de backend/src/serverless.ts, que crea la configuración, el repositorio y la app una sola vez, en la primera petición. Si falta configuración responde 503 genérico y el motivo queda en el log, sin valores. Doble cierre: la ruta solo atiende con BACKEND_EN_VERCEL=1 y nunca si VERCEL_ENV es production; tampoco si corre en Vercel sin VERCEL_ENV. Cerrada responde 404 y no carga el código del backend. Con BACKEND_URL manda el reenvío de next.config.ts, que Next revisa antes que las rutas dinámicas, y la ruta además se cierra. /api/auth sigue en Auth.js. Base de datos: la función usa la dirección agrupada de Neon (PgBouncer en modo transacción) con un pool de 4 conexiones por instancia, 10 s de espera máxima y 5 s de inactividad, registrado con attachDatabasePool; migrar y sembrar usan la dirección directa y rechazan la agrupada. El contenedor conserva sus valores. SESION_DEMO=1 se rechaza también cuando existe VERCEL. Dependencias nuevas en el package.json raíz: hono, pg y @auth/core en las mismas versiones que backend/package.json (una prueba lo compara), @types/pg de desarrollo y @vercel/functions, que solo aporta attachDatabasePool. La región gru1 se fija en el panel de Vercel.
+
+**Consecuencias.**
+
+- Ensayo comparte reportes entre teléfonos sin esperar a Google Cloud.
+- Las reglas, los límites y los errores son los mismos en Ensayo y en el contenedor: es la misma app.
+- Las versiones de hono, pg y @auth/core se suben a la vez en los dos package.json; si no, falla una prueba.
+- El build de Vercel compila el código de backend/ que usa la ruta. Nada del backend llega al navegador y las pantallas pesan lo mismo; solo Arquitectura crece, por el texto de este ADR.
+- Con las variables en el ámbito Preview sin limitar la rama, cada PR hablaría con la base de Ensayo: hay que limitarlas a la rama staging.
+- Las respuestas de la API en Vercel salen con la CSP de las páginas (next.config.ts) y no con la suya, más estricta: son JSON y no se ejecutan.
+- El límite por IP confía en x-forwarded-for, que Vercel sobrescribe. Si se pone un proxy delante, contaría la IP del proxy.
+
+**Costo de revertir.** Bajo: basta quitar BACKEND_EN_VERCEL. Para retirarlo del todo se borran la ruta, serverless.ts y cinco dependencias; el contenedor no depende de nada de esto.
+
+**Sirve a.** Implementacion tecnica
+
+**Evidencia en el codigo.** `backend/src/serverless.ts`, `backend/src/serverless.test.ts`, `src/app/api/[...ruta]/route.ts`, `src/lib/backend-en-vercel.test.ts`, `scripts/reglas-env.mjs`, `docs/DESPLIEGUE.md`
+
+> **Necesita decision humana:** Falta la validación de Alexis: matiza el ADR-105, solo para staging. Falta comprobar en el despliegue real la base de Neon, la región y que Vercel sobrescribe x-forwarded-for.

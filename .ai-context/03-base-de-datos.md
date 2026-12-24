@@ -1,12 +1,20 @@
 # 03 · Base de datos
 
-> Actualizado: 2026-12-19
+> Actualizado: 2026-12-24
 
 ## Motor y migraciones
 
 Postgres 16 (SQL estándar). Migraciones en `backend/migrations/` (archivos numerados), solo avanzan; las aplica
 `backend/src/db/migraciones.ts` con candado y suma SHA-256 (editar una aplicada aborta). No hay ninguna base desplegada:
 en local se usa `docker compose` o un Postgres propio.
+
+Conexión (ADR-124): la API no usa nada que dependa de la sesión de Postgres (candados de sesión, `SET`, `LISTEN`), así
+que funciona detrás de PgBouncer en modo transacción. Migrar y sembrar usan la dirección directa y rechazan la agrupada
+de Neon (`backend/src/db/conexion-directa.ts`). Pool: 10 conexiones en el contenedor; 4 por instancia, con 10 s de
+espera máxima, en funciones (`POOL_FUNCIONES`).
+
+Pruebas de integración: con `DATABASE_URL_PRUEBAS` (local y CI) o, contra una rama temporal de Neon,
+`backend/scripts/pruebas-bd.mjs`. `exigirBaseDePruebas` rechaza la base de Ensayo.
 
 ## Tablas
 

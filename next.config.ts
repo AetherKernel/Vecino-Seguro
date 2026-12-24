@@ -88,8 +88,11 @@ const nextConfig: NextConfig = {
    * Con BACKEND_URL (variable de SERVIDOR, sin NEXT_PUBLIC_: no viaja al navegador), toda
    * peticion a /api/... se reenvia alli EXCEPTO /api/auth/..., que sigue en Auth.js dentro
    * de Vercel. Como el navegador solo habla con este origen, la cookie de sesion llega al
-   * backend igual que antes. Sin la variable no hay reenvio: las rutas no existen y las
-   * pantallas lo dicen en vez de romperse.
+   * backend igual que antes. Sin la variable no hay reenvio: /api/... responde
+   * 404 y las pantallas lo dicen, salvo en Ensayo con BACKEND_EN_VERCEL=1 (ADR-124).
+   *
+   * Tiene que seguir siendo una lista simple: Next la revisa antes que las rutas dinamicas y por eso
+   * gana a src/app/api/[...ruta].
    *
    * El lookahead negativo deja pasar /api/authors pero no /api/auth ni /api/auth/...
    */

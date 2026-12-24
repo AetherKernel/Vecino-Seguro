@@ -5,7 +5,8 @@
  * simulado, en el dispositivo.
  *
  * Para compartir reportes entre telefonos hacen falta DOS cosas: un backend desplegado
- * (`BACKEND_URL` en el servidor de Vercel, ver next.config.ts) y
+ * (`BACKEND_URL` en el servidor de Vercel, ver next.config.ts; en Ensayo, `BACKEND_EN_VERCEL=1`,
+ * ADR-124) y
  * NEXT_PUBLIC_REGISTRO_MODO=api seguido de un redeploy. Solo con la variable y sin
  * backend, las pantallas lo dicen en vez de romperse.
  *
