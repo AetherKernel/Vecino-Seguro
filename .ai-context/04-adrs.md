@@ -76,3 +76,6 @@ Las categorías se reconocen por su icono (puntos del mapa y filtros) y el ámba
 
 ## ADR-129
 El logo de la app es el Hexágono Farola del núcleo de marca, con sus SVG tal cual; el escudo deja de usarse. Reemplaza lo que ADR-126 decía del logo.
+
+## ADR-133
+Archivo en títulos, Public Sans en el texto y JetBrains Mono en códigos, servidas por la app desde `src/app/letras`, sin frenar la pantalla ni adelantar ninguna, con respaldo de medidas parecidas (propuesta).

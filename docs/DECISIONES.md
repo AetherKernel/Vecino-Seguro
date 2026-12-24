@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**84 decisiones registradas · 40 esperan validacion humana**
+**85 decisiones registradas · 41 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -50,6 +50,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-127 | Si falla una navegación, el service worker muestra una página propia con el 105, el 116 y el 106 | Probar en un Android y un iPhone reales: abrir la app con red, activar el modo avión, tocar una pestaña, llamar desde la página y volver con «Reintentar». Confirmar también que entrar con Google sigue igual. |
 | ADR-128 | Las categorías se reconocen por su icono, y el ámbar relleno queda para actuar | Confirmar en pantalla el tamaño de los puntos con icono y que «Simulado» en gris siga notándose lo suficiente. |
 | ADR-129 | El logo de la app es el Hexágono Farola del núcleo de marca y el escudo deja de usarse | José: mirar el logo en Ensayo, en un teléfono y con la app instalada. La regla de logo del núcleo sigue marcada como borrador. Kiara mantiene el Design System y tiene que enterarse de que su copia del repo se actualizó. |
+| ADR-133 | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | José: mirar en Ensayo, en un teléfono Android y en un iPhone, si te gustan los títulos con Archivo y si se nota el cambio de letra al abrir la app por primera vez. |
 
 ## Indice
 
@@ -139,6 +140,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-127](#adr-127) | Si falla una navegación, el service worker muestra una página propia con el 105, el 116 y el 106 | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-128](#adr-128) | Las categorías se reconocen por su icono, y el ámbar relleno queda para actuar | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-129](#adr-129) | El logo de la app es el Hexágono Farola del núcleo de marca y el escudo deja de usarse | IA+Humano | aceptada | alta | Producto y UX |
+| [ADR-133](#adr-133) | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | IA+Humano | propuesta | alta | Producto y UX |
 
 ---
 
@@ -2815,3 +2817,38 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `docs/design-system/marca/03-logo.md`, `public/marca/simbolo-negativo.svg`, `src/components/ui/SimboloMarca.tsx`, `src/components/ui/marca.test.ts`, `src/app/opengraph-image.tsx`
 
 > **Necesita decision humana:** José: mirar el logo en Ensayo, en un teléfono y con la app instalada. La regla de logo del núcleo sigue marcada como borrador. Kiara mantiene el Design System y tiene que enterarse de que su copia del repo se actualizó.
+
+---
+
+## ADR-133
+
+### La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna
+
+`2026-12-24` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** El núcleo de marca pide Archivo en títulos, Public Sans en el texto y JetBrains Mono en códigos. La app usaba la letra de cada teléfono, así que no se parecía a las publicaciones ni se veía igual en dos teléfonos. Mucha gente la abre con un Android modesto y 4G lenta, a veces en una emergencia: una letra no puede hacer esperar la pantalla.
+
+**Alternativas descartadas.**
+
+- *Seguir con la letra del teléfono* — No pesa nada, pero no sigue el núcleo de marca y cambia de un teléfono a otro.
+- *next/font/google o la hoja de Google Fonts* — La primera baja los archivos de internet en cada compilación. La segunda le diría a Google quién abre la app, y la CSP no lo permite.
+- *Adelantar la descarga de Public Sans (preload)* — Medido en Inicio con 4G lenta y un procesador 4 veces más lento: le quita el turno al CSS y la primera pantalla sale entre 0,2 y 0,35 s más tarde. Sin adelantarla, sale igual que antes de tener letras propias.
+- *Un archivo por cada peso* — Harían falta seis o más archivos y otra fuente de descarga. Los tres variables que ya usa Estudio-Contenido cubren todos los pesos y el ancho de Archivo.
+
+**Decision.** src/app/letras.ts carga con next/font/local los tres archivos variables de src/app/letras (juego latino, con su licencia SIL OFL 1.1 al lado). Todos van con font-display swap y ninguno se adelanta. Mientras llegan, se lee con Roboto o Arial del propio teléfono, ajustadas en globals.css a las medidas de cada letra para que el texto no salte. Archivo va en h1, h2 y h3 con un ancho de 112 %; los rótulos en mayúsculas van en Public Sans. JetBrains Mono va sin ligaduras y solo se descarga en las pantallas que muestran códigos. El mapa base sigue con sus propias letras y la página sin conexión, con la del sistema.
+
+**Consecuencias.**
+
+- La primera visita a Inicio descarga 117 kB más (de 297 a 415 kB); luego quedan guardadas en el teléfono. JetBrains Mono suma 40 kB donde se usa.
+- Durante uno o dos segundos con 4G lenta se ve la letra de respaldo y luego cambia. En la medición el cambio casi no movió el texto (CLS de 0 a 0,006).
+- Archivo pesa 90 kB, más de la mitad del total, porque trae todos los anchos. Recortarlo pide una herramienta que hoy no está en el proyecto.
+- Las flechas y otros signos que no traen estas letras salen con la del teléfono.
+- Los títulos ocupan más ancho que antes.
+
+**Costo de revertir.** Bajo: quitar la clase de layout.tsx y devolver las tres familias de globals.css.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `docs/design-system/marca/05-tipografia.md`, `src/app/letras.ts`, `src/app/letras.test.ts`, `src/app/globals.css`
+
+> **Necesita decision humana:** José: mirar en Ensayo, en un teléfono Android y en un iPhone, si te gustan los títulos con Archivo y si se nota el cambio de letra al abrir la app por primera vez.

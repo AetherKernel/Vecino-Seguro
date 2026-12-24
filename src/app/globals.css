@@ -41,8 +41,12 @@
   --color-cat-infraestructura: #ffc24d;
   --color-cat-sismo: #86c0ff;
 
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+  /* Letras del núcleo (ADR-133): las carga src/app/letras.ts; el respaldo está más abajo. */
+  --font-sans: var(--letra-texto, "Public Sans"), "Texto Roboto", "Texto Arial", ui-sans-serif, system-ui, sans-serif;
+  --font-titulo: var(--letra-titulo, "Archivo"), "Titulo Roboto", "Titulo Arial", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--letra-datos, "JetBrains Mono"), ui-monospace, "Cascadia Code", Consolas, monospace;
+  /* Sin ligaduras: un código se lee signo por signo. */
+  --font-mono--font-feature-settings: "calt" 0;
 
   --radius-tarjeta: 1rem;
 
@@ -51,6 +55,65 @@
   --default-transition-duration: var(--dur-rapida);
   --default-transition-timing-function: var(--curva);
   --animate-pulse: pulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/*
+ * Respaldo mientras llegan las letras del núcleo (ADR-133): la del teléfono, estirada a la medida de
+ * la definitiva para que el texto no salte al cambiar. Roboto para Android; Arial para iPhone y PC.
+ */
+@font-face {
+  font-family: "Texto Roboto";
+  src: local("Roboto"), local("Roboto Regular");
+  font-weight: 100 500;
+  size-adjust: 104.77%;
+  ascent-override: 90.67%;
+  descent-override: 21.48%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Texto Roboto";
+  src: local("Roboto Bold");
+  font-weight: 600 900;
+  size-adjust: 104.58%;
+  ascent-override: 90.84%;
+  descent-override: 21.51%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Texto Arial";
+  src: local("Arial");
+  font-weight: 100 500;
+  size-adjust: 105.03%;
+  ascent-override: 90.45%;
+  descent-override: 21.42%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Texto Arial";
+  src: local("Arial Bold");
+  font-weight: 600 900;
+  size-adjust: 98.41%;
+  ascent-override: 96.53%;
+  descent-override: 22.86%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Titulo Roboto";
+  src: local("Roboto Bold");
+  font-weight: 100 900;
+  size-adjust: 118.04%;
+  ascent-override: 74.38%;
+  descent-override: 17.79%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Titulo Arial";
+  src: local("Arial Bold");
+  font-weight: 100 900;
+  size-adjust: 111.08%;
+  ascent-override: 79.04%;
+  descent-override: 18.90%;
+  line-gap-override: 0%;
 }
 
 /*
@@ -119,6 +182,8 @@ body {
 body {
   /* Sin scroll horizontal en 360 px, pase lo que pase. */
   overflow-x: hidden;
+  /* Con la letra grande, una palabra que no cabe se parte en vez de salirse. */
+  overflow-wrap: break-word;
 }
 
 * {
@@ -141,6 +206,16 @@ body {
   outline: 2px solid var(--color-marca);
   outline-offset: 2px;
   border-radius: 0.5rem;
+}
+
+@layer base {
+  /* Títulos de señalética: Archivo un poco ancha. Los rótulos en mayúsculas van con la del texto. */
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-titulo);
+    font-stretch: 112%;
+  }
 }
 
 @layer components {
@@ -166,6 +241,8 @@ body {
   }
 
   .etiqueta-seccion {
+    font-family: var(--font-sans);
+    font-stretch: normal;
     font-size: 0.6875rem;
     font-weight: 600;
     letter-spacing: 0.08em;
