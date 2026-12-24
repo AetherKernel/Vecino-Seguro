@@ -100,11 +100,55 @@ export function numeroMarcable(telefono: string | null): string | null {
   return null;
 }
 
-/** Texto de horario para mostrar, sin prometer mas de lo que dice el registro. */
-export function textoHorario(e: Pick<Establecimiento, "horario" | "horario24h">): string {
+const HORARIO_POR_CONFIRMAR = "Horario por confirmar";
+
+/**
+ * Texto de horario para mostrar, sin prometer mas de lo que dice el registro.
+ *
+ * En los hospitales y clinicas de categoria II y III, un horario parcial suele ser el de
+ * consultorios o uno mal cargado ("8:00 - 8:00"): mostrarlo haria creer que la emergencia esta
+ * cerrada. Se dice que falta confirmarlo, sin afirmar tampoco que atienden las 24 horas.
+ */
+export function textoHorario(
+  e: Pick<Establecimiento, "horario" | "horario24h" | "categoria">,
+): string {
   if (e.horario24h) return "Atiende las 24 horas (según el registro)";
+  if (/^I{2,3}-/.test(e.categoria ?? "")) {
+    return HORARIO_POR_CONFIRMAR;
+  }
   if (e.horario) return `Horario según el registro: ${e.horario}`;
   return "Horario no registrado: llama antes de ir";
+}
+
+/**
+ * La linea que describe un establecimiento. EsSalud registra a sus hospitales nacionales
+ * (Rebagliati, Almenara) como «Institutos de Salud Especializados»: un vecino busca un hospital.
+ */
+export function descripcionDeFicha(
+  e: Pick<Establecimiento, "clasificacion" | "institucion" | "categoria" | "distrito">,
+): string {
+  const partes =
+    e.institucion === "EsSalud" && /^institutos/i.test(e.clasificacion)
+      ? ["Hospital de EsSalud", e.distrito]
+      : [e.clasificacion, e.institucion, e.categoria, e.distrito];
+  return partes.filter(Boolean).join(" · ");
+}
+
+/**
+ * Lo que la tarjeta dice del horario y lo que falta confirmar. Si falta algo, la tarjeta ofrece el
+ * 106 una sola vez. Sin un numero que marcar no se puede pedir «llama antes de ir».
+ */
+export function avisosDeFicha(
+  e: Pick<Establecimiento, "horario" | "horario24h" | "categoria" | "telefono">,
+): { horario: string | null; porConfirmar: string | null } {
+  const sinTelefono = numeroMarcable(e.telefono) === null;
+  const texto = textoHorario(e);
+  const sinHorario =
+    texto === HORARIO_POR_CONFIRMAR || (sinTelefono && !e.horario && !e.horario24h);
+  const horario = sinHorario ? null : texto;
+  if (sinHorario && sinTelefono) return { horario, porConfirmar: "Horario y teléfono por confirmar." };
+  if (sinHorario) return { horario, porConfirmar: "Horario por confirmar." };
+  return { horario, porConfirmar: sinTelefono ? "Teléfono por confirmar." : null };
 }
 
 /** Enlace de Google Maps para llegar: solo viaja el destino; el origen lo pone Google en su pagina. */
