@@ -6,6 +6,7 @@ import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
+import { AvisosDeCorte } from "@/components/circulo/AvisosDeCorte";
 import { PreguntaContactosDeAntes } from "@/components/circulo/AvisosDeAntes";
 import { VincularCirculo } from "@/components/circulo/VincularCirculo";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
@@ -335,6 +336,7 @@ export function PanelCirculo() {
     solicitarPermiso,
     reiniciarCirculo,
   } = useCirculo();
+  const miCirculo = useRef<HTMLElement>(null);
 
   if (!habilitado) return <AccesoRequerido />;
 
@@ -410,7 +412,7 @@ export function PanelCirculo() {
       {/* Hasta saber de qué cuenta es lo guardado no se acepta ni se crea nada. */}
       {listo ? <VincularCirculo /> : null}
 
-      <section>
+      <section ref={miCirculo} className="scroll-mt-4">
         <TituloSeccion
           accion={
             contactos.some((c) => c.origen === "demo") ? (
@@ -425,9 +427,12 @@ export function PanelCirculo() {
         {!listo ? (
           <p className="py-6 text-center text-sm text-tenue">Cargando…</p>
         ) : contactos.length === 0 ? (
-          <Aviso tono="info" icono="personas">
-            Tu círculo está vacío. Agrega a alguien y te avisamos si pasa algo cerca de donde está.
-          </Aviso>
+          <div className="space-y-2">
+            <Aviso tono="info" icono="personas">
+              Tu círculo está vacío. Agrega a alguien y te avisamos si pasa algo cerca de donde está.
+            </Aviso>
+            <AvisosDeCorte junto="vacio" />
+          </div>
         ) : (
           <div className="space-y-2">
             {contactos.map((c) => (
@@ -464,7 +469,11 @@ export function PanelCirculo() {
             etiqueta="Vaciar mi círculo"
             pregunta="¿Quitar a todas las personas de tu círculo? También dejas de compartir tu ubicación. No se puede deshacer."
             etiquetaConfirmar="Sí, vaciar"
-            onConfirmar={reiniciarCirculo}
+            onConfirmar={() => {
+              reiniciarCirculo();
+              // La página se acorta y la vista quedaba al final, sin el resultado ni los avisos (V2-070).
+              window.setTimeout(() => miCirculo.current?.scrollIntoView({ block: "start" }), 0);
+            }}
             className="toque w-full rounded-xl border border-borde bg-superficie-alta text-sm font-medium text-suave"
           />
         </section>

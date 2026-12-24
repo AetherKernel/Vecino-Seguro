@@ -126,13 +126,28 @@ describe("dejar de compartir", () => {
     );
   });
 
+  it("tras vaciar, el aviso sale junto a «Tu círculo está vacío», que es lo que se ve (V2-070)", () => {
+    const leer = (n: string) =>
+      readFileSync(new URL(`../components/circulo/${n}.tsx`, import.meta.url), "utf8");
+    expect(leer("PanelCirculo")).toMatch(
+      /Tu círculo está vacío\.[^<]*<\/Aviso>\s*<AvisosDeCorte junto="vacio" \/>/,
+    );
+    // Vaciar está al final de la página: la vista vuelve a donde sale el resultado.
+    expect(leer("PanelCirculo")).toMatch(/reiniciarCirculo\(\);[\s\S]{0,200}miCirculo\.current\?\.scrollIntoView/);
+    // En un solo sitio a la vez: dos `alert` iguales se leerían dos veces.
+    expect(leer("VincularCirculo")).toContain('<AvisosDeCorte junto="vincular" />');
+    expect(leer("AvisosDeCorte")).toContain(
+      'if ((contactos.length === 0) !== (junto === "vacio")) return null;',
+    );
+  });
+
   it("el aviso no sale si el vínculo volvió a estar activo", () => {
     const pantalla = readFileSync(
-      new URL("../components/circulo/VincularCirculo.tsx", import.meta.url),
+      new URL("../components/circulo/AvisosDeCorte.tsx", import.meta.url),
       "utf8",
     );
     expect(pantalla).toMatch(/cortesPendientes\.filter\(\s*\(c\) => !activos\.some/);
-    expect(pantalla).toContain("{sinConfirmar.map(");
+    expect(pantalla).toContain("sinConfirmar.map(");
   });
 
   it("todo lo que corta pasa por aquí, y vaciar el Círculo no lo cancela", () => {

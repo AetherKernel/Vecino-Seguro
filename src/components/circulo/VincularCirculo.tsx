@@ -7,6 +7,7 @@ import QRCode from "qrcode";
 import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
+import { AvisosDeCorte } from "@/components/circulo/AvisosDeCorte";
 import { Boton, clasesDeBoton, FilaBotones } from "@/components/ui/Boton";
 import { CampoTexto } from "@/components/ui/Campo";
 import { GrupoChips } from "@/components/ui/GrupoChips";
@@ -32,7 +33,6 @@ import {
   type EstadoDeEnvio,
 } from "@/lib/circulo-compartir";
 import { validarTelefono } from "@/lib/circulo";
-import { textoCorteSinConfirmar } from "@/lib/circulo-corte";
 import { consultarCanal } from "@/lib/circulo-transporte";
 import { TEXTO_UBICACION_CIRCULO } from "@/lib/textos-consentimiento";
 
@@ -544,7 +544,6 @@ export function VincularCirculo() {
     revocarOtorgamiento,
     envios,
     sinEnviarDesde,
-    cortesPendientes,
     permisosSinCuenta,
     olvidarPermisosSinCuenta,
   } = useCirculo();
@@ -619,10 +618,6 @@ export function VincularCirculo() {
   const nadieRecibe = activos.every((o) =>
     ["sin_vinculo", "no_disponible"].includes(envioDe(o)),
   );
-  // Con el vínculo otra vez activo, «ya no le envía tu ubicación» sería falso.
-  const sinConfirmar = cortesPendientes.filter(
-    (c) => !activos.some((o) => o.vinculoId === c.vinculoId),
-  );
   const recienCortados = cortados
     .filter((c) => !activos.some((o) => o.vinculoId === c.vinculoId))
     .map((c) => c.aliasObservador)
@@ -658,13 +653,7 @@ export function VincularCirculo() {
           </Boton>
         </div>
       ) : null}
-      {sinConfirmar.map(({ vinculoId, alias }) => (
-        <div role="alert" key={vinculoId}>
-          <Aviso tono="alerta" icono="alerta">
-            {textoCorteSinConfirmar(alias)}
-          </Aviso>
-        </div>
-      ))}
+      <AvisosDeCorte junto="vincular" />
       {recienCortados !== "" ? (
         <div role="status">
           <Aviso tono="info" icono="check">
