@@ -4,6 +4,7 @@ import {
   borrarDatosLocales,
   debeCrearIdentidad,
   hayDatosLocales,
+  sinNadaQueBorrar,
   type AlmacenBorrable,
 } from "./datos-locales";
 
@@ -73,6 +74,21 @@ describe("¿hay algo que borrar? (V2-030)", () => {
     };
     expect(hayDatosLocales([bloqueado])).toBeNull();
     expect(hayDatosLocales([almacenDe({ "vecino-seguro:reportes:v1": "[]" })])).toBe(true);
+  });
+});
+
+describe("cuándo se puede decir «no hay nada que borrar» (V2-030)", () => {
+  const base = { hayDatos: false, conSesion: false, hayIdentidad: false };
+
+  it("solo sin sesión, sin identidad y con el almacén vacío", () => {
+    expect(sinNadaQueBorrar(base)).toBe(true);
+  });
+
+  it("nunca con identidad, sesión o datos, ni si el navegador no deja mirar", () => {
+    expect(sinNadaQueBorrar({ ...base, hayIdentidad: true })).toBe(false);
+    expect(sinNadaQueBorrar({ ...base, conSesion: true })).toBe(false);
+    expect(sinNadaQueBorrar({ ...base, hayDatos: true })).toBe(false);
+    expect(sinNadaQueBorrar({ ...base, hayDatos: null })).toBe(false);
   });
 });
 

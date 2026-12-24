@@ -54,6 +54,20 @@ export function hayDatosLocales(
   }
 }
 
+/**
+ * ¿La pantalla de borrado puede decir «no hay nada que borrar»? Solo sin sesión, sin identidad en
+ * el estado de la app y con el almacén vacío. Una sola mirada al montar no basta: la identidad y los
+ * datos de demostración se escriben después, así que el estado se vuelve a mirar cuando cambian
+ * (V2-030). No depende de «cargando»: sin identidad la app no lee reportes y no termina nunca.
+ */
+export function sinNadaQueBorrar(estado: {
+  hayDatos: boolean | null;
+  conSesion: boolean;
+  hayIdentidad: boolean;
+}): boolean {
+  return estado.hayDatos === false && !estado.conSesion && !estado.hayIdentidad;
+}
+
 /** Borra los datos de la app del teléfono. Devuelve false si el navegador no deja tocarlos. */
 export function borrarDatosLocales(
   almacenes: readonly AlmacenBorrable[] = tomarAlmacenes(),

@@ -7,22 +7,25 @@ import { useApp } from "@/components/proveedores/AppProvider";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { LogoGoogle } from "@/components/ui/LogoGoogle";
 import { Aviso } from "@/components/ui/primitivos";
-import { hayDatosLocales } from "@/lib/datos-locales";
+import { hayDatosLocales, sinNadaQueBorrar } from "@/lib/datos-locales";
 
 /** Parte interactiva de /borrar-cuenta: entrar con Google y confirmar. */
 export function AccesoBorrarCuenta() {
   const { status } = useSession();
   const disponible = useGoogleDisponible();
-  const { identidad } = useApp();
+  const { identidad, reportes } = useApp();
   const [abriendo, setAbriendo] = useState(false);
   // `null` hasta mirar (o si el navegador no deja): ahí el botón queda disponible, sin afirmar nada.
   const [hayDatos, setHayDatos] = useState<boolean | null>(null);
 
-  // Al cargar la pantalla de una vez (recarga, enlace compartido) se mira qué hay en el teléfono sin
-  // crear nada: si no hay nada, se dice, en vez de dejar un botón apagado sin explicación (V2-030).
+  // Se mira qué hay en el teléfono sin crear nada, y se vuelve a mirar cada vez que cambia el estado
+  // de la app (la identidad y los datos de demostración se escriben después de montar) y una vez más
+  // al terminar de pintar: una sola lectura al montar podía llegar antes que ellos (V2-030).
   useEffect(() => {
     setHayDatos(hayDatosLocales());
-  }, []);
+    const luego = window.setTimeout(() => setHayDatos(hayDatosLocales()), 0);
+    return () => window.clearTimeout(luego);
+  }, [identidad, reportes]);
 
   if (status === "loading") {
     return <p className="text-sm text-tenue">Cargando…</p>;
@@ -50,7 +53,13 @@ export function AccesoBorrarCuenta() {
     );
   }
 
-  if (status !== "authenticated" && hayDatos === false) {
+  if (
+    sinNadaQueBorrar({
+      hayDatos,
+      conSesion: status === "authenticated",
+      hayIdentidad: identidad !== null,
+    })
+  ) {
     return (
       <div role="status">
         <Aviso tono="info" icono="check">
