@@ -3513,6 +3513,53 @@
       "nota_para_humano": "José: confirmar que el mapa debe abrirse en el distrito elegido aunque la persona esté en otro sitio."
     },
     {
+      "id": "ADR-131",
+      "titulo": "En pantalla ancha, el mapa y su lista van lado a lado",
+      "fecha": "2026-12-24",
+      "autor": "IA+Humano",
+      "estado": "propuesta",
+      "contexto": "ADR-028 dejó el escritorio en una sola columna de 672 px y apuntó el panel a dos columnas para el mapa como siguiente paso. En un portátil el mapa ocupaba menos de la mitad del ancho, la lista empezaba fuera de la vista y el detalle se abría como una hoja de teléfono que tapaba el mapa del que hablaba (V2-057, B11).",
+      "opciones": [
+        {
+          "nombre": "Seguir en una columna y solo ensancharla",
+          "descartada_porque": "El mapa crece, pero la lista sigue debajo: hay que elegir entre mirar uno u otra."
+        },
+        {
+          "nombre": "La lista flotando encima del mapa",
+          "descartada_porque": "Tapa avisos y choca con los filtros, el zoom y los créditos, que ya flotan ahí."
+        },
+        {
+          "nombre": "Dos pantallas distintas elegidas con JavaScript",
+          "descartada_porque": "Duplica los estados de la pantalla y el servidor pintaría una y el navegador otra, el mismo motivo que ya dio ADR-028."
+        },
+        {
+          "nombre": "Mantener la hoja modal para el detalle",
+          "descartada_porque": "Bloquea el mapa: para ver otro aviso habría que cerrar el primero."
+        }
+      ],
+      "decision": "Reemplaza la parte de ADR-028 que dejaba el mapa en una columna; la barra lateral y la columna de lectura de las demás pantallas siguen igual. Desde 1024 px el mapa ocupa la izquierda a todo el alto y no se desplaza. A la derecha, un panel de 22rem (28rem desde 1440 px) lleva el título, el buscador, la lista con su propio desplazamiento y, al elegir un aviso, su detalle encima de la lista. La disposición la resuelve el CSS; JavaScript solo decide si el detalle se abre en el panel o en la hoja. El panel no es modal: se cierra con Escape o «Volver a la lista» y el foco vuelve a lo que lo abrió. La pantalla que use todo el ancho se marca con data-pantalla-ancha y pone ella el pie legal. Por debajo de 1024 px no cambia nada.",
+      "consecuencias": [
+        "A 1024 px el mapa queda en 431 px de ancho, más angosto que antes, pero a todo el alto y con la lista a la vista; a 1440 px mide 751.",
+        "El pie con las redes y los enlaces legales está dos veces en la página del mapa, y el CSS muestra solo uno.",
+        "Con el zoom del navegador al 200 % en un portátil se vuelve a una columna: es el comportamiento esperado.",
+        "Con menos de 480 px de alto la página se desplaza un poco para que el mapa siga siendo utilizable."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: quitar las clases lg: del mapa y del layout, y DetalleEnPanel.",
+      "criterios_rubrica": [
+        "ux"
+      ],
+      "evidencia": [
+        "src/components/mapa/MapaReportes.tsx",
+        "src/components/mapa/useEscritorio.ts",
+        "src/components/mapa/escritorio.test.ts",
+        "src/components/reportes/HojaDetalleBajoDemanda.tsx",
+        "src/app/layout.tsx"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Mirar en un portátil si 22rem de panel a 1024 px deja suficiente mapa, y si se prefiere que el detalle tape la lista o que se abra en una tercera columna en monitores grandes."
+    },
+    {
       "id": "ADR-133",
       "titulo": "Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform",
       "fecha": "2026-12-24",

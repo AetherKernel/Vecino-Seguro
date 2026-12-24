@@ -1,4 +1,5 @@
 import { CIRCULO_API } from "./api/contrato";
+import { esClaveDeCirculo } from "./circulo-cifrado";
 import { aBase64url, desdeBase64url } from "./codificacion";
 import type { Coordenada } from "./tipos";
 
@@ -81,7 +82,7 @@ function tieneFormaDeInvitacion(valor: unknown): valor is InvitacionCirculo {
     v.id.length >= 16 &&
     v.id.length <= 64 &&
     typeof v.k === "string" &&
-    B64URL.test(v.k) &&
+    esClaveDeCirculo(v.k) &&
     typeof v.alias === "string" &&
     v.alias.length <= 40
   );

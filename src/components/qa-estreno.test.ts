@@ -336,7 +336,7 @@ describe("Últimos leves de la v2 (V2-010, 013, 014, 017)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
     expect(f).toContain("Ir a la lista de avisos");
     expect(f).toContain('id="lista-avisos"');
-    expect(f).toContain("Los avisos también están en la lista debajo del mapa");
+    expect(f).toContain("Los avisos también están en la lista");
   });
 
   it("en pantallas bajas los dos renglones de filtros van lado a lado (V2-017)", () => {
@@ -454,7 +454,7 @@ describe("QA de la integración a006af1 (V2-040 a V2-044)", () => {
     expect(leer("./ui/primitivos.tsx")).toMatch(/flex flex-wrap items-baseline[\s\S]*basis-\[min-content\]/);
     // El relleno lo da `Boton` y `FilaBotones` los baja de renglón.
     expect(leer("./reportar/FlujoReporte.tsx")).toMatch(
-      /<FilaBotones>\s*<BotonEnlace href="\/mapa" variante="secundario">\s*Ver en el mapa/,
+      /<FilaBotones>\s*<BotonEnlace href="\/mapa\?vista=red" variante="secundario">\s*Ver en el mapa/,
     );
     expect(clasesDeBoton("secundario")).toMatch(/text-center.*\bpx-3\b/);
   });
@@ -529,6 +529,49 @@ describe("QA sobre la integración del 24 de diciembre", () => {
   it("textos: «donde está» sin tilde y sin prometer sismos donde no hay (V2-052, V2-044)", () => {
     expect(leer("./circulo/PanelCirculo.tsx")).toContain("cerca de donde está.");
     expect(leer("../app/page.tsx")).toContain('CONFIG.haySismos ? "Avisos y sismos cerca" : "Avisos cerca"');
+  });
+
+  it("en 192 px Inicio no se desborda y las cinco pestañas caben (V2-063)", () => {
+    expect(leer("../app/page.tsx")).toContain("flex flex-wrap items-center justify-between");
+    expect(leer("./navegacion/BarraPestanas.tsx").match(/toque max-\[14rem\]:min-w-0!/g)).toHaveLength(2);
+  });
+
+  it("en horizontal, el icono del 404 y el del error no quedan pegados arriba (V2-061)", () => {
+    for (const p of ["../app/not-found.tsx", "../app/error.tsx"])
+      expect(leer(p), p).toMatch(/min-h-\[70dvh\] [^"]*\bpy-8\b/);
+  });
+
+  it("el primer toque en «Ver mi ubicación» lleva el mapa a la persona cuando llega su posición", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    const ubicarme = f.match(/const ubicarme = [\s\S]*?\n  \};\n/)?.[0] ?? "";
+    // El detalle se cierra en los dos casos: con la posición ya conocida y al pedirla.
+    expect(ubicarme.indexOf("setSeleccionado(null)")).toBeLessThan(ubicarme.indexOf("if (posicionUsuario)"));
+    expect(ubicarme).toMatch(/pendiente\.current = true;\s*solicitar\(\);/);
+    expect(f).toMatch(/if \(!posicionUsuario \|\| !pendiente\.current\) return;[\s\S]{0,160}setVista\(\{ centro: posicionUsuario, zoom: 15 \}\)/);
+    // Lo cancela lo que la persona hace después, no un vuelo de la propia pantalla.
+    expect(f).toContain("if (porUsuario === true) pendiente.current = false;");
+    expect(f).toMatch(/const irADistrito = [^\n]*\n\s*pendiente\.current = false;/);
+    expect(f).toMatch(/const abrirAviso = [^\n]*\n\s*pendiente\.current = false;/);
+  });
+
+  it("«Ver en el mapa» tras publicar no fija el distrito, y la dirección no lleva coordenadas", () => {
+    expect(leer("./reportar/FlujoReporte.tsx")).toContain('href="/mapa?vista=red"');
+    expect(leer("./mapa/MapaReportes.tsx")).toContain("verLaRed ? null : leerZonaElegida()");
+  });
+
+  it("el error de la red se dice también con la lista de sismos abierta", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f.indexOf("{errorRed ? (")).toBeLessThan(f.indexOf('{lista === "avisos" ? ('));
+  });
+
+  it("la descarga lleva las fechas en que se compartió, y solo entonces lo promete", () => {
+    const f = leer("./cuenta/PanelCuenta.tsx");
+    expect(f).toContain("circuloListo ? otorgamientos : undefined");
+    expect(f).toMatch(/\{circuloListo \? \(\s*<p [^>]*>\{CIRCULO_EN_MIS_DATOS\}/);
+  });
+
+  it("si el detalle no se descarga, dice si falta conexión", () => {
+    expect(leer("./reportes/HojaDetalleBajoDemanda.tsx")).toContain("Parece que no hay conexión.");
   });
 });
 

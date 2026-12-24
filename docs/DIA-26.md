@@ -9,7 +9,7 @@ con [`desplegar-backend.yml`](../.github/workflows/desplegar-backend.yml). Ensay
 su equipo. Ningún agente ejecuta `terraform apply`, `gcloud` con cambios ni toca un secreto. Los secretos se escriben
 directo en Secret Manager o en Vercel: nunca en el repositorio, en un archivo que se suba ni en el chat.
 
-**Qué ven los vecinos.** Nada cambia para ellos hasta el paso 11, y ese paso lo decide José. Antes de él, la app
+**Qué ven los vecinos.** Nada cambia para ellos hasta el paso 10, y ese paso lo decide José. Antes de él, la app
 pública sigue guardando los avisos en cada teléfono.
 
 ## El día en una pantalla
@@ -23,13 +23,13 @@ pública sigue guardando los avisos en cada teléfono.
 | 5 | Crear el usuario de la base y guardar las claves | José | 10 min |
 | 6 | Crear el resto: el servidor y las alertas de gasto | José | 5 min |
 | 7 | Dar permiso a GitHub para publicar | José | 5 min |
-| 8 | Pasar el código nuevo a la versión pública y publicar el servidor | José y otra persona que revise | 30 min |
+| 8 | Preparar la versión nueva sin mostrarla, publicar el servidor, revisarla y recién entonces mostrarla | José y otra persona que revise | 40 min |
 | 9 | Confirmar que el servidor queda siempre despierto | José | 2 min |
-| 10 | Conectar la app pública con el servidor | José | 5 min |
-| 11 | Que los vecinos vean los avisos de los demás | José, cuando lo decida | 5 min |
+| 10 | Que los vecinos vean los avisos de los demás | José, cuando lo decida | 5 min |
 
-Los pasos 1 a 7 no cambian nada para los vecinos y se pueden repetir o dejar a medias. Los pasos 8, 9 y 10 van seguidos,
-a una hora de poco uso. Total sin el paso 11: unas 2 horas.
+Los pasos 1 a 7 no cambian nada para los vecinos y se pueden repetir o dejar a medias. El paso 8 cambia la app pública
+en un solo momento (8f: un clic de José que se deshace con otro), a una hora de poco uso. Total sin el paso 10: unas
+2 horas.
 
 ## Estado de partida (revisado el 24 de diciembre)
 
@@ -46,7 +46,7 @@ a una hora de poco uso. Total sin el paso 11: unas 2 horas.
 
 José aplica Terraform desde un checkout de `staging` al día. Las condiciones 1, 2 y 4 se cumplen en
 `infra/terraform` (ADR-133) y las revisa el CI; la 3 **todavía no se cumple** y tiene que estar en `staging` antes del
-paso 10, que es cuando el tráfico de producción empieza a pasar por el backend.
+merge del paso 8 (8c): desde la publicación de 8f, el tráfico de producción pasa por el backend.
 
 1. **Cloud Run conectado a Cloud SQL — cumplida.** El servicio y el job montan el socket de Cloud SQL en
    `/cloudsql/<proyecto>:<región>:<instancia>` y la cuenta `vecino-api` tiene `roles/cloudsql.client`. Una prueba
@@ -185,27 +185,92 @@ Environments con José como revisor obligatorio: así ningún despliegue sale si
 
 - **Volver atrás:** borrar `DESPLIEGUE_ACTIVO` apaga el workflow.
 
-### 8. Llevar el backend a `main` y desplegarlo · José y una revisión · 30 min
+### 8. Publicar la versión nueva sin dejar ni un minuto la app sin Círculo ni sismos · José y una revisión · 40 min
 
-Este es el paso delicado. El PR `staging` → `main` quita de producción las rutas `/api/circulo`, `/api/escalamiento`
-y `/api/sismos` de Next.js; desde ese momento, hasta que exista `BACKEND_URL` (paso 10), el Círculo, el aviso a la
-autoridad y el panel de sismos oficiales no funcionan en producción. Se hace a una hora de poco uso y los pasos 8 a 10
-van seguidos.
+El merge `staging` → `main` cambia las rutas de la app pública: `main` atiende hoy `/api/circulo`, `/api/escalamiento`
+y `/api/sismos` desde Next.js, y `staging` las reenvía al backend con `BACKEND_URL`. Para que no haya un rato sin
+esas rutas, la versión nueva se construye **sin mostrarla** (queda «Staged»), se revisa en su propia URL y recién
+entonces se publica con un clic, que se deshace con otro. Nada de lo que hace este paso necesita un **Redeploy**.
 
-1. Fusionar el PR `staging` → `main` (CI en verde y una revisión).
-2. Actions → «Desplegar backend» → Run workflow, rama `main`, entorno `prod`.
+Lo que se hace en Vercel (8a, 8b y 8f) lo hace **José**, con su cuenta. **El clic de 8f se hace a una hora de poco
+uso:** quien tenga la app abierta en ese momento sigue con la versión vieja hasta que la recargue, y esa versión ya no
+encuentra sus rutas del Círculo.
 
-El workflow construye la imagen, la sube, corre el job `vecino-migrar` (aplica las migraciones que falten, dentro de
-una transacción) y recién entonces despliega el servicio y consulta `/api/salud`.
+**8a. Apagar la publicación automática · José · 2 min.** Vercel → proyecto → Settings → Environments → Production →
+Branch Tracking → apagar **Auto-assign Custom Production Domains** y guardar.
 
-- **Comprobar:** el workflow termina en verde; `curl https://<url_servicio>/api/salud` responde
-  `"baseDeDatos": true`; `gcloud run jobs executions list --job vecino-migrar --region southamerica-east1` muestra la
-  ejecución `Succeeded`.
-- **Volver atrás:** si falla la migración, el servicio no se toca (el workflow se detiene antes). Si falla el
-  servicio: `gcloud run services update-traffic vecino-api --to-revisions <revisión-anterior>=100 --region
-  southamerica-east1`. Las migraciones solo avanzan: deshacer una es una migración nueva.
+- **Debe ver:** el interruptor apagado. Desde ahora, un despliegue de `main` se construye pero no llega a
+  `www.vecinoseguro.tech`: aparece en Deployments con la etiqueta **Staged**.
+- **Si algo sale mal:** si la opción no está o no se deja apagar, el día termina aquí. Con ella encendida, el merge de
+  8c publicaría de inmediato y volvería el hueco.
 
-### 9. Arranque en frío · José · 2 min
+**8b. Poner `BACKEND_URL` en Production · José · 2 min.** Vercel → Settings → Environment Variables, ámbito
+**Production**: `BACKEND_URL` = `url_servicio` (output del paso 6), sin barra final. Va **antes** del merge porque las
+reescrituras se fijan al construir: así el despliegue de 8c ya nace conectado al backend. No afecta a lo que está
+publicado: el `next.config.ts` de `main` no lee esa variable. `NEXT_PUBLIC_REGISTRO_MODO` sigue en `simulado`: los
+avisos siguen guardándose en el teléfono.
+
+- **Debe ver:** `BACKEND_URL` en la lista, solo con Production marcado.
+- **Si algo sale mal:** borrar la variable deja todo como estaba; nada cambió para los vecinos.
+
+**8c. Fusionar `staging` → `main` · José y una revisión · 10 min.** PR con CI en verde y una revisión. Vercel construye
+`main` solo.
+
+- **Debe ver:** en Deployments, el despliegue nuevo de `main` con la etiqueta **Staged**, y el anterior todavía como
+  el de producción (**Current**). Abrir `https://vecino-seguro.vercel.app/api/sismos`: tiene que seguir respondiendo
+  datos, igual que `https://www.vecinoseguro.tech/api/sismos`. Hay reportes de que Vercel mueve la dirección
+  `*.vercel.app` aunque la publicación automática esté apagada; si no responde datos (un error o la página de ejemplo
+  de Google), esa dirección ya pasó a la versión nueva y vuelve a funcionar en cuanto termine 8d. El dominio que usan los vecinos no se mueve.
+- **Si algo sale mal:** si la construcción falla, producción sigue en el despliegue anterior (Vercel nunca publica uno
+  fallido); se arregla en `staging` con otro PR. Si el despliegue nuevo aparece como **Current** (la publicación
+  automática seguía encendida): **Instant Rollback** de inmediato, como en 8f.
+
+**8d. Desplegar el backend · José · 15 min.** GitHub → Actions → «Desplegar backend» → Run workflow, rama `main`,
+entorno `prod`. El workflow construye la imagen, la sube, corre el job `vecino-migrar` (aplica las migraciones que
+falten, dentro de una transacción) y recién entonces despliega el servicio y consulta `/api/salud`.
+
+- **Debe ver:** el workflow en verde; `curl https://<url_servicio>/api/salud` responde `"baseDeDatos": true`;
+  `gcloud run jobs executions list --job vecino-migrar --region southamerica-east1` muestra la ejecución `Succeeded`.
+- **Si algo sale mal:** los vecinos no lo notan, porque el despliegue de 8c sigue sin publicar. Si falla la
+  migración, el servicio no se toca (el workflow se detiene antes). Si falla el servicio:
+  `gcloud run services update-traffic vecino-api --to-revisions <revisión-anterior>=100 --region southamerica-east1`.
+  Las migraciones solo avanzan: deshacer una es una migración nueva. No pasar a 8f hasta que esto quede en verde.
+
+**8e. Revisar la versión nueva antes de publicarla · José · 5 min.** Abrir el despliegue **Staged** en Deployments y
+copiar su URL propia (`vecino-seguro-<algo>.vercel.app`). Abrirla en el navegador donde José ya entró a Vercel: esas
+URLs piden la cuenta de Vercel.
+
+- **Debe ver, en la URL del despliegue Staged:** `/api/salud` responde `"baseDeDatos": true`; `/api/sismos` responde
+  200 con datos; `/api/circulo/x` responde 401 (pide sesión: es la respuesta correcta sin entrar con Google). La
+  pantalla de inicio carga.
+- **Debe ver, en los dominios públicos (siguen en la versión vieja):** `https://www.vecinoseguro.tech/api/salud`
+  responde 404 (esa ruta no existe en el `main` viejo) y `https://www.vecinoseguro.tech/api/sismos` responde 200 con
+  datos. Repetir las dos en `https://vecino-seguro.vercel.app`: si esa dirección ya se movió en 8c, ahora da lo mismo
+  que la URL del despliegue Staged.
+- **Si algo sale mal:** no publicar. Los vecinos siguen con la versión vieja, que funciona. Si el fallo es del backend,
+  arreglar y repetir 8d; si es de la app, arreglar en `staging`, fusionar de nuevo y revisar el despliegue Staged
+  nuevo. Mientras tanto, la publicación automática sigue apagada.
+
+**8f. Publicar · José · 2 min, a una hora de poco uso.** En Deployments, en el despliegue **Staged** revisado en 8e:
+⋯ → **Promote to Production** y confirmar. Es instantáneo: no vuelve a construir. Después, volver a encender
+**Auto-assign Custom Production Domains** (como en 8a) para que los próximos merges a `main` se publiquen solos.
+
+- **Debe ver:** ese despliegue pasa a **Current**. `https://www.vecinoseguro.tech/api/salud` responde
+  `"baseDeDatos": true` y `https://www.vecinoseguro.tech/api/sismos` sigue respondiendo 200 con datos. Lo mismo en
+  `https://vecino-seguro.vercel.app`. Con la app recargada, el Círculo abre y los sismos se ven.
+- **Si algo sale mal:** Deployments → ⋯ en el despliegue anterior → **Instant Rollback**. Vuelve en segundos a las
+  rutas de Next.js que tenía `main`; el backend queda desplegado y sin tráfico. Tras un rollback, Vercel deja apagada
+  la publicación automática: no volver a encenderla hasta que `main` tenga el arreglo y su despliegue Staged pase 8e.
+
+**Lo que este orden no evita:**
+
+- **Los vínculos del Círculo creados con el `main` viejo no pasan a la versión nueva.** El backend exige una
+  invitación registrada y un token de escritura (ADR-107) que esos vínculos no tienen: cada par de vecinos tiene que
+  volver a vincularse.
+- Quien tenga la app abierta durante 8f sigue con la versión vieja hasta recargarla.
+- La dirección `vecino-seguro.vercel.app` puede pasar a la versión nueva antes de 8f (ver 8c).
+
+### 9. Confirmar que el servidor queda siempre despierto · José · 2 min
 
 Producción corre con `min_instancias = 1`: siempre hay una instancia lista y el primer vecino de la mañana no espera.
 El costo de esa instancia ociosa está en la tabla de costos. Si se quiere ahorrarlo, `min_instancias = 0` en
@@ -215,18 +280,10 @@ tráfico a una instancia que todavía no llega a la base.
 
 - **Comprobar:** `gcloud run services describe vecino-api --region southamerica-east1 --format yaml | Select-String minScale`
   muestra `'1'`.
+- **Si algo sale mal:** si muestra otra cosa, revisar `min_instancias` en `prod.tfvars` y repetir `terraform apply`;
+  mientras tanto la app funciona, solo que la primera petición tras un rato sin uso tarda unos segundos más.
 
-### 10. Conectar Vercel con el backend · José · 5 min
-
-En Vercel → Settings → Environment Variables, ámbito **Production**: `BACKEND_URL` = `url_servicio`, sin barra final.
-**Redeploy**. Con esto el Círculo, el aviso a la autoridad y los sismos vuelven a funcionar, ahora desde Cloud Run.
-Los avisos siguen guardándose en el teléfono: `NEXT_PUBLIC_REGISTRO_MODO` sigue en `simulado`.
-
-- **Comprobar:** `https://www.vecinoseguro.tech/api/salud` responde `"baseDeDatos": true`.
-- **Volver atrás:** Deployments → ⋯ → Instant Rollback al despliegue anterior al merge (vuelve a las rutas de Next.js
-  que tenía `main`).
-
-### 11. Encender los avisos compartidos · solo cuando José lo decida
+### 10. Encender los avisos compartidos · solo cuando José lo decida
 
 `NEXT_PUBLIC_REGISTRO_MODO=api` en Production y **Redeploy**. Desde ese momento lo que publica un vecino lo ven los
 demás. Los avisos que cada teléfono guardó antes no se suben solos.
@@ -347,7 +404,9 @@ vecinos todo sigue exactamente como hoy:
 - Ensayo (`ensayo.vecinoseguro.tech`) sigue funcionando para el equipo con Neon.
 
 Lo que se pierde es solo tiempo: nada se rompe ni se borra. Los pasos 1 a 7 se pueden dejar hechos aunque falle el
-8; quedan apagados (el servicio corre la imagen de ejemplo) y lo que cuestan es lo de la tabla.
+8; quedan apagados (el servicio corre la imagen de ejemplo) y lo que cuestan es lo de la tabla. Si el fallo llega
+después del merge (8c) y antes de publicar (8f), producción sigue en la versión vieja mientras la publicación
+automática de Vercel siga apagada: no se enciende hasta que el despliegue de `main` pase la revisión de 8e.
 
 **Lo que no conviene como plan B: abrir la API de Vercel en producción con Neon Free.** Técnicamente es la misma
 ruta que usa Ensayo, pero:

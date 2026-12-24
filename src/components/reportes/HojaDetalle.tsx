@@ -89,13 +89,16 @@ export function HojaDetalle({
   );
 }
 
-/** Lo de dentro de la hoja. Con otro aviso empieza de cero: ni preguntas ni errores del anterior. */
-function Contenido({
+/** Lo de dentro de la hoja, y del panel en escritorio. Con otro aviso empieza de cero: ni preguntas ni errores del anterior. */
+export function Contenido({
   reporte: reporteInicial,
   onCerrar,
+  enPanel = false,
 }: {
   reporte: Reporte;
   onCerrar: () => void;
+  /** En el panel de escritorio no hay hoja que arrastrar: se vuelve a la lista que quedó debajo. */
+  enPanel?: boolean;
 }) {
   const { reportes, corroborar, borrarReporte } = useApp();
   // Quien abre la hoja pasa una copia; la version viva refleja lo que cambia aqui mismo
@@ -132,7 +135,7 @@ function Contenido({
 
   return (
     <>
-      <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 rounded-full bg-borde" />
+      {enPanel ? null : <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 rounded-full bg-borde" />}
       <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-borde bg-superficie px-4 pb-3 pt-3">
         <div className="flex min-w-0 items-start gap-2.5">
           <span
@@ -150,7 +153,7 @@ function Contenido({
         </div>
         <Boton
           onClick={onCerrar}
-          aria-label="Cerrar"
+          aria-label={enPanel ? "Volver a la lista" : "Cerrar"}
           variante="icono"
           className="-mr-2 -mt-1"
         >
