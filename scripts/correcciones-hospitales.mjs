@@ -7,8 +7,95 @@
  */
 import { TELEFONOS } from "./telefonos-hospitales.mjs";
 
+/**
+ * Fichas que venían solo de OpenStreetMap (marcadas como hospital, sin ficha propia de RENIPRESS) y que
+ * hoy son consulta, policlínico u oficinas sin emergencia confirmada (revisión del 2026-12-24). Ninguna
+ * fuente dice que no atiendan emergencias: se quitan porque ninguna lo confirma y todas tienen cerca
+ * otro lugar que el registro da como de 24 horas. Se excluyen por id para que no vuelvan al regenerar
+ * aunque OpenStreetMap les cambie el nombre. «Espejo» es establecimientosdesalud.info, copia no oficial
+ * del registro, sin fecha: indicio, no prueba.
+ */
+const SIN_EMERGENCIA_CONFIRMADA = {
+  "osm-way-450128393":
+    "Complejo Hospitalario Arenales: oficinas de EsSalud, un centro de diabetes e hipertensión y atención a " +
+    "domicilio; sin emergencia confirmada. https://www.essalud.gob.pe/centro-especializado-en-atencion-integral-en-diabetes-e-hipertension-cedhi/ (2026-12-24).",
+  "osm-way-439895202":
+    "Hospital Chalaco: es el policlínico municipal MuniSalud Callao I, con horario de consulta; sin emergencia " +
+    "confirmada. https://www.municallao.gob.pe/index.php/locales-municipales/142-hospital-chalaco (2026-12-24).",
+  "osm-way-399741679":
+    "Hospital Chalaco II: policlínico municipal de Ventanilla (probablemente Qura Sur, misma dirección), con " +
+    "horario de consulta; sin emergencia confirmada. " +
+    "https://web.muniventanilla.gob.pe/mdv-content/CODISEC/2023/PLAN_DE_ACCION_DISTRITAL_DE_SEGURIDAD_CIUDADANA2023.pdf (2026-12-24).",
+  "osm-way-405698392":
+    "Hospital Chalaco III: policlínico municipal de Ventanilla (probablemente Qura Norte, misma dirección); sin " +
+    "emergencia confirmada. " +
+    "https://web.muniventanilla.gob.pe/mdv-content/CODISEC/2023/PLAN_DE_ACCION_DISTRITAL_DE_SEGURIDAD_CIUDADANA2023.pdf (2026-12-24).",
+  "osm-way-554971747":
+    "Hospital Municipal de San Juan de Lurigancho: no se encontró información actual y en 2012 la emergencia se " +
+    "anunció como futura; sin emergencia confirmada. " +
+    "https://andina.pe/agencia/noticia-inauguran-hospital-municipal-san-juan-lurigancho-416563.aspx (2026-12-24).",
+  "osm-way-185197319":
+    "Hospital Municipal de Surco: es el policlínico Surco Salud, sede Pueblo (I-3, sin internamiento, de lunes a " +
+    "sábado de 7:00 a 19:00); sin emergencia confirmada. " +
+    "https://www.munisurco.gob.pe/wp-content/uploads/2020/07/Publicacion-El-Peruano-IP-GESTION-SALUD-240226.pdf (2026-12-24).",
+  "osm-way-391969601":
+    "Hospital Municipal Surco Salud: es el policlínico Surco Salud, sede central (I-3, sin internamiento); sin " +
+    "emergencia confirmada. " +
+    "https://www.munisurco.gob.pe/wp-content/uploads/2020/07/Publicacion-El-Peruano-IP-GESTION-SALUD-240226.pdf (2026-12-24).",
+  "osm-way-391908588":
+    "Policlínico Francisco Pizarro (EsSalud): en 2014 atendía urgencias y derivaba; su ficha actual no lo menciona. " +
+    "Sin emergencia confirmada; es la primera que conviene confirmar. " +
+    "https://www.essalud.gob.pe/nuestras-redes-asistenciales/rimac/ (2026-12-24).",
+  "osm-node-2703608474":
+    "Hospital de la Solidaridad (San Martín de Porres): sede de SISOL con atención ambulatoria, de lunes a sábado " +
+    "de 8:00 a 20:00; sin emergencia confirmada. " +
+    "https://www.deperu.com/salud-nacional/hospital-centro-medico-municipal/hospital-de-la-solidaridad-san-martin-de-porres-8774 (2026-12-24).",
+  "osm-node-5082616122":
+    "«Hospitalidad de la Solidaridad» (La Victoria): es el policlínico SISOL Salud La Victoria (I-3, sin " +
+    "internamiento, de lunes a sábado de 8:00 a 18:00, según el espejo); sin emergencia confirmada. " +
+    "https://www.establecimientosdesalud.info/lima-centro/policlinico-sisol-salud-la-victoria-la-victoria/ (2026-12-24).",
+  "osm-node-6571247132":
+    "SISOL Salud Centro Médico Trabajadores Hospital del Niño: centro médico con tópico, de lunes a sábado de 8:00 " +
+    "a 17:00; sin emergencia confirmada. " +
+    "https://web.sisol.gob.pe/establecimientos/centro-medico-trabajadores-hospital-del-nino (2026-12-24).",
+  "osm-way-169309866":
+    "SISOL Salud San Juan de Lurigancho: policlínico (I-3, sin internamiento, de lunes a sábado de 7:00 a 19:00, " +
+    "según el espejo); en 2013 se anunció una emergencia y no hay prueba de que abriera. Sin emergencia confirmada. " +
+    "https://www.establecimientosdesalud.info/lima-centro/policlinico-sisol-salud-san-juan-de-lurigancho-san-juan-de-lurigancho/ (2026-12-24).",
+  "osm-way-437642241":
+    "Centro de Atención Primaria EsSalud (San Juan de Miraflores): CAP III (I-3, sin internamiento, de 8:00 a " +
+    "20:00, según el espejo); sin emergencia confirmada. " +
+    "https://www.establecimientosdesalud.info/lima-sur/policlinico-centro-de-atencion-primaria-iii-san-juan-de-miraflores-san-juan-de-miraflores/ (2026-12-24).",
+  "osm-way-439055671":
+    "Policlínico Laura Caller I (Los Olivos): policlínico privado sin internamiento, quizá ya cerrado; sin " +
+    "emergencia confirmada. " +
+    "https://www.deperu.com/salud-nacional/establecimientos-de-salud-privados-y-mixtos/policlinico-laura-caller-iberico-e-i-r-l-los-olivos-11369 (2026-12-24).",
+  "osm-way-1569285459":
+    "Policlínico Parroquial Nuestra Señora de los Ángeles: I-3, sin internamiento, de lunes a viernes de 7:00 a " +
+    "19:00 y sábados de 7:00 a 13:00; sin emergencia confirmada. https://policlinicolosangeles.com/ (2026-12-24).",
+  "osm-node-5008524121":
+    "Policlínico Peruano Japonés: I-3, sin internamiento; su web lo presenta como atención ambulatoria. Sin " +
+    "emergencia confirmada. https://www.policlinicoperuanojapones.org/ (2026-12-24).",
+  "osm-node-1943486021":
+    "Centro Médico PUCP: servicio de salud de la universidad, con tópico para su comunidad; sin emergencia " +
+    "confirmada para el público. https://daes.pucp.edu.pe/servicios/atencion-medica (2026-12-24).",
+};
+
+/**
+ * También solo de OpenStreetMap, pero con fuentes que se contradicen o que ya no están al día: se ocultan
+ * hasta que alguien confirme que reciben emergencias. Una por línea: para reponer una, se borra su línea.
+ */
+const POR_CONFIRMAR = {
+  "osm-way-428111371": "Hospital de Rehabilitación del Callao (II-E): fuentes contradictorias, un directorio dice emergencias 24 h y otro de 8:00 a 20:00; sin emergencia confirmada. https://www.diresacallao.gob.pe/wdiresa/documentos/estadistica/Anu-ID_1261-FILE0001462026.pdf (2026-12-24).",
+  "osm-way-1525966280": "Hospital de Especialidades Quirúrgicas San Juan de Miraflores (EsSalud, II-E): las notas hablan de cirugías programadas, no de emergencia; sin emergencia confirmada. https://andina.pe/agencia/noticia-essalud-hospital-especialidades-implementara-cirugias-cataratas-1075042.aspx (2026-12-24).",
+  "osm-way-468780933": "Policlínico Hna. María Donrose Sutmoller (EsSalud, Ventanilla): en 2015 EsSalud decía que tenía emergencia 24 h y su página actual no lo menciona; sin emergencia confirmada. Es la primera que conviene confirmar. https://www.essalud.gob.pe/nuestras-redes-asistenciales/ventanilla/ (2026-12-24).",
+  "osm-node-5569642261": "Clínica María Huarhua (Villa María del Triunfo): su web hoy lleva a un dominio ajeno y no hay señales de actividad reciente; sin emergencia confirmada. https://www.establecimientosdesalud.info/lima-sur/hospital-clinica-maria-huarhua-eirl-villa-maria-del-triunfo/ (2026-12-24).",
+};
+
 /** Fichas que no pueden aparecer en «hospitales cercanos». */
 export const EXCLUIDOS = {
+  ...SIN_EMERGENCIA_CONFIRMADA,
+  ...POR_CONFIRMAR,
   "renipress-00027929":
     "Instituto de Medicina Legal y Ciencias Forenses: es la morgue, no atiende urgencias.",
   "osm-node-7844298286": "Centro Odontológico Americano: solo odontología.",
@@ -45,32 +132,17 @@ const PUNTOS_DE_ENTRADA = {
   // centro quedaba junto al Jr. Los Heros. https://www.openstreetmap.org/node/4041994520
   // Confirmar en el lugar que siga siendo esa puerta.
   "renipress-00006218": { lat: -12.06285, lon: -77.123034 },
-  // Especialidades Quirúrgicas San Juan de Miraflores: borde del contorno hacia la Av. Canevaro (no hay
-  // entrada marcada); el centro estaba casi a igual distancia de tres calles.
-  // https://www.openstreetmap.org/way/1525966280 · Confirmar en el lugar.
-  "osm-way-1525966280": { lat: -12.163486, lon: -76.96919 },
-  // Rehabilitación del Callao: puerta del contorno a 10 m del Jr. Vigil, su dirección; el centro salía
-  // hacia el Jr. Apurímac. https://www.openstreetmap.org/node/11123954042
-  "osm-way-428111371": { lat: -12.063255, lon: -77.133631 },
-  // Municipal de Surco (Jr. Grau 309): puerta de acceso permitido a 11 m del Jr. Grau; el centro quedaba
-  // más cerca de la calle Monitor Huáscar. https://www.openstreetmap.org/node/11006379026
-  // Confirmar en el lugar que sea la del hospital.
-  "osm-way-185197319": { lat: -12.144468, lon: -77.005495 },
-  // Complejo Hospitalario Arenales: puerta de acceso permitido a 13 m de la Av. Arenales; el centro estaba
-  // a 68 m de Arenales y a 69 m del Jr. Mariscal Miller. https://www.openstreetmap.org/node/10938648741
-  // Confirmar en el lugar: hay varios servicios y no se comprobó que atienda emergencias.
-  "osm-way-450128393": { lat: -12.078054, lon: -77.03671 },
-  // SISOL San Juan de Lurigancho: entrada principal marcada a 12 m de la Av. Próceres; el centro estaba
-  // igual de cerca de una vía interna privada. https://www.openstreetmap.org/node/8711384260
-  "osm-way-169309866": { lat: -12.008531, lon: -77.00396 },
-  // Policlínico Francisco Pizarro: entrada marcada a 10 m de la Av. Pizarro; el centro quedaba más cerca
-  // de un pasaje privado. https://www.openstreetmap.org/node/8032990059
-  "osm-way-391908588": { lat: -12.036912, lon: -77.034891 },
 };
 
 /** Datos mal cargados o ausentes en RENIPRESS, sin contar los teléfonos de TELEFONOS. */
 const OTROS_DATOS = {
   ...PUNTOS_DE_ENTRADA,
+  // Hay dos Clínica Limatambo en la lista: la de San Isidro (renipress-00009437) y esta, en la Av. Próceres
+  // 2701. El nombre dice la sede para que no se confundan (revisión del 2026-12-24, OpenStreetMap y la lista
+  // de prestadores SCTR de Pacífico, octubre de 2026).
+  "osm-way-437364307": { nombre: "Clínica Limatambo San Juan de Lurigancho" },
+  // Maison de Santé (osm-way-476226205) se queda con el punto de OpenStreetMap: el del registro cae junto al
+  // Centro Médico Naval, a unos 6 km de la clínica (revisión del 2026-12-24).
   // RENIPRESS lo ubica en Av. Rímac, San Juan de Lurigancho, pero su dirección es el pasaje San
   // Germán (Rímac). El edificio está en OpenStreetMap (way 391950856, operador: Policía Nacional
   // del Perú) y el Centro Materno Infantil Rímac, de la misma calle, queda a 95 m de ese punto.

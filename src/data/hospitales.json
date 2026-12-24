@@ -71,23 +71,6 @@
       "horario24h": true
     },
     {
-      "id": "osm-way-437642241",
-      "nombre": "Centro de Atención Primaria Essalud",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida César Canevaro",
-      "telefono": "+511 2760812",
-      "horario": null,
-      "lat": -12.164236,
-      "lon": -76.969694,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
-    },
-    {
       "id": "renipress-00006162",
       "nombre": "Centro de Emergencias San Pedro de los Chorrillos",
       "clasificacion": "Centros de Salud Con Camas de Internamiento",
@@ -856,23 +839,6 @@
       "horario24h": false
     },
     {
-      "id": "osm-node-1943486021",
-      "nombre": "Centro Médico PUCP",
-      "clasificacion": "Clínica",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": null,
-      "telefono": null,
-      "horario": null,
-      "lat": -12.06981,
-      "lon": -77.079366,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
-    },
-    {
       "id": "renipress-00008746",
       "nombre": "Clínica Adventista Good Hope",
       "clasificacion": "Hospitales o Clínicas de Atención General",
@@ -1307,7 +1273,7 @@
     },
     {
       "id": "osm-way-437364307",
-      "nombre": "Clínica Limatambo",
+      "nombre": "Clínica Limatambo San Juan de Lurigancho",
       "clasificacion": "Hospital",
       "institucion": null,
       "categoria": null,
@@ -1441,23 +1407,6 @@
         "renipress"
       ],
       "horario24h": true
-    },
-    {
-      "id": "osm-node-5569642261",
-      "nombre": "Clínica María Huarhua",
-      "clasificacion": "Clínica",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida Latinoamérica 200",
-      "telefono": "+511 01 2831689",
-      "horario": "Mo-Sa 08:00-21:30; Su 08:00-13:00",
-      "lat": -12.148284,
-      "lon": -76.94954,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": false
     },
     {
       "id": "renipress-00018307",
@@ -2249,23 +2198,6 @@
       "horario24h": true
     },
     {
-      "id": "osm-way-450128393",
-      "nombre": "Complejo Hospitalario Arenales",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida Álvarez de Arenales 1402",
-      "telefono": null,
-      "horario": null,
-      "lat": -12.078054,
-      "lon": -77.03671,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
-    },
-    {
       "id": "renipress-00012206",
       "nombre": "Detecta Clínica",
       "clasificacion": "Hospitales o Clínicas de Atención Especializada",
@@ -2425,57 +2357,6 @@
       "horario24h": true
     },
     {
-      "id": "osm-way-439895202",
-      "nombre": "Hospital Chalaco",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida Tomás Valle",
-      "telefono": "+51 1 7861109",
-      "horario": null,
-      "lat": -12.020043,
-      "lon": -77.102756,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
-    },
-    {
-      "id": "osm-way-399741679",
-      "nombre": "Hospital Chalaco II",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida Nestor Gambetta",
-      "telefono": null,
-      "horario": null,
-      "lat": -11.885541,
-      "lon": -77.125793,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
-    },
-    {
-      "id": "osm-way-405698392",
-      "nombre": "Hospital Chalaco III",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Carretera Panamericana Norte",
-      "telefono": null,
-      "horario": null,
-      "lat": -11.828574,
-      "lon": -77.119943,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
-    },
-    {
       "id": "renipress-00036819",
       "nombre": "Hospital Cire Intervencionistas",
       "clasificacion": "Hospitales o Clínicas de Atención Especializada",
@@ -2599,23 +2480,6 @@
       "horario24h": true
     },
     {
-      "id": "osm-way-1525966280",
-      "nombre": "Hospital de Especialidades Quirúrgicas San Juan de Miraflores",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida César Canevaro",
-      "telefono": null,
-      "horario": null,
-      "lat": -12.163486,
-      "lon": -76.96919,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
-    },
-    {
       "id": "renipress-00005883",
       "nombre": "Hospital de Huaycán",
       "clasificacion": "Hospitales o Clínicas de Atención General",
@@ -2651,23 +2515,6 @@
       "horario24h": true
     },
     {
-      "id": "osm-node-2703608474",
-      "nombre": "Hospital de la Solidaridad",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Jirón Junín",
-      "telefono": "+51 1 5721123",
-      "horario": "Mo-Su 08:00-20:00",
-      "lat": -12.029843,
-      "lon": -77.089643,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": false
-    },
-    {
       "id": "renipress-00033381",
       "nombre": "Hospital de Lima Este -vitarte",
       "clasificacion": "Hospitales o Clínicas de Atención Especializada",
@@ -2701,23 +2548,6 @@
         "osm"
       ],
       "horario24h": true
-    },
-    {
-      "id": "osm-way-428111371",
-      "nombre": "Hospital de Rehabilitación",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Jirón Andrés Vigil 535",
-      "telefono": "+51 1 4650048",
-      "horario": null,
-      "lat": -12.063255,
-      "lon": -77.133631,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
     },
     {
       "id": "renipress-00007126",
@@ -2987,40 +2817,6 @@
       "horario24h": true
     },
     {
-      "id": "osm-way-554971747",
-      "nombre": "Hospital Municipal de San Juan de Lurigancho",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Las Camelias",
-      "telefono": null,
-      "horario": null,
-      "lat": -11.975169,
-      "lon": -77.002316,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
-    },
-    {
-      "id": "osm-way-185197319",
-      "nombre": "Hospital Municipal de Surco",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Jirón Almirante Miguel Grau 309",
-      "telefono": null,
-      "horario": null,
-      "lat": -12.144468,
-      "lon": -77.005495,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
-    },
-    {
       "id": "renipress-00019787",
       "nombre": "Hospital Municipal los Olivos",
       "clasificacion": "Hospitales o Clínicas de Atención General",
@@ -3037,23 +2833,6 @@
         "osm"
       ],
       "horario24h": true
-    },
-    {
-      "id": "osm-way-391969601",
-      "nombre": "Hospital Municipal Surco Salud",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": null,
-      "telefono": null,
-      "horario": null,
-      "lat": -12.147997,
-      "lon": -76.983953,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
     },
     {
       "id": "renipress-00006218",
@@ -3430,23 +3209,6 @@
       "horario24h": false
     },
     {
-      "id": "osm-node-5082616122",
-      "nombre": "Hospitalidad de la Solidaridad",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida Manco Cápac 218",
-      "telefono": null,
-      "horario": null,
-      "lat": -12.060909,
-      "lon": -77.029457,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
-    },
-    {
       "id": "renipress-00014361",
       "nombre": "Instituto del Cerebro y la Columna Vertebral",
       "clasificacion": "Hospitales o Clínicas de Atención Especializada",
@@ -3727,57 +3489,6 @@
       "horario24h": false
     },
     {
-      "id": "osm-way-391908588",
-      "nombre": "Policlínico Francisco Pizarro",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida Francisco Pizarro 585",
-      "telefono": "+511 4829995",
-      "horario": null,
-      "lat": -12.036912,
-      "lon": -77.034891,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
-    },
-    {
-      "id": "osm-way-468780933",
-      "nombre": "Policlínico Hna. María Donrose Sutmoller",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": null,
-      "telefono": "+511 5534245",
-      "horario": null,
-      "lat": -11.886505,
-      "lon": -77.124386,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
-    },
-    {
-      "id": "osm-way-439055671",
-      "nombre": "Policlínico Laura Caller I",
-      "clasificacion": "Clínica",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": null,
-      "telefono": null,
-      "horario": null,
-      "lat": -11.970734,
-      "lon": -77.077803,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
-    },
-    {
       "id": "renipress-00018171",
       "nombre": "Policlínico Militar Chorrillos",
       "clasificacion": "Centros de Salud Con Camas de Internamiento",
@@ -3793,40 +3504,6 @@
         "renipress"
       ],
       "horario24h": true
-    },
-    {
-      "id": "osm-way-1569285459",
-      "nombre": "Policlínico Parroquial Nuestra Señora de los Ángeles",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Jirón Manco Cápac 202",
-      "telefono": null,
-      "horario": null,
-      "lat": -12.034073,
-      "lon": -77.024289,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
-    },
-    {
-      "id": "osm-node-5008524121",
-      "nombre": "Policlínico Peruano Japonés",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida Gregorio Escobedo 783",
-      "telefono": null,
-      "horario": null,
-      "lat": -12.087713,
-      "lon": -77.0547,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
     },
     {
       "id": "renipress-00008258",
@@ -3879,40 +3556,6 @@
         "renipress"
       ],
       "horario24h": true
-    },
-    {
-      "id": "osm-node-6571247132",
-      "nombre": "SISOL Salud Centro Médico Trabajadores Hospital del Niño",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida República de Polonia",
-      "telefono": "+511 387 0490",
-      "horario": "Mo-Sa 08:00-17:00",
-      "lat": -11.958567,
-      "lon": -76.990319,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": false
-    },
-    {
-      "id": "osm-way-169309866",
-      "nombre": "SISOL Salud San Juan de Lurigancho",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida Próceres de la Independencia",
-      "telefono": "+51 1 2531186",
-      "horario": "Mo-Sa 07:00-19:00",
-      "lat": -12.008531,
-      "lon": -77.00396,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": false
     },
     {
       "id": "renipress-00005978",
