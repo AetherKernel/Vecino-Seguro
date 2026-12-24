@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#0a0c0f">
 <title>Sin conexión · Vecino Seguro</title>
 <!--
-  La muestra public/sw.js cuando falla una navegación (ADR-127). Va sola: sin scripts, sin datos y sin
-  pedir nada más. Si la cambias, actualiza HUELLA en public/sw.js (la prueba dice el valor).
+  La muestra public/sw.js cuando falla una navegación (ADR-127). Va sola: sin datos y sin pedir nada más;
+  funciona sin JavaScript. Si la cambias, actualiza HUELLA en public/sw.js (la prueba dice el valor).
 -->
 <style>
   * { box-sizing: border-box; }
@@ -46,9 +46,10 @@
     <a class="llamar" href="tel:106" aria-label="106 SAMU: llamar"><strong>106</strong><span>SAMU</span></a>
   </div>
   <p>Para llamar no necesitas internet.</p>
-  <!-- Un enlace vacío vuelve a pedir la dirección en la que está la persona, sin JavaScript. -->
+  <!-- Recargar conserva lo que va tras «#»: ahí viaja la invitación al Círculo. Sin JavaScript queda el
+       enlace vacío, que vuelve a pedir la misma dirección pero pierde esa parte. -->
   <div class="fila acciones">
-    <a class="reintentar" href="">Reintentar</a>
+    <a class="reintentar" href="" onclick="location.reload(); return false">Reintentar</a>
     <a class="inicio" href="/">Ir al inicio</a>
   </div>
 </main>
