@@ -172,7 +172,11 @@ describe("Tanda 1 de la segunda vuelta de QA (v2)", () => {
   it("cambiar de pantalla no vuelve a derivar la identidad ni a pedir los avisos", () => {
     const f = leer("./proveedores/AppProvider.tsx");
     expect(f).toContain("[crear, idCuenta, status]");
-    expect(f).not.toMatch(/\[[^\]\n]*\bpathname\b[^\]\n]*\]\)/);
+    // La única consulta que mira la ruta es la del consentimiento, y solo hasta saber la respuesta.
+    expect(f.match(/\[[^\]\n]*\bpathname\b[^\]\n]*\]\)/g)).toEqual([
+      "[idCuenta, identidad, pathname, registro])",
+    ]);
+    expect(f).toMatch(/if \(consentimientoDe\.current === identidad\.direccion\) return;[\s\S]*?if \(vigente && r\.ok\) \{\s*consentimientoDe\.current = identidad\.direccion;/);
     expect(f).not.toMatch(/setIdentidad\((?!\(previa\) => conservarIdentidad)/);
   });
 
@@ -183,7 +187,7 @@ describe("Tanda 1 de la segunda vuelta de QA (v2)", () => {
   });
 
   it("al borrar la cuenta se vacía el Círculo en memoria: si no, un latido lo volvía a guardar", () => {
-    expect(leer("./cuenta/BorrarCuenta.tsx")).toMatch(/terminarBorrado\(\{\s*vaciarCirculo,/);
+    expect(leer("./cuenta/BorrarCuenta.tsx")).toMatch(/terminarBorrado\(\{\s*revocarVinculos: revocarTodo,\s*vaciarCirculo,/);
     const vaciar = leer("./proveedores/CirculoProvider.tsx").match(
       /const vaciarCirculo = useCallback\([\s\S]*?\n {2}\}, \[\]\);/,
     )?.[0];

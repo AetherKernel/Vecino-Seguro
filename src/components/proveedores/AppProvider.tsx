@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -213,19 +214,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [recargar, registro.simulado]);
 
   // Con sesion, se consulta si ya acepto la version vigente. Si no se puede saber (sin
-  // servidor), no se bloquea nada: el servidor vuelve a exigirlo al publicar.
+  // servidor), no se bloquea nada: el servidor vuelve a exigirlo al publicar. Si falla, se repite al
+  // cambiar de pantalla; en cuanto se sabe la respuesta, ya no se vuelve a pedir.
+  const consentimientoDe = useRef<string | null>(null);
   useEffect(() => {
     if (idCuenta === null || identidad === null) return;
+    if (consentimientoDe.current === identidad.direccion) return;
     let vigente = true;
     void registro.consentimiento(identidad).then((r) => {
       if (vigente && r.ok) {
+        consentimientoDe.current = identidad.direccion;
         setAceptado({ direccion: identidad.direccion, valor: r.consentimiento });
       }
     });
     return () => {
       vigente = false;
     };
-  }, [idCuenta, identidad, registro]);
+  }, [idCuenta, identidad, pathname, registro]);
 
   const loMio = idCuenta !== null && aceptado?.direccion === direccion ? aceptado : null;
   const faltaConsentimiento = loMio !== null && loMio.valor?.versionTerminos !== VERSION_TERMINOS;

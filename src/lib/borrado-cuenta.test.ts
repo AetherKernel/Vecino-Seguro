@@ -1,13 +1,22 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { borrarDelTelefono, terminarBorrado } from "./borrado-cuenta";
 import { CABEZA_INICIAL } from "./registro/cadena-local";
 import type { EstadoLocal, ReporteLocal } from "./registro/local";
+import { crearAdaptadorSimulado } from "./registro/simulado";
+import type { Identidad } from "./tipos";
 
-function pasos(cerrarSesion: (() => Promise<unknown>) | null) {
+function pasos(
+  cerrarSesion: (() => Promise<unknown>) | null,
+  revocar: () => Promise<unknown> = () => Promise.resolve(),
+) {
   const orden: string[] = [];
   return {
     orden,
     pasos: {
+      revocarVinculos: () => {
+        orden.push("revocar");
+        return revocar();
+      },
       vaciarCirculo: () => void orden.push("circulo"),
       borrarLocales: () => void orden.push("locales"),
       cerrarSesion: cerrarSesion
@@ -22,22 +31,80 @@ function pasos(cerrarSesion: (() => Promise<unknown>) | null) {
 }
 
 describe("terminarBorrado", () => {
-  it("vacía el Círculo en memoria antes de borrar, y borra antes de tocar la red", async () => {
+  it("corta los vínculos, vacía el Círculo en memoria y borra antes de cerrar la sesión", async () => {
     const { orden, pasos: p } = pasos(() => Promise.resolve());
     expect(await terminarBorrado(p)).toBe("listo");
-    expect(orden).toEqual(["circulo", "locales", "sesion"]);
+    expect(orden).toEqual(["revocar", "circulo", "locales", "sesion"]);
   });
 
   it("sin sesión borra y va a la pantalla final", async () => {
     const { orden, pasos: p } = pasos(null);
     expect(await terminarBorrado(p)).toBe("listo");
-    expect(orden).toEqual(["circulo", "locales", "listo"]);
+    expect(orden).toEqual(["revocar", "circulo", "locales", "listo"]);
   });
 
   it("si no se puede cerrar la sesión lo dice en vez de quedarse en «Borrando…»", async () => {
     const { orden, pasos: p } = pasos(() => Promise.reject(new TypeError("Failed to fetch")));
     expect(await terminarBorrado(p)).toBe("sesion_abierta");
-    expect(orden).toEqual(["circulo", "locales", "sesion"]);
+    expect(orden).toEqual(["revocar", "circulo", "locales", "sesion"]);
+  });
+});
+
+describe("terminarBorrado: cortar los vínculos no impide borrar", () => {
+  it("si el canal falla, sigue", async () => {
+    const { orden, pasos: p } = pasos(null, () => Promise.reject(new TypeError("Failed to fetch")));
+    expect(await terminarBorrado(p)).toBe("listo");
+    expect(orden).toEqual(["revocar", "circulo", "locales", "listo"]);
+  });
+
+  it("si el canal no responde, espera unos segundos y sigue", async () => {
+    vi.useFakeTimers();
+    try {
+      const { orden, pasos: p } = pasos(null, () => new Promise(() => undefined));
+      const fin = terminarBorrado(p);
+      await vi.advanceTimersByTimeAsync(4_900);
+      expect(orden).toEqual(["revocar"]);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(await fin).toBe("listo");
+      expect(orden).toEqual(["revocar", "circulo", "locales", "listo"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("repetir el borrado cuando no se pudo cerrar la sesión", () => {
+  it("con el adaptador de verdad, los reportes del alias no vuelven al teléfono", async () => {
+    const CUENTA: Identidad = { direccion: "0xaaa", seudonimo: "cuenta", creadoEn: 0, simulado: true };
+    const reporte = (id: string, autorDireccion: string) =>
+      ({ id, autorDireccion, corroboradores: [], esSemilla: false, contentHash: "0x1" }) as unknown as ReporteLocal;
+    let guardado: EstadoLocal | null = {
+      reportes: [reporte("mio", "0xaaa"), reporte("alias", "0xccc"), reporte("madre", "0xbbb")],
+      cabeza: CABEZA_INICIAL,
+    };
+    const almacen = {
+      cargar: () => guardado,
+      guardar: (e: EstadoLocal) => void (guardado = e),
+      limpiar: () => void (guardado = null),
+    };
+    const registro = crearAdaptadorSimulado({ almacen });
+    const borrar = async (alias: string | undefined) => {
+      await registro.borrarMisDatos(CUENTA);
+      borrarDelTelefono({
+        registro: almacen,
+        conSesion: true,
+        propias: [CUENTA.direccion, alias],
+        borrarTodo: () => {
+          guardado = null;
+          return true;
+        },
+        olvidarMemoria: () => registro.olvidarMemoria?.(),
+      });
+      return (guardado as EstadoLocal | null)?.reportes.map((r) => r.id);
+    };
+    expect(await borrar("0xccc")).toEqual(["madre"]);
+    // La segunda vez el alias ya no está en el teléfono: nadie sabe que ese reporte era suyo.
+    expect(await borrar(undefined)).toEqual(["madre"]);
   });
 });
 
@@ -66,6 +133,7 @@ describe("borrarDelTelefono", () => {
           if (sePuede) guardado = null;
           return sePuede;
         },
+        olvidarMemoria: () => undefined,
       });
     return { borrar, leer: () => guardado };
   }
