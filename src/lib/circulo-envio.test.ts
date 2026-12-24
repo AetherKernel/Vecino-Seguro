@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   FRESCURA_UBICACION_MS,
+  TEXTO_CONTACTO_ANTERIOR,
   esVinculoAnterior,
   perdioFrescura,
   type ContactoCirculo,
@@ -11,7 +12,8 @@ import {
   ENVIO_RECIENTE_MS,
   anotarEnvio,
   estadoDeEnvio,
-  textoVinculoAnterior,
+  preguntaDeCorte,
+  textoVinculoInservible,
 } from "./circulo-compartir";
 
 const AHORA = 1_754_500_000_000;
@@ -66,6 +68,12 @@ describe("el último punto deja de verse a los 15 minutos", () => {
     actualizadoEn: AHORA,
   } as ContactoCirculo;
   const borde = AHORA + FRESCURA_UBICACION_MS;
+
+  it("al volver a la app se quita antes de esperar la red", () => {
+    expect(leer("../components/proveedores/CirculoProvider.tsx")).toMatch(
+      /if \(caduco\) setContactos\(\(previos\) => \[\.\.\.previos\]\);\s*await Promise\.all\(/,
+    );
+  });
 
   it("avisa una sola vez, al pasar el plazo, para que el mapa lo quite", () => {
     expect(perdioFrescura([contacto], borde - 20_000, borde)).toBe(false);
@@ -135,16 +143,34 @@ describe("vínculos creados en la versión anterior", () => {
   });
 
   it("dice «a nadie» solo si ningún otro vínculo la recibe", () => {
-    expect(textoVinculoAnterior(null)).toContain("no le llega a nadie.");
-    expect(textoVinculoAnterior("vecina-3311")).toContain("no le llega a vecina-3311.");
+    expect(textoVinculoInservible(null)).toContain("no le llega a nadie.");
+    expect(textoVinculoInservible("vecina-3311")).toContain("no le llega a vecina-3311.");
+    // El mismo 404 llega con un vínculo nuevo de 30 días sin envíos: la causa no se afirma.
+    expect(textoVinculoInservible(null)).toMatch(/puede ser de la versión anterior o haber pasado mucho tiempo/);
     const pantalla = leer("../components/circulo/VincularCirculo.tsx");
     expect(pantalla).toMatch(/activos\.every\(\(o\) =>\s*\["sin_vinculo", "no_disponible"\]\.includes/);
     expect(pantalla).toContain('{nadieRecibe ? "nadie" : aliasEn("no_disponible")}');
   });
 
-  it("dejar de compartir uno así termina bien, salvo que un envío perdido pueda llegar después", () => {
+  it("la pregunta del corte promete que la otra persona se entera solo si le llegaba", () => {
+    expect(preguntaDeCorte("vecina-3311", "enviada")).toMatch(/\? Esa persona verá que dejaste de compartir\.$/);
+    expect(preguntaDeCorte("vecina-3311", "sin_vinculo")).toMatch(/con vecina-3311\?$/);
+    for (const estado of ["enviando", "falla", "no_disponible"] as const) {
+      expect(preguntaDeCorte("vecina-3311", estado)).toMatch(/\? Si ya le llegaba, verá que dejaste/);
+    }
+  });
+
+  it("al contacto viejo se le quita con los botones que existen", () => {
+    const panel = leer("../components/circulo/PanelCirculo.tsx");
+    for (const boton of ["Ajustes del contacto", "Quitar del círculo"]) {
+      expect(TEXTO_CONTACTO_ANTERIOR).toContain(`«${boton}»`);
+      expect(panel).toContain(boton);
+    }
+  });
+
+  it("solo confirman el corte el «ok» y el vínculo desconocido sin envíos perdidos; un 404 sin backend, no", () => {
     expect(leer("../components/proveedores/CirculoProvider.tsx")).toContain(
-      'return resultado === "ok" || (resultado !== "fallo" && !dudoso);',
+      'return resultado === "ok" || (resultado === "sin_vinculo" && !dudoso);',
     );
   });
 });

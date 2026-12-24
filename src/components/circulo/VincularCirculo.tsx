@@ -25,7 +25,8 @@ import {
   TEXTO_UBICACION_EXACTA,
   estadoDeCompartir,
   estadoDeEnvio,
-  textoVinculoAnterior,
+  preguntaDeCorte,
+  textoVinculoInservible,
   type EstadoDeEnvio,
 } from "@/lib/circulo-compartir";
 import { validarTelefono } from "@/lib/circulo";
@@ -733,7 +734,7 @@ export function VincularCirculo() {
               </div>
               <BotonConfirmar
                 etiqueta="Dejar de compartir"
-                pregunta={`¿Dejar de compartir tu ubicación con ${o.aliasObservador}? Esa persona verá que dejaste de compartir.`}
+                pregunta={preguntaDeCorte(o.aliasObservador, envioDe(o))}
                 etiquetaConfirmar="Sí, dejar"
                 onConfirmar={() => {
                   setAviso(null);
@@ -744,7 +745,7 @@ export function VincularCirculo() {
               />
               {compartir === "compartiendo" && envioDe(o) === "sin_vinculo" ? (
                 <p role="status" className="basis-full text-xs leading-relaxed text-ambar">
-                  {textoVinculoAnterior(nadieRecibe ? null : o.aliasObservador)}
+                  {textoVinculoInservible(nadieRecibe ? null : o.aliasObservador)}
                 </p>
               ) : null}
             </div>

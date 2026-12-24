@@ -58,6 +58,8 @@ export interface ContactoCirculo {
   dejoDeCompartir?: boolean;
   /** Hasta cuando se puede aceptar la invitacion que se le envio (ADR-107). */
   invitacionExpiraEn?: number;
+  /** Hasta cuando comparte, segun su ultimo sobre. null = hasta que lo detenga. */
+  comparteHasta?: number | null;
 }
 
 /**
@@ -89,6 +91,7 @@ export function aplicarLectura(
     coordenada: posicion.coordenada,
     actualizadoEn: posicion.timestamp,
     alias: posicion.alias || contacto.alias,
+    comparteHasta: posicion.expiraEn,
   };
 }
 
@@ -99,15 +102,21 @@ export function aplicarLectura(
 export const esVinculoAnterior = (contacto: ContactoCirculo): boolean =>
   contacto.origen === "vinculo" && contacto.invitacionExpiraEn === undefined;
 
-/** ¿Alguien te comparte su ubicación por un vínculo que sirve? Si no, no hay de quién avisar. */
-export const hayQuienComparte = (contactos: readonly ContactoCirculo[]): boolean =>
-  contactos.some(
-    (c) =>
-      c.origen === "vinculo" && c.compartiendo && !c.dejoDeCompartir && !esVinculoAnterior(c),
-  );
+/**
+ * ¿Alguien te comparte su ubicación, o puede empezar a hacerlo ahora? Una invitación vigente cuenta: el
+ * código se envía por otra app, así que lo normal es que la acepten con esta oculta, y aceptarla otra
+ * vez renueva un plazo vencido. Si nadie, no hay de quién avisar.
+ */
+export const hayQuienComparte = (contactos: readonly ContactoCirculo[], ahora: number): boolean =>
+  contactos.some((c) => {
+    if (c.origen !== "vinculo" || c.dejoDeCompartir || esVinculoAnterior(c)) return false;
+    if (ahora < (c.invitacionExpiraEn ?? 0)) return true;
+    // Sin `comparteHasta` guardado (contactos de antes de este campo) se sigue consultando.
+    return c.compartiendo && (c.comparteHasta == null || ahora < c.comparteHasta);
+  });
 
 export const TEXTO_CONTACTO_ANTERIOR =
-  "Este vínculo es de la versión anterior y ya no recibe su ubicación. Elimínalo y vuelve a vincularte con un código nuevo.";
+  "Este vínculo es de la versión anterior y ya no recibe su ubicación. Abre «Ajustes del contacto», toca «Quitar del círculo» y vuelve a vincularte con un código nuevo.";
 
 export type EstadoContacto = "sin_compartir" | "sin_senal" | "en_linea";
 

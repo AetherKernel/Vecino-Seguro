@@ -359,7 +359,7 @@ describe("Cortar el compartir no pasa inadvertido (integración)", () => {
     expect(f).not.toMatch(/sin\s+avisar/);
     expect(f).toContain("Esa");
     expect(f).toContain("verá en unos segundos que dejaste de compartir");
-    expect(f).toContain("? Esa persona verá que dejaste de compartir.`");
+    expect(f).toContain("pregunta={preguntaDeCorte(o.aliasObservador, envioDe(o))}");
   });
 
   it("ningún texto de la app promete cortar «sin avisar»", () => {

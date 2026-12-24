@@ -158,12 +158,13 @@ const Contexto = createContext<EstadoCirculo | null>(null);
 const CENTRO_LIMA: Coordenada = { lat: -12.05, lng: -77.03 };
 
 /**
- * Pide al canal que borre el punto. Un 404 dice que no hay nada publicado, y vale como corte salvo que
- * un envio de final desconocido pueda llegar despues y dejar un punto sin borrar.
+ * Pide al canal que borre el punto. Si el servidor no conoce el vinculo no hay nada que borrar, salvo
+ * que un envio de final desconocido pueda llegar despues. Un 404 sin backend detras ("no_disponible")
+ * no confirma nada: el sobre puede seguir guardado.
  */
 async function cortarEnElCanal(o: OtorgamientoCirculo, dudoso: boolean): Promise<boolean> {
   const resultado = await revocarSobre(o.vinculoId, o.clave);
-  return resultado === "ok" || (resultado !== "fallo" && !dudoso);
+  return resultado === "ok" || (resultado === "sin_vinculo" && !dudoso);
 }
 
 export function CirculoProvider({ children }: { children: ReactNode }) {
@@ -312,6 +313,11 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       const ahora = Date.now();
       const cambios = new Map<string, Partial<ContactoCirculo>>();
 
+      // Antes de esperar la red: al volver a la app, un punto vencido no puede seguir en el mapa.
+      const caduco = perdioFrescura(contactosRef.current, ultimaRevision.current, ahora);
+      ultimaRevision.current = ahora;
+      if (caduco) setContactos((previos) => [...previos]);
+
       await Promise.all(
         vinculados.map(async (contacto) => {
           const lectura = await leerSobre(contacto.vinculoId ?? "");
@@ -335,10 +341,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
         }),
       );
 
-      if (!vigente) return;
-      const caduco = perdioFrescura(contactosRef.current, ultimaRevision.current, ahora);
-      ultimaRevision.current = ahora;
-      if (cambios.size === 0 && !caduco) return;
+      if (!vigente || cambios.size === 0) return;
       setContactos((previos) => {
         const siguientes = previos.map((c) =>
           cambios.has(c.id) ? { ...c, ...cambios.get(c.id) } : c,
@@ -351,7 +354,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     const parar = sondearALaVista(() => void consultar(), INTERVALO_SIMULACION_MS, {
       intervaloMs: INTERVALO_OCULTO_MS,
       haceFalta: () =>
-        permisoNotificaciones() === "granted" && hayQuienComparte(contactosRef.current),
+        permisoNotificaciones() === "granted" && hayQuienComparte(contactosRef.current, Date.now()),
       consultar: () => {
         void recargarReportesRef.current();
         void consultar();
