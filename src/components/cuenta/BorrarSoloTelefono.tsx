@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
 import { Aviso } from "@/components/ui/primitivos";
+import { useRecargaSegura } from "@/components/ui/useRecargaSegura";
 import {
   borrarDelTelefono,
   haySesionAbierta,
@@ -25,6 +26,7 @@ export function BorrarSoloTelefono() {
   const { revocarTodo, vaciarCirculo } = useCirculo();
   const [borrando, setBorrando] = useState(false);
   const [problema, setProblema] = useState<string | null>(null);
+  const { estado: recarga, recargar } = useRecargaSegura();
 
   const borrar = async () => {
     setBorrando(true);
@@ -32,7 +34,11 @@ export function BorrarSoloTelefono() {
     try {
       if (await haySesionAbierta(getSession)) {
         // Al recargar, la app ve la sesión y en este lugar sale «Borrar mi cuenta».
-        window.location.reload();
+        setProblema(
+          "Hay una sesión de Google abierta. Recarga la página para borrar tu cuenta desde aquí.",
+        );
+        setBorrando(false);
+        recargar();
         return;
       }
       const fin = await terminarBorrado({
@@ -58,7 +64,7 @@ export function BorrarSoloTelefono() {
     setBorrando(false);
   };
 
-  if (borrando) {
+  if (borrando || recarga === "probando") {
     return (
       <p role="status" className="text-sm text-suave">
         Borrando…

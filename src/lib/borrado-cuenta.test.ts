@@ -112,7 +112,7 @@ describe("haySesionAbierta: preguntar otra vez antes de borrar sin entrar", () =
       "utf8",
     ).replaceAll("\r\n", "\n");
     expect(f).toMatch(
-      /if \(await haySesionAbierta\(getSession\)\) \{[^}]*window\.location\.reload\(\);\s*return;\s*\}\s*const fin = await terminarBorrado/,
+      /if \(await haySesionAbierta\(getSession\)\) \{[^}]*recargar\(\);\s*return;\s*\}\s*const fin = await terminarBorrado/,
     );
     expect(f).toMatch(/\} catch \{\s*setProblema\([^)]*\);\s*\}\s*setBorrando\(false\);/);
   });
