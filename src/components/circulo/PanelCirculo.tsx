@@ -1,7 +1,7 @@
 "use client";
 
 import { signIn } from "next-auth/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
 import { useApp } from "@/components/proveedores/AppProvider";
@@ -181,12 +181,27 @@ function FormularioContacto() {
   const [telefono, setTelefono] = useState("");
   const [relacion, setRelacion] = useState("");
   const [errorTelefono, setErrorTelefono] = useState<string | null>(null);
+  const botonAbrir = useRef<HTMLButtonElement | null>(null);
+  const primerCampo = useRef<HTMLInputElement | null>(null);
+  const estuvoAbierto = useRef(false);
+
+  // El botón y el formulario se reemplazan entre sí: sin esto, el foco se pierde al abrir y al cerrar.
+  useEffect(() => {
+    if (abierto) {
+      estuvoAbierto.current = true;
+      primerCampo.current?.focus();
+    } else if (estuvoAbierto.current) {
+      estuvoAbierto.current = false;
+      botonAbrir.current?.focus();
+    }
+  }, [abierto]);
 
   const valido = nombre.trim().length > 1 && telefono.trim() !== "";
 
   if (!abierto) {
     return (
       <button
+        ref={botonAbrir}
         type="button"
         onClick={() => setAbierto(true)}
         className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-borde bg-superficie text-sm text-suave"
@@ -200,6 +215,7 @@ function FormularioContacto() {
   return (
     <Tarjeta como="div" className="space-y-3">
       <CampoTexto
+        ref={primerCampo}
         etiqueta="Nombre"
         value={nombre}
         onChange={(e) => setNombre(e.target.value.slice(0, 40))}
