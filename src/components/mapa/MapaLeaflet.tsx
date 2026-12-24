@@ -216,6 +216,8 @@ export default function MapaLeaflet({
           key={contacto.id}
           position={[contacto.coordenada.lat, contacto.coordenada.lng]}
           icon={iconoContacto(contacto.nombre, contacto.enRiesgo)}
+          title={contacto.nombre}
+          alt={`${contacto.nombre}, comparte su ubicación${contacto.enRiesgo ? ", con un aviso cerca" : ""}`}
           zIndexOffset={500}
         >
           <Tooltip direction="top" offset={[0, -16]}>

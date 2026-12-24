@@ -1,7 +1,7 @@
 "use client";
 
 import { signOut } from "next-auth/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { Aviso } from "@/components/ui/primitivos";
 import { borrarDatosLocales } from "@/lib/datos-locales";
@@ -15,6 +15,20 @@ export function BorrarCuenta({ deshabilitado = false }: { deshabilitado?: boolea
   const [confirmando, setConfirmando] = useState(false);
   const [borrando, setBorrando] = useState(false);
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
+  const botonOrigen = useRef<HTMLButtonElement | null>(null);
+  const botonCancelar = useRef<HTMLButtonElement | null>(null);
+  const huboPregunta = useRef(false);
+
+  // El foco no se pierde: al preguntar va a «Cancelar» (lo seguro) y al cancelar vuelve al botón.
+  useEffect(() => {
+    if (confirmando) {
+      huboPregunta.current = true;
+      botonCancelar.current?.focus();
+    } else if (huboPregunta.current) {
+      huboPregunta.current = false;
+      botonOrigen.current?.focus();
+    }
+  }, [confirmando]);
 
   const borrar = async () => {
     setBorrando(true);
@@ -40,12 +54,15 @@ export function BorrarCuenta({ deshabilitado = false }: { deshabilitado?: boolea
     <div className="space-y-3">
       {confirmando ? (
         <>
-          <Aviso tono="alerta" icono="alerta">
-            Se borran tus avisos, tus confirmaciones, los reportes que hiciste sobre avisos
-            ajenos y lo que aceptaste. No se pueden recuperar. Tu cuenta de Google no se toca.
-          </Aviso>
+          <div role="alert">
+            <Aviso tono="alerta" icono="alerta">
+              Se borran tus avisos, tus confirmaciones, los reportes que hiciste sobre avisos
+              ajenos y lo que aceptaste. No se pueden recuperar. Tu cuenta de Google no se toca.
+            </Aviso>
+          </div>
           <div className="grid grid-cols-2 gap-2">
             <button
+              ref={botonCancelar}
               type="button"
               onClick={() => setConfirmando(false)}
               disabled={borrando}
@@ -65,6 +82,7 @@ export function BorrarCuenta({ deshabilitado = false }: { deshabilitado?: boolea
         </>
       ) : (
         <button
+          ref={botonOrigen}
           type="button"
           onClick={() => setConfirmando(true)}
           disabled={deshabilitado || identidad === null}

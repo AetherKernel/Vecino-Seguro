@@ -129,7 +129,7 @@ describe("Restos de la segunda vuelta de QA (grupo F)", () => {
   });
 
   it("el chip de sismos dice que cuenta lo que sintieron los vecinos (V1-033)", () => {
-    expect(leer("./mapa/MapaReportes.tsx")).toContain("Sentido por vecinos");
+    expect(leer("./mapa/MapaReportes.tsx")).toContain("Sismos sentidos por vecinos");
   });
 
   it("las tarjetas de categoría pasan el texto debajo del icono antes de partir palabras (V1-038)", () => {
@@ -193,5 +193,32 @@ describe("Tanda 1 de la segunda vuelta de QA (v2)", () => {
     const f = leer("./reportar/FlujoReporte.tsx");
     expect(f).toContain("Datos del registro");
     expect(f).not.toContain(">Comprobante<");
+  });
+});
+
+describe("Cuarta vuelta de QA (V1-041 a V1-044)", () => {
+  it("el aviso de un contacto sin teléfono no muestra un «Llamar» vacío (V1-041)", () => {
+    const f = leer("./circulo/PanelCirculo.tsx");
+    expect(f).toContain('aviso.contactoTelefono !== ""');
+    expect(f).toContain("avísale por otro medio");
+  });
+
+  it("el marcador de un contacto tiene nombre accesible en el mapa ligero (V1-042)", () => {
+    const f = leer("./mapa/MapaLeaflet.tsx");
+    expect(f).toContain("title={contacto.nombre}");
+    expect(f).toContain("comparte su ubicación");
+  });
+
+  it("«Borrar mi cuenta» no pierde el foco y avisa con role=alert (V1-043)", () => {
+    const f = leer("./cuenta/BorrarCuenta.tsx");
+    expect(f).toContain("botonCancelar.current?.focus()");
+    expect(f).toContain("botonOrigen.current?.focus()");
+    expect(f).toContain('<div role="alert">');
+  });
+
+  it("el chip de sismos cabe en la fila de filtros y conserva su nombre completo (V1-044)", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f).toContain('"Sentido" :');
+    expect(f).toContain("Sismos sentidos por vecinos");
   });
 });
