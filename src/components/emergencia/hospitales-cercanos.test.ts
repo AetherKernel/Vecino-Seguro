@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import { hospitalesCercanos } from "@/lib/hospitales";
+import { HOSPITALES, hospitalesCercanos } from "@/lib/hospitales";
 import { ListaCercanos } from "./HospitalesCercanos";
 
 const html = renderToStaticMarkup(
@@ -22,5 +22,15 @@ describe("ListaCercanos", () => {
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain("https://www.google.com/maps/dir/?api=1&amp;destination=");
     expect(html).toMatch(/href="tel:\+51\d+"/);
+  });
+
+  it("con anexo, llama al numero y dice el anexo tambien en la etiqueta del boton", () => {
+    const conAnexo = HOSPITALES.establecimientos.find((h) => /anexo 5503/i.test(h.telefono ?? ""))!;
+    const ficha = renderToStaticMarkup(
+      createElement(ListaCercanos, { cercanos: [{ establecimiento: conAnexo, distanciaM: 100 }] }),
+    );
+    expect(ficha).toContain('href="tel:+5115374552"');
+    expect(ficha).toContain("anexo 5503.</p>");
+    expect(ficha).toContain(`aria-label="Llamar a ${conAnexo.nombre}, anexo 5503"`);
   });
 });

@@ -873,23 +873,6 @@
       "horario24h": null
     },
     {
-      "id": "osm-node-7844298286",
-      "nombre": "Centro Odontológico Americano",
-      "clasificacion": "Clínica",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Santa Magdalena Sofía 109",
-      "telefono": null,
-      "horario": null,
-      "lat": -12.072708,
-      "lon": -76.965038,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
-    },
-    {
       "id": "renipress-00008746",
       "nombre": "Clínica Adventista Good Hope",
       "clasificacion": "Hospitales o Clínicas de Atención General",
@@ -1021,23 +1004,6 @@
       "horario": "24 HORAS",
       "lat": -12.158772,
       "lon": -76.973447,
-      "fuentes": [
-        "renipress"
-      ],
-      "horario24h": true
-    },
-    {
-      "id": "renipress-00034335",
-      "nombre": "Clínica Camino Real",
-      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
-      "institucion": "Privado",
-      "categoria": "II-E",
-      "distrito": "San Isidro",
-      "direccion": "Los Olivos",
-      "telefono": "(51) 983427471",
-      "horario": "24 HORAS",
-      "lat": -12.050208,
-      "lon": -77.053568,
       "fuentes": [
         "renipress"
       ],
@@ -2405,23 +2371,6 @@
       "horario24h": true
     },
     {
-      "id": "osm-way-391950856",
-      "nombre": "Hospital Augusto B. Leguía",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Jirón San Germán",
-      "telefono": null,
-      "horario": null,
-      "lat": -12.035178,
-      "lon": -77.033827,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
-    },
-    {
       "id": "renipress-00008317",
       "nombre": "Hospital Aurelio Díaz Ufano y Peral",
       "clasificacion": "Hospitales o Clínicas de Atención General",
@@ -3380,10 +3329,11 @@
       "direccion": "Psje San German S/n Cuadra 2 - Urb Villacampa",
       "telefono": "01-4832851",
       "horario": "24 HORAS",
-      "lat": -12.028172,
-      "lon": -77.019353,
+      "lat": -12.035178,
+      "lon": -77.033827,
       "fuentes": [
-        "renipress"
+        "renipress",
+        "osm"
       ],
       "horario24h": true
     },
@@ -3510,23 +3460,6 @@
         "osm"
       ],
       "horario24h": null
-    },
-    {
-      "id": "renipress-00027929",
-      "nombre": "Instituto de Medicina Legal y Ciencias Forenses \"leonidas Avendaño Ureta\"",
-      "clasificacion": "Centros Médicos Especializados",
-      "institucion": "Otro",
-      "categoria": "III-2",
-      "distrito": "Lima",
-      "direccion": "Abancay",
-      "telefono": "(51) 945006563",
-      "horario": "8:00 - 08:00 (24h)",
-      "lat": -12.050952,
-      "lon": -77.027924,
-      "fuentes": [
-        "renipress"
-      ],
-      "horario24h": true
     },
     {
       "id": "osm-way-780628452",

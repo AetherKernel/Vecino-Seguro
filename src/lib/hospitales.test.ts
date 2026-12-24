@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  EXCLUIDOS,
+  NO_ATIENDE_URGENCIAS,
+  PUNTOS_CORREGIDOS,
+} from "../../scripts/correcciones-hospitales.mjs";
+import {
+  anexoDe,
   descripcionParaVecino,
   formatearDistancia,
   HOSPITALES,
@@ -58,6 +64,52 @@ describe("numeroMarcable", () => {
     expect(numeroMarcable("12345")).toBeNull();
     expect(numeroMarcable("")).toBeNull();
     expect(numeroMarcable(null)).toBeNull();
+  });
+
+  it.each([
+    ["(51) 6196100", "+5116196100"],
+    ["(51) 330-0066", "+5113300066"],
+    ["1-3242983", "+5113242983"],
+    ["1-527-1686", "+5115271686"],
+    ["7435835 Anexo 3094", "+5117435835"],
+    ["743 9889 anexo 3760", "+5117439889"],
+    ["016196000 anexo 2142", "+5116196000"],
+  ])("reconoce el formato inequivoco %s", (telefono, esperado) => {
+    expect(numeroMarcable(telefono)).toBe(esperado);
+  });
+
+  it.each([
+    "051",
+    "01-",
+    "ACTUALIZAR",
+    "01-52271664",
+    "+511 01 2831689",
+    "051-2016500",
+    "01-6196000 - 3149",
+    "51 6196100",
+    "anexo 3094",
+  ])("deja sin boton lo dudoso: %s", (telefono) => {
+    expect(numeroMarcable(telefono)).toBeNull();
+  });
+
+  it("en los datos solo quedan sin boton los telefonos que no se pueden leer con seguridad", () => {
+    const sinBoton = HOSPITALES.establecimientos
+      .filter((h) => h.telefono && !numeroMarcable(h.telefono))
+      .map((h) => h.telefono)
+      .sort();
+    expect(sinBoton).toEqual(
+      ["+511 01 2831689", "01-", "01-52271664", "01-6196000 - 3149", "051", "051-2016500", "ACTUALIZAR"].sort(),
+    );
+  });
+});
+
+describe("anexoDe", () => {
+  it("devuelve el anexo del numero que se marca, y null si no hay", () => {
+    expect(anexoDe("7435835 Anexo 3094")).toBe("3094");
+    expect(anexoDe("016196000 anexo 2142")).toBe("2142");
+    expect(anexoDe("2074700")).toBeNull();
+    expect(anexoDe("4731100 / 3247768 anexo 12")).toBeNull();
+    expect(anexoDe(null)).toBeNull();
   });
 });
 
@@ -170,7 +222,37 @@ describe("descripcionParaVecino", () => {
     }
   });
 
+  it("los establecimientos del Ejército lo dicen, con el valor que traen los datos", () => {
+    const delEjercito = HOSPITALES.establecimientos.filter((e) => /ej[eé]rcito/i.test(e.institucion ?? ""));
+    expect(delEjercito.length).toBeGreaterThan(0);
+    for (const e of delEjercito) expect(descripcionParaVecino(e), e.id).toContain(" del Ejército");
+  });
+
   it("sin institución ni distrito igual dice qué es", () => {
     expect(descripcionParaVecino(sinDatos)).toBe("Establecimiento de salud");
+  });
+});
+
+describe("correcciones revisadas a mano", () => {
+  const { establecimientos: todos } = HOSPITALES;
+
+  it("no vuelven las fichas que no atienden urgencias o sin punto confirmado", () => {
+    expect(todos.filter((h) => h.id in EXCLUIDOS).map((h) => h.id)).toEqual([]);
+    const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    expect(
+      todos.filter((h) => NO_ATIENDE_URGENCIAS.test(sinTildes(h.nombre))).map((h) => h.nombre),
+    ).toEqual([]);
+  });
+
+  it("los puntos corregidos son los de los datos", () => {
+    for (const [id, punto] of Object.entries(PUNTOS_CORREGIDOS)) {
+      expect(todos.find((h) => h.id === id), id).toMatchObject(punto);
+    }
+  });
+
+  it("el Hospital Augusto B. Leguia sale una sola vez, con los datos de RENIPRESS", () => {
+    const leguia = todos.filter((h) => /augusto b\. legu/i.test(h.nombre));
+    expect(leguia).toHaveLength(1);
+    expect(leguia[0]).toMatchObject({ id: "renipress-00016094", fuentes: ["renipress", "osm"] });
   });
 });

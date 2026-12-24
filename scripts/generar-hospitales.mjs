@@ -18,6 +18,9 @@
  * `--fecha-renipress` es la fecha del archivo mensual (va en su nombre) y `--fecha-osm` la
  * marca `timestamp_osm_base` de la respuesta de Overpass.
  *
+ * Las fichas que no atienden urgencias y los puntos mal cargados se corrigen en
+ * `correcciones-hospitales.mjs`. `--salida <ruta>` (opcional) escribe en otro archivo.
+ *
  * Formato del CSV (desde 2026): separador `;`, UTF-8 con BOM, columnas en mayusculas. NORTE
  * es la LATITUD y ESTE la LONGITUD (verificado contra Lima y Callao el 2026-12-21: 7058 de
  * 7058 filas con coordenadas caen en la caja de Lima con ese orden y ninguna al reves). El
@@ -27,6 +30,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { corregirHospitales } from "./correcciones-hospitales.mjs";
 import { restaurarTildes } from "./tildes-hospitales.mjs";
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -259,8 +263,8 @@ function combinar(renipress, osm) {
   return resultado;
 }
 
-const renipress = leerRenipress(resolve(argumento("renipress")));
-const osm = leerOsm(resolve(argumento("osm")));
+const renipress = corregirHospitales(leerRenipress(resolve(argumento("renipress"))));
+const osm = corregirHospitales(leerOsm(resolve(argumento("osm"))));
 const lista = combinar(renipress, osm)
   .map((h) => ({
     ...h,
@@ -295,7 +299,10 @@ const salida = {
   establecimientos: lista,
 };
 
-writeFileSync(resolve(raiz, "src/data/hospitales.json"), `${JSON.stringify(salida, null, 2)}\n`);
+const rutaSalida = process.argv.includes("--salida")
+  ? resolve(argumento("salida"))
+  : resolve(raiz, "src/data/hospitales.json");
+writeFileSync(rutaSalida, `${JSON.stringify(salida, null, 2)}\n`);
 console.log(
   `hospitales.json: ${lista.length} (RENIPRESS ${renipress.length}, OSM ${osm.length}, ` +
     `en ambas ${lista.filter((h) => h.fuentes.length > 1).length})`,
