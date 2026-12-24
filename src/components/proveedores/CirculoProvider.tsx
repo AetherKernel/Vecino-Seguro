@@ -63,6 +63,7 @@ import {
   anotarEnvio,
   claveDePrimerEnvio,
   pendientesDePrimerEnvio,
+  puntoVigente,
   type EnvioAlCirculo,
 } from "@/lib/circulo-compartir";
 import { crearCortes, type CortePendiente } from "@/lib/circulo-corte";
@@ -173,7 +174,7 @@ async function cortarEnElCanal(o: OtorgamientoCirculo, dudoso: boolean): Promise
 
 export function CirculoProvider({ children }: { children: ReactNode }) {
   const { reportes, cuenta, identidad, recargarReportes } = useApp();
-  const { coordenada: miPosicion, precisionM } = useUbicacion();
+  const ubicacion = useUbicacion();
   const googleDisponible = useGoogleDisponible();
   // La misma valvula que la puerta y el canal (ADR-035/046): sin login configurado no
   // puede existir sesion, y exigirla dejaria el circulo muerto en local y en despliegues
@@ -269,16 +270,13 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
    */
   const contactosRef = useRef<ContactoCirculo[]>([]);
   const otorgamientosRef = useRef<OtorgamientoCirculo[]>([]);
-  const posicionRef = useRef<{ coordenada: Coordenada | null; precisionM: number | null }>({
-    coordenada: null,
-    precisionM: null,
-  });
+  const ubicacionRef = useRef(ubicacion);
   const aliasRef = useRef("vecino");
   const recargarReportesRef = useRef(recargarReportes);
 
   contactosRef.current = contactos;
   otorgamientosRef.current = otorgamientos;
-  posicionRef.current = { coordenada: miPosicion, precisionM };
+  ubicacionRef.current = ubicacion;
   aliasRef.current = identidad?.seudonimo ?? "vecino";
   recargarReportesRef.current = recargarReportes;
 
@@ -402,15 +400,18 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
   // una revocacion corta desde la publicacion siguiente, sin closure viejo de por medio.
   const publicar = useCallback(
     async (destinatarios: readonly OtorgamientoCirculo[]) => {
-      const { coordenada, precisionM: precision } = posicionRef.current;
-      if (!coordenada) return;
-
+      const { coordenada, precisionM, sinLecturaDesde, comprobar } = ubicacionRef.current;
       const ahora = Date.now();
+      if (sinLecturaDesde !== null) comprobar();
+      // Con el GPS apagado, el ultimo punto saldria con la hora de ahora y la familia creeria que
+      // sigue ahi (ADR-138).
+      if (!coordenada || !puntoVigente(ubicacionRef.current, ahora)) return;
+
       const enviar = async (otorgamiento: OtorgamientoCirculo) => {
         try {
           const contenido: PosicionCompartida = {
             coordenada,
-            precisionM: precision,
+            precisionM,
             timestamp: ahora,
             alias: aliasRef.current,
             expiraEn: otorgamiento.expiraEn,
@@ -451,7 +452,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
   // La primera posicion sale en cuanto hay GPS y permiso, sin esperar al latido. Depende de un
   // booleano y de la lista de permisos, no de la coordenada: moverse no vuelve a publicar aqui.
   const primerosEnvios = useRef<Set<string>>(new Set());
-  const hayPosicion = miPosicion !== null;
+  const hayPosicion = puntoVigente(ubicacion, Date.now());
   useEffect(() => {
     if (!listo || !habilitado) {
       primerosEnvios.current.clear();

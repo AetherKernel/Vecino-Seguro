@@ -26,6 +26,7 @@ import {
   estadoDeCompartir,
   estadoDeEnvio,
   preguntaDeCorte,
+  puntoVigente,
   textoVinculoInservible,
   type EstadoDeEnvio,
 } from "@/lib/circulo-compartir";
@@ -538,7 +539,8 @@ const ETIQUETA_ENVIO: Record<EstadoDeEnvio, string> = {
 
 export function VincularCirculo() {
   const { otorgamientos, revocarOtorgamiento, envios, cortesPendientes } = useCirculo();
-  const { coordenada, estado: estadoUbicacion, solicitar } = useUbicacion();
+  const ubicacion = useUbicacion();
+  const { solicitar } = ubicacion;
   const [vista, setVista] = useState<Vista>("cerrado");
   const [pendiente, setPendiente] = useState<InvitacionCirculo | null>(null);
   const [ahora, setAhora] = useState(() => Date.now());
@@ -592,7 +594,7 @@ export function VincularCirculo() {
   }, []);
 
   const activos = otorgamientos.filter((o) => vigenciaDe(o, ahora) === "activo");
-  const compartir = estadoDeCompartir(estadoUbicacion, coordenada !== null);
+  const compartir = estadoDeCompartir(ubicacion.estado, puntoVigente(ubicacion, Date.now()));
   const envioDe = (o: OtorgamientoCirculo) => estadoDeEnvio(envios[o.vinculoId], o.otorgadoEn, Date.now());
   /** Los alias que están en ese estado, o "" si no hay ninguno. */
   const aliasEn = (estado: EstadoDeEnvio) =>

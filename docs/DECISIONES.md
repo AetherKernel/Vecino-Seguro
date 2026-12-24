@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**89 decisiones registradas · 45 esperan validacion humana**
+**90 decisiones registradas · 46 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -55,6 +55,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-132 | Vercel le dice al backend la IP real, y el backend solo la cree con un secreto compartido | Decide cómo se trata la IP, que es dato personal, y agrega un secreto entre Vercel y el backend. Confirmar que se prefiere a la opción «solo DNS», y comprobar en el despliegue real que las IP que ve Vercel en el dominio propio son de Cloudflare. |
 | ADR-133 | Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform | Toca credenciales y la forma de entrar a la base de producción. Confirmar que el usuario se crea a mano con gcloud (y no en Terraform) y que el webhook de la autoridad queda apagado. Confirmar el orden de PROXY_SECRET: Vercel primero, Secret Manager después. |
 | ADR-134 | Con la app oculta, el Círculo solo sigue consultando si puede avisar de un reporte cerca de un contacto | José: confirmar los 60 s con la app oculta y que se acepta el límite: si el teléfono congela la página, el aviso no sale hasta volver a abrirla. |
+| ADR-138 | Con el GPS apagado o sin permiso, el Círculo deja de enviar el último punto | José: confirmar el minuto de espera antes de dejar de enviar cuando el GPS solo da errores. |
 
 ## Indice
 
@@ -149,6 +150,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-132](#adr-132) | Vercel le dice al backend la IP real, y el backend solo la cree con un secreto compartido | IA+Humano | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-133](#adr-133) | Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform | IA+Humano | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-134](#adr-134) | Con la app oculta, el Círculo solo sigue consultando si puede avisar de un reporte cerca de un contacto | IA | propuesta | alta | Producto y UX |
+| [ADR-138](#adr-138) | Con el GPS apagado o sin permiso, el Círculo deja de enviar el último punto | IA | propuesta | alta | Producto y UX |
 
 ---
 
@@ -3002,3 +3004,36 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/sondeo.ts`, `src/lib/sondeo.test.ts`, `src/components/proveedores/CirculoProvider.tsx`
 
 > **Necesita decision humana:** José: confirmar los 60 s con la app oculta y que se acepta el límite: si el teléfono congela la página, el aviso no sale hasta volver a abrirla.
+
+---
+
+## ADR-138
+
+### Con el GPS apagado o sin permiso, el Círculo deja de enviar el último punto
+
+`2026-12-24` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** El teléfono conserva la última coordenada para el mapa y el Círculo la reenviaba cada 20 s con la hora del momento, también con el permiso quitado o el GPS en error. La familia veía «en línea» a la persona en un lugar donde quizá ya no estaba, y quien compartía leía que su ubicación se había enviado.
+
+**Alternativas descartadas.**
+
+- *Enviar el punto con la hora de su última lectura* — El GPS puede no dar lecturas nuevas mientras la persona está quieta: a los 15 minutos la familia la vería «Sin señal» aunque todo funcione.
+- *Cortar con el primer error* — Un tiempo agotado suelto es común dentro de una casa y se recupera solo: la pantalla alarmaría y dejaría de enviar a quien sí tiene señal.
+- *Avisar a la familia de que el GPS está apagado* — Pide cambiar lo que viaja en el sobre y las dos pantallas. Hoy ve hace cuánto es el último punto y, a los 15 minutos, «Sin señal».
+
+**Decision.** Sin permiso se deja de enviar en el momento. Con errores, si pasa un minuto desde el primero sin ninguna lectura nueva; mientras tanto, y también después, quien comparte pide una lectura suelta cada 20 s para recuperarse. Quien comparte ve el aviso que ya existía: ubicación bloqueada, o que no se pudo saber dónde está. El envío vuelve solo con la siguiente lectura. La regla es `puntoVigente` en src/lib/circulo-compartir.ts.
+
+**Consecuencias.**
+
+- La familia deja de ver «en línea» un punto viejo: ve hace cuánto es y a los 15 minutos «Sin señal».
+- Durante el primer minuto de errores todavía puede salir el último punto con la hora actual.
+- Límite conocido: si el GPS se apaga y el navegador no avisa ni de un error, no se distingue de estar quieto, y el punto se sigue enviando.
+- Mientras el GPS falla, quien comparte gasta algo más de batería por las lecturas sueltas.
+
+**Costo de revertir.** Bajo: una condición antes de enviar y una constante.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `src/lib/circulo-compartir.ts`, `src/lib/circulo-compartir.test.ts`, `src/components/proveedores/UbicacionProvider.tsx`, `src/components/proveedores/CirculoProvider.tsx`
+
+> **Necesita decision humana:** José: confirmar el minuto de espera antes de dejar de enviar cuando el GPS solo da errores.

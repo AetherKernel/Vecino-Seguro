@@ -15,6 +15,22 @@ export type EstadoDeLaUbicacion =
 export type EstadoDeCompartir =
   "compartiendo" | "esperando_permiso" | "bloqueada" | "no_disponible";
 
+/** Cuánto puede fallar el GPS sin dar otra lectura antes de dejar de enviar el último punto. */
+export const GRACIA_SIN_GPS_MS = 60_000;
+
+/**
+ * ¿El punto que tiene el teléfono todavía dice dónde está? Que sea viejo no basta para dudar: el GPS
+ * puede callar mientras la persona está quieta. Se duda cuando falla: enseguida si se quitó el permiso
+ * (`sinLecturaDesde` es 0) y al minuto si solo da errores, porque uno suelto se recupera solo.
+ */
+export const puntoVigente = (
+  ubicacion: { coordenada: unknown; sinLecturaDesde: number | null },
+  ahora: number,
+): boolean =>
+  ubicacion.coordenada !== null &&
+  (ubicacion.sinLecturaDesde === null || ahora - ubicacion.sinLecturaDesde < GRACIA_SIN_GPS_MS);
+
+/** `hayPosicion` es `puntoVigente`: tener guardado el último punto no alcanza. */
 export function estadoDeCompartir(
   estado: EstadoDeLaUbicacion,
   hayPosicion: boolean,
