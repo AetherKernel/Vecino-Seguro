@@ -105,15 +105,10 @@ describe("variante «peligro»", () => {
     ["src/components/reportes/ReportarAviso.tsx", '"Enviar"'],
     ["src/components/cuenta/BorrarCuenta.tsx", '"Sí, borrar mi cuenta"'],
     ["src/components/cuenta/BorrarCuenta.tsx", "          Borrar mi cuenta"],
+    ["src/components/reportes/HojaDetalle.tsx", '"Sí, borrar"'],
     ["src/components/ui/BotonConfirmar.tsx", "{etiquetaConfirmar}"],
   ])("%s: el botón %s es de peligro", (rel, etiqueta) => {
     expect(etiquetaDe(rel, etiqueta)).toMatch(/^<Boton\b[^]*variante="peligro"/);
-  });
-
-  // La hoja de detalle pasa a Boton cuando se rehaga su apertura.
-  it("HojaDetalle: «Sí, borrar» lleva las mismas clases", () => {
-    const boton = etiquetaDe("src/components/reportes/HojaDetalle.tsx", '"Sí, borrar"');
-    sinRelleno(/className="([^"]*)"/.exec(boton)?.[1]?.split(" ") ?? []);
   });
 
   it("el texto en alerta se lee sobre los tres fondos en los cinco estilos", () => {

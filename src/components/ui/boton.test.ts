@@ -86,7 +86,7 @@ describe("Boton", () => {
         // Uno calculado no se puede revisar aquí, así que tampoco se admite.
         if (clases?.[2]) malas.push(`${ruta}: className calculado`);
         for (const c of clases?.[1]?.split(" ") ?? []) {
-          if (!/^(w-full|shrink-0|flex-1|m[xtblr]?-[\w.]+)$/.test(c)) malas.push(`${ruta}: ${c}`);
+          if (!/^(w-full|shrink-0|flex-1|-?m[xytblr]?-[\w.]+)$/.test(c)) malas.push(`${ruta}: ${c}`);
         }
       }
     }

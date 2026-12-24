@@ -8,6 +8,7 @@ import { EstadoDelAviso } from "@/components/emergencia/EstadoDelAviso";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { ReportarAviso } from "@/components/reportes/ReportarAviso";
+import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato, EtiquetaSimulado } from "@/components/ui/primitivos";
 import { LIMITES_ANTISYBIL } from "@/lib/antisybil";
@@ -96,14 +97,14 @@ export function HojaDetalle({
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
+                <Boton
                   onClick={onCerrar}
                   aria-label="Cerrar"
-                  className="toque -mr-2 -mt-1 grid place-items-center rounded-full text-tenue"
+                  variante="icono"
+                  className="-mr-2 -mt-1"
                 >
                   <Icono nombre="cerrar" className="h-5 w-5" />
-                </button>
+                </Boton>
               </div>
 
               <div className="space-y-5 px-4 pt-4">
@@ -179,15 +180,14 @@ export function HojaDetalle({
                     </Aviso>
                   ) : (
                     <>
-                      <button
-                        type="button"
-                        disabled={corroborando}
+                      <Boton
+                        cargando={corroborando}
                         onClick={() => void manejarCorroborar()}
-                        className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-marca/40 bg-marca/10 py-3 text-sm font-semibold text-marca transition motion-safe:active:scale-[0.99] disabled:opacity-50"
+                        className="w-full"
                       >
                         <Icono nombre="check" className="h-4 w-4" />
                         {corroborando ? "Confirmando…" : "Yo también lo vi"}
-                      </button>
+                      </Boton>
 
                       {rechazoCorroboracion ? (
                         <div className="mt-2">
@@ -237,24 +237,22 @@ export function HojaDetalle({
                         <Aviso tono="alerta" icono="alerta">
                           Vas a borrar este reporte. Desaparece de verdad y no se puede deshacer.
                         </Aviso>
-                        <div className="grid grid-cols-2 gap-2">
-                          <button
-                            type="button"
+                        <FilaBotones>
+                          <Boton
                             disabled={borrando}
                             onClick={() => setConfirmando(false)}
-                            className="toque rounded-xl border border-borde bg-superficie-alta py-3 text-sm font-medium text-suave disabled:opacity-50"
+                            variante="secundario"
                           >
                             Cancelar
-                          </button>
-                          <button
-                            type="button"
-                            disabled={borrando}
+                          </Boton>
+                          <Boton
+                            cargando={borrando}
                             onClick={() => void manejarBorrar()}
-                            className="toque rounded-xl border border-alerta py-3 text-sm font-semibold text-alerta disabled:opacity-50"
+                            variante="peligro"
                           >
                             {borrando ? "Borrando…" : "Sí, borrar"}
-                          </button>
-                        </div>
+                          </Boton>
+                        </FilaBotones>
                         {errorBorrado ? (
                           <div role="alert">
                             <Aviso tono="alerta" icono="alerta">
@@ -264,13 +262,13 @@ export function HojaDetalle({
                         ) : null}
                       </div>
                     ) : (
-                      <button
-                        type="button"
+                      <Boton
                         onClick={() => setConfirmando(true)}
-                        className="toque w-full rounded-xl border border-borde bg-superficie-alta py-3 text-sm font-medium text-suave"
+                        variante="secundario"
+                        className="w-full"
                       >
                         Borrar mi reporte
-                      </button>
+                      </Boton>
                     )}
                   </section>
                 ) : (
