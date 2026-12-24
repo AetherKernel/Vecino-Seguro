@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { useAvisoBreve } from "@/components/ui/AvisosBreves";
 import { estiloPorDefecto } from "@/lib/estilos/catalogo";
@@ -54,7 +54,15 @@ const NOMBRE_CONTRASTE: Record<NivelContraste, string> = {
 };
 const NOMBRE_ESQUEMA: Record<Esquema, string> = { oscuro: "Oscuro", claro: "Claro" };
 
-function Editando({ inicial, onCerrar }: { inicial: EstiloApp; onCerrar: () => void }) {
+function Editando({
+  inicial,
+  nuevo,
+  onCerrar,
+}: {
+  inicial: EstiloApp;
+  nuevo: boolean;
+  onCerrar: () => void;
+}) {
   const { actualizarPropios } = useEstilo();
   const avisar = useAvisoBreve();
   const [borrador, setBorrador] = useState<EstiloApp>(inicial);
@@ -62,6 +70,10 @@ function Editando({ inicial, onCerrar }: { inicial: EstiloApp; onCerrar: () => v
   const [marcaElegida, setMarcaElegida] = useState(inicial.colores.marca);
   const [ajustada, setAjustada] = useState(false);
   const [errorAlGuardar, setErrorAlGuardar] = useState<string | null>(null);
+  const titulo = useRef<HTMLHeadingElement | null>(null);
+  // El botón que abrió el editor ya no existe: el foco va al título, no al campo, para no abrir el
+  // teclado del teléfono encima de la vista previa.
+  useEffect(() => titulo.current?.focus(), []);
 
   const revision = useMemo(() => revisarEstiloPropio(borrador), [borrador]);
   const sencillos = useMemo(() => problemasSencillos(borrador), [borrador]);
@@ -112,6 +124,9 @@ function Editando({ inicial, onCerrar }: { inicial: EstiloApp; onCerrar: () => v
 
   return (
     <div className="tarjeta space-y-4 p-3">
+      <h3 ref={titulo} tabIndex={-1} className="text-sm font-semibold text-texto outline-none">
+        {nuevo ? "Crear mi estilo" : "Editar mi estilo"}
+      </h3>
       <VistaPrevia estilo={borrador} />
 
       <div>
@@ -345,11 +360,31 @@ const ESQUEMAS_EDITOR: readonly Esquema[] = ["oscuro", "claro"];
 export function EditorEstilo() {
   const { propios, actualizarPropios } = useEstilo();
   const [editando, setEditando] = useState<EstiloApp | null>(null);
+  const botonCrear = useRef<HTMLButtonElement | null>(null);
+  const botonesEditar = useRef(new Map<string, HTMLButtonElement>());
+  /** El estilo cuyo editor se acaba de cerrar: su botón recupera el foco. */
+  const recienCerrado = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (editando || recienCerrado.current === null) return;
+    // Un estilo que no se guardó no tiene «Editar»: ahí el foco vuelve a «Crear mi estilo».
+    (botonesEditar.current.get(recienCerrado.current) ?? botonCrear.current)?.focus();
+    recienCerrado.current = null;
+  }, [editando]);
 
   const lleno = propios.length >= MAXIMO_ESTILOS_PROPIOS;
 
   if (editando) {
-    return <Editando inicial={editando} onCerrar={() => setEditando(null)} />;
+    return (
+      <Editando
+        inicial={editando}
+        nuevo={!propios.some((p) => p.id === editando.id)}
+        onCerrar={() => {
+          recienCerrado.current = editando.id;
+          setEditando(null);
+        }}
+      />
+    );
   }
 
   const empezar = () => {
@@ -377,6 +412,10 @@ export function EditorEstilo() {
                 {p.nombre}
               </span>
               <button
+                ref={(el) => {
+                  if (el) botonesEditar.current.set(p.id, el);
+                  else botonesEditar.current.delete(p.id);
+                }}
                 type="button"
                 onClick={() => setEditando({ ...p })}
                 className="toque rounded-lg border border-borde px-3 text-xs font-semibold text-texto"
@@ -396,6 +435,7 @@ export function EditorEstilo() {
         </ul>
       )}
       <button
+        ref={botonCrear}
         type="button"
         onClick={empezar}
         disabled={lleno}

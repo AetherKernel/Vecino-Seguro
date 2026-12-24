@@ -44,6 +44,13 @@ type Paso = "categoria" | "detalle" | "enviando" | "resultado";
  */
 const UBICACION_DEMO: Coordenada = { lat: -11.9762, lng: -76.9941 };
 
+/** Un ejemplo de cada categoría para el cuadro de texto: el mismo para todas confundía (V1-007). */
+const EJEMPLO_DE_TEXTO: Partial<Record<IdCategoria, string>> = {
+  actividad_sospechosa: "Dos personas en moto dando vueltas a la cuadra…",
+  infraestructura: "Un poste caído o un hueco grande en la pista…",
+  sismo_sentido: "Cuenta qué sentiste y dónde estabas…",
+};
+
 export function FlujoReporte() {
   const { enviarReporte } = useApp();
   const { coordenada: ubicacionCompartida, precisionM: precisionCompartida } = useUbicacion();
@@ -304,7 +311,7 @@ export function FlujoReporte() {
             value={descripcion}
             onChange={(e) => setDescripcion(e.target.value.slice(0, 280))}
             rows={3}
-            placeholder="Dos personas en moto dando vueltas a la cuadra…"
+            placeholder={EJEMPLO_DE_TEXTO[cat.id] ?? "Cuenta con pocas palabras qué pasó…"}
             className="w-full resize-none rounded-xl border border-borde bg-superficie px-3.5 py-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
           />
           <p className="mt-1 text-right text-xs text-tenue">{descripcion.length}/280</p>
@@ -414,7 +421,7 @@ export function FlujoReporte() {
 
                     {precisionPobre ? (
                       <p className="mt-2 text-xs leading-relaxed text-ambar">
-                        Tu navegador te ubico con un margen de ±{Math.round(precisionM)} m
+                        Tu navegador te ubicó con un margen de ±{Math.round(precisionM)} m
                         (probablemente por wifi, no por GPS). El distrito de abajo puede estar mal:
                         revísalo antes de publicar.
                       </p>

@@ -164,8 +164,21 @@ describe("Restos de la segunda vuelta de QA (grupo F)", () => {
 describe("Tanda 1 de la segunda vuelta de QA (v2)", () => {
   it("«Borrar mi cuenta» borra todo lo que la app guardó en el teléfono (V2-001)", () => {
     const f = leer("./cuenta/BorrarCuenta.tsx");
-    expect(f).toContain("borrarDatosLocales()");
+    expect(f).toContain("borrarTodo: () => borrarDatosLocales()");
     expect(leer("./proveedores/AppProvider.tsx")).toContain("debeCrearIdentidad(pathname, idCuenta)");
+  });
+
+  it("cambiar de pantalla no vuelve a derivar la identidad ni a pedir los avisos", () => {
+    const f = leer("./proveedores/AppProvider.tsx");
+    expect(f).toContain("[crear, idCuenta, status]");
+    expect(f).not.toMatch(/\[[^\]\n]*\bpathname\b[^\]\n]*\]\)/);
+    expect(f).not.toMatch(/setIdentidad\((?!\(previa\) => conservarIdentidad)/);
+  });
+
+  it("al abrir y cerrar el editor de estilos el foco no se pierde", () => {
+    const f = leer("./cuenta/EditorEstilo.tsx");
+    expect(f).toContain("titulo.current?.focus()");
+    expect(f).toMatch(/botonesEditar\.current\.get\([^)]*\) \?\? botonCrear\.current\)\?\.focus\(\)/);
   });
 
   it("al borrar la cuenta se vacía el Círculo en memoria: si no, un latido lo volvía a guardar", () => {

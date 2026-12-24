@@ -14,6 +14,9 @@
     if (!crudo) return;
     var dato = JSON.parse(crudo);
     if (!dato || dato.v !== 1 || !dato.variables || typeof dato.variables !== "object") return;
+    // Lo mismo que exige la app al hidratar: sin esto pintaría un registro que ella no reconoce.
+    if (typeof dato.id !== "string") return;
+    if (dato.esquema !== "claro" && dato.esquema !== "oscuro") return;
 
     var COLORES = [
       "--color-fondo",
@@ -50,7 +53,7 @@
     for (i = 0; i < COLORES.length; i++) raiz.style.setProperty(COLORES[i], v[COLORES[i]]);
     for (i = 0; i < MEDIDAS.length; i++) raiz.style.setProperty(MEDIDAS[i], v[MEDIDAS[i]]);
     raiz.style.setProperty("--factor-tinte", v["--factor-tinte"]);
-    raiz.setAttribute("data-esquema", dato.esquema === "claro" ? "claro" : "oscuro");
+    raiz.setAttribute("data-esquema", dato.esquema);
     raiz.setAttribute("data-contraste", dato.contraste === "alto" ? "alto" : "normal");
 
     var tema = function () {

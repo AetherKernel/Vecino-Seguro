@@ -137,4 +137,12 @@ describe("mapa MapLibre", () => {
     );
     expect(leer("src/components/mapa/MapaReportes.tsx")).toContain("fijarEncuadre(previo,");
   });
+
+  it("el margen de toque de los avisos funciona: el clic se escucha en todo el mapa", () => {
+    const m = leer("src/components/mapa/mapcn/mapa.tsx");
+    expect(m).toContain('mapa.on("click", alTocar)');
+    expect(m).not.toMatch(/mapa\.on\("click", CAPA_/);
+    expect(m).toContain("masCercano(");
+    expect(m).toContain("fallar(motivoDeFallo(error))");
+  });
 });

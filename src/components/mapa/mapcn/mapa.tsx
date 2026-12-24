@@ -33,6 +33,7 @@ import { Icono } from "@/components/ui/Icono";
 import { cargarMapLibre, type BibliotecaMapa } from "@/lib/mapa/biblioteca";
 import { observarAtribucion } from "@/lib/mapa/atribucion-dom";
 import { controlesEnFila } from "@/lib/mapa/controles";
+import { masCercano } from "@/lib/mapa/toque";
 import type { PaletaMapa } from "@/lib/mapa/paleta";
 import { estiloPrecargado, type EstiloResuelto } from "@/lib/mapa/precarga";
 import {
@@ -41,7 +42,7 @@ import {
   ZOOM_DISTRITOS_DEL_MAPA,
   type Json,
 } from "@/lib/mapa/recolorear";
-import { vigilarMapa, type VigilanteMapa } from "@/lib/mapa/vigilante";
+import { motivoDeFallo, vigilarMapa, type VigilanteMapa } from "@/lib/mapa/vigilante";
 
 interface ContextoMapa {
   mapa: MapLibreGL.Map | null;
@@ -163,12 +164,6 @@ export function Mapa({
             "Popup.Close": "Cerrar",
           },
         });
-        // Sin `painter` no hay WebGL2.
-        if (!(m as unknown as { painter?: unknown }).painter) {
-          m.remove();
-          fallar("webgl");
-          return;
-        }
         instancia = m;
         // Si la precarga falló, MapLibre pide el TileJSON por su cuenta y la atribución llega en inglés.
         dejarDeTraducir = observarAtribucion(contenedor.current);
@@ -204,7 +199,7 @@ export function Mapa({
         setLib(biblioteca);
         setMapa(m);
       })
-      .catch((error: unknown) => fallar(error instanceof Error ? error.message : "carga"));
+      .catch((error: unknown) => fallar(motivoDeFallo(error)));
 
     return () => {
       cancelado = true;
@@ -420,7 +415,7 @@ const CAPA_PUNTOS = "avisos-puntos";
  * Los avisos como una fuente GeoJSON con agrupación. Hasta el zoom 14 los vecinos que están
  * muy juntos se agrupan en un círculo con su cantidad; al tocarlo, el mapa se acerca.
  * Los puntos sueltos llevan el color real de su categoría. El radio del punto seleccionado
- * es mayor. Cada punto mide al menos 24 px de toque (radio 12 con el margen de la capa).
+ * es mayor. Se puede tocar hasta 14 px alrededor de cada punto (WCAG 2.2: mínimo 24 px).
  */
 export function CapaAgrupada({ datos, seleccionado, colores, onAvisoClick }: PropsCapaAgrupada) {
   const { mapa, listo } = useMapa();
@@ -478,39 +473,46 @@ export function CapaAgrupada({ datos, seleccionado, colores, onAvisoClick }: Pro
       },
     });
 
-    const alTocarGrupo = (e: MapLibreGL.MapMouseEvent) => {
-      const f = mapa.queryRenderedFeatures(e.point, { layers: [CAPA_GRUPOS] })[0];
-      const grupoId = f?.properties?.cluster_id as number | undefined;
+    // Un solo escucha para todo el mapa: atado a la capa de puntos, MapLibre solo avisa si se
+    // toca el círculo dibujado, y el margen de toque no servía de nada.
+    const alTocar = (e: MapLibreGL.MapMouseEvent) => {
+      const grupo = mapa.queryRenderedFeatures(e.point, { layers: [CAPA_GRUPOS] })[0];
+      if (grupo) abrirGrupo(grupo);
+      else abrirPunto(e);
+    };
+    const abrirGrupo = (f: MapLibreGL.MapGeoJSONFeature) => {
+      const grupoId = f.properties?.cluster_id as number | undefined;
       if (grupoId === undefined) return;
       const fuente = mapa.getSource(FUENTE) as MapLibreGL.GeoJSONSource;
-      const centro = (f?.geometry as GeoJSON.Point).coordinates as [number, number];
+      const centro = (f.geometry as GeoJSON.Point).coordinates as [number, number];
       void fuente.getClusterExpansionZoom(grupoId).then((z) => {
         // Lo pidió la persona: sin esta marca, la siguiente lectura del GPS devolvía el mapa atrás.
         mapa.easeTo({ center: centro, zoom: z + 0.01, duration: 400 }, { porUsuario: true });
       });
     };
-    const alTocarPunto = (e: MapLibreGL.MapMouseEvent) => {
-      // Área de toque de 28 px alrededor del punto (WCAG 2.2: mínimo 24).
+    const abrirPunto = (e: MapLibreGL.MapMouseEvent) => {
       const caja: [MapLibreGL.PointLike, MapLibreGL.PointLike] = [
         [e.point.x - 14, e.point.y - 14],
         [e.point.x + 14, e.point.y + 14],
       ];
-      const f = mapa.queryRenderedFeatures(caja, { layers: [CAPA_PUNTOS] })[0];
+      const f = masCercano(
+        e.point,
+        mapa.queryRenderedFeatures(caja, { layers: [CAPA_PUNTOS] }),
+        (p) => mapa.project((p.geometry as GeoJSON.Point).coordinates as [number, number]),
+      );
       const avisoId = f?.properties?.id as string | undefined;
       if (avisoId) alClick.current(avisoId);
     };
     const manito = () => void (mapa.getCanvas().style.cursor = "pointer");
     const flecha = () => void (mapa.getCanvas().style.cursor = "");
-    mapa.on("click", CAPA_GRUPOS, alTocarGrupo);
-    mapa.on("click", CAPA_PUNTOS, alTocarPunto);
+    mapa.on("click", alTocar);
     for (const capa of [CAPA_GRUPOS, CAPA_PUNTOS]) {
       mapa.on("mouseenter", capa, manito);
       mapa.on("mouseleave", capa, flecha);
     }
 
     return () => {
-      mapa.off("click", CAPA_GRUPOS, alTocarGrupo);
-      mapa.off("click", CAPA_PUNTOS, alTocarPunto);
+      mapa.off("click", alTocar);
       for (const capa of [CAPA_GRUPOS, CAPA_PUNTOS]) {
         mapa.off("mouseenter", capa, manito);
         mapa.off("mouseleave", capa, flecha);

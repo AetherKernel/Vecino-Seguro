@@ -48,6 +48,9 @@ describe("textos que dependen del modo de registro", () => {
     expect(fuente).toContain('CONFIG.modoRegistro === "api"');
     expect(fuente).toContain("No hay avisos de vecinos en tu zona en los últimos 7 días.");
     expect(fuente).toContain("Hoy solo vemos los avisos guardados en tu teléfono.");
+    expect(fuente).toMatch(
+      /CONFIG\.modoRegistro === "api" \? "avisos de la red de vecinos" : "datos de este teléfono"/,
+    );
   });
 
   it("el mapa vacío y «Cerrar sesión» distinguen los dos modos", () => {

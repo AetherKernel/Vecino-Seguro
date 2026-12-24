@@ -533,7 +533,7 @@ function Consentimiento({
               setError(
                 resultado === "vencida"
                   ? TEXTO_VENCIDA
-                  : "Ya habias dejado de compartir con este código. Pide uno nuevo.",
+                  : "Ya habías dejado de compartir con este código. Pide uno nuevo.",
               );
             }
           }}
@@ -671,7 +671,7 @@ export function VincularCirculo() {
           nada llega seria repetir la mentira que este rediseno vino a matar. */}
       {activos.length > 0 && estadoCanal === "fallando" ? (
         <Aviso tono="alerta" icono="alerta">
-          Tus posiciones no están llegando al canal. Revisa tu conexión; tu contacto te vera
+          Tus posiciones no están llegando al canal. Revisa tu conexión; tu contacto te verá
           como &ldquo;sin señal&rdquo; mientras tanto.
         </Aviso>
       ) : null}

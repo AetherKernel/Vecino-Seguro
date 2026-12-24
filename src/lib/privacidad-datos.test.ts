@@ -86,7 +86,11 @@ describe("privacidad-datos: hechos según el modo de registro", () => {
       const hechos = hechosDePrivacidad(modoApi).join(" ");
       expect(hechos).toMatch(/redondea la ubicación de un aviso a unos 100 m/);
       expect(hechos).toMatch(/no envía tus avisos a la policía, al serenazgo ni a ninguna autoridad/);
-      expect(hechos).toMatch(/menos de 15 minutos/);
+      // Deja de entregarse a los 15 minutos; se elimina cuando el servidor vuelve a limpiar.
+      expect(hechos).toMatch(/en menos de 15 minutos deja de entregarse/);
+      expect(hechos).toContain("se elimina en la siguiente limpieza");
+      expect(hechos).toContain("tras 30 días sin actividad");
+      expect(hechos).not.toMatch(/se borra solo/);
       expect(hechos).not.toMatch(/11 m antes de salir|tocas Serenazgo/);
     }
   });

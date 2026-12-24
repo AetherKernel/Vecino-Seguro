@@ -1,10 +1,10 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { archivos, textosDelArchivo, textosVisibles } from "../textos-visibles.test.util";
 
 /**
  * Vigila las tildes en los textos que ve el vecino. Lee las fuentes y busca, dentro de textos
- * con más de una palabra (literales y texto de JSX), formas sin tilde de palabras que siempre
+ * con más de una palabra (literales y texto de JSX, con el extractor compartido), formas sin tilde de palabras que siempre
  * la llevan. No es un corrector: cubre el vocabulario de la app. Si una palabra es legítima
  * sin tilde en un caso concreto, se escribe distinto; la lista no tiene excepciones.
  */
@@ -58,50 +58,26 @@ const PALABRAS: [RegExp, string][] = [
     /\b(seguiria|podria|deberia|tendria|haria|llegaria|abriria|quedaria)\b/i,
     "condicional con tilde",
   ],
+  [/\b(no|ya|próximo|todavía|aún) esta (a|en|\w+(ando|iendo))\b/i, "está"],
+  [/\bdetras\b/i, "detrás"],
+  [/\bhabias\b/i, "habías"],
+  [/\bte vera\b/i, "te verá"],
+  [/\bte ubico\b/i, "te ubicó"],
+  [/\ba que distancia\b/i, "a qué distancia"],
+  [/\bse borro\b/i, "se borró"],
+  [/\b(equipo|persona|app) revisara\b/i, "revisará"],
   [/\bmas (tarde|de|que|cerca|lejos|rapido|informacion)\b/i, "más"],
   [/¿(que|como|donde|cuando|quien|cual|cuanto)\b/i, "pregunta con tilde"],
   [/\bSi, /, "Sí,"],
   [/\bsolo en este telefono\b/i, "teléfono"],
 ];
 
-function fuentes(dir: string): string[] {
-  return readdirSync(dir).flatMap((n) => {
-    const ruta = join(dir, n);
-    if (statSync(ruta).isDirectory()) return fuentes(ruta);
-    return /\.(ts|tsx)$/.test(ruta) && !/\.test\.|\.d\.ts$/.test(ruta) ? [ruta] : [];
-  });
-}
-
-/** Textos con al menos dos palabras: literales de cadena y texto de JSX. Sin comentarios. */
-function textosVisibles(fuente: string): { texto: string; linea: number }[] {
-  const sinComentarios = fuente
-    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
-    .replace(/(^|[^:])\/\/.*$/gm, (_, a) => a);
-  const salida: { texto: string; linea: number }[] = [];
-  const agregar = (crudo: string, indice: number) => {
-    // Lo que va dentro de ${...} es código, no texto.
-    const texto = crudo.replace(/\$\{[^}]*\}/g, " ");
-    if (/=>|;|&&|===|\|\|/.test(texto)) return;
-    if (!/[A-Za-zÁÉÍÓÚáéíóúñÑ]+,?\s+[A-Za-zÁÉÍÓÚáéíóúñÑ¿¡]+/.test(texto)) return;
-    // Clases de Tailwind y rutas: sin letras mayúsculas ni signos, con guiones o barras.
-    if (/^[\w\-:/[\]().,%#!\s]+$/.test(texto) && /[-:/[\]]/.test(texto)) return;
-    salida.push({ texto, linea: sinComentarios.slice(0, indice).split("\n").length });
-  };
-  for (const m of sinComentarios.matchAll(
-    /"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|`([^`]*)`/g,
-  )) {
-    agregar(m[1] ?? m[2] ?? m[3] ?? "", m.index ?? 0);
-  }
-  for (const m of sinComentarios.matchAll(/>([^<>{}]+)</g)) agregar(m[1] ?? "", m.index ?? 0);
-  return salida;
-}
-
 describe("tildes en los textos visibles", () => {
   it("ningún texto que ve el vecino lleva una palabra sin su tilde", () => {
     const malas: string[] = [];
-    for (const ruta of fuentes(join(process.cwd(), "src"))) {
+    for (const ruta of archivos(join(process.cwd(), "src"))) {
       const rel = ruta.slice(process.cwd().length + 1).replaceAll("\\", "/");
-      for (const { texto, linea } of textosVisibles(readFileSync(ruta, "utf8"))) {
+      for (const { texto, linea } of textosDelArchivo(ruta)) {
         for (const [patron, correcta] of PALABRAS) {
           if (patron.test(texto))
             malas.push(`${rel}:${linea} «${texto.trim().slice(0, 60)}» → ${correcta}`);
@@ -123,12 +99,24 @@ describe("tildes en los textos visibles", () => {
       "el vinculo seguiria cerrado",
       "REVELACION SELECTIVA",
       "Al configurarlo, la app volvera a pedir cuenta para entrar",
+      "No esta compartiendo su ubicación",
+      "Sin novedades. Lo más próximo esta a",
+      "con una cuenta detras",
+      "Ya habias dejado de compartir",
+      "tu contacto te vera",
+      "Tu navegador te ubico con un margen",
+      "para saber a que distancia quedó",
+      "Tu reporte se borro.",
     ];
+    // Por el extractor, no solo por la lista: suelto y pegado a una expresión de JSX.
     for (const caso of casos) {
-      expect(
-        PALABRAS.some(([p]) => p.test(caso)),
-        caso,
-      ).toBe(true);
+      for (const jsx of [`<p>${caso}</p>`, `<p>{x} ${caso} {y}</p>`, `f("${caso}")`]) {
+        const textos = textosVisibles(jsx);
+        expect(
+          textos.some(({ texto }) => PALABRAS.some(([p]) => p.test(texto))),
+          jsx,
+        ).toBe(true);
+      }
     }
   });
 });

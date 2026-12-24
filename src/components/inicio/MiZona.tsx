@@ -125,7 +125,10 @@ export function MiZona() {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-sm font-semibold text-texto">Tu zona: {distrito}</h3>
-          <p className="text-xs text-tenue">Últimos 7 días · datos de este teléfono</p>
+          <p className="text-xs text-tenue">
+            Últimos 7 días ·{" "}
+            {CONFIG.modoRegistro === "api" ? "avisos de la red de vecinos" : "datos de este teléfono"}
+          </p>
         </div>
         <button
           type="button"

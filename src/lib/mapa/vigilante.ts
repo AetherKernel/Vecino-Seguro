@@ -17,6 +17,15 @@ export interface VigilanteMapa {
   estiloListo(listo: boolean): void;
 }
 
+/**
+ * El motivo con el que la pantalla decide qué hacer. MapLibre 6 lanza `GPUInitializationError` si no
+ * consigue su contexto WebGL2: ahí toca el mapa ligero, no hablar de la conexión.
+ */
+export function motivoDeFallo(error: unknown): string {
+  if (!(error instanceof Error)) return "carga";
+  return error.name === "GPUInitializationError" ? "webgl" : error.message;
+}
+
 export function vigilarMapa(avisar: {
   fallo: (motivo: string) => void;
   listo: () => void;
