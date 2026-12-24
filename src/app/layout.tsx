@@ -1,11 +1,11 @@
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
 import "./globals.css";
 import { PuertaAcceso } from "@/components/acceso/PuertaAcceso";
 import { PuertaConsentimiento } from "@/components/consentimiento/PuertaConsentimiento";
 import { AdelantarMapa } from "@/components/mapa/AdelantarMapa";
 import { BarraPestanas } from "@/components/navegacion/BarraPestanas";
+import { PieLegal } from "@/components/navegacion/PieLegal";
 import { AvisoVotacion } from "@/components/promocion/AvisoVotacion";
 import { RedesSociales } from "@/components/promocion/RedesSociales";
 import { AppProvider } from "@/components/proveedores/AppProvider";
@@ -19,12 +19,6 @@ import { urlBase } from "@/lib/url-base";
 
 const DESCRIPCION =
   `Reporta lo que pasa en tu cuadra en tres toques, sin dar tu nombre. ${CONFIG.haySismos ? "Mira los sismos del IGP, encuentra" : "Encuentra"} hospitales cerca, cuida a tu familia y llama al 105, 116 o 106 en una emergencia.`;
-
-const ENLACES_LEGALES = [
-  { href: "/terminos", texto: "Términos" },
-  { href: "/privacidad", texto: "Privacidad" },
-  { href: "/borrar-cuenta", texto: "Borrar mi cuenta" },
-] as const;
 
 export const metadata: Metadata = {
   // Sin metadataBase, Next resuelve la imagen de Open Graph contra localhost y el
@@ -113,20 +107,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                         */}
                           <footer className="espacio-barra -mt-10 px-4 md:mt-0 md:pb-8">
                             <RedesSociales conTitulo />
-                            <nav
-                              aria-label="Legal"
-                              className="mt-2 flex flex-wrap justify-center gap-x-4"
-                            >
-                              {ENLACES_LEGALES.map((e) => (
-                                <Link
-                                  key={e.href}
-                                  href={e.href}
-                                  className="toque inline-flex items-center justify-center text-xs text-tenue underline"
-                                >
-                                  {e.texto}
-                                </Link>
-                              ))}
-                            </nav>
+                            <PieLegal />
                           </footer>
                         </div>
                       </div>

@@ -6,7 +6,7 @@ import { Aviso } from "@/components/ui/primitivos";
 import { MODERACION_API, MOTIVOS_DENUNCIA, type MotivoDenuncia } from "@/lib/api/contrato";
 
 const ETIQUETAS: Record<MotivoDenuncia, string> = {
-  falso_o_enganoso: "Es falso o enganoso",
+  falso_o_enganoso: "Es falso o engañoso",
   datos_personales: "Muestra datos personales",
   ofensivo_o_violento: "Es ofensivo o violento",
   spam: "Es spam o publicidad",

@@ -68,4 +68,18 @@ describe("una pantalla que no se pudo descargar (V2-045)", () => {
     expect(pantalla).toContain('recargar("/")');
     expect(leer("../components/ui/useRecargaSegura.ts")).toContain('cache: "no-store"');
   });
+
+  it("el layout no usa `Link` desde el servidor: un corte de red lo tumbaría fuera de error.tsx", () => {
+    const leer = (ruta: string) => readFileSync(new URL(ruta, import.meta.url), "utf8");
+    const layout = leer("../app/layout.tsx");
+    expect(layout).not.toContain('from "next/link"');
+    expect(layout).toContain("<PieLegal />");
+    const importados = [...layout.matchAll(/from "@\/(components\/[^"]+)"/g)].map((m) => m[1]);
+    expect(importados.length).toBeGreaterThan(8);
+    const deServidorConEnlace = importados.filter((ruta) => {
+      const fuente = leer(`../${ruta}.tsx`);
+      return fuente.includes('from "next/link"') && !/^\s*"use client"/.test(fuente);
+    });
+    expect(deServidorConEnlace).toEqual([]);
+  });
 });
