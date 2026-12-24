@@ -21,6 +21,8 @@ const PALABRAS: [RegExp, string][] = [
   [/\bubicacion\b/i, "ubicación"],
   [/\bcodigos?\b/i, "código"],
   [/\bvencio\b/i, "venció"],
+  [/\b(movio|rompio)\b/i, "movió/rompió"],
+  [/\besta (roto|rota)\b/i, "está roto"],
   [/\bvinculos?\b/i, "vínculo"],
   [/\brevelacion\b/i, "revelación"],
   [/\bseleccion\b/i, "selección"],
