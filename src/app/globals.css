@@ -345,6 +345,8 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 .marcador-reporte span {
   display: grid;
   place-items: center;
+  /* El dibujo de «Actividad» es más ancho que el hueco: sin esto sobresale solo por un lado. */
+  place-content: center;
   width: 24px;
   height: 24px;
   border-radius: 9999px;
