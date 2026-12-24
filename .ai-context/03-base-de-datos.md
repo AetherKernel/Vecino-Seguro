@@ -13,6 +13,9 @@ que funciona detrás de PgBouncer en modo transacción. Migrar y sembrar usan la
 de Neon (`backend/src/db/conexion-directa.ts`). Pool: 10 conexiones en el contenedor; 4 por instancia, con 10 s de
 espera máxima, en funciones (`POOL_FUNCIONES`).
 
+Pruebas de integración: con `DATABASE_URL_PRUEBAS` (local y CI) o, contra una rama temporal de Neon,
+`backend/scripts/pruebas-bd.mjs`. `exigirBaseDePruebas` rechaza la base de Ensayo.
+
 ## Tablas
 
 | Tabla | Qué guarda | Privacidad |

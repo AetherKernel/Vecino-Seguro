@@ -176,6 +176,26 @@ apagada por defecto.
 | 503 con `codigo: error_interno` | Falta configuración. El motivo está en el log de la función (`configuracion_invalida`) |
 | 503 con `baseDeDatos: false` | La función arrancó, pero no llega a la base |
 
+#### Probar contra Neon
+
+Las pruebas de Postgres **escriben y borran**: van en una rama temporal de Neon y en una base que no sea
+`barrio_ensayo`. Con la dirección **directa**; la agrupada la calcula la propia prueba y también la recorre.
+
+En un archivo `.env` fuera del repositorio:
+
+```bash
+DATABASE_URL_PRUEBAS=     # directa, sin -pooler
+PRUEBAS_RAMA_TEMPORAL=    # endpoint de la rama: el primer tramo del host
+```
+
+```bash
+node backend/scripts/pruebas-bd.mjs <ruta-del-archivo.env>
+```
+
+El comando tapa la dirección en la salida. Frena si la base es `barrio_ensayo`, si la dirección es la agrupada o si el
+endpoint no coincide. Cada prueba usa un esquema propio, y la de la agrupada una base propia; todo se llama
+`vs_prueba_…` y se borra al terminar. Si se corta a medias pueden quedar restos: se van al borrar la rama.
+
 El límite por IP usa `x-forwarded-for`. Vercel [la sobrescribe](https://vercel.com/docs/headers/request-headers), así
 que un cliente no puede inventarla. Con otro proxy delante (por ejemplo Cloudflare) contaría la IP del proxy.
 
