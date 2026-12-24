@@ -1,10 +1,12 @@
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { conservarIdentidad,
   abreviarDireccion,
   cargarIdentidadExistente,
   cargarOCrearIdentidad,
   derivarIdentidadDeCuenta,
+  seudonimoAnterior,
   seudonimoDeDireccion,
 } from "./identidad";
 
@@ -68,6 +70,16 @@ describe("alias legible", () => {
     expect(seudonimoDeDireccion("0x1111111105f5e100")).toBe("vecino-0000-0000");
     expect(seudonimoDeDireccion("0x11111111ffffffff")).toBe("vecino-9496-7295");
     expect(seudonimoDeDireccion("0xaaaaaaaa00bc614e")).toBe("vecino-1234-5678");
+  });
+
+  it("sabe cual era el alias de la version anterior, para explicarlo en Cuenta (V2-072)", () => {
+    // Los que daba esa version: los 4 ultimos digitos hex modulo 10^4.
+    expect(seudonimoAnterior("0xaaaaaaaa00bc614e")).toBe("vecino-4910");
+    expect(seudonimoAnterior("0x11111111ffffffff")).toBe("vecino-5535");
+    expect(seudonimoAnterior("0x0000000000000001")).toBe("vecino-0001");
+    expect(seudonimoAnterior("0x")).toBe("vecino-0000");
+    const panel = readFileSync(new URL("../components/cuenta/PanelCuenta.tsx", import.meta.url), "utf8");
+    expect(panel).toMatch(/Ahí tu alias era \{seudonimoAnterior\(identidad\.direccion\)\}/);
   });
 
   it("no revienta con una direccion malformada", () => {

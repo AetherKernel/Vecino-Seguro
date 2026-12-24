@@ -34,6 +34,15 @@ export function seudonimoDeDireccion(direccion: string): string {
   return `vecino-${numero.slice(0, 4)}-${numero.slice(4)}`;
 }
 
+/**
+ * El alias que mostraba la version anterior para la misma direccion (`vecino-NNNN`). Solo para
+ * explicar el cambio a quien lo recuerda (V2-072): los dos numeros no se parecen.
+ */
+export function seudonimoAnterior(direccion: string): string {
+  const bruto = parseInt(direccion.slice(-4), 16);
+  return `vecino-${(Number.isNaN(bruto) ? 0 : bruto % 10_000).toString().padStart(4, "0")}`;
+}
+
 function crearIdentidad(): Identidad {
   const direccion = `0x${hexAleatorio(20)}`;
   return {
