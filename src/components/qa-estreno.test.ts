@@ -1,4 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -207,5 +209,30 @@ describe("Cuarta vuelta de QA (V1-041 a V1-044)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
     expect(f).toContain('"Sentido" :');
     expect(f).toContain("Sismos sentidos por vecinos");
+  });
+});
+
+describe("Cortar el compartir no pasa inadvertido (texto engañoso corregido)", () => {
+  it("el consentimiento y la confirmación dicen que la otra persona se entera", () => {
+    const f = leer("./circulo/VincularCirculo.tsx");
+    expect(f).not.toMatch(/sin\s+avisar/);
+    expect(f).toContain("Esa persona verá que dejaste de compartir.");
+    expect(f).toContain("? Esa persona verá que dejaste de compartir.`");
+  });
+
+  it("y es verdad: quien invitó ve «Dejó de compartir su ubicación»", () => {
+    expect(leer("./circulo/PanelCirculo.tsx")).toContain("Dejó de compartir su ubicación");
+  });
+
+  it("ningún texto de la app promete cortar «sin avisar»", () => {
+    const raiz = fileURLToPath(new URL("..", import.meta.url));
+    const archivos = (dir: string): string[] =>
+      readdirSync(dir).flatMap((nombre) => {
+        const ruta = join(dir, nombre);
+        if (statSync(ruta).isDirectory()) return nombre === "node_modules" ? [] : archivos(ruta);
+        return /\.(tsx?|json)$/.test(nombre) && !/\.test\./.test(nombre) ? [ruta] : [];
+      });
+    const conPromesa = archivos(raiz).filter((r) => /sin\s+avisar/.test(readFileSync(r, "utf8")));
+    expect(conPromesa).toEqual([]);
   });
 });
