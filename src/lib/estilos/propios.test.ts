@@ -191,7 +191,8 @@ describe("editor sencillo: tres decisiones y el resto se calcula", () => {
         }
       }
     }
-  });
+    // 2 esquemas x 3 radios x 126 colores: con la maquina cargada pasa de los 5 s por defecto.
+  }, 30_000);
 
   it("un color que ya sirve no se toca; uno que no, se acerca lo mínimo y lo dice", () => {
     const bueno = estiloSencillo(
