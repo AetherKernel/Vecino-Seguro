@@ -2870,14 +2870,18 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Que el backend crea en CF-Connecting-IP si la IP que ve es de Cloudflare* — El backend no ve a Cloudflare sino a Vercel, y cualquiera que llame directo puede escribir las dos cabeceras.
 - *Conservar la IP original con el proxy de confianza de Vercel* — Es una función de su plan Enterprise.
 - *Quitar el límite por IP y dejar solo el de sesión* — Las lecturas no exigen sesión: quedarían sin ningún límite.
+- *Creer en cualquier IP de Cloudflare, sin mirar el dominio* — Cualquiera con una cuenta de Cloudflare puede apuntarla a la dirección .vercel.app y mandar ahí la IP que quiera.
+- *Contar cada dirección IPv6 por separado* — Una sola casa recibe al menos una red /64 completa: cambiando de dirección tendría cupos sin fin.
 
-**Decision.** src/middleware.ts corre solo en /api (sin /api/auth). Si la IP que vio Vercel está en los rangos publicados por Cloudflare, toma CF-Connecting-IP; si no, la ignora. Reenvía la IP en x-vecino-ip junto a PROXY_SECRET en x-vecino-proxy, y descarta lo que el cliente mande con esos nombres. El backend, si tiene PROXY_SECRET, solo cree en x-vecino-ip cuando el secreto coincide, comparado en tiempo constante; si no coincide, no cree en ninguna IP y esas llamadas comparten un cupo. Sin PROXY_SECRET todo se comporta como antes.
+**Decision.** src/middleware.ts corre solo en /api (sin /api/auth). Si la IP que vio Vercel está en los rangos publicados por Cloudflare y se pidió un dominio propio (www.vecinoseguro.tech, o los de DOMINIO_CLOUDFLARE), toma CF-Connecting-IP; si no, la ignora. Reenvía la IP, con las IPv6 agrupadas por su red /64, en x-vecino-ip junto a PROXY_SECRET en x-vecino-proxy, y descarta lo que el cliente mande con esos nombres. El backend, si tiene PROXY_SECRET, solo cree en x-vecino-ip cuando el secreto coincide, comparado en tiempo constante; si no coincide, no cree en ninguna IP y esas llamadas comparten un cupo. Sin PROXY_SECRET todo se comporta como antes.
 
 **Consecuencias.**
 
 - Un secreto más, con el mismo valor en Vercel y en el backend, de 32 caracteres o más. Se pone primero en Vercel, se redespliega y después en el backend; al revés, todos los vecinos compartirían un cupo mientras tanto.
 - Si los valores no coinciden, el backend lo registra una vez por instancia (proxy_no_verificado), sin IP ni secreto.
 - Los rangos de Cloudflare están fijos en src/lib/ip-cliente.ts, leídos el 2026-12-24. Si Cloudflare agrega uno, quienes entren por él compartirán cupo hasta actualizarlos.
+- Si cambia el dominio, o Ensayo pasa por Cloudflare, hay que poner DOMINIO_CLOUDFLARE; mientras tanto esos vecinos compartirían el cupo de su nodo.
+- Quienes comparten una red /64 comparten cupo, como ya pasa con una IPv4 de una casa o de un operador.
 - Cada llamada a /api ejecuta el middleware en Vercel, también con la variable vacía. Las páginas siguen estáticas.
 - La IP sigue sin guardarse: a la tabla de cuotas solo llega su huella con secreto, y no aparece en los logs.
 

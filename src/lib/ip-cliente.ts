@@ -4,11 +4,15 @@ import { PROXY_API, esSecretoDeProxy } from "./api/contrato";
  * IP real de quien llama cuando Cloudflare va delante de Vercel (ADR-132).
  *
  * Vercel pisa `x-forwarded-for` con la IP que se le conecta. Detras del proxy esa IP es la de un
- * nodo de Cloudflare, y todos los vecinos de ese nodo compartirian un cupo. Solo si la IP que vio
- * Vercel es de Cloudflare se cree en `CF-Connecting-IP`: a cualquier otro que la mande se le ignora.
+ * nodo de Cloudflare, y todos los vecinos de ese nodo compartirian un cupo. Se cree en
+ * `CF-Connecting-IP` solo si la IP que vio Vercel es de Cloudflare Y se pidio nuestro dominio: por
+ * Cloudflare pasa cualquiera que tenga una cuenta ahi, y podria apuntarla a la direccion .vercel.app.
  *
  * Funciones puras: las usa `src/middleware.ts` y se prueban sin Next.
  */
+
+/** Los dominios que pasan por nuestro Cloudflare. DOMINIO_CLOUDFLARE los reemplaza. */
+export const DOMINIOS_CLOUDFLARE: readonly string[] = ["www.vecinoseguro.tech"];
 
 /** Rangos publicados en https://www.cloudflare.com/ips/, leidos el 2026-12-24. */
 export const RANGOS_CLOUDFLARE: readonly string[] = [
@@ -92,11 +96,33 @@ export function esIpDeCloudflare(texto: string): boolean {
   return ip !== null && RANGOS_CLOUDFLARE.some((rango) => estaEnRango(ip, rango));
 }
 
+/** Lista separada por comas; vacia o sin definir, los de siempre. */
+export function dominiosCloudflare(valor: string | undefined): readonly string[] {
+  const lista = (valor ?? "").split(",").map((d) => d.trim().toLowerCase()).filter(Boolean);
+  return lista.length > 0 ? lista : DOMINIOS_CLOUDFLARE;
+}
+
+/**
+ * La unidad que gasta un cupo, siempre escrita igual. IPv4: la direccion. IPv6: su red /64, que es lo
+ * minimo que recibe una casa o un telefono; contando direcciones, cada uno tendria cupos sin fin.
+ */
+export function agruparIp(texto: string): string | null {
+  const ip = bytesDeIp(texto);
+  if (!ip) return null;
+  if (ip.length === 4) return ip.join(".");
+  const grupos = [0, 2, 4, 6].map((i) => ((ip[i] ?? 0) * 256 + (ip[i + 1] ?? 0)).toString(16));
+  return `${grupos.join(":")}::/64`;
+}
+
 /** La IP de quien llama, con lo que Vercel le entrega a la funcion. null = no se sabe. */
-export function ipDeCliente(cabeceras: Headers): string | null {
+export function ipDeCliente(
+  cabeceras: Headers,
+  dominios: readonly string[] = DOMINIOS_CLOUDFLARE,
+): string | null {
   const conectada = cabeceras.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
   if (bytesDeIp(conectada) === null) return null;
-  if (!esIpDeCloudflare(conectada)) return conectada;
+  const dominio = (cabeceras.get("host") ?? "").trim().toLowerCase().replace(/:\d+$/, "");
+  if (!dominios.includes(dominio) || !esIpDeCloudflare(conectada)) return conectada;
   const anunciada = cabeceras.get("cf-connecting-ip")?.trim() ?? "";
   return bytesDeIp(anunciada) === null ? conectada : anunciada;
 }
@@ -108,7 +134,7 @@ export function ipDeCliente(cabeceras: Headers): string | null {
  */
 export function cabecerasParaBackend(
   cabeceras: Headers,
-  env: { PROXY_SECRET?: string; VERCEL?: string },
+  env: { PROXY_SECRET?: string; VERCEL?: string; DOMINIO_CLOUDFLARE?: string },
 ): Headers | null {
   const secreto = env.PROXY_SECRET?.trim() ?? "";
   if (env.VERCEL !== "1" || !esSecretoDeProxy(secreto)) return null;
@@ -116,7 +142,7 @@ export function cabecerasParaBackend(
   const salida = new Headers(cabeceras);
   salida.delete(PROXY_API.cabeceraIp);
   salida.set(PROXY_API.cabeceraSecreto, secreto);
-  const ip = ipDeCliente(cabeceras);
+  const ip = agruparIp(ipDeCliente(cabeceras, dominiosCloudflare(env.DOMINIO_CLOUDFLARE)) ?? "");
   if (ip !== null) salida.set(PROXY_API.cabeceraIp, ip);
   return salida;
 }

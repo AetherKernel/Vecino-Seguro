@@ -5,8 +5,10 @@ import { config, middleware } from "../middleware";
 import { esSecretoDeProxy } from "./api/contrato";
 import {
   RANGOS_CLOUDFLARE,
+  agruparIp,
   bytesDeIp,
   cabecerasParaBackend,
+  dominiosCloudflare,
   esIpDeCloudflare,
   ipDeCliente,
 } from "./ip-cliente";
@@ -16,7 +18,8 @@ const EN_VERCEL = { PROXY_SECRET: SECRETO, VERCEL: "1" };
 const CLOUDFLARE = "172.70.10.20";
 const VECINO = "200.48.225.130";
 
-const cabeceras = (valores: Record<string, string>) => new Headers(valores);
+const cabeceras = (valores: Record<string, string>) =>
+  new Headers({ host: "www.vecinoseguro.tech", ...valores });
 
 describe("leer una IP", () => {
   it("entiende IPv4, IPv6 abreviada e IPv4 dentro de IPv6", () => {
@@ -65,10 +68,46 @@ describe("la IP de quien llama", () => {
     expect(ipDeCliente(cabeceras({ "x-forwarded-for": VECINO, "cf-connecting-ip": "1.1.1.1" }))).toBe(VECINO);
   });
 
+  it("otra cuenta de Cloudflare que apunte a nuestra dirección de Vercel tampoco puede", () => {
+    for (const host of ["vecino-seguro.vercel.app", "ensayo.vecinoseguro.tech", "www.vecinoseguro.tech.ajeno.test", ""]) {
+      const entrada = cabeceras({ host, "x-forwarded-for": CLOUDFLARE, "cf-connecting-ip": VECINO });
+      expect(ipDeCliente(entrada), host).toBe(CLOUDFLARE);
+    }
+    const conPuerto = cabeceras({ host: "WWW.vecinoseguro.tech:443", "x-forwarded-for": CLOUDFLARE, "cf-connecting-ip": VECINO });
+    expect(ipDeCliente(conPuerto)).toBe(VECINO);
+  });
+
+  it("los dominios se pueden cambiar, por ejemplo para Ensayo", () => {
+    expect(dominiosCloudflare(undefined)).toEqual(["www.vecinoseguro.tech"]);
+    expect(dominiosCloudflare(" , ")).toEqual(["www.vecinoseguro.tech"]);
+    expect(dominiosCloudflare("Ensayo.vecinoseguro.tech, a.test")).toEqual(["ensayo.vecinoseguro.tech", "a.test"]);
+    const entrada = cabeceras({ host: "ensayo.vecinoseguro.tech", "x-forwarded-for": CLOUDFLARE, "cf-connecting-ip": VECINO });
+    const env = { ...EN_VERCEL, DOMINIO_CLOUDFLARE: "ensayo.vecinoseguro.tech" };
+    expect(cabecerasParaBackend(entrada, env)?.get("x-vecino-ip")).toBe(VECINO);
+    expect(cabecerasParaBackend(entrada, EN_VERCEL)?.get("x-vecino-ip")).toBe(CLOUDFLARE);
+  });
+
   it("si Cloudflare no la manda bien, queda la conectada; sin ninguna, null", () => {
     expect(ipDeCliente(cabeceras({ "x-forwarded-for": CLOUDFLARE }))).toBe(CLOUDFLARE);
     expect(ipDeCliente(cabeceras({ "x-forwarded-for": CLOUDFLARE, "cf-connecting-ip": "hola" }))).toBe(CLOUDFLARE);
     expect(ipDeCliente(cabeceras({ "cf-connecting-ip": VECINO }))).toBeNull();
+  });
+});
+
+describe("la unidad que gasta un cupo", () => {
+  it("IPv6 cuenta por red /64, escrita siempre igual", () => {
+    const red = "2800:200:e840:1234::/64";
+    for (const ip of ["2800:200:e840:1234::1", "2800:0200:E840:1234:ffff:ffff:ffff:ffff", "2800:200:e840:1234:a:b:c:d"]) {
+      expect(agruparIp(ip), ip).toBe(red);
+    }
+    expect(agruparIp("2800:200:e840:1235::1")).toBe("2800:200:e840:1235::/64");
+  });
+
+  it("IPv4 cuenta por dirección, también escrita como IPv6", () => {
+    expect(agruparIp(VECINO)).toBe(VECINO);
+    expect(agruparIp(`::ffff:${VECINO}`)).toBe(VECINO);
+    expect(agruparIp("::ffff:c830:e182")).toBe(VECINO);
+    expect(agruparIp("nada")).toBeNull();
   });
 });
 

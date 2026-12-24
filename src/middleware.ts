@@ -9,6 +9,7 @@ export function middleware(peticion: NextRequest): NextResponse {
   const headers = cabecerasParaBackend(peticion.headers, {
     PROXY_SECRET: process.env.PROXY_SECRET,
     VERCEL: process.env.VERCEL,
+    DOMINIO_CLOUDFLARE: process.env.DOMINIO_CLOUDFLARE,
   });
   return headers === null ? NextResponse.next() : NextResponse.next({ request: { headers } });
 }

@@ -53,14 +53,25 @@ describe("IP real detrás de Cloudflare (ADR-132)", () => {
     const desde = (ip: string) => {
       const salida: Record<string, string> = {};
       cabecerasParaBackend(
-        new Headers({ "x-forwarded-for": "172.70.10.20", "cf-connecting-ip": ip, "x-vecino-ip": "9.9.9.9" }),
+        new Headers({
+          host: "www.vecinoseguro.tech",
+          "x-forwarded-for": "172.70.10.20",
+          "cf-connecting-ip": ip,
+          "x-vecino-ip": "9.9.9.9",
+        }),
         { PROXY_SECRET: PROXY, VERCEL: "1" },
       )?.forEach((valor, nombre) => (salida[nombre] = valor));
       return salida;
     };
     await gastar(m, () => desde("200.48.225.130"));
     expect(await leer(m, desde("200.48.225.130"))).toBe(429);
+    expect(await leer(m, desde("::ffff:200.48.225.130"))).toBe(429);
     expect(await leer(m, desde("190.40.1.7"))).toBe(200);
+
+    // IPv6: cambiar de direccion dentro del mismo /64 no da otro cupo; otro /64, si.
+    await gastar(m, (i) => desde(`2800:200:e840:1234::${(i + 1).toString(16)}`));
+    expect(await leer(m, desde("2800:200:e840:1234:ffff::1"))).toBe(429);
+    expect(await leer(m, desde("2800:200:e840:1235::1"))).toBe(200);
   });
 
   it("avisa una sola vez de una llamada sin comprobar, sin IP ni secreto en el log", async () => {
