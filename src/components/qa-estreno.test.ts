@@ -46,6 +46,12 @@ describe("Mapa: la ubicación bloqueada explica qué hacer (V1-002)", () => {
     expect(fuente).toContain('estadoUbicacion === "denegada"');
     expect(fuente).toContain("PASOS_PARA_ACTIVAR_UBICACION");
   });
+
+  it("también si la rechaza en ese momento: con el mapa caído no hay píldora que lo diga", () => {
+    const fuente = leer("./mapa/MapaReportes.tsx");
+    expect(fuente).toMatch(/solicitar\(\);\n\s*setAyudaBloqueo\(true\);/);
+    expect(fuente).toContain('ayudaBloqueo && estadoUbicacion === "denegada" && !posicionUsuario');
+  });
 });
 
 describe("Reportar: la espera deja ver cómo llamar (V1-006)", () => {
@@ -292,7 +298,7 @@ describe("Restos de la tanda 1 de v2 (V2-004, 009 a 013, 015, 019, 020)", () => 
   });
 
   it("la tarjeta de fallo deja libres los botones +/− (V2-011)", () => {
-    expect(leer("./mapa/MapaReportes.tsx")).toContain("absolute left-3 right-16 top-1/2");
+    expect(leer("./mapa/MapaReportes.tsx")).toContain("ml-3 mr-16");
   });
 
   it("el enlace de tráfico sigue al distrito buscado en el mapa (V2-012)", () => {
@@ -466,5 +472,52 @@ describe("QA de la integración a006af1 (V2-040 a V2-044)", () => {
     expect(textoSinSismos({ noDisponible: true, degradado: true })).toContain("aún no están disponibles");
     expect(textoSinSismos({ noDisponible: false, degradado: true })).toContain("no responde");
     expect(textoSinSismos({ noDisponible: false, degradado: false })).toContain("no tiene sismos recientes");
+  });
+});
+
+describe("QA sobre la integración del 24 de diciembre", () => {
+  it("«No pudimos abrir este aviso»: los botones bajan de renglón y no promete un mapa (V2-046)", () => {
+    const f = leer("./reportes/HojaDetalleBajoDemanda.tsx");
+    // `FilaBotones` baja de renglón el botón que no cabe.
+    expect(f).toMatch(/<FilaBotones>[\s\S]*Cerrar[\s\S]*<BotonReintento[\s\S]*<\/FilaBotones>/);
+    expect(leer("./ui/Boton.tsx")).toContain("flex flex-wrap gap-2 *:flex-auto");
+    expect(f).not.toContain("El mapa y la lista siguen aquí");
+  });
+
+  it("«No pudimos cargar el mapa» va debajo de los filtros y el recuadro crece para que quepa (V2-047)", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    const tarjeta = f.match(/function TarjetaFalloMapa[\s\S]*?\n\}\n/)?.[0] ?? "";
+    expect(tarjeta).toContain("data-fallo-mapa");
+    expect(tarjeta).toContain("mt-[calc(88px+1.875rem)]");
+    expect(tarjeta).not.toContain("absolute");
+    expect(f).toContain("recuadro-mapa relative");
+    // El chip de ubicación tapaba «Reintentar»: se oculta, y el botón redondo hace lo mismo.
+    expect(f).toContain('className="chip-ubicacion ');
+    expect(f.match(/onClick=\{ubicarme\}/g)).toHaveLength(2);
+    expect(leer("../app/globals.css")).toMatch(/^\.recuadro-mapa:has\(\[data-fallo-mapa\]\) \.chip-ubicacion \{\s*display: none;/m);
+    expect(leer("../app/globals.css")).toMatch(/^\.recuadro-mapa:has\(\[data-fallo-mapa\]\) \{[^}]*height: auto;/m);
+  });
+
+  it("si tras borrar no se pudo cerrar la sesión, se vuelve a preguntar por los Términos (V2-049)", () => {
+    const f = leer("./proveedores/AppProvider.tsx");
+    expect(f).toMatch(/setAceptado\(null\);[^;]*consentimientoDe\.current = null;\s*await recargar\(\);/);
+  });
+
+  it("la tarjeta de sismo no lleva doble margen y sus filas bajan de renglón (V2-050)", () => {
+    const f = leer("./sismos/ListaSismos.tsx");
+    expect(f).toContain('<Tarjeta relleno="ninguno" className="overflow-hidden">');
+    expect(f).toContain("flex flex-wrap items-baseline");
+    expect(f).toContain("flex flex-wrap items-center gap-x-2.5");
+  });
+
+  it("«Llamar» y «Cómo llegar» van centrados aunque ocupen dos líneas (V2-051)", () => {
+    const f = leer("./emergencia/HospitalesCercanos.tsx");
+    expect(f.match(/<FilaBotones>[\s\S]*?<\/FilaBotones>/)?.[0].match(/<BotonEnlace/g)).toHaveLength(2);
+    expect(leer("./ui/Boton.tsx")).toContain("items-center justify-center text-center");
+  });
+
+  it("textos: «donde está» sin tilde y sin prometer sismos donde no hay (V2-052, V2-044)", () => {
+    expect(leer("./circulo/PanelCirculo.tsx")).toContain("cerca de donde está.");
+    expect(leer("../app/page.tsx")).toContain('CONFIG.haySismos ? "Avisos y sismos cerca" : "Avisos cerca"');
   });
 });

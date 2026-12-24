@@ -25,14 +25,19 @@ export function cargarConfig(env: Entorno): Config {
   const sesionDemo = env.SESION_DEMO === "1";
 
   // La sesion demo cree en una cabecera que cualquiera puede escribir: en un entorno
-  // real equivale a dejar la puerta abierta. K_SERVICE lo define Cloud Run.
-  if (sesionDemo && (env.K_SERVICE || env.NODE_ENV === "production")) {
+  // real equivale a dejar la puerta abierta. K_SERVICE lo define Cloud Run y VERCEL, Vercel.
+  if (sesionDemo && (env.K_SERVICE || env.VERCEL || env.NODE_ENV === "production")) {
     throw new ErrorConfiguracion(
-      "SESION_DEMO=1 no se permite en Cloud Run (K_SERVICE) ni con NODE_ENV=production.",
+      "SESION_DEMO=1 no se permite en Cloud Run (K_SERVICE), en Vercel (VERCEL) ni con NODE_ENV=production.",
     );
   }
 
-  const authSecret = env.AUTH_SECRET?.trim() || null;
+  // Auth.js, en el frontend, firma con el valor tal cual. Recortarlo solo aqui daria dos claves distintas
+  // y ninguna sesion serviria, sin decir por que: mejor no arrancar.
+  const authSecret = env.AUTH_SECRET?.trim() ? env.AUTH_SECRET : null;
+  if (authSecret !== null && authSecret !== authSecret.trim()) {
+    throw new ErrorConfiguracion("AUTH_SECRET tiene espacios o saltos de linea al principio o al final: quitalos.");
+  }
   if (!authSecret && !sesionDemo) {
     throw new ErrorConfiguracion(
       "Falta AUTH_SECRET: sin el no se puede leer la cookie de sesion de Auth.js.",

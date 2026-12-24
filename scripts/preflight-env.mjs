@@ -20,7 +20,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { origenLimpio, ORIGEN_MAPA_POR_DEFECTO } from "./mapa-origen.mjs";
-import { publicasDeclaradas, revisarPublicas } from "./reglas-env.mjs";
+import { avisosDeBackend, publicasDeclaradas, revisarPublicas } from "./reglas-env.mjs";
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -146,19 +146,7 @@ if (definida("BACKEND_URL")) {
   }
 }
 
-if (modo === "api" && !definida("BACKEND_URL")) {
-  avisos.push(
-    "NEXT_PUBLIC_REGISTRO_MODO=api pero falta BACKEND_URL: las llamadas a /api/... no llegan a " +
-      "ningun backend y la app mostrara que no puede conectarse.",
-  );
-}
-
-if (modo === "simulado" && definida("BACKEND_URL")) {
-  avisos.push(
-    "Hay BACKEND_URL pero NEXT_PUBLIC_REGISTRO_MODO no es api: los reportes seguiran en el " +
-      "dispositivo (solo sismos, escalamiento y circulo usaran el backend).",
-  );
-}
+avisos.push(...avisosDeBackend(entorno, modo));
 
 // --- salida ------------------------------------------------------------------
 

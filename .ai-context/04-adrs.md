@@ -59,11 +59,17 @@ Movimiento de la interfaz solo con CSS: pocas duraciones con nombre, sin librer�
 ## ADR-123
 Controles compartidos: chips, interruptor y campos nativos; `Dialogo` con Base UI, para descargarse al usarse.
 
+## ADR-124
+El backend de Ensayo corre en Vercel, dentro del mismo proyecto de Next.js; Cloud Run queda para producción.
+
 ## ADR-125
 Un verde fijo para «hecho», aparte del color de marca (propuesta). Amplía lo que ADR-118 no deja cambiar a ningún estilo.
 
 ## ADR-126
 Asfalto pasa a ser el estilo de fábrica y la marca pasa de verde menta a ámbar (propuesta). Cambia de ADR-118 el estilo por defecto y los tonos de Noche, Día y Asfalto; el logo lleva siempre los mismos dos colores.
+
+## ADR-127
+Si falla una navegación, el service worker muestra una página propia con el 105, el 116 y el 106 (propuesta). Amplía el ADR-112.
 
 ## ADR-128
 Las categorías se reconocen por su icono (puntos del mapa y filtros) y el ámbar relleno queda para actuar; los contactos del Círculo van con el color del texto y «Simulado» y «Solo en tu teléfono», en gris (propuesta).

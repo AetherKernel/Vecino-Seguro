@@ -35,7 +35,7 @@ const SEMILLAS: readonly Semilla[] = [
   {
     id: "demo-01",
     categoria: "actividad_sospechosa",
-    descripcion: "Dos personas probando las manijas de los autos estacionados frente al parque (dato de demostracion).",
+    descripcion: "Dos personas probando las manijas de los autos estacionados frente al parque (dato de demostración).",
     coordenada: { lat: -12.1211, lng: -77.0297 },
     minutosAtras: 3 * 24 * 60,
     autor: 0,
@@ -47,7 +47,7 @@ const SEMILLAS: readonly Semilla[] = [
   {
     id: "demo-02",
     categoria: "infraestructura",
-    descripcion: "Poste de alumbrado apagado en la cuadra 4; la esquina queda a oscuras (dato de demostracion).",
+    descripcion: "Poste de alumbrado apagado en la cuadra 4; la esquina queda a oscuras (dato de demostración).",
     coordenada: { lat: -12.0464, lng: -77.0428 },
     minutosAtras: 2 * 24 * 60 + 300,
     autor: 3,
@@ -57,7 +57,7 @@ const SEMILLAS: readonly Semilla[] = [
   {
     id: "demo-03",
     categoria: "actividad_sospechosa",
-    descripcion: "Moto sin placa dando vueltas cerca del paradero hace rato (dato de demostracion).",
+    descripcion: "Moto sin placa dando vueltas cerca del paradero hace rato (dato de demostración).",
     coordenada: { lat: -11.975, lng: -76.995 },
     minutosAtras: 2 * 24 * 60,
     autor: 5,
@@ -65,7 +65,7 @@ const SEMILLAS: readonly Semilla[] = [
   {
     id: "demo-04",
     categoria: "infraestructura",
-    descripcion: "Buzon de desague desbordado en la pista, olor fuerte y agua en la vereda (dato de demostracion).",
+    descripcion: "Buzón de desagüe desbordado en la pista, olor fuerte y agua en la vereda (dato de demostración).",
     coordenada: { lat: -12.026, lng: -76.918 },
     minutosAtras: 30 * 60,
     autor: 6,
@@ -78,7 +78,7 @@ const SEMILLAS: readonly Semilla[] = [
   {
     id: "demo-05",
     categoria: "actividad_sospechosa",
-    descripcion: "Intento de robo de celular en la salida del colegio; el serenazgo ya paso (dato de demostracion).",
+    descripcion: "Intento de robo de celular en la salida del colegio; el serenazgo ya pasó (dato de demostración).",
     coordenada: { lat: -12.009, lng: -77.085 },
     minutosAtras: 26 * 60,
     autor: 2,
@@ -87,7 +87,7 @@ const SEMILLAS: readonly Semilla[] = [
   {
     id: "demo-06",
     categoria: "infraestructura",
-    descripcion: "Semaforo en rojo permanente en el cruce; los autos pasan igual (dato de demostracion).",
+    descripcion: "Semáforo en rojo permanente en el cruce; los autos pasan igual (dato de demostración).",
     coordenada: { lat: -12.067, lng: -77.015 },
     minutosAtras: 20 * 60,
     autor: 4,
@@ -95,7 +95,7 @@ const SEMILLAS: readonly Semilla[] = [
   {
     id: "demo-07",
     categoria: "sismo_sentido",
-    descripcion: "Moderado: se movieron las lamparas y se escucho crujir el techo (dato de demostracion).",
+    descripcion: "Moderado: se movieron las lámparas y se escuchó crujir el techo (dato de demostración).",
     coordenada: { lat: -12.0464, lng: -77.0428 },
     minutosAtras: 11 * 60,
     autor: 1,
@@ -108,7 +108,7 @@ const SEMILLAS: readonly Semilla[] = [
   {
     id: "demo-08",
     categoria: "sismo_sentido",
-    descripcion: "Leve: lo senti sentado, se movio la mesa un momento (dato de demostracion).",
+    descripcion: "Leve: lo sentí sentado, se movió la mesa un momento (dato de demostración).",
     coordenada: { lat: -12.0631, lng: -77.1089 },
     minutosAtras: 11 * 60 - 2,
     autor: 7,
@@ -116,7 +116,7 @@ const SEMILLAS: readonly Semilla[] = [
   {
     id: "demo-09",
     categoria: "actividad_sospechosa",
-    descripcion: "Grupo desconocido tomando licor en la loza deportiva despues de medianoche (dato de demostracion).",
+    descripcion: "Grupo desconocido tomando licor en la losa deportiva después de medianoche (dato de demostración).",
     coordenada: { lat: -11.949, lng: -77.062 },
     minutosAtras: 7 * 60,
     autor: 0,
@@ -125,7 +125,7 @@ const SEMILLAS: readonly Semilla[] = [
   {
     id: "demo-10",
     categoria: "infraestructura",
-    descripcion: "Hueco grande en la pista frente al mercado, ya se malogro una llanta (dato de demostracion).",
+    descripcion: "Hueco grande en la pista frente al mercado, ya se malogró una llanta (dato de demostración).",
     coordenada: { lat: -12.1, lng: -77.0 },
     minutosAtras: 4 * 60,
     autor: 3,
@@ -134,7 +134,7 @@ const SEMILLAS: readonly Semilla[] = [
   {
     id: "demo-11",
     categoria: "actividad_sospechosa",
-    descripcion: "Persona forzando una cochera en la madrugada; llamen al serenazgo (dato de demostracion).",
+    descripcion: "Persona forzando una cochera en la madrugada; llamen al serenazgo (dato de demostración).",
     coordenada: { lat: -12.074, lng: -77.063 },
     minutosAtras: 95,
     autor: 5,
@@ -146,7 +146,7 @@ const SEMILLAS: readonly Semilla[] = [
   {
     id: "demo-12",
     categoria: "infraestructura",
-    descripcion: "Cable colgando de un poste en el pasaje; los ninos juegan debajo (dato de demostracion).",
+    descripcion: "Cable colgando de un poste en el pasaje; los niños juegan debajo (dato de demostración).",
     coordenada: { lat: -12.0795, lng: -76.9443 },
     minutosAtras: 25,
     autor: 7,

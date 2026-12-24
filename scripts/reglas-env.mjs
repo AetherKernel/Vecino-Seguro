@@ -1,5 +1,5 @@
 /**
- * Reglas sobre las variables NEXT_PUBLIC_*, separadas de preflight-env.mjs para poder
+ * Reglas sobre las variables de entorno, separadas de preflight-env.mjs para poder
  * probarlas: son funciones puras, sin leer archivos ni el entorno.
  *
  * La lista de publicas permitidas sale de .env.example. El orden importa: primero se
@@ -81,4 +81,77 @@ export function revisarPublicas(claves, declaradas) {
   }
 
   return { errores, avisos };
+}
+
+/** @typedef {Record<string, string | undefined>} Entorno */
+
+/** @param {Entorno} env @param {string} clave */
+const valorDe = (env, clave) => env[clave]?.trim() ?? "";
+
+/**
+ * Doble cierre de la API dentro de Vercel (ADR-124): hace falta BACKEND_EN_VERCEL=1 y un entorno de la
+ * lista permitida (VERCEL_ENV preview o development). Sin VERCEL_ENV solo se abre fuera de Vercel y con
+ * NODE_ENV distinto de production, o sea `next dev`: si no se sabe donde corre, queda cerrada. Con
+ * BACKEND_URL tambien: ahi manda el reenvio al contenedor. La usan la ruta y el preflight.
+ * @param {Entorno} env
+ * @returns {boolean}
+ */
+export function backendEnVercelActivo(env) {
+  if (valorDe(env, "BACKEND_EN_VERCEL") !== "1") return false;
+  if (valorDe(env, "BACKEND_URL")) return false;
+  if (valorDe(env, "VERCEL_TARGET_ENV") === "production") return false;
+  const entorno = valorDe(env, "VERCEL_ENV");
+  if (entorno) return entorno === "preview" || entorno === "development";
+  return !valorDe(env, "VERCEL") && valorDe(env, "NODE_ENV") !== "production";
+}
+
+/**
+ * Avisos sobre donde responde la API, segun el modo del registro. Nunca incluyen el valor de una variable.
+ * @param {Entorno} env
+ * @param {string} modo
+ * @returns {string[]}
+ */
+export function avisosDeBackend(env, modo) {
+  const avisos = [];
+  const pedido = valorDe(env, "BACKEND_EN_VERCEL");
+  const conUrl = valorDe(env, "BACKEND_URL") !== "";
+  const enVercel = backendEnVercelActivo(env);
+
+  if (pedido && pedido !== "1") {
+    avisos.push("BACKEND_EN_VERCEL solo se activa con el valor 1: con cualquier otro, la API de Vercel queda cerrada.");
+  } else if (pedido && conUrl) {
+    avisos.push("Hay BACKEND_URL y BACKEND_EN_VERCEL: gana BACKEND_URL y la API de Vercel queda cerrada.");
+  } else if (pedido && !enVercel) {
+    avisos.push("BACKEND_EN_VERCEL=1 no abre la API en produccion ni sin VERCEL_ENV: /api/... respondera 404.");
+  } else if (enVercel && !valorDe(env, "VERCEL_ENV")) {
+    avisos.push("BACKEND_EN_VERCEL=1 sin VERCEL_ENV solo abre la API con npm run dev: compilada respondera 404.");
+  }
+  // Auth.js usa el valor tal cual y el backend lo rechaza: sin esto, el motivo solo se veria en el log.
+  if ((enVercel || conUrl) && env.AUTH_SECRET && env.AUTH_SECRET !== env.AUTH_SECRET.trim()) {
+    avisos.push("AUTH_SECRET tiene espacios o saltos de linea al principio o al final: el backend no arrancara.");
+  }
+
+  if (enVercel) {
+    const faltan = ["DATABASE_URL", "AUTH_SECRET"].filter((clave) => !valorDe(env, clave));
+    if (faltan.length > 0) {
+      avisos.push(`BACKEND_EN_VERCEL=1 pero falta ${faltan.join(" y ")}: /api/... respondera 503.`);
+    }
+    if (valorDe(env, "VERCEL") && valorDe(env, "SESION_DEMO") === "1") {
+      avisos.push("SESION_DEMO=1 no se permite en Vercel: /api/... respondera 503. Quitala.");
+    }
+  }
+
+  if (modo === "api" && !conUrl && !enVercel) {
+    avisos.push(
+      "NEXT_PUBLIC_REGISTRO_MODO=api pero no hay backend (ni BACKEND_URL ni BACKEND_EN_VERCEL=1 fuera de " +
+        "produccion): las llamadas a /api/... no llegan a ningun lado y la app mostrara que no puede conectarse.",
+    );
+  }
+  if (modo === "simulado" && (conUrl || enVercel)) {
+    avisos.push(
+      `Hay ${conUrl ? "BACKEND_URL" : "BACKEND_EN_VERCEL"} pero NEXT_PUBLIC_REGISTRO_MODO no es api: los reportes ` +
+        "seguiran en el dispositivo (solo sismos, escalamiento y circulo usaran el backend).",
+    );
+  }
+  return avisos;
 }

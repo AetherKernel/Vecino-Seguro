@@ -898,97 +898,6 @@
       "requiere_validacion_humana": false
     },
     {
-      "id": "ADR-101",
-      "titulo": "Círculo de cuidado: aviso cuando pasa algo cerca de alguien de tu familia",
-      "fecha": "2026-08-07",
-      "autor": "IA+Humano",
-      "estado": "aceptada",
-      "contexto": "El equipo quiere probar una idea que no estaba contemplada: si alguien comparte su ubicación contigo, recibir un aviso cuando ocurre un reporte cerca de ESA persona, con su teléfono a un toque para llamarla. Tipo family care. Nació como exploración en la rama Lab_Dai; ADR-025 registra su promoción a producción. La numeración 1xx marca decisiones de ramas experimentales.",
-      "opciones": [
-        {
-          "nombre": "Backend en tiempo real (Supabase, Pusher, Firebase)",
-          "descartada_porque": "Es lo que haría falta para que la ubicación viaje de verdad entre dispositivos, pero contradice ADR-009 (sin base de datos) y crearía justo lo que el producto promete no tener: un servidor con las ubicaciones de las familias. Para un experimento no se justifica; si la idea prospera, esa es la conversación seria que hay que tener."
-        },
-        {
-          "nombre": "Compartir la ubicación en cadena",
-          "descartada_porque": "Publicar dónde está tu madre en un registro inmutable y público es exactamente lo contrario de lo que la app defiende."
-        },
-        {
-          "nombre": "Radio de aviso fijo",
-          "descartada_porque": "No es lo mismo cuidar a alguien en una avenida que en un pasaje. El radio lo elige quien recibe el aviso: 200 m, 500 m, 1 km o 2 km."
-        }
-      ],
-      "decision": "Se implementa completo salvo el transporte. La geometría, la frescura de la ubicación, la evaluación de cercanía y la deduplicación de avisos son funciones puras con 20 tests. Lo único simulado es que la posición del contacto se mueve localmente con una trayectoria determinista; en la versión real llegaría desde su dispositivo y ese archivo desaparece. Los avisos usan la Notification API real del navegador más un panel dentro de la app. Los teléfonos se guardan solo en el dispositivo.",
-      "consecuencias": [
-        "Sexta pestaña 'Círculo': es la excepción declarada al límite de cinco de CLAUDE.md, y solo en esta rama. Verificado que las seis entran en 360 px sin truncarse.",
-        "Compartir nace desactivado: es decisión del contacto, no de quien lo agrega. Coherente con el resto del producto.",
-        "El mapa muestra a los contactos con su radio de aviso dibujado, y late en rojo cuando tienen un reporte dentro.",
-        "Un mismo reporte avisa una sola vez por contacto: la clave contacto+reporte se recuerda entre recargas.",
-        "Los avisos no llegan con la app cerrada. Para eso harían falta push notifications con service worker y un servidor que las envíe.",
-        "Riesgo de producto que hay que discutir antes de sacarlo del laboratorio: una app que muestra dónde está tu familia es también una herramienta de control. El consentimiento revocable por el contacto es el mínimo, y probablemente no basta."
-      ],
-      "reversibilidad": "alta",
-      "costo_de_revertir": "Bajo: la rama se descarta o se quitan la pestaña y el proveedor. Nada de main depende de esto.",
-      "criterios_rubrica": [
-        "problema",
-        "ux",
-        "tecnica"
-      ],
-      "evidencia": [
-        "src/lib/circulo.ts",
-        "src/lib/circulo.test.ts",
-        "src/lib/circulo-simulacion.ts",
-        "src/components/circulo/PanelCirculo.tsx",
-        "src/components/proveedores/CirculoProvider.tsx"
-      ],
-      "requiere_validacion_humana": true,
-      "nota_para_humano": "Dos preguntas que SIGUEN ABIERTAS aunque la funcionalidad ya esté en producción (ver ADR-025). (1) Producto: ¿cómo se evita que se use para controlar a una pareja o a un hijo adolescente en vez de para cuidarlos? Sin una respuesta, la funcionalidad puede hacer más daño que bien. (2) Técnica: el tiempo real de verdad necesita servidor, y eso rompe la promesa de 'no hay servidor con tus datos'. Hay que decidir si se acepta ese costo o si se busca algo peer-to-peer."
-    },
-    {
-      "id": "ADR-102",
-      "titulo": "El círculo es la única parte de la app que exige cuenta",
-      "fecha": "2026-08-07",
-      "autor": "IA+Humano",
-      "estado": "aceptada",
-      "contexto": "El equipo pidió que la pestaña Círculo solo se vea con la autenticación de Google activa. Choca de frente con la regla del producto —todo funciona sin registro— así que hacía falta una razón que no fuera 'porque sí'.",
-      "opciones": [
-        {
-          "nombre": "Mostrar el círculo siempre, como el resto",
-          "descartada_porque": "Es lo que había, y guardaba teléfonos de familiares en un dispositivo sin ninguna cuenta detrás que permitiera revocarlos."
-        },
-        {
-          "nombre": "Ocultar solo la pestaña y dejar la ruta accesible",
-          "descartada_porque": "Seguridad por oscuridad: la URL sigue funcionando y el proveedor seguiría emitiendo avisos en segundo plano."
-        },
-        {
-          "nombre": "Extender el requisito de cuenta al resto de la app",
-          "descartada_porque": "Rompería la promesa central. La excepción se justifica por el dato que maneja el círculo, no por comodidad de implementación."
-        }
-      ],
-      "decision": "Sin sesión de Google: la pestaña no aparece (la barra vuelve a cinco), `/circulo` muestra una pantalla que explica por qué se pide la cuenta y ofrece entrar, y el proveedor no carga contactos, no corre el latido y no emite ningún aviso. La razón se dice en pantalla: aquí viven los teléfonos de tu familia y las posiciones que te comparten, y una cuenta detrás es lo que permite revocarlo.",
-      "consecuencias": [
-        "Con ADR-027 la app entera exige cuenta, asi que esto dejo de ser una excepcion; el circulo sigue siendo la parte que justifica el requisito por el dato que maneja.",
-        "Le da al login un propósito visible más allá de recuperar el alias.",
-        "El bloqueo es real, no cosmético: sin sesión el proveedor no ejecuta nada.",
-        "Los contactos guardados sobreviven en el dispositivo tras cerrar sesión y reaparecen al volver a entrar. Es discutible: lo estricto sería borrarlos al salir.",
-        "En un despliegue sin credenciales de Google el círculo queda inaccesible por completo. Es correcto, pero conviene saberlo antes de una demo."
-      ],
-      "reversibilidad": "alta",
-      "costo_de_revertir": "Bajo: es un booleano derivado de la sesión.",
-      "criterios_rubrica": [
-        "ux",
-        "problema",
-        "tecnica"
-      ],
-      "evidencia": [
-        "src/components/proveedores/CirculoProvider.tsx",
-        "src/components/navegacion/BarraPestanas.tsx",
-        "src/components/circulo/PanelCirculo.tsx"
-      ],
-      "requiere_validacion_humana": true,
-      "nota_para_humano": "Decidir si al cerrar sesión se borran los contactos del dispositivo. Hoy se conservan y reaparecen al volver a entrar, que es cómodo pero deja teléfonos de terceros guardados en un equipo donde ya nadie inició sesión."
-    },
-    {
       "id": "ADR-025",
       "titulo": "El círculo de cuidado sale del laboratorio y entra a producción",
       "fecha": "2026-08-07",
@@ -2329,6 +2238,97 @@
       "requiere_validacion_humana": false
     },
     {
+      "id": "ADR-101",
+      "titulo": "Círculo de cuidado: aviso cuando pasa algo cerca de alguien de tu familia",
+      "fecha": "2026-08-07",
+      "autor": "IA+Humano",
+      "estado": "aceptada",
+      "contexto": "El equipo quiere probar una idea que no estaba contemplada: si alguien comparte su ubicación contigo, recibir un aviso cuando ocurre un reporte cerca de ESA persona, con su teléfono a un toque para llamarla. Tipo family care. Nació como exploración en la rama Lab_Dai; ADR-025 registra su promoción a producción. La numeración 1xx marca decisiones de ramas experimentales.",
+      "opciones": [
+        {
+          "nombre": "Backend en tiempo real (Supabase, Pusher, Firebase)",
+          "descartada_porque": "Es lo que haría falta para que la ubicación viaje de verdad entre dispositivos, pero contradice ADR-009 (sin base de datos) y crearía justo lo que el producto promete no tener: un servidor con las ubicaciones de las familias. Para un experimento no se justifica; si la idea prospera, esa es la conversación seria que hay que tener."
+        },
+        {
+          "nombre": "Compartir la ubicación en cadena",
+          "descartada_porque": "Publicar dónde está tu madre en un registro inmutable y público es exactamente lo contrario de lo que la app defiende."
+        },
+        {
+          "nombre": "Radio de aviso fijo",
+          "descartada_porque": "No es lo mismo cuidar a alguien en una avenida que en un pasaje. El radio lo elige quien recibe el aviso: 200 m, 500 m, 1 km o 2 km."
+        }
+      ],
+      "decision": "Se implementa completo salvo el transporte. La geometría, la frescura de la ubicación, la evaluación de cercanía y la deduplicación de avisos son funciones puras con 20 tests. Lo único simulado es que la posición del contacto se mueve localmente con una trayectoria determinista; en la versión real llegaría desde su dispositivo y ese archivo desaparece. Los avisos usan la Notification API real del navegador más un panel dentro de la app. Los teléfonos se guardan solo en el dispositivo.",
+      "consecuencias": [
+        "Sexta pestaña 'Círculo': es la excepción declarada al límite de cinco de CLAUDE.md, y solo en esta rama. Verificado que las seis entran en 360 px sin truncarse.",
+        "Compartir nace desactivado: es decisión del contacto, no de quien lo agrega. Coherente con el resto del producto.",
+        "El mapa muestra a los contactos con su radio de aviso dibujado, y late en rojo cuando tienen un reporte dentro.",
+        "Un mismo reporte avisa una sola vez por contacto: la clave contacto+reporte se recuerda entre recargas.",
+        "Los avisos no llegan con la app cerrada. Para eso harían falta push notifications con service worker y un servidor que las envíe.",
+        "Riesgo de producto que hay que discutir antes de sacarlo del laboratorio: una app que muestra dónde está tu familia es también una herramienta de control. El consentimiento revocable por el contacto es el mínimo, y probablemente no basta."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: la rama se descarta o se quitan la pestaña y el proveedor. Nada de main depende de esto.",
+      "criterios_rubrica": [
+        "problema",
+        "ux",
+        "tecnica"
+      ],
+      "evidencia": [
+        "src/lib/circulo.ts",
+        "src/lib/circulo.test.ts",
+        "src/lib/circulo-simulacion.ts",
+        "src/components/circulo/PanelCirculo.tsx",
+        "src/components/proveedores/CirculoProvider.tsx"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Dos preguntas que SIGUEN ABIERTAS aunque la funcionalidad ya esté en producción (ver ADR-025). (1) Producto: ¿cómo se evita que se use para controlar a una pareja o a un hijo adolescente en vez de para cuidarlos? Sin una respuesta, la funcionalidad puede hacer más daño que bien. (2) Técnica: el tiempo real de verdad necesita servidor, y eso rompe la promesa de 'no hay servidor con tus datos'. Hay que decidir si se acepta ese costo o si se busca algo peer-to-peer."
+    },
+    {
+      "id": "ADR-102",
+      "titulo": "El círculo es la única parte de la app que exige cuenta",
+      "fecha": "2026-08-07",
+      "autor": "IA+Humano",
+      "estado": "aceptada",
+      "contexto": "El equipo pidió que la pestaña Círculo solo se vea con la autenticación de Google activa. Choca de frente con la regla del producto —todo funciona sin registro— así que hacía falta una razón que no fuera 'porque sí'.",
+      "opciones": [
+        {
+          "nombre": "Mostrar el círculo siempre, como el resto",
+          "descartada_porque": "Es lo que había, y guardaba teléfonos de familiares en un dispositivo sin ninguna cuenta detrás que permitiera revocarlos."
+        },
+        {
+          "nombre": "Ocultar solo la pestaña y dejar la ruta accesible",
+          "descartada_porque": "Seguridad por oscuridad: la URL sigue funcionando y el proveedor seguiría emitiendo avisos en segundo plano."
+        },
+        {
+          "nombre": "Extender el requisito de cuenta al resto de la app",
+          "descartada_porque": "Rompería la promesa central. La excepción se justifica por el dato que maneja el círculo, no por comodidad de implementación."
+        }
+      ],
+      "decision": "Sin sesión de Google: la pestaña no aparece (la barra vuelve a cinco), `/circulo` muestra una pantalla que explica por qué se pide la cuenta y ofrece entrar, y el proveedor no carga contactos, no corre el latido y no emite ningún aviso. La razón se dice en pantalla: aquí viven los teléfonos de tu familia y las posiciones que te comparten, y una cuenta detrás es lo que permite revocarlo.",
+      "consecuencias": [
+        "Con ADR-027 la app entera exige cuenta, asi que esto dejo de ser una excepcion; el circulo sigue siendo la parte que justifica el requisito por el dato que maneja.",
+        "Le da al login un propósito visible más allá de recuperar el alias.",
+        "El bloqueo es real, no cosmético: sin sesión el proveedor no ejecuta nada.",
+        "Los contactos guardados sobreviven en el dispositivo tras cerrar sesión y reaparecen al volver a entrar. Es discutible: lo estricto sería borrarlos al salir.",
+        "En un despliegue sin credenciales de Google el círculo queda inaccesible por completo. Es correcto, pero conviene saberlo antes de una demo."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: es un booleano derivado de la sesión.",
+      "criterios_rubrica": [
+        "ux",
+        "problema",
+        "tecnica"
+      ],
+      "evidencia": [
+        "src/components/proveedores/CirculoProvider.tsx",
+        "src/components/navegacion/BarraPestanas.tsx",
+        "src/components/circulo/PanelCirculo.tsx"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Decidir si al cerrar sesión se borran los contactos del dispositivo. Hoy se conservan y reaparecen al volver a entrar, que es cómodo pero deja teléfonos de terceros guardados en un equipo donde ya nadie inició sesión."
+    },
+    {
       "id": "ADR-103",
       "titulo": "El vinculo cifrado de identidad entra como funcion pura, sin conectarlo a la cadena ni a la pantalla",
       "fecha": "2026-11-29",
@@ -2750,7 +2750,7 @@
           "descartada_porque": "Costo y datos del usuario hacia el proveedor; queda para una decisión posterior (opción B de la propuesta del bloque C)."
         }
       ],
-      "decision": "scripts/generar-hospitales.mjs une RENIPRESS y OpenStreetMap en src/data/hospitales.json (228 establecimientos: RENIPRESS al 2026-11-30 y OpenStreetMap al 2026-12-20; sin nombres de personas). Se incluyen los que tienen estado ACTIVO, con camas de internamiento o categoría I-4 o superior (los especializados II-E y III-E solo si dicen que atienden 24 horas), y los de OSM con emergencias o con un nombre que lo identifica como hospital o clínica, y se unen cuando coinciden por cercanía y nombre. Las fichas que no atienden urgencias o cuyo punto no se pudo confirmar se quitan, y los datos mal cargados se corrigen, en scripts/correcciones-hospitales.mjs, que el generador aplica antes de unir las fuentes. Si una fila de RENIPRESS no trae punto, toma el de la única ficha de OpenStreetMap con el mismo nombre. La app ordena por distancia en el teléfono (src/lib/hospitales.ts), muestra el horario tal como lo dice el registro, cada fuente con su fecha y su licencia (la atribución que piden ODC-By y ODbL), y siempre recuerda el 106. El botón de tráfico abre https://www.google.com/maps con el parámetro de la capa de tráfico y el centro del distrito de referencia, nunca la coordenada exacta.",
+      "decision": "scripts/generar-hospitales.mjs une RENIPRESS y OpenStreetMap en src/data/hospitales.json (228 establecimientos: RENIPRESS al 2026-11-30 y OpenStreetMap al 2026-12-20; sin nombres de personas). Se incluyen los que tienen estado ACTIVO, con camas de internamiento o categoría I-4 o superior (los especializados II-E y III-E solo si dicen que atienden 24 horas), y los de OSM con emergencias o con un nombre que lo identifica como hospital o clínica, y se unen cuando coinciden por cercanía y nombre. Las fichas que no atienden urgencias o cuyo punto no se pudo confirmar se quitan, y los datos mal cargados se corrigen, en scripts/correcciones-hospitales.mjs, que el generador aplica antes y después de unir las fuentes. Si una fila de RENIPRESS no trae punto, toma el de la única ficha de OpenStreetMap con el mismo nombre. La app ordena por distancia en el teléfono (src/lib/hospitales.ts), muestra el horario tal como lo dice el registro (salvo en los de categoría II o III con horario parcial, que dicen «Horario por confirmar: llama antes de ir», porque el registro no aclara de qué servicio es), cada fuente con su fecha y su licencia (la atribución que piden ODC-By y ODbL), y siempre recuerda el 106. El botón de tráfico abre https://www.google.com/maps con el parámetro de la capa de tráfico y el centro del distrito de referencia, nunca la coordenada exacta.",
       "consecuencias": [
         "El archivo envejece: hay que regenerarlo con una descarga nueva de RENIPRESS (un CSV por mes) y OSM; la fecha de cada fuente está a la vista. En el archivo de 2026 NORTE es la latitud y ESTE la longitud (el de 2017 los traía cruzados); el script lo documenta y se verificó contra Lima.",
         "El horario del registro es texto libre, a veces cortado a 20 caracteres: la app no promete más de lo que dice y pide llamar antes.",
@@ -2773,6 +2773,50 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "Aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan. La licencia de RENIPRESS ya está confirmada en la ficha del conjunto de datos (ODC-By, el 2026-12-21)."
+    },
+    {
+      "id": "ADR-115",
+      "titulo": "La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse",
+      "fecha": "2026-12-22",
+      "autor": "IA+Humano",
+      "estado": "aceptada",
+      "contexto": "Con 4 decimales (~11 m) la ubicación de un aviso identifica un edificio: quien reporta desde su casa deja su casa en el mapa y en cualquier registro. La revisión de privacidad del 2026-12-21 lo señaló y José aceptó reducir la precisión para el estreno. La constante vive en src/lib/geo.ts y la importan el cliente, los contratos (en microgrados enteros) y, en staging, el backend.",
+      "opciones": [
+        {
+          "nombre": "Mostrar y enviar a ~100 m pero guardar el redondeo fino solo en el teléfono",
+          "descartada_porque": "Dos precisiones distintas para el mismo aviso complican el hash, la zona y los tests; con una sola constante el error es imposible de olvidar. Queda como mejora si se necesita más exactitud en el teléfono."
+        },
+        {
+          "nombre": "Dejar 4 decimales y solo avisarlo en /acerca",
+          "descartada_porque": "No cambia el riesgo: «se ve tu casa» sigue siendo cierto."
+        },
+        {
+          "nombre": "Usar solo la zona (celda de ~550 m)",
+          "descartada_porque": "El mapa y la corroboración a 300 m perderían sentido; 110 m ubica la manzana sin señalar una casa."
+        }
+      ],
+      "decision": "DECIMALES_PRECISION pasa de 4 a 3 en src/lib/geo.ts. truncarCoordenada (nombre histórico, redondea) lo aplica antes de calcular el hash, la zona y lo que se guarda; la ubicación se muestra con la misma precisión. La zona de ~550 m (múltiplo de 0,001°) no cambia de tamaño. Para dibujar, posicionesParaMapa reparte en ~20 m los avisos que comparten celda, solo en pantalla. Lo de los hospitales se calcula con la posición real en el teléfono y el Círculo comparte la posición que la persona elige: ninguno cambia.",
+      "consecuencias": [
+        "El redondeo desplaza el aviso hasta ~78 m: la corroboración (radio de 300 m) y la espera por zona siguen valiendo, pero el borde de los 300 m es un poco más borroso.",
+        "Cuatro o cinco avisos de una manzana comparten coordenada; sin el reparto visual se taparían entre sí en el mapa.",
+        "Los avisos guardados antes del cambio conservan sus 4 decimales (no se reescriben) y su hash; los nuevos usan 3.",
+        "Una coordenada con 3 decimales es múltiplo exacto de la mitad de la celda de zona (0,005° = 5 × 0,001°): un aviso a menos de 55 m del borde puede quedar asignado a la zona vecina.",
+        "El formato del contrato no cambia (microgrados enteros, int32), pero staging y su backend comparten esta constante: al llevar staging a main hay que alinear DECIMALES_PRECISION y revisar los hashes ya registrados, que se calcularon con 4 decimales."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: volver la constante a 4 y quitar posicionesParaMapa; los avisos ya guardados con 3 decimales no recuperan la precisión.",
+      "criterios_rubrica": [
+        "problema",
+        "ux"
+      ],
+      "evidencia": [
+        "src/lib/geo.ts",
+        "src/lib/geo.test.ts",
+        "src/components/mapa/MapaLeaflet.tsx",
+        "src/lib/flujo-reporte.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Confirmar que 110 m es suficiente para el mapa y la corroboración, y alinear la constante con staging y el backend antes de fusionarlos: cambia los hashes que se calculan allí. En staging el backend importa DECIMALES_PRECISION de src/lib/geo.ts: frontend y backend redondean igual (3 decimales)."
     },
     {
       "id": "ADR-116",
@@ -2852,50 +2896,6 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "Privacidad: confirmar que el cambio de formato (sin compatibilidad con clientes anteriores) es aceptable durante un despliegue; con el backend aún sin desplegar no hay usuarios afectados."
-    },
-    {
-      "id": "ADR-115",
-      "titulo": "La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse",
-      "fecha": "2026-12-22",
-      "autor": "IA+Humano",
-      "estado": "aceptada",
-      "contexto": "Con 4 decimales (~11 m) la ubicación de un aviso identifica un edificio: quien reporta desde su casa deja su casa en el mapa y en cualquier registro. La revisión de privacidad del 2026-12-21 lo señaló y José aceptó reducir la precisión para el estreno. La constante vive en src/lib/geo.ts y la importan el cliente, los contratos (en microgrados enteros) y, en staging, el backend.",
-      "opciones": [
-        {
-          "nombre": "Mostrar y enviar a ~100 m pero guardar el redondeo fino solo en el teléfono",
-          "descartada_porque": "Dos precisiones distintas para el mismo aviso complican el hash, la zona y los tests; con una sola constante el error es imposible de olvidar. Queda como mejora si se necesita más exactitud en el teléfono."
-        },
-        {
-          "nombre": "Dejar 4 decimales y solo avisarlo en /acerca",
-          "descartada_porque": "No cambia el riesgo: «se ve tu casa» sigue siendo cierto."
-        },
-        {
-          "nombre": "Usar solo la zona (celda de ~550 m)",
-          "descartada_porque": "El mapa y la corroboración a 300 m perderían sentido; 110 m ubica la manzana sin señalar una casa."
-        }
-      ],
-      "decision": "DECIMALES_PRECISION pasa de 4 a 3 en src/lib/geo.ts. truncarCoordenada (nombre histórico, redondea) lo aplica antes de calcular el hash, la zona y lo que se guarda; la ubicación se muestra con la misma precisión. La zona de ~550 m (múltiplo de 0,001°) no cambia de tamaño. Para dibujar, posicionesParaMapa reparte en ~20 m los avisos que comparten celda, solo en pantalla. Lo de los hospitales se calcula con la posición real en el teléfono y el Círculo comparte la posición que la persona elige: ninguno cambia.",
-      "consecuencias": [
-        "El redondeo desplaza el aviso hasta ~78 m: la corroboración (radio de 300 m) y la espera por zona siguen valiendo, pero el borde de los 300 m es un poco más borroso.",
-        "Cuatro o cinco avisos de una manzana comparten coordenada; sin el reparto visual se taparían entre sí en el mapa.",
-        "Los avisos guardados antes del cambio conservan sus 4 decimales (no se reescriben) y su hash; los nuevos usan 3.",
-        "Una coordenada con 3 decimales es múltiplo exacto de la mitad de la celda de zona (0,005° = 5 × 0,001°): un aviso a menos de 55 m del borde puede quedar asignado a la zona vecina.",
-        "El formato del contrato no cambia (microgrados enteros, int32), pero staging y su backend comparten esta constante: al llevar staging a main hay que alinear DECIMALES_PRECISION y revisar los hashes ya registrados, que se calcularon con 4 decimales."
-      ],
-      "reversibilidad": "alta",
-      "costo_de_revertir": "Bajo: volver la constante a 4 y quitar posicionesParaMapa; los avisos ya guardados con 3 decimales no recuperan la precisión.",
-      "criterios_rubrica": [
-        "problema",
-        "ux"
-      ],
-      "evidencia": [
-        "src/lib/geo.ts",
-        "src/lib/geo.test.ts",
-        "src/components/mapa/MapaLeaflet.tsx",
-        "src/lib/flujo-reporte.ts"
-      ],
-      "requiere_validacion_humana": true,
-      "nota_para_humano": "Confirmar que 110 m es suficiente para el mapa y la corroboración, y alinear la constante con staging y el backend antes de fusionarlos: cambia los hashes que se calculan allí. En staging el backend importa DECIMALES_PRECISION de src/lib/geo.ts: frontend y backend redondean igual (3 decimales)."
     },
     {
       "id": "ADR-118",
@@ -3186,6 +3186,57 @@
       "nota_para_humano": "Confirmar que los controles que se ven al abrir la pantalla vayan con elementos nativos y que Base UI quede solo para lo que se descarga al usarse. Probado en Chrome de escritorio a 360 px, con letra al 100 % y al 200 %; falta un teléfono real y un lector de pantalla."
     },
     {
+      "id": "ADR-124",
+      "titulo": "El backend de Ensayo corre en Vercel, dentro del mismo proyecto de Next.js; Cloud Run queda para producción",
+      "fecha": "2026-12-24",
+      "autor": "IA+Humano",
+      "estado": "propuesta",
+      "contexto": "El ADR-105 lleva el backend a un contenedor en Cloud Run, que necesita facturación y todavía no existe. Sin backend, staging solo puede probarse en modo simulado: cada teléfono ve lo suyo, y el Círculo y los sismos del IGP no responden. José aprobó el 2026-12-24 que el entorno de Ensayo use Vercel con una base Postgres de Neon. La API ya son funciones Request a Response (Hono, ADR-106), así que la misma app puede correr dentro de una ruta de Next.js sin copiar reglas.",
+      "opciones": [
+        {
+          "nombre": "Esperar a Cloud Run para tener Ensayo",
+          "descartada_porque": "Depende de la facturación de Google Cloud, y mientras tanto nadie puede probar la red compartida entre dos teléfonos."
+        },
+        {
+          "nombre": "Un segundo proyecto de Vercel solo para la API, con BACKEND_URL",
+          "descartada_porque": "Son dos despliegues, dos juegos de variables y un AUTH_SECRET que mantener iguales, para un entorno que es temporal."
+        },
+        {
+          "nombre": "Llevar también producción a Vercel",
+          "descartada_porque": "El ADR-105 eligió Cloud Run con Cloud SQL para los datos reales. Cambiar eso es otra decisión y no hace falta para ensayar."
+        },
+        {
+          "nombre": "Reescribir las rutas como manejadores de Next.js",
+          "descartada_porque": "Duplicaría la capa HTTP: dos versiones de los límites, los errores y la sesión que podrían divergir."
+        }
+      ],
+      "decision": "Matiza el ADR-105 solo para staging. src/app/api/[...ruta]/route.ts (runtime nodejs) entrega cada petición a la app de backend/ por medio de backend/src/serverless.ts, que crea la configuración, el repositorio y la app una sola vez, en la primera petición. Si falta configuración responde 503 genérico y el motivo queda en el log, sin valores. Doble cierre: la ruta solo atiende con BACKEND_EN_VERCEL=1 y si VERCEL_ENV es preview o development; sin VERCEL_ENV, solo en desarrollo fuera de Vercel. Cerrada responde 404 y no carga el código del backend. Con BACKEND_URL manda el reenvío de next.config.ts, que Next revisa antes que las rutas dinámicas, y la ruta además se cierra. /api/auth sigue en Auth.js. Base de datos: la función usa la dirección agrupada de Neon (PgBouncer en modo transacción) con un pool de 4 conexiones por instancia, 10 s de espera máxima y 5 s de inactividad, registrado con attachDatabasePool; migrar y sembrar usan la dirección directa y rechazan la agrupada. El contenedor conserva sus valores. SESION_DEMO=1 se rechaza también cuando existe VERCEL. Dependencias nuevas en el package.json raíz: hono, pg y @auth/core en las mismas versiones que backend/package.json (una prueba lo compara), @types/pg de desarrollo y @vercel/functions, que solo aporta attachDatabasePool. La región gru1 se fija en el panel de Vercel.",
+      "consecuencias": [
+        "Ensayo comparte reportes entre teléfonos sin esperar a Google Cloud.",
+        "Las reglas, los límites y los errores son los mismos en Ensayo y en el contenedor: es la misma app.",
+        "Las versiones de hono, pg y @auth/core se suben a la vez en los dos package.json; si no, falla una prueba.",
+        "El build de Vercel compila el código de backend/ que usa la ruta. Nada del backend llega al navegador y las pantallas pesan lo mismo; solo Arquitectura crece, por el texto de este ADR.",
+        "Con las variables en el ámbito Preview sin limitar la rama, cada PR hablaría con la base de Ensayo: hay que limitarlas a la rama staging.",
+        "Las respuestas de la API en Vercel salen con la CSP de las páginas (next.config.ts) y no con la suya, más estricta: son JSON y no se ejecutan.",
+        "El límite por IP confía en x-forwarded-for, que Vercel sobrescribe. Si se pone un proxy delante, contaría la IP del proxy."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: basta quitar BACKEND_EN_VERCEL. Para retirarlo del todo se borran la ruta, serverless.ts y cinco dependencias; el contenedor no depende de nada de esto.",
+      "criterios_rubrica": [
+        "tecnica"
+      ],
+      "evidencia": [
+        "backend/src/serverless.ts",
+        "backend/src/serverless.test.ts",
+        "src/app/api/[...ruta]/route.ts",
+        "src/lib/backend-en-vercel.test.ts",
+        "scripts/reglas-env.mjs",
+        "docs/DESPLIEGUE.md"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Falta la validación de Alexis: matiza el ADR-105, solo para staging. Falta comprobar en el despliegue real la base de Neon, la región y que Vercel sobrescribe x-forwarded-for."
+    },
+    {
       "id": "ADR-125",
       "titulo": "Un verde fijo para «hecho», aparte del color de marca",
       "fecha": "2026-12-24",
@@ -3276,6 +3327,56 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "Confirmar Asfalto como estilo de fábrica y ver en pantalla Noche y Día en ámbar, los parques del mapa en pardo y el parecido entre la marca, los avisos e Infraestructura. Confirmar también que quien tocó Noche sin cambiar antes de estilo pase a Asfalto."
+    },
+    {
+      "id": "ADR-127",
+      "titulo": "Si falla una navegación, el service worker muestra una página propia con el 105, el 116 y el 106",
+      "fecha": "2026-12-24",
+      "autor": "IA+Humano",
+      "estado": "propuesta",
+      "contexto": "Next descarta a los 5 minutos las pantallas que adelantó y, si el pedido de la siguiente falla, navega por completo. Sin red eso lleva a la página de error del navegador: se pierden la app y los tres números de emergencia (V2-048). Pasa igual al recargar o al abrir la app sin conexión. public/sw.js solo mostraba notificaciones (ADR-112) y se instalaba al pedirlas.",
+      "opciones": [
+        {
+          "nombre": "No navegar cuando el navegador dice que no hay red",
+          "descartada_porque": "No cubre recargar ni abrir la app, ni una red que figura conectada y no responde, que es lo habitual en una zona saturada."
+        },
+        {
+          "nombre": "Guardar también las pantallas para que la app funcione sin red",
+          "descartada_porque": "Puede mostrar avisos o datos de la cuenta de otro momento o de otra persona, y mezclar versiones de la app después de publicar."
+        },
+        {
+          "nombre": "Alargar el tiempo que Next conserva lo adelantado (staleTimes)",
+          "descartada_porque": "Es experimental, solo retrasa el fallo y no cubre recargar ni abrir la app."
+        },
+        {
+          "nombre": "Una librería de service worker",
+          "descartada_porque": "Una dependencia nueva para unas 40 líneas."
+        }
+      ],
+      "decision": "Amplía el ADR-112. public/sw.js se instala al abrir la app en producción (RegistroSinConexion) y atiende solo las navegaciones GET del propio sitio que no van a /api: pide siempre a la red y, solo si ese pedido falla, entrega public/sin-conexion.html. Es lo único que guarda: una página estática sin datos ni recursos aparte, que sirve sin JavaScript, con los tres números en enlaces tel:, «Reintentar» e «Ir al inicio». «Reintentar» recarga para conservar lo que va tras «#», donde viaja la invitación al Círculo. El nombre de la caché lleva la huella de la página; al cambiarla cambia sw.js, el teléfono instala la versión nueva y borra la caché anterior. Para apagarlo se pone SIN_CONEXION en false en sw.js y se publica.",
+      "consecuencias": [
+        "Al recargar, abrir la app o cambiar de pantalla sin red se ven el 105, el 116 y el 106 en vez del error del navegador.",
+        "Hace falta haber abierto la app una vez con red. La primera visita sin conexión sigue mostrando el error del navegador.",
+        "Un error que sí responde el servidor (500, 404) no pasa por aquí: lo muestra la app. Una red muy lenta espera lo mismo que antes; la página sale cuando el pedido falla.",
+        "El service worker queda delante de todas las navegaciones. Un fallo suyo afectaría a toda la app, y por eso existe el interruptor.",
+        "Apagarlo no es inmediato: cada teléfono lo aplica en su siguiente visita con red.",
+        "La página no sigue el estilo elegido por la persona: lleva los colores del de fábrica, y una prueba falla si se separan."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: SIN_CONEXION en false y publicar. No se debe borrar sw.js, porque los teléfonos que ya lo tienen seguirían con el anterior.",
+      "criterios_rubrica": [
+        "ux",
+        "tecnica"
+      ],
+      "evidencia": [
+        "public/sw.js",
+        "public/sin-conexion.html",
+        "src/components/emergencia/RegistroSinConexion.tsx",
+        "src/lib/sin-conexion.test.ts",
+        "docs/DESPLIEGUE.md"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Probar en un Android y un iPhone reales: abrir la app con red, activar el modo avión, tocar una pestaña, llamar desde la página y volver con «Reintentar». Confirmar también que entrar con Google sigue igual."
     },
     {
       "id": "ADR-128",

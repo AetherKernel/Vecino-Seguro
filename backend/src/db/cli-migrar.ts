@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { exigirConexionDirecta } from "./conexion-directa";
 import { aplicarMigraciones } from "./migraciones";
 
 /**
@@ -26,6 +27,7 @@ function carpetaDeMigraciones(): string {
 async function main(): Promise<void> {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("Falta DATABASE_URL");
+  exigirConexionDirecta(url);
 
   const carpeta = carpetaDeMigraciones();
   const aplicadas = await aplicarMigraciones(url, carpeta);

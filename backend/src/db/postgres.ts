@@ -52,6 +52,12 @@ export interface OpcionesPostgres {
   urlConexion: string;
   /** Conexiones maximas del pool. Con Cloud Run: concurrencia por instancia, no mas. Por defecto 10. */
   maxConexiones?: number;
+  /** Tiempo maximo para obtener una conexion, en ms. Sin definir: sin limite, el valor de pg. */
+  esperaConexionMs?: number;
+  /** Tiempo que una conexion ociosa sigue abierta, en ms. Sin definir: el valor de pg. */
+  ociosaMs?: number;
+  /** Recibe el pool recien creado; lo usan las funciones para cerrar lo ocioso al suspenderse (ADR-124). */
+  alCrearPool?: (pool: pg.Pool) => void;
 }
 
 interface Consultable {
@@ -197,11 +203,14 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
   const pool = new pg.Pool({
     connectionString: opciones.urlConexion,
     max: opciones.maxConexiones ?? 10,
+    ...(opciones.esperaConexionMs === undefined ? {} : { connectionTimeoutMillis: opciones.esperaConexionMs }),
+    ...(opciones.ociosaMs === undefined ? {} : { idleTimeoutMillis: opciones.ociosaMs }),
   });
   // Un error de un cliente ocioso (corte de red, reinicio de la base) no debe tumbar el proceso.
   pool.on("error", (error) => {
     console.error("[postgres] error en una conexion ociosa:", error.message);
   });
+  opciones.alCrearPool?.(pool);
 
   /** Ejecuta `trabajo` en una transaccion; `alInicio` (opcional) corre justo tras el BEGIN. */
   async function transaccion<T>(
@@ -209,6 +218,13 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
     alInicio?: (db: pg.PoolClient) => Promise<void>,
   ): Promise<T> {
     const cliente = await pool.connect();
+    // El pool quita su manejador de `error` mientras presta la conexion. Sin este, un corte a mitad de la
+    // transaccion seria una excepcion sin atrapar y tumbaria la instancia. Una conexion rota no vuelve al pool.
+    let rota: Error | undefined;
+    const alFallar = (error: Error) => {
+      rota = error;
+    };
+    cliente.on("error", alFallar);
     try {
       await cliente.query("BEGIN");
       if (alInicio) await alInicio(cliente);
@@ -216,10 +232,12 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
       await cliente.query("COMMIT");
       return resultado;
     } catch (error) {
-      await cliente.query("ROLLBACK").catch(() => undefined);
+      await cliente.query("ROLLBACK").catch(alFallar);
       throw error;
     } finally {
-      cliente.release();
+      cliente.release(rota);
+      // La rota conserva el manejador: puede avisar otra vez mientras se cierra.
+      if (!rota) cliente.off("error", alFallar);
     }
   }
 

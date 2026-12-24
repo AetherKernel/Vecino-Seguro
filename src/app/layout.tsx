@@ -2,6 +2,7 @@ import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { PuertaAcceso } from "@/components/acceso/PuertaAcceso";
+import { RegistroSinConexion } from "@/components/emergencia/RegistroSinConexion";
 import { PuertaConsentimiento } from "@/components/consentimiento/PuertaConsentimiento";
 import { AdelantarMapa } from "@/components/mapa/AdelantarMapa";
 import { BarraPestanas } from "@/components/navegacion/BarraPestanas";
@@ -122,6 +123,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </UbicacionProvider>
           </SesionProvider>
         </ProveedorEstilo>
+        {/* Guarda la pagina con el 105, el 116 y el 106 para cuando falle una navegacion (ADR-127). */}
+        <RegistroSinConexion />
         {/* Metricas agregadas sin cookies; solo emite en produccion sobre Vercel (ADR-052). */}
         <Analytics />
       </body>

@@ -67,12 +67,17 @@ const CargandoMapa = () => {
   );
 };
 
-/** «No pudimos cargar el mapa»: la lista de abajo no depende de él. */
+/**
+ * «No pudimos cargar el mapa»: la lista de abajo no depende de él. No flota: su margen de arriba es
+ * lo que ocupan los filtros (dos filas de 44 px más sus espacios; una en pantallas bajas) y el
+ * recuadro del mapa crece con ella (`data-fallo-mapa`), así cabe entera con letra grande (V2-047).
+ */
 function TarjetaFalloMapa({ fallos, onReintentar }: { fallos: number; onReintentar: () => void }) {
   return (
     <div
       role="alert"
-      className="tarjeta absolute left-3 right-16 top-1/2 z-[1100] -translate-y-1/2 space-y-2 p-3 text-center"
+      data-fallo-mapa=""
+      className="tarjeta relative z-[1100] mb-2 ml-3 mr-16 mt-[calc(88px+1.875rem)] space-y-2 self-center p-3 text-center [@media(max-height:500px)]:mt-[calc(44px+1rem)]"
     >
       <p className="text-sm font-semibold text-texto">No pudimos cargar el mapa</p>
       <p className="text-xs leading-relaxed text-suave">
@@ -174,7 +179,7 @@ export function MapaReportes() {
     if (motivo === "webgl") setMotor("leaflet");
     else setFalloBase(true);
   };
-  /** Se muestra cómo activar la ubicación cuando el navegador la tiene bloqueada (V1-002). */
+  /** Ya la pidió aquí: si está bloqueada, o la rechaza ahora, se explica cómo activarla (V1-002). */
   const [ayudaBloqueo, setAyudaBloqueo] = useState(false);
   // La ubicacion viene del proveedor compartido: se mantiene al cambiar de pestana y
   // no depende de estar logueado (ADR-023).
@@ -245,7 +250,7 @@ export function MapaReportes() {
       return;
     }
     solicitar();
-    if (estadoUbicacion === "denegada") setAyudaBloqueo(true);
+    setAyudaBloqueo(true);
   };
 
   /** El buscador lleva el mapa al distrito elegido, con el mismo vuelo que «Mi ubicación». */
@@ -287,7 +292,7 @@ export function MapaReportes() {
       <div
         role="region"
         aria-label="Mapa de avisos. Los avisos también están en la lista debajo del mapa."
-        className="relative isolate h-[50dvh] min-h-[200px] w-full overflow-hidden border-b border-borde md:h-[58dvh]"
+        className="recuadro-mapa relative isolate h-[50dvh] min-h-[200px] w-full overflow-hidden border-b border-borde md:h-[58dvh]"
       >
         {motor === null ? (
           <CargandoMapa />
@@ -389,7 +394,7 @@ export function MapaReportes() {
           <button
             type="button"
             onClick={ubicarme}
-            className="toque absolute bottom-9 left-3 z-[1100] flex max-w-[calc(100%-2.5rem-136px)] items-center gap-2 rounded-[22px] border border-borde bg-superficie px-[clamp(8px,calc(20px-0.375rem),14px)] py-1.5 text-center text-xs font-medium leading-tight wrap-anywhere text-suave shadow-lg backdrop-blur"
+            className="chip-ubicacion toque absolute bottom-9 left-3 z-[1100] flex max-w-[calc(100%-2.5rem-136px)] items-center gap-2 rounded-[22px] border border-borde bg-superficie px-[clamp(8px,calc(20px-0.375rem),14px)] py-1.5 text-center text-xs font-medium leading-tight wrap-anywhere text-suave shadow-lg backdrop-blur"
           >
             {estadoUbicacion === "denegada"
               ? "Ubicación bloqueada"

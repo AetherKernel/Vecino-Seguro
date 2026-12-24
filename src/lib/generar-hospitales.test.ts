@@ -28,6 +28,11 @@ const nodo = (type: string, id: number, name: string, lat: number, lon: number) 
   type, id, lat, lon, tags: { name, amenity: "hospital", emergency: "yes" },
 });
 
+const conDatos = (n: ReturnType<typeof nodo>) => ({
+  ...n,
+  tags: { ...n.tags, opening_hours: "Mo-Fr 08:00-18:00", phone: "4444444" },
+});
+
 function generar(): ArchivoHospitales {
   const csv = join(carpeta, "renipress.csv");
   const osm = join(carpeta, "osm.json");
@@ -46,6 +51,8 @@ function generar(): ArchivoHospitales {
       fila("00000003", "HOSPITAL REPETIDO", "ATE", "", ""),
       fila("00000004", "HOSPITAL QUE NO ESTA EN OSM", "ATE", "", ""),
       fila("00006206", "HOSPITAL NACIONAL DOS DE MAYO", "LIMA", "", ""),
+      fila("00009251", "HOSPITAL NACIONAL GUILLERMO ALMENARA", "LA VICTORIA", -12.058273, -77.022538).replace("24 HORAS", "8.00 - 18.00"),
+      fila("00007126", "HOSPITAL DE VENTANILLA", "VENTANILLA", -11.872983, -77.125724).replace("2074700", "ACTUALIZAR"),
     ].join("\n"),
   );
   writeFileSync(
@@ -55,6 +62,9 @@ function generar(): ArchivoHospitales {
         nodo("node", 7844298286, "Centro Odontológico Americano", -12.072708, -76.965038),
         nodo("way", 391950856, "Hospital Augusto B. Leguía", -12.035178, -77.033827),
         nodo("way", 122554771, "Hospital Nacional Dos de Mayo", -12.055883, -77.015414),
+        // OpenStreetMap trae horario y teléfono: no deben rellenar lo que se dejó vacío a propósito.
+        conDatos(nodo("way", 10, "Hospital Guillermo Almenara", -12.058273, -77.022538)),
+        conDatos(nodo("way", 11, "Hospital de Ventanilla", -11.872983, -77.125724)),
         nodo("node", 1, "Hospital San Martín", -12.03, -76.95),
         nodo("node", 2, "Hospital Repetido", -12.01, -76.9),
         nodo("node", 3, "Hospital Repetido", -12.02, -76.89),
@@ -84,6 +94,12 @@ describe("generar-hospitales.mjs", () => {
       lon: -77.033827,
       fuentes: ["renipress", "osm"],
     });
+  });
+
+  it("Almenara se queda sin horario y Ventanilla sin teléfono", () => {
+    const de = (id: string) => establecimientos.find((h) => h.id === `renipress-${id}`);
+    expect(de("00009251")).toMatchObject({ horario: null, horario24h: null, fuentes: ["renipress", "osm"] });
+    expect(de("00007126")).toMatchObject({ telefono: null, horario24h: true, fuentes: ["renipress", "osm"] });
   });
 
   it("una fila de RENIPRESS sin punto conserva sus datos y toma el de OpenStreetMap", () => {

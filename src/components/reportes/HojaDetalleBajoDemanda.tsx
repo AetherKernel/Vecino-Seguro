@@ -15,7 +15,7 @@ interface PropsHoja {
 
 /**
  * La hoja de detalle (Base UI) no viaja con la pantalla: se descarga al abrir el primer aviso. Si
- * esa descarga falla, el mapa y la lista siguen ahí y se dice qué pasó.
+ * esa descarga falla, el resto de la pantalla (Mapa o Cuenta) sigue ahí y se dice qué pasó.
  */
 const HojaCargada = bajoDemanda<PropsHoja>(
   () => import("@/components/reportes/HojaDetalle").then((m) => m.HojaDetalle),
@@ -29,7 +29,7 @@ const HojaCargada = bajoDemanda<PropsHoja>(
         <p className="text-xs leading-relaxed text-suave">
           {fallos > 1
             ? "Sigue sin abrir. Si tienes conexión, puede haber una versión nueva de la app: recarga la página."
-            : "Revisa tu conexión y vuelve a intentar. El mapa y la lista siguen aquí."}
+            : "Revisa tu conexión y vuelve a intentar. Lo demás de esta pantalla sigue aquí."}
         </p>
         <FilaBotones>
           <Boton

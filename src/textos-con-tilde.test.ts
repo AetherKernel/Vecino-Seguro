@@ -26,9 +26,14 @@ const SIN_TILDE = [
   "trafico", "intensidad de la", "mama", "papa", "tia", "indefinido", "lampara",
   "sentiste tu", "esta a menos", "estas entre", "solo lo ves tu", "a quien quieres",
   "por cuanto", "politica", "terminos", "circulo", "confirmacion\\(es\\)", "autorizo", "aun no", "aun asi", "que tan", "que viste", "que vista", "donde esta",
+  "demostracion", "ninos", "buzon", "desague", "semaforo", "malogro", "movio", "escucho crujir", "ya paso",
 ] as const;
 
 const RAIZ = join(import.meta.dirname, ".");
+// Leer todo el código tarda en frío: va aquí y no dentro del límite de tiempo de una prueba.
+const TEXTOS = [...archivos(RAIZ)].map((ruta) => ({ ruta, textos: textosDelArchivo(ruta) }));
+/** Avisos inventados que se siembran en Ensayo y se ven en la app. */
+const DEMO = join(RAIZ, "../backend/src/db/demo.ts");
 
 describe("textos visibles con tildes y eñes", () => {
   const rx = new RegExp(
@@ -38,8 +43,8 @@ describe("textos visibles con tildes y eñes", () => {
 
   it("ningún texto visible lleva las palabras comunes sin su tilde", () => {
     const fallos: string[] = [];
-    for (const ruta of archivos(RAIZ)) {
-      for (const { linea, texto } of textosDelArchivo(ruta)) {
+    for (const { ruta, textos } of [...TEXTOS, { ruta: DEMO, textos: textosDelArchivo(DEMO) }]) {
+      for (const { linea, texto } of textos) {
         const m = rx.exec(texto);
         if (m) fallos.push(`${relative(RAIZ, ruta)}:${linea} «${m[1]}» en «${texto.trim().slice(0, 70)}»`);
       }
@@ -58,12 +63,11 @@ describe("textos visibles con tildes y eñes", () => {
 describe("jerga del equipo", () => {
   it("ningún texto fuera de /arquitectura nombra un ADR (V1-012)", () => {
     const fallos: string[] = [];
-    for (const dir of ["app", "components"]) {
-      for (const ruta of archivos(join(RAIZ, dir))) {
-        if (/[\\/]arquitectura[\\/]/.test(ruta)) continue;
-        for (const { linea, texto } of textosDelArchivo(ruta)) {
-          if (/ADR-\d/.test(texto)) fallos.push(`${relative(RAIZ, ruta)}:${linea}`);
-        }
+    for (const { ruta, textos } of TEXTOS) {
+      const rel = relative(RAIZ, ruta);
+      if (!/^(app|components)[\\/]/.test(rel) || /[\\/]arquitectura[\\/]/.test(rel)) continue;
+      for (const { linea, texto } of textos) {
+        if (/ADR-\d/.test(texto)) fallos.push(`${rel}:${linea}`);
       }
     }
     expect(fallos).toEqual([]);

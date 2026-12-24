@@ -100,9 +100,16 @@ export function numeroMarcable(telefono: string | null): string | null {
   return null;
 }
 
-/** Texto de horario para mostrar, sin prometer mas de lo que dice el registro. */
-export function textoHorario(e: Pick<Establecimiento, "horario" | "horario24h">): string {
+/**
+ * Texto de horario para mostrar, sin prometer mas de lo que dice el registro. Un hospital de
+ * categoria II o III con horario parcial casi siempre tiene emergencia y el registro no dice de que
+ * servicio es ese horario: mostrarlo haria creer que de noche no atiende.
+ */
+export function textoHorario(
+  e: Pick<Establecimiento, "horario" | "horario24h" | "categoria">,
+): string {
   if (e.horario24h) return "Atiende las 24 horas (según el registro)";
+  if (/^I{2,3}-/.test(e.categoria ?? "")) return "Horario por confirmar: llama antes de ir";
   if (e.horario) return `Horario según el registro: ${e.horario}`;
   return "Horario no registrado: llama antes de ir";
 }
@@ -122,7 +129,8 @@ const paraComparar = (texto: string) =>
 function tipoParaVecino(e: DatosParaTipo): string {
   const clasif = paraComparar(e.clasificacion);
   const nombre = paraComparar(e.nombre);
-  if (clasif.includes("instituto")) return "Instituto de salud";
+  // El registro clasifica como «instituto» a hospitales como Almenara o Rebagliati: manda el nombre.
+  if (clasif.includes("instituto") && !/\b(hospital|clinica)\b/.test(nombre)) return "Instituto de salud";
   if (clasif.includes("centros de salud")) return "Centro de salud";
   if (clasif.includes("centros medicos")) return "Centro médico";
   if (/\bclinica\b/.test(nombre)) return "Clínica";

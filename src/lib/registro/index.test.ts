@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+// La primera carga, lenta en frío, va aquí y no dentro del límite de tiempo de una prueba.
+import "./index";
 
 afterEach(() => {
   vi.unstubAllEnvs();

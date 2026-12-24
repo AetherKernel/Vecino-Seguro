@@ -407,6 +407,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     restablecerEstilo();
     // Sin esto las casillas volverian a salir justo antes de cerrar la sesion.
     setAceptado(null);
+    // Y se olvida que ya se pregunto: si la sesion no se pudo cerrar, la siguiente pantalla vuelve a
+    // consultarlo y pide aceptar antes de publicar (V2-049).
+    consentimientoDe.current = null;
     await recargar();
     return {
       ok: true,

@@ -131,7 +131,7 @@
     {
       "id": "backend",
       "nombre": "Backend propio (Fase 2)",
-      "rol": "Servidor en contenedor para Cloud Run con Postgres (ADR-105, ADR-106): reportes, corroboraciones, registro encadenado con compromiso con sal, límites de frecuencia globales y derechos ARCO. Existe en código pero NO está desplegado: mientras no lo esté, la app corre en modo simulado y las funciones que dependen de él lo dicen.",
+      "rol": "Servidor en contenedor para Cloud Run con Postgres (ADR-105, ADR-106): reportes, corroboraciones, registro encadenado con compromiso con sal, límites de frecuencia globales y derechos ARCO. Existe en código pero NO está desplegado: mientras no lo esté, la app corre en modo simulado y las funciones que dependen de él lo dicen. Para el entorno de Ensayo, la misma app puede atender dentro de Vercel (ADR-124), apagada por defecto y siempre cerrada en producción.",
       "estado": "pendiente-equipo",
       "tecnologias": [
         "Hono (Node 22)",
@@ -140,7 +140,9 @@
       ],
       "archivos": [
         "backend/package.json",
-        "backend/src/puertos.ts"
+        "backend/src/puertos.ts",
+        "backend/src/serverless.ts",
+        "src/app/api/[...ruta]/route.ts"
       ]
     },
     {
@@ -238,7 +240,7 @@
     {
       "id": "despliegue",
       "nombre": "Despliegue y cabeceras",
-      "rol": "Vercel con detección automática de Next.js. Cabeceras de seguridad y CSP declaradas en next.config.ts para poder probarlas en local. Con BACKEND_URL (variable de servidor), next.config.ts reenvía /api/... al backend, salvo /api/auth/..., que sigue en Auth.js. Un preflight aborta el build si alguien expone un secreto con prefijo NEXT_PUBLIC_.",
+      "rol": "Vercel con detección automática de Next.js. Cabeceras de seguridad y CSP declaradas en next.config.ts para poder probarlas en local. Con BACKEND_URL (variable de servidor), next.config.ts reenvía /api/... al backend, salvo /api/auth/..., que sigue en Auth.js; sin ella, y solo fuera de producción, BACKEND_EN_VERCEL=1 abre la API dentro de Vercel (ADR-124). Un preflight aborta el build si alguien expone un secreto con prefijo NEXT_PUBLIC_.",
       "estado": "listo",
       "tecnologias": [
         "Vercel",

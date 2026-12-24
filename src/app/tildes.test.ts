@@ -76,12 +76,15 @@ const PALABRAS: [RegExp, string][] = [
   [/\bsolo en este telefono\b/i, "teléfono"],
 ];
 
+// Leer todo el código tarda en frío: va aquí y no dentro del límite de tiempo de la prueba.
+const TEXTOS = [...archivos(join(process.cwd(), "src"))].map((ruta) => ({ ruta, textos: textosDelArchivo(ruta) }));
+
 describe("tildes en los textos visibles", () => {
   it("ningún texto que ve el vecino lleva una palabra sin su tilde", () => {
     const malas: string[] = [];
-    for (const ruta of archivos(join(process.cwd(), "src"))) {
+    for (const { ruta, textos } of TEXTOS) {
       const rel = ruta.slice(process.cwd().length + 1).replaceAll("\\", "/");
-      for (const { texto, linea } of textosDelArchivo(ruta)) {
+      for (const { texto, linea } of textos) {
         for (const [patron, correcta] of PALABRAS) {
           if (patron.test(texto))
             malas.push(`${rel}:${linea} «${texto.trim().slice(0, 60)}» → ${correcta}`);
