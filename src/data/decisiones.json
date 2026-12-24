@@ -3471,6 +3471,56 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "José: mirar el logo en Ensayo, en un teléfono y con la app instalada. La regla de logo del núcleo sigue marcada como borrador. Kiara mantiene el Design System y tiene que enterarse de que su copia del repo se actualizó."
+    },
+    {
+      "id": "ADR-133",
+      "titulo": "Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform",
+      "fecha": "2026-12-24",
+      "autor": "IA+Humano",
+      "estado": "propuesta",
+      "contexto": "La revisión previa al día 26 (docs/DIA-26.md) encontró que infra/terraform creaba Cloud SQL en producción, pero el servicio y el job de migraciones no tenían cómo conectarse: ni montaje de Cloud SQL, ni roles/cloudsql.client, ni usuario. Además, sin edición explícita PostgreSQL 16 nace Enterprise Plus, que no admite db-g1-small, y el apply habría fallado. Terraform nunca se había validado.",
+      "opciones": [
+        {
+          "nombre": "IP privada con VPC y conector o salida directa a la VPC",
+          "descartada_porque": "Agrega red, reglas y costo (el conector cobra por hora) para una sola instancia; el socket de Cloud Run no necesita nada de eso."
+        },
+        {
+          "nombre": "Conector de Cloud SQL para Node dentro del backend",
+          "descartada_porque": "Es una dependencia nueva y cambia cómo el código abre conexiones; el socket lo da Cloud Run sin tocar el código."
+        },
+        {
+          "nombre": "Crear el usuario con google_sql_user y la contraseña generada por Terraform",
+          "descartada_porque": "La contraseña quedaría en texto plano en el estado de Terraform, que hoy vive en el equipo de quien aplica."
+        },
+        {
+          "nombre": "Autenticación IAM de base de datos, sin contraseña",
+          "descartada_porque": "El socket que monta Cloud Run no hace el inicio de sesión IAM automático; exigiría el conector en el código."
+        }
+      ],
+      "decision": "El servicio y el job montan el socket de Cloud SQL en /cloudsql (volumen cloud_sql_instance) solo cuando crear_cloud_sql es true, y la cuenta vecino-api recibe roles/cloudsql.client. La instancia fija edition = ENTERPRISE y deja IP pública sin redes autorizadas, de modo que solo se entra por el conector (socket de Cloud Run o Cloud SQL Auth Proxy). El usuario de la base lo crea una persona con gcloud y DATABASE_URL queda postgresql://<usuario>:<clave>@/vecino?host=/cloudsql/<conexion>, cargada en Secret Manager. El webhook de la autoridad pasa a ser un secreto opcional (usar_webhook_autoridad, apagado): sin él el aviso sigue simulado. Un job de CI corre terraform fmt -check, init -backend=false y validate, sin credenciales.",
+      "consecuencias": [
+        "pg y exigirConexionDirecta aceptan esa dirección (backend/src/db/conexion-directa.test.ts); migraciones y servidor no cambian.",
+        "El usuario de la base queda fuera de Terraform: crearlo, rotar su clave o borrarlo es un paso manual documentado en docs/DIA-26.md.",
+        "Cloud SQL conserva una IP pública, aunque sin redes autorizadas no acepta conexiones directas.",
+        "Cada PR valida infra/terraform; un error de formato o de esquema del proveedor se ve antes del día del despliegue.",
+        "Activar el webhook exige cargar una versión del secreto antes del apply, igual que con los otros dos."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: nada de esto está aplicado en Google Cloud. Antes del primer apply se cambia el Terraform; después, otro apply.",
+      "criterios_rubrica": [
+        "tecnica",
+        "problema"
+      ],
+      "evidencia": [
+        "infra/terraform/main.tf",
+        "infra/terraform/variables.tf",
+        "infra/terraform/outputs.tf",
+        "backend/src/db/conexion-directa.test.ts",
+        ".github/workflows/ci.yml",
+        "docs/DIA-26.md"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Toca credenciales y la forma de entrar a la base de producción. Confirmar que el usuario se crea a mano con gcloud (y no en Terraform) y que el webhook de la autoridad queda apagado."
     }
   ]
 }

@@ -60,6 +60,12 @@ variable "crear_cloud_sql" {
   default     = false
 }
 
+variable "usar_webhook_autoridad" {
+  description = "true crea el secreto ESCALATION_WEBHOOK_URL y lo pasa al servicio. Apagado: el aviso a la autoridad es simulado."
+  type        = bool
+  default     = false
+}
+
 variable "cuenta_facturacion" {
   description = "ID de la cuenta de facturacion para las alertas de presupuesto. null = sin alertas."
   type        = string

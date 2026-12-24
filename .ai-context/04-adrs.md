@@ -76,3 +76,6 @@ Las categorías se reconocen por su icono (puntos del mapa y filtros) y el ámba
 
 ## ADR-129
 El logo de la app es el Hexágono Farola del núcleo de marca, con sus SVG tal cual; el escudo deja de usarse. Reemplaza lo que ADR-126 decía del logo.
+
+## ADR-133
+Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform (propuesta).

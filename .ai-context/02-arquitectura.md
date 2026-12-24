@@ -18,9 +18,9 @@
 | API en Vercel (Ensayo) | `src/app/api/[...ruta]/route.ts` monta la app de `backend/` con `backend/src/serverless.ts` (ADR-124). Apagada por defecto: exige `BACKEND_EN_VERCEL=1` y `VERCEL_ENV` `preview` o `development` (sin ella, solo `next dev` fuera de Vercel), y cede ante `BACKEND_URL` (`backendEnVercelActivo`, `scripts/reglas-env.mjs`). `hono`, `pg` y `@auth/core` van en la misma versión en los dos `package.json` |
 | Backend | `backend/` (Hono sobre Node 22, `pg`, esbuild), paquete aislado. En código, **no desplegado** (ADR-105, ADR-106) |
 | Staging local | `docker-compose.yml`: Postgres, migraciones y API con límites parecidos a Cloud Run |
-| Infraestructura | `infra/terraform` y `.github/workflows/desplegar-backend.yml`: escritos y apagados |
+| Infraestructura | `infra/terraform` y `.github/workflows/desplegar-backend.yml`: escritos y apagados. En prod, Cloud Run monta el socket de Cloud SQL en `/cloudsql`; el usuario de la base se crea con `gcloud`, fuera de Terraform (ADR-133). Pasos de puesta en marcha: `docs/DIA-26.md` |
 | Android | `android/` (Trusted Web Activity con Bubblewrap, ADR-110); sin firmar ni publicar |
-| CI | `.github/workflows/ci.yml`: "Verificación completa" (frontend), "Backend" (Postgres 16 e imagen) y "Docker compose (prueba de humo)" (levanta db, migrar, sembrar y api con `backend/scripts/humo.mjs` y recorre la API), en push y PR a `main` y `staging` |
+| CI | `.github/workflows/ci.yml`: "Verificación completa" (frontend), "Backend" (Postgres 16 e imagen) y "Docker compose (prueba de humo)" (levanta db, migrar, sembrar y api con `backend/scripts/humo.mjs` y recorre la API) y "Terraform" (`fmt -check`, `init -backend=false` y `validate`, sin credenciales), en push y PR a `main` y `staging` |
 | Ramas | `main` estable, `staging` integración, ramas `feat/` y `fix/` por tarea (CLAUDE.md) |
 | Contratos | No hay (ADR-104) |
 
