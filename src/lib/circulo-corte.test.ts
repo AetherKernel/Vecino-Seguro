@@ -123,4 +123,16 @@ describe("dejar de compartir", () => {
     expect(proveedor).toMatch(/if \(!sigueVigente\) void pedirCorte\(o, resultado === "fallo"\)/);
     expect(proveedor).toMatch(/if \(objetivo\) void pedirCorte\(objetivo\)/);
   });
+
+  it("vaciar el Círculo también corta a cada persona activa, y la pregunta lo dice", () => {
+    const leer = (ruta: string) => readFileSync(new URL(ruta, import.meta.url), "utf8");
+    const vaciar = /const reiniciarCirculo = useCallback\([\s\S]*?\n  \}, \[/.exec(
+      leer("../components/proveedores/CirculoProvider.tsx"),
+    )?.[0];
+    expect(vaciar).toMatch(/vigenciaDe\(o, ahora\) === "activo"/);
+    expect(vaciar).toContain("for (const o of activos) void pedirCorte(o);");
+    expect(leer("../components/circulo/PanelCirculo.tsx")).toContain(
+      "También dejas de compartir tu ubicación.",
+    );
+  });
 });

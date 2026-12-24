@@ -485,7 +485,7 @@ export function PanelCirculo() {
         <section>
           <BotonConfirmar
             etiqueta="Vaciar mi círculo"
-            pregunta="¿Quitar a todas las personas de tu círculo? No se puede deshacer."
+            pregunta="¿Quitar a todas las personas de tu círculo? También dejas de compartir tu ubicación. No se puede deshacer."
             etiquetaConfirmar="Sí, vaciar"
             onConfirmar={reiniciarCirculo}
             className="toque w-full rounded-xl border border-borde bg-superficie-alta text-sm font-medium text-suave"
