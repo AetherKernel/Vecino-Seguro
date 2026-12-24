@@ -150,8 +150,8 @@ describe("consultas solo con la app a la vista", () => {
     expect(circulo).toMatch(/sondearALaVista\(\(\) => void consultar\(\), INTERVALO_SIMULACION_MS, \{/);
     expect(circulo).toMatch(/setInterval\(\s*\(\) => void publicar\(otorgamientosRef\.current\),/);
     expect(circulo).not.toContain("visibilityState");
-    expect(leer("../components/sismos/useSismosOficiales.ts")).toMatch(
-      /sondearALaVista\(\(\) => void consultar\(\), INTERVALO_REFRESCO_MS\)/,
+    expect(leer("./sismos-compartidos.ts")).toMatch(
+      /sondearALaVista\(\(\) => void consultar\(miTurno\), INTERVALO_REFRESCO_MS\)/,
     );
   });
 });
