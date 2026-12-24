@@ -552,6 +552,12 @@ describe("QA sobre la integración del 24 de diciembre", () => {
     expect(leer("./arquitectura/PanelArquitectura.tsx").match(/text-info/g)).toHaveLength(1);
   });
 
+  it("girar la tablet a mitad de «Reportar este aviso» no borra lo escrito", () => {
+    const f = leer("./reportes/ReportarAviso.tsx");
+    expect(f).toContain("useState(previo?.detalle ?? \"\")");
+    expect(f).toContain("borrador = { idReporte, motivo, detalle }");
+  });
+
   it("en 192 px Inicio no se desborda y las cinco pestañas caben (V2-063)", () => {
     expect(leer("../app/page.tsx")).toContain("flex flex-wrap items-center justify-between");
     expect(leer("./navegacion/BarraPestanas.tsx").match(/toque max-\[14rem\]:min-w-0!/g)).toHaveLength(2);
