@@ -495,10 +495,17 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 .recuadro-mapa:has([data-fallo-mapa]) .chip-ubicacion {
   display: none;
 }
-/* Con menos de 360 px los créditos del mapa ocupan dos renglones: el chip va encima de ellos (V2-060). */
-@media (max-width: 22.4375rem) {
+/* Con menos de 360 px los créditos del mapa ocupan dos renglones: el chip va encima de ellos (V2-060).
+   En px: en rem, con letra grande valía para cualquier teléfono y el chip tapaba los filtros. */
+@media (max-width: 359px) {
   .recuadro-mapa .chip-ubicacion {
-    bottom: 6rem;
+    bottom: 96px;
+  }
+}
+/* 320 px con letra al 200 %: no entra entre los filtros y los créditos. Queda el botón redondo. */
+@media (max-width: 10.9375rem) {
+  .recuadro-mapa .chip-ubicacion {
+    display: none;
   }
 }
 @media (min-width: 48rem) {
