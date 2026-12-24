@@ -24,7 +24,9 @@ function Puente({ children }: { children: ReactNode }) {
   ref.current = gestor;
   const avisar = useMemo<Avisar>(
     () => (texto) => {
-      ref.current.add({ title: texto });
+      // Siempre el mismo id: el aviso nuevo sustituye al anterior y su tiempo vuelve a empezar. Con ids
+      // distintos, al cerrar el nuevo reaparecía el viejo, ya falso (V2-040).
+      ref.current.add({ id: "aviso-breve", title: texto });
     },
     [],
   );

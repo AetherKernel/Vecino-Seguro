@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Icono } from "@/components/ui/Icono";
+import { esFalloDeDescarga, recargarSiHayRed } from "@/lib/fallo-descarga";
 
 /**
  * Frontera de error de la app.
@@ -19,6 +20,23 @@ export default function ErrorApp({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const sinDescargar = esFalloDeDescarga(error);
+  const [estado, setEstado] = useState<"quieto" | "probando" | "sin_red">("quieto");
+
+  const reintentar = () => {
+    if (!sinDescargar) {
+      reset();
+      return;
+    }
+    setEstado("probando");
+    void recargarSiHayRed(
+      () => fetch("/icon.svg", { cache: "no-store" }),
+      () => window.location.reload(),
+    ).then((r) => {
+      if (r === "sin_red") setEstado("sin_red");
+    });
+  };
+
   useEffect(() => {
     // En Vercel esto queda en los logs de runtime del deploy.
     console.error("[vecino-seguro] error en la interfaz:", error);
@@ -29,22 +47,26 @@ export default function ErrorApp({
       <span className="grid h-14 w-14 place-items-center rounded-2xl bg-alerta/12 text-alerta">
         <Icono nombre="alerta" className="h-7 w-7" />
       </span>
-      <h1 className="mt-4 text-lg font-semibold text-texto">Algo se rompió en esta pantalla</h1>
+      <h1 className="mt-4 text-lg font-semibold text-texto">
+        {sinDescargar ? "No pudimos abrir esta pantalla" : "Algo se rompió en esta pantalla"}
+      </h1>
 
       <LlamadaUrgente className="mt-4 w-full max-w-xs text-left" />
       <p className="mt-1.5 max-w-xs text-sm leading-relaxed text-suave">
-        Tus reportes siguen guardados. Puedes reintentar sin perder nada.
+        {sinDescargar
+          ? "Parece que falló la conexión. Tus reportes siguen guardados. Cuando tengas internet, toca «Reintentar»."
+          : "Tus reportes siguen guardados. Puedes reintentar sin perder nada."}
+      </p>
+      <p role="status" className="mt-1.5 max-w-xs text-sm font-medium text-ambar">
+        {estado === "sin_red" ? "Todavía no hay conexión." : null}
       </p>
       {error.digest ? (
         <p className="mt-3 font-mono text-[11px] text-tenue">ref: {error.digest}</p>
       ) : null}
 
       <FilaBotones className="mt-6 w-full max-w-xs">
-        <Boton
-          onClick={reset}
-          variante="secundario"
-        >
-          Reintentar
+        <Boton variante="secundario" onClick={reintentar} cargando={estado === "probando"}>
+          {estado === "probando" ? "Probando…" : "Reintentar"}
         </Boton>
         <BotonEnlace
           href="/"

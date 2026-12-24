@@ -724,14 +724,14 @@ export function FlujoReporte() {
         <div className="flex gap-2">
           <Link
             href="/mapa"
-            className="toque flex flex-1 items-center justify-center rounded-xl bg-superficie-alta py-3 text-sm font-medium text-texto"
+            className="toque flex flex-1 items-center justify-center rounded-xl bg-superficie-alta px-3 py-3 text-center text-sm font-medium text-texto"
           >
             Ver en el mapa
           </Link>
           <button
             type="button"
             onClick={reiniciar}
-            className="toque flex-1 rounded-xl border border-borde py-3 text-sm font-medium text-suave"
+            className="toque flex-1 rounded-xl border border-borde px-3 py-3 text-sm font-medium text-suave"
           >
             Otro reporte
           </button>

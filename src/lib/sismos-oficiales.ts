@@ -322,3 +322,12 @@ export function construirMapaIntensidad(
 
   return { sismoId, totalRespuestas: delSismo.length, zonas };
 }
+
+/** Por qué no hay sismos que mostrar. Lo dicen igual Inicio y Mapa (V2-044). */
+export function textoSinSismos(estado: { noDisponible: boolean; degradado: boolean }): string {
+  if (estado.noDisponible) {
+    return "Los sismos oficiales aún no están disponibles en esta versión de la app.";
+  }
+  if (estado.degradado) return "El IGP no responde en este momento. Se reintenta solo.";
+  return "El IGP no tiene sismos recientes que mostrar.";
+}

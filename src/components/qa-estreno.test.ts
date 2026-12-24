@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { textoSinSismos } from "@/lib/sismos-oficiales";
 
 /**
  * Lo que la revisión de QA encontró en las pantallas del estreno. Las pantallas piden todo
@@ -399,5 +400,38 @@ describe("Letra al 200 % en el mapa y el detalle (V2-028, V2-029)", () => {
     // Radio de media altura mínima (44 px): píldora con un renglón y, con dos, sin curva que pise las letras.
     expect(f).toMatch(/left-3 z-\[1100\][^"]*rounded-\[22px\]/);
     expect(f).toContain("leading-tight");
+  });
+});
+
+describe("QA de la integración a006af1 (V2-040 a V2-044)", () => {
+  it("un aviso breve sustituye al anterior: el viejo no reaparece al cerrar el nuevo (V2-040)", () => {
+    expect(leer("./ui/AvisosBreves.tsx")).toContain('add({ id: "aviso-breve", title: texto })');
+  });
+
+  it("los chips de categoría dicen cuál está activo, también «Todo» (V2-041)", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f).toContain("aria-pressed={filtro === null}");
+    expect(f).toContain("aria-pressed={activo}");
+  });
+
+  it("con letra al 200 % los datos bajan de renglón y los botones tienen relleno (V2-042)", () => {
+    expect(leer("./ui/primitivos.tsx")).toMatch(/flex flex-wrap items-baseline[\s\S]*basis-\[min-content\]/);
+    expect(leer("./reportar/FlujoReporte.tsx")).toMatch(/px-3 py-3 text-center[^>]*>\s*Ver en el mapa/);
+  });
+
+  it("sin Google, los textos no hablan de despliegues ni prometen entrar con Google (V2-043, V2-044)", () => {
+    for (const ruta of ["./cuenta/AccesoGoogle.tsx", "./circulo/PanelCirculo.tsx"]) {
+      expect(leer(ruta)).not.toMatch(/este despliegue|puerta de\s+entrada/);
+    }
+    expect(leer("../app/page.tsx")).not.toContain("Entras con Google");
+    expect(leer("./inicio/NotaAcceso.tsx")).toContain("if (!useGoogleDisponible()) return null;");
+  });
+
+  it("Inicio y Mapa explican igual que no hay sismos (V2-044)", () => {
+    expect(leer("./inicio/UltimoSismo.tsx")).toContain("textoSinSismos(");
+    expect(leer("./mapa/MapaReportes.tsx")).toContain("textoSinSismos(sismos)");
+    expect(textoSinSismos({ noDisponible: true, degradado: true })).toContain("aún no están disponibles");
+    expect(textoSinSismos({ noDisponible: false, degradado: true })).toContain("no responde");
+    expect(textoSinSismos({ noDisponible: false, degradado: false })).toContain("no tiene sismos recientes");
   });
 });
