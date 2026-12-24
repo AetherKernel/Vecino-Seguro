@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { coordenadaDeDistrito, listaDistritos } from "@/lib/zonas";
+import { archivos } from "@/textos-visibles.test.util";
 
 const leer = (ruta: string) => readFileSync(join(process.cwd(), ruta), "utf8");
 
@@ -46,6 +47,23 @@ describe("Base UI (ADR-120)", () => {
     ]) {
       expect(leer(ruta), ruta).not.toMatch(/^import .*(reportes\/HojaDetalle|\/BuscarDistrito)"/m);
     }
+  });
+
+  it("Base UI solo está en cuatro piezas, y ninguna viaja de más con la pantalla (ADR-123)", () => {
+    const raiz = process.cwd();
+    const fuentes = [...archivos(join(raiz, "src"))].map((ruta) => ({
+      rel: relative(raiz, ruta).replaceAll("\\", "/"),
+      texto: readFileSync(ruta, "utf8"),
+    }));
+    const queUsan = (re: RegExp) => fuentes.filter((f) => re.test(f.texto)).map((f) => f.rel);
+    expect(queUsan(/["']@base-ui\/react/).sort()).toEqual([
+      "src/components/mapa/BuscarDistrito.tsx",
+      "src/components/reportes/HojaDetalle.tsx",
+      "src/components/ui/AvisosBreves.tsx",
+      "src/components/ui/Dialogo.tsx",
+    ]);
+    // Dialogo pesa unos 25 kB: quien lo use, con `bajoDemanda` (`import()` sí se permite) o tras decidirlo.
+    expect(queUsan(/(?:from|import)\s+["'][^"']*\/Dialogo["']/)).toEqual([]);
   });
 
   it("ninguna pantalla usa next/dynamic: si falla una descarga, tumba la página y no reintenta", () => {

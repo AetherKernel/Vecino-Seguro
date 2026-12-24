@@ -14,7 +14,7 @@ import {
 /**
  * Validador de estilos (ADR-118). Puro: recibe cualquier valor y devuelve el estilo ya
  * tipado o la lista de problemas en palabras simples. Un estilo que no pasa NO se carga y la
- * app usa Noche.
+ * app usa el de fábrica.
  *
  * Rechaza claves desconocidas, así que un estilo no puede traer CSS, HTML, scripts ni
  * enlaces: todo valor es un hex estricto, un elemento de una lista cerrada o un texto corto

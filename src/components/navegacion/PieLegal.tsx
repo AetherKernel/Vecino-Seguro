@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { BotonEnlace } from "@/components/ui/BotonEnlace";
 
 const ENLACES_LEGALES = [
   { href: "/terminos", texto: "Términos" },
@@ -19,13 +19,9 @@ export function PieLegal() {
   return (
     <nav aria-label="Legal" className="mt-2 flex flex-wrap justify-center gap-x-4">
       {ENLACES_LEGALES.map((e) => (
-        <Link
-          key={e.href}
-          href={e.href}
-          className="toque inline-flex items-center justify-center text-xs text-tenue underline"
-        >
+        <BotonEnlace key={e.href} href={e.href} variante="texto">
           {e.texto}
-        </Link>
+        </BotonEnlace>
       ))}
     </nav>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Boton, type VarianteBoton } from "./Boton";
 import { useRecargaSegura } from "./useRecargaSegura";
 
 /**
@@ -10,13 +11,15 @@ import { useRecargaSegura } from "./useRecargaSegura";
 export function BotonReintento({
   fallos,
   reintentar,
+  variante,
   className,
   textoReintentar = "Reintentar",
   textoRecargar = "Recargar",
 }: {
   fallos: number;
   reintentar: () => void;
-  className: string;
+  variante?: Exclude<VarianteBoton, "icono">;
+  className?: string;
   textoReintentar?: ReactNode;
   textoRecargar?: ReactNode;
 }) {
@@ -24,14 +27,14 @@ export function BotonReintento({
   const toca = fallos > 1;
   return (
     <>
-      <button
-        type="button"
+      <Boton
+        variante={variante}
         onClick={toca ? () => recargar() : reintentar}
-        disabled={estado === "probando"}
+        cargando={estado === "probando"}
         className={className}
       >
         {estado === "probando" ? "Probando…" : toca ? textoRecargar : textoReintentar}
-      </button>
+      </Boton>
       {toca ? (
         <p role="status" className="w-full text-center text-xs font-medium text-ambar">
           {estado === "sin_red" ? "Todavía no hay conexión." : null}

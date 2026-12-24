@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
@@ -74,12 +74,25 @@ describe("una pantalla que no se pudo descargar (V2-045)", () => {
     const layout = leer("../app/layout.tsx");
     expect(layout).not.toContain('from "next/link"');
     expect(layout).toContain("<PieLegal />");
-    const importados = [...layout.matchAll(/from "@\/(components\/[^"]+)"/g)].map((m) => m[1]);
-    expect(importados.length).toBeGreaterThan(8);
-    const deServidorConEnlace = importados.filter((ruta) => {
-      const fuente = leer(`../${ruta}.tsx`);
-      return fuente.includes('from "next/link"') && !/^\s*"use client"/.test(fuente);
-    });
+    expect(layout).not.toContain("BotonEnlace");
+    // Tampoco a través de otra pieza de servidor (`BotonEnlace` usa `Link` por dentro): se siguen
+    // los imports hasta llegar a uno de cliente.
+    const deServidorConEnlace: string[] = [];
+    const vistos = new Set<string>();
+    const seguir = (ruta: string) => {
+      if (vistos.has(ruta)) return;
+      vistos.add(ruta);
+      const archivo = new URL(`../components/${ruta}.tsx`, import.meta.url);
+      if (!existsSync(archivo)) return;
+      const fuente = readFileSync(archivo, "utf8");
+      if (/^\s*"use client"/.test(fuente)) return;
+      if (fuente.includes('from "next/link"')) deServidorConEnlace.push(ruta);
+      const carpeta = ruta.slice(0, ruta.lastIndexOf("/") + 1);
+      for (const m of fuente.matchAll(/from "(?:@\/components\/([^"]+)|\.\/([^"]+))"/g))
+        seguir(m[1] ?? carpeta + m[2]);
+    };
+    for (const m of layout.matchAll(/from "@\/components\/([^"]+)"/g)) seguir(m[1] ?? "");
+    expect(vistos.size).toBeGreaterThan(8);
     expect(deServidorConEnlace).toEqual([]);
   });
 });

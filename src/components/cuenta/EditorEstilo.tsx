@@ -3,6 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { useAvisoBreve } from "@/components/ui/AvisosBreves";
+import { Boton, FilaBotones } from "@/components/ui/Boton";
+import { CampoLista, CampoTexto } from "@/components/ui/Campo";
+import { Tarjeta } from "@/components/ui/primitivos";
 import { estiloPorDefecto } from "@/lib/estilos/catalogo";
 import {
   MAXIMO_ESTILOS_PROPIOS,
@@ -52,6 +55,11 @@ const NOMBRE_CONTRASTE: Record<NivelContraste, string> = {
   normal: "Normal",
   alto: "Alto (más fácil de leer)",
 };
+/** Con letra grande, menos columnas en vez de textos encimados. */
+const OPCIONES = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.5rem),1fr))] gap-2";
+/** El radio va oculto: su foco se dibuja en la etiqueta. */
+const OPCION =
+  "toque flex cursor-pointer items-center justify-center rounded-xl border border-borde bg-superficie px-2 text-sm text-texto has-[:checked]:border-marca has-[:checked]:font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-marca";
 const NOMBRE_ESQUEMA: Record<Esquema, string> = { oscuro: "Oscuro", claro: "Claro" };
 
 function Editando({
@@ -123,40 +131,28 @@ function Editando({
   ];
 
   return (
-    <div className="tarjeta space-y-4 p-3">
+    <Tarjeta como="div" relleno="ninguno" className="space-y-4 p-3">
       <h3 ref={titulo} tabIndex={-1} className="text-sm font-semibold text-texto outline-none">
         {nuevo ? "Crear mi estilo" : "Editar mi estilo"}
       </h3>
       <VistaPrevia estilo={borrador} />
 
-      <div>
-        <label htmlFor="nombre-estilo" className="mb-1 block text-xs font-semibold text-texto">
-          Nombre de tu estilo
-        </label>
-        <input
-          id="nombre-estilo"
-          value={borrador.nombre}
-          maxLength={24}
-          autoComplete="off"
-          onChange={(e) => setBorrador((b) => ({ ...b, nombre: e.target.value }))}
-          aria-invalid={problemaNombre ? true : undefined}
-          aria-describedby={problemaNombre ? "error-nombre-estilo" : undefined}
-          className="toque w-full rounded-xl border border-borde bg-superficie px-3 text-sm text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-marca"
-        />
-        {problemaNombre ? (
-          <p id="error-nombre-estilo" className="mt-1 text-xs text-alerta">
-            El nombre {problemaNombre}.
-          </p>
-        ) : null}
-      </div>
+      <CampoTexto
+        etiqueta="Nombre de tu estilo"
+        value={borrador.nombre}
+        maxLength={24}
+        autoComplete="off"
+        onChange={(e) => setBorrador((b) => ({ ...b, nombre: e.target.value }))}
+        error={problemaNombre ? `El nombre ${problemaNombre}.` : null}
+      />
 
       <fieldset>
         <legend className="mb-1 text-xs font-semibold text-texto">¿Claro u oscuro?</legend>
-        <div className="grid grid-cols-2 gap-2">
+        <div className={OPCIONES}>
           {ESQUEMAS_EDITOR.map((e) => (
             <label
               key={e}
-              className="toque flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-borde bg-superficie text-sm text-texto has-[:checked]:border-marca has-[:checked]:font-semibold"
+              className={OPCION}
             >
               <input
                 type="radio"
@@ -192,11 +188,11 @@ function Editando({
 
       <fieldset>
         <legend className="mb-1 text-xs font-semibold text-texto">Bordes</legend>
-        <div className="grid grid-cols-3 gap-2">
+        <div className={OPCIONES}>
           {RADIOS.map((r) => (
             <label
               key={r}
-              className="toque flex cursor-pointer items-center justify-center rounded-xl border border-borde bg-superficie text-sm text-texto has-[:checked]:border-marca has-[:checked]:font-semibold"
+              className={OPCION}
             >
               <input
                 type="radio"
@@ -240,10 +236,11 @@ function Editando({
                     />
                     <code className="w-16 text-xs text-tenue">{borrador.colores[token]}</code>
                     {sug ? (
-                      <button
-                        type="button"
+                      <Boton
                         onClick={() => cambiarColor(token, sug.sugerido)}
-                        className="toque flex w-full items-center gap-2 rounded-lg border border-borde bg-superficie-alta px-3 text-xs font-semibold text-texto"
+                        variante="secundario"
+                        tamano="chico"
+                        className="w-full"
                       >
                         <span
                           aria-hidden="true"
@@ -251,7 +248,7 @@ function Editando({
                           style={{ background: sug.sugerido }}
                         />
                         Usar el color más cercano que sí se lee ({sug.sugerido})
-                      </button>
+                      </Boton>
                     ) : null}
                   </div>
                 );
@@ -260,47 +257,30 @@ function Editando({
           </fieldset>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor="mapa-estilo" className="mb-1 block text-xs font-semibold text-texto">
-                Mapa de fondo
-              </label>
-              <select
-                id="mapa-estilo"
-                value={borrador.mapaBase}
-                onChange={(e) =>
-                  setBorrador((b) => ({ ...b, mapaBase: e.target.value as MapaBase }))
-                }
-                className="toque w-full rounded-xl border border-borde bg-superficie px-3 text-sm text-texto"
-              >
-                {MAPAS_BASE.map((m) => (
-                  <option key={m} value={m}>
-                    {NOMBRE_MAPA[m]}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label
-                htmlFor="contraste-estilo"
-                className="mb-1 block text-xs font-semibold text-texto"
-              >
-                Contraste
-              </label>
-              <select
-                id="contraste-estilo"
-                value={borrador.contraste}
-                onChange={(e) =>
-                  setBorrador((b) => ({ ...b, contraste: e.target.value as NivelContraste }))
-                }
-                className="toque w-full rounded-xl border border-borde bg-superficie px-3 text-sm text-texto"
-              >
-                {(["normal", "alto"] as const).map((n) => (
-                  <option key={n} value={n}>
-                    {NOMBRE_CONTRASTE[n]}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <CampoLista
+              etiqueta="Mapa de fondo"
+              value={borrador.mapaBase}
+              onChange={(e) => setBorrador((b) => ({ ...b, mapaBase: e.target.value as MapaBase }))}
+            >
+              {MAPAS_BASE.map((m) => (
+                <option key={m} value={m}>
+                  {NOMBRE_MAPA[m]}
+                </option>
+              ))}
+            </CampoLista>
+            <CampoLista
+              etiqueta="Contraste"
+              value={borrador.contraste}
+              onChange={(e) =>
+                setBorrador((b) => ({ ...b, contraste: e.target.value as NivelContraste }))
+              }
+            >
+              {(["normal", "alto"] as const).map((n) => (
+                <option key={n} value={n}>
+                  {NOMBRE_CONTRASTE[n]}
+                </option>
+              ))}
+            </CampoLista>
           </div>
 
           {conNumeros.length > 0 ? (
@@ -315,7 +295,7 @@ function Editando({
 
       <div aria-live="polite" className="space-y-1.5 text-xs">
         {revision.valido ? (
-          <p className="font-semibold text-marca">
+          <p className="font-semibold text-exito">
             Todo se lee bien, en la app y en el mapa. Puedes guardarlo.
           </p>
         ) : (
@@ -333,24 +313,21 @@ function Editando({
         {errorAlGuardar ? <p className="text-alerta">{errorAlGuardar}</p> : null}
       </div>
 
-      <div className="flex gap-2">
-        <button
-          type="button"
+      <FilaBotones>
+        <Boton
           onClick={guardar}
           disabled={!revision.valido || problemaNombre !== null}
-          className="toque flex-1 rounded-xl bg-marca px-4 text-sm font-semibold text-sobre-marca disabled:cursor-not-allowed disabled:opacity-40"
         >
           Guardar en este teléfono
-        </button>
-        <button
-          type="button"
+        </Boton>
+        <Boton
           onClick={onCerrar}
-          className="toque rounded-xl border border-borde px-4 text-sm font-semibold text-texto"
+          variante="secundario"
         >
           Cancelar
-        </button>
-      </div>
-    </div>
+        </Boton>
+      </FilaBotones>
+    </Tarjeta>
   );
 }
 
@@ -388,7 +365,7 @@ export function EditorEstilo() {
   }
 
   const empezar = () => {
-    // Se empieza por Noche con su color principal: lo primero que se ve ya es un estilo válido.
+    // Se empieza por el esquema oscuro con el color principal del estilo de fábrica: lo primero que se ve ya es un estilo válido.
     const marca = estiloPorDefecto().colores.marca;
     setEditando(
       estiloSencillo({ esquema: "oscuro", marca, radio: "suave" }, idPropioNuevo(), "Mi estilo")
@@ -407,42 +384,41 @@ export function EditorEstilo() {
       ) : (
         <ul className="space-y-2">
           {propios.map((p) => (
-            <li key={p.id} className="tarjeta flex items-center gap-2 p-2">
-              <span className="min-w-0 flex-1 truncate text-sm font-semibold text-texto">
+            <Tarjeta como="li" key={p.id} relleno="ninguno" className="flex flex-wrap items-center gap-2 p-2">
+              <span className="min-w-[min(100%,8rem)] flex-1 truncate text-sm font-semibold text-texto">
                 {p.nombre}
               </span>
-              <button
+              <Boton
                 ref={(el) => {
                   if (el) botonesEditar.current.set(p.id, el);
                   else botonesEditar.current.delete(p.id);
                 }}
-                type="button"
                 onClick={() => setEditando({ ...p })}
-                className="toque rounded-lg border border-borde px-3 text-xs font-semibold text-texto"
+                variante="secundario"
+                tamano="chico"
               >
                 Editar
-              </button>
-              <button
-                type="button"
+              </Boton>
+              <Boton
                 onClick={() => actualizarPropios(borrarEstiloPropio(p.id))}
                 aria-label={`Borrar el estilo ${p.nombre}`}
-                className="toque rounded-lg border border-borde px-3 text-xs font-semibold text-alerta"
+                variante="peligro"
+                tamano="chico"
               >
                 Borrar
-              </button>
-            </li>
+              </Boton>
+            </Tarjeta>
           ))}
         </ul>
       )}
-      <button
+      <Boton
         ref={botonCrear}
-        type="button"
         onClick={empezar}
         disabled={lleno}
-        className="toque w-full rounded-xl bg-marca px-4 text-sm font-semibold text-sobre-marca disabled:cursor-not-allowed disabled:opacity-40"
+        className="w-full"
       >
         Crear mi estilo
-      </button>
+      </Boton>
       {lleno ? (
         <p className="text-xs text-suave">
           Ya tienes {MAXIMO_ESTILOS_PROPIOS} estilos propios. Borra uno para crear otro.

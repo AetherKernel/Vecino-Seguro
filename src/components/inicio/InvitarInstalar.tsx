@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { Icono } from "@/components/ui/Icono";
+import { Tarjeta } from "@/components/ui/primitivos";
 import {
   CLAVE_INSTALACION,
   debeInvitar,
@@ -100,30 +102,27 @@ export function InvitarInstalar() {
         : "Se abre en su propia ventana, sin barra del navegador.";
 
   return (
-    <div className="tarjeta flex items-start gap-3 p-4" role="region" aria-label="Instalar la app">
+    <Tarjeta como="div" className="flex items-start gap-3" role="region" aria-label="Instalar la app">
       <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-superficie-alta text-marca">
         <Icono nombre="inicio" className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1">
         <h3 className="text-sm font-semibold text-texto">{titulo}</h3>
         <p className="mt-0.5 text-xs leading-relaxed text-suave">{texto}</p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <button
-            type="button"
+        <FilaBotones className="mt-3">
+          <Boton
             onClick={cerrar}
-            className="toque rounded-xl border border-borde text-sm font-medium text-suave"
+            variante="secundario"
           >
             Ahora no
-          </button>
-          <button
-            type="button"
+          </Boton>
+          <Boton
             onClick={plataforma === "ios" ? cerrar : () => void instalar()}
-            className="toque rounded-xl bg-marca text-sm font-semibold text-sobre-marca"
           >
             {plataforma === "ios" ? "Entendido" : "Instalar"}
-          </button>
-        </div>
+          </Boton>
+        </FilaBotones>
       </div>
-    </div>
+    </Tarjeta>
   );
 }

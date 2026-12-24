@@ -7,8 +7,11 @@ import QRCode from "qrcode";
 import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
+import { Boton, clasesDeBoton, FilaBotones } from "@/components/ui/Boton";
+import { CampoTexto } from "@/components/ui/Campo";
+import { GrupoChips } from "@/components/ui/GrupoChips";
 import { Icono } from "@/components/ui/Icono";
-import { Aviso } from "@/components/ui/primitivos";
+import { Aviso, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import {
   DURACIONES_COMPARTIR,
   leerInvitacion,
@@ -148,20 +151,16 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
   };
 
   return (
-    <div className="tarjeta space-y-3 p-4">
+    <Tarjeta como="div" className="space-y-3">
       {aceptada ? (
         <div role="status" className="space-y-3">
           <Aviso tono="info" icono="check">
             {nombre.trim()} aceptó: cuando esté compartiendo, verás dónde está en el mapa y en tu
             Círculo.
           </Aviso>
-          <button
-            type="button"
-            onClick={onCerrar}
-            className="toque w-full rounded-xl bg-marca text-sm font-semibold text-sobre-marca"
-          >
+          <Boton onClick={onCerrar} className="w-full">
             Listo
-          </button>
+          </Boton>
         </div>
       ) : !enlace ? (
         <>
@@ -178,48 +177,38 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
             Genera un código y muéstraselo (o mándale el enlace). Cuando lo acepte, esa
             persona decide por cuánto tiempo te comparte su ubicación.
           </p>
-          <label className="block">
-            <span className="text-xs text-texto">Nombre (solo lo ves tú)</span>
-            <input
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
-              placeholder="Rosa (mamá)"
-              className="toque mt-1 w-full rounded-lg border border-borde bg-superficie-alta px-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
-            />
-          </label>
-          <label className="block">
-            <span className="text-xs text-texto">Teléfono (opcional, para llamarla a un toque)</span>
-            <input
-              value={telefono}
-              onChange={(e) => setTelefono(e.target.value)}
-              placeholder="+51 987 654 321"
-              inputMode="tel"
-              className="toque mt-1 w-full rounded-lg border border-borde bg-superficie-alta px-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
-            />
-          </label>
+          <CampoTexto
+            etiqueta="Nombre (solo lo ves tú)"
+            value={nombre}
+            onChange={(e) => setNombre(e.target.value)}
+            placeholder="Rosa (mamá)"
+          />
+          <CampoTexto
+            etiqueta="Teléfono (opcional, para llamarla a un toque)"
+            value={telefono}
+            onChange={(e) => setTelefono(e.target.value)}
+            placeholder="+51 987 654 321"
+            inputMode="tel"
+          />
           {error ? (
-            <Aviso tono="alerta" icono="alerta">
-              {error}
-            </Aviso>
+            <div role="alert">
+              <Aviso tono="alerta" icono="alerta">
+                {error}
+              </Aviso>
+            </div>
           ) : null}
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={onCerrar}
-              className="toque flex-1 rounded-xl border border-borde text-sm font-medium text-suave"
-            >
+          <FilaBotones>
+            <Boton onClick={onCerrar} variante="secundario">
               Cancelar
-            </button>
-            <button
-              type="button"
+            </Boton>
+            <Boton
               disabled={nombre.trim() === "" || ocupado || canalApagado}
               aria-describedby={canalApagado ? "motivo-sin-canal" : undefined}
               onClick={() => void generar()}
-              className="toque flex-1 rounded-xl bg-marca text-sm font-semibold text-sobre-marca disabled:opacity-50"
             >
               {ocupado ? "Generando…" : "Generar código"}
-            </button>
-          </div>
+            </Boton>
+          </FilaBotones>
           {canalApagado ? (
             <p id="motivo-sin-canal" className="text-xs leading-relaxed text-tenue">
               «Generar código» está apagado porque el Círculo todavía no funciona en esta versión.
@@ -250,38 +239,25 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
             </Aviso>
           ) : null}
           {copiaManual ? (
-            <label className="block">
-              <span className="text-xs text-texto">
-                No pudimos copiarlo solos. Mantén apretado el enlace para copiarlo:
-              </span>
-              <input
-                readOnly
-                value={enlace ?? ""}
-                onFocus={(e) => e.currentTarget.select()}
-                className="toque mt-1 w-full rounded-lg border border-borde bg-superficie-alta px-3 font-mono text-xs text-texto"
-              />
-            </label>
+            <CampoTexto
+              etiqueta="No pudimos copiarlo solos. Mantén apretado el enlace para copiarlo:"
+              readOnly
+              value={enlace ?? ""}
+              onFocus={(e) => e.currentTarget.select()}
+            />
           ) : null}
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => void compartir()}
-              className="toque flex flex-1 items-center justify-center gap-2 rounded-xl bg-marca text-sm font-semibold text-sobre-marca"
-            >
+          <FilaBotones>
+            <Boton onClick={() => void compartir()}>
               <Icono nombre="enlace" className="h-4 w-4" />
               {copiado ? "Enlace copiado" : "Enviar enlace"}
-            </button>
-            <button
-              type="button"
-              onClick={onCerrar}
-              className="toque flex-1 rounded-xl border border-borde text-sm font-medium text-suave"
-            >
+            </Boton>
+            <Boton onClick={onCerrar} variante="secundario">
               Listo
-            </button>
-          </div>
+            </Boton>
+          </FilaBotones>
         </>
       )}
-    </div>
+    </Tarjeta>
   );
 }
 
@@ -390,7 +366,7 @@ function LeerCodigo({
   useEffect(() => () => pararRef.current(), []);
 
   return (
-    <div className="tarjeta space-y-3 p-4">
+    <Tarjeta como="div" className="space-y-3">
       <p className="text-sm font-medium text-texto">Leer el código de alguien</p>
 
       {/* Siempre montado: el arreglo de la camara depende de que el ref exista ANTES
@@ -403,14 +379,10 @@ function LeerCodigo({
         aria-label="Vista de la cámara para escanear el código QR"
       />
       {!escaneando ? (
-        <button
-          type="button"
-          onClick={() => void escanear()}
-          className="toque flex w-full items-center justify-center gap-2 rounded-xl bg-marca text-sm font-semibold text-sobre-marca"
-        >
+        <Boton onClick={() => void escanear()} className="w-full">
           <Icono nombre="camara" className="h-4 w-4" />
           Escanear QR
-        </button>
+        </Boton>
       ) : null}
 
       <div className="flex items-center gap-2">
@@ -419,43 +391,48 @@ function LeerCodigo({
         <span className="h-px flex-1 bg-borde" />
       </div>
 
-      <div className="flex gap-2">
-        <input
-          value={pegado}
-          onChange={(e) => {
-            setPegado(e.target.value);
-            setError(null);
-          }}
-          placeholder="https://…/circulo#v=…"
-          className="toque min-w-0 flex-1 rounded-lg border border-borde bg-superficie-alta px-3 font-mono text-xs text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
-        />
-        <button
-          type="button"
+      <div className="flex flex-wrap gap-2">
+        <div className="min-w-[min(100%,9rem)] flex-1">
+          <CampoTexto
+            etiqueta="Enlace de la invitación"
+            etiquetaOculta
+            value={pegado}
+            onChange={(e) => {
+              setPegado(e.target.value);
+              setError(null);
+            }}
+            placeholder="https://…/circulo#v=…"
+          />
+        </div>
+        <Boton
           disabled={pegado.trim() === ""}
           onClick={() => procesar(pegado)}
-          className="toque shrink-0 rounded-xl border border-marca/40 bg-marca/10 px-4 text-sm font-semibold text-marca disabled:opacity-50"
+          variante="secundario"
+          className="shrink-0"
         >
           Usar
-        </button>
+        </Boton>
       </div>
 
       {error ? (
-        <Aviso tono="alerta" icono="alerta">
-          {error}
-        </Aviso>
+        <div role="alert">
+          <Aviso tono="alerta" icono="alerta">
+            {error}
+          </Aviso>
+        </div>
       ) : null}
 
-      <button
-        type="button"
+      <Boton
         onClick={() => {
           pararRef.current();
           onCerrar();
         }}
-        className="toque w-full rounded-xl border border-borde text-sm font-medium text-suave"
+        variante="secundario"
+        className="w-full"
       >
         Cancelar
-      </button>
-    </div>
+      </Boton>
+    </Tarjeta>
   );
 }
 
@@ -474,7 +451,7 @@ function Consentimiento({
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <div className="tarjeta space-y-3 border-marca/30 p-4">
+    <Tarjeta como="div" className="space-y-3 border-marca/30">
       <p className="text-sm font-medium text-texto">
         <span className="font-mono text-marca">{invitacion.alias}</span> quiere ver tu ubicación
       </p>
@@ -486,43 +463,32 @@ function Consentimiento({
         persona verá en unos segundos que dejaste de compartir.
       </p>
 
-      <fieldset>
-        <legend className="text-xs text-texto">¿Por cuánto tiempo?</legend>
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
-          {DURACIONES_COMPARTIR.map((d) => (
-            <button
-              key={d.id}
-              type="button"
-              onClick={() => setDuracion(d.id)}
-              aria-pressed={duracion === d.id}
-              className={`toque rounded-lg border px-3 py-2 text-xs font-medium transition ${
-                duracion === d.id
-                  ? "border-marca bg-marca/15 text-marca"
-                  : "border-borde bg-superficie-alta text-suave"
-              }`}
-            >
-              {d.etiqueta}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      <div>
+        {/* El grupo ya lleva este nombre: sin `aria-hidden` se oiría dos veces. */}
+        <p aria-hidden className="mb-1.5 text-xs font-semibold text-texto">
+          ¿Por cuánto tiempo?
+        </p>
+        <GrupoChips
+          etiqueta="¿Por cuánto tiempo?"
+          opciones={DURACIONES_COMPARTIR.map((d) => ({ valor: d.id, texto: d.etiqueta }))}
+          valor={duracion}
+          onCambio={setDuracion}
+        />
+      </div>
 
       {error ? (
-        <Aviso tono="alerta" icono="alerta">
-          {error}
-        </Aviso>
+        <div role="alert">
+          <Aviso tono="alerta" icono="alerta">
+            {error}
+          </Aviso>
+        </div>
       ) : null}
 
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={onCerrar}
-          className="toque flex-1 rounded-xl border border-borde text-sm font-medium text-suave"
-        >
+      <FilaBotones>
+        <Boton onClick={onCerrar} variante="secundario">
           Ahora no
-        </button>
-        <button
-          type="button"
+        </Boton>
+        <Boton
           onClick={() => {
             // El permiso de ubicación se pide en este mismo toque: sin él, el navegador no
             // entrega ninguna posición y no se compartiría nada (V1-009).
@@ -537,12 +503,11 @@ function Consentimiento({
               );
             }
           }}
-          className="toque flex-1 rounded-xl bg-marca text-sm font-semibold text-sobre-marca"
         >
           Compartir mi ubicación
-        </button>
-      </div>
-    </div>
+        </Boton>
+      </FilaBotones>
+    </Tarjeta>
   );
 }
 
@@ -610,12 +575,14 @@ export function VincularCirculo() {
 
   return (
     <section className="space-y-2">
-      <h2 className="etiqueta-seccion">Vincular por QR o enlace</h2>
+      <TituloSeccion>Vincular por QR o enlace</TituloSeccion>
 
       {aviso ? (
-        <Aviso tono="alerta" icono="alerta">
-          {aviso}
-        </Aviso>
+        <div role="alert">
+          <Aviso tono="alerta" icono="alerta">
+            {aviso}
+          </Aviso>
+        </div>
       ) : null}
       {corte ? (
         <div role="status">
@@ -636,24 +603,16 @@ export function VincularCirculo() {
       {pendiente ? <Consentimiento invitacion={pendiente} onCerrar={() => setPendiente(null)} /> : null}
 
       {vista === "cerrado" && !pendiente ? (
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => setVista("mostrar")}
-            className="toque flex flex-1 items-center justify-center gap-2 rounded-xl border border-marca/40 bg-marca/10 text-sm font-semibold text-marca"
-          >
+        <FilaBotones>
+          <Boton onClick={() => setVista("mostrar")}>
             <Icono nombre="personas" className="h-4 w-4" />
             Mostrar mi código
-          </button>
-          <button
-            type="button"
-            onClick={() => setVista("leer")}
-            className="toque flex flex-1 items-center justify-center gap-2 rounded-xl border border-borde bg-superficie text-sm font-semibold text-texto"
-          >
+          </Boton>
+          <Boton onClick={() => setVista("leer")} variante="secundario">
             <Icono nombre="camara" className="h-4 w-4" />
             Leer un código
-          </button>
-        </div>
+          </Boton>
+        </FilaBotones>
       ) : null}
 
       {vista === "mostrar" ? <MostrarCodigo onCerrar={() => setVista("cerrado")} /> : null}
@@ -687,13 +646,9 @@ export function VincularCirculo() {
           <Aviso tono="info" icono="ubicacion">
             Todavía no compartes nada: falta que permitas la ubicación de este teléfono.
           </Aviso>
-          <button
-            type="button"
-            onClick={solicitar}
-            className="toque mt-2 w-full rounded-xl bg-marca text-sm font-semibold text-sobre-marca"
-          >
+          <Boton onClick={solicitar} className="mt-2 w-full">
             Permitir la ubicación
-          </button>
+          </Boton>
         </div>
       ) : null}
       {activos.length > 0 && compartir === "bloqueada" ? (
@@ -714,8 +669,8 @@ export function VincularCirculo() {
       ) : null}
 
       {activos.length > 0 ? (
-        <div className="tarjeta divide-y divide-borde p-0">
-          <p className="px-4 pt-3 text-xs font-medium text-texto">
+        <Tarjeta como="div" relleno="ninguno" className="divide-y divide-borde">
+          <p className="px-4 pb-2 pt-3 text-xs font-medium text-texto">
             {compartir === "compartiendo"
               ? "Compartes tu ubicación con"
               : "Aceptaste compartir tu ubicación con"}
@@ -725,8 +680,9 @@ export function VincularCirculo() {
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-marca/15 text-marca">
                 <Icono nombre="ubicacion" className="h-4 w-4" />
               </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-mono text-xs text-texto">{o.aliasObservador}</p>
+              {/* Quien recibe tu ubicación se lee entero: el alias baja de renglón y, si no cabe, el botón. */}
+              <div className="min-w-[min(100%,5.5rem)] flex-1">
+                <p className="font-mono text-xs text-texto [overflow-wrap:anywhere]">{o.aliasObservador}</p>
                 <p className="text-xs text-tenue">{restanteLegible(o.expiraEn, ahora)}</p>
               </div>
               <BotonConfirmar
@@ -740,11 +696,11 @@ export function VincularCirculo() {
                     if (!avisado) setAviso("Tu teléfono ya no envía tu ubicación. No pudimos avisar al canal: tu contacto te verá como \u201csin señal\u201d.");
                   });
                 }}
-                className="toque shrink-0 rounded-xl border border-alerta/40 px-3 text-xs font-semibold text-alerta"
+                className={clasesDeBoton("peligro", "chico")}
               />
             </div>
           ))}
-        </div>
+        </Tarjeta>
       ) : null}
     </section>
   );

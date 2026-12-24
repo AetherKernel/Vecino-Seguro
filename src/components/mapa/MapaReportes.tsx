@@ -8,10 +8,12 @@ import { TarjetaReporte } from "@/components/reportes/TarjetaReporte";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { TarjetaSismo } from "@/components/sismos/ListaSismos";
 import { useSismosOficiales } from "@/components/sismos/useSismosOficiales";
+import { Boton } from "@/components/ui/Boton";
+import { GrupoChips } from "@/components/ui/GrupoChips";
 import { Icono } from "@/components/ui/Icono";
 import { bajoDemanda, type FalloDeCarga } from "@/components/ui/bajoDemanda";
 import { BotonReintento } from "@/components/ui/BotonReintento";
-import { Aviso } from "@/components/ui/primitivos";
+import { Aviso, TituloSeccion } from "@/components/ui/primitivos";
 import { CATEGORIAS } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import { estadoDeContacto, reporteMasCercano } from "@/lib/circulo";
@@ -83,11 +85,7 @@ function TarjetaFalloMapa({ fallos, onReintentar }: { fallos: number; onReintent
           ? "Sigue sin cargar. Tus avisos están aquí abajo, en la lista. Si tienes conexión, recarga la página."
           : "Tus avisos siguen aquí abajo, en la lista. Revisa tu conexión y vuelve a intentar."}
       </p>
-      <BotonReintento
-        fallos={fallos}
-        reintentar={onReintentar}
-        className="toque mx-auto rounded-xl bg-marca px-4 text-sm font-semibold text-sobre-marca"
-      />
+      <BotonReintento fallos={fallos} reintentar={onReintentar} className="mx-auto" />
     </div>
   );
 }
@@ -106,7 +104,8 @@ const BuscarDistrito = bajoDemanda(
         reintentar={reintentar}
         textoReintentar="No pudimos cargar el buscador. Toca para reintentar."
         textoRecargar="El buscador sigue sin cargar. Toca para recargar la página."
-        className="toque w-full rounded-xl border border-borde bg-superficie px-3 text-left text-sm text-suave"
+        variante="secundario"
+        className="w-full"
       />
     ),
   },
@@ -341,65 +340,37 @@ export function MapaReportes() {
         */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-[1100] flex flex-col gap-1.5 px-3 py-3 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:py-2">
           {/* Fila 2 (ADR-043): el rango de fechas, debajo del tipo de hallazgo. */}
-          <div className="sin-barra-scroll pointer-events-auto order-2 flex min-w-0 max-w-full gap-1.5 overflow-x-auto [@media(max-height:500px)]:flex-1">
-            {RANGOS_FECHA.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => setRango(r.id)}
-                aria-pressed={rango === r.id}
-                className={`toque flex shrink-0 items-center rounded-full border px-3 text-xs font-medium backdrop-blur transition ${
-                  rango === r.id
-                    ? "chip-info border-info/50 text-info"
-                    : "border-borde bg-superficie text-suave"
-                }`}
-              >
-                {r.etiqueta}
-              </button>
-            ))}
-          </div>
+          <GrupoChips
+            etiqueta="Desde cuándo"
+            opciones={RANGOS_FECHA.map((r) => ({ valor: r.id, texto: r.etiqueta }))}
+            valor={rango}
+            onCambio={setRango}
+            tono="info"
+            desplaza
+            className="pointer-events-auto order-2 [@media(max-height:500px)]:flex-1"
+          />
 
-          <div className="sin-barra-scroll pointer-events-auto order-1 flex min-w-0 max-w-full gap-1.5 overflow-x-auto [@media(max-height:500px)]:flex-1">
-            <button
-              type="button"
-              onClick={() => setFiltro(null)}
-              aria-pressed={filtro === null}
-              className={`toque flex shrink-0 items-center rounded-full border px-3.5 text-xs font-medium backdrop-blur transition ${
-                filtro === null
-                  ? "chip-marca border-marca/50 text-marca"
-                  : "border-borde bg-superficie text-suave"
-              }`}
-            >
-              Todo ({reportes.length})
-            </button>
-            {CATEGORIAS.map((c) => {
-              const total = reportes.filter((r) => r.categoria === c.id).length;
-              const activo = filtro === c.id;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setFiltro(activo ? null : c.id)}
-                  aria-pressed={activo}
-                  className={`toque flex shrink-0 items-center rounded-full border px-3.5 text-xs font-medium backdrop-blur transition ${
-                    activo ? "" : "border-borde bg-superficie text-suave"
-                  }`}
-                  style={
-                    activo
-                      ? {
-                          backgroundColor: c.color,
-                          borderColor: c.color,
-                          color: "var(--color-fondo)",
-                        }
-                      : undefined
-                  }
-                  aria-label={c.id === "sismo_sentido" ? `Sismos sentidos por vecinos (${total})` : undefined}
-                >
-                  {c.id === "sismo_sentido" ? "Sentido" : c.nombre.split(" ")[0]} ({total})
-                </button>
-              );
-            })}
-          </div>
+          <GrupoChips<IdCategoria | "todo">
+            etiqueta="Qué se muestra"
+            opciones={[
+              { valor: "todo", texto: `Todo (${reportes.length})` },
+              ...CATEGORIAS.map((c) => {
+                const total = reportes.filter((r) => r.categoria === c.id).length;
+                return {
+                  valor: c.id,
+                  texto: `${c.id === "sismo_sentido" ? "Sentido" : c.nombre.split(" ")[0]} (${total})`,
+                  nombre:
+                    c.id === "sismo_sentido" ? `Sismos sentidos por vecinos (${total})` : undefined,
+                  categoria: { color: c.color, icono: c.icono },
+                };
+              }),
+            ]}
+            valor={filtro ?? "todo"}
+            onCambio={(v) => setFiltro(v === "todo" ? null : v)}
+            alQuitar={() => setFiltro(null)}
+            desplaza
+            className="pointer-events-auto order-1 [@media(max-height:500px)]:flex-1"
+          />
         </div>
 
         <button
@@ -411,9 +382,12 @@ export function MapaReportes() {
             posicionUsuario
               ? "chip-info border-info/50 text-info"
               : "border-borde bg-superficie text-suave"
-          } ${estadoUbicacion === "buscando" ? "animate-pulse" : ""}`}
+          }`}
         >
-          <Icono nombre="ubicacion" className="h-5 w-5" />
+          <Icono
+            nombre="ubicacion"
+            className={`h-5 w-5 ${estadoUbicacion === "buscando" ? "motion-safe:animate-pulse" : ""}`}
+          />
         </button>
 
         {!posicionUsuario && estadoUbicacion !== "no_soportada" ? (
@@ -436,13 +410,14 @@ export function MapaReportes() {
           <p className="text-xs leading-snug text-suave">
             Mapa ligero: tu conexión es lenta o tienes el ahorro de datos activado.
           </p>
-          <button
-            type="button"
+          <Boton
             onClick={abrirMapaCompleto}
-            className="toque shrink-0 rounded-xl border border-borde bg-superficie-alta px-3 text-xs font-semibold text-texto"
+            variante="secundario"
+            tamano="chico"
+            className="shrink-0"
           >
             Abrir mapa completo
-          </button>
+          </Boton>
         </div>
       ) : null}
 
@@ -510,12 +485,15 @@ export function MapaReportes() {
 
       {/* --- Sismos oficiales (ADR-042) ------------------------------------ */}
       <section className="space-y-2 px-4 pb-4">
-        <div className="flex items-baseline justify-between">
-          <h2 className="etiqueta-seccion">Sismos recientes · IGP</h2>
-          {sismos.degradado && !sismos.noDisponible ? (
-            <span className="text-xs text-ambar">El IGP no responde ahora</span>
-          ) : null}
-        </div>
+        <TituloSeccion
+          accion={
+            sismos.degradado && !sismos.noDisponible ? (
+              <span className="text-xs text-ambar">El IGP no responde ahora</span>
+            ) : null
+          }
+        >
+          Sismos recientes · IGP
+        </TituloSeccion>
 
         {sismos.cargando ? (
           <p className="py-4 text-center text-sm text-tenue">Consultando al IGP…</p>
@@ -537,7 +515,7 @@ export function MapaReportes() {
         )}
       </section>
 
-      {detalle ? <HojaDetalle reporte={detalle} onCerrar={() => setSeleccionado(null)} /> : null}
+      <HojaDetalle reporte={detalle} onCerrar={() => setSeleccionado(null)} />
     </div>
   );
 }
