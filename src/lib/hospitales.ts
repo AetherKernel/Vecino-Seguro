@@ -100,18 +100,41 @@ export function numeroMarcable(telefono: string | null): string | null {
   return null;
 }
 
+const HORARIO_POR_CONFIRMAR = "Horario por confirmar";
+
 /**
- * Texto de horario para mostrar, sin prometer mas de lo que dice el registro. Un hospital de
- * categoria II o III con horario parcial casi siempre tiene emergencia y el registro no dice de que
- * servicio es ese horario: mostrarlo haria creer que de noche no atiende.
+ * Texto de horario para mostrar, sin prometer mas de lo que dice el registro.
+ *
+ * En los hospitales y clinicas de categoria II y III, un horario parcial suele ser el de
+ * consultorios o uno mal cargado ("8:00 - 8:00"): mostrarlo haria creer que la emergencia esta
+ * cerrada. Se dice que falta confirmarlo, sin afirmar tampoco que atienden las 24 horas.
  */
 export function textoHorario(
   e: Pick<Establecimiento, "horario" | "horario24h" | "categoria">,
 ): string {
   if (e.horario24h) return "Atiende las 24 horas (según el registro)";
-  if (/^I{2,3}-/.test(e.categoria ?? "")) return "Horario por confirmar: llama antes de ir";
+  if (/^I{2,3}-/.test(e.categoria ?? "")) {
+    return HORARIO_POR_CONFIRMAR;
+  }
   if (e.horario) return `Horario según el registro: ${e.horario}`;
   return "Horario no registrado: llama antes de ir";
+}
+
+/**
+ * Lo que la tarjeta dice del horario y lo que falta confirmar. Si falta algo, la tarjeta ofrece el
+ * 106 una sola vez. Sin un numero que marcar no se puede pedir «llama antes de ir».
+ */
+export function avisosDeFicha(
+  e: Pick<Establecimiento, "horario" | "horario24h" | "categoria" | "telefono">,
+): { horario: string | null; porConfirmar: string | null } {
+  const sinTelefono = numeroMarcable(e.telefono) === null;
+  const texto = textoHorario(e);
+  const sinHorario =
+    texto === HORARIO_POR_CONFIRMAR || (sinTelefono && !e.horario && !e.horario24h);
+  const horario = sinHorario ? null : texto;
+  if (sinHorario && sinTelefono) return { horario, porConfirmar: "Horario y teléfono por confirmar." };
+  if (sinHorario) return { horario, porConfirmar: "Horario por confirmar." };
+  return { horario, porConfirmar: sinTelefono ? "Teléfono por confirmar." : null };
 }
 
 /** Enlace de Google Maps para llegar: solo viaja el destino; el origen lo pone Google en su pagina. */
@@ -129,8 +152,10 @@ const paraComparar = (texto: string) =>
 function tipoParaVecino(e: DatosParaTipo): string {
   const clasif = paraComparar(e.clasificacion);
   const nombre = paraComparar(e.nombre);
-  // El registro clasifica como «instituto» a hospitales como Almenara o Rebagliati: manda el nombre.
-  if (clasif.includes("instituto") && !/\b(hospital|clinica)\b/.test(nombre)) return "Instituto de salud";
+  // El registro llama «instituto» a hospitales de EsSalud (Rebagliati, Almenara) y a alguna clínica.
+  if (clasif.includes("instituto") && !/\b(hospital|clinica)\b/.test(nombre)) {
+    return e.institucion === "EsSalud" ? "Hospital" : "Instituto de salud";
+  }
   if (clasif.includes("centros de salud")) return "Centro de salud";
   if (clasif.includes("centros medicos")) return "Centro médico";
   if (/\bclinica\b/.test(nombre)) return "Clínica";

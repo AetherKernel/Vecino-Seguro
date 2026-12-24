@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**85 decisiones registradas · 41 esperan validacion humana**
+**87 decisiones registradas · 43 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -50,7 +50,9 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-127 | Si falla una navegación, el service worker muestra una página propia con el 105, el 116 y el 106 | Probar en un Android y un iPhone reales: abrir la app con red, activar el modo avión, tocar una pestaña, llamar desde la página y volver con «Reintentar». Confirmar también que entrar con Google sigue igual. |
 | ADR-128 | Las categorías se reconocen por su icono, y el ámbar relleno queda para actuar | Confirmar en pantalla el tamaño de los puntos con icono y que «Simulado» en gris siga notándose lo suficiente. |
 | ADR-129 | El logo de la app es el Hexágono Farola del núcleo de marca y el escudo deja de usarse | José: mirar el logo en Ensayo, en un teléfono y con la app instalada. La regla de logo del núcleo sigue marcada como borrador. Kiara mantiene el Design System y tiene que enterarse de que su copia del repo se actualizó. |
-| ADR-133 | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | José: mirar en Ensayo, en un teléfono Android y en un iPhone, si te gustan los títulos con Archivo y si se nota el cambio de letra al abrir la app por primera vez. |
+| ADR-130 | Cuenta se ve en cuatro partes y el mapa se abre en el distrito elegido | José: confirmar que el mapa debe abrirse en el distrito elegido aunque la persona esté en otro sitio. |
+| ADR-133 | Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform | Toca credenciales y la forma de entrar a la base de producción. Confirmar que el usuario se crea a mano con gcloud (y no en Terraform) y que el webhook de la autoridad queda apagado. |
+| ADR-134 | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | José: mirar en Ensayo, en un teléfono Android y en un iPhone, si te gustan los títulos con Archivo y si se nota el cambio de letra al abrir la app por primera vez. |
 
 ## Indice
 
@@ -140,7 +142,9 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-127](#adr-127) | Si falla una navegación, el service worker muestra una página propia con el 105, el 116 y el 106 | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-128](#adr-128) | Las categorías se reconocen por su icono, y el ámbar relleno queda para actuar | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-129](#adr-129) | El logo de la app es el Hexágono Farola del núcleo de marca y el escudo deja de usarse | IA+Humano | aceptada | alta | Producto y UX |
-| [ADR-133](#adr-133) | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | IA+Humano | propuesta | alta | Producto y UX |
+| [ADR-130](#adr-130) | Cuenta se ve en cuatro partes y el mapa se abre en el distrito elegido | IA+Humano | propuesta | alta | Producto y UX |
+| [ADR-133](#adr-133) | Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform | IA+Humano | propuesta | alta | Implementacion tecnica, Problema e impacto |
+| [ADR-134](#adr-134) | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | IA+Humano | propuesta | alta | Producto y UX |
 
 ---
 
@@ -2284,7 +2288,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Google Places o una API con clave* — Requiere clave, facturación y enviar la ubicación; José pidió explícitamente no usar nada con costo ni clave.
 - *Capa de tráfico propia con un proveedor con clave* — Costo y datos del usuario hacia el proveedor; queda para una decisión posterior (opción B de la propuesta del bloque C).
 
-**Decision.** scripts/generar-hospitales.mjs une RENIPRESS y OpenStreetMap en src/data/hospitales.json (228 establecimientos: RENIPRESS al 2026-11-30 y OpenStreetMap al 2026-12-20; sin nombres de personas). Se incluyen los que tienen estado ACTIVO, con camas de internamiento o categoría I-4 o superior (los especializados II-E y III-E solo si dicen que atienden 24 horas), y los de OSM con emergencias o con un nombre que lo identifica como hospital o clínica, y se unen cuando coinciden por cercanía y nombre. Las fichas que no atienden urgencias o cuyo punto no se pudo confirmar se quitan, y los datos mal cargados se corrigen, en scripts/correcciones-hospitales.mjs, que el generador aplica antes y después de unir las fuentes. Si una fila de RENIPRESS no trae punto, toma el de la única ficha de OpenStreetMap con el mismo nombre. La app ordena por distancia en el teléfono (src/lib/hospitales.ts), muestra el horario tal como lo dice el registro (salvo en los de categoría II o III con horario parcial, que dicen «Horario por confirmar: llama antes de ir», porque el registro no aclara de qué servicio es), cada fuente con su fecha y su licencia (la atribución que piden ODC-By y ODbL), y siempre recuerda el 106. El botón de tráfico abre https://www.google.com/maps con el parámetro de la capa de tráfico y el centro del distrito de referencia, nunca la coordenada exacta.
+**Decision.** scripts/generar-hospitales.mjs une RENIPRESS y OpenStreetMap en src/data/hospitales.json (227 establecimientos: RENIPRESS al 2026-11-30 y OpenStreetMap al 2026-12-20; sin nombres de personas). Se incluyen los que tienen estado ACTIVO, con camas de internamiento o categoría I-4 o superior (los especializados II-E y III-E solo si dicen que atienden 24 horas), y los de OSM con emergencias o con un nombre que lo identifica como hospital o clínica, y se unen cuando coinciden por cercanía y nombre. Las fichas que no atienden urgencias o cuyo punto no se pudo confirmar se quitan, y los datos mal cargados se corrigen, en scripts/correcciones-hospitales.mjs, que el generador aplica antes de unir las fuentes y otra vez al final. Los teléfonos de los hospitales públicos de categoría II y III se contrastaron con fuentes oficiales el 2026-12-24 (scripts/telefonos-hospitales.mjs, con motivo, fuente y fecha por ficha): se corrige con una página oficial leída y otra fuente que la respalde; si las fuentes se contradicen, se quita y la tarjeta dice «Teléfono por confirmar» y ofrece el 106. Si una fila de RENIPRESS no trae punto, toma el de la única ficha de OpenStreetMap con el mismo nombre. La app ordena por distancia en el teléfono (src/lib/hospitales.ts), muestra el horario tal como lo dice el registro (salvo en categoría II y III sin un horario claro de 24 horas, donde dice «Horario por confirmar»: el parcial suele ser el de consultorios y haría creer que la emergencia está cerrada), cada fuente con su fecha y su licencia (la atribución que piden ODC-By y ODbL), y siempre recuerda el 106. El botón de tráfico abre https://www.google.com/maps con el parámetro de la capa de tráfico y el centro del distrito de referencia, nunca la coordenada exacta.
 
 **Consecuencias.**
 
@@ -2820,7 +2824,74 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ---
 
+## ADR-130
+
+### Cuenta se ve en cuatro partes y el mapa se abre en el distrito elegido
+
+`2026-12-24` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** QA midió Ensayo el 2026-12-24. Cuenta tenía diez secciones seguidas y los datos personales quedaban a 2.7 pantallas en un celular. El mapa abría encuadrando todos los avisos aunque la persona ya hubiera elegido su distrito en Inicio.
+
+**Alternativas descartadas.**
+
+- *Agregar pestañas a la barra (Estilos, Mis datos)* — Las seis pestañas son una regla de producto. Estas son partes de una sola pantalla.
+- *Un índice con enlaces a cada sección* — Deja todo a un toque, pero la pantalla sigue igual de larga y mezclada.
+- *Abrir el mapa en la ubicación de la persona cuando se conoce* — El distrito es algo que la persona eligió a propósito. Su ubicación sigue a un toque, en el botón redondo.
+
+**Decision.** Cuenta muestra una parte a la vez con los mismos botones de los filtros: Cuenta, Estilos, Reportes y Datos. Las otras se ocultan sin desmontarse, para no perder un estilo a medio crear, y #datos en la dirección abre la suya. Si la persona eligió su distrito en Inicio, el mapa se abre en el centro de ese distrito, a zoom 13; si no, sigue el encuadre de siempre.
+
+**Consecuencias.**
+
+- Quien eligió un distrito lejos de donde está abre el mapa en ese distrito, no donde está.
+- Los avisos fuera del distrito elegido no se ven al abrir el mapa: hay que alejarlo o mirar la lista, que sigue siendo de toda la red.
+- Buscar texto con el navegador no encuentra lo que está en una parte oculta de Cuenta.
+
+**Costo de revertir.** Bajo: quitar los contenedores de Cuenta y la vista inicial del mapa. No cambia datos guardados.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `src/components/cuenta/PanelCuenta.tsx`, `src/components/mapa/MapaReportes.tsx`, `src/lib/zona-elegida.ts`
+
+> **Necesita decision humana:** José: confirmar que el mapa debe abrirse en el distrito elegido aunque la persona esté en otro sitio.
+
+---
+
 ## ADR-133
+
+### Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform
+
+`2026-12-24` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** La revisión previa al día 26 (docs/DIA-26.md) encontró que infra/terraform creaba Cloud SQL en producción, pero el servicio y el job de migraciones no tenían cómo conectarse: ni montaje de Cloud SQL, ni roles/cloudsql.client, ni usuario. Además, sin edición explícita PostgreSQL 16 nace Enterprise Plus, que no admite db-g1-small, y el apply habría fallado. Terraform nunca se había validado.
+
+**Alternativas descartadas.**
+
+- *IP privada con VPC y conector o salida directa a la VPC* — Agrega red, reglas y costo (el conector cobra por hora) para una sola instancia; el socket de Cloud Run no necesita nada de eso.
+- *Conector de Cloud SQL para Node dentro del backend* — Es una dependencia nueva y cambia cómo el código abre conexiones; el socket lo da Cloud Run sin tocar el código.
+- *Crear el usuario con google_sql_user y la contraseña generada por Terraform* — La contraseña quedaría en texto plano en el estado de Terraform, que hoy vive en el equipo de quien aplica.
+- *Autenticación IAM de base de datos, sin contraseña* — El socket que monta Cloud Run no hace el inicio de sesión IAM automático; exigiría el conector en el código.
+
+**Decision.** El servicio y el job montan el socket de Cloud SQL en /cloudsql (volumen cloud_sql_instance) solo cuando crear_cloud_sql es true, y la cuenta vecino-api recibe roles/cloudsql.client. La instancia fija edition = ENTERPRISE y deja IP pública sin redes autorizadas, de modo que solo se entra por el conector (socket de Cloud Run o Cloud SQL Auth Proxy). El usuario de la base lo crea una persona con gcloud y DATABASE_URL queda postgresql://<usuario>:<clave>@/vecino?host=/cloudsql/<conexion>, cargada en Secret Manager. El webhook de la autoridad pasa a ser un secreto opcional (usar_webhook_autoridad, apagado): sin él el aviso sigue simulado. Un job de CI corre terraform fmt -check, init -backend=false y validate, sin credenciales.
+
+**Consecuencias.**
+
+- pg y exigirConexionDirecta aceptan esa dirección (backend/src/db/conexion-directa.test.ts); migraciones y servidor no cambian.
+- El usuario de la base queda fuera de Terraform: crearlo, rotar su clave o borrarlo es un paso manual documentado en docs/DIA-26.md.
+- Cloud SQL conserva una IP pública, aunque sin redes autorizadas no acepta conexiones directas.
+- Cada PR valida infra/terraform; un error de formato o de esquema del proveedor se ve antes del día del despliegue.
+- Activar el webhook exige cargar una versión del secreto antes del apply, igual que con los otros dos.
+
+**Costo de revertir.** Bajo: nada de esto está aplicado en Google Cloud. Antes del primer apply se cambia el Terraform; después, otro apply.
+
+**Sirve a.** Implementacion tecnica, Problema e impacto
+
+**Evidencia en el codigo.** `infra/terraform/main.tf`, `infra/terraform/variables.tf`, `infra/terraform/outputs.tf`, `backend/src/db/conexion-directa.test.ts`, `.github/workflows/ci.yml`, `docs/DIA-26.md`
+
+> **Necesita decision humana:** Toca credenciales y la forma de entrar a la base de producción. Confirmar que el usuario se crea a mano con gcloud (y no en Terraform) y que el webhook de la autoridad queda apagado.
+
+---
+
+## ADR-134
 
 ### La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna
 

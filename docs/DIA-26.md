@@ -1,0 +1,421 @@
+# Día 26: poner en marcha «Barrio Real» en Google Cloud
+
+Guía para el 26 de diciembre de 2026. «Barrio Real» es la base y la API de producción: Cloud Run + Cloud SQL
+(PostgreSQL 16) en São Paulo (`southamerica-east1`), creadas con [`infra/terraform`](../infra/terraform) y desplegadas
+con [`desplegar-backend.yml`](../.github/workflows/desplegar-backend.yml). Ensayo sigue como está: Vercel + Neon
+(ADR-124).
+
+**Quién hace qué.** Todo lo que crea recursos, gasta dinero o toca un secreto lo hace **José**, con su cuenta y desde
+su equipo. Ningún agente ejecuta `terraform apply`, `gcloud` con cambios ni toca un secreto. Los secretos se escriben
+directo en Secret Manager o en Vercel: nunca en el repositorio, en un archivo que se suba ni en el chat.
+
+**Qué ven los vecinos.** Nada cambia para ellos hasta el paso 11, y ese paso lo decide José. Antes de él, la app
+pública sigue guardando los avisos en cada teléfono.
+
+## El día en una pantalla
+
+| Paso | Qué se hace | Quién | Tiempo |
+|---|---|---|---|
+| 1 | Crear el espacio de Vecino Seguro en Google y ponerle la tarjeta | José | 10 min |
+| 2 | Dejar la computadora lista para hablar con Google | José | 3 min |
+| 3 | Escribir el número de la cuenta de pago en la configuración | José | 2 min |
+| 4 | Crear la base de datos y los cajones donde van las claves | José | 15 min |
+| 5 | Crear el usuario de la base y guardar las claves | José | 10 min |
+| 6 | Crear el resto: el servidor y las alertas de gasto | José | 5 min |
+| 7 | Dar permiso a GitHub para publicar | José | 5 min |
+| 8 | Pasar el código nuevo a la versión pública y publicar el servidor | José y otra persona que revise | 30 min |
+| 9 | Confirmar que el servidor queda siempre despierto | José | 2 min |
+| 10 | Conectar la app pública con el servidor | José | 5 min |
+| 11 | Que los vecinos vean los avisos de los demás | José, cuando lo decida | 5 min |
+
+Los pasos 1 a 7 no cambian nada para los vecinos y se pueden repetir o dejar a medias. Los pasos 8, 9 y 10 van seguidos,
+a una hora de poco uso. Total sin el paso 11: unas 2 horas.
+
+## Estado de partida (revisado el 24 de diciembre)
+
+| Hecho | Cómo se comprobó |
+|---|---|
+| `main` **no tiene** el backend: le faltan `backend/`, `infra/` y el workflow de despliegue. Todavía atiende `/api/circulo`, `/api/escalamiento` y `/api/sismos` desde Next.js | `git ls-tree origin/main` |
+| `staging` reemplaza esas rutas por `src/app/api/[...ruta]`, que en producción responde 404 si no hay `BACKEND_URL` | `src/app/api/[...ruta]/route.ts`, `next.config.ts` |
+| El workflow solo despliega producción desde `main` (lo exigen el propio workflow y la condición del proveedor WIF) | `desplegar-backend.yml:48-55`, `infra/terraform/wif.tf:22` |
+| `www.vecinoseguro.tech` pasa por el proxy de Cloudflare; `ensayo.vecinoseguro.tech` no | cabeceras `Server: cloudflare` y `CF-RAY` frente a `Server: Vercel` |
+| La imagen del backend se construye y responde en CI (jobs «Backend» y «Docker compose») | último CI de `staging` en verde |
+| `infra/terraform` se revisa en cada PR: formato, `init` sin estado y `validate`, sin credenciales | job «Terraform» de `.github/workflows/ci.yml` |
+
+## Requisitos de código antes de empezar
+
+José aplica Terraform desde un checkout de `staging` al día. Las condiciones 1, 2 y 4 se cumplen en
+`infra/terraform` (ADR-133) y las revisa el CI; la 3 **todavía no se cumple** y tiene que estar en `staging` antes del
+paso 10, que es cuando el tráfico de producción empieza a pasar por el backend.
+
+1. **Cloud Run conectado a Cloud SQL — cumplida.** El servicio y el job montan el socket de Cloud SQL en
+   `/cloudsql/<proyecto>:<región>:<instancia>` y la cuenta `vecino-api` tiene `roles/cloudsql.client`. Una prueba
+   (`backend/src/db/conexion-directa.test.ts`) confirma que `pg` y el control de dirección directa aceptan la
+   `DATABASE_URL` con host vacío y `?host=/cloudsql/...`.
+2. **Edición de Cloud SQL fijada — cumplida.** `main.tf` pide `edition = "ENTERPRISE"`. Sin ella, Google crea las
+   instancias de PostgreSQL 16 o posterior como **Enterprise Plus** si no se indica otra cosa, y esa edición no admite
+   máquinas de núcleo compartido: el `apply` fallaría con `Invalid Tier (db-g1-small) for (ENTERPRISE_PLUS) Edition`
+   ([ediciones de Cloud SQL](https://docs.cloud.google.com/sql/docs/postgres/editions-intro) y la documentación del
+   recurso `google_sql_database_instance` del proveedor de Terraform, revisadas el 24 de diciembre de 2026).
+3. **IP real detrás de Cloudflare — no se cumple** (sección más abajo). Sin esto, el límite por IP agrupa a muchos
+   vecinos en un mismo cupo y les responde 429.
+4. **Orden de creación y webhook — cumplida.** Las cuentas de servicio esperan a que las APIs estén habilitadas. El
+   webhook de la autoridad es un secreto opcional (`usar_webhook_autoridad`, apagado por defecto): sin él, el aviso a
+   la autoridad sigue simulado y la app lo sigue diciendo.
+
+El usuario de la base **no** se crea con Terraform, a propósito: su contraseña quedaría escrita en el estado de
+Terraform. Lo crea José con `gcloud` en el paso 5.
+
+## Antes del 26 (José, 20 min)
+
+- Elegir la cuenta de Google y la cuenta de facturación. Anotar el id de la cuenta de facturación y en qué moneda está:
+  `presupuesto.tf` crea el presupuesto en USD, y Google rechaza un presupuesto en otra moneda que la de la cuenta.
+- Instalar Terraform 1.9 o posterior (`winget install Hashicorp.Terraform`) y comprobar `terraform -version`.
+  `gcloud` ya está instalado.
+- Revisar que los requisitos de código están fusionados en `staging` y que el CI, incluido el job «Terraform», está en
+  verde.
+
+## Pasos del día 26
+
+Tiempos aproximados. Costos en la sección «Costo mensual estimado».
+
+### 1. Crear el proyecto y vincular la facturación · José · 10 min
+
+```powershell
+gcloud projects create vecino-seguro-prod --name "Vecino Seguro"
+gcloud billing projects link vecino-seguro-prod --billing-account <ID-DE-LA-CUENTA>
+```
+
+Si el id está tomado, elegir otro y cambiar `proyecto_id` en `infra/terraform/prod.tfvars`.
+
+- **Comprobar:** `gcloud billing projects describe vecino-seguro-prod` dice `billingEnabled: true`.
+- **Volver atrás:** `gcloud billing projects unlink vecino-seguro-prod` corta todo gasto; `gcloud projects delete`
+  borra el proyecto (se puede recuperar durante 30 días).
+
+### 2. Preparar el proyecto para Terraform · José · 3 min
+
+```powershell
+gcloud config set project vecino-seguro-prod
+gcloud auth application-default login
+gcloud auth application-default set-quota-project vecino-seguro-prod
+gcloud services enable cloudresourcemanager.googleapis.com serviceusage.googleapis.com
+```
+
+- **Comprobar:** `gcloud services list --enabled` muestra las dos.
+- **Volver atrás:** no hace falta; habilitar una API no cuesta.
+
+### 3. Completar `prod.tfvars` · José · 2 min
+
+Descomentar `cuenta_facturacion` con el id real. Ese id no es un secreto, pero tampoco hace falta subirlo: el archivo
+puede quedar modificado solo en el equipo de José.
+
+### 4. Crear APIs, secretos y la instancia de Cloud SQL · José · 15 min (Cloud SQL tarda)
+
+```powershell
+cd infra/terraform
+terraform init
+terraform apply -var-file=prod.tfvars `
+  -target=google_project_service.apis `
+  -target=google_secret_manager_secret.secretos `
+  -target=google_sql_database_instance.principal `
+  -target=google_sql_database.vecino
+```
+
+Se hace por partes porque el servicio y el job leen la versión `latest` de cada secreto, y un secreto recién creado no
+tiene ninguna: un `apply` completo fallaría al crear la revisión.
+
+- **Comprobar:** `gcloud secrets list` muestra `AUTH_SECRET` y `DATABASE_URL`; `gcloud sql instances describe
+  vecino-seguro-prod --format "value(state,databaseVersion,settings.edition)"` dice `RUNNABLE POSTGRES_16 ENTERPRISE`.
+- **Volver atrás:** la instancia tiene `deletion_protection`. Para borrarla: quitar la protección
+  (`gcloud sql instances patch vecino-seguro-prod --no-deletion-protection`) y `gcloud sql instances delete`.
+
+### 5. Usuario de la base y secretos · José · 10 min
+
+En PowerShell. La contraseña vive solo en una variable de la sesión; el historial guarda `$clave`, no su valor.
+Los valores se escriben en un archivo temporal **sin salto de línea final** y se borra: si se canalizan con `|`,
+PowerShell agrega un salto de línea, y con él la API no arranca (`AUTH_SECRET`) o no encuentra la base
+(`DATABASE_URL`).
+
+```powershell
+$b = New-Object byte[] 32
+[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
+$clave = -join ($b | ForEach-Object { $_.ToString("x2") })
+gcloud sql users create vecino --instance=vecino-seguro-prod --password=$clave
+
+$conexion = gcloud sql instances describe vecino-seguro-prod --format "value(connectionName)"
+$tmp = New-TemporaryFile
+[IO.File]::WriteAllText($tmp, "postgresql://vecino:$clave@/vecino?host=/cloudsql/$conexion")
+gcloud secrets versions add DATABASE_URL --data-file=$tmp
+Remove-Item $tmp
+Remove-Variable clave, b
+```
+
+`AUTH_SECRET` tiene que ser **el mismo** que usa Vercel en el ámbito **Production**. Vercel no deja leer una variable
+marcada como Sensitive: si nadie guardó el valor, se genera uno nuevo (`npx auth secret`) y se pone en los dos lados.
+Cambiarlo cierra todas las sesiones de producción; cada vecino vuelve a entrar con Google y recupera el mismo alias.
+Se carga igual que el anterior (archivo temporal, `gcloud secrets versions add AUTH_SECRET --data-file=...`, borrar).
+
+- **Comprobar:** `gcloud secrets versions list DATABASE_URL` y `... AUTH_SECRET` muestran una versión `enabled`. No
+  usar `versions access`: imprime el valor en la pantalla.
+- **Volver atrás:** `gcloud secrets versions disable <SECRETO> --version=<n>`; `gcloud sql users delete vecino`.
+
+### 6. `apply` completo · José · 5 min
+
+El webhook de la autoridad queda apagado (`usar_webhook_autoridad = false`): el aviso sigue simulado. Encenderlo es
+una decisión aparte y, como los otros secretos, exige cargar su valor antes del `apply`.
+
+```powershell
+terraform apply -var-file=prod.tfvars
+terraform output
+```
+
+Crea Artifact Registry, las dos cuentas de servicio, el servicio `vecino-api` (con una imagen de ejemplo de Google),
+el job `vecino-migrar`, el proveedor WIF y el presupuesto con alertas al 50, 75 y 90 %.
+
+- **Comprobar:** `terraform output url_servicio` da una URL `https://vecino-api-...run.app`, y abrirla responde la
+  página de ejemplo. `gcloud billing budgets list --billing-account <ID>` muestra `vecino-seguro-prod`.
+- **Volver atrás:** `terraform destroy -var-file=prod.tfvars` borra todo menos Cloud SQL (protegida) y las APIs.
+
+### 7. Variables del workflow en GitHub · José · 5 min
+
+En el repositorio → Settings → Secrets and variables → Actions → **Variables** (ninguna es secreta: WIF no usa
+llaves): `GCP_PROYECTO_PROD`, `GCP_WIF_PROVIDER_PROD` (output `proveedor_wif`), `GCP_CUENTA_DESPLIEGUE_PROD` (output
+`cuenta_despliegue`) y, al final, `DESPLIEGUE_ACTIVO=true`. Conviene crear el entorno `prod` en Settings →
+Environments con José como revisor obligatorio: así ningún despliegue sale sin su clic.
+
+- **Volver atrás:** borrar `DESPLIEGUE_ACTIVO` apaga el workflow.
+
+### 8. Llevar el backend a `main` y desplegarlo · José y una revisión · 30 min
+
+Este es el paso delicado. El PR `staging` → `main` quita de producción las rutas `/api/circulo`, `/api/escalamiento`
+y `/api/sismos` de Next.js; desde ese momento, hasta que exista `BACKEND_URL` (paso 10), el Círculo, el aviso a la
+autoridad y el panel de sismos oficiales no funcionan en producción. Se hace a una hora de poco uso y los pasos 8 a 10
+van seguidos.
+
+1. Fusionar el PR `staging` → `main` (CI en verde y una revisión).
+2. Actions → «Desplegar backend» → Run workflow, rama `main`, entorno `prod`.
+
+El workflow construye la imagen, la sube, corre el job `vecino-migrar` (aplica las migraciones que falten, dentro de
+una transacción) y recién entonces despliega el servicio y consulta `/api/salud`.
+
+- **Comprobar:** el workflow termina en verde; `curl https://<url_servicio>/api/salud` responde
+  `"baseDeDatos": true`; `gcloud run jobs executions list --job vecino-migrar --region southamerica-east1` muestra la
+  ejecución `Succeeded`.
+- **Volver atrás:** si falla la migración, el servicio no se toca (el workflow se detiene antes). Si falla el
+  servicio: `gcloud run services update-traffic vecino-api --to-revisions <revisión-anterior>=100 --region
+  southamerica-east1`. Las migraciones solo avanzan: deshacer una es una migración nueva.
+
+### 9. Arranque en frío · José · 2 min
+
+Producción corre con `min_instancias = 1`: siempre hay una instancia lista y el primer vecino de la mañana no espera.
+El costo de esa instancia ociosa está en la tabla de costos. Si se quiere ahorrarlo, `min_instancias = 0` en
+`prod.tfvars` y `terraform apply`: la primera petición tras un rato sin uso tarda unos segundos más (arranque de Node,
+conexión a Cloud SQL). La sonda de arranque (`/api/salud`, cada 5 s, hasta 6 intentos) evita que Cloud Run mande
+tráfico a una instancia que todavía no llega a la base.
+
+- **Comprobar:** `gcloud run services describe vecino-api --region southamerica-east1 --format yaml | Select-String minScale`
+  muestra `'1'`.
+
+### 10. Conectar Vercel con el backend · José · 5 min
+
+En Vercel → Settings → Environment Variables, ámbito **Production**: `BACKEND_URL` = `url_servicio`, sin barra final.
+**Redeploy**. Con esto el Círculo, el aviso a la autoridad y los sismos vuelven a funcionar, ahora desde Cloud Run.
+Los avisos siguen guardándose en el teléfono: `NEXT_PUBLIC_REGISTRO_MODO` sigue en `simulado`.
+
+- **Comprobar:** `https://www.vecinoseguro.tech/api/salud` responde `"baseDeDatos": true`.
+- **Volver atrás:** Deployments → ⋯ → Instant Rollback al despliegue anterior al merge (vuelve a las rutas de Next.js
+  que tenía `main`).
+
+### 11. Encender los avisos compartidos · solo cuando José lo decida
+
+`NEXT_PUBLIC_REGISTRO_MODO=api` en Production y **Redeploy**. Desde ese momento lo que publica un vecino lo ven los
+demás. Los avisos que cada teléfono guardó antes no se suben solos.
+
+- **Comprobar:** publicar un aviso de prueba desde un teléfono con sesión, verlo desde otro y borrarlo desde Cuenta.
+- **Volver atrás:** volver a `simulado` y Redeploy. Lo publicado queda en Cloud SQL (borrable por sus autores con sus
+  derechos ARCO), y los teléfonos vuelven a ver solo lo suyo.
+
+## IP real detrás de Cloudflare
+
+El límite de frecuencia por IP (`backend/src/config.ts`, `LIMITES_TASA`) cuenta el primer valor de `x-forwarded-for`
+(`backend/src/app.ts:121-127`). Vercel sobrescribe esa cabecera con la IP que se le conecta y, detrás de un proxy,
+«no reenvía IPs externas» ([Vercel, cabeceras](https://vercel.com/docs/headers/request-headers), revisada el 24 de
+diciembre de 2026). Conservar la IP original detrás de un proxy es una función de su plan Enterprise
+([Vercel, proxy inverso](https://vercel.com/docs/security/reverse-proxy)). En `www.vecinoseguro.tech` quien se conecta
+a Vercel es Cloudflare, así que lo más probable es que todos los vecinos que entran por el mismo nodo de Cloudflare
+compartan un cupo: 120 lecturas por minuto entre todos, cuando cada teléfono abierto ya pide los avisos cada minuto,
+los sismos cada dos y el Círculo cada 20 segundos por contacto. Ensayo no tiene el problema porque no pasa por
+Cloudflare.
+
+**Cómo comprobarlo hoy, sin código:** Vercel → proyecto → Logs, filtrar por el dominio `www.vecinoseguro.tech` y
+mirar la IP de origen de las peticiones. Si son direcciones de los rangos de Cloudflare
+(<https://www.cloudflare.com/ips/>) en lugar de IPs de operadores peruanos, el problema es real. Tampoco está
+confirmado qué hace Cloud Run con un `x-forwarded-for` que ya llega con valor (si lo conserva y agrega al final, el
+primer valor sigue siendo el que puso Vercel): se comprueba con una petición de prueba a la URL `run.app` al
+implementar la salida que se elija.
+
+Además, la URL `run.app` es pública (la llama Vercel), y quien la llame directo puede escribir cualquier
+`x-forwarded-for` y saltarse el límite por IP. El límite por sesión sí se mantiene.
+
+Dos salidas; elegir una es una decisión (ADR) y la valida José:
+
+- **A. Pasar el dominio a «solo DNS» en Cloudflare** (nube gris). Vercel vuelve a ver la IP real sin tocar código. Se
+  pierden las funciones del proxy que describe el ADR-053 (modo de lucha contra bots, supervisión de scripts).
+- **B. Mantener el proxy y confiar en `CF-Connecting-IP` solo cuando la petición viene de Cloudflare.** Un
+  `middleware` de Next.js compara la IP que vio Vercel con los rangos publicados por Cloudflare
+  (<https://www.cloudflare.com/ips/>); si coincide, toma `CF-Connecting-IP`. Reenvía al backend esa IP junto con una
+  cabecera secreta compartida (un secreto más en Vercel y en Secret Manager), y el backend solo cree en esa IP si la
+  cabecera secreta es correcta. Esto cierra también el atajo de la URL `run.app`. Es código en los dos lados, con
+  pruebas.
+
+## Respaldo y restauración de Barrio Real
+
+Cloud SQL, como lo crea `main.tf:213-216`: respaldo automático diario (guarda los últimos 7) y recuperación a un punto
+en el tiempo con los registros de los últimos 7 días, que es el máximo en la edición Enterprise. En esa edición la
+recuperación a un punto viene apagada si no se pide; `main.tf` la pide (`point_in_time_recovery_enabled = true`)
+([referencia de `gcloud sql instances create`](https://docs.cloud.google.com/sdk/gcloud/reference/sql/instances/create)).
+
+- **Comprobar después del primer día:** `gcloud sql backups list --instance vecino-seguro-prod`.
+- **Restaurar sin pisar la base viva** (siempre primero así): clonar a un instante en una instancia nueva,
+  revisar, y recién entonces decidir.
+
+  ```powershell
+  gcloud sql instances clone vecino-seguro-prod vecino-seguro-restaurada --point-in-time "2026-12-27T15:00:00Z"
+  ```
+
+  El clon cobra por hora mientras exista: borrarlo al terminar. Para revisarlo, comparar con la base viva el número
+  de filas por tabla y la cabeza del registro (`max(secuencia)` y su `hash_entrada` en `registro_hashes`). No hay hoy
+  un comando que recorra la cadena de una base entera con `verificarCadena` (`backend/src/db/registro.ts`).
+- **Restaurar sobre la instancia viva** (`gcloud sql backups restore`) reemplaza todo lo que tiene: solo tras revisar
+  el clon.
+- **Copia fuera de Google**: una vez por semana, `pg_dump` en formato `custom` desde el equipo de José (por el Cloud SQL
+  Auth Proxy), guardada cifrada. Los respaldos conservan datos que alguien pudo borrar con sus derechos ARCO
+  (Ley 29733): se guardan como máximo 30 días y se destruyen después.
+- Un respaldo restaurado trae su propia tabla `schema_migrations`; el job `vecino-migrar` aplica solo lo que falte.
+
+## Estado de Terraform en un bucket (opcional, no aplicado)
+
+Hoy el estado queda en `infra/terraform/terraform.tfstate`, en la computadora de José (git lo ignora). No guarda
+claves, porque el usuario de la base se crea fuera de Terraform, pero sin ese archivo no se puede cambiar ni destruir lo
+creado. Para moverlo a Cloud Storage, después del paso 6 y sin prisa:
+
+1. Crear el bucket (José): `gcloud storage buckets create gs://<id-del-proyecto>-tfstate --location southamerica-east1
+   --uniform-bucket-level-access --public-access-prevention` y activar versiones:
+   `gcloud storage buckets update gs://<id-del-proyecto>-tfstate --versioning`.
+2. Descomentar el bloque `backend "gcs"` de `infra/terraform/versions.tf` con ese nombre de bucket.
+3. `terraform init -migrate-state` y confirmar. Comprobar con `terraform plan -var-file=prod.tfvars`: no debe proponer
+   cambios.
+4. Guardar una copia del `terraform.tfstate` local hasta ver que el remoto funciona; después borrarlo.
+
+Cuesta centavos al mes (un archivo de pocos KB con sus versiones). Volver atrás: comentar el bloque y
+`terraform init -migrate-state` de nuevo. El cambio en `versions.tf` va en un PR aparte: el CI corre
+`init -backend=false` y no lo nota.
+
+## Costo mensual estimado
+
+Precios de lista en USD para São Paulo (`southamerica-east1`), consultados el 24 de diciembre de 2026. Las páginas de
+precios de Google no muestran fecha. Se convierte a soles al tipo de cambio del día. Supone tráfico bajo (unas 50 000
+peticiones al mes de 100 ms) y una base de menos de 1 GB.
+
+| Concepto | Supuesto | USD/mes | Fuente |
+|---|---|---|---|
+| Cloud SQL `db-g1-small` | Edición Enterprise, zonal, 730 h × $0,0525 | 38,33 | [Cloud SQL, precios](https://cloud.google.com/sql/pricing) |
+| Disco de Cloud SQL | 10 GB SSD × $0,255 | 2,55 | ídem |
+| Respaldos de Cloud SQL | Menos de 1 GB × $0,12 | ≈ 0,12 | ídem |
+| Cloud Run, `min_instancias = 1` | Facturación por petición (`cpu_idle = true`): instancia ociosa 1 vCPU + 0,5 GiB × $0,0000035/s; lo activo y las peticiones entran en la capa gratuita | ≈ 13,8 | [Cloud Run, precios](https://cloud.google.com/run/pricing) |
+| Secret Manager | 2 o 3 versiones activas, pocos accesos: dentro de la capa gratuita (6 versiones, 10 000 accesos) | 0 | [Secret Manager, precios](https://cloud.google.com/secret-manager/pricing) |
+| Artifact Registry | 10 imágenes; los primeros 0,5 GiB son gratis y después $0,10 por GiB | < 0,10 | [Artifact Registry, precios](https://cloud.google.com/artifact-registry/pricing) |
+| **Total con una instancia siempre lista** | | **≈ 55** | |
+| Total con `min_instancias = 0` | Cloud Run queda dentro de la capa gratuita; a cambio, arranques en frío | ≈ 41 | |
+
+- No está confirmado si la capa gratuita de Cloud Run descuenta también el tiempo ocioso de la instancia mínima. Si lo
+  hace, esa fila baja a unos $8,8.
+- `db-g1-small` no tiene el acuerdo de nivel de servicio (SLA) de Cloud SQL, según la misma página de precios.
+- Con alta disponibilidad (HA), la base costaría el doble ($76,65 más $0,51 por GB de disco). No está en este plan.
+- No se estimaron la salida de datos a internet ni los registros de PITR. Con esta carga deberían ser centavos;
+  revisarlo en el informe de facturación a la semana.
+- El presupuesto de `presupuesto.tf` avisa al 50, 75 y 90 % de `presupuesto_usd` (300 por defecto): **avisa, no
+  corta**. El tope real de Cloud Run es `max_instancias`; Cloud SQL cobra lo mismo con o sin uso.
+
+## Plan B: si Google Cloud no queda listo el 26
+
+**Plan B recomendado: no cambiar nada y reintentar.** No se fusiona `staging` → `main` ni se toca Vercel. Para los
+vecinos todo sigue exactamente como hoy:
+
+- Cada teléfono ve solo los avisos que él mismo publicó: no se ven los de los vecinos.
+- El Círculo, el aviso a la autoridad y los sismos siguen como los atiende hoy `main` desde Next.js.
+- Ensayo (`ensayo.vecinoseguro.tech`) sigue funcionando para el equipo con Neon.
+
+Lo que se pierde es solo tiempo: nada se rompe ni se borra. Los pasos 1 a 7 se pueden dejar hechos aunque falle el
+8; quedan apagados (el servicio corre la imagen de ejemplo) y lo que cuestan es lo de la tabla.
+
+**Lo que no conviene como plan B: abrir la API de Vercel en producción con Neon Free.** Técnicamente es la misma
+ruta que usa Ensayo, pero:
+
+- Hoy está cerrada en producción a propósito (`src/lib/config.ts`, ADR-124): abrirla es código y una decisión nueva.
+- Con el Círculo consultando cada 20 segundos, el cómputo de Neon no se suspende mientras haya un teléfono con la app
+  abierta, y el plan gratuito se agota antes de fin de mes (sección siguiente). Al agotarse, Neon suspende la base y
+  **los vecinos dejan de poder publicar, ver los avisos de los demás y usar el Círculo** hasta el mes siguiente o
+  hasta pagar.
+- Tiene el mismo problema de IP detrás de Cloudflare.
+
+Si aun así hiciera falta un puente de pocos días, sería con un proyecto de Neon propio para producción (no
+`barrio_ensayo`) en un plan de pago, y con el límite de IP resuelto antes.
+
+## Neon: consumo de Ensayo frente al plan gratuito
+
+Plan Free de Neon, según [neon.com/pricing](https://neon.com/pricing) y
+[neon.com/docs/introduction/plans](https://neon.com/docs/introduction/plans) (actualizadas el 23 de diciembre de 2026):
+100 CU-hora de cómputo por proyecto y por mes, 1 GB de almacenamiento por proyecto, 5 GB de salida por mes, la base se
+suspende tras 5 minutos sin consultas, 6 horas de historial para restaurar (hasta 1 GB de cambios), una sola
+instantánea manual y 10 ramas.
+
+**El cómputo es lo que se agota, no el almacenamiento.** Neon solo suspende la base si pasan 5 minutos sin ninguna
+consulta ([ciclo de vida del cómputo](https://neon.com/docs/introduction/compute-lifecycle)). En Ensayo, cada teléfono
+o pestaña con la app abierta consulta la base al menos cada 2 minutos, aun sin el Círculo: los avisos cada minuto
+(`AppProvider.tsx`) y los sismos cada 2 minutos, que también escriben en `limites_tasa` al cobrar el cupo por IP. El
+Círculo agrega una lectura cada 20 segundos por contacto vinculado y una escritura cada 20 segundos por cada persona a
+la que se le comparte la ubicación (`CirculoProvider.tsx`). Ninguno de esos ciclos se pausa cuando la app no está a la
+vista: solo el navegador los frena. Un teléfono bloqueado suele detenerlos; una pestaña abierta en una computadora, no
+(el navegador la sigue despertando al menos una vez por minuto).
+
+Con el cómputo mínimo de 0,25 CU (el que usa Neon en sus ejemplos; no está confirmado que el Free no permita menos):
+
+| Uso de Ensayo | CU-hora al mes | Frente a las 100 del plan |
+|---|---|---|
+| La app abierta 4 h al día en total (pruebas del equipo) | ≈ 30 | sobra |
+| La app abierta unas 13 h al día | ≈ 100 | al límite |
+| Una pestaña o un teléfono con el Círculo abierto todo el día y toda la noche | ≈ 182 | se agota hacia el día 16 o 17 |
+
+Si se agota, Neon suspende la base hasta el mes siguiente y Ensayo responde 503 con `baseDeDatos: false`. El Círculo
+consultando cada 20 segundos no cambia mucho el total de horas: lo que importa es **cuántas horas al día hay al menos
+una app abierta**. Pesa en el autoescalado solo con muchos usuarios a la vez. El almacenamiento (decenas de MB) y la
+salida de datos (respuestas de cientos de bytes) quedan muy por debajo del límite.
+
+Para que no se agote: cerrar las pestañas de prueba; si hiciera falta, pausar los ciclos con
+`document.visibilityState` cuando la app no está a la vista (cambio de código). El plan Launch cobra $0,106 por CU-hora
+sin mínimo mensual: 24 horas todos los días serían unos $19 al mes más $0,35 por GB.
+
+### Respaldo de `barrio_ensayo`
+
+Los pasos los hace José; ningún agente se conecta a `barrio_ensayo`.
+
+1. **Antes de cada migración:** crear en la consola de Neon una rama `respaldo-AAAAMMDD` desde la rama principal. Es
+   instantánea, no cobra cómputo mientras nadie la consulte y solo ocupa lo que cambie después. Se borra la anterior
+   (el Free permite 10 ramas). Protege de una migración mala o de un borrado por error, no de perder el proyecto.
+2. **Cada semana, una copia fuera de Neon:** `pg_dump` en formato `custom` desde el equipo de José, con el cliente de
+   PostgreSQL 17 que ya tiene instalado y la dirección **directa** puesta por él en una variable de entorno de la
+   sesión (no en el historial ni en un archivo del repositorio):
+
+   ```powershell
+   & "C:\Program Files\PostgreSQL\17\bin\pg_dump.exe" --format=custom --no-owner --file "ensayo-2026-12-27.dump" $env:DATABASE_URL_ENSAYO
+   ```
+
+   El archivo va a una carpeta cifrada y se borra a los 30 días: aunque los datos sean seudónimos y de prueba, un
+   respaldo guarda lo que alguien borró con sus derechos ARCO.
+3. **Probar la restauración una vez:** `pg_restore` en una base nueva de una rama temporal de Neon (nunca sobre
+   `barrio_ensayo`). Comparar con el original el número de filas por tabla y la cabeza del registro
+   (`SELECT max(secuencia), (SELECT hash_entrada FROM registro_hashes ORDER BY secuencia DESC LIMIT 1) FROM registro_hashes`).
+   Borrar la rama al terminar.
+
+La ventana de 6 horas de restauración del Free sirve para deshacer un error del mismo día, no como respaldo.

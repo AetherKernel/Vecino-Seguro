@@ -1,12 +1,22 @@
 import type { RespuestaMisDatos } from "./api/contrato";
+import type { OtorgamientoCirculo } from "./circulo-vinculos";
+
+/** Para la pantalla que ofrece la descarga: qué va del Círculo y qué no. */
+export const CIRCULO_EN_MIS_DATOS =
+  "Tu lista del Círculo no va en el archivo, porque tiene datos de otras personas: la ves en Círculo, en este teléfono. Sí van las fechas en que compartiste tu ubicación.";
 
 /**
  * Derecho de acceso (Ley 29733): todo lo que se guarda de la persona, listo para
  * guardarlo como archivo. Pura: recibe `ahora`, no lee el reloj.
+ *
+ * Del Círculo solo va lo que es de la persona: cuándo compartió su ubicación. Quedan fuera los
+ * contactos (nombre, teléfono y posición son de otros), el alias de quien mira y las claves del
+ * vínculo, que en un archivo descargado dejarían leer la posición a quien lo encuentre.
  */
 export function archivoDeMisDatos(
   datos: RespuestaMisDatos,
   ahora: number,
+  otorgamientos?: readonly OtorgamientoCirculo[],
 ): { nombre: string; contenido: string; tipo: string } {
   const dia = new Date(ahora).toISOString().slice(0, 10);
   // `ok` es parte de la respuesta HTTP, no un dato de la persona.
@@ -19,6 +29,16 @@ export function archivoDeMisDatos(
       corroboraciones,
       denuncias,
       consentimiento,
+      circulo: {
+        // Sin la lista no se escribe vacía: diría que nunca compartió, y no se sabe.
+        ubicacionCompartida: otorgamientos?.map(({ otorgadoEn, expiraEn, revocadoEn }) => ({
+          otorgadoEn,
+          expiraEn,
+          revocadoEn,
+        })),
+        noIncluido:
+          "Tu lista de contactos del Círculo no va aquí porque tiene nombres, teléfonos y ubicaciones de otras personas. Está solo en tu teléfono, en la pestaña Círculo.",
+      },
     },
     null,
     2,

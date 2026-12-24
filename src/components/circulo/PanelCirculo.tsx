@@ -1,7 +1,7 @@
 "use client";
 
 import { signIn } from "next-auth/react";
-import { useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
 import { useApp } from "@/components/proveedores/AppProvider";
@@ -181,6 +181,12 @@ function FormularioContacto() {
 
   const valido = nombre.trim().length > 1 && telefono.trim() !== "";
 
+  // El botón que lo abrió desaparece: el foco pasa al primer campo.
+  const idNombre = useId();
+  useEffect(() => {
+    if (abierto) document.getElementById(idNombre)?.focus();
+  }, [abierto, idNombre]);
+
   if (!abierto) {
     return (
       <button
@@ -197,6 +203,7 @@ function FormularioContacto() {
   return (
     <Tarjeta como="div" className="space-y-3">
       <CampoTexto
+        id={idNombre}
         etiqueta="Nombre"
         value={nombre}
         onChange={(e) => setNombre(e.target.value.slice(0, 40))}

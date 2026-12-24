@@ -6,7 +6,7 @@ const leer = (ruta: string) => readFileSync(join(process.cwd(), ruta), "utf8");
 const letras = leer("src/app/letras.ts");
 const css = leer("src/app/globals.css");
 
-describe("Letras del núcleo (ADR-133)", () => {
+describe("Letras del núcleo (ADR-134)", () => {
   it("cada archivo está en el repo con su licencia OFL", () => {
     const archivos = [...letras.matchAll(/src: "\.\/(letras\/[^"]+\.woff2)"/g)].map((m) => m[1]!);
     expect(archivos).toHaveLength(3);

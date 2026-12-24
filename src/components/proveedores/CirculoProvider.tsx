@@ -52,6 +52,7 @@ import {
   posicionSimulada,
   semillaDeTexto,
 } from "@/lib/circulo-simulacion";
+import { claveDePrimerEnvio, pendientesDePrimerEnvio } from "@/lib/circulo-compartir";
 import {
   leerSobre,
   publicarSobre,
@@ -323,18 +324,16 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
   }, [habilitado, hayVinculados, listo]);
 
   // Publicar mi posicion (ADR-046): un sobre cifrado por cada otorgamiento activo.
-  // La vigencia se re-verifica desde el ref EN CADA publicacion: una revocacion corta
-  // tambien a la publicacion que ya estaba en vuelo, sin closure viejo de por medio.
-  useEffect(() => {
-    if (!listo || !habilitado || !hayOtorgamientosActivos) return;
-
-    const publicar = async () => {
+  // La vigencia se verifica en cada publicacion, con la lista que se lee del ref al llamar:
+  // una revocacion corta desde la publicacion siguiente, sin closure viejo de por medio.
+  const publicar = useCallback(
+    async (destinatarios: readonly OtorgamientoCirculo[]) => {
       const { coordenada, precisionM: precision } = posicionRef.current;
       if (!coordenada) return;
 
       const ahora = Date.now();
       const resultados = await Promise.all(
-        otorgamientosRef.current.map(async (otorgamiento) => {
+        destinatarios.map(async (otorgamiento) => {
           if (vigenciaDe(otorgamiento, ahora) !== "activo") return null;
           const contenido: PosicionCompartida = {
             coordenada,
@@ -362,12 +361,38 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
           ? "fallando"
           : "ok";
       setEstadoCanal((previo) => (previo === nuevoEstado ? previo : nuevoEstado));
-    };
+    },
+    [],
+  );
 
-    void publicar();
-    const id = window.setInterval(() => void publicar(), INTERVALO_SIMULACION_MS);
+  // La primera posicion sale en cuanto hay GPS y permiso, sin esperar al latido. Depende de un
+  // booleano y de la lista de permisos, no de la coordenada: moverse no vuelve a publicar aqui.
+  const primerosEnvios = useRef<Set<string>>(new Set());
+  const hayPosicion = miPosicion !== null;
+  useEffect(() => {
+    if (!listo || !habilitado) {
+      primerosEnvios.current.clear();
+      return;
+    }
+    const pendientes = pendientesDePrimerEnvio(
+      otorgamientos,
+      primerosEnvios.current,
+      hayPosicion,
+      Date.now(),
+    );
+    if (pendientes.length === 0) return;
+    for (const o of pendientes) primerosEnvios.current.add(claveDePrimerEnvio(o));
+    void publicar(pendientes);
+  }, [habilitado, hayPosicion, listo, otorgamientos, publicar]);
+
+  useEffect(() => {
+    if (!listo || !habilitado || !hayOtorgamientosActivos) return;
+    const id = window.setInterval(
+      () => void publicar(otorgamientosRef.current),
+      INTERVALO_SIMULACION_MS,
+    );
     return () => window.clearInterval(id);
-  }, [habilitado, hayOtorgamientosActivos, listo]);
+  }, [habilitado, hayOtorgamientosActivos, listo, publicar]);
 
   // Evaluacion de cercania: corre con cada latido y con cada reporte nuevo.
   useEffect(() => {

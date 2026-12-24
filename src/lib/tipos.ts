@@ -13,7 +13,7 @@ export type IdCategoria = "actividad_sospechosa" | "infraestructura" | "sismo_se
 
 export type DestinoEscalamiento = "serenazgo" | "policia" | "ambulancia";
 
-/** Coordenada en grados decimales. Siempre truncada antes de salir del dispositivo. */
+/** Coordenada en grados decimales. La de un aviso se redondea antes de salir del dispositivo; la del Circulo, no. */
 export interface Coordenada {
   lat: number;
   lng: number;

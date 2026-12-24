@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { htmlDeContacto } from "./contacto";
 import { CATEGORIAS } from "@/lib/categorias";
 import { ESTILOS_INCLUIDOS } from "@/lib/estilos/catalogo";
 import { razonContraste } from "@/lib/estilos/contraste";
@@ -67,9 +68,12 @@ describe("contactos del Círculo en el mapa", () => {
   it("van con el color del texto y, en riesgo, con el de alerta; nunca con el de la marca", () => {
     for (const f of ["MapaLeaflet.tsx", "MapaMapLibre.tsx"]) {
       const s = readFileSync(join(process.cwd(), "src/components/mapa", f), "utf8");
-      expect(s).toContain('nRiesgo ? "var(--color-alerta)" : "var(--color-texto)"');
+      expect(s, f).toContain("htmlDeContacto(");
       expect(s, f).not.toMatch(/marca\)|\.marca\b/);
     }
+    expect(htmlDeContacto("Rosa", false)).toContain("--color-contacto:var(--color-texto)");
+    expect(htmlDeContacto("Rosa", true)).toContain("--color-contacto:var(--color-alerta)");
+    for (const riesgo of [false, true]) expect(htmlDeContacto("Rosa", riesgo)).not.toContain("color-marca");
     // En `pathOptions` la clase no llega al círculo de Leaflet y el color no sigue al estilo.
     const leaflet = readFileSync(join(process.cwd(), "src/components/mapa/MapaLeaflet.tsx"), "utf8");
     expect(leaflet).not.toMatch(/className: (?:"radio|contacto)/);

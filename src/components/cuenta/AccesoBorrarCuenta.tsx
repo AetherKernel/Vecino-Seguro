@@ -35,7 +35,7 @@ export function AccesoBorrarCuenta() {
     return (
       <div className="space-y-3">
         <p className="text-sm leading-relaxed text-suave">
-          Entra con la misma cuenta de Google para saber que borrar.
+          Entra con la misma cuenta de Google para saber qué borrar.
         </p>
         <button
           type="button"

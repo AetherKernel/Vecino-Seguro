@@ -41,7 +41,7 @@
   --color-cat-infraestructura: #ffc24d;
   --color-cat-sismo: #86c0ff;
 
-  /* Letras del núcleo (ADR-133): las carga src/app/letras.ts; el respaldo está más abajo. */
+  /* Letras del núcleo (ADR-134): las carga src/app/letras.ts; el respaldo está más abajo. */
   --font-sans: var(--letra-texto, "Public Sans"), "Texto Roboto", "Texto Arial", ui-sans-serif, system-ui, sans-serif;
   --font-titulo: var(--letra-titulo, "Archivo"), "Titulo Roboto", "Titulo Arial", ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--letra-datos, "JetBrains Mono"), ui-monospace, "Cascadia Code", Consolas, monospace;
@@ -58,7 +58,7 @@
 }
 
 /*
- * Respaldo mientras llegan las letras del núcleo (ADR-133): la del teléfono, estirada a la medida de
+ * Respaldo mientras llegan las letras del núcleo (ADR-134): la del teléfono, estirada a la medida de
  * la definitiva para que el texto no salte al cambiar. Roboto para Android; Arial para iPhone y PC.
  */
 @font-face {
