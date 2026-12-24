@@ -10,6 +10,7 @@ import { UltimoSismo } from "@/components/inicio/UltimoSismo";
 import { AlarmaSismo } from "@/components/sismos/AlarmaSismo";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Icono } from "@/components/ui/Icono";
+import { SimboloMarca } from "@/components/ui/SimboloMarca";
 import { Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { EnlacesLegales } from "@/components/legal/EnlacesLegales";
 import { CONFIG } from "@/lib/config";
@@ -49,11 +50,10 @@ export default function PaginaInicio() {
     <div className="space-y-6 pb-2 lg:relative lg:left-1/2 lg:w-[min(60rem,calc(100vw_-_17rem))] lg:-translate-x-1/2">
       <PrecargaMapa />
       <header className="px-4 pt-5">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-logo-fondo text-logo">
-              <Icono nombre="escudo" className="h-5 w-5" />
-            </span>
+        <div className="flex items-center justify-between gap-3 md:justify-end">
+          {/* Desde `md` la marca ya está en la barra lateral. */}
+          <div className="flex items-center gap-3.5 md:hidden">
+            <SimboloMarca className="h-7 w-7" />
             <p className="text-base font-semibold tracking-tight">Vecino Seguro</p>
           </div>
           {/* Entrada permanente al acceso: la bienvenida solo sale una vez (ADR-026). */}

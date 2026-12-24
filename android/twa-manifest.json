@@ -15,7 +15,7 @@
   "enableNotifications": false,
   "startUrl": "/",
   "iconUrl": "https://vecino-seguro.vercel.app/icono-512.png",
-  "maskableIconUrl": "https://vecino-seguro.vercel.app/icono-512.png",
+  "maskableIconUrl": "https://vecino-seguro.vercel.app/icono-maskable-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "./android.keystore",

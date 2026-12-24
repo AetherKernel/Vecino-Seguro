@@ -346,29 +346,6 @@ describe("lo que ningún estilo puede cambiar", () => {
     expect(colores).toHaveLength(7);
     for (const [clave, valor] of colores) expect(valor, clave).toBe(fondo);
   });
-
-  it("el logo lleva los mismos dos colores en los iconos y en la app, y ningún estilo los cambia", () => {
-    const leer = (ruta: string) => readFileSync(join(process.cwd(), ruta), "utf8");
-    const css = leer("src/app/globals.css");
-    expect(css.match(/--color-logo:\s*[^;]+;/g)).toEqual(["--color-logo: #f0a73a;"]);
-    expect(css.match(/--color-logo-fondo:\s*[^;]+;/g)).toEqual(["--color-logo-fondo: #0f1729;"]);
-    for (const ruta of ["src/app/icon.svg", "public/icono.svg"]) {
-      const usados = new Set(leer(ruta).match(/#[0-9a-f]{6}/gi));
-      expect([...usados].sort(), ruta).toEqual(["#0f1729", "#f0a73a"]);
-    }
-    for (const e of ESTILOS_INCLUIDOS) {
-      expect(Object.keys(variablesCompletas(e)).filter((v) => v.includes("logo"))).toEqual([]);
-    }
-    // Donde la app dibuja su escudo, con los colores del logo y no con los del estilo.
-    for (const ruta of [
-      "src/app/page.tsx",
-      "src/app/landing/page.tsx",
-      "src/components/navegacion/BarraPestanas.tsx",
-      "src/components/acceso/PuertaAcceso.tsx",
-    ]) {
-      expect(leer(ruta), ruta).toMatch(/bg-logo-fondo text-logo">\s*<Icono nombre="escudo"/);
-    }
-  });
 });
 
 describe("variables de estilo", () => {

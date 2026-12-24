@@ -24,11 +24,11 @@ export default function manifest(): MetadataRoute.Manifest {
         type: "image/svg+xml",
         purpose: "any",
       },
-      // PNG para Android y la TWA (ADR-110). El dibujo cabe en la zona segura, asi que el
-      // mismo archivo de 512 sirve como maskable.
+      // PNG para Android y la TWA (ADR-110). El «maskable» lleva el dibujo más chico, para que
+      // ningún recorte (círculo, gota) lo toque.
       { src: "/icono-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icono-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/icono-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/icono-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

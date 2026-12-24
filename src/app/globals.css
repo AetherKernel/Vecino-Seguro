@@ -27,10 +27,6 @@
   --color-ambar: #fbbf24;
   --color-info: #66a9fa;
 
-  /* El logo no sigue al estilo: estos dos colores son iguales en los cinco (ADR-118, ADR-126). */
-  --color-logo: #f0a73a;
-  --color-logo-fondo: #0f1729;
-
   /*
    * Lo que ningun estilo puede cambiar (ADR-118, ADR-125): botones 105 / 116 / 106, colores de
    * las categorias y el verde de «hecho». Son los valores por defecto del esquema oscuro; el esquema claro los cambia
@@ -254,6 +250,16 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 .marcador-reporte {
   display: grid;
   place-items: center;
+}
+
+/* Isotipo oficial (ADR-129): el dibujo es el del núcleo y ningún estilo cambia sus colores. */
+.simbolo-marca {
+  display: block;
+  flex-shrink: 0;
+  background: url("/marca/simbolo-negativo.svg") center / contain no-repeat;
+}
+[data-esquema="claro"] .simbolo-marca {
+  background-image: url("/marca/simbolo-positivo.svg");
 }
 
 .marcador-reporte span {
