@@ -442,7 +442,13 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             type="button"
             onClick={ubicarme}
             disabled={estadoUbicacion === "buscando"}
-            aria-label={posicionUsuario ? "Centrar en mi ubicación" : "Mostrar mi ubicación"}
+            aria-label={
+              posicionUsuario
+                ? "Centrar en mi ubicación"
+                : estadoUbicacion === "denegada"
+                  ? "Mostrar mi ubicación. Está bloqueada"
+                  : "Mostrar mi ubicación"
+            }
             className={`toque absolute bottom-9 right-3 z-[1100] grid place-items-center rounded-full border shadow-lg backdrop-blur transition ${
               posicionUsuario
                 ? "chip-info border-info/50 text-info"

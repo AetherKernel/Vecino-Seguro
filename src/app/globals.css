@@ -507,8 +507,9 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
     bottom: 96px;
   }
 }
-/* 320 px con letra al 200 %: no entra entre los filtros y los créditos. Queda el botón redondo. */
-@media (max-width: 10.9375rem) {
+/* Con menos de 320 px (V2-065), o 320 con letra al 200 %, no entra entre los filtros y los créditos.
+   Queda el botón redondo. */
+@media (max-width: 319px), (max-width: 10.9375rem) {
   .recuadro-mapa .chip-ubicacion {
     display: none;
   }
