@@ -27,10 +27,17 @@ const ladoPng = (ruta: string) => {
 
 describe("logotipo oficial (ADR-129)", () => {
   it("los SVG de la app son idénticos a los oficiales", () => {
-    for (const ruta of ["public/marca/simbolo-negativo.svg", "public/icono.svg", "src/app/icon.svg"]) {
-      expect(sha(ruta), ruta).toBe(OFICIAL.negativo);
-    }
+    expect(sha("public/marca/simbolo-negativo.svg")).toBe(OFICIAL.negativo);
     expect(sha("public/marca/simbolo-positivo.svg")).toBe(OFICIAL.positivo);
+  });
+
+  it("los iconos son el dibujo oficial sobre el fondo de la app: en una pestaña clara no se pierden", () => {
+    const FONDO = '<rect width="64" height="64" rx="12" fill="#0f1729"/>';
+    for (const ruta of ["public/icono.svg", "src/app/icon.svg"]) {
+      const partes = leer(ruta).split(FONDO);
+      expect(partes, ruta).toHaveLength(2);
+      expect(createHash("sha256").update(partes.join("")).digest("hex"), ruta).toBe(OFICIAL.negativo);
+    }
   });
 
   it("ninguna pantalla usa el escudo como marca", () => {
