@@ -9,7 +9,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { debeCrearIdentidad } from "@/lib/datos-locales";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import {
@@ -133,6 +135,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   } | null>(null);
 
   const idCuenta = sesion?.user?.id ?? null;
+  const pathname = usePathname();
 
   useEffect(() => {
     setEscalamientos(cargarEscalamientos());
@@ -142,6 +145,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Entrar desde otro telefono devuelve el mismo alias y los mismos reportes propios.
   useEffect(() => {
     if (status === "loading") return;
+    // Con «Borrar mi cuenta» recién terminado no se crea otra identidad al instante (V1-025).
+    if (!debeCrearIdentidad(pathname, idCuenta)) return;
     let vigente = true;
 
     const resolver = async () => {
@@ -155,7 +160,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => {
       vigente = false;
     };
-  }, [idCuenta, status]);
+  }, [idCuenta, pathname, status]);
 
   const direccion = identidad?.direccion ?? null;
 
@@ -386,7 +391,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await recargar();
     return {
       ok: true,
-      mensaje: `Borramos ${resultado.reportesBorrados} reporte(s) y ${resultado.corroboracionesBorradas} confirmacion(es).`,
+      mensaje: `Borramos ${resultado.reportesBorrados} reporte(s) y ${resultado.corroboracionesBorradas} confirmación(es).`,
     };
   }, [identidad, recargar, registro, restablecerEstilo]);
 

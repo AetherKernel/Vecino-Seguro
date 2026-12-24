@@ -14,6 +14,7 @@ import { TarjetaReporte } from "@/components/reportes/TarjetaReporte";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato } from "@/components/ui/primitivos";
 import { describirPolitica } from "@/lib/antisybil";
+import { CONFIG } from "@/lib/config";
 import { archivoDeMisDatos } from "@/lib/mis-datos";
 import type { Reporte } from "@/lib/tipos";
 
@@ -191,7 +192,8 @@ function ContenidoCuenta() {
         </div>
       </section>
 
-      {registro.puedeReiniciarDemo ? (
+      {/* Solo con datos de demostración: sin ellos un toque no puede borrar los reportes (V2-002). */}
+      {registro.puedeReiniciarDemo && CONFIG.datosDemo ? (
         <section>
           <h2 className="etiqueta-seccion mb-2">Demo</h2>
           <button

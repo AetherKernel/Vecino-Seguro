@@ -349,7 +349,7 @@ export function crearAdaptadorSimulado(opciones: OpcionesAdaptadorSimulado): Ada
     async guardarConsentimiento(solicitud, identidad) {
       const actual = await cargar();
       if (solicitud.versionTerminos !== VERSION_TERMINOS) {
-        return fallo("entrada_invalida", "Esa versión de los terminos ya no es la vigente.");
+        return fallo("entrada_invalida", "Esa versión de los términos ya no es la vigente.");
       }
 
       const clave = identidad.direccion.toLowerCase();

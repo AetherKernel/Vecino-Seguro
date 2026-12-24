@@ -32,7 +32,7 @@ export function SelectorEstilos() {
       </p>
       <fieldset>
         <legend className="sr-only">Estilo de la app</legend>
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,8.5rem),1fr))] gap-2">
           {estilos.map((e) => {
             const marcado = e.id === activo.id;
             return (
@@ -52,7 +52,7 @@ export function SelectorEstilos() {
                   <VistaPrevia estilo={e} />
                   <span className="flex items-start justify-between gap-2">
                     <span className="min-w-0">
-                      <span className="block text-sm font-semibold text-texto">{e.nombre}</span>
+                      <span className="block text-sm font-semibold text-texto [overflow-wrap:break-word]">{e.nombre}</span>
                       <span className="sr-only text-xs leading-snug text-suave md:not-sr-only md:block">
                         {descripcionDeEstilo(e.id)}
                       </span>

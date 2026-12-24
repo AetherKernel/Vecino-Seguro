@@ -157,3 +157,41 @@ describe("Restos de la segunda vuelta de QA (grupo F)", () => {
     expect(f).toContain("PASOS_PARA_ACTIVAR_UBICACION} No publicamos avisos en un punto aproximado");
   });
 });
+
+describe("Tanda 1 de la segunda vuelta de QA (v2)", () => {
+  it("«Borrar mi cuenta» borra todo lo que la app guardó en el teléfono (V2-001)", () => {
+    const f = leer("./cuenta/BorrarCuenta.tsx");
+    expect(f).toContain("borrarDatosLocales()");
+    expect(leer("./proveedores/AppProvider.tsx")).toContain("debeCrearIdentidad(pathname, idCuenta)");
+  });
+
+  it("el reinicio de demostración solo sale con datos de demostración (V2-002)", () => {
+    expect(leer("./cuenta/PanelCuenta.tsx")).toContain("registro.puedeReiniciarDemo && CONFIG.datosDemo");
+  });
+
+  it("el recuadro del mapa dice «Cargando mapa…» hasta el primer dibujo (V2-003)", () => {
+    expect(leer("./mapa/mapcn/mapa.tsx")).toContain("!(cargado && estiloListo)");
+  });
+
+  it("el mapa ligero tiene + y − y atribución de área de toque (V2-004)", () => {
+    expect(leer("./mapa/MapaLeaflet.tsx")).toContain("<ZoomControl");
+    expect(leer("../app/globals.css")).toContain("padding: 6px 4px");
+  });
+
+  it("las tarjetas de estilo y el encabezado no ensanchan la pantalla a 200 % (V2-005)", () => {
+    expect(leer("./cuenta/SelectorEstilos.tsx")).toContain("minmax(min(100%,8.5rem),1fr)");
+    expect(leer("./ui/Encabezado.tsx")).toContain("flex-wrap");
+  });
+
+  it("sin sismos del IGP, el mapa vacío no los promete ni dice «Fuente sin responder» (V2-006)", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f).toContain("El IGP no responde ahora");
+    expect(f).not.toContain("Fuente sin responder");
+  });
+
+  it("el número y el código del reporte guardado van plegados (V2-007)", () => {
+    const f = leer("./reportar/FlujoReporte.tsx");
+    expect(f).toContain("Datos del registro");
+    expect(f).not.toContain(">Comprobante<");
+  });
+});

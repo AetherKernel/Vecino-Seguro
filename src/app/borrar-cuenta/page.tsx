@@ -28,7 +28,7 @@ export default async function PaginaBorrarCuenta({
           <>
             <div role="status">
               <Aviso tono="exito" icono="check">
-                Listo: borramos tus datos y cerramos tu sesión.
+                Listo: borramos tus datos de este teléfono.
               </Aviso>
             </div>
             <Link
@@ -43,8 +43,8 @@ export default async function PaginaBorrarCuenta({
             <p className="text-sm leading-relaxed text-suave">
               Borrar tu cuenta elimina de verdad tus avisos, tus confirmaciones, los reportes
               que hiciste sobre avisos ajenos y lo que aceptaste. Tu cuenta de Google sigue
-              igual. En el registro encadenado queda una huella que ya no se puede asociar a
-              nada.
+              igual. Del registro compartido solo queda un código que ya no se puede asociar a
+              nadie.
             </p>
             <AccesoBorrarCuenta />
           </>

@@ -199,6 +199,16 @@ export function Mapa({
     <Contexto.Provider value={valor}>
       <div ref={contenedor} className={`relative h-full w-full ${className}`}>
         {mapa ? children : null}
+        {/* Hasta el primer dibujo el recuadro no queda en negro sin decir nada (V2-003). */}
+        {!(cargado && estiloListo) ? (
+          <div
+            role="status"
+            className="pointer-events-none absolute inset-0 z-10 grid place-items-center text-xs"
+            style={{ background: paleta.fondo, color: paleta.texto }}
+          >
+            Cargando mapa…
+          </div>
+        ) : null}
       </div>
     </Contexto.Provider>
   );

@@ -186,12 +186,26 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 
 .mapa-oscuro.leaflet-container .leaflet-control-attribution a {
   color: var(--color-texto);
+  /* Los enlaces de la atribución son obligatorios: área de toque razonable. */
+  display: inline-block;
+  padding: 6px 4px;
 }
 
 .mapa-oscuro.leaflet-container .leaflet-control-zoom a {
   background: var(--color-superficie);
   color: var(--color-texto);
   border-color: var(--color-borde);
+  /* Botones de 44 px: se tocan con el dedo (V2-004). */
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  font-size: 22px;
+}
+
+/* El + y − van encima del botón de ubicación (abajo a la derecha). */
+.mapa-oscuro.leaflet-container .leaflet-bottom.leaflet-right .leaflet-control-zoom {
+  margin-bottom: 4.5rem;
+  margin-right: 0.75rem;
 }
 
 /* Tooltips de los contactos del circulo: por defecto Leaflet los pinta en blanco. */

@@ -11,6 +11,7 @@ import {
   Tooltip,
   useMap,
   useMapEvents,
+  ZoomControl,
 } from "react-leaflet";
 import { obtenerCategoria } from "@/lib/categorias";
 import { posicionesParaMapa } from "@/lib/geo";
@@ -176,6 +177,8 @@ export default function MapaLeaflet({
         maxZoom={19}
       />
 
+      {/* Botones + y − para quien no puede hacer pinza (V2-004). */}
+      <ZoomControl position="bottomright" zoomInTitle="Acercar el mapa" zoomOutTitle="Alejar el mapa" />
       <AjustarTamano />
       <Encuadre onMover={onMover} />
       <Seguir lat={centro.lat} lng={centro.lng} zoom={zoom} intento={intento} />

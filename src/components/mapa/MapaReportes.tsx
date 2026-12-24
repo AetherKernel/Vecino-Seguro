@@ -416,7 +416,9 @@ export function MapaReportes() {
           errorRed ? null : (
             <p className="py-8 text-center text-sm leading-relaxed text-tenue">
               {filtro === null
-                ? "Todavía no hay avisos de vecinos. Por ahora ves los que guardaste en este teléfono y los sismos del IGP; cuando la red compartida esté activa, los de tu zona aparecerán aquí."
+                ? sismos.noDisponible
+                  ? "Todavía no hay avisos de vecinos. Por ahora ves los que guardaste en este teléfono; cuando la red compartida esté activa, los de tu zona aparecerán aquí."
+                  : "Todavía no hay avisos de vecinos. Por ahora ves los que guardaste en este teléfono y los sismos del IGP; cuando la red compartida esté activa, los de tu zona aparecerán aquí."
                 : "No hay avisos de esta categoría todavía."}
             </p>
           )
@@ -436,8 +438,8 @@ export function MapaReportes() {
       <section className="space-y-2 px-4 pb-4">
         <div className="flex items-baseline justify-between">
           <h2 className="etiqueta-seccion">Sismos recientes · IGP</h2>
-          {sismos.degradado ? (
-            <span className="text-xs text-ambar">Fuente sin responder ahora</span>
+          {sismos.degradado && !sismos.noDisponible ? (
+            <span className="text-xs text-ambar">El IGP no responde ahora</span>
           ) : null}
         </div>
 

@@ -668,17 +668,25 @@ export function FlujoReporte() {
 
         <section>
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="etiqueta-seccion">Comprobante</h2>
+            <h2 className="etiqueta-seccion">Tu reporte</h2>
             {reporte.registro.simulado ? (
               <EtiquetaSimulado titulo="Se guardó solo en este teléfono: aún no se comparte con otros vecinos" />
             ) : null}
           </div>
           <div className="tarjeta divide-y divide-borde px-4 py-1">
             <Dato etiqueta="Categoría" valor={cat.nombre} />
-            <Dato etiqueta="Registro" valor={`n.° ${reporte.registro.secuencia}`} />
-            <Dato etiqueta="Código del reporte" valor={abreviarHash(reporte.contentHash)} mono />
             {reporte.evidencia ? <Dato etiqueta="Foto" valor="Adjunta" /> : null}
           </div>
+          {/* El número y el código son para quien audita; el vecino no los necesita a la vista (V2-007). */}
+          <details className="tarjeta mt-2">
+            <summary className="toque flex cursor-pointer items-center px-4 text-sm font-semibold text-texto">
+              Datos del registro
+            </summary>
+            <div className="divide-y divide-borde border-t border-borde px-4 py-1">
+              <Dato etiqueta="Registro" valor={`n.° ${reporte.registro.secuencia}`} />
+              <Dato etiqueta="Código del reporte" valor={abreviarHash(reporte.contentHash)} mono />
+            </div>
+          </details>
         </section>
 
         {/* Un reporte que no salió del teléfono no lo puede confirmar nadie. */}

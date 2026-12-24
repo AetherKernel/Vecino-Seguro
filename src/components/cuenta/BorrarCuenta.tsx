@@ -4,6 +4,7 @@ import { signOut } from "next-auth/react";
 import { useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { Aviso } from "@/components/ui/primitivos";
+import { borrarDatosLocales } from "@/lib/datos-locales";
 
 /**
  * "Borrar mi cuenta" (ADR-108): el mismo boton en Cuenta y en /borrar-cuenta. Pide
@@ -19,8 +20,15 @@ export function BorrarCuenta({ deshabilitado = false }: { deshabilitado?: boolea
     setBorrando(true);
     setAviso(null);
     const resultado = await borrarMisDatos();
-    if (resultado.ok && cuenta) {
-      await signOut({ redirectTo: "/borrar-cuenta?listo=1" });
+    if (resultado.ok) {
+      // Todo lo que la app guardó en este teléfono se va: alias, clave, Círculo y estilo (V2-001).
+      borrarDatosLocales();
+      if (cuenta) {
+        await signOut({ redirectTo: "/borrar-cuenta?listo=1" });
+      } else {
+        // Recarga completa: así ninguna pantalla vuelve a escribir lo recién borrado.
+        window.location.assign("/borrar-cuenta?listo=1");
+      }
       return;
     }
     setBorrando(false);

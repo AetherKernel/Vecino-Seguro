@@ -2,7 +2,7 @@ import { PanelCirculo } from "@/components/circulo/PanelCirculo";
 import { Encabezado } from "@/components/ui/Encabezado";
 
 export const metadata = {
-  title: "Circulo",
+  title: "Círculo",
   description:
     "Con la red compartida activa, recibe un aviso cuando ocurre un reporte cerca de alguien de tu familia que comparte su ubicación contigo, con su teléfono a un toque.",
 };

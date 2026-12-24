@@ -25,7 +25,7 @@ const SIN_TILDE = [
    "funcion", "situacion", "pagina", "paginas", "camara", "categoria", "categorias",
   "trafico", "intensidad de la", "mama", "papa", "tia", "indefinido", "lampara",
   "sentiste tu", "esta a menos", "estas entre", "solo lo ves tu", "a quien quieres",
-  "por cuanto", "autorizo", "aun no", "aun asi", "que tan", "que viste", "que vista", "donde esta",
+  "por cuanto", "politica", "terminos", "circulo", "confirmacion\\(es\\)", "autorizo", "aun no", "aun asi", "que tan", "que viste", "que vista", "donde esta",
 ] as const;
 
 const RAIZ = join(import.meta.dirname, ".");
@@ -54,8 +54,9 @@ function textosVisibles(ruta: string): { linea: number; texto: string }[] {
     ruta.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   );
   const salida: { linea: number; texto: string }[] = [];
-  const tomar = (texto: string, nodo: ts.Node) => {
-    if (!/\s/.test(texto.trim())) return; // un solo token es un identificador, no un texto
+  const tomar = (texto: string, nodo: ts.Node, esTexto = false) => {
+    // Un solo token suele ser un identificador, salvo que sea el título o la descripción de una página.
+    if (!esTexto && !/\s/.test(texto.trim())) return;
     salida.push({ linea: sf.getLineAndCharacterOfPosition(nodo.getStart()).line + 1, texto });
   };
   const visitar = (n: ts.Node) => {
@@ -64,7 +65,9 @@ function textosVisibles(ruta: string): { linea: number; texto: string }[] {
       const padre = n.parent;
       const esAtributoDeCodigo =
         ts.isJsxAttribute(padre) && ATRIBUTOS_DE_CODIGO.test(padre.name.getText());
-      if (!esAtributoDeCodigo) tomar(n.text, n);
+      const esTitulo =
+        ts.isPropertyAssignment(padre) && /^(title|description|alt|placeholder)$/.test(padre.name.getText());
+      if (!esAtributoDeCodigo) tomar(n.text, n, esTitulo);
     } else if (
       ts.isTemplateHead(n) ||
       ts.isTemplateMiddle(n) ||
