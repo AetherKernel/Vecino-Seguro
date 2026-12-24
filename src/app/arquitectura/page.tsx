@@ -8,7 +8,7 @@ export const metadata = {
   // Pantalla para el equipo: no se enlaza desde la app ni la indexan los buscadores (V1-014).
   robots: { index: false, follow: false },
   description:
-    "Cómo está construido Vecino Seguro: capas, flujo de un reporte, backend y registro, bitacora de decisiones y límites declarados de la beta.",
+    "Cómo está construido Vecino Seguro: capas, flujo de un reporte, backend y registro, bitácora de decisiones y límites declarados de la beta.",
 };
 
 export default function PaginaArquitectura() {

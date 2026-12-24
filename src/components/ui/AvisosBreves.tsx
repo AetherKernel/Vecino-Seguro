@@ -62,7 +62,7 @@ export function AvisosBreves({ children }: { children: ReactNode }) {
             ventana: a la izquierda está la barra lateral (15 rem). */}
         <Toast.Viewport
           aria-label="Avisos"
-          className="pointer-events-none fixed inset-x-4 md:left-64 bottom-[calc(var(--alto-barra,4.25rem)+1.25rem)] z-[90] mx-auto h-16 max-w-md"
+          className="pointer-events-none fixed inset-x-4 lateral:left-64 bottom-[calc(var(--alto-barra,4.25rem)+1.25rem)] z-[90] mx-auto h-16 max-w-md"
         >
           <Lista />
         </Toast.Viewport>

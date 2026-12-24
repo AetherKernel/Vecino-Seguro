@@ -17,7 +17,7 @@ import { obtenerCategoria } from "@/lib/categorias";
 import { posicionesParaMapa } from "@/lib/geo";
 import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
 import { svgDeCategoria } from "@/lib/mapa/marcas";
-import type { Coordenada, IdCategoria } from "@/lib/tipos";
+import type { IdCategoria } from "@/lib/tipos";
 import type { PropsMapa } from "./tipos";
 
 /**
@@ -105,11 +105,12 @@ function AjustarTamano() {
  * zoom al que se acaba de volar, asi que las dependencias del efecto de `Seguir` no
  * cambian y no se vuelve a volar.
  */
-function Encuadre({ onMover }: { onMover: (centro: Coordenada, zoom: number) => void }) {
+function Encuadre({ onMover }: Pick<PropsMapa, "onMover">) {
   const map = useMapEvents({
+    // Arrastrar solo lo hace la persona. `zoomend` también lo lanzan los vuelos: ahí no se afirma.
     dragend: () => {
       const c = map.getCenter();
-      onMover({ lat: c.lat, lng: c.lng }, map.getZoom());
+      onMover({ lat: c.lat, lng: c.lng }, map.getZoom(), true);
     },
     zoomend: () => {
       const c = map.getCenter();
@@ -191,6 +192,8 @@ export default function MapaLeaflet({
           position={[posicion.lat, posicion.lng]}
           icon={icono}
           title={`${obtenerCategoria(reporte.categoria).nombre} en ${reporte.zonaNombre}`}
+          // El elegido, por encima de sus vecinos y por debajo de los contactos.
+          zIndexOffset={reporte.id === seleccionado ? 250 : 0}
           eventHandlers={{ click: () => onSeleccionar(reporte.id) }}
         />
       ))}

@@ -2750,7 +2750,7 @@
           "descartada_porque": "Costo y datos del usuario hacia el proveedor; queda para una decisión posterior (opción B de la propuesta del bloque C)."
         }
       ],
-      "decision": "scripts/generar-hospitales.mjs une RENIPRESS y OpenStreetMap en src/data/hospitales.json (227 establecimientos: RENIPRESS al 2026-11-30 y OpenStreetMap al 2026-12-20; sin nombres de personas). Se incluyen los que tienen estado ACTIVO, con camas de internamiento o categoría I-4 o superior (los especializados II-E y III-E solo si dicen que atienden 24 horas), y los de OSM con emergencias o con un nombre que lo identifica como hospital o clínica, y se unen cuando coinciden por cercanía y nombre. Las fichas que no atienden urgencias o cuyo punto no se pudo confirmar se quitan, y los datos mal cargados se corrigen, en scripts/correcciones-hospitales.mjs, que el generador aplica antes de unir las fuentes y otra vez al final. Los teléfonos de los hospitales públicos de categoría II y III se contrastaron con fuentes oficiales el 2026-12-24 (scripts/telefonos-hospitales.mjs, con motivo, fuente y fecha por ficha): se corrige con una página oficial leída y otra fuente que la respalde; si las fuentes se contradicen, se quita y la tarjeta dice «Teléfono por confirmar» y ofrece el 106. Si una fila de RENIPRESS no trae punto, toma el de la única ficha de OpenStreetMap con el mismo nombre. La app ordena por distancia en el teléfono (src/lib/hospitales.ts), muestra el horario tal como lo dice el registro (salvo en categoría II y III sin un horario claro de 24 horas, donde dice «Horario por confirmar»: el parcial suele ser el de consultorios y haría creer que la emergencia está cerrada), cada fuente con su fecha y su licencia (la atribución que piden ODC-By y ODbL), y siempre recuerda el 106. El botón de tráfico abre https://www.google.com/maps con el parámetro de la capa de tráfico y el centro del distrito de referencia, nunca la coordenada exacta.",
+      "decision": "scripts/generar-hospitales.mjs une RENIPRESS y OpenStreetMap en src/data/hospitales.json (206 establecimientos: RENIPRESS al 2026-11-30 y OpenStreetMap al 2026-12-20; sin nombres de personas). Se incluyen los que tienen estado ACTIVO, con camas de internamiento o categoría I-4 o superior (los especializados II-E y III-E solo si dicen que atienden 24 horas), y los de OSM con emergencias o con un nombre que lo identifica como hospital o clínica, y se unen cuando coinciden por cercanía y nombre. Las fichas que no atienden urgencias o cuyo punto no se pudo confirmar se quitan, igual que las que solo vienen de OpenStreetMap y no tienen emergencia confirmada (revisión del 2026-12-24, excluidas por id con motivo, fuente y fecha), y los datos mal cargados se corrigen, en scripts/correcciones-hospitales.mjs, que el generador aplica antes de unir las fuentes y otra vez al final. Los teléfonos de los hospitales públicos de categoría II y III se contrastaron con fuentes oficiales el 2026-12-24 (scripts/telefonos-hospitales.mjs, con motivo, fuente y fecha por ficha): se corrige con una página oficial leída y otra fuente que la respalde; si las fuentes se contradicen, se quita y la tarjeta dice «Teléfono por confirmar» y ofrece el 106. Si una fila de RENIPRESS no trae punto, toma el de la única ficha de OpenStreetMap con el mismo nombre. La app ordena por distancia en el teléfono (src/lib/hospitales.ts), muestra el horario tal como lo dice el registro (salvo en categoría II y III sin un horario claro de 24 horas, donde dice «Horario por confirmar»: el parcial suele ser el de consultorios y haría creer que la emergencia está cerrada), cada fuente con su fecha y su licencia (la atribución que piden ODC-By y ODbL), y siempre recuerda el 106. El botón de tráfico abre https://www.google.com/maps con el parámetro de la capa de tráfico y el centro del distrito de referencia, nunca la coordenada exacta.",
       "consecuencias": [
         "El archivo envejece: hay que regenerarlo con una descarga nueva de RENIPRESS (un CSV por mes) y OSM; la fecha de cada fuente está a la vista. En el archivo de 2026 NORTE es la latitud y ESTE la longitud (el de 2017 los traía cruzados); el script lo documenta y se verificó contra Lima.",
         "El horario del registro es texto libre, a veces cortado a 20 caracteres: la app no promete más de lo que dice y pide llamar antes.",
@@ -3511,6 +3511,113 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "José: confirmar que el mapa debe abrirse en el distrito elegido aunque la persona esté en otro sitio."
+    },
+    {
+      "id": "ADR-131",
+      "titulo": "En pantalla ancha, el mapa y su lista van lado a lado",
+      "fecha": "2026-12-24",
+      "autor": "IA+Humano",
+      "estado": "propuesta",
+      "contexto": "ADR-028 dejó el escritorio en una sola columna de 672 px y apuntó el panel a dos columnas para el mapa como siguiente paso. En un portátil el mapa ocupaba menos de la mitad del ancho, la lista empezaba fuera de la vista y el detalle se abría como una hoja de teléfono que tapaba el mapa del que hablaba (V2-057, B11).",
+      "opciones": [
+        {
+          "nombre": "Seguir en una columna y solo ensancharla",
+          "descartada_porque": "El mapa crece, pero la lista sigue debajo: hay que elegir entre mirar uno u otra."
+        },
+        {
+          "nombre": "La lista flotando encima del mapa",
+          "descartada_porque": "Tapa avisos y choca con los filtros, el zoom y los créditos, que ya flotan ahí."
+        },
+        {
+          "nombre": "Dos pantallas distintas elegidas con JavaScript",
+          "descartada_porque": "Duplica los estados de la pantalla y el servidor pintaría una y el navegador otra, el mismo motivo que ya dio ADR-028."
+        },
+        {
+          "nombre": "Mantener la hoja modal para el detalle",
+          "descartada_porque": "Bloquea el mapa: para ver otro aviso habría que cerrar el primero."
+        }
+      ],
+      "decision": "Reemplaza la parte de ADR-028 que dejaba el mapa en una columna; la barra lateral y la columna de lectura de las demás pantallas siguen igual. Desde 1024 px el mapa ocupa la izquierda a todo el alto y no se desplaza. A la derecha, un panel de 22rem (28rem desde 1440 px) lleva el título, el buscador, la lista con su propio desplazamiento y, al elegir un aviso, su detalle encima de la lista. La disposición la resuelve el CSS; JavaScript solo decide si el detalle se abre en el panel o en la hoja. El panel no es modal: se cierra con Escape o «Volver a la lista» y el foco vuelve a lo que lo abrió. La pantalla que use todo el ancho se marca con data-pantalla-ancha y pone ella el pie legal. Por debajo de 1024 px no cambia nada.",
+      "consecuencias": [
+        "A 1024 px el mapa queda en 431 px de ancho, más angosto que antes, pero a todo el alto y con la lista a la vista; a 1440 px mide 751.",
+        "El pie con las redes y los enlaces legales está dos veces en la página del mapa, y el CSS muestra solo uno.",
+        "Con el zoom del navegador al 200 % en un portátil se vuelve a una columna: es el comportamiento esperado.",
+        "Con menos de 480 px de alto la página se desplaza un poco para que el mapa siga siendo utilizable."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: quitar las clases lg: del mapa y del layout, y DetalleEnPanel.",
+      "criterios_rubrica": [
+        "ux"
+      ],
+      "evidencia": [
+        "src/components/mapa/MapaReportes.tsx",
+        "src/components/mapa/useEscritorio.ts",
+        "src/components/mapa/escritorio.test.ts",
+        "src/components/reportes/HojaDetalleBajoDemanda.tsx",
+        "src/app/layout.tsx"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Mirar en un portátil si 22rem de panel a 1024 px deja suficiente mapa, y si se prefiere que el detalle tape la lista o que se abra en una tercera columna en monitores grandes."
+    },
+    {
+      "id": "ADR-132",
+      "titulo": "Vercel le dice al backend la IP real, y el backend solo la cree con un secreto compartido",
+      "fecha": "2026-12-24",
+      "autor": "IA+Humano",
+      "estado": "propuesta",
+      "contexto": "El límite por IP cuenta el primer valor de x-forwarded-for, que Vercel sobrescribe con la IP que se le conecta. El dominio de producción pasa por el proxy de Cloudflare (ADR-053), así que esa IP sería la de un nodo de Cloudflare y muchos vecinos compartirían un cupo. Además, quien llame directo a la URL pública de Cloud Run puede escribir cualquier x-forwarded-for y saltarse el límite. Ensayo no pasa por Cloudflare. No se ha comprobado con tráfico real.",
+      "opciones": [
+        {
+          "nombre": "Pasar el dominio a «solo DNS» en Cloudflare",
+          "descartada_porque": "No exige código, pero pierde la protección contra bots y la supervisión de scripts del ADR-053, y deja abierta la llamada directa a Cloud Run con una IP inventada."
+        },
+        {
+          "nombre": "Que el backend crea en CF-Connecting-IP si la IP que ve es de Cloudflare",
+          "descartada_porque": "El backend no ve a Cloudflare sino a Vercel, y cualquiera que llame directo puede escribir las dos cabeceras."
+        },
+        {
+          "nombre": "Conservar la IP original con el proxy de confianza de Vercel",
+          "descartada_porque": "Es una función de su plan Enterprise."
+        },
+        {
+          "nombre": "Quitar el límite por IP y dejar solo el de sesión",
+          "descartada_porque": "Las lecturas no exigen sesión: quedarían sin ningún límite."
+        },
+        {
+          "nombre": "Creer en cualquier IP de Cloudflare, sin mirar el dominio",
+          "descartada_porque": "Cualquiera con una cuenta de Cloudflare puede apuntarla a la dirección .vercel.app y mandar ahí la IP que quiera."
+        },
+        {
+          "nombre": "Contar cada dirección IPv6 por separado",
+          "descartada_porque": "Una sola casa recibe al menos una red /64 completa: cambiando de dirección tendría cupos sin fin."
+        }
+      ],
+      "decision": "src/middleware.ts corre solo en /api (sin /api/auth). Si la IP que vio Vercel está en los rangos publicados por Cloudflare y se pidió un dominio propio (www.vecinoseguro.tech, o los de DOMINIO_CLOUDFLARE), toma CF-Connecting-IP; si no, la ignora. Reenvía la IP, con las IPv6 agrupadas por su red /64, en x-vecino-ip junto a PROXY_SECRET en x-vecino-proxy, y descarta lo que el cliente mande con esos nombres. El backend, si tiene PROXY_SECRET, solo cree en x-vecino-ip cuando el secreto coincide, comparado en tiempo constante; si no coincide, no cree en ninguna IP y esas llamadas comparten un cupo. Sin PROXY_SECRET todo se comporta como antes.",
+      "consecuencias": [
+        "Un secreto más, con el mismo valor en Vercel y en el backend, de 32 caracteres o más. Se pone primero en Vercel, se redespliega y después en el backend; al revés, todos los vecinos compartirían un cupo mientras tanto.",
+        "Si los valores no coinciden, el backend lo registra una vez por instancia (proxy_no_verificado), sin IP ni secreto.",
+        "Los rangos de Cloudflare están fijos en src/lib/ip-cliente.ts, leídos el 2026-12-24. Si Cloudflare agrega uno, quienes entren por él compartirán cupo hasta actualizarlos.",
+        "Si cambia el dominio, o Ensayo pasa por Cloudflare, hay que poner DOMINIO_CLOUDFLARE; mientras tanto esos vecinos compartirían el cupo de su nodo.",
+        "Quienes comparten una red /64 comparten cupo, como ya pasa con una IPv4 de una casa o de un operador.",
+        "Cada llamada a /api ejecuta el middleware en Vercel, también con la variable vacía. Las páginas siguen estáticas.",
+        "La IP sigue sin guardarse: a la tabla de cuotas solo llega su huella con secreto, y no aparece en los logs."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: quitar PROXY_SECRET del backend vuelve al comportamiento anterior sin tocar código.",
+      "criterios_rubrica": [
+        "tecnica",
+        "problema"
+      ],
+      "evidencia": [
+        "src/middleware.ts",
+        "src/lib/ip-cliente.ts",
+        "src/lib/ip-cliente.test.ts",
+        "backend/src/http/proxy.ts",
+        "backend/src/ip-real.test.ts",
+        "src/lib/api/contrato.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Decide cómo se trata la IP, que es dato personal, y agrega un secreto entre Vercel y el backend. Confirmar que se prefiere a la opción «solo DNS», y comprobar en el despliegue real que las IP que ve Vercel en el dominio propio son de Cloudflare."
     },
     {
       "id": "ADR-133",
