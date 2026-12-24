@@ -123,6 +123,10 @@ describe("configuracion", () => {
   it("acepta la sesion demo en local y exige AUTH_SECRET si no hay demo", () => {
     expect(cargarConfig({ SESION_DEMO: "1" }).sesionDemo).toBe(true);
     expect(() => cargarConfig({})).toThrow(/AUTH_SECRET/);
+    expect(() => cargarConfig({ AUTH_SECRET: "  " })).toThrow(/Falta AUTH_SECRET/);
+    // Auth.js no recorta: con espacios serian dos claves distintas.
+    expect(() => cargarConfig({ AUTH_SECRET: `${"s".repeat(32)}\n` })).toThrow(/espacios/);
+    expect(() => cargarConfig({ AUTH_SECRET: `${"s".repeat(32)}\n` })).not.toThrow(/sss/);
     expect(cargarConfig({ AUTH_SECRET: "s".repeat(32), K_SERVICE: "a", NODE_ENV: "production" })).toMatchObject({
       sesionDemo: false,
       authSecret: "s".repeat(32),

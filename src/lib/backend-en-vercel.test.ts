@@ -11,6 +11,7 @@ const VARIABLES = [
   "VERCEL",
   "VERCEL_ENV",
   "VERCEL_TARGET_ENV",
+  "NODE_ENV",
   "DATABASE_URL",
   "AUTH_SECRET",
   "SESION_DEMO",
@@ -36,13 +37,18 @@ afterEach(() => {
 describe("API dentro de Vercel: doble cierre (ADR-124)", () => {
   it("solo se abre con BACKEND_EN_VERCEL=1 y fuera de produccion", () => {
     expect(backendEnVercelActivo(ENSAYO)).toBe(true);
-    expect(backendEnVercelActivo({ BACKEND_EN_VERCEL: "1" })).toBe(true);
+    expect(backendEnVercelActivo({ ...ENSAYO, VERCEL_ENV: "development" })).toBe(true);
+    // Fuera de Vercel, solo en desarrollo.
+    expect(backendEnVercelActivo({ BACKEND_EN_VERCEL: "1", NODE_ENV: "development" })).toBe(true);
+    expect(backendEnVercelActivo({ BACKEND_EN_VERCEL: "1", NODE_ENV: "production" })).toBe(false);
 
     expect(backendEnVercelActivo({})).toBe(false);
     expect(backendEnVercelActivo({ ...ENSAYO, BACKEND_EN_VERCEL: "0" })).toBe(false);
     expect(backendEnVercelActivo({ ...ENSAYO, BACKEND_EN_VERCEL: "true" })).toBe(false);
     expect(backendEnVercelActivo({ ...ENSAYO, VERCEL_ENV: "production" })).toBe(false);
     expect(backendEnVercelActivo({ ...ENSAYO, VERCEL_TARGET_ENV: "production" })).toBe(false);
+    // Lista de permitidos: un entorno que no conocemos queda cerrado.
+    expect(backendEnVercelActivo({ ...ENSAYO, VERCEL_ENV: "otro" })).toBe(false);
     // En Vercel y sin saber en que entorno: cerrada.
     expect(backendEnVercelActivo({ BACKEND_EN_VERCEL: "1", VERCEL: "1" })).toBe(false);
     // Con BACKEND_URL manda el reenvio al contenedor.
@@ -51,6 +57,7 @@ describe("API dentro de Vercel: doble cierre (ADR-124)", () => {
 
   it.each([
     ["sin la variable", { VERCEL: "1", VERCEL_ENV: "preview" }],
+    ["compilada y sin variables de Vercel", { BACKEND_EN_VERCEL: "1", NODE_ENV: "production" }],
     ["en produccion", { ...ENSAYO, VERCEL_ENV: "production", DATABASE_URL: "postgres://x", AUTH_SECRET: "x" }],
   ])("la ruta responde 404 a todos los metodos %s", async (_caso, valores) => {
     entorno(valores);
@@ -59,6 +66,21 @@ describe("API dentro de Vercel: doble cierre (ADR-124)", () => {
       const r = await modulo[metodo](new Request("https://ensayo.test/api/salud", { method: metodo }));
       expect(r.status, metodo).toBe(404);
       expect(await r.text(), metodo).toBe("");
+    }
+  });
+
+  it("entrega el pool a attachDatabasePool, una sola vez: sin eso la instancia se suspende con conexiones abiertas", async () => {
+    entorno({ ...ENSAYO, DATABASE_URL: "postgres://u:c@bd.test/v", AUTH_SECRET: "secreto-de-prueba" });
+    const attachDatabasePool = vi.fn();
+    vi.doMock("@vercel/functions", () => ({ attachDatabasePool }));
+    try {
+      const { GET } = await ruta();
+      await GET(new Request("https://ensayo.test/api/no-existe"));
+      await GET(new Request("https://ensayo.test/api/no-existe"));
+      expect(attachDatabasePool).toHaveBeenCalledTimes(1);
+      expect(attachDatabasePool.mock.calls[0]?.[0]).toMatchObject({ options: { max: 4 }, totalCount: 0 });
+    } finally {
+      vi.doUnmock("@vercel/functions");
     }
   });
 
@@ -112,6 +134,9 @@ describe("preflight: donde responde la API", () => {
   });
 
   it("avisa de lo que falta o sobra sin mostrar valores", () => {
+    expect(avisosDeBackend({ ...completo, AUTH_SECRET: "secreto\n" }, "api").join()).toMatch(/AUTH_SECRET tiene espacios/);
+    expect(avisosDeBackend({ ...completo, AUTH_SECRET: "secreto\n" }, "api").join()).not.toContain("secreto\n");
+    expect(avisosDeBackend({ ...completo, VERCEL: "", VERCEL_ENV: "" }, "api").join()).toContain("npm run dev");
     expect(avisosDeBackend(ENSAYO, "api").join()).toContain("falta DATABASE_URL y AUTH_SECRET");
     expect(avisosDeBackend({ ...completo, SESION_DEMO: "1" }, "api").join()).toContain("SESION_DEMO");
     expect(avisosDeBackend({ ...completo, BACKEND_URL: "https://api.ejemplo.test" }, "api").join()).toContain("gana BACKEND_URL");

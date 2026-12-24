@@ -17,10 +17,18 @@ import { aplicarMigraciones } from "./migraciones";
 
 export const URL_PRUEBAS = process.env.DATABASE_URL_PRUEBAS;
 
+// `pg` completa con PGHOST, PGDATABASE, PGOPTIONS... lo que la URL no traiga: aqui solo vale la URL.
+for (const clave of Object.keys(process.env)) if (/^PG[A-Z]/.test(clave)) delete process.env[clave];
+
 export const CARPETA_MIGRACIONES = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "migrations");
 
 /** La base del entorno de Ensayo: las pruebas escriben y borran, asi que nunca van contra ella. */
 const BASE_DE_ENSAYO = "barrio_ensayo";
+/**
+ * Parametros que puede llevar la URL. Lista cerrada: `pg` deja que `host`, `user` u `options` de la consulta
+ * manden sobre lo que se lee a simple vista, y entonces el freno miraria un servidor y la prueba iria a otro.
+ */
+const PARAMETROS_PERMITIDOS = new Set(["sslmode", "channel_binding", "connect_timeout", "application_name"]);
 const HOSTS_LOCALES = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /**
@@ -34,8 +42,21 @@ export function exigirBaseDePruebas(urlConexion: string, env: Record<string, str
   } catch {
     throw new Error("DATABASE_URL_PRUEBAS no es una URL valida.");
   }
+  if (url.protocol !== "postgres:" && url.protocol !== "postgresql:") {
+    throw new Error("DATABASE_URL_PRUEBAS tiene que empezar con postgres:// o postgresql://.");
+  }
+  if ([...url.searchParams.keys()].some((clave) => !PARAMETROS_PERMITIDOS.has(clave))) {
+    throw new Error(`DATABASE_URL_PRUEBAS solo puede llevar estos parametros: ${[...PARAMETROS_PERMITIDOS].join(", ")}.`);
+  }
   exigirConexionDirecta(urlConexion);
-  if (decodeURIComponent(url.pathname.slice(1)) === BASE_DE_ENSAYO) {
+  let base: string;
+  try {
+    base = decodeURIComponent(url.pathname.slice(1)).trim();
+  } catch {
+    throw new Error("El nombre de la base en DATABASE_URL_PRUEBAS no es valido.");
+  }
+  if (!url.hostname || !base) throw new Error("DATABASE_URL_PRUEBAS tiene que decir el servidor y la base.");
+  if (base === BASE_DE_ENSAYO) {
     throw new Error(`Las pruebas no corren contra ${BASE_DE_ENSAYO}: crea otra base en la rama temporal.`);
   }
   if (HOSTS_LOCALES.has(url.hostname)) return;

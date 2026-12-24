@@ -160,19 +160,28 @@ apagada por defecto.
    | --- | --- |
    | `BACKEND_EN_VERCEL` | `1` |
    | `DATABASE_URL` · **Sensitive** | Dirección **agrupada** de Neon (host con `-pooler`) |
-   | `AUTH_SECRET` · **Sensitive** | Uno propio de Ensayo, distinto del de producción |
+   | `AUTH_SECRET` · **Sensitive** | Uno propio de Ensayo, distinto del de producción. Sin espacios ni saltos de línea en los extremos: la API no arranca |
    | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` · **Sensitive** | Sección 3.b. La URL de Ensayo tiene que estar autorizada en Google |
    | `NEXT_PUBLIC_REGISTRO_MODO` | `api` |
    | `APP_VERSION` (opcional) | Lo que informa `/api/salud` |
 
    No poner `BACKEND_URL` (gana el reenvío y la API de Vercel se cierra) ni `SESION_DEMO` (la API responde 503).
-4. Antes del primer despliegue, migrar con la dirección **directa** (sin `-pooler`); con la agrupada el comando se
-   niega: `npm --prefix backend run build` y `node backend/dist/migrar.js` con `DATABASE_URL` en el entorno.
-5. **Redeploy** y comprobar `/api/salud`: `"baseDeDatos": true`.
+4. Migrar **antes de cada despliegue que traiga migraciones nuevas** en `backend/migrations/`, incluido el primero. Va
+   con la dirección **directa** (sin `-pooler`) en `DATABASE_URL`; con la agrupada el comando se niega:
+
+   ```bash
+   npm --prefix backend ci
+   npm --prefix backend run build
+   node backend/dist/migrar.js
+   ```
+
+   Vercel no migra solo y `/api/salud` no avisa si falta una migración: responde bien y fallan las rutas que la
+   necesitan. Repetir el comando no hace daño: aplica solo las que faltan.
+5. **Redeploy** y comprobar `https://ensayo.vecinoseguro.tech/api/salud`: `"baseDeDatos": true`.
 
 | `/api/salud` responde | Qué significa |
 | --- | --- |
-| 404 | Cerrada: falta `BACKEND_EN_VERCEL=1`, es producción, no hay `VERCEL_ENV` o existe `BACKEND_URL` |
+| 404 | Cerrada: falta `BACKEND_EN_VERCEL=1`, `VERCEL_ENV` no es `preview` ni `development` (o no existe) o hay `BACKEND_URL` |
 | 503 con `codigo: error_interno` | Falta configuración. El motivo está en el log de la función (`configuracion_invalida`) |
 | 503 con `baseDeDatos: false` | La función arrancó, pero no llega a la base |
 
@@ -193,7 +202,8 @@ node backend/scripts/pruebas-bd.mjs <ruta-del-archivo.env>
 ```
 
 El comando tapa la dirección en la salida. Frena si la base es `barrio_ensayo`, si la dirección es la agrupada o si el
-endpoint no coincide. Cada prueba usa un esquema propio, y la de la agrupada una base propia; todo se llama
+endpoint no coincide, si falta el nombre de la base o si la dirección lleva parámetros que cambian a dónde se conecta.
+Ignora las variables `PG*` del equipo. Cada prueba usa un esquema propio, y la de la agrupada una base propia; todo se llama
 `vs_prueba_…` y se borra al terminar. Si se corta a medias pueden quedar restos: se van al borrar la rama.
 
 El límite por IP usa `x-forwarded-for`. Vercel [la sobrescribe](https://vercel.com/docs/headers/request-headers), así

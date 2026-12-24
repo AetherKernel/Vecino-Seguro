@@ -56,6 +56,7 @@ describe("GET /api/sismos", () => {
     const r = await pedir(m, "GET", "/api/sismos");
     expect(r.status).toBe(200);
     expect(r.json).toMatchObject({ sismos: [], degradado: true });
+    expect(r.cabeceras.get("cache-control")).toBe("no-store");
 
     const roto = montar({ peticion: (() => Promise.reject(new Error("dns"))) as unknown as typeof fetch });
     expect((await pedir(roto, "GET", "/api/sismos")).json.degradado).toBe(true);

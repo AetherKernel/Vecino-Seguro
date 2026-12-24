@@ -218,6 +218,13 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
     alInicio?: (db: pg.PoolClient) => Promise<void>,
   ): Promise<T> {
     const cliente = await pool.connect();
+    // El pool quita su manejador de `error` mientras presta la conexion. Sin este, un corte a mitad de la
+    // transaccion seria una excepcion sin atrapar y tumbaria la instancia. Una conexion rota no vuelve al pool.
+    let rota: Error | undefined;
+    const alFallar = (error: Error) => {
+      rota = error;
+    };
+    cliente.on("error", alFallar);
     try {
       await cliente.query("BEGIN");
       if (alInicio) await alInicio(cliente);
@@ -225,10 +232,12 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
       await cliente.query("COMMIT");
       return resultado;
     } catch (error) {
-      await cliente.query("ROLLBACK").catch(() => undefined);
+      await cliente.query("ROLLBACK").catch(alFallar);
       throw error;
     } finally {
-      cliente.release();
+      cliente.release(rota);
+      // La rota conserva el manejador: puede avisar otra vez mientras se cierra.
+      if (!rota) cliente.off("error", alFallar);
     }
   }
 

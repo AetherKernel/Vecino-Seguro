@@ -89,8 +89,9 @@ export function revisarPublicas(claves, declaradas) {
 const valorDe = (env, clave) => env[clave]?.trim() ?? "";
 
 /**
- * Doble cierre de la API dentro de Vercel (ADR-124): hace falta BACKEND_EN_VERCEL=1 y nunca se abre en
- * produccion. En Vercel, si no se sabe el entorno (VERCEL sin VERCEL_ENV), queda cerrada. Con
+ * Doble cierre de la API dentro de Vercel (ADR-124): hace falta BACKEND_EN_VERCEL=1 y un entorno de la
+ * lista permitida (VERCEL_ENV preview o development). Sin VERCEL_ENV solo se abre fuera de Vercel y con
+ * NODE_ENV distinto de production, o sea `next dev`: si no se sabe donde corre, queda cerrada. Con
  * BACKEND_URL tambien: ahi manda el reenvio al contenedor. La usan la ruta y el preflight.
  * @param {Entorno} env
  * @returns {boolean}
@@ -98,8 +99,10 @@ const valorDe = (env, clave) => env[clave]?.trim() ?? "";
 export function backendEnVercelActivo(env) {
   if (valorDe(env, "BACKEND_EN_VERCEL") !== "1") return false;
   if (valorDe(env, "BACKEND_URL")) return false;
-  if (valorDe(env, "VERCEL_ENV") === "production" || valorDe(env, "VERCEL_TARGET_ENV") === "production") return false;
-  return !(valorDe(env, "VERCEL") && !valorDe(env, "VERCEL_ENV"));
+  if (valorDe(env, "VERCEL_TARGET_ENV") === "production") return false;
+  const entorno = valorDe(env, "VERCEL_ENV");
+  if (entorno) return entorno === "preview" || entorno === "development";
+  return !valorDe(env, "VERCEL") && valorDe(env, "NODE_ENV") !== "production";
 }
 
 /**
@@ -120,6 +123,12 @@ export function avisosDeBackend(env, modo) {
     avisos.push("Hay BACKEND_URL y BACKEND_EN_VERCEL: gana BACKEND_URL y la API de Vercel queda cerrada.");
   } else if (pedido && !enVercel) {
     avisos.push("BACKEND_EN_VERCEL=1 no abre la API en produccion ni sin VERCEL_ENV: /api/... respondera 404.");
+  } else if (enVercel && !valorDe(env, "VERCEL_ENV")) {
+    avisos.push("BACKEND_EN_VERCEL=1 sin VERCEL_ENV solo abre la API con npm run dev: compilada respondera 404.");
+  }
+  // Auth.js usa el valor tal cual y el backend lo rechaza: sin esto, el motivo solo se veria en el log.
+  if ((enVercel || conUrl) && env.AUTH_SECRET && env.AUTH_SECRET !== env.AUTH_SECRET.trim()) {
+    avisos.push("AUTH_SECRET tiene espacios o saltos de linea al principio o al final: el backend no arrancara.");
   }
 
   if (enVercel) {
