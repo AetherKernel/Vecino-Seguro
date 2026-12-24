@@ -72,8 +72,11 @@ function generar(): ArchivoHospitales {
         // a 92 y 127 m. Tienen que seguir unidas a su ficha de RENIPRESS.
         conTelefono(nodo("way", 122554771, "Hospital Nacional Dos de Mayo", -12.055883, -77.015414)),
         nodo("way", 777346012, "Hospital Nacional Daniel Alcides Carrión", -12.063268, -77.124118),
-        // Solo en OpenStreetMap, con el punto en el centro del contorno.
-        nodo("way", 391908588, "Policlínico Francisco Pizarro", -12.037009, -77.035138),
+        // Solo en OpenStreetMap y sin emergencia confirmada: se quitan por id, aunque cambien de nombre.
+        nodo("way", 391908588, "Hospital Francisco Pizarro", -12.037009, -77.035138),
+        nodo("way", 428111371, "Hospital de Rehabilitación", -12.063255, -77.133631),
+        // Hay otra Limatambo (San Isidro): esta lleva la sede en el nombre.
+        nodo("way", 437364307, "Clínica Limatambo", -11.98641, -77.008074),
         conTelefono(nodo("way", 433817288, "Hospital Centro Médico Naval", -12.058758, -77.089862)),
         // OpenStreetMap trae horario y teléfono: no deben rellenar lo que se dejó vacío a propósito.
         conDatos(nodo("way", 10, "Hospital Guillermo Almenara", -12.058273, -77.022538)),
@@ -154,9 +157,16 @@ describe("generar-hospitales.mjs", () => {
       expect(fichas).toHaveLength(1);
       expect(fichas[0]).toMatchObject({ id, lat, lon, fuentes: ["renipress", "osm"] });
     }
-    expect(establecimientos.find((h) => h.id === "osm-way-391908588")).toMatchObject({
-      lat: -12.036912,
-      lon: -77.034891,
+  });
+
+  it("las fichas sin emergencia confirmada no vuelven aunque OpenStreetMap les cambie el nombre", () => {
+    const ids = establecimientos.map((h) => h.id);
+    expect(ids).not.toContain("osm-way-391908588");
+    expect(ids).not.toContain("osm-way-428111371");
+    expect(establecimientos.find((h) => h.id === "osm-way-437364307")).toMatchObject({
+      nombre: "Clínica Limatambo San Juan de Lurigancho",
+      lat: -11.98641,
+      lon: -77.008074,
     });
   });
 

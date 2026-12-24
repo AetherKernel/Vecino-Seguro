@@ -100,9 +100,8 @@ describe("numeroMarcable", () => {
       .filter((h) => h.telefono && !numeroMarcable(h.telefono))
       .map((h) => h.telefono)
       .sort();
-    expect(sinBoton).toEqual(
-      ["+511 01 2831689", "01-", "01-52271664", "01-6196000 - 3149", "051"].sort(),
-    );
+    // El «+511 01 2831689» era de María Huarhua, quitada el 24/12 hasta confirmar su emergencia.
+    expect(sinBoton).toEqual(["01-", "01-52271664", "01-6196000 - 3149", "051"].sort());
   });
 
   it("«ACTUALIZAR» no aparece como teléfono y Ventanilla sigue sin botón de llamar", () => {
@@ -253,9 +252,10 @@ describe("hospitales.json", () => {
     }
   });
 
-  it("los ocho puntos movidos a su entrada (24/12) están en los datos, sin fichas de más ni repetidas", () => {
-    expect(todos).toHaveLength(227);
-    expect(Object.keys(PUNTOS_REVISADOS)).toHaveLength(8);
+  it("los puntos movidos a su entrada (24/12) están en los datos, sin fichas de más ni repetidas", () => {
+    expect(todos).toHaveLength(206);
+    expect(new Set(todos.map((h) => h.id)).size).toBe(206);
+    expect(Object.keys(PUNTOS_REVISADOS).sort()).toEqual(["renipress-00006206", "renipress-00006218"]);
     for (const [id, punto] of Object.entries(PUNTOS_REVISADOS)) {
       expect(todos.find((h) => h.id === id)).toMatchObject(punto);
     }
@@ -434,6 +434,60 @@ describe("correcciones revisadas a mano", () => {
       expect(fuente.length, id).toBeGreaterThan(10);
       expect(fecha, id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
+  });
+
+  // Dónde estaban las 21 fichas quitadas el 24/12 (solo OpenStreetMap, sin emergencia confirmada).
+  const QUITADAS_SIN_EMERGENCIA: readonly (readonly [string, number, number])[] = [
+    ["osm-way-437642241", -12.164236, -76.969694],
+    ["osm-node-1943486021", -12.06981, -77.079366],
+    ["osm-node-5569642261", -12.148284, -76.94954],
+    ["osm-way-450128393", -12.078054, -77.03671],
+    ["osm-way-439895202", -12.020043, -77.102756],
+    ["osm-way-399741679", -11.885541, -77.125793],
+    ["osm-way-405698392", -11.828574, -77.119943],
+    ["osm-way-1525966280", -12.163486, -76.96919],
+    ["osm-node-2703608474", -12.029843, -77.089643],
+    ["osm-way-428111371", -12.063255, -77.133631],
+    ["osm-way-554971747", -11.975169, -77.002316],
+    ["osm-way-185197319", -12.144468, -77.005495],
+    ["osm-way-391969601", -12.147997, -76.983953],
+    ["osm-node-5082616122", -12.060909, -77.029457],
+    ["osm-way-391908588", -12.036912, -77.034891],
+    ["osm-way-468780933", -11.886505, -77.124386],
+    ["osm-way-439055671", -11.970734, -77.077803],
+    ["osm-way-1569285459", -12.034073, -77.024289],
+    ["osm-node-5008524121", -12.087713, -77.0547],
+    ["osm-node-6571247132", -11.958567, -76.990319],
+    ["osm-way-169309866", -12.008531, -77.00396],
+  ];
+
+  it("las 21 fichas sin emergencia confirmada están excluidas por id, con motivo, fuente y fecha", () => {
+    expect(QUITADAS_SIN_EMERGENCIA).toHaveLength(21);
+    const ids = new Set(todos.map((h) => h.id));
+    for (const [id] of QUITADAS_SIN_EMERGENCIA) {
+      expect(ids.has(id), id).toBe(false);
+      const motivo = EXCLUIDOS[id] ?? "";
+      expect(motivo, id).toMatch(/sin emergencia confirmada/i);
+      expect(motivo, id).toMatch(/https:\/\/\S+ \(2026-12-24\)\.$/);
+      // Ninguna fuente dice que no atiendan emergencias: el motivo tampoco.
+      expect(motivo, id).not.toMatch(/no atiende/i);
+    }
+  });
+
+  it("donde estaban las fichas quitadas, el más cercano de la lista queda a menos de 2 km", () => {
+    for (const [id, lat, lng] of QUITADAS_SIN_EMERGENCIA) {
+      const [primero] = hospitalesCercanos({ lat, lng }, todos, 1);
+      expect(primero!.distanciaM, id).toBeLessThan(2000);
+    }
+  });
+
+  it("las dos Clínica Limatambo se distinguen por la sede", () => {
+    expect(
+      todos.filter((h) => /limatambo/i.test(h.nombre)).map((h) => [h.id, h.nombre]),
+    ).toEqual([
+      ["osm-way-437364307", "Clínica Limatambo San Juan de Lurigancho"],
+      ["renipress-00009437", "Clínica Limatambo"],
+    ]);
   });
 
   it("el Centro Médico Naval sale una sola vez", () => {
