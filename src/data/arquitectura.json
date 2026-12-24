@@ -173,6 +173,7 @@
         "src/lib/hospitales.ts",
         "src/data/hospitales.json",
         "scripts/generar-hospitales.mjs",
+        "scripts/correcciones-hospitales.mjs",
         "src/components/mapa/BotonTrafico.tsx",
         "src/lib/trafico.ts"
       ]
@@ -428,7 +429,7 @@
     {
       "tema": "Hospitales cercanos y tráfico",
       "queHacemos": "Muestra los 5 hospitales y clínicas con urgencias más cercanos, con horario, teléfono y cómo llegar, desde un archivo estático (RENIPRESS de SUSALUD y OpenStreetMap) con su fuente y fecha a la vista; la distancia se calcula en el teléfono. El mapa tiene un botón que abre Google Maps con la capa de tráfico y solo envía el centro del distrito (ADR-113).",
-      "queFaltaria": "El archivo se regenera a mano con scripts/generar-hospitales.mjs y hoy trae RENIPRESS del 2025-08-07: solo 105 de 300 establecimientos con camas tienen coordenadas, el horario del registro puede estar incompleto y la licencia de RENIPRESS no está especificada. No hay datos de tráfico propios ni de saturación de zonas."
+      "queFaltaria": "El archivo se regenera a mano con scripts/generar-hospitales.mjs (RENIPRESS del 2026-11-30 y OpenStreetMap del 2026-12-20): 281 de 317 establecimientos con camas o categoría I-4 o superior tienen coordenadas, el horario del registro puede estar incompleto y los especializados solo entran si dicen atender 24 horas. No hay datos de tráfico propios ni de saturación de zonas."
     },
     {
       "tema": "Registro de reportes y red compartida",

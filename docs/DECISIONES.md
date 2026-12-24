@@ -34,7 +34,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-110 | La app de Android es una Trusted Web Activity de la misma web, empaquetada con Bubblewrap para API 36 | Decidir el id del paquete Android (propuesta: pe.vecinoseguro.app) y el dominio definitivo antes de generar el AAB; abrir Play Console y obtener la huella SHA-256 de Play App Signing. |
 | ADR-111 | Solo se dice que la autoridad fue avisada con un envío real aceptado, y siempre se ofrece llamar | Revisar los textos y los tres números. Si hay un municipio con canal real, probar que su respuesta marque el aviso como entregado. |
 | ADR-112 | Las notificaciones del Círculo salen por un service worker mínimo, con caída segura | Probar en un Android real: conceder el permiso, hacer que aparezca un aviso de cercanía y tocar la notificación. Confirmar que no aparece la pantalla de error. |
-| ADR-113 | Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps | Confirmar la licencia de uso de los datos de RENIPRESS con SUSALUD o el MINSA, aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan. |
+| ADR-113 | Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps | Aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan. La licencia de RENIPRESS ya está confirmada en la ficha del conjunto de datos (ODC-By, el 2026-12-21). |
 | ADR-116 | main no ofrece avisar a Serenazgo, Policía o Ambulancia desde la app y no envía nada a /api/escalamiento | Quitar ESCALATION_WEBHOOK_URL de Vercel y decidir si hay que revisar o borrar registros de envíos anteriores. |
 | ADR-117 | Los sobres de posición del Círculo llevan atado su vínculo como dato autenticado (AAD) | Privacidad: confirmar que el cambio de formato (sin compatibilidad con clientes anteriores) es aceptable durante un despliegue; con el backend aún sin desplegar no hay usuarios afectados. |
 | ADR-115 | La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse | Confirmar que 110 m es suficiente para el mapa y la corroboración, y alinear la constante con staging y el backend antes de fusionarlos: cambia los hashes que se calculan allí. En staging el backend importa DECIMALES_PRECISION de src/lib/geo.ts: frontend y backend redondean igual (3 decimales). |
@@ -2258,7 +2258,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 `2026-12-20` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
 
-**Contexto.** Para las fiestas de fin de año (estreno del 26/12/2026) José pidió que la app muestre los hospitales cercanos con su horario y un acceso al tráfico, sin claves ni costos. Los datos oficiales son RENIPRESS (SUSALUD) en datosabiertos.gob.pe, que el 20/12/2026 solo tiene una versión del 2025-08-07, con licencia no especificada y coordenadas para 105 de los 300 establecimientos de Lima y Callao que tienen camas o categoría I-4 o superior; OpenStreetMap completa con unos 155 hospitales y clínicas con emergencias, de los que 104 pasan el filtro de nombre (licencia ODbL, exige atribución). La ubicación de la persona no debe salir del teléfono (ADR-015).
+**Contexto.** Para las fiestas de fin de año (estreno del 26/12/2026) José pidió que la app muestre los hospitales cercanos con su horario y un acceso al tráfico, sin claves ni costos. Los datos oficiales son RENIPRESS (SUSALUD) en datosabiertos.gob.pe, que publica un CSV por mes con licencia ODC-By (atribución); el último, del 2026-11-30, trae 317 establecimientos activos de Lima y Callao con camas o categoría I-4 o superior, 281 con coordenadas. La primera versión de esta decisión usaba por error el archivo MINSA - IPRESS de 2017 (fecha 2025-08-07, licencia no especificada, 105 de 300 con coordenadas); se reemplazó el 2026-12-21. OpenStreetMap completa con unos 155 hospitales y clínicas con emergencias, de los que 104 pasan el filtro de nombre (licencia ODbL, exige atribución). La ubicación de la persona no debe salir del teléfono (ADR-015).
 
 **Alternativas descartadas.**
 
@@ -2266,15 +2266,15 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Google Places o una API con clave* — Requiere clave, facturación y enviar la ubicación; José pidió explícitamente no usar nada con costo ni clave.
 - *Capa de tráfico propia con un proveedor con clave* — Costo y datos del usuario hacia el proveedor; queda para una decisión posterior (opción B de la propuesta del bloque C).
 
-**Decision.** scripts/generar-hospitales.mjs une RENIPRESS y OpenStreetMap en src/data/hospitales.json (146 establecimientos al 2026-12-20; sin nombres de personas). Se incluyen los que están en funcionamiento, con camas de internamiento o categoría I-4 o superior (los especializados II-E y III-E solo si dicen que atienden 24 horas), y los de OSM con emergencias o con un nombre que lo identifica como hospital o clínica, y se unen cuando coinciden por cercanía y nombre. La app ordena por distancia en el teléfono (src/lib/hospitales.ts), muestra el horario tal como lo dice el registro, la fuente con su fecha y la atribución de OpenStreetMap, y siempre recuerda el 106. El botón de tráfico abre https://www.google.com/maps con el parámetro de la capa de tráfico y el centro del distrito de referencia, nunca la coordenada exacta.
+**Decision.** scripts/generar-hospitales.mjs une RENIPRESS y OpenStreetMap en src/data/hospitales.json (230 establecimientos: RENIPRESS al 2026-11-30 y OpenStreetMap al 2026-12-20; sin nombres de personas). Se incluyen los que tienen estado ACTIVO, con camas de internamiento o categoría I-4 o superior (los especializados II-E y III-E solo si dicen que atienden 24 horas), y los de OSM con emergencias o con un nombre que lo identifica como hospital o clínica, y se unen cuando coinciden por cercanía y nombre. Las fichas que no atienden urgencias o cuyo punto no se pudo confirmar se quitan, y los puntos mal cargados se corrigen, en scripts/correcciones-hospitales.mjs, que el generador aplica antes de unir las fuentes. La app ordena por distancia en el teléfono (src/lib/hospitales.ts), muestra el horario tal como lo dice el registro, cada fuente con su fecha y su licencia (la atribución que piden ODC-By y ODbL), y siempre recuerda el 106. El botón de tráfico abre https://www.google.com/maps con el parámetro de la capa de tráfico y el centro del distrito de referencia, nunca la coordenada exacta.
 
 **Consecuencias.**
 
-- El archivo envejece: hay que regenerarlo con una descarga nueva de RENIPRESS y OSM; la fecha de cada fuente está a la vista.
+- El archivo envejece: hay que regenerarlo con una descarga nueva de RENIPRESS (un CSV por mes) y OSM; la fecha de cada fuente está a la vista. En el archivo de 2026 NORTE es la latitud y ESTE la longitud (el de 2017 los traía cruzados); el script lo documenta y se verificó contra Lima.
 - El horario del registro es texto libre, a veces cortado a 20 caracteres: la app no promete más de lo que dice y pide llamar antes.
-- La base derivada incluye datos de OpenStreetMap (ODbL): se atribuye en la app y el archivo se publica con el repositorio; la licencia de RENIPRESS no está especificada y conviene que una persona la confirme.
+- La base derivada incluye datos de OpenStreetMap (ODbL) y de RENIPRESS (ODC-By): ambos exigen atribución y se muestra en la app junto a cada fuente; el archivo se publica con el repositorio.
 - Al tocar Cómo llegar o Ver el tráfico se abre Google Maps: Google ve el destino o el centro del distrito, no nuestra app.
-- Cobertura parcial: 105 de 300 establecimientos con camas de RENIPRESS tienen coordenadas; los demás solo aparecen si OSM los tiene.
+- Cobertura parcial: 281 de 317 establecimientos con camas o I-4 o superior tienen coordenadas en RENIPRESS (y los especializados II-E y III-E solo entran si dicen atender 24 horas); los demás solo aparecen si OSM los tiene.
 
 **Costo de revertir.** Bajo: se borran el archivo, el script y los dos componentes; no toca el contrato ni el backend.
 
@@ -2282,7 +2282,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Evidencia en el codigo.** `scripts/generar-hospitales.mjs`, `src/data/hospitales.json`, `src/lib/hospitales.ts`, `src/lib/trafico.ts`, `src/lib/hospitales.test.ts`
 
-> **Necesita decision humana:** Confirmar la licencia de uso de los datos de RENIPRESS con SUSALUD o el MINSA, aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan.
+> **Necesita decision humana:** Aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan. La licencia de RENIPRESS ya está confirmada en la ficha del conjunto de datos (ODC-By, el 2026-12-21).
 
 ---
 

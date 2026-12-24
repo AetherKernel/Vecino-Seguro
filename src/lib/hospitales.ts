@@ -69,13 +69,27 @@ export function formatearDistancia(metros: number): string {
   return `${(metros / 1000).toFixed(1)} km`;
 }
 
+const ANEXO = /\s*\banexo\s*(\d{2,5})\s*$/i;
+
+/** El registro a veces trae varios telefonos en el mismo campo: se usa solo el primero. */
+const primerTelefono = (telefono: string | null): string =>
+  telefono?.split(/[/;,y]|\bo\b/i)[0] ?? "";
+
+/** El anexo del numero que marca «Llamar» ("7435835 Anexo 3094" -> "3094"), o null. */
+export function anexoDe(telefono: string | null): string | null {
+  return ANEXO.exec(primerTelefono(telefono))?.[1] ?? null;
+}
+
 /**
  * Convierte el telefono tal como lo trae el registro en un numero marcable (+51...).
  * Devuelve null si no se puede estar seguro: es mejor no ofrecer un boton que marcar mal.
  */
 export function numeroMarcable(telefono: string | null): string | null {
-  if (!telefono) return null;
-  const primero = telefono.split(/[/;,y]|\bo\b/i)[0] ?? "";
+  const primero = primerTelefono(telefono).replace(ANEXO, "").trim();
+  // "(51) 330-0066" y "1-324-2983" traen el codigo del pais o el de Lima a la vista. Sin esa
+  // forma exacta no se adivina: "051-2016500" o "51 2016500" siguen sin boton.
+  const conCodigo = /^(?:\(51\)\s*|1-)([2-7]\d{2})[\s-]?(\d{4})$/.exec(primero);
+  if (conCodigo) return `+511${conCodigo[1]}${conCodigo[2]}`;
   const digitos = primero.replace(/\D/g, "");
   if (/^51\d{9}$/.test(digitos) && !digitos.startsWith("510")) return `+${digitos}`;
   if (/^511\d{7}$/.test(digitos)) return `+${digitos}`;
@@ -142,6 +156,7 @@ export function descripcionParaVecino(
       quien = `${tipo} de la municipalidad`;
       break;
     case "Sanidad del Ejército":
+    case "Sanidad del Ejercito": // asi viene en los datos generados
       quien = `${tipo} del Ejército`;
       break;
     case "Sanidad de la Marina":
