@@ -368,6 +368,12 @@ describe("Letra al 200 % en el mapa y el detalle (V2-028, V2-029)", () => {
     // de esa fila (márgenes de 0,75 rem a cada lado, ancho de los tres botones y su hueco) y no tapa el «+» (V2-037).
     expect(f).toContain("max-w-[calc(100%-2.5rem-136px)]");
     expect(f).not.toContain("max-w-[calc(100%-4.75rem)]");
+    // Con letra grande el relleno lateral se encoge (14 px con letra normal, 8 px al 200 %) para que
+    // «bloqueada» no toque el borde; si aun así no cabe, la palabra se parte en vez de salirse (V2-039).
+    expect(f).toContain("px-[clamp(8px,calc(20px-0.375rem),14px)]");
+    expect(f).toContain("wrap-anywhere");
+    // Radio de media altura mínima (44 px): píldora con un renglón y, con dos, sin curva que pise las letras.
+    expect(f).toMatch(/left-3 z-\[1100\][^"]*rounded-\[22px\]/);
     expect(f).toContain("leading-tight");
   });
 });
