@@ -8,6 +8,9 @@
  * navegacion abajo, y respeto del safe-area del iPhone.
  */
 
+/* `lateral:` pide ancho y también alto, para no dar la barra lateral a un celular en horizontal (V2-062). */
+@custom-variant lateral (@media (min-width: 48rem) and (min-height: 30rem));
+
 @theme {
   /* Asfalto, el estilo de fábrica (ADR-126): los mismos valores que src/data/estilos.json.
      Todos sus pares pasan 4.5:1; una prueba compara los dos (src/lib/estilos/validar.test.ts). */
