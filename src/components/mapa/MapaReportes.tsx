@@ -9,7 +9,8 @@ import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { TarjetaSismo } from "@/components/sismos/ListaSismos";
 import { useSismosOficiales } from "@/components/sismos/useSismosOficiales";
 import { Icono } from "@/components/ui/Icono";
-import { bajoDemanda } from "@/components/ui/bajoDemanda";
+import { bajoDemanda, type FalloDeCarga } from "@/components/ui/bajoDemanda";
+import { BotonReintento } from "@/components/ui/BotonReintento";
 import { Aviso } from "@/components/ui/primitivos";
 import { CATEGORIAS } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
@@ -65,7 +66,7 @@ const CargandoMapa = () => {
 };
 
 /** «No pudimos cargar el mapa»: la lista de abajo no depende de él. */
-function TarjetaFalloMapa({ onReintentar }: { onReintentar: () => void }) {
+function TarjetaFalloMapa({ fallos, onReintentar }: { fallos: number; onReintentar: () => void }) {
   return (
     <div
       role="alert"
@@ -73,15 +74,15 @@ function TarjetaFalloMapa({ onReintentar }: { onReintentar: () => void }) {
     >
       <p className="text-sm font-semibold text-texto">No pudimos cargar el mapa</p>
       <p className="text-xs leading-relaxed text-suave">
-        Tus avisos siguen aquí abajo, en la lista. Revisa tu conexión y vuelve a intentar.
+        {fallos > 1
+          ? "Sigue sin cargar. Tus avisos están aquí abajo, en la lista. Si tienes conexión, recarga la página."
+          : "Tus avisos siguen aquí abajo, en la lista. Revisa tu conexión y vuelve a intentar."}
       </p>
-      <button
-        type="button"
-        onClick={onReintentar}
+      <BotonReintento
+        fallos={fallos}
+        reintentar={onReintentar}
         className="toque mx-auto rounded-xl bg-marca px-4 text-sm font-semibold text-sobre-marca"
-      >
-        Reintentar
-      </button>
+      />
     </div>
   );
 }
@@ -94,21 +95,21 @@ const BuscarDistrito = bajoDemanda(
     cargando: () => (
       <div aria-hidden="true" className="toque rounded-xl border border-borde bg-superficie" />
     ),
-    fallo: (_props, { reintentar }) => (
-      <button
-        type="button"
-        onClick={reintentar}
+    fallo: (_props, { reintentar, fallos }) => (
+      <BotonReintento
+        fallos={fallos}
+        reintentar={reintentar}
+        textoReintentar="No pudimos cargar el buscador. Toca para reintentar."
+        textoRecargar="El buscador sigue sin cargar. Toca para recargar la página."
         className="toque w-full rounded-xl border border-borde bg-superficie px-3 text-left text-sm text-suave"
-      >
-        No pudimos cargar el buscador. Toca para reintentar.
-      </button>
+      />
     ),
   },
 );
 const opcionesMapa = {
   cargando: CargandoMapa,
-  fallo: (_props: unknown, { reintentar }: { reintentar: () => void }) => (
-    <TarjetaFalloMapa onReintentar={reintentar} />
+  fallo: (_props: unknown, { reintentar, fallos }: FalloDeCarga) => (
+    <TarjetaFalloMapa fallos={fallos} onReintentar={reintentar} />
   ),
 };
 const MapaMapLibre = bajoDemanda<PropsMapa>(
@@ -142,6 +143,8 @@ export function MapaReportes() {
   const [ligeroPorRed, setLigeroPorRed] = useState(false);
   const [falloBase, setFalloBase] = useState(false);
   const [reintentos, setReintentos] = useState(0);
+  /** Los reintentos seguidos sin éxito: al segundo fallo se ofrece recargar. */
+  const [reintentosFallidos, setReintentosFallidos] = useState(0);
   const { estilo } = useEstilo();
   useEffect(() => {
     const conWebGL = soportaWebGL2();
@@ -164,7 +167,10 @@ export function MapaReportes() {
     void cargarMapLibre().catch(() => undefined);
   };
   /** Si el mapa termina de cargar tarde, la tarjeta de fallo sobra (V2-020). */
-  const alListoMapa = () => setFalloBase(false);
+  const alListoMapa = () => {
+    setFalloBase(false);
+    setReintentosFallidos(0);
+  };
   const alFallarMapa = (motivo: string) => {
     if (motivo === "webgl") setMotor("leaflet");
     else setFalloBase(true);
@@ -313,9 +319,11 @@ export function MapaReportes() {
 
         {falloBase ? (
           <TarjetaFalloMapa
+            fallos={reintentosFallidos + 1}
             onReintentar={() => {
               setFalloBase(false);
               setReintentos((n) => n + 1);
+              setReintentosFallidos((n) => n + 1);
             }}
           />
         ) : null}

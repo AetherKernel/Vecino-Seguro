@@ -1,6 +1,7 @@
 "use client";
 
 import { bajoDemanda } from "@/components/ui/bajoDemanda";
+import { BotonReintento } from "@/components/ui/BotonReintento";
 import type { Reporte } from "@/lib/tipos";
 
 /**
@@ -29,13 +30,11 @@ export const HojaDetalle = bajoDemanda<{ reporte: Reporte; onCerrar: () => void 
           >
             Cerrar
           </button>
-          <button
-            type="button"
-            onClick={fallos > 1 ? () => window.location.reload() : reintentar}
+          <BotonReintento
+            fallos={fallos}
+            reintentar={reintentar}
             className="toque flex-1 rounded-xl bg-marca px-3 text-sm font-semibold text-sobre-marca"
-          >
-            {fallos > 1 ? "Recargar" : "Reintentar"}
-          </button>
+          />
         </div>
       </div>
     ),

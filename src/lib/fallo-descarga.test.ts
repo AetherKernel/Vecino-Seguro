@@ -1,5 +1,8 @@
 import { readFileSync } from "node:fs";
+import { basename } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
+import { archivos } from "../textos-visibles.test.util";
 import { esFalloDeDescarga, recargarSiHayRed } from "./fallo-descarga";
 
 describe("una pantalla que no se pudo descargar (V2-045)", () => {
@@ -24,10 +27,45 @@ describe("una pantalla que no se pudo descargar (V2-045)", () => {
     expect(recargar).toHaveBeenCalledOnce();
   });
 
+  it("nada en la interfaz recarga sin comprobar antes la red", () => {
+    const sueltas = [...archivos(fileURLToPath(new URL("..", import.meta.url)))]
+      .filter((ruta) => /location\.reload\(/.test(readFileSync(ruta, "utf8")))
+      .map((ruta) => basename(ruta));
+    expect(sueltas).toEqual(["useRecargaSegura.ts"]);
+  });
+
+  it("la hoja, el buscador y el mapa ofrecen recargar si vuelven a fallar", () => {
+    const leer = (ruta: string) => readFileSync(new URL(ruta, import.meta.url), "utf8");
+    expect(leer("../components/reportes/HojaDetalleBajoDemanda.tsx")).toContain("<BotonReintento");
+    expect(leer("../components/mapa/MapaReportes.tsx").match(/<BotonReintento/g)).toHaveLength(2);
+    // La tarjeta que tapa el mapa cuando fallan sus teselas también cuenta sus intentos.
+    expect(leer("../components/mapa/MapaReportes.tsx")).toContain("fallos={reintentosFallidos + 1}");
+  });
+
+  it("si la red no responde, a los pocos segundos dice que no hay conexión y ya no recarga", async () => {
+    vi.useFakeTimers();
+    try {
+      const recargar = vi.fn();
+      let responder: () => void = () => undefined;
+      const pedir = () => new Promise<void>((r) => (responder = r));
+      const resultado = recargarSiHayRed(pedir, recargar);
+      await vi.advanceTimersByTimeAsync(6_000);
+      await expect(resultado).resolves.toBe("sin_red");
+      responder();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(recargar).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("la pantalla de error recarga en vez de repetir el fallo guardado", () => {
-    const pantalla = readFileSync(new URL("../app/error.tsx", import.meta.url), "utf8");
+    const leer = (ruta: string) => readFileSync(new URL(ruta, import.meta.url), "utf8");
+    const pantalla = leer("../app/error.tsx");
     expect(pantalla).toContain("esFalloDeDescarga(error)");
-    expect(pantalla).toContain("window.location.reload()");
-    expect(pantalla).toContain('cache: "no-store"');
+    expect(pantalla).toContain("useRecargaSegura()");
+    // «Ir al inicio» tampoco navega sin comprobar la red.
+    expect(pantalla).toContain('recargar("/")');
+    expect(leer("../components/ui/useRecargaSegura.ts")).toContain('cache: "no-store"');
   });
 });
