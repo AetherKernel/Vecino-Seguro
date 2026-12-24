@@ -61,6 +61,21 @@ describe("Reportar: la espera deja ver cómo llamar (V1-006)", () => {
   });
 });
 
+describe("Letra al 200 % en el mapa y el detalle (V2-028, V2-029)", () => {
+  it("la cabecera del detalle deja bajar el nombre de la categoría y la zona en vez de cortarlos", () => {
+    const f = leer("./reportes/HojaDetalle.tsx");
+    expect(f).toContain('<p className="break-words text-sm font-semibold text-texto">{categoria.nombre}</p>');
+    expect(f).not.toMatch(/truncate[^"]*text-(sm|xs)[^"]*">\{(categoria\.nombre|reporte\.zonaNombre)/);
+  });
+
+  it("el chip de ubicación no llega al botón de ubicación: tiene ancho máximo y puede bajar de renglón", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    // 3 rem de la izquierda y 4,75 rem en total dejan libre el botón de 44 px de la derecha.
+    expect(f).toContain("max-w-[calc(100%-4.75rem)]");
+    expect(f).toContain("leading-tight");
+  });
+});
+
 describe("Accesibilidad y uso con una mano (grupo C de QA)", () => {
   it("la hoja de detalle mueve el foco adentro, lo retiene y lo devuelve (V1-019)", () => {
     const f = leer("./reportes/HojaDetalle.tsx");

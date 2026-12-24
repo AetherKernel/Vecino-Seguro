@@ -1,6 +1,6 @@
 # 01 · Lógica
 
-> Actualizado: 2026-12-22. Las reglas con su código y sus tests están en el índice
+> Actualizado: 2026-12-24. Las reglas con su código y sus tests están en el índice
 > [docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md) y las reglas de producto vigentes en [CLAUDE.md](../CLAUDE.md).
 > Esta pestaña guarda solo las invariantes que ningún archivo concentra.
 
@@ -29,3 +29,4 @@
 - Los botones de acciones que no se deshacen (`BotonConfirmar`) no pierden el foco: al preguntar va a «No, volver», al cancelar vuelve al botón y al confirmar pasa al contenido; «Dejar de compartir» dice que se cortó, y el panel del código dice cuándo aceptan la invitación. El chip del mapa para sismos se llama «Sentido por vecinos»: cuenta avisos de vecinos, no los sismos del IGP.
 - El aviso «Reporte cerca de…» solo ofrece «Llamar» si el contacto tiene teléfono; si no, dice que se le avise por otro medio. «Borrar mis datos de este teléfono» conserva el foco como `BotonConfirmar`. En los chips del mapa, el de sismos se lee «Sentido» con el nombre completo en su etiqueta accesible.
 - Los tres números de emergencia (`TELEFONOS_EMERGENCIA`, vía `LlamadaUrgente`) están al abrir Reportar —en el paso de categoría y, sin sesión, en la puerta de acceso antes del botón de Google— y en `error.tsx` y `not-found.tsx`; `global-error.tsx`, que reemplaza `<html>`, usa enlaces `tel:` con estilos en línea (≥44 px, blanco sobre #d63636). No dicen que la app avise a nadie. `emergencia-en-pantallas.test.ts` lo guarda. Con letra grande la rejilla baja de 3 columnas a 2 (`auto-fit`, mínimo 4,25 rem) en vez de desbordar «Bomberos»; en el error y la 404 los números van justo después del título; `global-error` lleva `viewport` y `title` (V2-024, 025, 027).
+- Con letra al 200 % el chip «Ubicación bloqueada» tiene ancho máximo y baja de renglón (no pisa el botón de ubicación) y la cabecera del detalle deja bajar el nombre de la categoría y la zona en vez de cortarlos con `truncate` (V2-028, V2-029).
