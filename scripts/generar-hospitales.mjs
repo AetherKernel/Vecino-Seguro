@@ -27,6 +27,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { restaurarTildes } from "./tildes-hospitales.mjs";
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -261,7 +262,14 @@ function combinar(renipress, osm) {
 const renipress = leerRenipress(resolve(argumento("renipress")));
 const osm = leerOsm(resolve(argumento("osm")));
 const lista = combinar(renipress, osm)
-  .map((h) => ({ ...h, horario24h: h.horario ? es24Horas(h.horario) : null }))
+  .map((h) => ({
+    ...h,
+    // El registro viene sin tildes: se restauran antes de guardar (lo que lee el vecino).
+    nombre: restaurarTildes(h.nombre),
+    distrito: restaurarTildes(h.distrito),
+    direccion: restaurarTildes(h.direccion),
+    horario24h: h.horario ? es24Horas(h.horario) : null,
+  }))
   .sort((a, b) => a.nombre.localeCompare(b.nombre, "es") || a.id.localeCompare(b.id));
 
 const salida = {

@@ -109,7 +109,7 @@ export function TarjetaSismo({
         <dl className="mt-3 space-y-1.5">
           <div className="flex items-center gap-2 text-xs text-suave">
             <Icono nombre="reloj" className="h-3.5 w-3.5 shrink-0 text-tenue" />
-            <dt className="sr-only">Cuando</dt>
+            <dt className="sr-only">Cuándo</dt>
             <dd>
               {horaLocal(sismo.ocurridoEn)} · {tiempoRelativo(sismo.ocurridoEn)}
             </dd>

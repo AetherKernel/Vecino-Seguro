@@ -172,7 +172,7 @@ export function VistaEventosPublica() {
       <Tarjeta className="border-marca/30 bg-marca/5 p-4">
         {cuenta ? (
           <>
-            <p className="text-sm font-semibold text-texto">Ya estas dentro</p>
+            <p className="text-sm font-semibold text-texto">Ya estás dentro</p>
             <p className="mt-1 text-xs leading-relaxed text-suave">
               Puedes reportar, corroborar lo de otros y armar tu círculo de cuidado.
             </p>
@@ -192,7 +192,7 @@ export function VistaEventosPublica() {
             <ul className="mt-2.5 space-y-1.5">
               {[
                 "Reportar lo que ves, con tu alias y sin dar tu nombre",
-                "Confirmar el aviso de un vecino cuando estas cerca del hecho",
+                "Confirmar el aviso de un vecino cuando estás cerca del hecho",
                 "Avisar a tu familia cuando pasa algo cerca de ellos",
               ].map((t) => (
                 <li key={t} className="flex gap-2">

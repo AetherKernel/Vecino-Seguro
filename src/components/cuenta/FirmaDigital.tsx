@@ -102,7 +102,7 @@ function TarjetaFirma() {
         <span className="font-semibold text-texto">Gas:</span> anclar cuesta fracciones de
         centavo de prueba que la app deposita sola en esta wallet al activarla (ADR-051) —
         no tienes que conseguir nada. Si un anclaje saliera marcado como simulado, la carga
-        aun estaba en camino: reintenta en unos segundos.
+        aún estaba en camino: reintenta en unos segundos.
         {user?.google?.email ? " Atada a tu Google actual." : ""}
       </p>
     </Tarjeta>

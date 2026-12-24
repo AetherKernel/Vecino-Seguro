@@ -3,6 +3,7 @@ import { Encabezado } from "@/components/ui/Encabezado";
 
 export const metadata = {
   title: "Círculo",
+  robots: { index: false, follow: false },
   description:
     "Recibe un aviso cuando ocurre un reporte cerca de alguien de tu familia que comparte su ubicación contigo, con su teléfono a un toque.",
 };

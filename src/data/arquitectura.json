@@ -165,7 +165,7 @@
     {
       "id": "identidad",
       "nombre": "Identidad, acceso y revelación selectiva",
-      "rol": "Puerta de acceso selectiva con Google (ADR-035, amend de ADR-027): navegar la app es libre, reportar y el circulo exigen sesion. El alias publico se deriva de la cuenta, asi que entrar desde otro telefono devuelve el mismo. La cuenta nunca se muestra a la red ni toca la cadena: es la identidad real que IdentityEscrow custodiaria bajo 2-de-3.",
+      "rol": "Puerta de acceso selectiva con Google (ADR-035, amend de ADR-027): navegar la app es libre, reportar y el círculo exigen sesión. El alias publico se deriva de la cuenta, así que entrar desde otro telefono devuelve el mismo. La cuenta nunca se muestra a la red ni toca la cadena: es la identidad real que IdentityEscrow custodiaria bajo 2-de-3.",
       "estado": "simulado",
       "tecnologias": [
         "Auth.js v5 (Google)",
@@ -421,7 +421,7 @@
     },
     {
       "tema": "Acceso con Google",
-      "queHacemos": "Puerta de acceso selectiva con Auth.js (ADR-035): navegar no pide sesion, reportar y el circulo si. El alias se deriva de la cuenta, asi que entrar desde otro telefono devuelve el mismo seudonimo. Sin base de datos: la sesion es una cookie firmada en el dispositivo. Con Privy (ADR-050), la misma cuenta de Google activa una wallet embebida que firma los anclajes de verdad, con el gas goteado por la plataforma (ADR-051).",
+      "queHacemos": "Puerta de acceso selectiva con Auth.js (ADR-035): navegar no pide sesión, reportar y el círculo sí. El alias se deriva de la cuenta, así que entrar desde otro telefono devuelve el mismo seudonimo. Sin base de datos: la sesion es una cookie firmada en el dispositivo. Con Privy (ADR-050), la misma cuenta de Google activa una wallet embebida que firma los anclajes de verdad, con el gas goteado por la plataforma (ADR-051).",
       "queFaltaria": "Si el despliegue no tiene credenciales de Google, tambien reportar y el circulo se abren solos para no dejar esas rutas inaccesibles. La derivacion del alias es de demostracion, no una KDF."
     },
     {
