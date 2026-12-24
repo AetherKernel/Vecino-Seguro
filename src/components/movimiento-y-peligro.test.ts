@@ -124,8 +124,8 @@ describe("movimiento reducido", () => {
   });
 });
 
-it("el alias de ejemplo de la landing tiene la forma vecino-NNNN-NNNN (ADR-109)", () => {
-  const alias = leer("src/app/landing/page.tsx").match(/vecino-[\d-]+/g) ?? [];
-  expect(alias.length).toBeGreaterThan(0);
-  for (const a of alias) expect(a).toMatch(/^vecino-\d{4}-\d{4}$/);
+it("los alias de ejemplo y de demostración tienen la forma vecino-NNNN-NNNN (ADR-109)", () => {
+  expect(leer("src/app/landing/page.tsx")).toContain("vecino-1234-5678");
+  const malas = FUENTES.filter((f) => /vecin[oa]-\d{4}(?!-\d{4})|vecina-\d/.test(f.texto)).map((f) => f.rel);
+  expect(malas).toEqual([]);
 });

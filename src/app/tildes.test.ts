@@ -53,6 +53,7 @@ const PALABRAS: [RegExp, string][] = [
   [/\bdificil\b/i, "difícil"],
   [/\brapido\b/i, "rápido"],
   [/\butil\b/i, "útil"],
+  [/\benganos[oa]s?\b/i, "engañoso"],
   [
     /\b(seguiria|podria|deberia|tendria|haria|llegaria|abriria|quedaria)\b/i,
     "condicional con tilde",
