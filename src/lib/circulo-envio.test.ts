@@ -1,13 +1,10 @@
 import { readFileSync } from "node:fs";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { FRESCURA_UBICACION_MS, perdioFrescura, type ContactoCirculo } from "./circulo";
 import {
   ENVIO_RECIENTE_MS,
-  REINTENTOS_DE_CORTE,
-  TEXTO_CORTE_SIN_CONFIRMAR,
   anotarEnvio,
   estadoDeEnvio,
-  insistir,
 } from "./circulo-compartir";
 
 const AHORA = 1_754_500_000_000;
@@ -15,19 +12,27 @@ const leer = (ruta: string) => readFileSync(new URL(ruta, import.meta.url), "utf
 
 describe("solo se dice «Compartes» si el envío salió", () => {
   it("sin ningún envío todavía, se está enviando", () => {
-    expect(estadoDeEnvio(undefined, AHORA)).toBe("enviando");
+    expect(estadoDeEnvio(undefined, AHORA, AHORA)).toBe("enviando");
   });
 
   it("un envío bueno y reciente cuenta; uno viejo, no", () => {
     const envio = { resultado: "ok", en: AHORA } as const;
-    expect(estadoDeEnvio(envio, AHORA)).toBe("enviada");
-    expect(estadoDeEnvio(envio, AHORA + ENVIO_RECIENTE_MS)).toBe("enviada");
-    expect(estadoDeEnvio(envio, AHORA + ENVIO_RECIENTE_MS + 1)).toBe("falla");
+    expect(estadoDeEnvio(envio, AHORA, AHORA)).toBe("enviada");
+    expect(estadoDeEnvio(envio, AHORA, AHORA + ENVIO_RECIENTE_MS)).toBe("enviada");
+    expect(estadoDeEnvio(envio, AHORA, AHORA + ENVIO_RECIENTE_MS + 1)).toBe("falla");
   });
 
   it("si falla, o el canal no lo asegura, nunca es «enviada»", () => {
-    expect(estadoDeEnvio({ resultado: "fallo", en: AHORA }, AHORA)).toBe("falla");
-    expect(estadoDeEnvio({ resultado: "efimero", en: AHORA }, AHORA)).toBe("efimero");
+    expect(estadoDeEnvio({ resultado: "fallo", en: AHORA }, AHORA, AHORA)).toBe("falla");
+    const efimero = { resultado: "efimero", en: AHORA } as const;
+    expect(estadoDeEnvio(efimero, AHORA, AHORA)).toBe("efimero");
+    expect(estadoDeEnvio(efimero, AHORA, AHORA + ENVIO_RECIENTE_MS + 1)).toBe("falla");
+  });
+
+  it("un envío de un permiso anterior al mismo vínculo no cuenta para el nuevo", () => {
+    for (const resultado of ["ok", "fallo"] as const) {
+      expect(estadoDeEnvio({ resultado, en: AHORA - 1 }, AHORA, AHORA)).toBe("enviando");
+    }
   });
 
   it("un resultado viejo que llega tarde no tapa al más reciente ni al de otra persona", () => {
@@ -49,31 +54,6 @@ describe("solo se dice «Compartes» si el envío salió", () => {
   });
 });
 
-describe("dejar de compartir sin conexión", () => {
-  beforeEach(() => void vi.useFakeTimers());
-  afterEach(() => void vi.useRealTimers());
-
-  it("insiste hasta que sale y ahí se detiene", async () => {
-    const intentar = vi.fn(async () => intentar.mock.calls.length === 3);
-    const fin = insistir(intentar, 1000, 10);
-    await vi.advanceTimersByTimeAsync(10_000);
-    expect(await fin).toBe(true);
-    expect(intentar).toHaveBeenCalledTimes(3);
-  });
-
-  it("se rinde cuando el último punto ya no puede verse", async () => {
-    const { esperaMs, intentos } = REINTENTOS_DE_CORTE;
-    expect(esperaMs * intentos).toBe(FRESCURA_UBICACION_MS);
-    const fin = insistir(async () => false, esperaMs, intentos);
-    await vi.advanceTimersByTimeAsync(FRESCURA_UBICACION_MS);
-    expect(await fin).toBe(false);
-  });
-
-  it("lo dice en vez de prometer que el punto se borró", () => {
-    expect(TEXTO_CORTE_SIN_CONFIRMAR).toMatch(/puede seguir viéndose unos 15 minutos/);
-  });
-});
-
 describe("el último punto deja de verse a los 15 minutos", () => {
   const contacto = {
     compartiendo: true,
@@ -86,5 +66,17 @@ describe("el último punto deja de verse a los 15 minutos", () => {
     expect(perdioFrescura([contacto], borde - 20_000, borde)).toBe(false);
     expect(perdioFrescura([contacto], borde, borde + 20_000)).toBe(true);
     expect(perdioFrescura([contacto], borde + 20_000, borde + 40_000)).toBe(false);
+  });
+});
+
+describe("canal en la memoria de una sola instancia (producción sin Upstash)", () => {
+  it("un corte ahí no se da por confirmado, ni se borra el aviso que sí llegó", () => {
+    expect(leer("../components/proveedores/CirculoProvider.tsx")).toContain("if (r.ok) return !r.efimero;");
+  });
+
+  it("dice a quién puede no llegarle, que no es su conexión, y qué hacer", () => {
+    const pantalla = leer("../components/circulo/VincularCirculo.tsx").replace(/\s+/g, " ");
+    expect(pantalla).toContain("Puede que tu ubicación no le llegue a");
+    expect(pantalla).toMatch(/No es tu conexión: .* llama o escríbele\./);
   });
 });

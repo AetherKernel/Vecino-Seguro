@@ -15,6 +15,13 @@ export interface ResultadoPublicar {
   efimero: boolean;
 }
 
+/** Sin esto, un envio colgado dejaria a medias el latido y el reintento del corte. */
+const ESPERA_MAXIMA_MS = 10_000;
+
+/** Los navegadores sin `AbortSignal.timeout` (iOS 15) siguen como antes, sin limite. */
+const conLimite = (): AbortSignal | undefined =>
+  typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(ESPERA_MAXIMA_MS) : undefined;
+
 export async function publicarSobre(
   vinculoId: string,
   sobre: SobreCifrado,
@@ -25,6 +32,7 @@ export async function publicarSobre(
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ iv: sobre.iv, datos: sobre.datos, ttlSegundos }),
+      signal: conLimite(),
     });
     if (!respuesta.ok) return { ok: false, efimero: true };
     const cuerpo = (await respuesta.json()) as { efimero?: boolean };
@@ -47,7 +55,10 @@ export async function leerSobre(vinculoId: string): Promise<SobreCifrado | null>
 
 export async function borrarSobre(vinculoId: string): Promise<void> {
   try {
-    await fetch(`/api/circulo/${encodeURIComponent(vinculoId)}`, { method: "DELETE" });
+    await fetch(`/api/circulo/${encodeURIComponent(vinculoId)}`, {
+      method: "DELETE",
+      signal: conLimite(),
+    });
   } catch {
     // La tumba cifrada ya aviso al observador; el borrado es cortesia con el canal.
   }

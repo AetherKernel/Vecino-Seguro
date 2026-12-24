@@ -45,11 +45,15 @@ export type EstadoDeEnvio = "enviando" | "enviada" | "efimero" | "falla";
  * Lo que se le puede decir a quien comparte, persona por persona. «Enviada» exige que el canal haya
  * recibido una posición hace poco: ni aceptar, ni tener GPS, ni un envío viejo alcanzan.
  */
-export function estadoDeEnvio(envio: EnvioAlCirculo | undefined, ahora: number): EstadoDeEnvio {
-  if (!envio) return "enviando";
-  if (envio.resultado === "efimero") return "efimero";
-  if (envio.resultado === "fallo") return "falla";
-  return ahora - envio.en <= ENVIO_RECIENTE_MS ? "enviada" : "falla";
+export function estadoDeEnvio(
+  envio: EnvioAlCirculo | undefined,
+  otorgadoEn: number,
+  ahora: number,
+): EstadoDeEnvio {
+  // Lo que se envió con un permiso anterior al mismo vínculo no dice nada de este.
+  if (!envio || envio.en < otorgadoEn) return "enviando";
+  if (envio.resultado === "fallo" || ahora - envio.en > ENVIO_RECIENTE_MS) return "falla";
+  return envio.resultado === "efimero" ? "efimero" : "enviada";
 }
 
 /** Anota el resultado de un envío. Uno viejo que llega tarde no tapa al más reciente. */
@@ -61,25 +65,6 @@ export function anotarEnvio(
   const previo = previos[vinculoId];
   return previo && previo.en > envio.en ? previos : { ...previos, [vinculoId]: envio };
 }
-
-/** Repite algo hasta que salga o se acaben los intentos. `intentar` no debe lanzar. */
-export async function insistir(
-  intentar: () => Promise<boolean>,
-  esperaMs: number,
-  intentos: number,
-): Promise<boolean> {
-  for (let i = 0; i < intentos; i += 1) {
-    await new Promise((listo) => setTimeout(listo, esperaMs));
-    if (await intentar()) return true;
-  }
-  return false;
-}
-
-/** Dejar de compartir sin conexión: se insiste lo que el último punto puede seguir viéndose. */
-export const REINTENTOS_DE_CORTE = { esperaMs: 20_000, intentos: 45 } as const;
-
-export const TEXTO_CORTE_SIN_CONFIRMAR =
-  "Tu teléfono ya no envía tu ubicación, pero no pudimos borrar tu último punto: puede seguir viéndose unos 15 minutos. Lo seguimos intentando mientras tengas la app abierta.";
 
 /**
  * Lo que lee quien va a compartir, después del alias de la otra persona y antes de aceptar. Los
