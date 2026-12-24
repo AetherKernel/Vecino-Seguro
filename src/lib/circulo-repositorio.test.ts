@@ -108,6 +108,17 @@ describe("dos pestañas con el mismo Círculo", () => {
     expect(cortadoEnOtraPestana(YO, "rosa")).toBe(false);
   });
 
+  it("tampoco se cae por muchos vencidos, que nadie cortó", () => {
+    abrir();
+    const vencidos = Array.from({ length: 40 }, (_, i) => ({
+      ...otorgamiento(`vencido-${i.toString()}`, CLAVE),
+      expiraEn: 99,
+    }));
+    guardarOtorgamientos(YO, [...vencidos, ROSA], 100);
+    expect(cargarOtorgamientos(YO)).toHaveLength(30);
+    expect(cortadoEnOtraPestana(YO, "rosa")).toBe(false);
+  });
+
   it("se entera de lo que cambia la otra, y solo de los permisos", () => {
     const ventana = abrir();
     const avisar = vi.fn();

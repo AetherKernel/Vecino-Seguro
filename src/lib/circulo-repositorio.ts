@@ -285,16 +285,17 @@ export function alCambiarEnOtraPestana(dueno: string, avisar: () => void): () =>
 export function guardarOtorgamientos(
   dueno: string,
   otorgamientos: readonly OtorgamientoCirculo[],
+  ahora: number = Date.now(),
 ): void {
   if (typeof window === "undefined") return;
   try {
     // Los revocados y expirados viejos no hacen falta para siempre: se conservan pocos.
-    // Los que siguen en pie van primero: si uno se cayera de la lista, dejaria de enviarse.
-    const enPie = otorgamientos.filter((o) => o.revocadoEn === null);
-    const cortados = otorgamientos.filter((o) => o.revocadoEn !== null);
+    // Los vigentes van primero: si uno se cayera de la lista, dejaria de enviarse.
+    const vigentes = otorgamientos.filter((o) => vigenciaDe(o, ahora) === "activo");
+    const terminados = otorgamientos.filter((o) => vigenciaDe(o, ahora) !== "activo");
     window.localStorage.setItem(
       deCuenta(CLAVE_OTORGADOS, dueno),
-      JSON.stringify([...enPie, ...cortados].slice(0, 30)),
+      JSON.stringify([...vigentes, ...terminados].slice(0, 30)),
     );
     loGuardadoVale = true;
   } catch {
