@@ -6,7 +6,7 @@ import { useApp } from "@/components/proveedores/AppProvider";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { Aviso } from "@/components/ui/primitivos";
-import { borrarDelTelefono, terminarBorrado } from "@/lib/borrado-cuenta";
+import { borrarDelTelefono, TELEFONO_SIN_BORRAR, terminarBorrado } from "@/lib/borrado-cuenta";
 import { CONFIG } from "@/lib/config";
 import { borrarDatosLocales } from "@/lib/datos-locales";
 import { cargarIdentidadExistente } from "@/lib/identidad";
@@ -65,7 +65,9 @@ export function BorrarCuenta({ deshabilitado = false }: { deshabilitado?: boolea
         });
         if (fin === "listo") return;
         problema =
-          "Borramos tus datos, pero no pudimos cerrar tu sesión. Revisa tu conexión y ciérrala desde Cuenta.";
+          fin === "sin_borrar"
+            ? `${CONFIG.modoRegistro === "api" ? "Lo del servidor ya se borró. " : ""}${TELEFONO_SIN_BORRAR}`
+            : "Borramos tus datos, pero no pudimos cerrar tu sesión. Revisa tu conexión y ciérrala desde Cuenta.";
       } else {
         problema = resultado.mensaje;
       }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { borrarDelTelefono, terminarBorrado } from "./borrado-cuenta";
+import { borrarDelTelefono, TELEFONO_SIN_BORRAR, terminarBorrado } from "./borrado-cuenta";
 import { CABEZA_INICIAL } from "./registro/cadena-local";
 import type { EstadoLocal, ReporteLocal } from "./registro/local";
 import { crearAdaptadorSimulado } from "./registro/simulado";
@@ -8,6 +8,7 @@ import type { Identidad } from "./tipos";
 function pasos(
   cerrarSesion: (() => Promise<unknown>) | null,
   revocar: () => Promise<unknown> = () => Promise.resolve(),
+  sePuedeBorrar = true,
 ) {
   const orden: string[] = [];
   return {
@@ -18,7 +19,10 @@ function pasos(
         return revocar();
       },
       vaciarCirculo: () => void orden.push("circulo"),
-      borrarLocales: () => void orden.push("locales"),
+      borrarLocales: () => {
+        orden.push("locales");
+        return sePuedeBorrar;
+      },
       cerrarSesion: cerrarSesion
         ? () => {
             orden.push("sesion");
@@ -47,6 +51,16 @@ describe("terminarBorrado", () => {
     const { orden, pasos: p } = pasos(() => Promise.reject(new TypeError("Failed to fetch")));
     expect(await terminarBorrado(p)).toBe("sesion_abierta");
     expect(orden).toEqual(["revocar", "circulo", "locales", "sesion"]);
+  });
+
+  it.each([
+    ["con sesión", () => Promise.resolve()],
+    ["sin sesión", null],
+  ])("si el navegador no deja borrar, %s no cierra nada ni llega a «Listo»", async (_caso, cerrar) => {
+    const { orden, pasos: p } = pasos(cerrar, undefined, false);
+    expect(await terminarBorrado(p)).toBe("sin_borrar");
+    expect(orden).toEqual(["revocar", "circulo", "locales"]);
+    expect(TELEFONO_SIN_BORRAR).toContain("no nos dejó borrar");
   });
 });
 
@@ -149,6 +163,13 @@ describe("borrarDelTelefono", () => {
     expect(t.leer()?.reportes.map((r) => r.id)).toEqual(["madre"]);
     expect(t.leer()?.reportes[0]?.corroboradores).toEqual(["0xddd"]);
     expect(Object.keys(t.leer()?.consentimientos ?? {})).toEqual(["0xbbb"]);
+  });
+
+  it("dice si el navegador dejó borrar; si no, no repone nada encima", () => {
+    const t = telefono([reporte("madre", MADRE), reporte("hijo", HIJO)]);
+    expect(t.borrar(true, false)).toBe(false);
+    expect(t.leer()?.reportes.map((r) => r.id)).toEqual(["madre", "hijo"]);
+    expect(t.borrar(true)).toBe(true);
   });
 
   it("si no hay nada de nadie más, no queda nada (V2-001)", () => {
