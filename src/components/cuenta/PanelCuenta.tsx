@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
+import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { AccesoGoogle } from "@/components/cuenta/AccesoGoogle";
 import { BorrarCuenta } from "@/components/cuenta/BorrarCuenta";
 import { PreferenciasAvisos } from "@/components/cuenta/PreferenciasAvisos";
@@ -11,11 +12,12 @@ import { SelectorEstilos } from "@/components/cuenta/SelectorEstilos";
 import { HojaDetalle } from "@/components/reportes/HojaDetalleBajoDemanda";
 import { TarjetaReporte } from "@/components/reportes/TarjetaReporte";
 import { Boton } from "@/components/ui/Boton";
+import { GrupoChips } from "@/components/ui/GrupoChips";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { describirPolitica } from "@/lib/antisybil";
 import { CONFIG } from "@/lib/config";
-import { archivoDeMisDatos } from "@/lib/mis-datos";
+import { archivoDeMisDatos, CIRCULO_EN_MIS_DATOS } from "@/lib/mis-datos";
 import type { Reporte } from "@/lib/tipos";
 
 /**
@@ -29,6 +31,15 @@ import type { Reporte } from "@/lib/tipos";
  */
 const VER_PARA_JURADO = false;
 
+/** Partes de Cuenta (V2-059): eran diez secciones seguidas. `#datos` en la dirección abre la suya. */
+const PARTES = [
+  { valor: "cuenta", texto: "Cuenta" },
+  { valor: "estilos", texto: "Estilos" },
+  { valor: "reportes", texto: "Reportes" },
+  { valor: "datos", texto: "Datos" },
+] as const;
+type Parte = (typeof PARTES)[number]["valor"];
+
 /** Los avisos breves (Base UI) solo existen en Cuenta: el resto de la app no los descarga. */
 export function PanelCuenta() {
   return (
@@ -41,7 +52,19 @@ export function PanelCuenta() {
 function ContenidoCuenta() {
   const { identidad, cuenta, misReportes, registro, reiniciarDemo, descargarMisDatos, cargando } =
     useApp();
+  /** Hasta leer el Círculo del teléfono no se sabe qué se compartió: ni va al archivo ni se promete. */
+  const { listo: circuloListo, otorgamientos } = useCirculo();
   const [detalle, setDetalle] = useState<Reporte | null>(null);
+  const [parte, setParte] = useState<Parte>("cuenta");
+  useEffect(() => {
+    const leer = () => {
+      const pedida = PARTES.find((p) => `#${p.valor}` === window.location.hash);
+      if (pedida) setParte(pedida.valor);
+    };
+    leer();
+    window.addEventListener("hashchange", leer);
+    return () => window.removeEventListener("hashchange", leer);
+  }, []);
   const [reiniciando, setReiniciando] = useState(false);
   const [descargando, setDescargando] = useState(false);
   /** Resultado de la ultima accion sobre los datos, para decirlo en pantalla. */
@@ -63,7 +86,11 @@ function ContenidoCuenta() {
       return;
     }
 
-    const archivo = archivoDeMisDatos(resultado.datos, Date.now());
+    const archivo = archivoDeMisDatos(
+      resultado.datos,
+      Date.now(),
+      circuloListo ? otorgamientos : undefined,
+    );
     const url = URL.createObjectURL(new Blob([archivo.contenido], { type: archivo.tipo }));
     const enlace = document.createElement("a");
     enlace.href = url;
@@ -76,133 +103,156 @@ function ContenidoCuenta() {
 
   return (
     <div className="space-y-6 px-4">
-      <section>
-        <TituloSeccion>Tu identidad en la red</TituloSeccion>
-        <Tarjeta como="div">
-          <div className="flex items-center gap-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-superficie-alta text-marca">
-              <Icono nombre="cuenta" className="h-6 w-6" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-base font-semibold text-texto">{identidad?.seudonimo ?? "…"}</p>
-              <p className="text-xs text-tenue">Tu alias público</p>
-            </div>
-          </div>
-          <p className="mt-3 text-xs leading-relaxed text-suave">
-            {cuenta
-              ? "Este es tu alias público y es lo único que ve la red. Se deriva de tu cuenta, así que entrar desde otro teléfono te devuelve el mismo."
-              : "Este es tu alias público y es lo único que ve la red. Se creó solo en este dispositivo: no tuviste que registrarte."}
-          </p>
-        </Tarjeta>
-      </section>
+      <GrupoChips<Parte>
+        etiqueta="Partes de tu cuenta"
+        opciones={PARTES}
+        valor={parte}
+        onCambio={(p) => {
+          setParte(p);
+          window.history.replaceState(window.history.state, "", `#${p}`);
+        }}
+      />
 
-      <AccesoGoogle />
-
-      <section>
-        <TituloSeccion>Tu actividad</TituloSeccion>
-        <Tarjeta como="div" relleno="ninguno" className="divide-y divide-borde px-4 py-1">
-          <Dato etiqueta="Reportes publicados" valor={misReportes.length} />
-          <Dato
-            etiqueta="Confirmaciones de otros vecinos"
-            valor={misReportes.reduce((total, r) => total + r.corroboraciones, 0)}
-          />
-        </Tarjeta>
-      </section>
-
-      <SelectorEstilos />
-
-      <section>
-        <TituloSeccion>Reglas de la red</TituloSeccion>
-        <Tarjeta como="ul" className="space-y-2">
-          {describirPolitica().map((linea) => (
-            <li key={linea} className="flex gap-2 text-xs leading-relaxed text-suave">
-              <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-tenue" />
-              {linea}
-            </li>
-          ))}
-        </Tarjeta>
-        {VER_PARA_JURADO ? (
-          <p className="mt-2 text-xs leading-relaxed text-tenue">
-            El servidor aplica estas mismas reglas y tienen pruebas automáticas. El límite conocido:
-            alguien con varios dispositivos todavía puede confirmarse a sí mismo.
-          </p>
-        ) : null}
-      </section>
-
-      <PreferenciasAvisos />
-
-      {VER_PARA_JURADO ? <RevelacionSelectiva /> : null}
-
-      <section>
-        <TituloSeccion>Tus reportes ({misReportes.length})</TituloSeccion>
-        {cargando ? (
-          <p className="py-6 text-center text-sm text-tenue">Cargando…</p>
-        ) : misReportes.length === 0 ? (
-          <Aviso tono="info" icono="reportar">
-            Todavía no has publicado nada. Cuando lo hagas, lo verás aquí y podrás borrarlo cuando
-            quieras.
-          </Aviso>
-        ) : (
-          <div className="space-y-2">
-            {misReportes.map((r) => (
-              <TarjetaReporte key={r.id} reporte={r} onClick={() => setDetalle(r)} />
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section>
-        <TituloSeccion>Tus datos</TituloSeccion>
-        <Tarjeta como="div" className="space-y-3">
-          <p className="text-xs leading-relaxed text-suave">
-            Tienes derecho a saber qué guardamos de ti y a que lo borremos (Ley 29733): tu alias,
-            tus reportes con la ubicación aproximada, tus confirmaciones, los avisos que reportaste
-            y lo que aceptaste. {registro.explicacion}
-          </p>
-
-          <Boton
-            onClick={() => void manejarDescarga()}
-            disabled={identidad === null}
-            cargando={descargando}
-            variante="secundario"
-            className="w-full"
-          >
-            {descargando ? "Preparando…" : "Descargar mis datos"}
-          </Boton>
-
-          {avisoDatos ? (
-            <div role={avisoDatos.ok ? "status" : "alert"}>
-              <Aviso
-                tono={avisoDatos.ok ? "exito" : "alerta"}
-                icono={avisoDatos.ok ? "check" : "alerta"}
-              >
-                {avisoDatos.texto}
-              </Aviso>
-            </div>
-          ) : null}
-
-          <BorrarCuenta deshabilitado={descargando} />
-        </Tarjeta>
-      </section>
-
-      {/* Solo con datos de demostración: sin ellos un toque no puede borrar los reportes (V2-002). */}
-      {registro.puedeReiniciarDemo && CONFIG.datosDemo ? (
+      {/* Las partes se ocultan, no se desmontan: un estilo a medio crear no se pierde al cambiar. */}
+      <div hidden={parte !== "cuenta"} className="space-y-6">
         <section>
-          <TituloSeccion>Demo</TituloSeccion>
-          <Boton
-            onClick={() => void manejarReinicio()}
-            cargando={reiniciando}
-            variante="secundario"
-            className="w-full"
-          >
-            {reiniciando ? "Reiniciando…" : "Reiniciar datos de demostración"}
-          </Boton>
-          <p className="mt-2 text-xs leading-relaxed text-tenue">
-            Borra los reportes de este dispositivo y vuelve a sembrar la red de ejemplo. Útil antes
-            de presentar.
-          </p>
+          <TituloSeccion>Tu identidad en la red</TituloSeccion>
+          <Tarjeta como="div">
+            <div className="flex items-center gap-3">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-superficie-alta text-marca">
+                <Icono nombre="cuenta" className="h-6 w-6" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-base font-semibold text-texto">{identidad?.seudonimo ?? "…"}</p>
+                <p className="text-xs text-tenue">Tu alias público</p>
+              </div>
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-suave">
+              {cuenta
+                ? "Este es tu alias público y es lo único que ve la red. Se deriva de tu cuenta, así que entrar desde otro teléfono te devuelve el mismo."
+                : "Este es tu alias público y es lo único que ve la red. Se creó solo en este dispositivo: no tuviste que registrarte."}
+            </p>
+          </Tarjeta>
         </section>
-      ) : null}
+
+        <AccesoGoogle />
+
+        <section>
+          <TituloSeccion>Tu actividad</TituloSeccion>
+          <Tarjeta como="div" relleno="ninguno" className="divide-y divide-borde px-4 py-1">
+            <Dato etiqueta="Reportes publicados" valor={misReportes.length} />
+            <Dato
+              etiqueta="Confirmaciones de otros vecinos"
+              valor={misReportes.reduce((total, r) => total + r.corroboraciones, 0)}
+            />
+          </Tarjeta>
+        </section>
+
+        <PreferenciasAvisos />
+      </div>
+
+      <div hidden={parte !== "estilos"}>
+        <SelectorEstilos />
+      </div>
+
+      <div hidden={parte !== "reportes"} className="space-y-6">
+        <section>
+          <TituloSeccion>Tus reportes ({misReportes.length})</TituloSeccion>
+          {cargando ? (
+            <p className="py-6 text-center text-sm text-tenue">Cargando…</p>
+          ) : misReportes.length === 0 ? (
+            <Aviso tono="info" icono="reportar">
+              Todavía no has publicado nada. Cuando lo hagas, lo verás aquí y podrás borrarlo cuando
+              quieras.
+            </Aviso>
+          ) : (
+            <div className="space-y-2">
+              {misReportes.map((r) => (
+                <TarjetaReporte key={r.id} reporte={r} onClick={() => setDetalle(r)} />
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section>
+          <TituloSeccion>Reglas de la red</TituloSeccion>
+          <Tarjeta como="ul" className="space-y-2">
+            {describirPolitica().map((linea) => (
+              <li key={linea} className="flex gap-2 text-xs leading-relaxed text-suave">
+                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-tenue" />
+                {linea}
+              </li>
+            ))}
+          </Tarjeta>
+          {VER_PARA_JURADO ? (
+            <p className="mt-2 text-xs leading-relaxed text-tenue">
+              El servidor aplica estas mismas reglas y tienen pruebas automáticas. El límite conocido:
+              alguien con varios dispositivos todavía puede confirmarse a sí mismo.
+            </p>
+          ) : null}
+        </section>
+
+        {VER_PARA_JURADO ? <RevelacionSelectiva /> : null}
+      </div>
+
+      <div hidden={parte !== "datos"} className="space-y-6">
+        <section>
+          <TituloSeccion>Tus datos</TituloSeccion>
+          <Tarjeta como="div" className="space-y-3">
+            <p className="text-xs leading-relaxed text-suave">
+              Tienes derecho a saber qué guardamos de ti y a que lo borremos (Ley 29733): tu alias,
+              tus reportes con la ubicación aproximada, tus confirmaciones, los avisos que reportaste
+              y lo que aceptaste. {registro.explicacion}
+            </p>
+
+            {circuloListo ? (
+              <p className="text-xs leading-relaxed text-suave">{CIRCULO_EN_MIS_DATOS}</p>
+            ) : null}
+
+            <Boton
+              onClick={() => void manejarDescarga()}
+              disabled={identidad === null}
+              cargando={descargando}
+              variante="secundario"
+              className="w-full"
+            >
+              {descargando ? "Preparando…" : "Descargar mis datos"}
+            </Boton>
+
+            {avisoDatos ? (
+              <div role={avisoDatos.ok ? "status" : "alert"}>
+                <Aviso
+                  tono={avisoDatos.ok ? "exito" : "alerta"}
+                  icono={avisoDatos.ok ? "check" : "alerta"}
+                >
+                  {avisoDatos.texto}
+                </Aviso>
+              </div>
+            ) : null}
+
+            <BorrarCuenta deshabilitado={descargando} />
+          </Tarjeta>
+        </section>
+
+        {/* Solo con datos de demostración: sin ellos un toque no puede borrar los reportes (V2-002). */}
+        {registro.puedeReiniciarDemo && CONFIG.datosDemo ? (
+          <section>
+            <TituloSeccion>Demo</TituloSeccion>
+            <Boton
+              onClick={() => void manejarReinicio()}
+              cargando={reiniciando}
+              variante="secundario"
+              className="w-full"
+            >
+              {reiniciando ? "Reiniciando…" : "Reiniciar datos de demostración"}
+            </Boton>
+            <p className="mt-2 text-xs leading-relaxed text-tenue">
+              Borra los reportes de este dispositivo y vuelve a sembrar la red de ejemplo. Útil antes
+              de presentar.
+            </p>
+          </section>
+        ) : null}
+      </div>
 
       <HojaDetalle reporte={detalle} onCerrar={() => setDetalle(null)} />
     </div>

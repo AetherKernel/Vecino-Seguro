@@ -1,0 +1,47 @@
+import type { IdCategoria, Reporte } from "@/lib/tipos";
+
+const HORA_MS = 3_600_000;
+
+/**
+ * Filtro de fechas del mapa (ADR-043). «24 h» y no «Hoy»: son las últimas 24 horas, así que de
+ * madrugada incluye avisos de ayer. «Siempre» muestra todo lo que la red todavía conserva: la
+ * historia reciente de la zona es parte del valor.
+ */
+export const RANGOS_FECHA = [
+  { id: "24h", etiqueta: "24 h", nombre: "Últimas 24 horas", ms: 24 * HORA_MS },
+  { id: "7d", etiqueta: "7 días", nombre: "Últimos 7 días", ms: 7 * 24 * HORA_MS },
+  { id: "30d", etiqueta: "30 días", nombre: "Últimos 30 días", ms: 30 * 24 * HORA_MS },
+  { id: "todo", etiqueta: "Siempre", nombre: undefined, ms: null },
+] as const;
+
+export type IdRango = (typeof RANGOS_FECHA)[number]["id"];
+
+type Filtrable = Pick<Reporte, "categoria" | "creadoEn">;
+
+export interface AvisosFiltrados<R> {
+  /** Lo que muestran la lista y el mapa. */
+  visibles: R[];
+  /** Cuántos mostraría cada filtro con el periodo elegido (V2-055). */
+  totales: Record<IdCategoria | "todo", number>;
+}
+
+/** Los avisos de un periodo y una categoría, y los números de los filtros, que salen de los mismos avisos. */
+export function filtrarAvisos<R extends Filtrable>(
+  reportes: readonly R[],
+  { categoria, rango }: { categoria: IdCategoria | null; rango: IdRango },
+  ahora: number,
+): AvisosFiltrados<R> {
+  const ms = RANGOS_FECHA.find((r) => r.id === rango)?.ms ?? null;
+  const delPeriodo = ms === null ? [...reportes] : reportes.filter((r) => r.creadoEn >= ahora - ms);
+  const totales = {
+    todo: delPeriodo.length,
+    actividad_sospechosa: 0,
+    infraestructura: 0,
+    sismo_sentido: 0,
+  };
+  for (const r of delPeriodo) totales[r.categoria] += 1;
+  return {
+    visibles: categoria === null ? delPeriodo : delPeriodo.filter((r) => r.categoria === categoria),
+    totales,
+  };
+}

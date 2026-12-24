@@ -392,7 +392,7 @@ export function PanelCirculo() {
         <button
           type="button"
           onClick={() => void solicitarPermiso()}
-          className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-info/40 bg-info/10 text-sm font-medium text-info"
+          className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-tenue bg-superficie text-sm font-medium text-texto"
         >
           <Icono nombre="campana" className="h-4 w-4" />
           Activar avisos en el teléfono

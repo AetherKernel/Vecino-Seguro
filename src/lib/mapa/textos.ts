@@ -1,3 +1,13 @@
+/** Por qué no hay mapa y qué hacer. Nombra la lista «Avisos»: puede estar abierta la de sismos. Si el teléfono está sin red, se dice eso y no «revisa». */
+export function textoFalloMapa({ fallos, sinConexion }: { fallos: number; sinConexion: boolean }): string {
+  if (sinConexion) {
+    return "Parece que no hay conexión. Los avisos siguen en la lista «Avisos»; cuando vuelva la señal, toca el botón.";
+  }
+  return fallos > 1
+    ? "Sigue sin cargar. Los avisos están en la lista «Avisos». Si tienes conexión, recarga la página."
+    : "Los avisos siguen en la lista «Avisos». Revisa tu conexión y vuelve a intentar.";
+}
+
 /**
  * Qué decir cuando la lista del mapa queda vacía. Que un filtro no deje ver nada no es lo mismo
  * que no tener avisos, y dónde viven los avisos depende del modo de registro.

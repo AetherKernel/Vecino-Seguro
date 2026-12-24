@@ -8,6 +8,10 @@
  * navegacion abajo, y respeto del safe-area del iPhone.
  */
 
+/* `lateral:` pide ancho y también alto, para no dar la barra lateral a un celular en horizontal (V2-062).
+   Desde 64rem no mira el alto: ahí el mapa va en dos columnas y una barra abajo lo taparía. */
+@custom-variant lateral (@media (min-width: 48rem) and (min-height: 30rem), @media (min-width: 64rem));
+
 @theme {
   /* Asfalto, el estilo de fábrica (ADR-126): los mismos valores que src/data/estilos.json.
      Todos sus pares pasan 4.5:1; una prueba compara los dos (src/lib/estilos/validar.test.ts). */
@@ -290,7 +294,8 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   width: 28px;
   height: 28px;
   border-radius: 9999px;
-  background: color-mix(in srgb, var(--color-contacto) 22%, var(--color-fondo));
+  /* 20 %, como los demás tintes: es el par que valida cada estilo (4,5:1 o más). */
+  background: color-mix(in srgb, var(--color-contacto) 20%, var(--color-fondo));
   border: 2px solid var(--color-contacto);
   color: var(--color-contacto);
   font-family: var(--font-sans);
@@ -494,6 +499,19 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 /* Flota donde va la tarjeta. El botón redondo de la derecha hace lo mismo y queda libre. */
 .recuadro-mapa:has([data-fallo-mapa]) .chip-ubicacion {
   display: none;
+}
+/* Con menos de 360 px los créditos del mapa ocupan dos renglones: el chip va encima de ellos (V2-060).
+   En px: en rem, con letra grande valía para cualquier teléfono y el chip tapaba los filtros. */
+@media (max-width: 359px) {
+  .recuadro-mapa .chip-ubicacion {
+    bottom: 96px;
+  }
+}
+/* 320 px con letra al 200 %: no entra entre los filtros y los créditos. Queda el botón redondo. */
+@media (max-width: 10.9375rem) {
+  .recuadro-mapa .chip-ubicacion {
+    display: none;
+  }
 }
 @media (min-width: 48rem) {
   .recuadro-mapa:has([data-fallo-mapa]) {

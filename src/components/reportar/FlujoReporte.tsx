@@ -699,7 +699,7 @@ export function FlujoReporte() {
         )}
 
         <FilaBotones>
-          <BotonEnlace href="/mapa" variante="secundario">
+          <BotonEnlace href="/mapa?vista=red" variante="secundario">
             Ver en el mapa
           </BotonEnlace>
           <Boton onClick={reiniciar} variante="secundario">

@@ -16,7 +16,8 @@ const AL_TOCAR = { normal: "transition motion-safe:active:scale-[0.98]", inmedia
 
 const VARIANTES: Record<VarianteBoton, string> = {
   primario: "flex gap-2 bg-marca font-semibold text-sobre-marca",
-  secundario: "flex gap-2 border border-borde bg-superficie-alta font-medium text-texto",
+  // El borde es lo que dice que es un botón: `tenue` pasa 3:1 en todos los estilos y `borde` no.
+  secundario: "flex gap-2 border border-tenue bg-superficie-alta font-medium text-texto",
   // Lo que borra o denuncia: borde y texto en alerta, sin relleno. El rojo relleno es de emergencia.
   peligro: "flex gap-2 border border-alerta font-semibold text-alerta",
   texto: "inline-flex gap-1.5 text-xs font-medium text-tenue underline",
@@ -26,7 +27,7 @@ const VARIANTES: Record<VarianteBoton, string> = {
 const TAMANOS: Record<TamanoBoton, string> = {
   chico: "rounded-xl px-3 py-1.5 text-xs",
   normal: "rounded-xl px-3 py-2.5 text-sm",
-  grande: "rounded-2xl px-4 py-4 text-base shadow-lg shadow-marca/20",
+  grande: "rounded-2xl px-4 py-4 text-base",
 };
 
 export function clasesDeBoton(
@@ -65,7 +66,7 @@ export function Boton({
   // El grande suele decir por qué está apagado: gris y legible, no translúcido (V1-034).
   const apagado =
     tamano === "grande"
-      ? "disabled:bg-superficie-alta disabled:text-tenue disabled:shadow-none"
+      ? "disabled:bg-superficie-alta disabled:text-tenue"
       : "disabled:opacity-50";
   return (
     <button

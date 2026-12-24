@@ -9,8 +9,10 @@ en un deploy de preview. Un build que falla una hora antes cuesta más que cualq
 
 | Qué | Dónde |
 | --- | --- |
-| Repositorio | `github.com/JoseFM2808/Vecino-Seguro` |
+| Repositorio | `github.com/AetherKernel/Vecino-Seguro` |
 | Dominio de producción | `https://vecino-seguro.vercel.app` ← **este es el que se comparte** |
+| Dominio propio | `https://www.vecinoseguro.tech`, con el proxy de Cloudflare delante (sección 2.b); el dominio sin `www` redirige a él |
+| Ensayo | `https://ensayo.vecinoseguro.tech`, rama `staging`, sin Cloudflare y con la protección de Vercel |
 | Rama de producción | `main` |
 
 El repositorio y el proyecto de Vercel se renombraron el 7 de agosto (ADR-036). El dominio
@@ -32,7 +34,7 @@ QR o diapositiva que lo mencione hay que rehacerlo.
 | `next.config.ts` | Cabeceras de seguridad y CSP. Van aquí y no en `vercel.json` para que apliquen también en `next start` y se puedan probar antes de desplegar (ADR-016). |
 | `scripts/preflight-env.mjs` | Corre antes de cada build. **Aborta** si hay un secreto con prefijo `NEXT_PUBLIC_` o una `NEXT_PUBLIC_SITE_URL` malformada. Todo lo demás son avisos. |
 | `.vercelignore` | Recorta lo que se sube al build: `node_modules`, `.next`, `.git`, tests, `.env*`. |
-| `.github/workflows/ci.yml` | Dos jobs en cada push y PR a `main` y `staging`: "Verificación completa" (`npm run check` + `npm run build`) y "Backend" (pruebas con Postgres 16, build e imagen). Bloquean un merge solo si se marcan como requeridos en GitHub. |
+| `.github/workflows/ci.yml` | Cuatro jobs en cada push y PR a `main` y `staging`: "Verificación completa" (`npm run check` + `npm run build`), "Backend" (pruebas con Postgres 16, build e imagen), "Docker compose" (prueba de humo de la API) y "Terraform" (formato y validación de `infra/terraform`, sin credenciales). Bloquean un merge solo si se marcan como requeridos en GitHub. |
 | `.gitattributes` | Normaliza finales de línea entre Windows (equipo) y Linux (Vercel/CI). |
 
 El build que corre Vercel es `npm run build`, que equivale a:
@@ -150,7 +152,9 @@ de cada variable.
 ---
 
 El webhook de la autoridad (`ESCALATION_WEBHOOK_URL`) y `DATABASE_URL` son variables del **backend**: van en el
-contenedor y no en Vercel, salvo `DATABASE_URL` en Ensayo. `AUTH_SECRET` debe ser el mismo en Vercel y en el contenedor.
+contenedor y no en Vercel, salvo `DATABASE_URL` en Ensayo. `AUTH_SECRET` debe ser el mismo en Vercel (ámbito
+Production) y en el contenedor. El Terraform de hoy no define `ESCALATION_WEBHOOK_URL`: en Cloud Run el aviso a la
+autoridad queda simulado hasta que se agregue.
 
 **Quitar del panel si siguen ahí:** `NEXT_PUBLIC_CHAIN_MODE`, `NEXT_PUBLIC_CHAIN_ID`, las `NEXT_PUBLIC_*_ADDRESS`,
 `NEXT_PUBLIC_REPORT_REGISTRY_DEPLOY_BLOCK`, `NEXT_PUBLIC_PRIVY_APP_ID`, `GAS_DRIP_PRIVATE_KEY`,
@@ -158,8 +162,9 @@ contenedor y no en Vercel, salvo `DATABASE_URL` en Ensayo. `AUTH_SECRET` debe se
 
 ## 3.a Backend
 
-El código está en `backend/`; **no está desplegado**. En local: `docker compose -p vecino-seguro up -d --build` y
-`BACKEND_URL=http://localhost:8080`. Para Google Cloud: [infra/README.md](../infra/README.md).
+El código está en `backend/`. En producción **no está desplegado**: la app pública guarda los avisos en cada teléfono.
+En local: `docker compose -p vecino-seguro up -d --build` y `BACKEND_URL=http://localhost:8080`. Para Google Cloud:
+[infra/README.md](../infra/README.md) y la guía paso a paso [DIA-26.md](DIA-26.md).
 
 ### Ensayo: la API dentro de Vercel (ADR-124)
 
@@ -222,8 +227,11 @@ endpoint no coincide, si falta el nombre de la base o si la dirección lleva par
 Ignora las variables `PG*` del equipo. Cada prueba usa un esquema propio, y la de la agrupada una base propia; todo se llama
 `vs_prueba_…` y se borra al terminar. Si se corta a medias pueden quedar restos: se van al borrar la rama.
 
-El límite por IP usa `x-forwarded-for`. Vercel [la sobrescribe](https://vercel.com/docs/headers/request-headers), así
-que un cliente no puede inventarla. Con otro proxy delante (por ejemplo Cloudflare) contaría la IP del proxy.
+El límite por IP usa el primer valor de `x-forwarded-for`. Vercel [la sobrescribe](https://vercel.com/docs/headers/request-headers)
+con la IP que se le conecta, así que un cliente no puede inventarla. Ensayo no tiene Cloudflare delante y ve la IP real.
+El dominio propio de producción sí lo tiene. Según la documentación de Vercel, detrás de un proxy esa cabecera lleva la IP
+del proxy (Cloudflare), y todos los vecinos que entren por el mismo nodo compartirían un solo cupo por IP. Hay que resolverlo antes de que producción use el
+backend; ver [DIA-26.md](DIA-26.md#ip-real-detrás-de-cloudflare).
 
 ### Producción
 

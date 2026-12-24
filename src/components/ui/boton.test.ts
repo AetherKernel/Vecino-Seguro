@@ -45,6 +45,10 @@ describe("Boton", () => {
     expect(clasesDe(renderToStaticMarkup(createElement(Boton, null, "x")))).toContain("disabled:opacity-50");
   });
 
+  it("ninguno lleva sombra: solo la lleva lo que flota sobre el mapa", () => {
+    for (const t of ["chico", "normal", "grande"] as const) expect(clasesDeBoton("primario", t), t).not.toContain("shadow");
+  });
+
   it("solo la primaria va rellena con la marca", () => {
     const rellenas = (["primario", "secundario", "peligro", "texto", "icono"] as const).filter((v) =>
       /\bbg-marca\b/.test(clasesDeBoton(v)),
@@ -75,7 +79,7 @@ describe("Boton", () => {
     );
     expect(fuera).toContain('target="_blank"');
     expect(fuera).toContain('rel="noopener noreferrer"');
-    expect(clasesDe(fuera)).toContain("border-borde");
+    expect(clasesDe(fuera)).toContain("border-tenue");
   });
 
   it("en fila, los botones que no caben bajan de renglón en vez de desbordar", () => {

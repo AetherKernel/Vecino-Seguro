@@ -6,6 +6,7 @@ import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { obtenerCategoria } from "@/lib/categorias";
 import { COLORES_CATEGORIA } from "@/lib/estilos/fijos";
 import { avisosAGeoJSON, circulosAGeoJSON, type CirculoEnMapa } from "@/lib/mapa/geojson";
+import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
 import { ORIGEN_MAPA, urlEstiloMapa } from "@/lib/mapa/estilo";
 import { paletaMapa } from "@/lib/mapa/paleta";
 import { coordenadaDeDistrito, listaDistritos } from "@/lib/zonas";
@@ -83,7 +84,7 @@ function CapaCirculos({ circulos }: { circulos: CirculoEnMapa[] }) {
       source: FUENTE_CIRCULOS,
       paint: {
         "line-color": ["match", ["get", "tipo"], "alerta", c.alerta, "precision", c.info, c.texto],
-        "line-width": 1.5,
+        "line-width": ["match", ["get", "tipo"], "alerta", BORDE_RADIO.alerta, BORDE_RADIO.contacto],
         "line-opacity": 0.6,
       },
     });
@@ -121,23 +122,18 @@ function Marcadores({
     if (!mapa || !lib) return;
     const creados: MapLibreGL.Marker[] = [];
     for (const c of contactos) {
-      const el = document.createElement("div");
-      el.className = `marcador-contacto${c.enRiesgo ? " marcador-contacto-alerta" : ""}`;
-      el.style.setProperty(
-        "--color-contacto",
-        c.enRiesgo ? "var(--color-alerta)" : "var(--color-texto)",
-      );
-      el.textContent = c.nombre.slice(0, 1).toUpperCase();
-      el.title = c.nombre;
-      el.setAttribute("role", "img");
-      el.setAttribute(
-        "aria-label",
-        `${c.nombre}, comparte su ubicación${c.enRiesgo ? ", con un aviso cerca" : ""}`,
-      );
       // Área de toque de 44 px alrededor del disco de 28 px (V1-017).
       const area = document.createElement("div");
       area.className = "area-toque-contacto";
-      area.appendChild(el);
+      area.innerHTML = htmlDeContacto(c.nombre, c.enRiesgo);
+      area.title = c.nombre;
+      // Quien tiene un aviso cerca queda por encima de los demás contactos.
+      if (c.enRiesgo) area.style.zIndex = "1";
+      area.setAttribute("role", "img");
+      area.setAttribute(
+        "aria-label",
+        `${c.nombre}, comparte su ubicación${c.enRiesgo ? ", con un aviso cerca" : ""}`,
+      );
       creados.push(
         new lib.Marker({ element: area })
           .setLngLat([c.coordenada.lng, c.coordenada.lat])

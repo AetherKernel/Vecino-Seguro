@@ -7,7 +7,9 @@ import { focoAlCerrar } from "@/components/reportes/foco-al-cerrar";
 import { ESTILOS_INCLUIDOS } from "@/lib/estilos/catalogo";
 import { mezclar, razonContraste } from "@/lib/estilos/contraste";
 import { COLORES_CATEGORIA } from "@/lib/estilos/fijos";
+import { ALFA_TINTE } from "@/lib/estilos/validar";
 import { archivos } from "@/textos-visibles.test.util";
+import { clasesDeBoton } from "./Boton";
 import { CampoArea, CampoLista, CampoTexto } from "./Campo";
 import { GrupoChips } from "./GrupoChips";
 import { Interruptor } from "./Interruptor";
@@ -149,6 +151,29 @@ describe("Campo", () => {
     const sano = renderToStaticMarkup(createElement(C, { id: "x", etiqueta: "Nombre", etiquetaOculta: true }));
     expect(sano).not.toMatch(/aria-invalid|aria-describedby|role="alert"/);
     expect(sano).toContain('class="sr-only"');
+  });
+});
+
+describe("Borde y letra de los controles", () => {
+  it("el campo y el botón secundario usan un borde que pasa 3:1 por dentro y por fuera en cada estilo", () => {
+    const campo = etiquetas(renderToStaticMarkup(createElement(CampoTexto, { etiqueta: "x" })), "input")[0];
+    for (const clases of [campo, clasesDeBoton("secundario")]) expect(clases).toMatch(/\bborder-tenue\b/);
+    for (const { id, colores: c } of ESTILOS_INCLUIDOS)
+      for (const fondo of [c.fondo, c.superficie, c.superficieAlta])
+        expect(razonContraste(c.tenue, fondo), id).toBeGreaterThanOrEqual(3);
+  });
+
+  it("los campos van a 16 px: con menos, el iPhone agranda la página al enfocarlos", () => {
+    for (const [C, tag] of [[CampoTexto, "input"], [CampoLista, "select"], [CampoArea, "textarea"]] as const) {
+      const [control] = etiquetas(renderToStaticMarkup(createElement(C as typeof CampoTexto, { etiqueta: "x" })), tag);
+      expect(control).toMatch(/\btext-base\b/);
+      expect(control).not.toMatch(/\btext-(xs|sm)\b/);
+    }
+  });
+
+  it("el disco del contacto en el mapa usa el tinte que valida cada estilo", () => {
+    const css = leer("src/app/globals.css");
+    expect(css).toContain(`color-mix(in srgb, var(--color-contacto) ${ALFA_TINTE * 100}%, var(--color-fondo))`);
   });
 });
 
