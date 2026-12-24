@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AccesoRapido } from "@/components/inicio/AccesoRapido";
 import { PieLegal } from "@/components/navegacion/PieLegal";
 import { RedesSociales } from "@/components/promocion/RedesSociales";
@@ -224,9 +224,16 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     [reportes, seleccionado],
   );
 
-  const cerrarDetalle = () => setSeleccionado(null);
+  /** Cierra el que se estaba viendo: si un borrado termina con otro aviso ya abierto, ese se queda. */
+  const cerrarDetalle = () => setSeleccionado((actual) => (actual === detalle?.id ? null : actual));
   /** En escritorio el detalle tapa la lista: sigue ahí, con su desplazamiento, pero no se puede tocar. */
   const tapado = escritorio && detalle !== null;
+
+  /** Otra lista u otro filtro empiezan arriba: el panel de escritorio conservaba el desplazamiento. */
+  const cajaLista = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    cajaLista.current?.scrollTo(0, 0);
+  }, [filtro, lista, rango]);
 
   // Contactos que estan compartiendo ubicacion, con su radio de aviso.
   const contactosEnMapa = useMemo<ContactoEnMapa[]>(() => {
@@ -360,7 +367,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                 onMover: (c: Coordenada, z: number, porUsuario?: boolean) => {
                   // Un vuelo o salto de la propia pantalla no cuenta como «la persona movió el mapa».
                   if (porUsuario !== false) setVista({ centro: c, zoom: z });
-                  // Leaflet no dice quién lo movió: ahí un vuelo propio no cancela el pedido.
+                  // Leaflet solo lo sabe al arrastrar; su cambio de zoom puede ser un vuelo propio.
                   if (porUsuario === true) pendiente.current = false;
                 },
                 onSeleccionar: abrirAviso,
@@ -508,7 +515,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           En escritorio la lista se desplaza sola y el mapa se queda quieto. Es `relative` porque los
           textos `sr-only` son absolutos: sin eso se miden contra la página y la alargan en blanco.
         */}
-        <div className="lg:relative lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain">
+        <div ref={cajaLista} className="lg:relative lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain">
           {/* El destino de «Ir a la lista de avisos» no se desmonta al cambiar de vista. */}
           <div id="lista-avisos" tabIndex={-1} className="space-y-2 p-4 outline-none">
             {/* Fuera de las dos listas: también se dice a quien está mirando los sismos. */}

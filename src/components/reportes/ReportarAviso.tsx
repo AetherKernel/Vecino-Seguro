@@ -43,7 +43,11 @@ export function ReportarAviso({ idReporte }: { idReporte: string }) {
     const resultado = await denunciar(idReporte, motivo, detalle);
     setEnviando(false);
     setRespuesta(resultado);
-    if (resultado.ok) setAbierto(false);
+    if (resultado.ok) {
+      // Aquí y no solo en el efecto: si se cerró el detalle mientras se enviaba, el efecto ya no corre.
+      if (borrador?.idReporte === idReporte) borrador = null;
+      setAbierto(false);
+    }
   };
 
   return (

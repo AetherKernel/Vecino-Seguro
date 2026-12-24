@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RespuestaMisDatos } from "./api/contrato";
-import { archivoDeMisDatos } from "./mis-datos";
+import { archivoDeMisDatos, CIRCULO_EN_MIS_DATOS } from "./mis-datos";
 
 const AHORA = Date.UTC(2026, 11, 16, 15, 30);
 
@@ -55,12 +55,17 @@ describe("archivo de mis datos", () => {
     expect(contenido).not.toMatch(/vinculo-secreto|clave-secreta|vecina-3311/);
   });
 
-  it("sin la lista del Círculo no afirma que nunca compartió, pero dice qué falta", () => {
-    const { circulo } = JSON.parse(archivoDeMisDatos(datos, AHORA).contenido) as {
+  it.each([
+    ["sin leer la lista", undefined],
+    ["con la lista vacía", []],
+  ])("%s no afirma que nunca compartió, y dice que las fechas son las de ese teléfono", (_caso, lista) => {
+    const { circulo } = JSON.parse(archivoDeMisDatos(datos, AHORA, lista).contenido) as {
       circulo: Record<string, unknown>;
     };
     expect("ubicacionCompartida" in circulo).toBe(false);
     expect(circulo.noIncluido).toMatch(/otras personas/);
+    expect(circulo.noIncluido).toMatch(/teléfono de esta descarga: si se compartió desde otro, no aparecen/);
+    expect(CIRCULO_EN_MIS_DATOS).toContain("desde este teléfono, si las hay");
   });
 
   it("no incluye el indicador ok de la respuesta HTTP", () => {

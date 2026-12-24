@@ -3,7 +3,7 @@ import type { OtorgamientoCirculo } from "./circulo-vinculos";
 
 /** Para la pantalla que ofrece la descarga: qué va del Círculo y qué no. */
 export const CIRCULO_EN_MIS_DATOS =
-  "Tu lista del Círculo no va en el archivo, porque tiene datos de otras personas: la ves en Círculo, en este teléfono. Sí van las fechas en que compartiste tu ubicación.";
+  "Tu lista del Círculo no va en el archivo, porque tiene datos de otras personas: la ves en Círculo, en este teléfono. Sí van las fechas en que se compartió la ubicación desde este teléfono, si las hay.";
 
 /**
  * Derecho de acceso (Ley 29733): todo lo que se guarda de la persona, listo para
@@ -30,14 +30,16 @@ export function archivoDeMisDatos(
       denuncias,
       consentimiento,
       circulo: {
-        // Sin la lista no se escribe vacía: diría que nunca compartió, y no se sabe.
-        ubicacionCompartida: otorgamientos?.map(({ otorgadoEn, expiraEn, revocadoEn }) => ({
-          otorgadoEn,
-          expiraEn,
-          revocadoEn,
-        })),
+        // Vacía o sin leer no se escribe: diría que nunca compartió, y pudo hacerlo desde otro teléfono.
+        ubicacionCompartida: otorgamientos?.length
+          ? otorgamientos.map(({ otorgadoEn, expiraEn, revocadoEn }) => ({
+              otorgadoEn,
+              expiraEn,
+              revocadoEn,
+            }))
+          : undefined,
         noIncluido:
-          "Tu lista de contactos del Círculo no va aquí porque tiene nombres, teléfonos y ubicaciones de otras personas. Está solo en tu teléfono, en la pestaña Círculo.",
+          "Tu lista de contactos del Círculo no va aquí porque tiene nombres, teléfonos y ubicaciones de otras personas. Está solo en tu teléfono, en la pestaña Círculo. Las fechas en que se compartió la ubicación son solo las guardadas en el teléfono de esta descarga: si se compartió desde otro, no aparecen aquí.",
       },
     },
     null,
