@@ -357,6 +357,11 @@ describe("Letra al 200 % en el mapa y el detalle (V2-028, V2-029)", () => {
     expect(f).not.toMatch(/truncate[^"]*text-(sm|xs)[^"]*">\s*\{(categoria\.nombre|reporte\.zonaNombre)/);
   });
 
+  it("«Datos del registro» deja bajar la pastilla «Simulado» de renglón en vez de salirse del recuadro", () => {
+    const f = leer("./reportes/HojaDetalle.tsx");
+    expect(f).toMatch(/<summary className="toque flex cursor-pointer flex-wrap [^"]*justify-between/);
+  });
+
   it("el chip de ubicación no llega al botón de ubicación: tiene ancho máximo y puede bajar de renglón", () => {
     const f = leer("./mapa/MapaReportes.tsx");
     // Con el mapa bajo los controles van en fila encima del botón de ubicación: el chip termina antes

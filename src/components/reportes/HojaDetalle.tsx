@@ -129,7 +129,7 @@ export function HojaDetalle({
                 <section>
                   {/* Los números del registro son para quien audita; el vecino no los necesita a la vista. */}
                   <details className="tarjeta">
-                    <summary className="toque flex cursor-pointer items-center justify-between gap-2 px-4 text-sm font-semibold text-texto">
+                    <summary className="toque flex cursor-pointer flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-1 text-sm font-semibold text-texto">
                       <span>Datos del registro</span>
                       {reporte.registro.simulado ? (
                         <EtiquetaSimulado titulo="Se guardó solo en este teléfono: aún no se comparte con otros vecinos" />
