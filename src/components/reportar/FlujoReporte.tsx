@@ -577,24 +577,22 @@ export function FlujoReporte() {
               {resultado.mensaje}
             </Aviso>
           </div>
-          {!esFalloTecnico ? (
-            <>
-              {esLimite ? (
-                <p className="text-xs leading-relaxed text-tenue">
-                  Este límite evita que una sola cuenta inunde la red. Lo aplica el servidor, no
-                  solo la app.
-                </p>
-              ) : null}
-              {/* La espera no aplica a una llamada: quien está en peligro ve cómo pedir ayuda. */}
-              <section className="space-y-2" aria-label="Si es urgente, llama">
-                <TituloSeccion>Si es urgente, llama ahora</TituloSeccion>
-                <LlamarEmergencia />
-                <p className="text-xs leading-relaxed text-tenue">
-                  La espera es solo para publicar avisos en la app. Una llamada no tiene espera.
-                </p>
-              </section>
-            </>
+          {esLimite ? (
+            <p className="text-xs leading-relaxed text-tenue">
+              Este límite evita que una sola cuenta inunde la red. Lo aplica el servidor, no
+              solo la app.
+            </p>
           ) : null}
+          {/* En todos los fallos: ni la espera ni la falta de red impiden llamar. */}
+          <section className="space-y-2" aria-label="Si es urgente, llama">
+            <TituloSeccion>Si es urgente, llama ahora</TituloSeccion>
+            <LlamarEmergencia />
+            {!esFalloTecnico ? (
+              <p className="text-xs leading-relaxed text-tenue">
+                La espera es solo para publicar avisos en la app. Una llamada no tiene espera.
+              </p>
+            ) : null}
+          </section>
 
           <Boton
             onClick={() => {
