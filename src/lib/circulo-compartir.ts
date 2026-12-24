@@ -34,7 +34,7 @@ export function estadoDeCompartir(
  * avisos se redondean a ~110 m; el Círculo no.
  */
 export const TEXTO_UBICACION_EXACTA =
-  "verá tu ubicación exacta, no una zona aproximada, mientras tengas la app abierta.";
+  "verá tu ubicación exacta, no una zona aproximada, mientras tengas la app abierta. Si la cierras o se acaba el tiempo, tu último punto puede seguir viéndose unos 15 minutos más.";
 
 /** Cómo volver a activar la ubicación cuando el navegador ya la bloqueó. */
 export const PASOS_PARA_ACTIVAR_UBICACION =
