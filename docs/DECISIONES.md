@@ -50,7 +50,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-127 | Si falla una navegación, el service worker muestra una página propia con el 105, el 116 y el 106 | Probar en un Android y un iPhone reales: abrir la app con red, activar el modo avión, tocar una pestaña, llamar desde la página y volver con «Reintentar». Confirmar también que entrar con Google sigue igual. |
 | ADR-128 | Las categorías se reconocen por su icono, y el ámbar relleno queda para actuar | Confirmar en pantalla el tamaño de los puntos con icono y que «Simulado» en gris siga notándose lo suficiente. |
 | ADR-129 | El logo de la app es el Hexágono Farola del núcleo de marca y el escudo deja de usarse | José: mirar el logo en Ensayo, en un teléfono y con la app instalada. La regla de logo del núcleo sigue marcada como borrador. Kiara mantiene el Design System y tiene que enterarse de que su copia del repo se actualizó. |
-| ADR-130 | Cuenta se ve en cuatro partes, la lista del mapa va de diez en diez y el mapa se abre en el distrito elegido | José: confirmar que el mapa debe abrirse en el distrito elegido aunque la persona esté en otro sitio. |
+| ADR-130 | Cuenta se ve en cuatro partes y el mapa se abre en el distrito elegido | José: confirmar que el mapa debe abrirse en el distrito elegido aunque la persona esté en otro sitio. |
 
 ## Indice
 
@@ -140,7 +140,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-127](#adr-127) | Si falla una navegación, el service worker muestra una página propia con el 105, el 116 y el 106 | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-128](#adr-128) | Las categorías se reconocen por su icono, y el ámbar relleno queda para actuar | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-129](#adr-129) | El logo de la app es el Hexágono Farola del núcleo de marca y el escudo deja de usarse | IA+Humano | aceptada | alta | Producto y UX |
-| [ADR-130](#adr-130) | Cuenta se ve en cuatro partes, la lista del mapa va de diez en diez y el mapa se abre en el distrito elegido | IA+Humano | aceptada | alta | Producto y UX |
+| [ADR-130](#adr-130) | Cuenta se ve en cuatro partes y el mapa se abre en el distrito elegido | IA+Humano | aceptada | alta | Producto y UX |
 
 ---
 
@@ -2822,20 +2822,19 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ## ADR-130
 
-### Cuenta se ve en cuatro partes, la lista del mapa va de diez en diez y el mapa se abre en el distrito elegido
+### Cuenta se ve en cuatro partes y el mapa se abre en el distrito elegido
 
 `2026-12-24` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
 
-**Contexto.** QA midió Ensayo el 2026-12-24. Con 100 avisos, los sismos oficiales quedaban a 13.6 pantallas en un celular, y con 500, a 64.5. Cuenta tenía diez secciones seguidas y los datos personales quedaban a 2.7 pantallas. Con «Hoy» los números de los filtros no coincidían con la lista. El mapa abría encuadrando todos los avisos aunque la persona ya hubiera elegido su distrito en Inicio.
+**Contexto.** QA midió Ensayo el 2026-12-24. Cuenta tenía diez secciones seguidas y los datos personales quedaban a 2.7 pantallas en un celular. El mapa abría encuadrando todos los avisos aunque la persona ya hubiera elegido su distrito en Inicio.
 
 **Alternativas descartadas.**
 
-- *Agregar pestañas a la barra (Sismos, Estilos, Mis datos)* — Las seis pestañas son una regla de producto. Estas son vistas dentro de una pantalla.
-- *Cargar más avisos solo al llegar al final de la lista* — Lo que va después de la lista (sismos y pie) no se alcanzaría nunca, y con teclado o lector de pantalla es confuso.
-- *Que «Hoy» corte a medianoche de Lima* — A las 00:30 la lista quedaría vacía justo cuando más importa lo de la noche. Se conserva el periodo de 24 horas y se le cambia el nombre.
-- *Incluir el Círculo en «Descargar mis datos»* — Son nombres, teléfonos y ubicaciones de otras personas. La pantalla lo dice.
+- *Agregar pestañas a la barra (Estilos, Mis datos)* — Las seis pestañas son una regla de producto. Estas son partes de una sola pantalla.
+- *Un índice con enlaces a cada sección* — Deja todo a un toque, pero la pantalla sigue igual de larga y mezclada.
+- *Abrir el mapa en la ubicación de la persona cuando se conoce* — El distrito es algo que la persona eligió a propósito. Su ubicación sigue a un toque, en el botón redondo.
 
-**Decision.** Cuenta muestra una parte a la vez con los mismos botones de los filtros: Cuenta, Estilos, Reportes y Datos. Las otras se ocultan sin desmontarse, y #datos en la dirección abre la suya. La lista del mapa muestra 10 avisos y un botón «Ver 10 más»; el mapa los sigue dibujando todos. Un enlace sobre la lista lleva a los sismos. El filtro «Hoy» pasa a llamarse «24 h» y los números por tipo se cuentan dentro del periodo (src/lib/mapa/filtros.ts). Si la persona eligió su distrito en Inicio, el mapa se abre en el centro de ese distrito; su ubicación queda en el botón redondo.
+**Decision.** Cuenta muestra una parte a la vez con los mismos botones de los filtros: Cuenta, Estilos, Reportes y Datos. Las otras se ocultan sin desmontarse, para no perder un estilo a medio crear, y #datos en la dirección abre la suya. Si la persona eligió su distrito en Inicio, el mapa se abre en el centro de ese distrito, a zoom 13; si no, sigue el encuadre de siempre.
 
 **Consecuencias.**
 
@@ -2843,10 +2842,10 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - Los avisos fuera del distrito elegido no se ven al abrir el mapa: hay que alejarlo o mirar la lista, que sigue siendo de toda la red.
 - Buscar texto con el navegador no encuentra lo que está en una parte oculta de Cuenta.
 
-**Costo de revertir.** Bajo: quitar los contenedores de Cuenta y el corte de la lista. No cambia datos guardados.
+**Costo de revertir.** Bajo: quitar los contenedores de Cuenta y la vista inicial del mapa. No cambia datos guardados.
 
 **Sirve a.** Producto y UX
 
-**Evidencia en el codigo.** `src/lib/mapa/filtros.ts`, `src/lib/mapa/filtros.test.ts`, `src/components/mapa/MapaReportes.tsx`, `src/components/cuenta/PanelCuenta.tsx`
+**Evidencia en el codigo.** `src/components/cuenta/PanelCuenta.tsx`, `src/components/mapa/MapaReportes.tsx`, `src/lib/zona-elegida.ts`
 
 > **Necesita decision humana:** José: confirmar que el mapa debe abrirse en el distrito elegido aunque la persona esté en otro sitio.

@@ -523,22 +523,7 @@ describe("QA sobre la integración del 24 de diciembre", () => {
   });
 });
 
-describe("Mejoras de QA para Ensayo (V2-054 a V2-063)", () => {
-  it("los números de los filtros salen del periodo elegido, como la lista (V2-055)", () => {
-    const f = leer("./mapa/MapaReportes.tsx");
-    expect(f).toContain("`Todo (${delPeriodo.length})`");
-    expect(f).toContain("contarPorCategoria(delPeriodo)");
-  });
-
-  it("la lista va por partes, el foco sigue en ella y los sismos quedan a un toque (V2-056)", () => {
-    const f = leer("./mapa/MapaReportes.tsx");
-    expect(f).toContain("visibles.slice(0, cuantos)");
-    expect(f).toContain("setCuantos(AVISOS_POR_PARTE), [filtro, rango]");
-    expect(f).toContain('querySelectorAll("button")[primeroNuevo.current]?.focus(');
-    expect(f).toContain('href="#sismos-recientes"');
-    expect(f).toMatch(/id="sismos-recientes"\s*tabIndex=\{-1\}/);
-  });
-
+describe("Mejoras de QA para Ensayo (V2-054, V2-059 a V2-063)", () => {
   it("sin mapa siguen a la vista el 105, 116 y 106", () => {
     const tarjeta = leer("./mapa/MapaReportes.tsx").match(/function TarjetaFalloMapa[\s\S]*?\n\}\n/)?.[0] ?? "";
     expect(tarjeta).toContain("<LlamarEmergencia />");
