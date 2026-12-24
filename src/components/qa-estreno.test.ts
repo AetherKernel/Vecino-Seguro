@@ -64,6 +64,14 @@ describe("Reportar: la espera deja ver cómo llamar (V1-006)", () => {
     expect(hastaExito).toContain("Una llamada no tiene espera");
   });
 
+  it("también los ofrece si el reporte falla por la red o el servidor, no solo por la espera", () => {
+    const desdeFallo = fuente.slice(fuente.indexOf("if (!resultado.ok)"));
+    const hastaNumeros = desdeFallo.slice(0, desdeFallo.indexOf("<LlamarEmergencia"));
+    // El único condicional antes de los números es el del límite, y ya está cerrado.
+    expect(hastaNumeros).not.toContain("esFalloTecnico ?");
+    expect(hastaNumeros).toMatch(/\{esLimite \? \([\s\S]*?\) : null\}[\s\S]*<section/);
+  });
+
   it("no dice que la foto y el texto siguen guardados si no hay nada", () => {
     expect(fuente).toContain('archivo !== null || descripcion.trim() !== ""');
   });

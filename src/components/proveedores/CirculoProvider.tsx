@@ -25,6 +25,8 @@ import {
   RADIO_AVISO_POR_DEFECTO_M,
   aplicarLectura,
   evaluarAvisos,
+  hayQuienComparte,
+  perdioFrescura,
   type AvisoCercania,
   type ContactoCirculo,
 } from "@/lib/circulo";
@@ -52,13 +54,19 @@ import {
   posicionSimulada,
   semillaDeTexto,
 } from "@/lib/circulo-simulacion";
-import { claveDePrimerEnvio, pendientesDePrimerEnvio } from "@/lib/circulo-compartir";
+import { INTERVALO_OCULTO_MS, sondearALaVista } from "@/lib/sondeo";
+import {
+  anotarEnvio,
+  claveDePrimerEnvio,
+  pendientesDePrimerEnvio,
+  type EnvioAlCirculo,
+} from "@/lib/circulo-compartir";
+import { crearCortes, type CortePendiente } from "@/lib/circulo-corte";
 import {
   leerSobre,
   publicarSobre,
   registrarInvitacion,
   revocarSobre,
-  type ResultadoCanal,
 } from "@/lib/circulo-transporte";
 import {
   duracionPorId,
@@ -90,14 +98,6 @@ import type { Coordenada } from "@/lib/tipos";
 
 export type { PermisoNotificacion };
 
-/**
- * Salud del canal de sobres, vista desde quien comparte (ADR-046):
- *  - "ok": las publicaciones llegan.
- *  - "fallando": las publicaciones estan fallando; el contacto vera "sin senal".
- *  - "no_disponible": esta version no tiene backend y el canal no existe.
- */
-export type EstadoCanal = "ok" | "fallando" | "no_disponible";
-
 /** "vencida": paso el plazo del codigo. "cortada": ya se habia dejado de compartir con el. */
 export type ResultadoAceptar = "ok" | "vencida" | "cortada";
 
@@ -117,8 +117,10 @@ interface EstadoCirculo {
   listo: boolean;
   /** Con quien compartes TU ubicacion (ADR-046). */
   otorgamientos: OtorgamientoCirculo[];
-  /** Salud del canal de sobres, para no fingir que se comparte cuando no llega. */
-  estadoCanal: EstadoCanal;
+  /** Último envío a cada vínculo, para no decir que se comparte cuando no sale. */
+  envios: Readonly<Record<string, EnvioAlCirculo>>;
+  /** Cortes que el canal no confirmo: el ultimo punto puede seguir viendose un rato. */
+  cortesPendientes: readonly CortePendiente[];
   agregarContacto: (datos: NuevoContacto) => void;
   eliminarContacto: (id: string) => void;
   alternarCompartir: (id: string) => void;
@@ -145,9 +147,9 @@ interface EstadoCirculo {
   aceptarInvitacion: (invitacion: InvitacionCirculo, duracionId: string) => ResultadoAceptar;
   /**
    * Deja de compartir sin esperar el plazo. Decision unilateral de quien comparte: el
-   * telefono deja de enviar al momento. Devuelve false si no se pudo avisar al canal.
+   * telefono deja de enviar al momento. Si el canal no lo confirma, queda en `cortesPendientes`.
    */
-  revocarOtorgamiento: (vinculoId: string) => Promise<boolean>;
+  revocarOtorgamiento: (vinculoId: string) => void;
 }
 
 const Contexto = createContext<EstadoCirculo | null>(null);
@@ -155,8 +157,17 @@ const Contexto = createContext<EstadoCirculo | null>(null);
 /** Punto de partida para un contacto nuevo: alrededor del centro de Lima. */
 const CENTRO_LIMA: Coordenada = { lat: -12.05, lng: -77.03 };
 
+/**
+ * Pide al canal que borre el punto. Un 404 dice que no hay nada publicado, y vale como corte salvo que
+ * un envio de final desconocido pueda llegar despues y dejar un punto sin borrar.
+ */
+async function cortarEnElCanal(o: OtorgamientoCirculo, dudoso: boolean): Promise<boolean> {
+  const resultado = await revocarSobre(o.vinculoId, o.clave);
+  return resultado === "ok" || (resultado !== "fallo" && !dudoso);
+}
+
 export function CirculoProvider({ children }: { children: ReactNode }) {
-  const { reportes, cuenta, identidad } = useApp();
+  const { reportes, cuenta, identidad, recargarReportes } = useApp();
   const { coordenada: miPosicion, precisionM } = useUbicacion();
   const googleDisponible = useGoogleDisponible();
   // La misma valvula que la puerta y el canal (ADR-035/046): sin login configurado no
@@ -169,7 +180,9 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
   const [permiso, setPermiso] = useState<PermisoNotificacion>("default");
   const [listo, setListo] = useState(false);
   const [otorgamientos, setOtorgamientos] = useState<OtorgamientoCirculo[]>([]);
-  const [estadoCanal, setEstadoCanal] = useState<EstadoCanal>("ok");
+  const [envios, setEnvios] = useState<Record<string, EnvioAlCirculo>>({});
+  const [cortesPendientes, setCortesPendientes] = useState<readonly CortePendiente[]>([]);
+  const ultimaRevision = useRef(0);
 
   /** Punto alrededor del cual vagabundea cada contacto. No se persiste: se recalcula. */
   const bases = useRef<Map<string, Coordenada>>(new Map());
@@ -255,11 +268,26 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     precisionM: null,
   });
   const aliasRef = useRef("vecino");
+  const recargarReportesRef = useRef(recargarReportes);
 
   contactosRef.current = contactos;
   otorgamientosRef.current = otorgamientos;
   posicionRef.current = { coordenada: miPosicion, precisionM };
   aliasRef.current = identidad?.seudonimo ?? "vecino";
+  recargarReportesRef.current = recargarReportes;
+
+  // El unico reintento del corte. Vaciar el circulo no lo cancela: solo volver a aceptar. Borrar la
+  // cuenta (`revocarTodo`) lo pide una vez, porque despues la pagina se recarga.
+  const [pedirCorte] = useState(() =>
+    crearCortes({
+      cortar: cortarEnElCanal,
+      aceptadoDeNuevo: (o) =>
+        otorgamientosRef.current.some(
+          (x) => x.vinculoId === o.vinculoId && x.revocadoEn === null && x.otorgadoEn > o.otorgadoEn,
+        ),
+      alCambiar: setCortesPendientes,
+    }),
+  );
 
   const hayVinculados = contactos.some((c) => c.origen === "vinculo" && c.vinculoId && c.clave);
   const hayOtorgamientosActivos = otorgamientos.some(
@@ -268,6 +296,8 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
 
   // Observar vinculos (ADR-046): baja los sobres de quienes te comparten y los descifra
   // con la clave que trajo la invitacion. El servidor nunca ve una posicion en claro.
+  // Con la app oculta no se pregunta, salvo que haya de quien avisar y permiso para notificar: ahi
+  // se leen tambien los reportes, que estan en pausa, para no comparar con una lista vieja (ADR-134).
   useEffect(() => {
     if (!listo || !habilitado || !hayVinculados) return;
     let vigente = true;
@@ -305,7 +335,10 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
         }),
       );
 
-      if (!vigente || cambios.size === 0) return;
+      if (!vigente) return;
+      const caduco = perdioFrescura(contactosRef.current, ultimaRevision.current, ahora);
+      ultimaRevision.current = ahora;
+      if (cambios.size === 0 && !caduco) return;
       setContactos((previos) => {
         const siguientes = previos.map((c) =>
           cambios.has(c.id) ? { ...c, ...cambios.get(c.id) } : c,
@@ -315,11 +348,18 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       });
     };
 
-    void consultar();
-    const id = window.setInterval(() => void consultar(), INTERVALO_SIMULACION_MS);
+    const parar = sondearALaVista(() => void consultar(), INTERVALO_SIMULACION_MS, {
+      intervaloMs: INTERVALO_OCULTO_MS,
+      haceFalta: () =>
+        permisoNotificaciones() === "granted" && hayQuienComparte(contactosRef.current),
+      consultar: () => {
+        void recargarReportesRef.current();
+        void consultar();
+      },
+    });
     return () => {
       vigente = false;
-      window.clearInterval(id);
+      parar();
     };
   }, [habilitado, hayVinculados, listo]);
 
@@ -332,9 +372,8 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       if (!coordenada) return;
 
       const ahora = Date.now();
-      const resultados = await Promise.all(
-        destinatarios.map(async (otorgamiento) => {
-          if (vigenciaDe(otorgamiento, ahora) !== "activo") return null;
+      const enviar = async (otorgamiento: OtorgamientoCirculo) => {
+        try {
           const contenido: PosicionCompartida = {
             coordenada,
             precisionM: precision,
@@ -347,22 +386,30 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
             contenido,
             contextoDePosicion(otorgamiento.vinculoId),
           );
-          return publicarSobre(otorgamiento.vinculoId, otorgamiento.clave, sobre, 300);
-        }),
-      );
+          return await publicarSobre(otorgamiento.vinculoId, otorgamiento.clave, sobre, 300);
+        } catch {
+          // No se pudo ni cifrar: para quien comparte es lo mismo que no haber enviado.
+          return "fallo";
+        }
+      };
 
-      // La salud del canal se muestra, no se adivina: si las publicaciones fallan, quien
-      // comparte tiene que poder verlo.
-      const efectivos = resultados.filter((r): r is ResultadoCanal => r !== null);
-      if (efectivos.length === 0) return;
-      const nuevoEstado: EstadoCanal = efectivos.includes("no_disponible")
-        ? "no_disponible"
-        : efectivos.includes("fallo")
-          ? "fallando"
-          : "ok";
-      setEstadoCanal((previo) => (previo === nuevoEstado ? previo : nuevoEstado));
+      // Lo que pasó con cada envío se muestra, no se adivina.
+      await Promise.all(
+        destinatarios
+          .filter((o) => vigenciaDe(o, ahora) === "activo")
+          .map(async (o) => {
+            const resultado = await enviar(o);
+            // Cada uno se anota al terminar: uno colgado no esconde lo que paso con los demas.
+            setEnvios((previos) => anotarEnvio(previos, o.vinculoId, { resultado, en: ahora }));
+            // Si se corto mientras este envio iba en camino, pudo llegar despues del corte: se repite.
+            const sigueVigente = otorgamientosRef.current.some(
+              (x) => x.vinculoId === o.vinculoId && x.revocadoEn === null,
+            );
+            if (!sigueVigente) void pedirCorte(o, resultado === "fallo");
+          }),
+      );
     },
-    [],
+    [pedirCorte],
   );
 
   // La primera posicion sale en cuanto hay GPS y permiso, sin esperar al latido. Depende de un
@@ -385,6 +432,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     void publicar(pendientes);
   }, [habilitado, hayPosicion, listo, otorgamientos, publicar]);
 
+  // Este latido NO se pausa con la app oculta: quien comparte sigue contando con que lo vean.
   useEffect(() => {
     if (!listo || !habilitado || !hayOtorgamientosActivos) return;
     const id = window.setInterval(
@@ -538,7 +586,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
 
       // Quien observa registra el plazo: sin eso el canal no admite la primera escritura.
       const canal = await registrarInvitacion(invitacion.id, invitacion.expiraEn);
-      if (canal === "fallo") return { canal };
+      if (canal === "fallo" || canal === "sin_vinculo") return { canal: "fallo" };
 
       const contacto: ContactoCirculo = {
         id: `v-${invitacion.id}`,
@@ -595,16 +643,16 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
   );
 
   const revocarOtorgamiento = useCallback<EstadoCirculo["revocarOtorgamiento"]>(
-    async (vinculoId) => {
+    (vinculoId) => {
       const ahora = Date.now();
       const objetivo = otorgamientos.find((o) => o.vinculoId === vinculoId);
       // Primero en el telefono: el latido deja de publicar aunque el canal no responda.
       persistirOtorgamientos(
         otorgamientos.map((o) => (o.vinculoId === vinculoId ? { ...o, revocadoEn: ahora } : o)),
       );
-      return objetivo ? revocarSobre(vinculoId, objetivo.clave) : true;
+      if (objetivo) void pedirCorte(objetivo);
     },
-    [otorgamientos, persistirOtorgamientos],
+    [otorgamientos, pedirCorte, persistirOtorgamientos],
   );
 
   const revocarTodo = useCallback(async () => {
@@ -628,7 +676,8 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       permiso,
       listo,
       otorgamientos,
-      estadoCanal,
+      envios,
+      cortesPendientes,
       agregarContacto,
       eliminarContacto,
       alternarCompartir,
@@ -649,10 +698,11 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       avisos,
       cambiarRadio,
       contactos,
+      cortesPendientes,
       crearInvitacion,
       descartarAviso,
       eliminarContacto,
-      estadoCanal,
+      envios,
       habilitado,
       listo,
       otorgamientos,

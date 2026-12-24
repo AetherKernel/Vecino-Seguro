@@ -18,13 +18,18 @@ import {
   restanteLegible,
   vigenciaDe,
   type InvitacionCirculo,
+  type OtorgamientoCirculo,
 } from "@/lib/circulo-vinculos";
 import {
   PASOS_PARA_ACTIVAR_UBICACION,
   TEXTO_UBICACION_EXACTA,
   estadoDeCompartir,
+  estadoDeEnvio,
+  textoVinculoAnterior,
+  type EstadoDeEnvio,
 } from "@/lib/circulo-compartir";
 import { validarTelefono } from "@/lib/circulo";
+import { textoCorteSinConfirmar } from "@/lib/circulo-corte";
 import { consultarCanal } from "@/lib/circulo-transporte";
 import { TEXTO_UBICACION_CIRCULO } from "@/lib/textos-consentimiento";
 
@@ -522,15 +527,23 @@ function Consentimiento({
 
 type Vista = "cerrado" | "mostrar" | "leer";
 
+const ETIQUETA_ENVIO: Record<EstadoDeEnvio, string> = {
+  enviando: "Enviando tu ubicación…",
+  enviada: "Tu ubicación se envió",
+  no_disponible: "No le llega",
+  sin_vinculo: "No le llega",
+  falla: "No se está enviando",
+};
+
 export function VincularCirculo() {
-  const { otorgamientos, revocarOtorgamiento, estadoCanal } = useCirculo();
+  const { otorgamientos, revocarOtorgamiento, envios, cortesPendientes } = useCirculo();
   const { coordenada, estado: estadoUbicacion, solicitar } = useUbicacion();
   const [vista, setVista] = useState<Vista>("cerrado");
   const [pendiente, setPendiente] = useState<InvitacionCirculo | null>(null);
   const [ahora, setAhora] = useState(() => Date.now());
   const [aviso, setAviso] = useState<string | null>(null);
-  /** Mensaje tras cortar un vínculo, para que no se sienta que no pasó nada (V1-039). */
-  const [corte, setCorte] = useState<string | null>(null);
+  /** A quiénes se acaba de cortar, para que no se sienta que no pasó nada (V1-039). */
+  const [cortados, setCortados] = useState<readonly OtorgamientoCirculo[]>([]);
   const [enlaceRoto, setEnlaceRoto] = useState(false);
 
   // Si la persona llego con un enlace de invitacion (#v=...), se abre el consentimiento
@@ -579,6 +592,20 @@ export function VincularCirculo() {
 
   const activos = otorgamientos.filter((o) => vigenciaDe(o, ahora) === "activo");
   const compartir = estadoDeCompartir(estadoUbicacion, coordenada !== null);
+  const envioDe = (o: OtorgamientoCirculo) => estadoDeEnvio(envios[o.vinculoId], o.otorgadoEn, Date.now());
+  /** Los alias que están en ese estado, o "" si no hay ninguno. */
+  const aliasEn = (estado: EstadoDeEnvio) =>
+    compartir === "compartiendo"
+      ? activos.filter((o) => envioDe(o) === estado).map((o) => o.aliasObservador).join(", ")
+      : "";
+  const nadieRecibe = activos.every((o) =>
+    ["sin_vinculo", "no_disponible"].includes(envioDe(o)),
+  );
+  const recienCortados = cortados
+    .filter((c) => !activos.some((o) => o.vinculoId === c.vinculoId))
+    .map((c) => c.aliasObservador)
+    .join(", ");
+  const todoSale = compartir === "compartiendo" && activos.every((o) => envioDe(o) === "enviada");
 
   return (
     <section className="space-y-2">
@@ -591,10 +618,17 @@ export function VincularCirculo() {
           </Aviso>
         </div>
       ) : null}
-      {corte ? (
+      {cortesPendientes.map(({ vinculoId, alias }) => (
+        <div role="alert" key={vinculoId}>
+          <Aviso tono="alerta" icono="alerta">
+            {textoCorteSinConfirmar(alias)}
+          </Aviso>
+        </div>
+      ))}
+      {recienCortados !== "" ? (
         <div role="status">
           <Aviso tono="info" icono="check">
-            {corte}
+            Dejaste de compartir tu ubicación con {recienCortados}.
           </Aviso>
         </div>
       ) : null}
@@ -633,18 +667,20 @@ export function VincularCirculo() {
         />
       ) : null}
 
-      {/* Si el canal no confirma, quien comparte lo VE — fingir que se comparte cuando
+      {/* Si un envío no sale, quien comparte lo VE — fingir que se comparte cuando
           nada llega seria repetir la mentira que este rediseno vino a matar. */}
-      {activos.length > 0 && estadoCanal === "fallando" ? (
-        <Aviso tono="alerta" icono="alerta">
-          Tus posiciones no están llegando al canal. Revisa tu conexión; tu contacto te verá
-          como &ldquo;sin señal&rdquo; mientras tanto.
-        </Aviso>
+      {aliasEn("falla") !== "" ? (
+        <div role="alert">
+          <Aviso tono="alerta" icono="alerta">
+            Tu ubicación no se está enviando a {aliasEn("falla")}. Revisa tu conexión: lo volvemos a
+            intentar cada 20 segundos.
+          </Aviso>
+        </div>
       ) : null}
-      {activos.length > 0 && estadoCanal === "no_disponible" ? (
+      {aliasEn("no_disponible") !== "" ? (
         <Aviso tono="info" icono="alerta">
-          En esta versión el canal del círculo todavía no está activo: tu ubicación no le
-          llega a nadie.
+          En esta versión el canal del círculo todavía no está activo: tu ubicación no le llega a{" "}
+          {nadieRecibe ? "nadie" : aliasEn("no_disponible")}.
         </Aviso>
       ) : null}
 
@@ -678,7 +714,7 @@ export function VincularCirculo() {
       {activos.length > 0 ? (
         <Tarjeta como="div" relleno="ninguno" className="divide-y divide-borde">
           <p className="px-4 pb-2 pt-3 text-xs font-medium text-texto">
-            {compartir === "compartiendo"
+            {todoSale
               ? "Compartes tu ubicación con"
               : "Aceptaste compartir tu ubicación con"}
           </p>
@@ -690,7 +726,10 @@ export function VincularCirculo() {
               {/* Quien recibe tu ubicación se lee entero: el alias baja de renglón y, si no cabe, el botón. */}
               <div className="min-w-[min(100%,5.5rem)] flex-1">
                 <p className="font-mono text-xs text-texto [overflow-wrap:anywhere]">{o.aliasObservador}</p>
-                <p className="text-xs text-tenue">{restanteLegible(o.expiraEn, ahora)}</p>
+                <p className="text-xs text-tenue">
+                  {todoSale ? "" : `${compartir === "compartiendo" ? ETIQUETA_ENVIO[envioDe(o)] : "Todavía no se comparte"} · `}
+                  {restanteLegible(o.expiraEn, ahora)}
+                </p>
               </div>
               <BotonConfirmar
                 etiqueta="Dejar de compartir"
@@ -698,13 +737,16 @@ export function VincularCirculo() {
                 etiquetaConfirmar="Sí, dejar"
                 onConfirmar={() => {
                   setAviso(null);
-                  setCorte(`Dejaste de compartir tu ubicación con ${o.aliasObservador}.`);
-                  void revocarOtorgamiento(o.vinculoId).then((avisado) => {
-                    if (!avisado) setAviso("Tu teléfono ya no envía tu ubicación. No pudimos avisar al canal: tu contacto te verá como \u201csin señal\u201d.");
-                  });
+                  revocarOtorgamiento(o.vinculoId);
+                  setCortados((previos) => [...previos.filter((c) => c.vinculoId !== o.vinculoId), o]);
                 }}
                 className={clasesDeBoton("peligro", "chico")}
               />
+              {compartir === "compartiendo" && envioDe(o) === "sin_vinculo" ? (
+                <p role="status" className="basis-full text-xs leading-relaxed text-ambar">
+                  {textoVinculoAnterior(nadieRecibe ? null : o.aliasObservador)}
+                </p>
+              ) : null}
             </div>
           ))}
         </Tarjeta>
