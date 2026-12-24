@@ -234,6 +234,15 @@ describe("Tanda 1 de la segunda vuelta de QA (v2)", () => {
     }
   });
 
+  it("Cuenta y la descarga leen lo que queda en el teléfono, no lo que había al abrir", () => {
+    const f = leer("./cuenta/PanelCuenta.tsx");
+    expect(f).toMatch(/const quedan = leerDelTelefono\(\);[\s\S]*?archivoDeMisDatos\([\s\S]*?quedan,\s*\);/);
+    expect(f).toContain("alFallar={() => setDelTelefono(leerDelTelefono())}");
+    expect(leer("./cuenta/BorrarCuenta.tsx")).toMatch(/setAviso\(\{ ok: false, texto: problema \}\);\s*alFallar\?\.\(\);/);
+    // Con avisos de antes a la vista, «no has publicado nada» a secas se contradice.
+    expect(f).toContain('"Todavía no has publicado nada en la red de vecinos."');
+  });
+
   it("el reinicio de demostración solo sale con datos de demostración (V2-002)", () => {
     expect(leer("./cuenta/PanelCuenta.tsx")).toContain("registro.puedeReiniciarDemo && CONFIG.datosDemo");
   });

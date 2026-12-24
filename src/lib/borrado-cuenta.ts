@@ -29,6 +29,22 @@ export function borrarDelTelefono(opciones: {
 export const TELEFONO_SIN_BORRAR =
   "Tu navegador no nos dejó borrar lo de este teléfono. Borra los datos del sitio desde los ajustes del navegador.";
 
+/** Con la red colgada, preguntar por la sesión no puede retener el borrado. */
+const PLAZO_SESION_MS = 5_000;
+
+/**
+ * Si la consulta de sesión falla al abrir la página, la app cree que no hay ninguna y no vuelve a
+ * preguntar. Antes de borrar «sin entrar» se pregunta otra vez: con la sesión abierta toca «Borrar mi
+ * cuenta», que respeta lo de otras cuentas y la cierra. Sin respuesta se sigue: es lo que se ve.
+ */
+export async function haySesionAbierta(preguntar: () => Promise<unknown>): Promise<boolean> {
+  try {
+    return Boolean(await conPlazo(preguntar(), PLAZO_SESION_MS));
+  } catch {
+    return false;
+  }
+}
+
 /** Con el canal caído, cortar los vínculos no puede retener el borrado. */
 const PLAZO_REVOCAR_MS = 5_000;
 

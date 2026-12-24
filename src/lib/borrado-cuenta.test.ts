@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { borrarDelTelefono, TELEFONO_SIN_BORRAR, terminarBorrado } from "./borrado-cuenta";
+import { borrarDelTelefono, haySesionAbierta, TELEFONO_SIN_BORRAR, terminarBorrado } from "./borrado-cuenta";
 import { CABEZA_INICIAL } from "./registro/cadena-local";
 import type { EstadoLocal, ReporteLocal } from "./registro/local";
 import { crearAdaptadorSimulado } from "./registro/simulado";
@@ -84,6 +85,36 @@ describe("terminarBorrado: cortar los vínculos no impide borrar", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("haySesionAbierta: preguntar otra vez antes de borrar sin entrar", () => {
+  it("solo dice que sí con una sesión; sin ella o si falla la red, se puede seguir", async () => {
+    expect(await haySesionAbierta(async () => ({ user: {} }))).toBe(true);
+    expect(await haySesionAbierta(async () => null)).toBe(false);
+    expect(await haySesionAbierta(() => Promise.reject(new TypeError("Failed to fetch")))).toBe(false);
+  });
+
+  it("si nadie responde, no deja a la persona esperando", async () => {
+    vi.useFakeTimers();
+    try {
+      const respuesta = haySesionAbierta(() => new Promise(() => undefined));
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(await respuesta).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("con sesión se recarga sin borrar, y un error no deja la pantalla en «Borrando…»", () => {
+    const f = readFileSync(
+      new URL("../components/cuenta/BorrarSoloTelefono.tsx", import.meta.url),
+      "utf8",
+    ).replaceAll("\r\n", "\n");
+    expect(f).toMatch(
+      /if \(await haySesionAbierta\(getSession\)\) \{[^}]*recargar\(\);\s*return;\s*\}\s*const fin = await terminarBorrado/,
+    );
+    expect(f).toMatch(/\} catch \{\s*setProblema\([^)]*\);\s*\}\s*setBorrando\(false\);/);
   });
 });
 

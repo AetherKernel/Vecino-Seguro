@@ -12,7 +12,7 @@ facturación, y ejecutar `terraform apply` sin ella falla o, con ella, empieza a
 | Artifact Registry `vecino-seguro` | Imágenes del backend; conserva las 10 más recientes |
 | Cuenta `vecino-api` | Identidad del servicio: lee sus secretos y, en prod, se conecta a Cloud SQL |
 | Cuenta `github-despliegue` | Identidad del workflow; publica imágenes y actualiza el servicio y el job |
-| Secretos `AUTH_SECRET`, `DATABASE_URL` (y `ESCALATION_WEBHOOK_URL` si se pide) | Vacíos: el valor se carga a mano con `gcloud secrets versions add` |
+| Secretos `AUTH_SECRET`, `DATABASE_URL` (y `ESCALATION_WEBHOOK_URL` o `PROXY_SECRET` si se piden) | Vacíos: el valor se carga a mano con `gcloud secrets versions add` |
 | Servicio Cloud Run `vecino-api` | 1 CPU, 512 MiB, `max_instancias` como tope de gasto, sonda en `/api/salud` |
 | Job Cloud Run `vecino-migrar` | Misma imagen, corre `node dist/migrar.js` antes de cada despliegue |
 | Pool y proveedor WIF `github` | Solo `AetherKernel/Vecino-Seguro` y la rama del entorno; sin llaves JSON |
@@ -36,7 +36,10 @@ crea Terraform: su contraseña quedaría en el estado. Lo crea una persona con `
 `DATABASE_URL` queda `postgresql://<usuario>:<clave>@/vecino?host=/cloudsql/<conexion_cloud_sql>`.
 
 `usar_webhook_autoridad` (apagado por defecto) crea el secreto `ESCALATION_WEBHOOK_URL` y lo pasa al servicio. Sin él,
-el aviso a la autoridad es simulado.
+el aviso a la autoridad es simulado. `usar_proxy_secret` (apagado por defecto) hace lo mismo con `PROXY_SECRET`
+(ADR-132), que deja al backend reconocer la IP real que le manda Vercel. Su valor va primero en Vercel (Production) y
+después en Secret Manager: si solo lo tiene el backend, todas las peticiones comparten un mismo cupo. Cualquier
+variable que se ponga a mano en Cloud Run la borra el siguiente `apply`; por eso estas dos pasan por Terraform.
 
 Lo que falta antes de que producción use el backend está en
 [docs/DIA-26.md](../docs/DIA-26.md#requisitos-de-código-antes-de-empezar).
@@ -54,8 +57,8 @@ Lo hace una persona del equipo con su cuenta, nunca un agente.
 3. Completar `cuenta_facturacion` en el `.tfvars` y, desde `infra/terraform`, `terraform init`.
 4. Crear primero solo las APIs y los secretos. El servicio y el job leen la versión `latest` de cada secreto, y un
    secreto recién creado no tiene ninguna: un `apply` completo falla al crear la revisión.
-   `terraform apply -var-file=prod.tfvars -target=google_project_service.apis -target=google_secret_manager_secret.secretos`
-   En producción se agregan `-target=google_sql_database_instance.principal -target=google_sql_database.vecino`: el
+   `terraform apply '-var-file=prod.tfvars' '-target=google_project_service.apis' '-target=google_secret_manager_secret.secretos'`
+   En producción se agregan `'-target=google_sql_database_instance.principal' '-target=google_sql_database.vecino'`: el
    usuario de la base y su `DATABASE_URL` necesitan que la instancia exista.
 5. Crear el usuario de la base con `gcloud sql users create` (fuera de Terraform, para que la contraseña no quede en el
    estado) y cargar los secretos con `gcloud secrets versions add <NOMBRE> --data-file=<archivo>`, desde un archivo
@@ -63,7 +66,8 @@ Lo hace una persona del equipo con su cuenta, nunca un agente.
    `AUTH_SECRET`: el mismo valor que tiene Vercel en el ámbito **Production** (el de Ensayo es otro). `DATABASE_URL`:
    la conexión **directa** a la base; el job de migraciones usa el mismo secreto y se niega a migrar por una dirección
    agrupada de Neon (`-pooler`). Los comandos exactos, en [docs/DIA-26.md](../docs/DIA-26.md#5-usuario-de-la-base-y-secretos--josé--10-min).
-6. `terraform apply -var-file=prod.tfvars` completo.
+6. `terraform apply '-var-file=prod.tfvars'` completo. Las comillas son necesarias en PowerShell: sin ellas parte el
+   argumento en el punto.
 7. En GitHub, crear las variables del workflow con los outputs (`proveedor_wif`, `cuenta_despliegue`, el id del
    proyecto) y, al final, `DESPLIEGUE_ACTIVO=true`.
 8. Ejecutar el workflow a mano desde `main`. En producción el merge `staging` → `main` y la variable `BACKEND_URL`

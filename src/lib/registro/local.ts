@@ -38,7 +38,7 @@ export interface AlmacenLocal {
   limpiar(): void;
 }
 
-const CLAVE_V2 = "vecino-seguro:registro-local:v2";
+export const CLAVE_V2 = "vecino-seguro:registro-local:v2";
 /** Clave anterior: una lista de reportes con recibo de cadena (ADR-009). */
 const CLAVE_V1 = "vecino-seguro:reportes:v1";
 
@@ -193,6 +193,8 @@ export function unirReportesAnteriores(estado: EstadoLocal, brutoAnterior: unkno
   return { ...estado, reportes: [...migrados.reportes, ...estado.reportes], cabeza: migrados.cabeza };
 }
 
+const SIN_GUARDAR = "[vecino-seguro] no se pudo guardar en el dispositivo";
+
 /** Almacen real: localStorage. Si no hay (modo privado, servidor), la sesion sigue en memoria. */
 export function crearAlmacenNavegador(): AlmacenLocal {
   return {
@@ -226,8 +228,15 @@ export function crearAlmacenNavegador(): AlmacenLocal {
 
     guardar(estado) {
       if (typeof window === "undefined") return;
-      const almacen = window.localStorage;
       const texto = JSON.stringify(estado);
+      let almacen: Storage;
+      try {
+        // Con el almacenamiento bloqueado, ya leer `localStorage` lanza un error.
+        almacen = window.localStorage;
+      } catch {
+        console.warn(SIN_GUARDAR);
+        return;
+      }
       try {
         almacen.setItem(CLAVE_V2, texto);
         almacen.removeItem(CLAVE_V1);
@@ -255,7 +264,7 @@ export function crearAlmacenNavegador(): AlmacenLocal {
         }
       }
       // Cuota llena o modo privado: la sesion sigue en memoria.
-      console.warn("[vecino-seguro] no se pudo guardar en el dispositivo");
+      console.warn(SIN_GUARDAR);
     },
 
     limpiar() {

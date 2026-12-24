@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { AccesoGoogle } from "@/components/cuenta/AccesoGoogle";
@@ -70,12 +70,14 @@ function ContenidoCuenta() {
   /** Con el servidor encendido, los avisos guardados antes en el teléfono ya no salen en la lista. */
   const [delTelefono, setDelTelefono] = useState<ReporteLocal[]>([]);
   const direccion = identidad?.direccion;
-  useEffect(() => {
-    if (registro.simulado || !direccion) return;
-    setDelTelefono(
-      soloLoPropio(crearAlmacenNavegador().cargar(), [direccion, cargarIdentidadExistente()?.direccion]),
-    );
+  const leerDelTelefono = useCallback((): ReporteLocal[] => {
+    if (registro.simulado || !direccion) return [];
+    return soloLoPropio(crearAlmacenNavegador().cargar(), [
+      direccion,
+      cargarIdentidadExistente()?.direccion,
+    ]);
   }, [direccion, registro.simulado]);
+  useEffect(() => setDelTelefono(leerDelTelefono()), [leerDelTelefono]);
   const [reiniciando, setReiniciando] = useState(false);
   const [descargando, setDescargando] = useState(false);
   /** Resultado de la ultima accion sobre los datos, para decirlo en pantalla. */
@@ -97,11 +99,14 @@ function ContenidoCuenta() {
       return;
     }
 
+    // Lo que hay ahora y no lo que había al abrir: pudo borrarse mientras tanto.
+    const quedan = leerDelTelefono();
+    setDelTelefono(quedan);
     const archivo = archivoDeMisDatos(
       resultado.datos,
       Date.now(),
       circuloListo ? otorgamientos : undefined,
-      delTelefono,
+      quedan,
     );
     const url = URL.createObjectURL(new Blob([archivo.contenido], { type: archivo.tipo }));
     const enlace = document.createElement("a");
@@ -174,8 +179,9 @@ function ContenidoCuenta() {
             <p className="py-6 text-center text-sm text-tenue">Cargando…</p>
           ) : misReportes.length === 0 ? (
             <Aviso tono="info" icono="reportar">
-              Todavía no has publicado nada. Cuando lo hagas, lo verás aquí y podrás borrarlo cuando
-              quieras.
+              {delTelefono.length > 0
+                ? "Todavía no has publicado nada en la red de vecinos."
+                : "Todavía no has publicado nada. Cuando lo hagas, lo verás aquí y podrás borrarlo cuando quieras."}
             </Aviso>
           ) : (
             <div className="space-y-2">
@@ -187,8 +193,10 @@ function ContenidoCuenta() {
           {delTelefono.length > 0 ? (
             <div className="mt-3">
               <Aviso tono="info" icono="candado">
-                {avisosQueQuedaronAqui(delTelefono.length)} En la parte «Datos» puedes descargarlos;
-                «Borrar mi cuenta» también los borra.
+                {avisosQueQuedaronAqui(delTelefono.length)}{" "}
+                {delTelefono.length === 1
+                  ? "En la parte «Datos» puedes descargarlo; «Borrar mi cuenta» también lo borra."
+                  : "En la parte «Datos» puedes descargarlos; «Borrar mi cuenta» también los borra."}
               </Aviso>
             </div>
           ) : null}
@@ -231,7 +239,8 @@ function ContenidoCuenta() {
 
             {delTelefono.length > 0 ? (
               <p className="text-xs leading-relaxed text-suave">
-                {avisosQueQuedaronAqui(delTelefono.length)} También van en el archivo.
+                {avisosQueQuedaronAqui(delTelefono.length)}{" "}
+                {delTelefono.length === 1 ? "También va" : "También van"} en el archivo.
               </p>
             ) : null}
 
@@ -256,7 +265,10 @@ function ContenidoCuenta() {
               </div>
             ) : null}
 
-            <BorrarCuenta deshabilitado={descargando} />
+            <BorrarCuenta
+              deshabilitado={descargando}
+              alFallar={() => setDelTelefono(leerDelTelefono())}
+            />
           </Tarjeta>
         </section>
 
