@@ -558,6 +558,23 @@ describe("QA sobre la integración del 24 de diciembre", () => {
     expect(f).toContain("borrador = { idReporte, motivo, detalle }");
   });
 
+  it("en el panel de escritorio, otra lista u otro filtro empiezan arriba", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f).toMatch(/cajaLista\.current\?\.scrollTo\(0, 0\);\s*\}, \[filtro, lista, rango\]\);/);
+    expect(f).toContain('<div ref={cajaLista} className="lg:relative');
+  });
+
+  it("en el mapa ligero arrastrar cuenta como mover el mapa; un cambio de zoom, no", () => {
+    const f = leer("./mapa/MapaLeaflet.tsx");
+    expect(f).toMatch(/dragend: \(\) => \{[^}]*\{[^}]*\}, map\.getZoom\(\), true\);/);
+    expect(f).toMatch(/zoomend: \(\) => \{[^}]*\{[^}]*\}, map\.getZoom\(\)\);/);
+  });
+
+  it("si un borrado termina con otro aviso abierto, no lo cierra", () => {
+    expect(leer("./mapa/MapaReportes.tsx")).toContain("actual === detalle?.id ? null : actual");
+    expect(leer("./cuenta/PanelCuenta.tsx")).toContain("actual?.id === detalle?.id ? null : actual");
+  });
+
   it("en 192 px Inicio no se desborda y las cinco pestañas caben (V2-063)", () => {
     expect(leer("../app/page.tsx")).toContain("flex flex-wrap items-center justify-between");
     expect(leer("./navegacion/BarraPestanas.tsx").match(/toque max-\[14rem\]:min-w-0!/g)).toHaveLength(2);
