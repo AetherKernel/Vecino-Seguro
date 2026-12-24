@@ -1,7 +1,16 @@
 /**
- * Lleva la vista y el foco a un aviso que aparece fuera de la pantalla. Recibe el documento: se prueba
- * sin navegador.
+ * Lleva la vista y el foco a lo que respondió a un toque y quedó fuera de la pantalla. Recibe el
+ * documento: se prueba sin navegador.
  */
+
+/** Un corte tarda hasta 10 s en darse por fallido. Pasado esto, ya no es respuesta a lo que se tocó. */
+const TOQUE_RECIENTE_MS = 15_000;
+
+export const fueUnToque = (tocadoEn: number | null, ahora: number): boolean =>
+  tocadoEn !== null && ahora - tocadoEn <= TOQUE_RECIENTE_MS;
+
+/** Donde el código deja el foco cuando el botón tocado desaparece. */
+export const ID_MI_CIRCULO = "mi-circulo";
 
 type Documento = Pick<Document, "activeElement" | "body" | "getElementById">;
 type Nodo = Pick<HTMLElement, "focus" | "scrollIntoView">;
@@ -9,16 +18,17 @@ type Nodo = Pick<HTMLElement, "focus" | "scrollIntoView">;
 const contenido = (doc: Documento) => doc.getElementById("contenido");
 
 /**
- * Nadie está usando otro control. `BotonConfirmar` deja el foco en el contenido de la página: si ya no
- * está ahí, la persona siguió con otra cosa y no se le quita de las manos.
+ * Nadie está usando otro control: el foco sigue donde lo dejó el código. Si no, la persona siguió con
+ * otra cosa y no se le quita de las manos.
  */
 export const focoLibre = (doc: Documento): boolean =>
   doc.activeElement === null ||
   doc.activeElement === doc.body ||
-  doc.activeElement === contenido(doc);
+  doc.activeElement === contenido(doc) ||
+  doc.activeElement === doc.getElementById(ID_MI_CIRCULO);
 
 /** Sin animación, para todos: el salto es inmediato también con movimiento reducido. */
-export function llevarAlAviso(nodo: Nodo): void {
+export function llevarA(nodo: Nodo): void {
   nodo.scrollIntoView({ block: "start", behavior: "auto" });
   nodo.focus({ preventScroll: true });
 }

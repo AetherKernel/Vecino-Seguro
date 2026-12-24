@@ -1,31 +1,32 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { Aviso } from "@/components/ui/primitivos";
 import { textoCorteSinConfirmar } from "@/lib/circulo-corte";
 import { vigenciaDe } from "@/lib/circulo-vinculos";
-import { focoLibre, llevarAlAviso, soltarFoco } from "@/lib/foco-aviso";
+import { focoLibre, fueUnToque, llevarA, soltarFoco } from "@/lib/foco-aviso";
+
+/** Cuándo confirmó la persona un corte en esta pantalla. Vacío al abrirla. */
+export type Tocado = RefObject<number | null>;
 
 /**
  * A quién se dejó de enviar sin que el canal lo confirme. El corte se pide más abajo en la página, así que
  * el aviso trae la vista y el foco: si no, quedaba fuera de la pantalla (V2-070).
  */
-export function AvisosDeCorte() {
+export function AvisosDeCorte({ tocadoEn }: { tocadoEn: Tocado }) {
   const { cortesPendientes, otorgamientos } = useCirculo();
-  /** Los que ya estaban al abrir la página no son respuesta a un toque: no mueven la vista. */
-  const [deAntes] = useState(() => cortesPendientes.map((c) => c.vinculoId));
   // Con el vínculo otra vez activo, «ya no le envía tu ubicación» sería falso.
   const activos = otorgamientos.filter((o) => vigenciaDe(o, Date.now()) === "activo");
   const sinConfirmar = cortesPendientes.filter(
     (c) => !activos.some((o) => o.vinculoId === c.vinculoId),
   );
   return sinConfirmar.map(({ vinculoId, alias }) => (
-    <AvisoDeCorte key={vinculoId} alias={alias} esNuevo={!deAntes.includes(vinculoId)} />
+    <AvisoDeCorte key={vinculoId} alias={alias} tocadoEn={tocadoEn} />
   ));
 }
 
-function AvisoDeCorte({ alias, esNuevo }: { alias: string; esNuevo: boolean }) {
+function AvisoDeCorte({ alias, tocadoEn }: { alias: string; tocadoEn: Tocado }) {
   const nodo = useRef<HTMLDivElement>(null);
   /** Se anuncia una sola vez: con el foco o como `alert`, nunca las dos. */
   const [conFoco, setConFoco] = useState(false);
@@ -37,19 +38,19 @@ function AvisoDeCorte({ alias, esNuevo }: { alias: string; esNuevo: boolean }) {
     const aviso = nodo.current;
     if (!aviso) return;
     let espera: number | undefined;
-    if (esNuevo && focoLibre(document)) {
-      llevarAlAviso(aviso);
+    if (fueUnToque(tocadoEn.current, Date.now()) && focoLibre(document)) {
+      llevarA(aviso);
       setConFoco(true);
       // Si el corte falla al instante, `BotonConfirmar` mueve el foco al contenido justo después.
       espera = window.setTimeout(() => {
-        if (focoLibre(document)) llevarAlAviso(aviso);
+        if (focoLibre(document)) llevarA(aviso);
       }, 0);
     }
     return () => {
       window.clearTimeout(espera);
       soltarFoco(aviso, document);
     };
-  }, [esNuevo]);
+  }, [tocadoEn]);
 
   return (
     <div

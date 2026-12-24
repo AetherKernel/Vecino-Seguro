@@ -131,10 +131,19 @@ describe("dejar de compartir", () => {
       readFileSync(new URL(`../components/circulo/${n}.tsx`, import.meta.url), "utf8");
     const aviso = leer("AvisosDeCorte");
     expect(aviso).toContain('role={conFoco ? "group" : "alert"}');
-    // Los que ya estaban al abrir la página no mueven la vista.
-    expect(aviso).toContain("esNuevo && focoLibre(document)");
-    expect(aviso).toContain("esNuevo={!deAntes.includes(vinculoId)}");
-    expect(leer("VincularCirculo")).toContain("<AvisosDeCorte />");
+    // Solo por algo que la persona acaba de tocar: cortar a una o vaciar.
+    expect(aviso).toContain("fueUnToque(tocadoEn.current, Date.now()) && focoLibre(document)");
+    expect(leer("VincularCirculo")).toMatch(/tocadoEn\.current = Date\.now\(\);\s*revocarOtorgamiento/);
+    expect(leer("PanelCirculo")).toMatch(/tocadoEn\.current = Date\.now\(\);\s*reiniciarCirculo/);
+  });
+
+  it("al vaciar, la vista y el foco van a «Mi círculo», donde se ve el resultado", () => {
+    const panel = readFileSync(
+      new URL("../components/circulo/PanelCirculo.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(panel).toContain("llevarA(miCirculo.current)");
+    expect(panel).toMatch(/ref=\{miCirculo\}\s*id=\{ID_MI_CIRCULO\}\s*tabIndex=\{-1\}/);
   });
 
   it("el aviso no sale si el vínculo volvió a estar activo", () => {
