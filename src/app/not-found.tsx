@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Icono } from "@/components/ui/Icono";
 
+export const metadata = { title: "Esta página no existe" };
+
 export default function NoEncontrado() {
   return (
     <div className="flex min-h-[70dvh] flex-col items-center justify-center px-6 text-center">

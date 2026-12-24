@@ -82,17 +82,17 @@ export function BarraPestanas() {
                   href={pestana.href}
                   aria-current={activa ? "page" : undefined}
                   aria-label="Reportar: crear un reporte nuevo"
-                  className={`toque -mt-5 flex w-full flex-col items-center gap-1 pb-2 md:mt-2 md:mb-1 md:flex-row md:justify-start md:gap-3 ${activa ? "md:bg-marca-oscura" : "md:bg-marca"} md:rounded-xl md:px-3 md:pb-0`}
+                  className={`toque -mt-5 flex w-full flex-col items-center gap-1 pb-2 md:mt-2 md:mb-1 md:flex-row md:justify-start md:gap-3 ${activa ? "md:bg-marca-oscura" : "md:border md:border-marca/60"} md:rounded-xl md:px-3 md:pb-0`}
                 >
                   <span
                     className={`grid h-12 w-12 place-items-center rounded-full border-4 border-fondo shadow-lg transition md:h-6 md:w-6 md:border-0 md:bg-transparent md:shadow-none ${
                       activa ? "bg-marca-oscura text-marca" : "bg-marca text-sobre-marca"
-                    } ${activa ? "md:text-marca" : "md:text-sobre-marca"}`}
+                    } md:text-marca`}
                   >
                     <Icono nombre={pestana.icono} className="h-6 w-6 md:h-5 md:w-5" />
                   </span>
                   <span
-                    className={`text-xs font-semibold text-suave md:text-sm ${activa ? "md:text-marca" : "md:text-sobre-marca"}`}
+                    className="text-[length:min(0.75rem,3.4vw)] font-semibold text-suave md:text-sm md:text-marca"
                   >
                     {pestana.etiqueta}
                   </span>
@@ -111,7 +111,7 @@ export function BarraPestanas() {
                 }`}
               >
                 <Icono nombre={pestana.icono} className="h-5 w-5 shrink-0" />
-                <span className="max-w-full truncate px-0.5 text-xs font-medium leading-none md:px-0 md:text-sm">
+                <span className="max-w-full truncate px-0.5 text-[length:min(0.75rem,3.4vw)] font-medium leading-none md:px-0 md:text-sm">
                   {pestana.etiqueta}
                 </span>
               </Link>

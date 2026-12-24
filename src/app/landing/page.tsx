@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Icono } from "@/components/ui/Icono";
 import { TituloSeccion } from "@/components/ui/primitivos";
+import { EnlacesLegales } from "@/components/legal/EnlacesLegales";
 
 /**
  * Landing: la dirección que se comparte con alguien que nunca oyó hablar del proyecto.
@@ -12,7 +13,8 @@ import { TituloSeccion } from "@/components/ui/primitivos";
  */
 
 export const metadata: Metadata = {
-  title: "Qué es Vecino Seguro",
+  // `absolute`: la plantilla del layout repetiría el nombre («… · Vecino Seguro»).
+  title: { absolute: "Qué es Vecino Seguro" },
   description:
     "Avisa lo que ves en tu cuadra en tres toques, sin dar tu nombre. Mira los sismos del IGP, encuentra hospitales cerca y cuida a tu familia.",
   alternates: { canonical: "/landing" },
@@ -137,19 +139,7 @@ export default function PaginaLanding() {
           Vecino Seguro no es una institución del Estado ni reemplaza a la policía o al
           serenazgo.
         </p>
-        <p className="text-xs text-suave">
-          <Link href="/acerca" className="underline">
-            Acerca de
-          </Link>
-          {" · "}
-          <Link href="/privacidad" className="underline">
-            Privacidad
-          </Link>
-          {" · "}
-          <Link href="/terminos" className="underline">
-            Términos
-          </Link>
-        </p>
+        <EnlacesLegales />
       </footer>
     </div>
   );

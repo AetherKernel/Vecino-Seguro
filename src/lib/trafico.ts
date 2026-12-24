@@ -1,5 +1,5 @@
 import { distanciaMetros } from "./geo";
-import { referenciaMasCercana } from "./zonas";
+import { coordenadaDeDistrito, referenciaMasCercana } from "./zonas";
 import type { Coordenada } from "./tipos";
 
 /**
@@ -14,7 +14,13 @@ export const CENTRO_DE_LIMA: Coordenada = { lat: -12.0464, lng: -77.0428 };
 
 const ZOOM_TRAFICO = 13;
 
-export function centroParaTrafico(desde: Coordenada | null): Coordenada {
+export function centroParaTrafico(
+  desde: Coordenada | null,
+  distritoElegido: string | null = null,
+): Coordenada {
+  // El distrito que el vecino eligió en Inicio manda sobre el GPS (V1-003).
+  const elegido = distritoElegido ? coordenadaDeDistrito(distritoElegido) : null;
+  if (elegido) return elegido;
   if (!desde) return CENTRO_DE_LIMA;
   const referencia = referenciaMasCercana(desde);
   return referencia && distanciaMetros(desde, referencia.coordenada) <= 8_000

@@ -52,7 +52,9 @@ export function FlujoReporte() {
   const parametros = useSearchParams();
   const preseleccion = parametros.get("categoria");
   const categoriaPrevia =
-    preseleccion !== null && esIdCategoria(preseleccion) ? preseleccion : null;
+    preseleccion !== null && esIdCategoria(preseleccion) && preseleccion !== "sismo_sentido"
+      ? preseleccion
+      : null;
 
   const [paso, setPaso] = useState<Paso>(categoriaPrevia ? "detalle" : "categoria");
   const [categoria, setCategoria] = useState<IdCategoria | null>(categoriaPrevia);
@@ -95,6 +97,17 @@ export function FlujoReporte() {
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
     );
   }, []);
+
+  // Al cambiar de paso el contenido anterior desaparece: el foco pasa al paso nuevo para que
+  // el teclado y el lector de pantalla no vuelvan al inicio de la página (V1-028).
+  const primerPaso = useRef(true);
+  useEffect(() => {
+    if (primerPaso.current) {
+      primerPaso.current = false;
+      return;
+    }
+    document.getElementById("paso-reporte")?.focus({ preventScroll: false });
+  }, [paso]);
 
   useEffect(() => {
     if (paso !== "detalle" || estadoGps !== "inactivo") return;
@@ -164,7 +177,13 @@ export function FlujoReporte() {
 
   if (paso === "categoria") {
     return (
-      <div className="space-y-3 px-4">
+      <div
+        id="paso-reporte"
+        tabIndex={-1}
+        role="group"
+        aria-label="Paso 1: elige qué está pasando"
+        className="space-y-3 px-4 outline-none"
+      >
         <p className="text-sm text-suave">¿Qué está pasando?</p>
         {/*
           sismo_sentido ya no se reporta a mano (ADR-042): el sismo llega del IGP y el
@@ -193,7 +212,7 @@ export function FlujoReporte() {
             >
               <Icono nombre={c.icono} className="h-6 w-6" />
             </span>
-            <span className="min-w-0 flex-1">
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
               <span className="block text-base font-semibold text-texto">{c.nombre}</span>
               <span className="mt-0.5 block text-xs leading-relaxed text-suave">
                 {c.descripcionCorta}
@@ -217,7 +236,13 @@ export function FlujoReporte() {
     const listoParaEnviar = coordenada !== null;
 
     return (
-      <div className="space-y-4 px-4">
+      <div
+        id="paso-reporte"
+        tabIndex={-1}
+        role="group"
+        aria-label="Paso 2: cuenta qué viste"
+        className="space-y-4 px-4 outline-none"
+      >
         <button
           type="button"
           onClick={() => setPaso("categoria")}
@@ -413,6 +438,12 @@ export function FlujoReporte() {
                         </option>
                       ))}
                     </select>
+                    {zonaManual !== null && zonaManual !== zona.distrito ? (
+                      <p className="mt-2 text-xs leading-relaxed text-tenue">
+                        Tu aviso dirá «{zonaManual}», pero el punto en el mapa sigue siendo el de
+                        tu ubicación real: así se evita publicar avisos desde lejos.
+                      </p>
+                    ) : null}
                   </>
                 );
               })()
@@ -465,7 +496,7 @@ export function FlujoReporte() {
             type="button"
             disabled={!listoParaEnviar}
             onClick={() => void enviar()}
-            className="toque flex w-full items-center justify-center gap-2 rounded-2xl bg-marca py-4 text-base font-semibold text-sobre-marca shadow-lg shadow-marca/20 transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none"
+            className="toque flex w-full items-center justify-center gap-2 rounded-2xl bg-marca py-4 text-base font-semibold text-sobre-marca shadow-lg shadow-marca/20 transition active:scale-[0.98] disabled:bg-superficie-alta disabled:text-tenue disabled:shadow-none"
           >
             <Icono nombre="reportar" className="h-5 w-5" />
             {/* El boton explica por que esta apagado, en vez de quedarse gris y mudo. */}
@@ -489,7 +520,13 @@ export function FlujoReporte() {
     const indiceActual = etapas.indexOf(etapa);
 
     return (
-      <div className="space-y-4 px-4">
+      <div
+        id="paso-reporte"
+        tabIndex={-1}
+        role="group"
+        aria-label="Enviando tu reporte"
+        className="space-y-4 px-4 outline-none"
+      >
         <p className="text-sm text-suave">Publicando tu reporte…</p>
         {/* Region viva: los cambios de etapa se anuncian a quien usa lector de pantalla. */}
         <ol className="space-y-2.5" role="status" aria-live="polite">
@@ -533,7 +570,13 @@ export function FlujoReporte() {
       );
 
       return (
-        <div className="space-y-4 px-4 pt-2">
+        <div
+          id="paso-reporte"
+          tabIndex={-1}
+          role="group"
+          aria-label="No se publicó el reporte"
+          className="space-y-4 px-4 pt-2 outline-none"
+        >
           <div role="alert">
             <Aviso tono="alerta" icono="alerta">
               {resultado.mensaje}
@@ -595,7 +638,13 @@ export function FlujoReporte() {
     const soloLocal = reporte.registro.simulado;
 
     return (
-      <div className="aparecer space-y-5 px-4 pt-2">
+      <div
+        id="paso-reporte"
+        tabIndex={-1}
+        role="group"
+        aria-label="Tu reporte se guardó"
+        className="aparecer space-y-5 px-4 pt-2 outline-none"
+      >
         <CabeceraResultado soloLocal={soloLocal} zonaNombre={reporte.zonaNombre} />
 
         {cat.urgente ? (

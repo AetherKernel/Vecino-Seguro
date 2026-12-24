@@ -85,6 +85,9 @@ body {
   color: var(--color-texto);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  /* El navegador no agranda por su cuenta el texto de una pantalla: ya respeta el tamaño de letra del sistema (V1-026). */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   overscroll-behavior-y: none;
 }
 

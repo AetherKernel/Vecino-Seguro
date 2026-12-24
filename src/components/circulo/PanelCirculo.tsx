@@ -2,6 +2,7 @@
 
 import { signIn } from "next-auth/react";
 import { useState } from "react";
+import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { VincularCirculo } from "@/components/circulo/VincularCirculo";
@@ -59,7 +60,10 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
           ? "El código venció sin recibir su ubicación"
           : "Esperando que acepte tu código"
         : {
-            en_linea: `Compartiendo · ${tiempoRelativo(contacto.actualizadoEn, ahora)}`,
+            en_linea:
+              contacto.origen === "vinculo"
+                ? `Compartiendo · ${tiempoRelativo(contacto.actualizadoEn, ahora)}`
+                : "Posición de prueba (simulada)",
             sin_senal: "Sin señal desde hace rato",
             sin_compartir: "No esta compartiendo su ubicación",
           }[estado];
@@ -129,9 +133,13 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
           ) : (
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs text-texto">Comparte su ubicación</p>
+                <p className="flex items-center gap-2 text-xs text-texto">
+                  Comparte su ubicación{" "}
+                  <EtiquetaSimulado titulo="Esta posición es inventada para probar la pantalla" />
+                </p>
                 <p className="text-xs leading-relaxed text-tenue">
-                  En la versión real lo decide el contacto desde su teléfono, no tu.
+                  Es una prueba: la posición es inventada. Para ver la ubicación real de alguien,
+                  invítalo con su enlace o QR; allí decide él desde su teléfono.
                 </p>
               </div>
               <button
@@ -170,13 +178,13 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
             </select>
           </div>
 
-          <button
-            type="button"
-            onClick={() => eliminarContacto(contacto.id)}
+          <BotonConfirmar
+            etiqueta="Quitar del círculo"
+            pregunta={`¿Quitar a ${contacto.nombre} de tu círculo? Dejarás de ver dónde está.`}
+            etiquetaConfirmar="Sí, quitar"
+            onConfirmar={() => eliminarContacto(contacto.id)}
             className="toque w-full rounded-xl border border-alerta/40 text-sm font-medium text-alerta"
-          >
-            Quitar del círculo
-          </button>
+          />
         </div>
       ) : null}
     </div>
@@ -470,15 +478,17 @@ export function PanelCirculo() {
         </ul>
       </section>
 
-      <section>
-        <button
-          type="button"
-          onClick={reiniciarCirculo}
-          className="toque w-full rounded-xl border border-borde bg-superficie-alta text-sm font-medium text-suave"
-        >
-          Vaciar mi círculo
-        </button>
-      </section>
+      {contactos.length > 0 ? (
+        <section>
+          <BotonConfirmar
+            etiqueta="Vaciar mi círculo"
+            pregunta="¿Quitar a todas las personas de tu círculo? No se puede deshacer."
+            etiquetaConfirmar="Sí, vaciar"
+            onConfirmar={reiniciarCirculo}
+            className="toque w-full rounded-xl border border-borde bg-superficie-alta text-sm font-medium text-suave"
+          />
+        </section>
+      ) : null}
     </div>
   );
 }

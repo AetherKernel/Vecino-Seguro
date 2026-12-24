@@ -9,6 +9,7 @@ import { UltimoSismo } from "@/components/inicio/UltimoSismo";
 import { AlarmaSismo } from "@/components/sismos/AlarmaSismo";
 import { Icono } from "@/components/ui/Icono";
 import { TituloSeccion } from "@/components/ui/primitivos";
+import { EnlacesLegales } from "@/components/legal/EnlacesLegales";
 
 /**
  * Inicio: qué puedo hacer hoy y hacerlo sin que me pidan nada.
@@ -167,19 +168,7 @@ export default function PaginaInicio() {
           Vecino Seguro no es una institución del Estado ni reemplaza a la policía o al
           serenazgo.
         </p>
-        <p className="text-xs text-suave">
-          <Link href="/acerca" className="underline">
-            Acerca de
-          </Link>
-          {" · "}
-          <Link href="/privacidad" className="underline">
-            Privacidad
-          </Link>
-          {" · "}
-          <Link href="/terminos" className="underline">
-            Términos
-          </Link>
-        </p>
+        <EnlacesLegales />
       </footer>
     </div>
   );

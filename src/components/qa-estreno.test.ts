@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -56,5 +56,64 @@ describe("Reportar: la espera deja ver cómo llamar (V1-006)", () => {
 
   it("no dice que la foto y el texto siguen guardados si no hay nada", () => {
     expect(fuente).toContain('archivo !== null || descripcion.trim() !== ""');
+  });
+});
+
+describe("Accesibilidad, confirmaciones y honestidad (grupos C y D de QA)", () => {
+  it("hay un enlace para saltar al contenido, primero en el orden de tabulación (V1-031)", () => {
+    const f = leer("../app/layout.tsx");
+    expect(f).toContain('href="#contenido"');
+    expect(f).toContain('id="contenido"');
+    expect(f.indexOf('href="#contenido"')).toBeLessThan(f.indexOf('id="contenido"'));
+  });
+
+  it("al cambiar de paso en Reportar el foco va al paso nuevo (V1-028)", () => {
+    const f = leer("./reportar/FlujoReporte.tsx");
+    expect(f).toContain('document.getElementById("paso-reporte")');
+    expect(f).toContain('id="paso-reporte"');
+  });
+
+  it("las acciones que no se deshacen piden confirmación (V1-012)", () => {
+    const panel = leer("./circulo/PanelCirculo.tsx");
+    expect(panel).toContain('etiqueta="Quitar del círculo"');
+    expect(panel).toContain('etiqueta="Vaciar mi círculo"');
+    expect(leer("./circulo/VincularCirculo.tsx")).toContain('etiqueta="Dejar de compartir"');
+    expect(panel).toContain("contactos.length > 0");
+  });
+
+  it("el texto de las categorías y la barra no desbordan a 200 % de letra (V1-026)", () => {
+    expect(leer("./reportar/FlujoReporte.tsx")).toContain("[overflow-wrap:anywhere]");
+    expect(leer("./navegacion/BarraPestanas.tsx")).toContain("min(0.75rem,3.4vw)");
+  });
+
+  it("/reportar?categoria=sismo_sentido cae a elegir categoría (V1-022)", () => {
+    expect(leer("./reportar/FlujoReporte.tsx")).toContain('preseleccion !== "sismo_sentido"');
+  });
+
+  it("el mapa vacío explica qué se ve y distingue «Todo» de una categoría (V1-033)", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f).toContain("Todavía no hay avisos de vecinos");
+    expect(f).toContain("filtro === null");
+  });
+
+  it("el contacto agregado a mano se etiqueta como simulado (V1-037)", () => {
+    const f = leer("./circulo/PanelCirculo.tsx");
+    expect(f).toContain("Posición de prueba (simulada)");
+    expect(f).toContain("<EtiquetaSimulado");
+  });
+
+  it("corregir el distrito avisa que el punto sigue siendo el real (V1-024)", () => {
+    expect(leer("./reportar/FlujoReporte.tsx")).toContain("el punto en el mapa sigue siendo el de");
+  });
+
+  it("el botón de publicar apagado se ve apagado (V1-034)", () => {
+    expect(leer("./reportar/FlujoReporte.tsx")).toContain("disabled:bg-superficie-alta");
+  });
+
+  it("las páginas tienen título propio y el favicon existe (V1-021, V1-027)", () => {
+    for (const ruta of ["../app/mapa/page.tsx", "../app/reportar/page.tsx", "../app/cuenta/page.tsx"]) {
+      expect(leer(ruta)).toContain("export const metadata");
+    }
+    expect(existsSync(new URL("../../public/favicon.ico", import.meta.url))).toBe(true);
   });
 });

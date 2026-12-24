@@ -35,3 +35,4 @@
   (ADR-121). No hay galería ni intercambio de estilos.
 - La política anti-Sybil la usan el cliente (aviso previo) y el backend (decide) desde las mismas funciones
   (`src/lib/antisybil.ts`).
+- Revisión de QA (grupos B–D, portada desde el estreno): `src/textos-con-tilde.test.ts` falla si vuelven palabras comunes sin tilde; `/arquitectura` no se enlaza, es `noindex` y no está en el sitemap; hay «Saltar al contenido»; Reportar mueve el foco al paso nuevo; quitar un contacto, vaciar el Círculo y dejar de compartir piden confirmar (`BotonConfirmar`); un contacto agregado a mano se muestra como simulado; el enlace de tráfico usa el distrito elegido en Inicio. `src/components/qa-estreno.test.ts` lo fija.
