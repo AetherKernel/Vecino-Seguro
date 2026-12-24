@@ -33,7 +33,15 @@ import { TEXTO_ETAPA, type EtapaFlujo, type ResultadoFlujo } from "@/lib/flujo-r
 import { abreviarHash } from "@/lib/formato";
 import { formatearCoordenada } from "@/lib/geo";
 import { limpiarYComprimirImagen } from "@/lib/imagen";
-import { esReciente, leerPunto, puntoReciente } from "@/lib/punto-para-reportar";
+import {
+  esMejorElQueHay,
+  esReciente,
+  leerPunto,
+  MARGEN_GRANDE_M,
+  puntoReciente,
+  relevoAlDia,
+  type LecturaDePunto,
+} from "@/lib/punto-para-reportar";
 import type { Coordenada, IdCategoria } from "@/lib/tipos";
 import { PASOS_PARA_ACTIVAR_UBICACION } from "@/lib/circulo-compartir";
 import { describirZona, listaDistritos } from "@/lib/zonas";
@@ -64,6 +72,13 @@ const EJEMPLO_DE_TEXTO: Partial<Record<IdCategoria, string>> = {
   infraestructura: "Un poste caído o un hueco grande en la pista…",
   sismo_sentido: "Cuenta qué sentiste y dónde estabas…",
 };
+
+/** navigator.vibrate no existe en iOS Safari; por eso nunca es la unica senal. */
+function vibrar(patron: number | number[]): void {
+  if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+    navigator.vibrate(patron);
+  }
+}
 
 export function FlujoReporte() {
   const { enviarReporte } = useApp();
@@ -118,6 +133,14 @@ export function FlujoReporte() {
   const inputArchivo = useRef<HTMLInputElement>(null);
   /** Cuándo se leyó el punto que está en pantalla. */
   const leidoEn = useRef<number | null>(null);
+  /** Su margen, para compararlo cuando conteste una lectura pedida antes. */
+  const margen = useRef<number | null>(null);
+  const ponerPunto = useCallback((lectura: LecturaDePunto | null) => {
+    setCoordenada(lectura?.coordenada ?? null);
+    setPrecisionM(lectura?.precisionM ?? null);
+    margen.current = lectura?.precisionM ?? null;
+    leidoEn.current = lectura?.leidoEn ?? null;
+  }, []);
 
   /** Cada lectura lleva su número: si se pide otra, lo que conteste la anterior ya no cuenta. */
   const lecturaVigente = useRef(0);
@@ -127,21 +150,25 @@ export function FlujoReporte() {
     try {
       const lectura = await leerPunto();
       if (mia !== lecturaVigente.current) return;
-      setCoordenada(lectura.coordenada);
-      setPrecisionM(lectura.precisionM);
-      leidoEn.current = lectura.leidoEn;
-      setEstadoGps("listo");
+      const actual =
+        leidoEn.current === null ? null : { precisionM: margen.current, leidoEn: leidoEn.current };
+      if (esMejorElQueHay(actual, lectura, Date.now())) {
+        // Se queda el que había, y la pantalla dice que es el último y no el de ahora.
+        setEstadoGps("error");
+      } else {
+        ponerPunto(lectura);
+        setEstadoGps("listo");
+      }
     } catch (fallo) {
       if (mia !== lecturaVigente.current) return;
       // Un punto viejo pondría el aviso donde la persona ya no está: se queda solo si es de hace poco.
       if (fallo === "sin_permiso" || !esReciente(leidoEn.current, Date.now())) {
-        setCoordenada(null);
-        setPrecisionM(null);
+        ponerPunto(null);
       }
       setEstadoGps("error");
     }
     setReintentando(false);
-  }, []);
+  }, [ponerPunto]);
 
   /** Lo pidió la persona porque el punto en pantalla no le sirve: «Publicar» espera la respuesta. */
   const reintentarGps = () => {
@@ -151,8 +178,7 @@ export function FlujoReporte() {
 
   /** El punto en pantalla ya venció: se suelta y se lee otro, sin tocar el texto ni la foto. */
   const soltarPuntoVencido = () => {
-    setCoordenada(null);
-    setPrecisionM(null);
+    ponerPunto(null);
     void pedirUbicacion();
   };
 
@@ -174,14 +200,16 @@ export function FlujoReporte() {
     // y aun asi se pide una lectura fresca: en una emergencia, esperar al GPS con la
     // pantalla en blanco es justo lo que hace que la gente cierre la app.
     const punto = puntoReciente(compartida, Date.now());
-    if (punto) {
-      setCoordenada(punto);
-      setPrecisionM(compartida.precisionM);
-      leidoEn.current = compartida.actualizadoEn;
+    if (punto && compartida.actualizadoEn !== null) {
+      ponerPunto({
+        coordenada: punto,
+        precisionM: compartida.precisionM,
+        leidoEn: compartida.actualizadoEn,
+      });
       setEstadoGps("listo");
     }
     void pedirUbicacion();
-  }, [compartida, estadoGps, paso, pedirUbicacion]);
+  }, [compartida, estadoGps, paso, pedirUbicacion, ponerPunto]);
 
   useEffect(() => {
     if (!archivo) {
@@ -200,9 +228,7 @@ export function FlujoReporte() {
     setErrorFoto(null);
     setReintentando(false);
     setPuntoVencido(false);
-    setCoordenada(null);
-    setPrecisionM(null);
-    leidoEn.current = null;
+    ponerPunto(null);
     setZonaManual(null);
     setEstadoGps("inactivo");
     setResultado(null);
@@ -210,11 +236,18 @@ export function FlujoReporte() {
 
   const enviar = async () => {
     if (!categoria || !coordenada) return;
+    let desde = coordenada;
     if (!esReciente(leidoEn.current, Date.now())) {
-      setPuntoVencido(true);
-      setPaso("detalle");
-      soltarPuntoVencido();
-      return;
+      const relevo = relevoAlDia(compartida, precisionM, Date.now());
+      if (!relevo) {
+        vibrar(180);
+        setPuntoVencido(true);
+        setPaso("detalle");
+        soltarPuntoVencido();
+        return;
+      }
+      ponerPunto(relevo);
+      desde = relevo.coordenada;
     }
     setPuntoVencido(false);
     setPaso("enviando");
@@ -224,7 +257,7 @@ export function FlujoReporte() {
       {
         categoria,
         descripcion,
-        coordenada,
+        coordenada: desde,
         archivo,
         zonaNombreManual: zonaManual,
       },
@@ -233,13 +266,11 @@ export function FlujoReporte() {
 
     // Confirmacion fisica: en la calle la persona puede haber bajado el telefono o estar
     // mirando la situacion en vez de la pantalla. Dos pulsos si salio, uno largo si no.
-    // navigator.vibrate no existe en iOS Safari; por eso nunca es la unica senal.
-    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
-      navigator.vibrate(res.ok ? [40, 60, 40] : 180);
-    }
+    vibrar(res.ok ? [40, 60, 40] : 180);
 
     // Ya está publicado: si esta pantalla se quitó mientras se enviaba, no puede ofrecerse otra vez.
-    if (res.ok) olvidarBorrador();
+    // Si mientras tanto la persona empezó otro aviso, ese no se toca.
+    if (res.ok && leerBorrador(cuenta) === borrador) olvidarBorrador();
     setResultado(res);
     setPaso("resultado");
   };
@@ -452,7 +483,7 @@ export function FlujoReporte() {
                   const etiqueta = zonaManual ?? zona.etiqueta;
                   // El navegador se ubica por wifi o IP cuando no hay GPS: ahi el error puede
                   // ser de kilometros y ningun catalogo de distritos lo puede arreglar.
-                  const precisionPobre = precisionM !== null && precisionM > 200;
+                  const precisionPobre = precisionM !== null && precisionM > MARGEN_GRANDE_M;
                   const alDia = estadoGps !== "error";
 
                   return (
@@ -479,11 +510,19 @@ export function FlujoReporte() {
                       </p>
 
                       {precisionPobre ? (
-                        <p className="mt-2 text-xs leading-relaxed text-ambar">
-                          Tu navegador te ubicó con un margen de ±{Math.round(precisionM)} m
-                          (probablemente por wifi, no por GPS). El distrito de abajo puede estar mal:
-                          revísalo antes de publicar.
-                        </p>
+                        <div className="mt-2 space-y-2.5">
+                          <p className="text-xs leading-relaxed text-ambar">
+                            Tu navegador te ubicó con un margen de ±{Math.round(precisionM)} m
+                            (probablemente por wifi, no por GPS). El punto del mapa puede estar lejos
+                            de donde estás y el distrito de abajo puede estar mal. Toca «Reintentar
+                            GPS», o publica solo si te sirve así.
+                          </p>
+                          {alDia ? (
+                            <Boton onClick={reintentarGps} variante="secundario" className="w-full">
+                              Reintentar GPS
+                            </Boton>
+                          ) : null}
+                        </div>
                       ) : null}
 
                       {!zona.confiable && !zonaManual ? (
@@ -541,8 +580,11 @@ export function FlujoReporte() {
                       onClick={() => {
                         lecturaVigente.current += 1;
                         setReintentando(false);
-                        setCoordenada(UBICACION_DEMO);
-                        leidoEn.current = Date.now();
+                        ponerPunto({
+                          coordenada: UBICACION_DEMO,
+                          precisionM: null,
+                          leidoEn: Date.now(),
+                        });
                         setEstadoGps("listo");
                       }}
                       variante="secundario"

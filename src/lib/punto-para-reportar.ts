@@ -11,6 +11,11 @@ export const PUNTO_RECIENTE_MS = 3 * 60_000;
 /** Margen con el que se puede confirmar: la mitad de los 300 m de la regla. Con más, «estuve ahí» no se sabe. */
 export const MARGEN_PARA_CONFIRMAR_M = LIMITES_ANTISYBIL.radioCorroboracionM / 2;
 
+/** Con más margen que esto el punto del mapa puede estar en otra parte del barrio: hay que decirlo. */
+export const MARGEN_GRANDE_M = 200;
+/** Un aviso se redondea a unos 100 m: entre márgenes así de chicos da igual cuál sea menor. */
+const MARGEN_BUENO_M = 50;
+
 export const esReciente = (leidoEn: number | null, ahora: number): boolean =>
   leidoEn !== null && ahora - leidoEn <= PUNTO_RECIENTE_MS;
 
@@ -76,6 +81,35 @@ export async function leerPunto(): Promise<LecturaDePunto> {
   throw "sin_lectura" satisfies FalloDePunto;
 }
 
+type PuntoLeido = Pick<LecturaDePunto, "precisionM" | "leidoEn">;
+
+/**
+ * La ubicación por wifi puede llegar mucho peor que el punto que ya estaba en pantalla. Mientras ese valga,
+ * no se cambia por uno de margen grande.
+ */
+export const esMejorElQueHay = (
+  actual: PuntoLeido | null,
+  nueva: PuntoLeido,
+  ahora: number,
+): boolean =>
+  actual !== null &&
+  esReciente(actual.leidoEn, ahora) &&
+  (nueva.precisionM ?? 0) > MARGEN_GRANDE_M &&
+  (actual.precisionM ?? Infinity) < (nueva.precisionM ?? 0);
+
+/** Con el punto en pantalla vencido: el que la app sigue leyendo sirve igual si su margen no es peor. */
+export function relevoAlDia(
+  u: UbicacionCompartida,
+  margenActual: number | null,
+  ahora: number,
+): LecturaDePunto | null {
+  const coordenada = puntoReciente(u, ahora);
+  if (!coordenada || u.actualizadoEn === null) return null;
+  return (u.precisionM ?? Infinity) <= Math.max(margenActual ?? Infinity, MARGEN_BUENO_M)
+    ? { coordenada, precisionM: u.precisionM, leidoEn: u.actualizadoEn }
+    : null;
+}
+
 const margenSirve = (precisionM: number | null) =>
   precisionM === null || precisionM <= MARGEN_PARA_CONFIRMAR_M;
 
@@ -98,7 +132,9 @@ export async function puntoParaConfirmar(
       ? { punto: lectura.coordenada }
       : { motivo: textoMargenGrande(lectura.precisionM ?? 0) };
   } catch (fallo) {
-    return { motivo: fallo === "sin_permiso" ? CONFIRMAR_SIN_PERMISO : CONFIRMAR_SIN_LECTURA };
+    if (fallo === "sin_permiso") return { motivo: CONFIRMAR_SIN_PERMISO };
+    // Con un punto de hace poco la ubicación está encendida: lo que falla es el margen.
+    return { motivo: punto ? textoMargenGrande(u.precisionM ?? 0) : CONFIRMAR_SIN_LECTURA };
   }
 }
 
@@ -107,5 +143,6 @@ export const CONFIRMAR_SIN_LECTURA =
 
 export const CONFIRMAR_SIN_PERMISO = `No se confirmó porque este sitio no tiene permiso para ver tu ubicación. ${PASOS_PARA_ACTIVAR_UBICACION}`;
 
+/** No aconseja salir a buscar señal: lo que se confirma puede ser un robo en curso. */
 export const textoMargenGrande = (precisionM: number): string =>
-  `No se confirmó: tu teléfono te ubica con un margen de ±${Math.round(precisionM)} m, y solo puede confirmar quien esté a menos de ${LIMITES_ANTISYBIL.radioCorroboracionM} m. Activa el wifi o sal a un lugar abierto y vuelve a tocar «Yo también lo vi».`;
+  `No se confirmó: tu teléfono no sabe bien dónde estás (margen de ±${Math.ceil(precisionM)} m; hace falta ${MARGEN_PARA_CONFIRMAR_M} m o menos). Prende el wifi, revisa que la ubicación exacta esté permitida y vuelve a tocar «Yo también lo vi». No salgas si no es seguro.`;

@@ -32,6 +32,12 @@ export function useEstadoDeSesion(conLogin: boolean): {
     if (idCuenta !== null) olvidarBorradorDeOtra(idCuenta);
   }, [idCuenta]);
 
+  // El servidor volvió a confirmar la sesión: quien no pudo salir ya lo leyó y siguió usando la app. Sin
+  // esto, otro corte horas después la cerraría por sorpresa.
+  useEffect(() => {
+    if (data) olvidarCierrePendiente();
+  }, [data]);
+
   useEffect(() => {
     if (status === "authenticated") hubo.current = true;
     if (status !== "unauthenticated" || !conLogin) return;
@@ -51,9 +57,9 @@ export function useEstadoDeSesion(conLogin: boolean): {
           if (leImporta) setEstado(nuevo);
           return;
         }
-        // El servidor contestó que no hay sesión.
+        // El servidor contestó que no hay sesión. Si en esta carga nunca la hubo, no se cerró nada.
         olvidarBorrador();
-        setEstado(leImporta && cierrePendiente() === null ? nuevo : "normal");
+        setEstado(hubo.current && cierrePendiente() === null ? nuevo : "normal");
         olvidarCierrePendiente();
       },
     });

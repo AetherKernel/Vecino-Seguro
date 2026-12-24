@@ -3820,7 +3820,7 @@
           "descartada_porque": "Con ese margen la persona podría estar a 600 m del hecho: «estuve ahí» dejaría de significar algo."
         }
       ],
-      "decision": "Un punto vale 3 minutos para publicar y para confirmar. Si venció, la app lee otro: primero con el GPS preciso y, si falla por tiempo o por señal, una vez sin alta precisión. Publicar muestra el margen y no lo limita. Confirmar rechaza un margen mayor de 150 m, la mitad del radio de la regla, y lo dice. Está en src/lib/punto-para-reportar.ts.",
+      "decision": "Un punto vale 3 minutos para publicar y para confirmar. Si venció, la app usa el que sigue leyendo, si está al día y su margen no es peor, o lee otro: primero con el GPS preciso y, si falla por tiempo o por señal, una vez sin alta precisión. Publicar muestra el margen y no lo limita, pero una lectura de más de 200 m no reemplaza un punto vigente y más preciso. Confirmar rechaza un margen mayor de 150 m, la mitad del radio de la regla, y lo dice. Está en src/lib/punto-para-reportar.ts.",
       "consecuencias": [
         "Quien usa una computadora sin GPS puede publicar, pero a menudo no podrá confirmar avisos ajenos.",
         "El margen lo revisa solo la app: el servidor recibe el punto sin su margen y aplica los 300 m como antes.",

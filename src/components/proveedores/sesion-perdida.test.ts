@@ -219,6 +219,17 @@ describe("si la primera consulta falla al abrir la app", () => {
     expect(visto).toEqual({ estado: "authenticated", aviso: "normal" });
   });
 
+  it("si resulta que no había sesión, no dice que se cerró", async () => {
+    servidor = "sin_red";
+    guardado = [[CIRCULO, '[{"nombre":"Ana"}]']];
+    await abrirLaApp();
+    expect(visto.aviso).toBe("sin_comprobar");
+    servidor = "sin_sesion";
+    await pasa(30_000);
+    await asentar();
+    expect(visto).toEqual({ estado: "unauthenticated", aviso: "normal" });
+  });
+
   it("a un visitante el servidor le contesta que no hay sesión: una pregunta más y ningún aviso", async () => {
     servidor = "sin_sesion";
     guardado = [[CIRCULO, '[{"nombre":"Ana"}]']];
@@ -245,6 +256,25 @@ describe("cerrar sesión sin red", () => {
     expect(servidor).toBe("sin_sesion");
     expect(visto.estado).toBe("unauthenticated");
     expect(ventana.location.href).toBe("/");
+  });
+
+  it("si después la sesión se confirma, otro corte ya no la cierra: se recupera, con el aviso a medio llenar", async () => {
+    servidor = "sin_red";
+    await cerrarSesion({ redirectTo: "/" }).catch(() => undefined);
+    servidor = "con_sesion";
+    await volverALaApp();
+    expect(cierrePendiente()).toBeNull();
+    escribirBorrador("u-1", { descripcion: "Poste caído" });
+
+    await pasa(60_000);
+    servidor = "sin_red";
+    await volverALaApp();
+    expect(visto.estado).toBe("unauthenticated");
+    servidor = "con_sesion";
+    ventana.dispatchEvent(new Event("online"));
+    await asentar();
+    expect(visto).toEqual({ estado: "authenticated", aviso: "normal" });
+    expect(leerBorrador("u-1").descripcion).toBe("Poste caído");
   });
 
   it("con la red colgada no se queda en «Cerrando…»", async () => {
@@ -312,7 +342,8 @@ describe("el aviso a medio llenar", () => {
     const leer = (archivo: string) => readFileSync(new URL(archivo, import.meta.url), "utf8");
     expect(leer("../../lib/borrador-reporte.ts")).not.toMatch(/localStorage|sessionStorage|indexedDB/);
     const flujo = leer("../reportar/FlujoReporte.tsx");
-    expect(flujo).toContain("if (res.ok) olvidarBorrador();");
+    // Solo el que se envió: si mientras salía se empezó otro, ese se queda.
+    expect(flujo).toContain("if (res.ok && leerBorrador(cuenta) === borrador) olvidarBorrador();");
     expect(flujo).toMatch(/const reiniciar = \(\) => \{\s*olvidarBorrador\(\);/);
     expect(leer("./useEstadoDeSesion.ts")).toContain("if (!enReportar) olvidarBorrador();");
   });

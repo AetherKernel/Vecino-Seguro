@@ -3091,7 +3091,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Exigir siempre el GPS preciso* — Dentro de casa la persona quedaría repitiendo la misma lectura sin poder publicar ni confirmar.
 - *Aceptar al confirmar un margen de hasta 300 m, igual que la regla* — Con ese margen la persona podría estar a 600 m del hecho: «estuve ahí» dejaría de significar algo.
 
-**Decision.** Un punto vale 3 minutos para publicar y para confirmar. Si venció, la app lee otro: primero con el GPS preciso y, si falla por tiempo o por señal, una vez sin alta precisión. Publicar muestra el margen y no lo limita. Confirmar rechaza un margen mayor de 150 m, la mitad del radio de la regla, y lo dice. Está en src/lib/punto-para-reportar.ts.
+**Decision.** Un punto vale 3 minutos para publicar y para confirmar. Si venció, la app usa el que sigue leyendo, si está al día y su margen no es peor, o lee otro: primero con el GPS preciso y, si falla por tiempo o por señal, una vez sin alta precisión. Publicar muestra el margen y no lo limita, pero una lectura de más de 200 m no reemplaza un punto vigente y más preciso. Confirmar rechaza un margen mayor de 150 m, la mitad del radio de la regla, y lo dice. Está en src/lib/punto-para-reportar.ts.
 
 **Consecuencias.**
 

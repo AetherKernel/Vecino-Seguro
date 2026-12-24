@@ -18,9 +18,9 @@ describe("ubicacion de demo en el flujo de reporte", () => {
   });
 
   it("solo hay un lugar que fija el punto ficticio y esta dentro de ese boton", () => {
-    const usos = fuente.match(/setCoordenada\(UBICACION_DEMO\)/g) ?? [];
+    const usos = fuente.match(/coordenada: UBICACION_DEMO/g) ?? [];
     expect(usos).toHaveLength(1);
-    const i = fuente.indexOf("setCoordenada(UBICACION_DEMO)");
+    const i = fuente.indexOf("coordenada: UBICACION_DEMO");
     expect(fuente.slice(Math.max(0, i - 400), i)).toMatch(/CONFIG\.datosDemo \? \(/);
   });
 
