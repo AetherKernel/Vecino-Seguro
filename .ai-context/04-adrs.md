@@ -52,3 +52,6 @@ Base UI para la hoja de detalle, el buscador de distritos y los avisos breves: s
 
 ## ADR-121
 Editor de estilos propios: tres decisiones y el resto se calcula, se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería.
+
+## ADR-124
+El backend de Ensayo corre en Vercel, dentro del mismo proyecto de Next.js; Cloud Run queda para producción.

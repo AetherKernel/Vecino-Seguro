@@ -1,9 +1,10 @@
 # 06 · API y MCP
 
-> Actualizado: 2026-12-19. Tipos en `src/lib/api/contrato.ts`; rutas en `backend/src/app.ts`.
+> Actualizado: 2026-12-24. Tipos en `src/lib/api/contrato.ts`; rutas en `backend/src/app.ts`.
 
-Vercel solo ejecuta `/api/auth/[...nextauth]` (Google, Auth.js v5) y reenvía el resto de `/api/...` a `BACKEND_URL` con
-la cookie, que el backend descifra con `AUTH_SECRET`.
+Vercel ejecuta `/api/auth/[...nextauth]` (Google, Auth.js v5) y reenvía el resto de `/api/...` a `BACKEND_URL` con
+la cookie, que el backend descifra con `AUTH_SECRET`. En Ensayo, sin `BACKEND_URL` y con `BACKEND_EN_VERCEL=1`, esas rutas
+las atiende la misma app dentro de Vercel (ADR-124): cerrada responde 404 y sin configuración, 503.
 
 | Ruta | Sesión | Qué hace |
 |---|---|---|

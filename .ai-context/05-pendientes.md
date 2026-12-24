@@ -1,6 +1,6 @@
 # 05 · Pendientes y riesgos
 
-> Actualizado: 2026-12-19
+> Actualizado: 2026-12-24
 
 ## Pendientes
 
@@ -18,7 +18,7 @@ Los pasos, próximos pasos y responsables están en el Project
 | R-06 | Claves del círculo en `localStorage`: un XSS se las llevaría. La CSP permite scripts inline (`'unsafe-inline'`) y no frena un XSS; solo aporta `object-src 'none'`, `base-uri` y `form-action` (ADR de CSP sin nonces). Cerrarlo exige nonces por middleware, que vuelve dinámicas las rutas estáticas | Vigente |
 | R-11 | Sin backend desplegado, producción no tendría círculo, escalamiento ni sismos: no fusionar a `main` antes | Vigente |
 | R-12 | El Terraform no se ha ejecutado: la infraestructura de Cloud Run no se ha creado nunca (el `docker compose` ya lo levanta y recorre el job «Docker compose» del CI) | Verificar |
-| R-13 | El límite por IP toma el primer salto de `x-forwarded-for`: quien llame a Cloud Run sin pasar por Vercel puede falsearlo | Vigente |
+| R-13 | El límite por IP toma el primer salto de `x-forwarded-for`: quien llame a Cloud Run sin pasar por Vercel puede falsearlo. En Vercel la cabecera la sobrescribe la plataforma; con otro proxy delante contaría la IP del proxy | Vigente |
 | R-14 | La cola de moderación no tiene pantalla: rehabilitar un aviso oculto es SQL manual | Vigente |
 | R-15 | Quien administre la base podría reescribir la cadena de hashes entera: su último eslabón no se publica fuera | Vigente |
 | R-16 | Los términos y la política son borradores sin revisión legal; el banco de datos no está inscrito (Ley 29733) | Vigente |

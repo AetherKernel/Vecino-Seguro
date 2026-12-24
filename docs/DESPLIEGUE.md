@@ -61,8 +61,8 @@ Se hacen una sola vez, en **Project Settings**.
 
 ### Functions (opcional)
 - **Function Region**: por defecto es Washington (`iad1`). Para menor latencia desde Lima se
-  puede poner **São Paulo (`gru1`)**. Solo afecta a `/api/auth`, la única ruta que ejecuta Vercel; las páginas se sirven
-  desde el CDN igual. Es un toggle del panel, sin riesgo para el build — por eso **no** está en
+  puede poner **São Paulo (`gru1`)**. Solo afecta a `/api/auth` y, en Ensayo, al resto de `/api` (sección 3.a), donde sí importa: la función
+  debe quedar en la misma región que la base. Las páginas se sirven desde el CDN igual. Es un toggle del panel, sin riesgo para el build — por eso **no** está en
   `vercel.json`, donde un valor no soportado tumbaría el deploy.
 
 ### Web Analytics
@@ -120,8 +120,10 @@ Qué implica para el equipo:
 
 | Variable | Ámbito | Notas |
 | --- | --- | --- |
-| `NEXT_PUBLIC_REGISTRO_MODO` | Production, Preview | `simulado` por defecto. `api` habla con el backend y necesita `BACKEND_URL`. |
+| `NEXT_PUBLIC_REGISTRO_MODO` | Production, Preview | `simulado` por defecto. `api` habla con el backend y necesita `BACKEND_URL` o, en Ensayo, `BACKEND_EN_VERCEL=1`. |
 | `BACKEND_URL` | Production, Preview | Dirección del backend, sin barra final. De servidor: nunca con `NEXT_PUBLIC_`. |
+| `BACKEND_EN_VERCEL` | Preview, solo la rama `staging` | `1` abre la API dentro de Vercel (sección 3.a). En producción no hace nada. |
+| `DATABASE_URL` | Preview, solo la rama `staging` · **Sensitive** | **Secreto.** Solo con la anterior. La dirección agrupada de Neon (`-pooler`). |
 | `NEXT_PUBLIC_SITE_URL` | Production | Solo si se estrena dominio propio. URL absoluta con `https`, sin barra final. |
 | `PINATA_JWT` | Production, Preview · **Sensitive** | **Secreto.** Nunca con prefijo `NEXT_PUBLIC_`. |
 | `CSP_MODO` | Production | Vacío = CSP activa. `report-only` degrada la política sin bloquear nada. |
@@ -131,8 +133,8 @@ de cada variable.
 
 ---
 
-El webhook de la autoridad (`ESCALATION_WEBHOOK_URL`) y `DATABASE_URL` son variables del **backend**, no de Vercel.
-`AUTH_SECRET` debe ser el mismo en los dos.
+El webhook de la autoridad (`ESCALATION_WEBHOOK_URL`) y `DATABASE_URL` son variables del **backend**: van en el
+contenedor y no en Vercel, salvo `DATABASE_URL` en Ensayo. `AUTH_SECRET` debe ser el mismo en Vercel y en el contenedor.
 
 **Quitar del panel si siguen ahí:** `NEXT_PUBLIC_CHAIN_MODE`, `NEXT_PUBLIC_CHAIN_ID`, las `NEXT_PUBLIC_*_ADDRESS`,
 `NEXT_PUBLIC_REPORT_REGISTRY_DEPLOY_BLOCK`, `NEXT_PUBLIC_PRIVY_APP_ID`, `GAS_DRIP_PRIVATE_KEY`,
@@ -142,6 +144,42 @@ El webhook de la autoridad (`ESCALATION_WEBHOOK_URL`) y `DATABASE_URL` son varia
 
 El código está en `backend/`; **no está desplegado**. En local: `docker compose -p vecino-seguro up -d --build` y
 `BACKEND_URL=http://localhost:8080`. Para Google Cloud: [infra/README.md](../infra/README.md).
+
+### Ensayo: la API dentro de Vercel (ADR-124)
+
+En la rama `staging`, la misma app de `backend/` puede atender `/api/...` desde este proyecto, sin contenedor. Está
+apagada por defecto.
+
+1. **Settings → General → System Environment Variables**: activado. De ahí salen `VERCEL` y `VERCEL_ENV`, que usan los
+   cierres.
+2. **Settings → Functions → Function Region**: `gru1`, la misma región que la base.
+3. Variables, todas con ámbito **Preview limitado a la rama `staging`**. Sin ese límite, la preview de cada PR
+   escribiría en la base de Ensayo:
+
+   | Variable | Valor |
+   | --- | --- |
+   | `BACKEND_EN_VERCEL` | `1` |
+   | `DATABASE_URL` · **Sensitive** | Dirección **agrupada** de Neon (host con `-pooler`) |
+   | `AUTH_SECRET` · **Sensitive** | Uno propio de Ensayo, distinto del de producción |
+   | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` · **Sensitive** | Sección 3.b. La URL de Ensayo tiene que estar autorizada en Google |
+   | `NEXT_PUBLIC_REGISTRO_MODO` | `api` |
+   | `APP_VERSION` (opcional) | Lo que informa `/api/salud` |
+
+   No poner `BACKEND_URL` (gana el reenvío y la API de Vercel se cierra) ni `SESION_DEMO` (la API responde 503).
+4. Antes del primer despliegue, migrar con la dirección **directa** (sin `-pooler`); con la agrupada el comando se
+   niega: `npm --prefix backend run build` y `node backend/dist/migrar.js` con `DATABASE_URL` en el entorno.
+5. **Redeploy** y comprobar `/api/salud`: `"baseDeDatos": true`.
+
+| `/api/salud` responde | Qué significa |
+| --- | --- |
+| 404 | Cerrada: falta `BACKEND_EN_VERCEL=1`, es producción, no hay `VERCEL_ENV` o existe `BACKEND_URL` |
+| 503 con `codigo: error_interno` | Falta configuración. El motivo está en el log de la función (`configuracion_invalida`) |
+| 503 con `baseDeDatos: false` | La función arrancó, pero no llega a la base |
+
+El límite por IP usa `x-forwarded-for`. Vercel [la sobrescribe](https://vercel.com/docs/headers/request-headers), así
+que un cliente no puede inventarla. Con otro proxy delante (por ejemplo Cloudflare) contaría la IP del proxy.
+
+### Producción
 
 Mientras no haya backend desplegado, producción no tiene `/api/circulo`, `/api/escalamiento` ni `/api/sismos`: el
 círculo, el aviso a la autoridad y el panel de sismos oficiales no funcionan allí. No fusionar a `main` antes.
