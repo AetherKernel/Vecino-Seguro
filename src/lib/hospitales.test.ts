@@ -4,8 +4,11 @@ import {
   EXCLUIDOS,
   NO_ATIENDE_URGENCIAS,
 } from "../../scripts/correcciones-hospitales.mjs";
+import { TELEFONOS } from "../../scripts/telefonos-hospitales.mjs";
 import {
   anexoDe,
+  avisosDeFicha,
+  descripcionDeFicha,
   formatearDistancia,
   HOSPITALES,
   hospitalesCercanos,
@@ -114,9 +117,77 @@ describe("anexoDe", () => {
 
 describe("textoHorario", () => {
   it("no promete mas que el registro", () => {
-    expect(textoHorario({ horario: "24 HORAS", horario24h: true })).toMatch(/24 horas.*registro/);
-    expect(textoHorario({ horario: "8:00 - 20:00", horario24h: false })).toContain("8:00 - 20:00");
-    expect(textoHorario({ horario: null, horario24h: null })).toMatch(/llama antes/i);
+    const categoria = "I-4";
+    expect(textoHorario({ categoria, horario: "24 HORAS", horario24h: true })).toMatch(
+      /24 horas.*registro/,
+    );
+    expect(textoHorario({ categoria, horario: "8:00 - 20:00", horario24h: false })).toContain(
+      "8:00 - 20:00",
+    );
+    expect(textoHorario({ categoria: null, horario: null, horario24h: null })).toMatch(
+      /llama antes/i,
+    );
+  });
+
+  it.each(["II-1", "II-2", "II-E", "III-1", "III-2", "III-E"])(
+    "categoría %s sin 24 horas claras: por confirmar, sin mostrar el horario ni afirmar 24 horas",
+    (categoria) => {
+      for (const e of [
+        { categoria, horario: "8:00 - 18:00", horario24h: false },
+        { categoria, horario: null, horario24h: null },
+      ]) {
+        expect(textoHorario(e)).toBe("Horario por confirmar");
+      }
+      expect(textoHorario({ categoria, horario: "24 HORAS", horario24h: true })).toMatch(/24 horas/);
+    },
+  );
+
+  it("las ocho fichas revisadas el 24/12 dicen «Horario por confirmar»", () => {
+    const porConfirmar = HOSPITALES.establecimientos
+      .filter((e) => textoHorario(e).startsWith("Horario por confirmar"))
+      .map((e) => e.id.replace("renipress-", ""));
+    expect(porConfirmar).toEqual(
+      expect.arrayContaining([
+        "00009251", "00005945", "00008786", "00010743", "00008266", "00027320", "00008398",
+        "00012975",
+      ]),
+    );
+  });
+});
+
+describe("avisosDeFicha", () => {
+  const conTelefono = { categoria: "I-4", telefono: "2074700" };
+
+  it("dice una sola vez lo que falta confirmar", () => {
+    expect(avisosDeFicha({ ...conTelefono, horario: "24 HORAS", horario24h: true })).toEqual({
+      horario: "Atiende las 24 horas (según el registro)",
+      porConfirmar: null,
+    });
+    expect(
+      avisosDeFicha({ ...conTelefono, telefono: null, horario: "24 HORAS", horario24h: true }),
+    ).toEqual({
+      horario: "Atiende las 24 horas (según el registro)",
+      porConfirmar: "Teléfono por confirmar.",
+    });
+    const parcial = { categoria: "II-1", horario: "8:00 - 18:00", horario24h: false };
+    expect(avisosDeFicha({ ...parcial, telefono: "2074700" })).toEqual({
+      horario: null,
+      porConfirmar: "Horario por confirmar.",
+    });
+    expect(avisosDeFicha({ ...parcial, telefono: "ACTUALIZAR" })).toEqual({
+      horario: null,
+      porConfirmar: "Horario y teléfono por confirmar.",
+    });
+  });
+
+  it("sin número que marcar no pide llamar antes de ir", () => {
+    const sinHorario = { categoria: null, horario: null, horario24h: null };
+    expect(avisosDeFicha({ ...sinHorario, telefono: "2074700" }).horario).toMatch(/llama antes/);
+    for (const e of HOSPITALES.establecimientos.filter((h) => !numeroMarcable(h.telefono))) {
+      const { horario, porConfirmar } = avisosDeFicha(e);
+      expect(horario ?? "", e.nombre).not.toMatch(/llama antes/i);
+      expect(porConfirmar, e.nombre).toMatch(/teléfono por confirmar/i);
+    }
   });
 });
 
@@ -170,6 +241,27 @@ describe("hospitales.json", () => {
   });
 });
 
+describe("descripcionDeFicha", () => {
+  it("EsSalud con «Institutos de Salud Especializados» es «Hospital de EsSalud»", () => {
+    const fichas = HOSPITALES.establecimientos.filter(
+      (e) => e.institucion === "EsSalud" && /^institutos/i.test(e.clasificacion),
+    );
+    expect(fichas.length).toBeGreaterThanOrEqual(3);
+    for (const e of fichas) {
+      expect(descripcionDeFicha(e), e.nombre).toBe(`Hospital de EsSalud · ${e.distrito}`);
+    }
+    const ninez = HOSPITALES.establecimientos.find((e) => e.id === "renipress-00006216")!;
+    expect(descripcionDeFicha(ninez)).not.toMatch(/hospital/i);
+  });
+
+  it("los demás siguen con los datos del registro", () => {
+    const vitarte = HOSPITALES.establecimientos.find((e) => e.id === "renipress-00005945")!;
+    expect(descripcionDeFicha(vitarte)).toBe(
+      "Hospitales o Clínicas de Atención General · MINSA · II-1 · Ate",
+    );
+  });
+});
+
 describe("correcciones revisadas a mano", () => {
   const { establecimientos: todos } = HOSPITALES;
 
@@ -188,14 +280,13 @@ describe("correcciones revisadas a mano", () => {
   });
 
   it.each([
-    ["Dos de Mayo", "+5113280028"],
     ["Daniel A. Carrión", "+5116147474"],
-    ["Edgardo Rebagliati", null],
-    ["Guillermo Almenara", "+5113242983"],
-    ["Alberto Sabogal", null],
+    ["Edgardo Rebagliati", "+5112654901"],
+    ["Guillermo Almenara", "+5115136830"],
+    ["Alberto Sabogal", "+5114297744"],
     ["Sergio E. Bernales", "+5115580186"],
     ["Arzobispo Loayza", null],
-    ["Cayetano Heredia", null],
+    ["Hospital Nacional Cayetano Heredia", "+5117544990"],
     ["Hipólito Unanue", null],
     ["Instituto Nacional de Enfermedades Neoplásicas", "+5112016500"],
     ["Instituto Nacional de Salud del Niño", "+5113300066"],
@@ -207,7 +298,48 @@ describe("correcciones revisadas a mano", () => {
     expect(marcable).toMatch(/^\+51/);
     if (numero) expect(marcable).toBe(numero);
     expect(ficha!.distrito).toBeTruthy();
-    expect(ficha!.horario).toBeTruthy();
+    // Almenara queda sin horario a propósito: el del registro no es el de su emergencia.
+    if (nombre === "Guillermo Almenara") expect(ficha!.horario).toBeNull();
+    else expect(ficha!.horario).toBeTruthy();
+  });
+
+  it.each([
+    // Corregidos
+    ["00008720", "+5112654901"],
+    ["00009251", "+5115136830"],
+    ["00007633", "+5117544990"],
+    ["00006208", "+5117433338"],
+    // Sin el anexo
+    ["00027565", "+5115374552"],
+    // Se quedan como estaban
+    ["00008265", "+5114297744"],
+    ["00006219", "+5113197830"],
+    // Sin teléfono hasta confirmarlo
+    ...[
+      "00006206", "00006214", "00005948", "00005617", "00008489", "00008502", "00010533",
+      "00008317", "00008564", "00009188", "00008353", "00010434", "00010751", "00013591",
+      "00014718", "00010098", "00006217", "00008266",
+    ].map((codigo): [string, null] => [codigo, null]),
+  ])("teléfono revisado con fuentes oficiales: %s -> %s", (codigo, esperado) => {
+    const ficha = todos.find((h) => h.id === `renipress-${codigo}`)!;
+    expect(numeroMarcable(ficha.telefono)).toBe(esperado);
+    expect(anexoDe(ficha.telefono)).toBeNull();
+    if (esperado === null) expect(ficha.telefono).toBeNull();
+  });
+
+  it("cada teléfono revisado dice su motivo, su fuente y su fecha", () => {
+    expect(Object.keys(TELEFONOS)).toHaveLength(23);
+    for (const [id, { motivo, fuente, fecha }] of Object.entries(TELEFONOS)) {
+      expect(motivo.length, id).toBeGreaterThan(20);
+      expect(fuente.length, id).toBeGreaterThan(10);
+      expect(fecha, id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+  });
+
+  it("el Centro Médico Naval sale una sola vez", () => {
+    expect(todos.filter((h) => /m[eé]dico naval/i.test(h.nombre)).map((h) => h.id)).toEqual([
+      "renipress-00008266",
+    ]);
   });
 
   it("el Hospital Augusto B. Leguia sale una sola vez, con los datos de RENIPRESS", () => {

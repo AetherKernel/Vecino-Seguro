@@ -5,6 +5,7 @@
  *
  * Quitar una entrada es una decisión: antes hay que comprobar que la fuente ya la corrigió.
  */
+import { TELEFONOS } from "./telefonos-hospitales.mjs";
 
 /** Fichas que no pueden aparecer en «hospitales cercanos». */
 export const EXCLUIDOS = {
@@ -16,13 +17,16 @@ export const EXCLUIDOS = {
     "Ninguna fuente pública confirma el punto y se presenta como clínica de cirugía ambulatoria.",
   "osm-way-442795790": "Instituto Nacional de Salud: laboratorio de salud pública, no atiende pacientes.",
   "osm-way-780628452": "Instituto de Salud Oral FAP: solo odontología.",
+  "osm-way-433817288":
+    "Centro Médico Naval repetido: es la ficha renipress-00008266, a unos 340 m. Traía el 207-1600, " +
+    "que es de la Dirección de Salud de la Marina y no del hospital (disamar.mil.pe, 2026-12-24).",
 };
 
 /** Lo mismo por nombre, por si la fuente publica la ficha con otro código. */
 export const NO_ATIENDE_URGENCIAS = /medicina legal|morgue|forense|odontolog|salud oral/i;
 
-/** Datos mal cargados o ausentes en RENIPRESS: manda lo de aquí. */
-export const CORREGIDOS = {
+/** Datos mal cargados o ausentes en RENIPRESS, sin contar los teléfonos de TELEFONOS. */
+const OTROS_DATOS = {
   // RENIPRESS lo ubica en Av. Rímac, San Juan de Lurigancho, pero su dirección es el pasaje San
   // Germán (Rímac). El edificio está en OpenStreetMap (way 391950856, operador: Policía Nacional
   // del Perú) y el Centro Materno Infantil Rímac, de la misma calle, queda a 95 m de ese punto.
@@ -34,7 +38,18 @@ export const CORREGIDOS = {
   // INEN: el registro dice «051-2016500». La central es (01) 201-6500, según
   // https://www.gob.pe/institucion/inen/contacto-y-numeros-de-emergencias (2026-12-24).
   "renipress-00006210": { telefono: "01-2016500" },
+  // Almenara: el registro dice «8.00 - 18.00», un horario parcial que no puede ser el de la
+  // emergencia de un hospital nacional (III-2). Se guarda sin horario hasta confirmarlo.
+  "renipress-00009251": { horario: null },
 };
+
+/** Todo lo corregido, por ficha: manda lo de aquí. */
+export const CORREGIDOS = Object.fromEntries(
+  [...new Set([...Object.keys(OTROS_DATOS), ...Object.keys(TELEFONOS)])].map((id) => [
+    id,
+    { ...OTROS_DATOS[id], ...(id in TELEFONOS ? { telefono: TELEFONOS[id].telefono } : {}) },
+  ]),
+);
 
 const sinTildes = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
