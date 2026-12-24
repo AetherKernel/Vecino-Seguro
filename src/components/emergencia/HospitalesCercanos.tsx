@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import {
+  anexoDe,
   formatearDistancia,
   HOSPITALES,
   hospitalesCercanos,
@@ -81,6 +82,7 @@ export function ListaCercanos({ cercanos }: { cercanos: Cercano[] }) {
     <ul className="divide-y divide-borde">
       {cercanos.map(({ establecimiento: e, distanciaM }) => {
         const marcable = numeroMarcable(e.telefono);
+        const anexo = marcable ? anexoDe(e.telefono) : null;
         return (
           <li key={e.id} className="space-y-1.5 py-3 first:pt-0 last:pb-0">
             <div className="flex items-start justify-between gap-3">
@@ -93,11 +95,14 @@ export function ListaCercanos({ cercanos }: { cercanos: Cercano[] }) {
               {[e.clasificacion, e.institucion, e.categoria, e.distrito].filter(Boolean).join(" · ")}
             </p>
             <p className="text-xs leading-relaxed text-suave">{textoHorario(e)}</p>
+            {anexo ? (
+              <p className="text-xs leading-relaxed text-suave">Al llamar, marca el anexo {anexo}.</p>
+            ) : null}
             <div className="flex gap-2">
               {marcable ? (
                 <a
                   href={`tel:${marcable}`}
-                  aria-label={`Llamar a ${e.nombre}`}
+                  aria-label={`Llamar a ${e.nombre}${anexo ? `, anexo ${anexo}` : ""}`}
                   className="toque flex flex-1 items-center justify-center rounded-xl bg-superficie-alta text-sm font-medium text-texto"
                 >
                   Llamar
