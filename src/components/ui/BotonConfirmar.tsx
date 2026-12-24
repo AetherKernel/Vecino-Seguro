@@ -18,12 +18,15 @@ export function BotonConfirmar({
   etiquetaConfirmar,
   onConfirmar,
   className,
+  nombre,
 }: {
   etiqueta: string;
   pregunta: string;
   etiquetaConfirmar: string;
   onConfirmar: () => void;
   className: string;
+  /** Nombre completo para lectores de pantalla, si la etiqueta no dice sobre qué actúa. */
+  nombre?: string;
 }) {
   const [preguntando, setPreguntando] = useState(false);
   const botonOrigen = useRef<HTMLButtonElement | null>(null);
@@ -42,7 +45,7 @@ export function BotonConfirmar({
 
   if (!preguntando) {
     return (
-      <button ref={botonOrigen} type="button" onClick={() => setPreguntando(true)} className={className}>
+      <button ref={botonOrigen} type="button" onClick={() => setPreguntando(true)} aria-label={nombre} className={className}>
         {etiqueta}
       </button>
     );
