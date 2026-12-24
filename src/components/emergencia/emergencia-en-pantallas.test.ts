@@ -60,3 +60,49 @@ describe("105, 116 y 106 donde alguien en peligro puede quedarse sin salida", ()
     expect(puerta.indexOf("<LlamadaUrgente")).toBeLessThan(puerta.indexOf("Continuar con Google"));
   });
 });
+
+describe("105, 116 y 106 con letra grande y en un celular (V2-024, 025, 027)", () => {
+  it("la rejilla pasa a menos columnas en vez de desbordar el nombre («Bomberos»)", () => {
+    const html = renderToStaticMarkup(createElement(LlamadaUrgente));
+    expect(html).toContain("auto-fit,minmax(min(100%,4.25rem),1fr)");
+    expect(html).not.toContain("grid-cols-3");
+    expect(html).toContain("min-w-0");
+    expect(html).toContain("[overflow-wrap:anywhere]");
+    // Y siguen siendo de 44 px como mínimo.
+    expect(html).toContain("toque");
+  });
+
+  it("global-error usa la misma rejilla y trae viewport y título (si no, un celular lo muestra ancho)", () => {
+    const html = renderToStaticMarkup(
+      createElement(ErrorGlobal, { error: new Error("x"), reset: () => {} }),
+    );
+    expect(html).toContain("repeat(auto-fit, minmax(min(100%, 4.25rem), 1fr))");
+    expect(html).toContain("min-width:0");
+    expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1"/>');
+    expect(html).toContain("<title>Vecino Seguro no pudo iniciar</title>");
+    // Los números van antes del texto y del botón, para verse con letra grande.
+    expect(html.indexOf('href="tel:105"')).toBeLessThan(html.indexOf("Recarga la página"));
+    expect(html.indexOf('href="tel:105"')).toBeLessThan(html.indexOf("Reintentar"));
+  });
+
+  it("en el error y la 404 los números van antes de los botones, para verse con letra grande", () => {
+    for (const ruta of ["../../app/error.tsx", "../../app/not-found.tsx"]) {
+      const fuente = leer(ruta);
+      expect(fuente.match(/<LlamadaUrgente/g)).toHaveLength(1);
+      const numeros = fuente.indexOf("<LlamadaUrgente");
+      // Justo después del título y antes del texto y de los botones.
+      expect(numeros).toBeGreaterThan(fuente.indexOf("</h1>"));
+      expect(numeros).toBeLessThan(fuente.indexOf("<p className"));
+      expect(numeros).toBeLessThan(fuente.indexOf("Ir al inicio"));
+    }
+    expect(leer("../../app/error.tsx").indexOf("<LlamadaUrgente")).toBeLessThan(
+      leer("../../app/error.tsx").indexOf("Reintentar"),
+    );
+  });
+
+  it("la 404 lleva tildes", () => {
+    const fuente = leer("../../app/not-found.tsx");
+    expect(fuente).toContain("El enlace está roto o la pantalla se movió.");
+    expect(fuente).not.toMatch(/esta roto|se movio/);
+  });
+});
