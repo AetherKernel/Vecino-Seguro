@@ -1,7 +1,7 @@
 "use client";
 
 import { signIn } from "next-auth/react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
 import { useApp } from "@/components/proveedores/AppProvider";
@@ -16,6 +16,8 @@ import { Aviso, EtiquetaSimulado, Tarjeta, TituloSeccion } from "@/components/ui
 import { obtenerCategoria } from "@/lib/categorias";
 import {
   RADIOS_DISPONIBLES_M,
+  TEXTO_CONTACTO_ANTERIOR,
+  esVinculoAnterior,
   estadoDeContacto,
   reporteMasCercano,
   telefonoParaLlamar,
@@ -54,6 +56,8 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
   const textoEstado =
     contacto.origen === "vinculo" && contacto.dejoDeCompartir
       ? "Dejó de compartir su ubicación"
+      : esVinculoAnterior(contacto)
+        ? TEXTO_CONTACTO_ANTERIOR
       : contacto.origen === "vinculo" && contacto.actualizadoEn === 0
         ? contacto.invitacionExpiraEn !== undefined && ahora >= contacto.invitacionExpiraEn
           ? "El código venció sin recibir su ubicación"
@@ -67,11 +71,10 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
             sin_compartir: "No está compartiendo su ubicación",
           }[estado];
 
-  const colorEstado = {
-    en_linea: "text-exito",
-    sin_senal: "text-ambar",
-    sin_compartir: "text-tenue",
-  }[estado];
+  const colorEstado =
+    esVinculoAnterior(contacto) && !contacto.dejoDeCompartir
+      ? "text-ambar"
+      : { en_linea: "text-exito", sin_senal: "text-ambar", sin_compartir: "text-tenue" }[estado];
 
   return (
     <Tarjeta como="div" className={enRiesgo ? "border-alerta/50" : ""}>
@@ -178,18 +181,27 @@ function FormularioContacto() {
   const [telefono, setTelefono] = useState("");
   const [relacion, setRelacion] = useState("");
   const [errorTelefono, setErrorTelefono] = useState<string | null>(null);
+  const botonAbrir = useRef<HTMLButtonElement | null>(null);
+  const primerCampo = useRef<HTMLInputElement | null>(null);
+  const estuvoAbierto = useRef(false);
+
+  // El botón y el formulario se reemplazan entre sí: sin esto, el foco se pierde al abrir y al cerrar.
+  useEffect(() => {
+    if (abierto) {
+      estuvoAbierto.current = true;
+      primerCampo.current?.focus();
+    } else if (estuvoAbierto.current) {
+      estuvoAbierto.current = false;
+      botonAbrir.current?.focus();
+    }
+  }, [abierto]);
 
   const valido = nombre.trim().length > 1 && telefono.trim() !== "";
-
-  // El botón que lo abrió desaparece: el foco pasa al primer campo.
-  const idNombre = useId();
-  useEffect(() => {
-    if (abierto) document.getElementById(idNombre)?.focus();
-  }, [abierto, idNombre]);
 
   if (!abierto) {
     return (
       <button
+        ref={botonAbrir}
         type="button"
         onClick={() => setAbierto(true)}
         className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-borde bg-superficie text-sm text-suave"
@@ -203,7 +215,7 @@ function FormularioContacto() {
   return (
     <Tarjeta como="div" className="space-y-3">
       <CampoTexto
-        id={idNombre}
+        ref={primerCampo}
         etiqueta="Nombre"
         value={nombre}
         onChange={(e) => setNombre(e.target.value.slice(0, 40))}
