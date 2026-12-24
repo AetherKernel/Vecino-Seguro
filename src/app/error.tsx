@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
 import { Icono } from "@/components/ui/Icono";
 
 /**
@@ -50,6 +51,8 @@ export default function ErrorApp({
           Ir al inicio
         </Link>
       </div>
+
+      <LlamadaUrgente className="mt-8 w-full max-w-xs text-left" />
     </div>
   );
 }

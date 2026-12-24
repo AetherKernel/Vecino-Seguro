@@ -1,5 +1,7 @@
 "use client";
 
+import { TELEFONOS_EMERGENCIA } from "@/lib/emergencias";
+
 /**
  * Ultima red de seguridad: se activa cuando falla el propio layout raiz.
  * Reemplaza <html> y <body> completos, asi que no puede usar los componentes
@@ -56,6 +58,43 @@ export default function ErrorGlobal({
           >
             Reintentar
           </button>
+          <p style={{ fontSize: "0.875rem", fontWeight: 600, margin: "2rem 0 0.5rem" }}>
+            Si estás en peligro, llama ahora.
+          </p>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+              gap: "0.5rem",
+            }}
+          >
+            {TELEFONOS_EMERGENCIA.map((t) => (
+              <a
+                key={t.numero}
+                href={`tel:${t.numero}`}
+                aria-label={`${t.numero} ${t.nombre}: llamar`}
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  minHeight: 56,
+                  padding: "0.5rem",
+                  borderRadius: "0.75rem",
+                  background: "#d63636",
+                  color: "#ffffff",
+                  textDecoration: "none",
+                }}
+              >
+                <span style={{ fontSize: "1.125rem", fontWeight: 700, lineHeight: 1 }}>
+                  {t.numero}
+                </span>
+                <span style={{ fontSize: "0.75rem", marginTop: 4, lineHeight: 1 }}>
+                  {t.nombre}
+                </span>
+              </a>
+            ))}
+          </div>
         </div>
       </body>
     </html>

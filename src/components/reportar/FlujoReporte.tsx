@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { HospitalesCercanos } from "@/components/emergencia/HospitalesCercanos";
+import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
@@ -194,6 +195,7 @@ export function FlujoReporte() {
         aria-label="Paso 1: elige qué está pasando"
         className="space-y-3 px-4 outline-none"
       >
+        <LlamadaUrgente />
         <p className="text-sm text-suave">¿Qué está pasando?</p>
         {/*
           sismo_sentido ya no se reporta a mano (ADR-042): el sismo llega del IGP y el

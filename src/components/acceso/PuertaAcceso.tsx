@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
+import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
 import { Icono } from "@/components/ui/Icono";
 import { rutaRequiereSesion } from "@/lib/acceso";
 
@@ -177,6 +178,8 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
 
       <h1 className="mt-4 text-xl font-semibold tracking-tight text-texto">{copy.titulo}</h1>
       <p className="mt-2 text-sm leading-relaxed text-suave">{copy.bajada}</p>
+
+      {pathname === "/reportar" ? <LlamadaUrgente className="mt-5" /> : null}
 
       <div className="mt-5 space-y-3">
         {error ? (
