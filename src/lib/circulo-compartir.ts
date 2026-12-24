@@ -1,3 +1,5 @@
+import { vigenciaDe, type OtorgamientoCirculo } from "./circulo-vinculos";
+
 /**
  * Qué decirle a quien aceptó compartir su ubicación (V1-009).
  *
@@ -28,6 +30,34 @@ export function estadoDeCompartir(
       return "esperando_permiso";
   }
 }
+
+/** Distingue cada vez que se acepta compartir: renovar el mismo vínculo cuenta como nueva. */
+export const claveDePrimerEnvio = (o: Pick<OtorgamientoCirculo, "vinculoId" | "otorgadoEn">) =>
+  `${o.vinculoId}:${o.otorgadoEn}`;
+
+/**
+ * Con quién compartes y todavía no recibió ninguna posición tuya. A esos se les envía en cuanto
+ * hay GPS, sin esperar al latido de 20 s; a los demás les toca con el latido, para que cada
+ * lectura del GPS no gaste el límite de escrituras del canal.
+ */
+export function pendientesDePrimerEnvio(
+  otorgamientos: readonly OtorgamientoCirculo[],
+  enviados: ReadonlySet<string>,
+  hayPosicion: boolean,
+  ahora: number,
+): OtorgamientoCirculo[] {
+  if (!hayPosicion) return [];
+  return otorgamientos.filter(
+    (o) => vigenciaDe(o, ahora) === "activo" && !enviados.has(claveDePrimerEnvio(o)),
+  );
+}
+
+/**
+ * Lo que lee quien va a compartir, después del alias de la otra persona y antes de aceptar. Los
+ * avisos se redondean a ~110 m; el Círculo no.
+ */
+export const TEXTO_UBICACION_EXACTA =
+  "verá tu ubicación exacta, no una zona aproximada, mientras tengas la app abierta.";
 
 /** Cómo volver a activar la ubicación cuando el navegador ya la bloqueó. */
 export const PASOS_PARA_ACTIVAR_UBICACION =

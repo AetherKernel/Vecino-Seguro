@@ -21,7 +21,7 @@ las atiende la misma app dentro de Vercel (ADR-124): cerrada responde 404 y sin 
 | `POST /api/circulo/:id/invitacion`; `PUT`, `GET`, `DELETE /api/circulo/:id` | sí | Buzón cifrado; escribir y revocar exigen `x-vecino-escritura` |
 
 Errores: `ErrorApi`. Límites por sesión y por IP guardados en Postgres. Ninguna ruta recibe identidad real ni
-coordenadas sin truncar.
+coordenadas sin truncar; la posición del Círculo es exacta, pero llega en un sobre cifrado que el servidor no puede abrir.
 
 ## MCP
 

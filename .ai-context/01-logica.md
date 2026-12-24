@@ -9,7 +9,7 @@
 - La identidad real nunca se muestra a la red: el alias público se deriva de la cuenta (`src/lib/identidad.ts`).
 - El autor, la hora, la zona y el hash de un reporte los fija el servidor desde la sesión; el cliente no los elige.
 - La API nunca devuelve direcciones seudónimas: entrega alias, conteos, `esMio` y `corroboradoPorMi`.
-- Las coordenadas se redondean a 3 decimales (~110 m) antes de salir del dispositivo y el servidor las vuelve a redondear al entrar (la del aviso y la de quien confirma); la base lo exige con un CHECK (migración 0006) y el repositorio en memoria igual (ADR-115) (`src/lib/geo.ts`, `estaRedondeada`).
+- Las coordenadas de un aviso (no las del Círculo, que viajan exactas y cifradas; quien comparte lo lee antes de aceptar) se redondean a 3 decimales (~110 m) antes de salir del dispositivo y el servidor las vuelve a redondear al entrar (la del aviso y la de quien confirma); la base lo exige con un CHECK (migración 0006) y el repositorio en memoria igual (ADR-115) (`src/lib/geo.ts`, `estaRedondeada`).
 - La evidencia pierde sus metadatos y se comprime en el dispositivo antes de subir (ADR-056, `src/lib/imagen.ts`).
 - Lo que se escala a la autoridad no lleva identidad: hash, categoría, zona y coordenada truncada.
 - Solo un envío real y aceptado se presenta como aviso a la autoridad; si no, la pantalla lo niega y ofrece llamar (ADR-111).
@@ -20,7 +20,7 @@
 - Cada sobre de posición del círculo lleva atado su vínculo (AAD de AES-GCM): fuera de su vínculo no se abre (ADR-117).
 - El registro por hashes es de solo anexar y no lleva datos personales; borrar un reporte elimina su sal (ADR-105).
 - El servidor del círculo solo ve sobres cifrados; la clave viaja en el fragmento del enlace.
-- Aceptar compartir la ubicación pide el permiso del navegador en ese mismo toque; la pantalla solo dice «Compartes tu ubicación» si ya salió una posición (`estadoDeCompartir`, `src/lib/circulo-compartir.ts`), y si está bloqueada explica cómo activarla. Un teléfono del Círculo solo se guarda si sirve para llamar (`validarTelefono`).
+- Aceptar compartir la ubicación pide el permiso del navegador en ese mismo toque; la pantalla solo dice «Compartes tu ubicación» si ya salió una posición (`estadoDeCompartir`, `src/lib/circulo-compartir.ts`; la primera se envía en cuanto hay GPS y las demás cada 20 s), y si está bloqueada explica cómo activarla. Un teléfono del Círculo solo se guarda si sirve para llamar (`validarTelefono`).
 - «Borrar mis datos» no crea alias ni clave nuevos mientras esa pantalla está abierta (`debeCrearIdentidad`).
 - Lo simulado se etiqueta dentro del producto.
 - Una categoría lleva siempre su icono, también dentro del punto del mapa, y nunca va rellena en un control: el relleno ámbar es para actuar (ADR-128). Los dibujos del mapa (`src/lib/mapa/marcas.ts`) repiten los de `Icono`: se cambian juntos.
