@@ -16,6 +16,8 @@ import { Aviso, EtiquetaSimulado, Tarjeta, TituloSeccion } from "@/components/ui
 import { obtenerCategoria } from "@/lib/categorias";
 import {
   RADIOS_DISPONIBLES_M,
+  TEXTO_CONTACTO_ANTERIOR,
+  esVinculoAnterior,
   estadoDeContacto,
   reporteMasCercano,
   telefonoParaLlamar,
@@ -54,6 +56,8 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
   const textoEstado =
     contacto.origen === "vinculo" && contacto.dejoDeCompartir
       ? "Dejó de compartir su ubicación"
+      : esVinculoAnterior(contacto)
+        ? TEXTO_CONTACTO_ANTERIOR
       : contacto.origen === "vinculo" && contacto.actualizadoEn === 0
         ? contacto.invitacionExpiraEn !== undefined && ahora >= contacto.invitacionExpiraEn
           ? "El código venció sin recibir su ubicación"
@@ -67,11 +71,10 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
             sin_compartir: "No está compartiendo su ubicación",
           }[estado];
 
-  const colorEstado = {
-    en_linea: "text-exito",
-    sin_senal: "text-ambar",
-    sin_compartir: "text-tenue",
-  }[estado];
+  const colorEstado =
+    esVinculoAnterior(contacto) && !contacto.dejoDeCompartir
+      ? "text-ambar"
+      : { en_linea: "text-exito", sin_senal: "text-ambar", sin_compartir: "text-tenue" }[estado];
 
   return (
     <Tarjeta como="div" className={enRiesgo ? "border-alerta/50" : ""}>

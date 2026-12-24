@@ -25,6 +25,7 @@ import {
   RADIO_AVISO_POR_DEFECTO_M,
   aplicarLectura,
   evaluarAvisos,
+  perdioFrescura,
   type AvisoCercania,
   type ContactoCirculo,
 } from "@/lib/circulo";
@@ -52,13 +53,19 @@ import {
   posicionSimulada,
   semillaDeTexto,
 } from "@/lib/circulo-simulacion";
-import { claveDePrimerEnvio, pendientesDePrimerEnvio } from "@/lib/circulo-compartir";
+import {
+  REINTENTOS_DE_CORTE,
+  anotarEnvio,
+  claveDePrimerEnvio,
+  insistir,
+  pendientesDePrimerEnvio,
+  type EnvioAlCirculo,
+} from "@/lib/circulo-compartir";
 import {
   leerSobre,
   publicarSobre,
   registrarInvitacion,
   revocarSobre,
-  type ResultadoCanal,
 } from "@/lib/circulo-transporte";
 import {
   duracionPorId,
@@ -90,14 +97,6 @@ import type { Coordenada } from "@/lib/tipos";
 
 export type { PermisoNotificacion };
 
-/**
- * Salud del canal de sobres, vista desde quien comparte (ADR-046):
- *  - "ok": las publicaciones llegan.
- *  - "fallando": las publicaciones estan fallando; el contacto vera "sin senal".
- *  - "no_disponible": esta version no tiene backend y el canal no existe.
- */
-export type EstadoCanal = "ok" | "fallando" | "no_disponible";
-
 /** "vencida": paso el plazo del codigo. "cortada": ya se habia dejado de compartir con el. */
 export type ResultadoAceptar = "ok" | "vencida" | "cortada";
 
@@ -117,8 +116,8 @@ interface EstadoCirculo {
   listo: boolean;
   /** Con quien compartes TU ubicacion (ADR-046). */
   otorgamientos: OtorgamientoCirculo[];
-  /** Salud del canal de sobres, para no fingir que se comparte cuando no llega. */
-  estadoCanal: EstadoCanal;
+  /** Último envío a cada vínculo, para no decir que se comparte cuando no sale. */
+  envios: Readonly<Record<string, EnvioAlCirculo>>;
   agregarContacto: (datos: NuevoContacto) => void;
   eliminarContacto: (id: string) => void;
   alternarCompartir: (id: string) => void;
@@ -145,7 +144,8 @@ interface EstadoCirculo {
   aceptarInvitacion: (invitacion: InvitacionCirculo, duracionId: string) => ResultadoAceptar;
   /**
    * Deja de compartir sin esperar el plazo. Decision unilateral de quien comparte: el
-   * telefono deja de enviar al momento. Devuelve false si no se pudo avisar al canal.
+   * telefono deja de enviar al momento. Devuelve false si el canal no respondio: el ultimo punto
+   * puede seguir viendose un rato, y se sigue intentando borrarlo.
    */
   revocarOtorgamiento: (vinculoId: string) => Promise<boolean>;
 }
@@ -169,7 +169,8 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
   const [permiso, setPermiso] = useState<PermisoNotificacion>("default");
   const [listo, setListo] = useState(false);
   const [otorgamientos, setOtorgamientos] = useState<OtorgamientoCirculo[]>([]);
-  const [estadoCanal, setEstadoCanal] = useState<EstadoCanal>("ok");
+  const [envios, setEnvios] = useState<Record<string, EnvioAlCirculo>>({});
+  const ultimaRevision = useRef(0);
 
   /** Punto alrededor del cual vagabundea cada contacto. No se persiste: se recalcula. */
   const bases = useRef<Map<string, Coordenada>>(new Map());
@@ -305,7 +306,10 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
         }),
       );
 
-      if (!vigente || cambios.size === 0) return;
+      if (!vigente) return;
+      const caduco = perdioFrescura(contactosRef.current, ultimaRevision.current, ahora);
+      ultimaRevision.current = ahora;
+      if (cambios.size === 0 && !caduco) return;
       setContactos((previos) => {
         const siguientes = previos.map((c) =>
           cambios.has(c.id) ? { ...c, ...cambios.get(c.id) } : c,
@@ -332,9 +336,8 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       if (!coordenada) return;
 
       const ahora = Date.now();
-      const resultados = await Promise.all(
-        destinatarios.map(async (otorgamiento) => {
-          if (vigenciaDe(otorgamiento, ahora) !== "activo") return null;
+      const enviar = async (otorgamiento: OtorgamientoCirculo) => {
+        try {
           const contenido: PosicionCompartida = {
             coordenada,
             precisionM: precision,
@@ -347,20 +350,28 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
             contenido,
             contextoDePosicion(otorgamiento.vinculoId),
           );
-          return publicarSobre(otorgamiento.vinculoId, otorgamiento.clave, sobre, 300);
-        }),
-      );
+          return await publicarSobre(otorgamiento.vinculoId, otorgamiento.clave, sobre, 300);
+        } catch {
+          // No se pudo ni cifrar: para quien comparte es lo mismo que no haber enviado.
+          return "fallo";
+        }
+      };
 
-      // La salud del canal se muestra, no se adivina: si las publicaciones fallan, quien
-      // comparte tiene que poder verlo.
-      const efectivos = resultados.filter((r): r is ResultadoCanal => r !== null);
-      if (efectivos.length === 0) return;
-      const nuevoEstado: EstadoCanal = efectivos.includes("no_disponible")
-        ? "no_disponible"
-        : efectivos.includes("fallo")
-          ? "fallando"
-          : "ok";
-      setEstadoCanal((previo) => (previo === nuevoEstado ? previo : nuevoEstado));
+      // Lo que pasó con cada envío se muestra, no se adivina.
+      await Promise.all(
+        destinatarios
+          .filter((o) => vigenciaDe(o, ahora) === "activo")
+          .map(async (o) => {
+            const resultado = await enviar(o);
+            // Cada uno se anota al terminar: uno colgado no esconde lo que paso con los demas.
+            setEnvios((previos) => anotarEnvio(previos, o.vinculoId, { resultado, en: ahora }));
+            // Si se corto mientras este envio iba en camino, pudo llegar despues del corte: se repite.
+            const cortado = otorgamientosRef.current.some(
+              (x) => x.vinculoId === o.vinculoId && x.revocadoEn !== null,
+            );
+            if (cortado) await revocarSobre(o.vinculoId, o.clave);
+          }),
+      );
     },
     [],
   );
@@ -538,7 +549,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
 
       // Quien observa registra el plazo: sin eso el canal no admite la primera escritura.
       const canal = await registrarInvitacion(invitacion.id, invitacion.expiraEn);
-      if (canal === "fallo") return { canal };
+      if (canal === "fallo" || canal === "sin_vinculo") return { canal: "fallo" };
 
       const contacto: ContactoCirculo = {
         id: `v-${invitacion.id}`,
@@ -602,7 +613,12 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       persistirOtorgamientos(
         otorgamientos.map((o) => (o.vinculoId === vinculoId ? { ...o, revocadoEn: ahora } : o)),
       );
-      return objetivo ? revocarSobre(vinculoId, objetivo.clave) : true;
+      if (!objetivo) return true;
+      // Sin canal, o si el canal no conoce el vinculo, no hay nada publicado que borrar.
+      const cortar = async () => (await revocarSobre(vinculoId, objetivo.clave)) !== "fallo";
+      if (await cortar()) return true;
+      void insistir(cortar, REINTENTOS_DE_CORTE.esperaMs, REINTENTOS_DE_CORTE.intentos);
+      return false;
     },
     [otorgamientos, persistirOtorgamientos],
   );
@@ -628,7 +644,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       permiso,
       listo,
       otorgamientos,
-      estadoCanal,
+      envios,
       agregarContacto,
       eliminarContacto,
       alternarCompartir,
@@ -652,7 +668,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       crearInvitacion,
       descartarAviso,
       eliminarContacto,
-      estadoCanal,
+      envios,
       habilitado,
       listo,
       otorgamientos,

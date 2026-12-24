@@ -1,4 +1,9 @@
-import { CIRCULO_API, PREFIJO_API, type SolicitudPublicarSobre } from "./api/contrato";
+import {
+  CIRCULO_API,
+  PREFIJO_API,
+  type ErrorApi,
+  type SolicitudPublicarSobre,
+} from "./api/contrato";
 import { tokenDeEscritura, type SobreCifrado } from "./circulo-cifrado";
 
 /**
@@ -11,10 +16,12 @@ import { tokenDeEscritura, type SobreCifrado } from "./circulo-cifrado";
  */
 
 /**
- * "no_disponible": no hay backend detras de /api (Next responde 404).
+ * "no_disponible": no hay backend detras de /api (Next responde 404, sin un ErrorApi).
+ * "sin_vinculo": hay canal, pero no conoce ese vinculo: nunca registro su invitacion. Es lo que
+ * pasa con los creados en la version anterior, y no se arregla reintentando.
  * "fallo": hay canal pero la llamada no salio (red, sesion, rechazo).
  */
-export type ResultadoCanal = "ok" | "no_disponible" | "fallo";
+export type ResultadoCanal = "ok" | "no_disponible" | "sin_vinculo" | "fallo";
 
 export interface LecturaBuzon {
   sobre: SobreCifrado | null;
@@ -24,8 +31,16 @@ export interface LecturaBuzon {
 
 const rutaDe = (vinculoId: string) => `${PREFIJO_API}/circulo/${encodeURIComponent(vinculoId)}`;
 
-const resultadoDe = (respuesta: Response): ResultadoCanal =>
-  respuesta.ok ? "ok" : respuesta.status === 404 ? "no_disponible" : "fallo";
+async function resultadoDe(respuesta: Response): Promise<ResultadoCanal> {
+  if (respuesta.ok) return "ok";
+  if (respuesta.status !== 404) return "fallo";
+  try {
+    const error = (await respuesta.json()) as Partial<ErrorApi> | null;
+    return error?.codigo === "no_encontrado" ? "sin_vinculo" : "no_disponible";
+  } catch {
+    return "no_disponible";
+  }
+}
 
 async function cabecerasDeEscritura(clave: string): Promise<Record<string, string>> {
   return { [CIRCULO_API.cabeceraEscritura]: await tokenDeEscritura(clave) };
@@ -58,7 +73,7 @@ export async function registrarInvitacion(
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ expiraEn }),
     });
-    return resultadoDe(respuesta);
+    return await resultadoDe(respuesta);
   } catch {
     return "fallo";
   }
@@ -77,7 +92,7 @@ export async function publicarSobre(
       headers: { "content-type": "application/json", ...(await cabecerasDeEscritura(clave)) },
       body: JSON.stringify(cuerpo),
     });
-    return resultadoDe(respuesta);
+    return await resultadoDe(respuesta);
   } catch {
     return "fallo";
   }
@@ -95,14 +110,14 @@ export async function leerSobre(vinculoId: string): Promise<LecturaBuzon | null>
 }
 
 /** Revoca el vinculo: el servidor borra el sobre y recuerda que se corto. */
-export async function revocarSobre(vinculoId: string, clave: string): Promise<boolean> {
+export async function revocarSobre(vinculoId: string, clave: string): Promise<ResultadoCanal> {
   try {
     const respuesta = await fetch(rutaDe(vinculoId), {
       method: "DELETE",
       headers: await cabecerasDeEscritura(clave),
     });
-    return respuesta.ok;
+    return await resultadoDe(respuesta);
   } catch {
-    return false;
+    return "fallo";
   }
 }
