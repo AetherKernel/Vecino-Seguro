@@ -264,6 +264,19 @@ describe("medidas del núcleo (ADR-135)", () => {
       "button",
     );
 
+  it("el borde de los filtros se ve en todos los estilos: 3:1 contra lo que tienen al lado", () => {
+    for (const tono of ["marca", "info"] as const) {
+      const [elegido, otro] = chips("a", tono);
+      expect(elegido).toMatch(new RegExp(`\\bborder-${tono}(?!/)\\b`));
+      expect(otro).toContain("border-tenue");
+      for (const { id, colores } of ESTILOS_INCLUIDOS)
+        for (const fondo of [colores.fondo, colores.superficie]) {
+          expect(razonContraste(colores[tono], fondo), `${id} ${tono}`).toBeGreaterThanOrEqual(3);
+          expect(razonContraste(colores.tenue, fondo), `${id} tenue`).toBeGreaterThanOrEqual(3);
+        }
+    }
+  });
+
   it("botones con radio de control, avisos con radio de panel y filtros como píldora", () => {
     for (const t of ["chico", "normal", "grande"] as const) expect(clasesDeBoton("primario", t), t).toContain("rounded-xl");
     expect(leer("src/components/ui/primitivos.tsx")).toMatch(/rounded-tarjeta border p-/);

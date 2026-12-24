@@ -40,8 +40,8 @@ export function GrupoChips<V extends string>({
   className?: string;
 }) {
   const activa = {
-    marca: "chip-marca border-marca/50 text-marca",
-    info: "chip-info border-info/50 text-info",
+    marca: "chip-marca border-marca text-marca",
+    info: "chip-info border-info text-info",
   }[tono];
   return (
     <div
@@ -65,7 +65,7 @@ export function GrupoChips<V extends string>({
                 ? // La tira corta lo que sale de ella: el contorno de foco va por dentro del chip.
                   "shrink-0 whitespace-nowrap focus-visible:-outline-offset-4!"
                 : "max-w-full"
-            } ${esActiva ? (o.categoria ? "chip-tipo text-texto" : activa) : "border-borde bg-superficie text-suave"}`}
+            } ${esActiva ? (o.categoria ? "chip-tipo text-texto" : activa) : "border-tenue bg-superficie text-suave"}`}
             style={
               esActiva && o.categoria
                 ? ({ "--color-chip": o.categoria.color, borderColor: o.categoria.color } as CSSProperties)
