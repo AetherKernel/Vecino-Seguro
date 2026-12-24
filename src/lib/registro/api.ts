@@ -6,6 +6,7 @@ import {
   type ReportePublico,
   type RespuestaMisDatos,
 } from "../api/contrato";
+import { truncarCoordenada } from "../geo";
 import type { Reporte } from "../tipos";
 import {
   fallo,
@@ -179,7 +180,8 @@ export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): Adaptado
       const r = await pedir(
         "POST",
         `/reportes/${encodeURIComponent(idReporte)}/corroboraciones`,
-        { ubicacion },
+        // ADR-115: la posicion exacta no sale del dispositivo.
+        { ubicacion: ubicacion ? truncarCoordenada(ubicacion) : null },
       );
       if (!r.ok) return r;
       const reporte = leerReporte(r.datos.reporte);

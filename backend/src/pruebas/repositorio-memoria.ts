@@ -6,6 +6,7 @@ import type {
   ReciboRegistro,
   TipoEntradaRegistro,
 } from "../../../src/lib/api/contrato";
+import { estaRedondeada } from "../../../src/lib/geo";
 import type {
   DatosDeAutor,
   EstadoBuzon,
@@ -105,6 +106,8 @@ export class RepositorioMemoria implements Repositorio {
   }
 
   async insertarReporte(nuevo: NuevoReporte, ahora: number): Promise<FilaReporte> {
+    // Igual que el CHECK de la base (migracion 0006): nunca se guarda una coordenada sin redondear.
+    if (!estaRedondeada(nuevo.coordenada)) throw new Error("check: la coordenada llego sin redondear (ADR-115)");
     const sal = randomBytes(16).toString("hex");
     const reciboRegistro = this.encadenar("reporte", sha256(`${sal}|${nuevo.contentHash}`), ahora);
     const guardado: Guardado = { fila: { ...nuevo, corroboradores: [], oculto: false }, sal, reciboRegistro };

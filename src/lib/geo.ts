@@ -30,6 +30,16 @@ export function truncarCoordenada(c: Coordenada): Coordenada {
 }
 
 /**
+ * ¿La coordenada ya está redondeada a `DECIMALES_PRECISION` decimales? Es la misma regla que
+ * `truncarCoordenada` aplica y que la base de datos exige en `reportes` (ADR-115): lo que no
+ * cumple no se guarda.
+ */
+export function estaRedondeada(c: Coordenada): boolean {
+  const r = truncarCoordenada(c);
+  return aMicrogrados(r.lat) === aMicrogrados(c.lat) && aMicrogrados(r.lng) === aMicrogrados(c.lng);
+}
+
+/**
  * Microgrados enteros (`latE6`, `lngE6`): el formato del hash canonico. Los enteros evitan que dos clientes con
  * distinta representacion de punto flotante produzcan hashes distintos.
  */

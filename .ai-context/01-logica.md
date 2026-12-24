@@ -9,7 +9,7 @@
 - La identidad real nunca se muestra a la red: el alias público se deriva de la cuenta (`src/lib/identidad.ts`).
 - El autor, la hora, la zona y el hash de un reporte los fija el servidor desde la sesión; el cliente no los elige.
 - La API nunca devuelve direcciones seudónimas: entrega alias, conteos, `esMio` y `corroboradoPorMi`.
-- Las coordenadas se redondean a 3 decimales (~110 m) antes de salir del dispositivo, igual en el frontend y en el backend (ADR-115) (`src/lib/geo.ts`).
+- Las coordenadas se redondean a 3 decimales (~110 m) antes de salir del dispositivo y el servidor las vuelve a redondear al entrar (la del aviso y la de quien confirma); la base lo exige con un CHECK (migración 0006) y el repositorio en memoria igual (ADR-115) (`src/lib/geo.ts`, `estaRedondeada`).
 - La evidencia pierde sus metadatos y se comprime en el dispositivo antes de subir (ADR-056, `src/lib/imagen.ts`).
 - Lo que se escala a la autoridad no lleva identidad: hash, categoría, zona y coordenada truncada.
 - Solo un envío real y aceptado se presenta como aviso a la autoridad; si no, la pantalla lo niega y ofrece llamar (ADR-111).

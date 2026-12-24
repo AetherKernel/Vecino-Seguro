@@ -12,7 +12,7 @@ en local se usa `docker compose` o un Postgres propio.
 
 | Tabla | Qué guarda | Privacidad |
 |---|---|---|
-| `reportes` | reporte, coordenada en microgrados, alias y dirección seudónima, `content_hash`, sal, `oculto` | solo coordenadas truncadas a 4 decimales (CHECK); se borra de verdad |
+| `reportes` | reporte, coordenada en microgrados, alias y dirección seudónima, `content_hash`, sal, `oculto` | solo coordenadas redondeadas a 3 decimales, ~110 m (CHECK de las migraciones 0002 y 0006, ADR-115); se borra de verdad |
 | `corroboraciones` | quién confirmó, cuándo, sal | una por persona y reporte; cascada |
 | `registro_hashes` | secuencia, tipo, compromiso, hashAnterior, hashEntrada, hora | sin datos personales ni coordenadas; solo anexar (triggers) |
 | `consentimientos` | versión aceptada, fecha y dos casillas opcionales (ADR-108) | se borra con la cuenta |

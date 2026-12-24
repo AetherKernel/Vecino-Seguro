@@ -113,15 +113,21 @@ describe("adaptador api", () => {
     expect(r.ok && r.reporte.esMio).toBe(true);
   });
 
-  it("corrobora enviando la ubicacion al reporte correcto", async () => {
+  it("corrobora enviando la ubicacion al reporte correcto, redondeada a ~110 m (ADR-115)", async () => {
     const { adaptador, fetchFn } = crear(json({ ok: true, reporte: publico() }));
-    const ubicacion = { lat: -12.0464, lng: -77.0428 };
-    const r = await adaptador.corroborar("a/b", ubicacion, IDENTIDAD);
+    // El GPS entrega la posicion exacta; al servidor solo llega redondeada.
+    const r = await adaptador.corroborar("a/b", { lat: -12.046412, lng: -77.042838 }, IDENTIDAD);
 
     const { url, init } = llamada(fetchFn);
     expect(url).toBe("/api/reportes/a%2Fb/corroboraciones");
-    expect(JSON.parse(String(init.body))).toEqual({ ubicacion });
+    expect(JSON.parse(String(init.body))).toEqual({ ubicacion: { lat: -12.046, lng: -77.043 } });
     expect(r.ok).toBe(true);
+  });
+
+  it("sin ubicacion manda null, no una coordenada inventada", async () => {
+    const { adaptador, fetchFn } = crear(json({ ok: true, reporte: publico() }));
+    await adaptador.corroborar("r1", null, IDENTIDAD);
+    expect(JSON.parse(String(llamada(fetchFn).init.body))).toEqual({ ubicacion: null });
   });
 
   it("borra un reporte", async () => {

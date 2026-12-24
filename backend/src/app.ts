@@ -381,7 +381,8 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
 
     const evaluacion = evaluarCorroboracion({
       corroborador: sesion.direccion,
-      ubicacionCorroborador: solicitud.ubicacion,
+      // ADR-115: la ubicacion de quien confirma se redondea al entrar, igual que la del aviso.
+      ubicacionCorroborador: solicitud.ubicacion ? truncarCoordenada(solicitud.ubicacion) : null,
       reporte: {
         autorDireccion: fila.autorDireccion,
         coordenada: fila.coordenada,

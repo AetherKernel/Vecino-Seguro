@@ -472,8 +472,8 @@
     },
     {
       "tema": "Ubicación redondeada",
-      "queHacemos": "La app redondea la ubicación de un aviso a unos 110 m antes de guardarla o enviarla (ADR-115).",
-      "queFaltaria": "El servidor todavía acepta coordenadas a ~11 m: la regla de 110 m solo la aplica el cliente y falta validarla en el backend. Los avisos guardados antes de ADR-115 conservan unos 11 m en el teléfono de quien los hizo."
+      "queHacemos": "La app redondea la ubicación de un aviso a unos 110 m antes de enviarla; el servidor la vuelve a redondear al recibirla, también la de quien confirma un aviso, y la base de datos rechaza cualquier valor más preciso (ADR-115).",
+      "queFaltaria": "Los avisos guardados antes de ADR-115 conservan unos 11 m en el teléfono de quien los hizo."
     },
     {
       "tema": "Detección de distrito",
