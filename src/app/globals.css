@@ -371,6 +371,11 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 .mapa-maplibre .maplibregl-ctrl-attrib-inner a {
   color: var(--color-texto);
   text-decoration: underline;
+  /* Los enlaces de la atribución son obligatorios y se tocan con el dedo: 44 px (V2-018). */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 6px;
 }
 
 .mapa-maplibre .maplibregl-ctrl-attrib-button {

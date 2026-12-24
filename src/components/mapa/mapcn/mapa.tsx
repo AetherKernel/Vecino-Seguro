@@ -91,6 +91,8 @@ export function Mapa({
   const [mapa, setMapa] = useState<MapLibreGL.Map | null>(null);
   const [cargado, setCargado] = useState(false);
   const [estiloListo, setEstiloListo] = useState(false);
+  /** El mapa base no cargó: la capa de carga ya no habla ni los controles se ofrecen (V2-021). */
+  const [fallido, setFallido] = useState(false);
   const inicial = useRef({ estilo, centro, zoom, paleta });
   const paletaActual = useRef(paleta);
   paletaActual.current = paleta;
@@ -113,6 +115,7 @@ export function Mapa({
     const fallar = (motivo: string) => {
       if (fallado || cancelado) return;
       fallado = true;
+      setFallido(true);
       alFallo.current?.(motivo);
     };
 
@@ -158,6 +161,7 @@ export function Mapa({
         temporizador = setTimeout(() => fallar("tiempo"), ESPERA_MAXIMA_MS);
         m.on("load", () => {
           clearTimeout(temporizador);
+          setFallido(false);
           setCargado(true);
           alListo.current?.();
         });
@@ -216,15 +220,19 @@ export function Mapa({
   return (
     <Contexto.Provider value={valor}>
       <div ref={contenedor} className={`relative h-full w-full ${className}`}>
-        {mapa ? children : null}
-        {/* Hasta el primer dibujo el recuadro no queda en negro sin decir nada (V2-003). */}
+        {/* Mientras no hay mapa dibujado, los controles no se enfocan ni se tocan (V2-021). */}
+        <div className="contents" inert={!(cargado && estiloListo) || undefined}>
+          {mapa ? children : null}
+        </div>
+        {/* Hasta el primer dibujo el recuadro no queda en negro sin decir nada (V2-003); si falló, solo el fondo. */}
         {!(cargado && estiloListo) ? (
           <div
-            role="status"
+            role={fallido ? undefined : "status"}
+            aria-hidden={fallido || undefined}
             className="pointer-events-none absolute inset-0 z-10 grid place-items-center text-xs"
             style={{ background: paleta.fondo, color: paleta.texto }}
           >
-            Cargando mapa…
+            {fallido ? null : "Cargando mapa…"}
           </div>
         ) : null}
       </div>

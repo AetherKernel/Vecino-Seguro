@@ -1,4 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -289,5 +291,38 @@ describe("Últimos leves de la v2 (V2-010, 013, 014, 017)", () => {
     expect(m).toContain('"Map.Title": "Mapa de avisos"');
     expect(m).toContain('"NavigationControl.ZoomIn"');
     expect(leer("./mapa/BuscarDistrito.tsx")).toContain("Cerrar la lista de distritos");
+  });
+});
+
+describe("Cortar el compartir no pasa inadvertido (integración)", () => {
+  it("el consentimiento y la confirmación dicen que la otra persona se entera", () => {
+    const f = leer("./circulo/VincularCirculo.tsx");
+    expect(f).not.toMatch(/sin\s+avisar/);
+    expect(f).toContain("Esa");
+    expect(f).toContain("verá en unos segundos que dejaste de compartir");
+    expect(f).toContain("? Esa persona verá que dejaste de compartir.`");
+  });
+
+  it("ningún texto de la app promete cortar «sin avisar»", () => {
+    const raiz = fileURLToPath(new URL("..", import.meta.url));
+    const archivos = (dir: string): string[] =>
+      readdirSync(dir).flatMap((nombre) => {
+        const ruta = join(dir, nombre);
+        if (statSync(ruta).isDirectory()) return nombre === "node_modules" ? [] : archivos(ruta);
+        return /\.(tsx?|json)$/.test(nombre) && !/\.test\./.test(nombre) ? [ruta] : [];
+      });
+    expect(archivos(raiz).filter((r) => /sin\s+avisar/.test(readFileSync(r, "utf8")))).toEqual([]);
+  });
+});
+
+describe("Capa de carga y atribución del mapa completo (V2-018, V2-021)", () => {
+  it("si el mapa falla, la capa de carga calla y los controles no se ofrecen", () => {
+    const f = leer("./mapa/mapcn/mapa.tsx");
+    expect(f).toContain("role={fallido ? undefined");
+    expect(f).toContain("inert={!(cargado && estiloListo) || undefined}");
+  });
+
+  it("los enlaces de atribución de MapLibre miden 44 px (V2-018)", () => {
+    expect(leer("../app/globals.css")).toMatch(/maplibregl-ctrl-attrib-inner a \{[^}]*min-height: 44px/s);
   });
 });
