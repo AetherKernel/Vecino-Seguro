@@ -10,7 +10,11 @@ import {
 } from "./circulo-compartir";
 import { crearPublicador } from "./circulo-publicador";
 import type { OtorgamientoCirculo } from "./circulo-vinculos";
-import { UBICACION_INICIAL, type UbicacionDelTelefono } from "./seguidor-ubicacion";
+import {
+  UBICACION_INICIAL,
+  crearSeguidorDeUbicacion,
+  type UbicacionDelTelefono,
+} from "./seguidor-ubicacion";
 
 const AHORA = 1_754_500_000_000;
 const TURNO_MS = 20_000;
@@ -196,5 +200,97 @@ describe("un permiso cortado", () => {
     t.cortado.mockReturnValue(true);
     await pasan(TURNO_MS);
     expect(t.enviar).not.toHaveBeenCalled();
+  });
+});
+
+describe("lo que pasa de verdad, de punta a punta", () => {
+  it("un error, un minuto sin GPS y una lectura nueva: se corta, y vuelve a salir enseguida", async () => {
+    const t = compartiendo();
+    let bien: PositionCallback = () => undefined;
+    let mal: PositionErrorCallback = () => undefined;
+    const seguidor = crearSeguidorDeUbicacion({
+      gps: () => ({
+        watchPosition: (ok, error) => {
+          bien = ok;
+          mal = error!;
+          return 1;
+        },
+        clearWatch: () => undefined,
+        // El GPS está apagado: la lectura suelta también falla.
+        getCurrentPosition: (_ok, error) => void setTimeout(() => error!(SIN_SENAL), 18_000),
+      }),
+      alCambiar: (u) => {
+        const leyo = u.actualizadoEn !== t.e.ubicacion.actualizadoEn;
+        t.e.ubicacion = u;
+        if (leyo) void t.publicador.alLeer();
+      },
+    });
+    t.comprobar.mockImplementation(seguidor.comprobar);
+    const SIN_SENAL = { code: 2, PERMISSION_DENIED: 1 } as GeolocationPositionError;
+    const lectura = (lat: number) =>
+      ({ coords: { latitude: lat, longitude: -77, accuracy: 10 } }) as GeolocationPosition;
+
+    seguidor.permisoAlAbrir("granted");
+    bien(lectura(-12));
+    await pasan(TURNO_MS);
+    expect(t.envio()).toBe("enviada");
+
+    mal(SIN_SENAL);
+    await pasan(5 * 60_000);
+    const alCortar = t.enviar.mock.calls.length;
+    expect(alCortar).toBeLessThanOrEqual(4);
+    expect(t.pantalla()).toBe("no_disponible");
+    await pasan(5 * 60_000);
+    expect(t.enviar).toHaveBeenCalledTimes(alCortar);
+
+    // Vuelve la señal: sin esperar el turno, y sin decir «Revisa tu conexión».
+    bien(lectura(-12.3));
+    expect(t.pantalla()).toBe("compartiendo");
+    expect(t.envio()).toBe("enviando");
+    await pasan(0);
+    expect(t.latitudes().at(-1)).toBe(-12.3);
+    expect(t.enviar).toHaveBeenCalledTimes(alCortar + 1);
+    expect(t.envio()).toBe("enviada");
+    await pasan(TURNO_MS);
+    expect(t.enviar).toHaveBeenCalledTimes(alCortar + 2);
+  });
+
+  it("entra otra cuenta con un envío en camino: ni se anota ni se corta el permiso de la primera", async () => {
+    const t = compartiendo();
+    let terminar: (r: EnvioAlCirculo["resultado"]) => void = () => undefined;
+    t.enviar.mockImplementationOnce(() => new Promise((listo) => (terminar = listo)));
+    await t.leer(-12);
+    await pasan(TURNO_MS);
+    expect(t.enviar).toHaveBeenCalledTimes(1);
+
+    // Ana cierra sesión y entra Beto, que no comparte con nadie.
+    t.e.dueno = null;
+    t.e.permisos = [];
+    await pasan(TURNO_MS);
+    t.e.dueno = "beto";
+    t.cortado.mockReturnValue(true);
+    terminar("ok");
+    await pasan(TURNO_MS);
+    expect(t.enviar).toHaveBeenCalledTimes(1);
+    expect(t.cortar).not.toHaveBeenCalled();
+    expect(t.e.envios).toEqual({});
+
+    // Ana vuelve: su permiso sigue vivo y se le envía otra vez.
+    t.e.dueno = "ana";
+    t.e.permisos = [PEPE];
+    t.cortado.mockReturnValue(false);
+    await t.leer(-12.4);
+    await pasan(TURNO_MS);
+    expect(t.latitudes().at(-1)).toBe(-12.4);
+  });
+
+  it("lo que se esperaba con un permiso no cuenta para el siguiente", async () => {
+    const t = compartiendo();
+    await pasan(5 * 60_000);
+    expect(t.e.sinEnviarDesde).toBe(AHORA + TURNO_MS);
+    t.publicador.detener();
+    expect(t.e.sinEnviarDesde).toBeNull();
+    await t.publicador.publicar([PEPE]);
+    expect(t.e.sinEnviarDesde).toBe(Date.now());
   });
 });
