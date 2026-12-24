@@ -11,6 +11,7 @@ import {
   Tooltip,
   useMap,
   useMapEvents,
+  ZoomControl,
 } from "react-leaflet";
 import { obtenerCategoria } from "@/lib/categorias";
 import { posicionesParaMapa } from "@/lib/geo";
@@ -54,9 +55,9 @@ function iconoReporte(color: string, activo: boolean): L.DivIcon {
   return L.divIcon({
     className: "marcador-reporte",
     html: `<span style="color:${color};background:${color};transform:scale(${escala})"></span>`,
-    // 28 px de area de toque (WCAG 2.2: minimo 24); el punto visible sigue midiendo 14.
-    iconSize: [28, 28],
-    iconAnchor: [14, 14],
+    // 44 px de area de toque (V1-017); el punto visible sigue midiendo 14.
+    iconSize: [44, 44],
+    iconAnchor: [22, 22],
   });
 }
 
@@ -197,6 +198,8 @@ export default function MapaLeaflet({
         maxZoom={19}
       />
 
+      {/* Botones + y − para quien no puede hacer pinza (V1-018). */}
+      <ZoomControl position="bottomright" zoomInTitle="Acercar el mapa" zoomOutTitle="Alejar el mapa" />
       <AjustarTamano />
       <Encuadre onMover={onMover} />
       <Seguir lat={centro.lat} lng={centro.lng} zoom={zoom} intento={intento} />

@@ -59,6 +59,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="es">
       <body className="min-h-dvh bg-fondo text-texto antialiased">
+        {/* Con teclado, salta la barra lateral y va directo al contenido (V1-031). */}
+        <a
+          href="#contenido"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-xl focus:bg-marca focus:px-4 focus:py-3 focus:text-sm focus:font-semibold focus:text-fondo"
+        >
+          Saltar al contenido
+        </a>
         {/* El layout es server component: aqui se decide si hay login sin exponer credenciales. */}
         <SesionProvider googleDisponible={googleConfigurado()}>
           {/* Privy (ADR-050): passthrough puro sin App ID. Va antes de AppProvider para
@@ -79,7 +86,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   */}
                   <div className="md:pl-60">
                     <div className="mx-auto flex min-h-dvh max-w-lg flex-col md:max-w-2xl">
-                      <main className="flex-1 espacio-barra md:pb-10">{children}</main>
+                      <main id="contenido" tabIndex={-1} className="flex-1 espacio-barra outline-none md:pb-10">
+                        {children}
+                      </main>
                       {/*
                         Redes del proyecto al pie de cada pagina (ADR-055). El -mt-10
                         recupera parte del colchon que main deja para la barra movil;

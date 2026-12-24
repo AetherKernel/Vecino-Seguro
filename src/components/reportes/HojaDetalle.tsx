@@ -40,12 +40,44 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
   const cerrarRef = useRef(onCerrar);
   cerrarRef.current = onCerrar;
 
+  const hojaRef = useRef<HTMLDivElement | null>(null);
+  const cerrarBotonRef = useRef<HTMLButtonElement | null>(null);
+
   useEffect(() => {
+    // El foco entra a la hoja al abrirla, se queda dentro mientras esté abierta y vuelve a
+    // donde estaba al cerrarla: con teclado o lector de pantalla no se sigue por la página
+    // de atrás (V1-019).
+    const previo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    cerrarBotonRef.current?.focus();
+
     const alPulsar = (e: KeyboardEvent) => {
-      if (e.key === "Escape") cerrarRef.current();
+      if (e.key === "Escape") {
+        cerrarRef.current();
+        return;
+      }
+      if (e.key !== "Tab" || !hojaRef.current) return;
+      const enfocables = Array.from(
+        hojaRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), summary, input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      const primero = enfocables[0];
+      const ultimo = enfocables[enfocables.length - 1];
+      if (!primero || !ultimo) return;
+      const actual = document.activeElement;
+      if (e.shiftKey && (actual === primero || !hojaRef.current.contains(actual))) {
+        e.preventDefault();
+        ultimo.focus();
+      } else if (!e.shiftKey && (actual === ultimo || !hojaRef.current.contains(actual))) {
+        e.preventDefault();
+        primero.focus();
+      }
     };
     window.addEventListener("keydown", alPulsar);
-    return () => window.removeEventListener("keydown", alPulsar);
+    return () => {
+      window.removeEventListener("keydown", alPulsar);
+      previo?.focus();
+    };
   }, []);
 
   return (
@@ -57,6 +89,7 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
       onClick={onCerrar}
     >
       <div
+        ref={hojaRef}
         className="subir-hoja max-h-[85dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border-t border-borde bg-superficie pb-8"
         onClick={(e) => e.stopPropagation()}
       >
@@ -79,6 +112,7 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
             </div>
           </div>
           <button
+            ref={cerrarBotonRef}
             type="button"
             onClick={onCerrar}
             aria-label="Cerrar"

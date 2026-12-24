@@ -2,6 +2,7 @@
 
 import { signIn } from "next-auth/react";
 import { useState } from "react";
+import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { VincularCirculo } from "@/components/circulo/VincularCirculo";
@@ -168,13 +169,13 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
             </select>
           </div>
 
-          <button
-            type="button"
-            onClick={() => eliminarContacto(contacto.id)}
+          <BotonConfirmar
+            etiqueta="Quitar del círculo"
+            pregunta={`¿Quitar a ${contacto.nombre} de tu círculo? Dejarás de ver dónde está.`}
+            etiquetaConfirmar="Sí, quitar"
+            onConfirmar={() => eliminarContacto(contacto.id)}
             className="toque w-full rounded-xl border border-alerta/40 text-sm font-medium text-alerta"
-          >
-            Quitar del círculo
-          </button>
+          />
         </div>
       ) : null}
     </div>
@@ -467,15 +468,17 @@ export function PanelCirculo() {
         </ul>
       </section>
 
-      <section>
-        <button
-          type="button"
-          onClick={reiniciarCirculo}
-          className="toque w-full rounded-xl border border-borde bg-superficie-alta text-sm font-medium text-suave"
-        >
-          Vaciar mi círculo
-        </button>
-      </section>
+      {contactos.length > 0 ? (
+        <section>
+          <BotonConfirmar
+            etiqueta="Vaciar mi círculo"
+            pregunta="¿Quitar a todas las personas de tu círculo? No se puede deshacer."
+            etiquetaConfirmar="Sí, vaciar"
+            onConfirmar={reiniciarCirculo}
+            className="toque w-full rounded-xl border border-borde bg-superficie-alta text-sm font-medium text-suave"
+          />
+        </section>
+      ) : null}
     </div>
   );
 }

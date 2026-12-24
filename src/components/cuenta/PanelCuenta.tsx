@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { EnlacesLegales } from "@/components/legal/EnlacesLegales";
 import { useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { AccesoGoogle } from "@/components/cuenta/AccesoGoogle";
@@ -110,15 +110,9 @@ export function PanelCuenta() {
         <h2 className="etiqueta-seccion mb-2">Tus datos</h2>
         <BorrarDatosLocales />
         <p className="mt-2 text-xs leading-relaxed text-tenue">
-          Tus reportes y tu Círculo viven en este teléfono. Aquí los borras todos de una vez.{" "}
-          <Link href="/privacidad" className="underline">
-            Privacidad
-          </Link>{" "}
-          ·{" "}
-          <Link href="/terminos" className="underline">
-            Términos
-          </Link>
+          Tus reportes y tu Círculo viven en este teléfono. Aquí los borras todos de una vez.
         </p>
+        <EnlacesLegales conAcerca={false} />
       </section>
 
       {detalle ? <HojaDetalle reporte={detalle} onCerrar={() => setDetalle(null)} /> : null}

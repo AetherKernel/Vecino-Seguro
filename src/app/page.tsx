@@ -1,3 +1,4 @@
+import { EnlacesLegales } from "@/components/legal/EnlacesLegales";
 import Link from "next/link";
 import { HospitalesCercanos } from "@/components/emergencia/HospitalesCercanos";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
@@ -165,19 +166,7 @@ export default function PaginaInicio() {
           Vecino Seguro no es una institución del Estado ni reemplaza a la policía o al
           serenazgo.
         </p>
-        <p className="text-xs text-suave">
-          <Link href="/acerca" className="underline">
-            Acerca de
-          </Link>
-          {" · "}
-          <Link href="/privacidad" className="underline">
-            Privacidad
-          </Link>
-          {" · "}
-          <Link href="/terminos" className="underline">
-            Términos
-          </Link>
-        </p>
+        <EnlacesLegales />
       </footer>
     </div>
   );

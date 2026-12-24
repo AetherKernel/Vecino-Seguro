@@ -60,6 +60,9 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   overscroll-behavior-y: none;
+  /* El navegador no agranda por su cuenta el texto de una pantalla: ya respeta el tamaño de letra del sistema (V1-026). */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -163,6 +166,27 @@ body {
   background: #14181e;
   color: #e9eef4;
   border-color: #272e38;
+  /* Botones de 44 px: se tocan con el dedo (V1-018). */
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  font-size: 22px;
+}
+
+/* El + y − van encima del botón de ubicación (abajo a la derecha). */
+.mapa-oscuro.leaflet-container .leaflet-bottom.leaflet-right .leaflet-control-zoom {
+  margin-bottom: 4.5rem;
+  margin-right: 0.75rem;
+}
+
+/* Los enlaces de la atribución son obligatorios: se dejan con un área de toque razonable. */
+.mapa-oscuro.leaflet-container .leaflet-control-attribution {
+  font-size: 11px;
+}
+
+.mapa-oscuro.leaflet-container .leaflet-control-attribution a {
+  display: inline-block;
+  padding: 6px 4px;
 }
 
 /* Tooltips de los contactos del circulo: por defecto Leaflet los pinta en blanco. */

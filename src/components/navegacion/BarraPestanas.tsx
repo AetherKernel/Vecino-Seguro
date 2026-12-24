@@ -92,7 +92,7 @@ export function BarraPestanas() {
                     <Icono nombre={pestana.icono} className="h-6 w-6 md:h-5 md:w-5" />
                   </span>
                   <span
-                    className={`text-xs font-semibold text-suave md:text-sm ${activa ? "md:text-marca" : "md:text-fondo"}`}
+                    className={`text-[length:min(0.75rem,3.4vw)] font-semibold text-suave md:text-sm ${activa ? "md:text-marca" : "md:text-fondo"}`}
                   >
                     {pestana.etiqueta}
                   </span>
@@ -111,7 +111,7 @@ export function BarraPestanas() {
                 }`}
               >
                 <Icono nombre={pestana.icono} className="h-5 w-5 shrink-0" />
-                <span className="max-w-full truncate px-0.5 text-xs font-medium leading-none md:px-0 md:text-sm">
+                <span className="max-w-full truncate px-0.5 text-[length:min(0.75rem,3.4vw)] font-medium leading-none md:px-0 md:text-sm">
                   {pestana.etiqueta}
                 </span>
               </Link>

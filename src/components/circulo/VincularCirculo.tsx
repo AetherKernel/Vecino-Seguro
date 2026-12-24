@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
+import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { Icono } from "@/components/ui/Icono";
@@ -628,7 +629,7 @@ export function VincularCirculo() {
               : "Aceptaste compartir tu ubicación con"}
           </p>
           {activos.map((o) => (
-            <div key={o.vinculoId} className="flex items-center gap-3 px-4 py-3">
+            <div key={o.vinculoId} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-marca/15 text-marca">
                 <Icono nombre="ubicacion" className="h-4 w-4" />
               </span>
@@ -639,13 +640,13 @@ export function VincularCirculo() {
                   {restanteLegible(o.expiraEn, ahora)}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => revocarOtorgamiento(o.vinculoId)}
+              <BotonConfirmar
+                etiqueta="Dejar de compartir"
+                pregunta={`¿Dejar de compartir tu ubicación con ${o.aliasObservador}?`}
+                etiquetaConfirmar="Sí, dejar"
+                onConfirmar={() => revocarOtorgamiento(o.vinculoId)}
                 className="toque shrink-0 rounded-xl border border-alerta/40 px-3 text-xs font-semibold text-alerta"
-              >
-                Dejar de compartir
-              </button>
+              />
             </div>
           ))}
         </div>

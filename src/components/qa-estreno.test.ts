@@ -58,3 +58,57 @@ describe("Reportar: la espera deja ver cómo llamar (V1-006)", () => {
     expect(fuente).toContain('archivo !== null || descripcion.trim() !== ""');
   });
 });
+
+describe("Accesibilidad y uso con una mano (grupo C de QA)", () => {
+  it("la hoja de detalle mueve el foco adentro, lo retiene y lo devuelve (V1-019)", () => {
+    const f = leer("./reportes/HojaDetalle.tsx");
+    expect(f).toContain("cerrarBotonRef.current?.focus()");
+    expect(f).toContain('e.key !== "Tab"');
+    expect(f).toContain("previo?.focus()");
+  });
+
+  it("el mapa trae botones de acercar y alejar de 44 px (V1-018)", () => {
+    expect(leer("./mapa/MapaLeaflet.tsx")).toContain("<ZoomControl");
+    const css = leer("../app/globals.css");
+    expect(css).toMatch(/leaflet-control-zoom a \{[^}]*width: 44px/);
+  });
+
+  it("los marcadores del mapa miden 44 px de área de toque (V1-017)", () => {
+    expect(leer("./mapa/MapaLeaflet.tsx")).toContain("iconSize: [44, 44]");
+  });
+
+  it("hay un enlace para saltar al contenido, primero en el orden de tabulación (V1-031)", () => {
+    const f = leer("../app/layout.tsx");
+    expect(f).toContain('href="#contenido"');
+    expect(f).toContain('id="contenido"');
+    expect(f.indexOf('href="#contenido"')).toBeLessThan(f.indexOf('id="contenido"'));
+  });
+
+  it("al cambiar de paso en Reportar el foco va al paso nuevo (V1-028)", () => {
+    const f = leer("./reportar/FlujoReporte.tsx");
+    expect(f).toContain('document.getElementById("paso-reporte")');
+    expect(f).toContain('id="paso-reporte"');
+  });
+
+  it("las acciones que no se deshacen piden confirmación (V1-012)", () => {
+    const panel = leer("./circulo/PanelCirculo.tsx");
+    const vincular = leer("./circulo/VincularCirculo.tsx");
+    expect(panel).toContain('etiqueta="Quitar del círculo"');
+    expect(panel).toContain('etiqueta="Vaciar mi círculo"');
+    expect(vincular).toContain('etiqueta="Dejar de compartir"');
+    expect(panel).toContain("contactos.length > 0");
+  });
+
+  it("el texto de las categorías no desborda a 200 % de letra (V1-026)", () => {
+    expect(leer("./reportar/FlujoReporte.tsx")).toContain("[overflow-wrap:anywhere]");
+    expect(leer("./navegacion/BarraPestanas.tsx")).toContain("min(0.75rem,3.4vw)");
+  });
+
+  it("una tarjeta sin texto muestra el nombre de la categoría (V1-030)", () => {
+    expect(leer("./reportes/TarjetaReporte.tsx")).toContain("categoria.nombre}");
+  });
+
+  it("/reportar?categoria=sismo_sentido cae a elegir categoría (V1-022)", () => {
+    expect(leer("./reportar/FlujoReporte.tsx")).toContain('preseleccion !== "sismo_sentido"');
+  });
+});
