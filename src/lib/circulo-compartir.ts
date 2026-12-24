@@ -163,7 +163,7 @@ export const TEXTO_CONTACTOS_SIN_ESPACIO =
  * recibió un punto lo conserva ese rato. «Dejar de compartir» sí lo borra.
  */
 export const TEXTO_UBICACION_EXACTA =
-  "verá tu ubicación exacta, no una zona aproximada, mientras tengas la app abierta y en pantalla. Si la cierras, bloqueas el teléfono o se acaba el tiempo, tu último punto puede seguir viéndose unos 15 minutos más.";
+  "verá tu ubicación exacta, no una zona aproximada, mientras tengas la app abierta. Si cambias de app, puede seguir viéndose un rato; si la cierras, bloqueas el teléfono o se acaba el tiempo, tu último punto puede seguir viéndose unos 15 minutos más.";
 
 /**
  * Lo que se pregunta antes de cortar. Que la otra persona se entera se afirma solo si la ubicación le

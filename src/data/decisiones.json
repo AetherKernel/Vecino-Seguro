@@ -3743,7 +3743,8 @@
       ],
       "decision": "Sin permiso se deja de enviar en el momento, también si se restablece a «preguntar»; cuando vuelve, se sigue la ubicación otra vez. Con errores, se deja de enviar si pasa un minuto desde el primero sin ninguna lectura nueva. Con la app en pantalla, si el GPS lleva más de un minuto callado se pide una lectura suelta en cada turno de 20 s: a quien está quieto le llega, y con el GPS apagado falla y corre ese minuto. Con la app oculta solo sale lo leído hace menos de un minuto, y al volver se pide una lectura y se envía cuando llega. La lectura suelta no acepta una guardada ni abre la ventana del permiso. Al recuperarse se envía enseguida y la pantalla dice «Enviando…». Las reglas están en src/lib/circulo-publicador.ts y src/lib/seguidor-ubicacion.ts.",
       "consecuencias": [
-        "La familia deja de ver «en línea» un punto viejo: ve hace cuánto es y a los 15 minutos «Sin señal». También a quien comparte con la app oculta en un teléfono que calla el GPS: es lo que dice el texto que acepta.",
+        "La familia deja de ver «en línea» un punto viejo: ve hace cuánto es y a los 15 minutos «Sin señal». También a quien comparte con la app oculta en un teléfono que calla el GPS.",
+        "Si el navegador sigue dando lecturas con la app oculta, la ubicación se sigue enviando. El texto que se acepta lo dice: si cambias de app, puede seguir viéndose un rato.",
         "Durante el primer minuto de errores, o de GPS callado, todavía puede salir el último punto con la hora actual.",
         "Límite conocido: qué navegadores callan el GPS con la app oculta, o no avisan al restablecer el permiso, solo se sabe probando en teléfonos.",
         "Mientras el GPS falla o calla, quien comparte gasta algo más de batería por las lecturas sueltas."

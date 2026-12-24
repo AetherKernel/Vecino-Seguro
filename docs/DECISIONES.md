@@ -3028,7 +3028,8 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Consecuencias.**
 
-- La familia deja de ver «en línea» un punto viejo: ve hace cuánto es y a los 15 minutos «Sin señal». También a quien comparte con la app oculta en un teléfono que calla el GPS: es lo que dice el texto que acepta.
+- La familia deja de ver «en línea» un punto viejo: ve hace cuánto es y a los 15 minutos «Sin señal». También a quien comparte con la app oculta en un teléfono que calla el GPS.
+- Si el navegador sigue dando lecturas con la app oculta, la ubicación se sigue enviando. El texto que se acepta lo dice: si cambias de app, puede seguir viéndose un rato.
 - Durante el primer minuto de errores, o de GPS callado, todavía puede salir el último punto con la hora actual.
 - Límite conocido: qué navegadores callan el GPS con la app oculta, o no avisan al restablecer el permiso, solo se sabe probando en teléfonos.
 - Mientras el GPS falla o calla, quien comparte gasta algo más de batería por las lecturas sueltas.
