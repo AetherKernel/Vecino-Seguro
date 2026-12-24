@@ -10,13 +10,13 @@ facturación, y ejecutar `terraform apply` sin ella falla o, con ella, empieza a
 |---|---|
 | APIs del proyecto | Cloud Run, Artifact Registry, Secret Manager, IAM, STS, Cloud SQL, presupuestos |
 | Artifact Registry `vecino-seguro` | Imágenes del backend; conserva las 10 más recientes |
-| Cuenta `vecino-api` | Identidad del servicio: solo lee sus secretos |
+| Cuenta `vecino-api` | Identidad del servicio: lee sus secretos y, en prod, se conecta a Cloud SQL |
 | Cuenta `github-despliegue` | Identidad del workflow; publica imágenes y actualiza el servicio y el job |
-| Secretos `AUTH_SECRET`, `DATABASE_URL` | Vacíos: el valor se carga a mano con `gcloud secrets versions add` |
+| Secretos `AUTH_SECRET`, `DATABASE_URL` (y `ESCALATION_WEBHOOK_URL` si se pide) | Vacíos: el valor se carga a mano con `gcloud secrets versions add` |
 | Servicio Cloud Run `vecino-api` | 1 CPU, 512 MiB, `max_instancias` como tope de gasto, sonda en `/api/salud` |
 | Job Cloud Run `vecino-migrar` | Misma imagen, corre `node dist/migrar.js` antes de cada despliegue |
 | Pool y proveedor WIF `github` | Solo `AetherKernel/Vecino-Seguro` y la rama del entorno; sin llaves JSON |
-| Cloud SQL `db-g1-small` | Solo con `crear_cloud_sql = true` (prod), zonal, con respaldos |
+| Cloud SQL `db-g1-small` | Solo con `crear_cloud_sql = true` (prod): edición Enterprise, zonal, con respaldos y recuperación a un punto; montada en el servicio y el job por `/cloudsql` |
 | Presupuesto | Alertas al 50, 75 y 90 % del crédito, si se da `cuenta_facturacion` |
 
 | Entorno | Archivo | Escalado | Base |
@@ -27,12 +27,18 @@ facturación, y ejecutar `terraform apply` sin ella falla o, con ella, empieza a
 Mientras rija el ADR-124, Ensayo atiende `/api/...` dentro de Vercel ([DESPLIEGUE.md](../docs/DESPLIEGUE.md#ensayo-la-api-dentro-de-vercel-adr-124)):
 `staging.tfvars` no hace falta aplicarlo. La guía paso a paso para producción es [docs/DIA-26.md](../docs/DIA-26.md).
 
-## Lo que este Terraform todavía no resuelve
+## Conexión con Cloud SQL (ADR-128)
 
-Con el código de hoy, `prod.tfvars` crea la instancia de Cloud SQL, pero el servicio no puede usarla: no monta la
-conexión de Cloud SQL (`/cloudsql/...`), la cuenta `vecino-api` no tiene `roles/cloudsql.client` y no se crea ningún
-usuario de base. Tampoco fija la edición de Cloud SQL ni define `ESCALATION_WEBHOOK_URL` (sin ella el aviso a la
-autoridad queda simulado). Lo que tiene que cumplirse antes de aplicar está en
+Con `crear_cloud_sql = true`, el servicio y el job montan el socket de Cloud SQL en `/cloudsql` y la cuenta
+`vecino-api` tiene `roles/cloudsql.client`. La instancia es edición Enterprise (sin ella, PostgreSQL 16 nace
+Enterprise Plus y no admite `db-g1-small`) y solo acepta conexiones por el conector. El usuario de la base **no** lo
+crea Terraform: su contraseña quedaría en el estado. Lo crea una persona con `gcloud sql users create`, y
+`DATABASE_URL` queda `postgresql://<usuario>:<clave>@/vecino?host=/cloudsql/<conexion_cloud_sql>`.
+
+`usar_webhook_autoridad` (apagado por defecto) crea el secreto `ESCALATION_WEBHOOK_URL` y lo pasa al servicio. Sin él,
+el aviso a la autoridad es simulado.
+
+Lo que falta antes de que producción use el backend está en
 [docs/DIA-26.md](../docs/DIA-26.md#requisitos-de-código-antes-de-empezar).
 
 ## Fase 2: orden de activación
@@ -67,9 +73,10 @@ El estado de Terraform queda en `infra/terraform/terraform.tfstate`, en el equip
 No lleva valores de secretos, pero sin él no se puede cambiar ni destruir lo creado: conviene moverlo a un bucket
 (`backend "gcs"` en `versions.tf`) o, como mínimo, guardarlo respaldado.
 
-## Verificación local
+## Verificación
 
-Terraform no está en el repo como dependencia. Para revisar sin credenciales ni llamadas a Google Cloud:
+El job «Terraform» de `.github/workflows/ci.yml` corre en cada PR `terraform fmt -check`, `init -backend=false` y
+`validate`, sin credenciales ni estado. Terraform no está en el repo como dependencia; para lo mismo en local, con Docker:
 
 ```bash
 docker run --rm -v "$PWD/infra/terraform:/tf" -w /tf hashicorp/terraform:1.9 fmt -check

@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**78 decisiones registradas · 34 esperan validacion humana**
+**79 decisiones registradas · 35 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -44,6 +44,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-121 | Editor de estilos propios: se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería | Confirmar el límite de 5 estilos y que la galería de terceros queda sin construir. El editor se probó en Chrome (romper un color, aceptar la sugerencia, guardar, recargar, borrar); falta probar con un lector de pantalla y en un teléfono real. |
 | ADR-124 | El backend de Ensayo corre en Vercel, dentro del mismo proyecto de Next.js; Cloud Run queda para producción | Falta la validación de Alexis: matiza el ADR-105, solo para staging. Falta comprobar en el despliegue real la base de Neon, la región y que Vercel sobrescribe x-forwarded-for. |
 | ADR-127 | Si falla una navegación, el service worker muestra una página propia con el 105, el 116 y el 106 | Probar en un Android y un iPhone reales: abrir la app con red, activar el modo avión, tocar una pestaña, llamar desde la página y volver con «Reintentar». Confirmar también que entrar con Google sigue igual. |
+| ADR-128 | Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform | Toca credenciales y la forma de entrar a la base de producción. Confirmar que el usuario se crea a mano con gcloud (y no en Terraform) y que el webhook de la autoridad queda apagado. |
 
 ## Indice
 
@@ -127,6 +128,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-121](#adr-121) | Editor de estilos propios: se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-124](#adr-124) | El backend de Ensayo corre en Vercel, dentro del mismo proyecto de Next.js; Cloud Run queda para producción | IA+Humano | propuesta | alta | Implementacion tecnica |
 | [ADR-127](#adr-127) | Si falla una navegación, el service worker muestra una página propia con el 105, el 116 y el 106 | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
+| [ADR-128](#adr-128) | Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform | IA+Humano | propuesta | alta | Implementacion tecnica, Problema e impacto |
 
 ---
 
@@ -2597,3 +2599,38 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `public/sw.js`, `public/sin-conexion.html`, `src/components/emergencia/RegistroSinConexion.tsx`, `src/lib/sin-conexion.test.ts`, `docs/DESPLIEGUE.md`
 
 > **Necesita decision humana:** Probar en un Android y un iPhone reales: abrir la app con red, activar el modo avión, tocar una pestaña, llamar desde la página y volver con «Reintentar». Confirmar también que entrar con Google sigue igual.
+
+---
+
+## ADR-128
+
+### Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform
+
+`2026-12-24` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** La revisión previa al día 26 (docs/DIA-26.md) encontró que infra/terraform creaba Cloud SQL en producción, pero el servicio y el job de migraciones no tenían cómo conectarse: ni montaje de Cloud SQL, ni roles/cloudsql.client, ni usuario. Además, sin edición explícita PostgreSQL 16 nace Enterprise Plus, que no admite db-g1-small, y el apply habría fallado. Terraform nunca se había validado.
+
+**Alternativas descartadas.**
+
+- *IP privada con VPC y conector o salida directa a la VPC* — Agrega red, reglas y costo (el conector cobra por hora) para una sola instancia; el socket de Cloud Run no necesita nada de eso.
+- *Conector de Cloud SQL para Node dentro del backend* — Es una dependencia nueva y cambia cómo el código abre conexiones; el socket lo da Cloud Run sin tocar el código.
+- *Crear el usuario con google_sql_user y la contraseña generada por Terraform* — La contraseña quedaría en texto plano en el estado de Terraform, que hoy vive en el equipo de quien aplica.
+- *Autenticación IAM de base de datos, sin contraseña* — El socket que monta Cloud Run no hace el inicio de sesión IAM automático; exigiría el conector en el código.
+
+**Decision.** El servicio y el job montan el socket de Cloud SQL en /cloudsql (volumen cloud_sql_instance) solo cuando crear_cloud_sql es true, y la cuenta vecino-api recibe roles/cloudsql.client. La instancia fija edition = ENTERPRISE y deja IP pública sin redes autorizadas, de modo que solo se entra por el conector (socket de Cloud Run o Cloud SQL Auth Proxy). El usuario de la base lo crea una persona con gcloud y DATABASE_URL queda postgresql://<usuario>:<clave>@/vecino?host=/cloudsql/<conexion>, cargada en Secret Manager. El webhook de la autoridad pasa a ser un secreto opcional (usar_webhook_autoridad, apagado): sin él el aviso sigue simulado. Un job de CI corre terraform fmt -check, init -backend=false y validate, sin credenciales.
+
+**Consecuencias.**
+
+- pg y exigirConexionDirecta aceptan esa dirección (backend/src/db/conexion-directa.test.ts); migraciones y servidor no cambian.
+- El usuario de la base queda fuera de Terraform: crearlo, rotar su clave o borrarlo es un paso manual documentado en docs/DIA-26.md.
+- Cloud SQL conserva una IP pública, aunque sin redes autorizadas no acepta conexiones directas.
+- Cada PR valida infra/terraform; un error de formato o de esquema del proveedor se ve antes del día del despliegue.
+- Activar el webhook exige cargar una versión del secreto antes del apply, igual que con los otros dos.
+
+**Costo de revertir.** Bajo: nada de esto está aplicado en Google Cloud. Antes del primer apply se cambia el Terraform; después, otro apply.
+
+**Sirve a.** Implementacion tecnica, Problema e impacto
+
+**Evidencia en el codigo.** `infra/terraform/main.tf`, `infra/terraform/variables.tf`, `infra/terraform/outputs.tf`, `backend/src/db/conexion-directa.test.ts`, `.github/workflows/ci.yml`, `docs/DIA-26.md`
+
+> **Necesita decision humana:** Toca credenciales y la forma de entrar a la base de producción. Confirmar que el usuario se crea a mano con gcloud (y no en Terraform) y que el webhook de la autoridad queda apagado.

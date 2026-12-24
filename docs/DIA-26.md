@@ -12,6 +12,25 @@ directo en Secret Manager o en Vercel: nunca en el repositorio, en un archivo qu
 **Qué ven los vecinos.** Nada cambia para ellos hasta el paso 11, y ese paso lo decide José. Antes de él, la app
 pública sigue guardando los avisos en cada teléfono.
 
+## El día en una pantalla
+
+| Paso | Qué se hace | Quién | Tiempo |
+|---|---|---|---|
+| 1 | Crear el espacio de Vecino Seguro en Google y ponerle la tarjeta | José | 10 min |
+| 2 | Dejar la computadora lista para hablar con Google | José | 3 min |
+| 3 | Escribir el número de la cuenta de pago en la configuración | José | 2 min |
+| 4 | Crear la base de datos y los cajones donde van las claves | José | 15 min |
+| 5 | Crear el usuario de la base y guardar las claves | José | 10 min |
+| 6 | Crear el resto: el servidor y las alertas de gasto | José | 5 min |
+| 7 | Dar permiso a GitHub para publicar | José | 5 min |
+| 8 | Pasar el código nuevo a la versión pública y publicar el servidor | José y otra persona que revise | 30 min |
+| 9 | Confirmar que el servidor queda siempre despierto | José | 2 min |
+| 10 | Conectar la app pública con el servidor | José | 5 min |
+| 11 | Que los vecinos vean los avisos de los demás | José, cuando lo decida | 5 min |
+
+Los pasos 1 a 7 no cambian nada para los vecinos y se pueden repetir o dejar a medias. Los pasos 8, 9 y 10 van seguidos,
+a una hora de poco uso. Total sin el paso 11: unas 2 horas.
+
 ## Estado de partida (revisado el 24 de diciembre)
 
 | Hecho | Cómo se comprobó |
@@ -21,29 +40,28 @@ pública sigue guardando los avisos en cada teléfono.
 | El workflow solo despliega producción desde `main` (lo exigen el propio workflow y la condición del proveedor WIF) | `desplegar-backend.yml:48-55`, `infra/terraform/wif.tf:22` |
 | `www.vecinoseguro.tech` pasa por el proxy de Cloudflare; `ensayo.vecinoseguro.tech` no | cabeceras `Server: cloudflare` y `CF-RAY` frente a `Server: Vercel` |
 | La imagen del backend se construye y responde en CI (jobs «Backend» y «Docker compose») | último CI de `staging` en verde |
-| `terraform validate` no se pudo correr: Terraform no está instalado y Docker no levantó su motor | ver «Verificación local» en `infra/README.md` |
+| `infra/terraform` se revisa en cada PR: formato, `init` sin estado y `validate`, sin credenciales | job «Terraform» de `.github/workflows/ci.yml` |
 
 ## Requisitos de código antes de empezar
 
-Con el código del 24, un `terraform apply -var-file=prod.tfvars` crea casi todo, pero **el servicio no llegaría a la
-base**. José aplica Terraform desde un checkout de `staging` al día, así que estas condiciones tienen que estar en
-`staging`: la 1 y la 2 antes del paso 4, y la 3 antes del paso 10, que es cuando el tráfico de producción empieza a
-pasar por el backend. Hoy **no se cumplen**:
+José aplica Terraform desde un checkout de `staging` al día. Las condiciones 1, 2 y 4 se cumplen en
+`infra/terraform` (ADR-128) y las revisa el CI; la 3 **todavía no se cumple** y tiene que estar en `staging` antes del
+paso 10, que es cuando el tráfico de producción empieza a pasar por el backend.
 
-1. **Cloud Run conectado a Cloud SQL.** El servicio y el job montan la conexión de Cloud SQL (`/cloudsql/<proyecto>:<región>:<instancia>`)
-   y la cuenta `vecino-api` tiene `roles/cloudsql.client`. Hoy `infra/terraform/main.tf:89-197` no monta nada y la
-   cuenta no tiene ese rol.
-2. **Edición de Cloud SQL fijada.** `main.tf:208-209` pide `db-g1-small` sin decir la edición. Google crea las
+1. **Cloud Run conectado a Cloud SQL — cumplida.** El servicio y el job montan el socket de Cloud SQL en
+   `/cloudsql/<proyecto>:<región>:<instancia>` y la cuenta `vecino-api` tiene `roles/cloudsql.client`. Una prueba
+   (`backend/src/db/conexion-directa.test.ts`) confirma que `pg` y el control de dirección directa aceptan la
+   `DATABASE_URL` con host vacío y `?host=/cloudsql/...`.
+2. **Edición de Cloud SQL fijada — cumplida.** `main.tf` pide `edition = "ENTERPRISE"`. Sin ella, Google crea las
    instancias de PostgreSQL 16 o posterior como **Enterprise Plus** si no se indica otra cosa, y esa edición no admite
    máquinas de núcleo compartido: el `apply` fallaría con `Invalid Tier (db-g1-small) for (ENTERPRISE_PLUS) Edition`
    ([ediciones de Cloud SQL](https://docs.cloud.google.com/sql/docs/postgres/editions-intro) y la documentación del
-   recurso `google_sql_database_instance` del proveedor de Terraform, revisadas el 24 de diciembre de 2026). Hace falta
-   `edition = "ENTERPRISE"`.
-3. **IP real detrás de Cloudflare** (sección más abajo). Sin esto, el límite por IP agrupa a muchos vecinos en un mismo
-   cupo y les responde 429.
-4. Recomendado, no bloqueante: las cuentas de servicio esperan a que la API de IAM esté habilitada (hoy un primer
-   `apply` puede fallar a medias y hay que repetirlo), y `ESCALATION_WEBHOOK_URL` como secreto opcional (sin él, el
-   aviso a la autoridad queda simulado).
+   recurso `google_sql_database_instance` del proveedor de Terraform, revisadas el 24 de diciembre de 2026).
+3. **IP real detrás de Cloudflare — no se cumple** (sección más abajo). Sin esto, el límite por IP agrupa a muchos
+   vecinos en un mismo cupo y les responde 429.
+4. **Orden de creación y webhook — cumplida.** Las cuentas de servicio esperan a que las APIs estén habilitadas. El
+   webhook de la autoridad es un secreto opcional (`usar_webhook_autoridad`, apagado por defecto): sin él, el aviso a
+   la autoridad sigue simulado y la app lo sigue diciendo.
 
 El usuario de la base **no** se crea con Terraform, a propósito: su contraseña quedaría escrita en el estado de
 Terraform. Lo crea José con `gcloud` en el paso 5.
@@ -54,7 +72,8 @@ Terraform. Lo crea José con `gcloud` en el paso 5.
   `presupuesto.tf` crea el presupuesto en USD, y Google rechaza un presupuesto en otra moneda que la de la cuenta.
 - Instalar Terraform 1.9 o posterior (`winget install Hashicorp.Terraform`) y comprobar `terraform -version`.
   `gcloud` ya está instalado.
-- Revisar que el PR con los requisitos de código está fusionado en `staging` y que el CI está en verde.
+- Revisar que los requisitos de código están fusionados en `staging` y que el CI, incluido el job «Terraform», está en
+  verde.
 
 ## Pasos del día 26
 
@@ -141,6 +160,9 @@ Se carga igual que el anterior (archivo temporal, `gcloud secrets versions add A
 - **Volver atrás:** `gcloud secrets versions disable <SECRETO> --version=<n>`; `gcloud sql users delete vecino`.
 
 ### 6. `apply` completo · José · 5 min
+
+El webhook de la autoridad queda apagado (`usar_webhook_autoridad = false`): el aviso sigue simulado. Encenderlo es
+una decisión aparte y, como los otros secretos, exige cargar su valor antes del `apply`.
 
 ```powershell
 terraform apply -var-file=prod.tfvars
@@ -270,6 +292,24 @@ recuperación a un punto viene apagada si no se pide; `main.tf` la pide (`point_
   Auth Proxy), guardada cifrada. Los respaldos conservan datos que alguien pudo borrar con sus derechos ARCO
   (Ley 29733): se guardan como máximo 30 días y se destruyen después.
 - Un respaldo restaurado trae su propia tabla `schema_migrations`; el job `vecino-migrar` aplica solo lo que falte.
+
+## Estado de Terraform en un bucket (opcional, no aplicado)
+
+Hoy el estado queda en `infra/terraform/terraform.tfstate`, en la computadora de José (git lo ignora). No guarda
+claves, porque el usuario de la base se crea fuera de Terraform, pero sin ese archivo no se puede cambiar ni destruir lo
+creado. Para moverlo a Cloud Storage, después del paso 6 y sin prisa:
+
+1. Crear el bucket (José): `gcloud storage buckets create gs://<id-del-proyecto>-tfstate --location southamerica-east1
+   --uniform-bucket-level-access --public-access-prevention` y activar versiones:
+   `gcloud storage buckets update gs://<id-del-proyecto>-tfstate --versioning`.
+2. Descomentar el bloque `backend "gcs"` de `infra/terraform/versions.tf` con ese nombre de bucket.
+3. `terraform init -migrate-state` y confirmar. Comprobar con `terraform plan -var-file=prod.tfvars`: no debe proponer
+   cambios.
+4. Guardar una copia del `terraform.tfstate` local hasta ver que el remoto funciona; después borrarlo.
+
+Cuesta centavos al mes (un archivo de pocos KB con sus versiones). Volver atrás: comentar el bloque y
+`terraform init -migrate-state` de nuevo. El cambio en `versions.tf` va en un PR aparte: el CI corre
+`init -backend=false` y no lo nota.
 
 ## Costo mensual estimado
 

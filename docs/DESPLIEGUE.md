@@ -34,7 +34,7 @@ QR o diapositiva que lo mencione hay que rehacerlo.
 | `next.config.ts` | Cabeceras de seguridad y CSP. Van aquí y no en `vercel.json` para que apliquen también en `next start` y se puedan probar antes de desplegar (ADR-016). |
 | `scripts/preflight-env.mjs` | Corre antes de cada build. **Aborta** si hay un secreto con prefijo `NEXT_PUBLIC_` o una `NEXT_PUBLIC_SITE_URL` malformada. Todo lo demás son avisos. |
 | `.vercelignore` | Recorta lo que se sube al build: `node_modules`, `.next`, `.git`, tests, `.env*`. |
-| `.github/workflows/ci.yml` | Dos jobs en cada push y PR a `main` y `staging`: "Verificación completa" (`npm run check` + `npm run build`) y "Backend" (pruebas con Postgres 16, build e imagen). Bloquean un merge solo si se marcan como requeridos en GitHub. |
+| `.github/workflows/ci.yml` | Cuatro jobs en cada push y PR a `main` y `staging`: "Verificación completa" (`npm run check` + `npm run build`), "Backend" (pruebas con Postgres 16, build e imagen), "Docker compose" (prueba de humo de la API) y "Terraform" (formato y validación de `infra/terraform`, sin credenciales). Bloquean un merge solo si se marcan como requeridos en GitHub. |
 | `.gitattributes` | Normaliza finales de línea entre Windows (equipo) y Linux (Vercel/CI). |
 
 El build que corre Vercel es `npm run build`, que equivale a:
