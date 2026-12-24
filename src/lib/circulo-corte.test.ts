@@ -126,19 +126,15 @@ describe("dejar de compartir", () => {
     );
   });
 
-  it("tras vaciar, el aviso sale junto a «Tu círculo está vacío», que es lo que se ve (V2-070)", () => {
+  it("el aviso trae el foco o se anuncia como `alert`, nunca las dos cosas (V2-070)", () => {
     const leer = (n: string) =>
       readFileSync(new URL(`../components/circulo/${n}.tsx`, import.meta.url), "utf8");
-    expect(leer("PanelCirculo")).toMatch(
-      /Tu círculo está vacío\.[^<]*<\/Aviso>\s*<AvisosDeCorte junto="vacio" \/>/,
-    );
-    // Vaciar está al final de la página: la vista vuelve a donde sale el resultado.
-    expect(leer("PanelCirculo")).toMatch(/reiniciarCirculo\(\);[\s\S]{0,200}miCirculo\.current\?\.scrollIntoView/);
-    // En un solo sitio a la vez: dos `alert` iguales se leerían dos veces.
-    expect(leer("VincularCirculo")).toContain('<AvisosDeCorte junto="vincular" />');
-    expect(leer("AvisosDeCorte")).toContain(
-      'if ((contactos.length === 0) !== (junto === "vacio")) return null;',
-    );
+    const aviso = leer("AvisosDeCorte");
+    expect(aviso).toContain('role={conFoco ? "group" : "alert"}');
+    // Los que ya estaban al abrir la página no mueven la vista.
+    expect(aviso).toContain("esNuevo && focoLibre(document)");
+    expect(aviso).toContain("esNuevo={!deAntes.includes(vinculoId)}");
+    expect(leer("VincularCirculo")).toContain("<AvisosDeCorte />");
   });
 
   it("el aviso no sale si el vínculo volvió a estar activo", () => {

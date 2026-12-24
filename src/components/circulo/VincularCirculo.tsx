@@ -653,7 +653,7 @@ export function VincularCirculo() {
           </Boton>
         </div>
       ) : null}
-      <AvisosDeCorte junto="vincular" />
+      <AvisosDeCorte />
       {recienCortados !== "" ? (
         <div role="status">
           <Aviso tono="info" icono="check">
