@@ -176,7 +176,7 @@ export function PanelArquitectura() {
                   <div className="mt-2.5 space-y-1.5 border-t border-borde pt-2.5">
                     {c.rutas.map((r) => (
                       <div key={r.ruta}>
-                        <p className="break-all font-mono text-xs leading-relaxed text-info">
+                        <p className="break-all font-mono text-xs leading-relaxed text-suave">
                           {r.ruta}
                         </p>
                         <p className="mt-0.5 text-xs leading-relaxed text-tenue">{r.nota}</p>
@@ -221,7 +221,7 @@ export function PanelArquitectura() {
                 href={seguimiento.enlace}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="toque mt-2 inline-flex items-center gap-1.5 text-xs text-info"
+                className="toque mt-2 inline-flex items-center gap-1.5 text-xs text-texto underline"
               >
                 {seguimiento.etiqueta}
                 <Icono nombre="enlace" className="h-3.5 w-3.5" />

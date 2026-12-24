@@ -145,7 +145,7 @@ export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): Adaptado
     id: "api",
     simulado: false,
     explicacion:
-      "Tus reportes se guardan en la red de vecinos y los ven los demas. Puedes borrarlos cuando quieras.",
+      "Tus reportes se guardan en la red de vecinos y los ven los demás. Puedes borrarlos cuando quieras.",
 
     async listarReportes() {
       const desde = ahora() - LIMITES_API.ventanaListadoMaxMs;

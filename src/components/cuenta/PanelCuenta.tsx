@@ -254,7 +254,7 @@ function ContenidoCuenta() {
         ) : null}
       </div>
 
-      <HojaDetalle reporte={detalle} onCerrar={() => setDetalle(null)} />
+      <HojaDetalle reporte={detalle} onCerrar={() => setDetalle((actual) => (actual?.id === detalle?.id ? null : actual))} />
     </div>
   );
 }

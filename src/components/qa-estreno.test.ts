@@ -445,7 +445,7 @@ describe("QA de la integración a006af1 (V2-040 a V2-044)", () => {
   it("los chips de categoría dicen cuál está activo, también «Todo» (V2-041)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
     // `aria-pressed` lo pone GrupoChips en cada opción (`ui/controles.test.ts` lo comprueba al dibujarlo).
-    expect(f).toMatch(/\{ valor: "todo", texto: `Todo \(/);
+    expect(f).toMatch(/\{ valor: "todo", texto: conMarca\(filtro === null, `Todo \(/);
     expect(f).toContain('valor={filtro ?? "todo"}');
     expect(f).toContain("alQuitar={() => setFiltro(null)}");
   });
@@ -504,7 +504,7 @@ describe("QA sobre la integración del 24 de diciembre", () => {
       /@media \(max-width: 359px\) \{\s*\.recuadro-mapa \.chip-ubicacion \{\s*bottom: 96px;/,
     );
     expect(leer("../app/globals.css")).toMatch(
-      /@media \(max-width: 10\.9375rem\) \{\s*\.recuadro-mapa \.chip-ubicacion \{\s*display: none;/,
+      /@media \(max-width: 319px\), \(max-width: 10\.9375rem\) \{\s*\.recuadro-mapa \.chip-ubicacion \{\s*display: none;/,
     );
   });
 
@@ -529,6 +529,64 @@ describe("QA sobre la integración del 24 de diciembre", () => {
   it("textos: «donde está» sin tilde y sin prometer sismos donde no hay (V2-052, V2-044)", () => {
     expect(leer("./circulo/PanelCirculo.tsx")).toContain("cerca de donde está.");
     expect(leer("../app/page.tsx")).toContain('CONFIG.haySismos ? "Avisos y sismos cerca" : "Avisos cerca"');
+  });
+
+  it("un celular en horizontal conserva la barra de abajo, y todo lo que depende de ella cambia a la vez (V2-062)", () => {
+    expect(leer("../app/globals.css")).toContain(
+      "@custom-variant lateral (@media (min-width: 48rem) and (min-height: 30rem), @media (min-width: 64rem));",
+    );
+    expect(leer("./navegacion/BarraPestanas.tsx")).not.toMatch(/\bmd:/);
+    expect(leer("../app/layout.tsx")).toContain('className="lateral:pl-60"');
+    expect(leer("../app/layout.tsx")).not.toMatch(/\bmd:(pl|pb|mt)-/);
+    for (const p of ["../app/page.tsx", "../app/landing/page.tsx"]) expect(leer(p), p).toContain(" lateral:hidden");
+    expect(leer("./ui/AvisosBreves.tsx")).toContain("lateral:left-64");
+  });
+
+  it("el filtro elegido lleva un visto y no va en azul: «info» queda para lo pendiente (C9, ADR-128)", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f).not.toContain('tono="info"\n              desplaza');
+    expect(f.match(/texto: conMarca\(/g)).toHaveLength(3);
+    expect(f).toMatch(/const conMarca = [\s\S]{0,120}nombre="check"/);
+    expect(leer("./inicio/UltimoSismo.tsx")).not.toContain("text-info");
+    expect(leer("./circulo/PanelCirculo.tsx")).not.toContain("border-info/40");
+    expect(leer("./arquitectura/PanelArquitectura.tsx").match(/text-info/g)).toHaveLength(1);
+  });
+
+  it("girar la tablet a mitad de «Reportar este aviso» no borra lo escrito", () => {
+    const f = leer("./reportes/ReportarAviso.tsx");
+    expect(f).toContain("useState(previo?.detalle ?? \"\")");
+    expect(f).toContain("borrador = { idReporte, motivo, detalle }");
+    // Si se cierra mientras se envía, lo ya enviado no vuelve a salir como pendiente.
+    expect(f).toMatch(/await denunciar\([\s\S]*?if \(resultado\.ok\) \{[\s\S]*?borrador = null;\s*setAbierto\(false\);/);
+  });
+
+  it("en el panel de escritorio, otra lista u otro filtro empiezan arriba", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f).toMatch(/cajaLista\.current\?\.scrollTo\(0, 0\);\s*\}, \[filtro, lista, rango\]\);/);
+    expect(f).toContain('<div ref={cajaLista} className="lg:relative');
+  });
+
+  it("en el mapa ligero arrastrar cuenta como mover el mapa; un cambio de zoom, no", () => {
+    const f = leer("./mapa/MapaLeaflet.tsx");
+    expect(f).toMatch(/dragend: \(\) => \{[^}]*\{[^}]*\}, map\.getZoom\(\), true\);/);
+    expect(f).toMatch(/zoomend: \(\) => \{[^}]*\{[^}]*\}, map\.getZoom\(\)\);/);
+  });
+
+  it("si un borrado termina con otro aviso abierto, no lo cierra", () => {
+    expect(leer("./mapa/MapaReportes.tsx")).toContain("actual === detalle?.id ? null : actual");
+    expect(leer("./cuenta/PanelCuenta.tsx")).toContain("actual?.id === detalle?.id ? null : actual");
+  });
+
+  it("sin la etiqueta, el botón redondo sigue diciendo que la ubicación está bloqueada (V2-065)", () => {
+    expect(leer("./mapa/MapaReportes.tsx")).toMatch(
+      /estadoUbicacion === "denegada"\s*\? "Mostrar mi ubicación\. Está bloqueada"/,
+    );
+  });
+
+  it("«Ver tu respuesta» sale solo cuando ya hay una (V2-064)", () => {
+    const f = leer("./sismos/ListaSismos.tsx");
+    expect(f).toMatch(/\{mapa\.totalRespuestas > 0 \? \([\s\S]*?"Ver"\} tu respuesta/);
+    expect(f).not.toContain("Todavía no respondiste cómo");
   });
 
   it("en 192 px Inicio no se desborda y las cinco pestañas caben (V2-063)", () => {

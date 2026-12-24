@@ -130,6 +130,13 @@ describe("preflight: donde responde la API", () => {
     expect(avisosDeBackend({}, "simulado")).toEqual([]);
   });
 
+  it("avisa de un PROXY_SECRET que no sirve, sin mostrarlo (ADR-132)", () => {
+    expect(avisosDeBackend({ ...completo, PROXY_SECRET: "x".repeat(32) }, "api")).toEqual([]);
+    const aviso = avisosDeBackend({ ...completo, PROXY_SECRET: "corto-123" }, "api").join();
+    expect(aviso).toContain("PROXY_SECRET");
+    expect(aviso).not.toContain("corto-123");
+  });
+
   it("avisa si el modo api no tiene a quien llamar, tambien en produccion", () => {
     expect(avisosDeBackend({}, "api").join()).toContain("no hay backend");
     const enProduccion = avisosDeBackend({ ...completo, VERCEL_ENV: "production" }, "api").join();

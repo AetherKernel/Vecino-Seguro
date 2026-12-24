@@ -38,14 +38,6 @@ function horaLocal(epoch: number): string {
 }
 
 function BarraIntensidad({ mapa }: { mapa: MapaIntensidad }) {
-  if (mapa.totalRespuestas === 0) {
-    return (
-      <p className="text-xs leading-relaxed text-tenue">
-        Todavía no respondiste cómo lo sentiste.
-      </p>
-    );
-  }
-
   const maximo = 5;
 
   return (
@@ -172,21 +164,26 @@ export function TarjetaSismo({
             className="mt-2"
           />
 
-          <Boton
-            onClick={() => setVerMapa((v) => !v)}
-            aria-expanded={verMapa}
-            variante="secundario"
-            tamano="chico"
-            className="mt-2.5 w-full"
-          >
-            <Icono nombre="mapa" className="h-3.5 w-3.5" />
-            {verMapa ? "Ocultar" : "Ver"} tu respuesta
-          </Boton>
+          {/* Sin respuesta no hay nada que ver: antes abría «Todavía no respondiste» (V2-064). */}
+          {mapa.totalRespuestas > 0 ? (
+            <>
+              <Boton
+                onClick={() => setVerMapa((v) => !v)}
+                aria-expanded={verMapa}
+                variante="secundario"
+                tamano="chico"
+                className="mt-2.5 w-full"
+              >
+                <Icono nombre="mapa" className="h-3.5 w-3.5" />
+                {verMapa ? "Ocultar" : "Ver"} tu respuesta
+              </Boton>
 
-          {verMapa ? (
-            <div className="desplegado mt-3">
-              <BarraIntensidad mapa={mapa} />
-            </div>
+              {verMapa ? (
+                <div className="desplegado mt-3">
+                  <BarraIntensidad mapa={mapa} />
+                </div>
+              ) : null}
+            </>
           ) : null}
         </div>
       </div>

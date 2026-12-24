@@ -8,8 +8,9 @@
  * navegacion abajo, y respeto del safe-area del iPhone.
  */
 
-/* `lateral:` pide ancho y también alto, para no dar la barra lateral a un celular en horizontal (V2-062). */
-@custom-variant lateral (@media (min-width: 48rem) and (min-height: 30rem));
+/* `lateral:` pide ancho y también alto, para no dar la barra lateral a un celular en horizontal (V2-062).
+   Desde 64rem no mira el alto: ahí el mapa va en dos columnas y una barra abajo lo taparía. */
+@custom-variant lateral (@media (min-width: 48rem) and (min-height: 30rem), @media (min-width: 64rem));
 
 @theme {
   /* Asfalto, el estilo de fábrica (ADR-126): los mismos valores que src/data/estilos.json.
@@ -597,8 +598,9 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
     bottom: 96px;
   }
 }
-/* 320 px con letra al 200 %: no entra entre los filtros y los créditos. Queda el botón redondo. */
-@media (max-width: 10.9375rem) {
+/* Con menos de 320 px (V2-065), o 320 con letra al 200 %, no entra entre los filtros y los créditos.
+   Queda el botón redondo. */
+@media (max-width: 319px), (max-width: 10.9375rem) {
   .recuadro-mapa .chip-ubicacion {
     display: none;
   }

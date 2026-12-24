@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AccesoRapido } from "@/components/inicio/AccesoRapido";
 import { PieLegal } from "@/components/navegacion/PieLegal";
 import { RedesSociales } from "@/components/promocion/RedesSociales";
@@ -34,6 +34,7 @@ import { soportaWebGL2 } from "@/lib/mapa/webgl";
 import { DetalleEnPanel, HojaDetalle } from "@/components/reportes/HojaDetalleBajoDemanda";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { BotonTrafico } from "./BotonTrafico";
+import { EstadoVacio } from "./EstadoVacio";
 import { ListaPorPartes } from "./ListaPorPartes";
 import type { ContactoEnMapa, PropsMapa } from "./tipos";
 import { useEscritorio } from "./useEscritorio";
@@ -124,6 +125,17 @@ const MapaLeaflet = bajoDemanda<PropsMapa>(
   opcionesMapa,
 );
 
+/** El filtro elegido lleva un visto además del color, igual en las fechas y en las categorías. */
+const conMarca = (elegido: boolean, texto: string): ReactNode =>
+  elegido ? (
+    <>
+      <Icono nombre="check" className="mr-1 h-3.5 w-3.5 shrink-0" />
+      {texto}
+    </>
+  ) : (
+    texto
+  );
+
 /**
  * En el teléfono va una cosa debajo de otra. Desde 1024 px, el mapa a la izquierda a todo el alto y a
  * la derecha un panel con el buscador, la lista y el detalle; desde 1440 el panel se ensancha.
@@ -212,9 +224,16 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     [reportes, seleccionado],
   );
 
-  const cerrarDetalle = () => setSeleccionado(null);
+  /** Cierra el que se estaba viendo: si un borrado termina con otro aviso ya abierto, ese se queda. */
+  const cerrarDetalle = () => setSeleccionado((actual) => (actual === detalle?.id ? null : actual));
   /** En escritorio el detalle tapa la lista: sigue ahí, con su desplazamiento, pero no se puede tocar. */
   const tapado = escritorio && detalle !== null;
+
+  /** Otra lista u otro filtro empiezan arriba: el panel de escritorio conservaba el desplazamiento. */
+  const cajaLista = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    cajaLista.current?.scrollTo(0, 0);
+  }, [filtro, lista, rango]);
 
   // Contactos que estan compartiendo ubicacion, con su radio de aviso.
   const contactosEnMapa = useMemo<ContactoEnMapa[]>(() => {
@@ -348,7 +367,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                 onMover: (c: Coordenada, z: number, porUsuario?: boolean) => {
                   // Un vuelo o salto de la propia pantalla no cuenta como «la persona movió el mapa».
                   if (porUsuario !== false) setVista({ centro: c, zoom: z });
-                  // Leaflet no dice quién lo movió: ahí un vuelo propio no cancela el pedido.
+                  // Leaflet solo lo sabe al arrastrar; su cambio de zoom puede ser un vuelo propio.
                   if (porUsuario === true) pendiente.current = false;
                 },
                 onSeleccionar: abrirAviso,
@@ -382,10 +401,13 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             {/* Fila 2 (ADR-043): el rango de fechas, debajo del tipo de hallazgo. */}
             <GrupoChips
               etiqueta="Desde cuándo"
-              opciones={RANGOS_FECHA.map((r) => ({ valor: r.id, texto: r.etiqueta, nombre: r.nombre }))}
+              opciones={RANGOS_FECHA.map((r) => ({
+                valor: r.id,
+                texto: conMarca(r.id === rango, r.etiqueta),
+                nombre: r.nombre,
+              }))}
               valor={rango}
               onCambio={setRango}
-              tono="info"
               desplaza
               className="pointer-events-auto order-2 [@media(max-height:500px)]:flex-1"
             />
@@ -393,12 +415,15 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             <GrupoChips<IdCategoria | "todo">
               etiqueta="Qué se muestra"
               opciones={[
-                { valor: "todo", texto: `Todo (${totales.todo})` },
+                { valor: "todo", texto: conMarca(filtro === null, `Todo (${totales.todo})`) },
                 ...CATEGORIAS.map((c) => {
                   const total = totales[c.id];
                   return {
                     valor: c.id,
-                    texto: `${c.id === "sismo_sentido" ? "Sentido" : c.nombre.split(" ")[0]} (${total})`,
+                    texto: conMarca(
+                      filtro === c.id,
+                      `${c.id === "sismo_sentido" ? "Sentido" : c.nombre.split(" ")[0]} (${total})`,
+                    ),
                     nombre:
                       c.id === "sismo_sentido" ? `Sismos sentidos por vecinos (${total})` : undefined,
                     categoria: { color: c.color, icono: c.icono },
@@ -417,7 +442,13 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             type="button"
             onClick={ubicarme}
             disabled={estadoUbicacion === "buscando"}
-            aria-label={posicionUsuario ? "Centrar en mi ubicación" : "Mostrar mi ubicación"}
+            aria-label={
+              posicionUsuario
+                ? "Centrar en mi ubicación"
+                : estadoUbicacion === "denegada"
+                  ? "Mostrar mi ubicación. Está bloqueada"
+                  : "Mostrar mi ubicación"
+            }
             className={`toque absolute bottom-9 right-3 z-[1100] grid place-items-center rounded-full border shadow-lg backdrop-blur transition ${
               posicionUsuario
                 ? "chip-info border-info/50 text-info"
@@ -490,7 +521,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           En escritorio la lista se desplaza sola y el mapa se queda quieto. Es `relative` porque los
           textos `sr-only` son absolutos: sin eso se miden contra la página y la alargan en blanco.
         */}
-        <div className="lg:relative lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain">
+        <div ref={cajaLista} className="lg:relative lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain">
           {/* El destino de «Ir a la lista de avisos» no se desmonta al cambiar de vista. */}
           <div id="lista-avisos" tabIndex={-1} className="space-y-2 p-4 outline-none">
             {/* Fuera de las dos listas: también se dice a quien está mirando los sismos. */}
@@ -521,7 +552,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                   <p className="py-8 text-center text-sm text-tenue">Cargando la red…</p>
                 ) : visibles.length === 0 ? (
                   errorRed ? null : (
-                    <p className="py-8 text-center text-sm leading-relaxed text-tenue">
+                    <EstadoVacio icono="mapa">
                       {textoSinAvisos({
                         hayAvisos: reportes.length > 0,
                         conCategoria: filtro !== null,
@@ -529,7 +560,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                         modoApi: CONFIG.modoRegistro === "api",
                         sinSismos: sismos.noDisponible,
                       })}
-                    </p>
+                    </EstadoVacio>
                   )
                 ) : (
                   <ListaPorPartes
@@ -558,7 +589,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                 {sismos.cargando ? (
                   <p className="py-8 text-center text-sm text-tenue">Consultando al IGP…</p>
                 ) : sismos.sismos.length === 0 ? (
-                  <p className="py-8 text-center text-sm leading-relaxed text-tenue">{textoSinSismos(sismos)}</p>
+                  <EstadoVacio icono="sismo">{textoSinSismos(sismos)}</EstadoVacio>
                 ) : (
                   <ListaPorPartes
                     elementos={sismos.sismos.map((entrada) => ({ id: entrada.sismo.id, entrada }))}
