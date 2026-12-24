@@ -1,0 +1,126 @@
+import { readFileSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FRESCURA_UBICACION_MS } from "./circulo";
+import {
+  REINTENTO_DE_CORTE,
+  crearCortes,
+  textoCorteSinConfirmar,
+  type CortePendiente,
+} from "./circulo-corte";
+import type { OtorgamientoCirculo } from "./circulo-vinculos";
+
+const AHORA = 1_754_500_000_000;
+const { esperaMs, duracionMs } = REINTENTO_DE_CORTE;
+
+const permiso = (vinculoId: string, aliasObservador: string): OtorgamientoCirculo => ({
+  vinculoId,
+  aliasObservador,
+  clave: "MTIzNDU2Nzg5MDEyMzQ1Ng",
+  otorgadoEn: AHORA,
+  expiraEn: null,
+  revocadoEn: null,
+});
+const ROSA = permiso("rosa", "vecina-1");
+const LUIS = permiso("luis", "vecino-2");
+
+function montar(responde: (vinculoId: string) => boolean) {
+  let vistos: readonly CortePendiente[] = [];
+  let aceptados: string[] = [];
+  const cortar = vi.fn(async (o: OtorgamientoCirculo, dudoso: boolean) => responde(o.vinculoId) && !dudoso);
+  const pedir = crearCortes({
+    cortar,
+    aceptadoDeNuevo: (o) => aceptados.includes(o.vinculoId),
+    alCambiar: (p) => (vistos = p),
+  });
+  return {
+    cortar,
+    pedir,
+    alias: () => vistos.map((p) => p.alias),
+    volverAAceptar: (id: string) => (aceptados = [...aceptados, id]),
+  };
+}
+
+describe("dejar de compartir", () => {
+  beforeEach(() => void vi.useFakeTimers({ now: AHORA }));
+  afterEach(() => void vi.useRealTimers());
+
+  it("si el canal lo confirma, no avisa ni insiste", async () => {
+    const m = montar(() => true);
+    await m.pedir(ROSA);
+    await vi.advanceTimersByTimeAsync(duracionMs);
+    expect(m.cortar).toHaveBeenCalledTimes(1);
+    expect(m.alias()).toEqual([]);
+  });
+
+  it("si no, avisa e insiste hasta que lo confirme, y entonces quita el aviso", async () => {
+    let hayRed = false;
+    const m = montar(() => hayRed);
+    void m.pedir(ROSA);
+    await vi.advanceTimersByTimeAsync(2 * esperaMs);
+    expect(m.alias()).toEqual(["vecina-1"]);
+    expect(m.cortar).toHaveBeenCalledTimes(3);
+    hayRed = true;
+    await vi.advanceTimersByTimeAsync(duracionMs);
+    expect(m.alias()).toEqual([]);
+    expect(m.cortar).toHaveBeenCalledTimes(4);
+  });
+
+  it("no insiste para siempre: para cuando el último punto ya no puede verse", async () => {
+    expect(duracionMs).toBe(FRESCURA_UBICACION_MS);
+    const m = montar(() => false);
+    void m.pedir(ROSA);
+    await vi.advanceTimersByTimeAsync(duracionMs - 1);
+    expect(m.alias()).toEqual(["vecina-1"]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(m.alias()).toEqual([]);
+    const total = m.cortar.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(duracionMs);
+    expect(m.cortar).toHaveBeenCalledTimes(total);
+  });
+
+  it("el corte de una persona no tapa el de otra", async () => {
+    let luisListo = false;
+    const m = montar((id) => id === "luis" && luisListo);
+    void m.pedir(ROSA);
+    void m.pedir(LUIS);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(m.alias()).toEqual(["vecina-1", "vecino-2"]);
+    luisListo = true;
+    await vi.advanceTimersByTimeAsync(esperaMs);
+    expect(m.alias()).toEqual(["vecina-1"]);
+  });
+
+  it("pedir dos veces el mismo corte deja un solo reintento y un solo aviso", async () => {
+    const m = montar(() => false);
+    void m.pedir(ROSA);
+    void m.pedir(ROSA);
+    await vi.advanceTimersByTimeAsync(3 * esperaMs);
+    expect(m.alias()).toEqual(["vecina-1"]);
+    expect(m.cortar).toHaveBeenCalledTimes(2 + 3);
+  });
+
+  it("volver a aceptar lo cancela, sin pedir otro corte que apagaría lo nuevo", async () => {
+    const m = montar(() => false);
+    void m.pedir(ROSA);
+    await vi.advanceTimersByTimeAsync(0);
+    m.volverAAceptar("rosa");
+    await vi.advanceTimersByTimeAsync(duracionMs);
+    expect(m.cortar).toHaveBeenCalledTimes(1);
+    expect(m.alias()).toEqual([]);
+  });
+
+  it("el aviso dice a quién, el plazo, y que ya no se envía", () => {
+    expect(textoCorteSinConfirmar("vecina-1")).toMatch(/ya no le envía tu ubicación a vecina-1.*unos 15 minutos/);
+  });
+
+  it("todo lo que corta pasa por aquí, y vaciar el Círculo no lo cancela", () => {
+    const proveedor = readFileSync(
+      new URL("../components/proveedores/CirculoProvider.tsx", import.meta.url),
+      "utf8",
+    );
+    // Solo cuenta un permiso NUEVO: que la lista quede vacía no es volver a aceptar.
+    expect(proveedor).toMatch(/x\.revocadoEn === null && x\.otorgadoEn > o\.otorgadoEn/);
+    expect(proveedor).toMatch(/if \(!sigueVigente\) void pedirCorte\(o, resultado === "fallo"\)/);
+    expect(proveedor).toMatch(/if \(objetivo\) void pedirCorte\(objetivo\)/);
+  });
+});

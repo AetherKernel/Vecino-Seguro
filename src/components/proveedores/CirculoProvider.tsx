@@ -56,13 +56,12 @@ import {
 } from "@/lib/circulo-simulacion";
 import { INTERVALO_OCULTO_MS, sondearALaVista } from "@/lib/sondeo";
 import {
-  REINTENTOS_DE_CORTE,
   anotarEnvio,
   claveDePrimerEnvio,
-  insistir,
   pendientesDePrimerEnvio,
   type EnvioAlCirculo,
 } from "@/lib/circulo-compartir";
+import { crearCortes, type CortePendiente } from "@/lib/circulo-corte";
 import {
   leerSobre,
   publicarSobre,
@@ -120,6 +119,8 @@ interface EstadoCirculo {
   otorgamientos: OtorgamientoCirculo[];
   /** Último envío a cada vínculo, para no decir que se comparte cuando no sale. */
   envios: Readonly<Record<string, EnvioAlCirculo>>;
+  /** Cortes que el canal no confirmo: el ultimo punto puede seguir viendose un rato. */
+  cortesPendientes: readonly CortePendiente[];
   agregarContacto: (datos: NuevoContacto) => void;
   eliminarContacto: (id: string) => void;
   alternarCompartir: (id: string) => void;
@@ -146,16 +147,24 @@ interface EstadoCirculo {
   aceptarInvitacion: (invitacion: InvitacionCirculo, duracionId: string) => ResultadoAceptar;
   /**
    * Deja de compartir sin esperar el plazo. Decision unilateral de quien comparte: el
-   * telefono deja de enviar al momento. Devuelve false si el canal no respondio: el ultimo punto
-   * puede seguir viendose un rato, y se sigue intentando borrarlo.
+   * telefono deja de enviar al momento. Si el canal no lo confirma, queda en `cortesPendientes`.
    */
-  revocarOtorgamiento: (vinculoId: string) => Promise<boolean>;
+  revocarOtorgamiento: (vinculoId: string) => void;
 }
 
 const Contexto = createContext<EstadoCirculo | null>(null);
 
 /** Punto de partida para un contacto nuevo: alrededor del centro de Lima. */
 const CENTRO_LIMA: Coordenada = { lat: -12.05, lng: -77.03 };
+
+/**
+ * Pide al canal que borre el punto. Un 404 dice que no hay nada publicado, y vale como corte salvo que
+ * un envio de final desconocido pueda llegar despues y dejar un punto sin borrar.
+ */
+async function cortarEnElCanal(o: OtorgamientoCirculo, dudoso: boolean): Promise<boolean> {
+  const resultado = await revocarSobre(o.vinculoId, o.clave);
+  return resultado === "ok" || (resultado !== "fallo" && !dudoso);
+}
 
 export function CirculoProvider({ children }: { children: ReactNode }) {
   const { reportes, cuenta, identidad, recargarReportes } = useApp();
@@ -172,6 +181,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
   const [listo, setListo] = useState(false);
   const [otorgamientos, setOtorgamientos] = useState<OtorgamientoCirculo[]>([]);
   const [envios, setEnvios] = useState<Record<string, EnvioAlCirculo>>({});
+  const [cortesPendientes, setCortesPendientes] = useState<readonly CortePendiente[]>([]);
   const ultimaRevision = useRef(0);
 
   /** Punto alrededor del cual vagabundea cada contacto. No se persiste: se recalcula. */
@@ -265,6 +275,19 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
   posicionRef.current = { coordenada: miPosicion, precisionM };
   aliasRef.current = identidad?.seudonimo ?? "vecino";
   recargarReportesRef.current = recargarReportes;
+
+  // El unico reintento del corte. Vaciar el circulo no lo cancela: solo volver a aceptar. Borrar la
+  // cuenta (`revocarTodo`) lo pide una vez, porque despues la pagina se recarga.
+  const [pedirCorte] = useState(() =>
+    crearCortes({
+      cortar: cortarEnElCanal,
+      aceptadoDeNuevo: (o) =>
+        otorgamientosRef.current.some(
+          (x) => x.vinculoId === o.vinculoId && x.revocadoEn === null && x.otorgadoEn > o.otorgadoEn,
+        ),
+      alCambiar: setCortesPendientes,
+    }),
+  );
 
   const hayVinculados = contactos.some((c) => c.origen === "vinculo" && c.vinculoId && c.clave);
   const hayOtorgamientosActivos = otorgamientos.some(
@@ -379,14 +402,14 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
             // Cada uno se anota al terminar: uno colgado no esconde lo que paso con los demas.
             setEnvios((previos) => anotarEnvio(previos, o.vinculoId, { resultado, en: ahora }));
             // Si se corto mientras este envio iba en camino, pudo llegar despues del corte: se repite.
-            const cortado = otorgamientosRef.current.some(
-              (x) => x.vinculoId === o.vinculoId && x.revocadoEn !== null,
+            const sigueVigente = otorgamientosRef.current.some(
+              (x) => x.vinculoId === o.vinculoId && x.revocadoEn === null,
             );
-            if (cortado) await revocarSobre(o.vinculoId, o.clave);
+            if (!sigueVigente) void pedirCorte(o, resultado === "fallo");
           }),
       );
     },
-    [],
+    [pedirCorte],
   );
 
   // La primera posicion sale en cuanto hay GPS y permiso, sin esperar al latido. Depende de un
@@ -620,21 +643,16 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
   );
 
   const revocarOtorgamiento = useCallback<EstadoCirculo["revocarOtorgamiento"]>(
-    async (vinculoId) => {
+    (vinculoId) => {
       const ahora = Date.now();
       const objetivo = otorgamientos.find((o) => o.vinculoId === vinculoId);
       // Primero en el telefono: el latido deja de publicar aunque el canal no responda.
       persistirOtorgamientos(
         otorgamientos.map((o) => (o.vinculoId === vinculoId ? { ...o, revocadoEn: ahora } : o)),
       );
-      if (!objetivo) return true;
-      // Sin canal, o si el canal no conoce el vinculo, no hay nada publicado que borrar.
-      const cortar = async () => (await revocarSobre(vinculoId, objetivo.clave)) !== "fallo";
-      if (await cortar()) return true;
-      void insistir(cortar, REINTENTOS_DE_CORTE.esperaMs, REINTENTOS_DE_CORTE.intentos);
-      return false;
+      if (objetivo) void pedirCorte(objetivo);
     },
-    [otorgamientos, persistirOtorgamientos],
+    [otorgamientos, pedirCorte, persistirOtorgamientos],
   );
 
   const revocarTodo = useCallback(async () => {
@@ -659,6 +677,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       listo,
       otorgamientos,
       envios,
+      cortesPendientes,
       agregarContacto,
       eliminarContacto,
       alternarCompartir,
@@ -679,6 +698,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       avisos,
       cambiarRadio,
       contactos,
+      cortesPendientes,
       crearInvitacion,
       descartarAviso,
       eliminarContacto,

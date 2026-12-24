@@ -71,8 +71,13 @@ export type EstadoDeEnvio = "enviando" | "enviada" | "no_disponible" | "sin_vinc
  * Lo que se le puede decir a quien comparte, persona por persona. «Enviada» exige que el canal haya
  * recibido una posición hace poco: ni aceptar, ni tener GPS, ni un envío viejo alcanzan.
  */
-export function estadoDeEnvio(envio: EnvioAlCirculo | undefined, ahora: number): EstadoDeEnvio {
-  if (!envio) return "enviando";
+export function estadoDeEnvio(
+  envio: EnvioAlCirculo | undefined,
+  otorgadoEn: number,
+  ahora: number,
+): EstadoDeEnvio {
+  // Lo que se envió con un permiso anterior al mismo vínculo no dice nada de este.
+  if (!envio || envio.en < otorgadoEn) return "enviando";
   if (envio.resultado === "no_disponible" || envio.resultado === "sin_vinculo") return envio.resultado;
   if (envio.resultado === "fallo") return "falla";
   return ahora - envio.en <= ENVIO_RECIENTE_MS ? "enviada" : "falla";
@@ -88,28 +93,9 @@ export function anotarEnvio(
   return previo && previo.en > envio.en ? previos : { ...previos, [vinculoId]: envio };
 }
 
-/** Repite algo hasta que salga o se acaben los intentos. `intentar` no debe lanzar. */
-export async function insistir(
-  intentar: () => Promise<boolean>,
-  esperaMs: number,
-  intentos: number,
-): Promise<boolean> {
-  for (let i = 0; i < intentos; i += 1) {
-    await new Promise((listo) => setTimeout(listo, esperaMs));
-    if (await intentar()) return true;
-  }
-  return false;
-}
-
-/** Dejar de compartir sin conexión: se insiste lo que el último punto puede seguir viéndose. */
-export const REINTENTOS_DE_CORTE = { esperaMs: 20_000, intentos: 45 } as const;
-
 /** `alias` es null cuando ningún otro vínculo activo recibe la ubicación. */
 export const textoVinculoAnterior = (alias: string | null): string =>
   `Este vínculo es de la versión anterior y ya no funciona: tu ubicación no le llega a ${alias ?? "nadie"}. Toca «Dejar de compartir» y pídele a tu contacto un código nuevo.`;
-
-export const TEXTO_CORTE_SIN_CONFIRMAR =
-  "Tu teléfono ya no envía tu ubicación, pero no pudimos borrar tu último punto: puede seguir viéndose unos 15 minutos. Lo seguimos intentando mientras tengas la app abierta.";
 
 /**
  * Lo que lee quien va a compartir, después del alias de la otra persona y antes de aceptar. Los

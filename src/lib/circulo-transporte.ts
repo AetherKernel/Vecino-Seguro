@@ -79,6 +79,13 @@ export async function registrarInvitacion(
   }
 }
 
+/** Sin esto, un envio colgado dejaria a medias el latido y el reintento del corte. */
+const ESPERA_MAXIMA_MS = 10_000;
+
+/** Los navegadores sin `AbortSignal.timeout` (iOS 15) siguen como antes, sin limite. */
+const conLimite = (): AbortSignal | undefined =>
+  typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(ESPERA_MAXIMA_MS) : undefined;
+
 export async function publicarSobre(
   vinculoId: string,
   clave: string,
@@ -91,6 +98,7 @@ export async function publicarSobre(
       method: "PUT",
       headers: { "content-type": "application/json", ...(await cabecerasDeEscritura(clave)) },
       body: JSON.stringify(cuerpo),
+      signal: conLimite(),
     });
     return await resultadoDe(respuesta);
   } catch {
@@ -114,6 +122,7 @@ export async function revocarSobre(vinculoId: string, clave: string): Promise<Re
   try {
     const respuesta = await fetch(rutaDe(vinculoId), {
       method: "DELETE",
+      signal: conLimite(),
       headers: await cabecerasDeEscritura(clave),
     });
     return await resultadoDe(respuesta);

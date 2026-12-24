@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   FRESCURA_UBICACION_MS,
   esVinculoAnterior,
@@ -9,11 +9,8 @@ import {
 import { cargarContactos, cargarOtorgamientos } from "./circulo-repositorio";
 import {
   ENVIO_RECIENTE_MS,
-  REINTENTOS_DE_CORTE,
-  TEXTO_CORTE_SIN_CONFIRMAR,
   anotarEnvio,
   estadoDeEnvio,
-  insistir,
   textoVinculoAnterior,
 } from "./circulo-compartir";
 
@@ -22,19 +19,25 @@ const leer = (ruta: string) => readFileSync(new URL(ruta, import.meta.url), "utf
 
 describe("solo se dice «Compartes» si el envío salió", () => {
   it("sin ningún envío todavía, se está enviando", () => {
-    expect(estadoDeEnvio(undefined, AHORA)).toBe("enviando");
+    expect(estadoDeEnvio(undefined, AHORA, AHORA)).toBe("enviando");
   });
 
   it("un envío bueno y reciente cuenta; uno viejo, no", () => {
     const envio = { resultado: "ok", en: AHORA } as const;
-    expect(estadoDeEnvio(envio, AHORA)).toBe("enviada");
-    expect(estadoDeEnvio(envio, AHORA + ENVIO_RECIENTE_MS)).toBe("enviada");
-    expect(estadoDeEnvio(envio, AHORA + ENVIO_RECIENTE_MS + 1)).toBe("falla");
+    expect(estadoDeEnvio(envio, AHORA, AHORA)).toBe("enviada");
+    expect(estadoDeEnvio(envio, AHORA, AHORA + ENVIO_RECIENTE_MS)).toBe("enviada");
+    expect(estadoDeEnvio(envio, AHORA, AHORA + ENVIO_RECIENTE_MS + 1)).toBe("falla");
   });
 
   it("si falla, o el canal no lo asegura, nunca es «enviada»", () => {
-    expect(estadoDeEnvio({ resultado: "fallo", en: AHORA }, AHORA)).toBe("falla");
-    expect(estadoDeEnvio({ resultado: "no_disponible", en: AHORA }, AHORA)).toBe("no_disponible");
+    expect(estadoDeEnvio({ resultado: "fallo", en: AHORA }, AHORA, AHORA)).toBe("falla");
+    expect(estadoDeEnvio({ resultado: "no_disponible", en: AHORA }, AHORA, AHORA)).toBe("no_disponible");
+  });
+
+  it("un envío de un permiso anterior al mismo vínculo no cuenta para el nuevo", () => {
+    for (const resultado of ["ok", "fallo"] as const) {
+      expect(estadoDeEnvio({ resultado, en: AHORA - 1 }, AHORA, AHORA)).toBe("enviando");
+    }
   });
 
   it("un resultado viejo que llega tarde no tapa al más reciente ni al de otra persona", () => {
@@ -53,31 +56,6 @@ describe("solo se dice «Compartes» si el envío salió", () => {
     expect(pantalla).toContain("Tu ubicación no se está enviando a");
     // Un fallo al cifrar tambien se anota: antes cortaba el latido sin decir nada.
     expect(leer("../components/proveedores/CirculoProvider.tsx")).toMatch(/\} catch \{\s*\/\/ No se pudo ni cifrar/);
-  });
-});
-
-describe("dejar de compartir sin conexión", () => {
-  beforeEach(() => void vi.useFakeTimers());
-  afterEach(() => void vi.useRealTimers());
-
-  it("insiste hasta que sale y ahí se detiene", async () => {
-    const intentar = vi.fn(async () => intentar.mock.calls.length === 3);
-    const fin = insistir(intentar, 1000, 10);
-    await vi.advanceTimersByTimeAsync(10_000);
-    expect(await fin).toBe(true);
-    expect(intentar).toHaveBeenCalledTimes(3);
-  });
-
-  it("se rinde cuando el último punto ya no puede verse", async () => {
-    const { esperaMs, intentos } = REINTENTOS_DE_CORTE;
-    expect(esperaMs * intentos).toBe(FRESCURA_UBICACION_MS);
-    const fin = insistir(async () => false, esperaMs, intentos);
-    await vi.advanceTimersByTimeAsync(FRESCURA_UBICACION_MS);
-    expect(await fin).toBe(false);
-  });
-
-  it("lo dice en vez de prometer que el punto se borró", () => {
-    expect(TEXTO_CORTE_SIN_CONFIRMAR).toMatch(/puede seguir viéndose unos 15 minutos/);
   });
 });
 
@@ -152,18 +130,21 @@ describe("vínculos creados en la versión anterior", () => {
 
   it("quien comparte: no se confunde con un fallo de red ni caduca con el tiempo", () => {
     const envio = { resultado: "sin_vinculo", en: AHORA } as const;
-    expect(estadoDeEnvio(envio, AHORA)).toBe("sin_vinculo");
-    expect(estadoDeEnvio(envio, AHORA + ENVIO_RECIENTE_MS + 1)).toBe("sin_vinculo");
+    expect(estadoDeEnvio(envio, AHORA, AHORA)).toBe("sin_vinculo");
+    expect(estadoDeEnvio(envio, AHORA, AHORA + ENVIO_RECIENTE_MS + 1)).toBe("sin_vinculo");
   });
 
   it("dice «a nadie» solo si ningún otro vínculo la recibe", () => {
     expect(textoVinculoAnterior(null)).toContain("no le llega a nadie.");
     expect(textoVinculoAnterior("vecina-3311")).toContain("no le llega a vecina-3311.");
+    const pantalla = leer("../components/circulo/VincularCirculo.tsx");
+    expect(pantalla).toMatch(/activos\.every\(\(o\) =>\s*\["sin_vinculo", "no_disponible"\]\.includes/);
+    expect(pantalla).toContain('{nadieRecibe ? "nadie" : aliasEn("no_disponible")}');
   });
 
-  it("dejar de compartir uno así termina bien: no hay nada publicado que borrar", () => {
-    expect(leer("../components/proveedores/CirculoProvider.tsx")).toMatch(
-      /const cortar = async \(\) => \(await revocarSobre\([^)]*\)\) !== "fallo";/,
+  it("dejar de compartir uno así termina bien, salvo que un envío perdido pueda llegar después", () => {
+    expect(leer("../components/proveedores/CirculoProvider.tsx")).toContain(
+      'return resultado === "ok" || (resultado !== "fallo" && !dudoso);',
     );
   });
 });
