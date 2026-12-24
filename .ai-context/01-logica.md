@@ -36,3 +36,4 @@
 - La política anti-Sybil la usan el cliente (aviso previo) y el backend (decide) desde las mismas funciones
   (`src/lib/antisybil.ts`).
 - Revisión de QA (grupos B–D, portada desde el estreno): `src/textos-con-tilde.test.ts` falla si vuelven palabras comunes sin tilde; `/arquitectura` no se enlaza, es `noindex` y no está en el sitemap; hay «Saltar al contenido»; Reportar mueve el foco al paso nuevo; quitar un contacto, vaciar el Círculo y dejar de compartir piden confirmar (`BotonConfirmar`); un contacto agregado a mano se muestra como simulado; el enlace de tráfico usa el distrito elegido en Inicio. `src/components/qa-estreno.test.ts` lo fija.
+- Los nombres de `src/data/hospitales.json` llevan tilde: `scripts/tildes-hospitales.mjs` (lo usa `generar-hospitales.mjs`) se la devuelve a las palabras de su lista, porque RENIPRESS los publica sin tildes; `src/textos-con-tilde.test.ts` falla si vuelven. `/reportar`, `/cuenta` y `/circulo` llevan `noindex`.

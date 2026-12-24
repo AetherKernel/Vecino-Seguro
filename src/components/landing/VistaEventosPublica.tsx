@@ -186,7 +186,7 @@ export function VistaEventosPublica() {
       <Tarjeta className="border-marca/30 bg-marca/5 p-4">
         {cuenta ? (
           <>
-            <p className="text-sm font-semibold text-texto">Ya estas dentro</p>
+            <p className="text-sm font-semibold text-texto">Ya estás dentro</p>
             <p className="mt-1 text-xs leading-relaxed text-suave">
               Puedes reportar, corroborar lo de otros y armar tu círculo de cuidado.
             </p>

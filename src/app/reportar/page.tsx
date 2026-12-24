@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { FlujoReporte } from "@/components/reportar/FlujoReporte";
 import { Encabezado } from "@/components/ui/Encabezado";
 
-export const metadata = { title: "Nuevo reporte" };
+export const metadata = { title: "Nuevo reporte", robots: { index: false, follow: false } };
 
 export default function PaginaReportar() {
   return (

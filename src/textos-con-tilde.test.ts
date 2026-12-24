@@ -101,3 +101,17 @@ describe("textos visibles con tildes y eñes", () => {
     expect(rx.test("Activa tu ubicación para ver el tráfico")).toBe(false);
   });
 });
+
+describe("hospitales.json (lo que lee el vecino al pedir hospitales cerca)", () => {
+  it("los nombres y distritos llevan su tilde (V1-001)", () => {
+    const datos = JSON.parse(
+      readFileSync(join(RAIZ, "data/hospitales.json"), "utf8"),
+    ) as { establecimientos: { nombre: string; distrito: string | null; direccion: string | null }[] };
+    const sinTilde =
+      /(?<![\p{L}\d])(rimac|ancon|lurin|jesus|pachacamac|pachacutec|martin|atencion|clinica|clinicas|republica|bolivar)(?![\p{L}\d])/iu;
+    const fallos = datos.establecimientos
+      .filter((e) => sinTilde.test(`${e.nombre} ${e.distrito ?? ""} ${e.direccion ?? ""}`))
+      .map((e) => e.nombre);
+    expect(fallos).toEqual([]);
+  });
+});
