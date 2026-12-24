@@ -58,3 +58,6 @@ Movimiento de la interfaz solo con CSS: pocas duraciones con nombre, sin librer�
 
 ## ADR-123
 Controles compartidos: chips, interruptor y campos nativos; `Dialogo` con Base UI, para descargarse al usarse.
+
+## ADR-125
+Un verde fijo para «hecho», aparte del color de marca (propuesta). Amplía lo que ADR-118 no deja cambiar a ningún estilo.

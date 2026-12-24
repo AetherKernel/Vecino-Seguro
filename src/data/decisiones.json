@@ -3184,6 +3184,50 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "Confirmar que los controles que se ven al abrir la pantalla vayan con elementos nativos y que Base UI quede solo para lo que se descarga al usarse. Probado en Chrome de escritorio a 360 px, con letra al 100 % y al 200 %; falta un teléfono real y un lector de pantalla."
+    },
+    {
+      "id": "ADR-125",
+      "titulo": "Un verde fijo para «hecho», aparte del color de marca",
+      "fecha": "2026-12-24",
+      "autor": "IA+Humano",
+      "estado": "propuesta",
+      "contexto": "La app usaba el color de marca tanto para elegir y actuar como para decir que algo salió bien. Funcionaba porque la marca de Noche es verde; en Asfalto es ámbar y en Alto contraste, amarillo, los colores con que la app advierte: un reporte publicado se veía como un aviso. ADR-118 enumera lo que ningún estilo puede cambiar, y «hecho» no estaba.",
+      "opciones": [
+        {
+          "nombre": "Seguir usando la marca para «hecho»",
+          "descartada_porque": "El significado cambia con el estilo: en Asfalto «Listo» y «Simulado» llevan casi el mismo ámbar."
+        },
+        {
+          "nombre": "Añadir éxito como color 14 del formato de estilo",
+          "descartada_porque": "Cambia el formato que ya está guardado en los teléfonos, obliga a elegir un color más en el editor y deja que un estilo pinte lo hecho de rojo."
+        },
+        {
+          "nombre": "Usar el verde del núcleo (#1b7f66) en el esquema claro",
+          "descartada_porque": "Da 4.46 sobre el fondo de Día, menos de 4.5; #166854 da 6.07."
+        }
+      ],
+      "decision": "El sistema fija el color de «hecho» según el esquema, junto a los de emergencia y categoría en src/lib/estilos/fijos.ts: #34d399 en oscuro y #166854 en claro (--color-exito), y el del icono que va encima (--color-sobre-exito), #0a0c0f y #ffffff. Lo usan los avisos y etiquetas de algo terminado, la cabecera del resultado, las etapas completadas, las confirmaciones de vecinos, «Red de vecinos», la ubicación fiable, un contacto que comparte y lo ya construido en Arquitectura. La marca queda para la acción principal, lo elegido y el foco. Lo hecho lleva siempre un icono o un texto: el color nunca va solo. Amplía la lista de valores fijos de ADR-118; no cambia el formato ni los 13 colores de un estilo.",
+      "consecuencias": [
+        "Los cinco estilos pasan 4.5:1 (7:1 Alto contraste) sobre los tres fondos y sobre los tintes de 10 % y 12 %; validar.test.ts lo fija.",
+        "Un tinte de 20 % sobre la superficie alta no llega en Día (4.26), Barrio (4.17) ni Alto contraste (6.46): no se usa, y no hay que usarlo.",
+        "En Noche el verde de «hecho» y el de la marca se parecen: ahí los distinguen el icono y el texto.",
+        "El validador de estilos propios no revisa el verde, igual que no revisa los colores de categoría: un estilo propio con fondos muy distintos a los de fábrica puede dejarlo con menos contraste."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: devolver las clases exito a marca y quitar dos variables.",
+      "criterios_rubrica": [
+        "ux",
+        "tecnica"
+      ],
+      "evidencia": [
+        "src/lib/estilos/fijos.ts",
+        "src/lib/estilos/variables.ts",
+        "src/lib/estilos/validar.test.ts",
+        "src/app/globals.css",
+        "src/components/exito.test.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Confirmar que lo hecho sea verde en los cinco estilos aunque la marca sea otra, y si el editor debe rechazar un estilo propio en el que ese verde no se lea."
     }
   ]
 }

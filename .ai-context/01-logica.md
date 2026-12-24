@@ -25,8 +25,8 @@
 - Lo simulado se etiqueta dentro del producto.
 - El mapa base lo sirve un tercero que ve la zona que se mira y la IP; los avisos nunca viajan a ese servidor. Si falla, los avisos siguen en la lista (ADR-119).
 - Un estilo de la app es solo datos validados (hex estricto, contraste 4.5:1, 7:1 en Alto contraste, lista cerrada de
-  mapas base); nunca CSS, HTML ni scripts. Los botones 105/116/106, los colores de las categorías, los textos legales y el
-  logo los fija el sistema y ningún estilo los cambia. Un estilo que no valida no se carga y se usa Noche (ADR-118,
+  mapas base); nunca CSS, HTML ni scripts. Los botones 105/116/106, los colores de las categorías, el verde de «hecho»
+  (`exito`, siempre con icono o texto; ADR-125), los textos legales y el logo los fija el sistema y ningún estilo los cambia. Un estilo que no valida no se carga y se usa Noche (ADR-118,
   `src/lib/estilos/`).
 - La app no ofrece avisar a Serenazgo, Policía o Ambulancia: solo los números 105, 116 y 106. El interruptor
   `AVISO_A_AUTORIDAD_ACTIVO` del backend está en `false` y `/api/escalamiento` responde 410 (ADR-116).

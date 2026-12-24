@@ -28,13 +28,15 @@
   --color-info: #62a8ff;
 
   /*
-   * Lo que ningun estilo puede cambiar (ADR-118): botones 105 / 116 / 106 y colores de las
-   * categorias. Son los valores por defecto del esquema oscuro; el esquema claro los cambia
+   * Lo que ningun estilo puede cambiar (ADR-118, ADR-125): botones 105 / 116 / 106, colores de
+   * las categorias y el verde de «hecho». Son los valores por defecto del esquema oscuro; el esquema claro los cambia
    * abajo. src/lib/estilos/fijos.ts tiene los mismos valores y una prueba los compara.
    */
   --color-emergencia: #b3261e;
   --color-sobre-emergencia: #ffffff;
   --color-borde-emergencia: #ffd0cc;
+  --color-exito: #34d399;
+  --color-sobre-exito: #0a0c0f;
   --color-cat-actividad: #ff8f86;
   --color-cat-infraestructura: #ffc24d;
   --color-cat-sismo: #86c0ff;
@@ -81,6 +83,8 @@
 :root[data-esquema="claro"] {
   color-scheme: light;
   --color-borde-emergencia: #6b100b;
+  --color-exito: #166854;
+  --color-sobre-exito: #ffffff;
   --color-cat-actividad: #a8201a;
   --color-cat-infraestructura: #7a4500;
   --color-cat-sismo: #1d4ed8;

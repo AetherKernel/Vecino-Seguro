@@ -1,4 +1,4 @@
-import { COLORES_CATEGORIA, EMERGENCIA } from "./fijos";
+import { COLORES_CATEGORIA, EMERGENCIA, EXITO } from "./fijos";
 import type { EstiloApp, RadioBordes, TokenColor } from "./tipos";
 
 /**
@@ -65,7 +65,7 @@ export function variablesDeEstilo(estilo: EstiloApp): Record<string, string> {
   return variables;
 }
 
-/** Variables fijas del sistema para un esquema: emergencias y categorías. */
+/** Variables fijas del sistema para un esquema: emergencias, categorías y éxito. */
 export function variablesFijas(esquema: EstiloApp["esquema"]): Record<string, string> {
   const categorias = COLORES_CATEGORIA[esquema];
   return {
@@ -73,6 +73,8 @@ export function variablesFijas(esquema: EstiloApp["esquema"]): Record<string, st
     "--color-sobre-emergencia": EMERGENCIA.texto,
     "--color-borde-emergencia":
       esquema === "oscuro" ? EMERGENCIA.bordeSobreOscuro : EMERGENCIA.bordeSobreClaro,
+    "--color-exito": EXITO[esquema].color,
+    "--color-sobre-exito": EXITO[esquema].sobre,
     "--color-cat-actividad": categorias.actividad_sospechosa,
     "--color-cat-infraestructura": categorias.infraestructura,
     "--color-cat-sismo": categorias.sismo_sentido,

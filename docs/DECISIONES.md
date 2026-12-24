@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**78 decisiones registradas · 34 esperan validacion humana**
+**79 decisiones registradas · 35 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -44,6 +44,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-121 | Editor de estilos propios: se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería | Confirmar el límite de 5 estilos y que la galería de terceros queda sin construir. El editor se probó en Chrome (romper un color, aceptar la sugerencia, guardar, recargar, borrar); falta probar con un lector de pantalla y en un teléfono real. |
 | ADR-122 | Movimiento de la interfaz solo con CSS: pocas duraciones con nombre, sin librería, y apagado si el vecino pidió menos movimiento | Las duraciones son criterio de diseño: confirmarlas en un teléfono real de gama baja, con y sin «Reducir movimiento». |
 | ADR-123 | Controles compartidos: chips, interruptor y campos con elementos nativos; el diálogo, con Base UI para descargarse al usarse | Confirmar que los controles que se ven al abrir la pantalla vayan con elementos nativos y que Base UI quede solo para lo que se descarga al usarse. Probado en Chrome de escritorio a 360 px, con letra al 100 % y al 200 %; falta un teléfono real y un lector de pantalla. |
+| ADR-125 | Un verde fijo para «hecho», aparte del color de marca | Confirmar que lo hecho sea verde en los cinco estilos aunque la marca sea otra, y si el editor debe rechazar un estilo propio en el que ese verde no se lea. |
 
 ## Indice
 
@@ -127,6 +128,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-121](#adr-121) | Editor de estilos propios: se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-122](#adr-122) | Movimiento de la interfaz solo con CSS: pocas duraciones con nombre, sin librería, y apagado si el vecino pidió menos movimiento | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-123](#adr-123) | Controles compartidos: chips, interruptor y campos con elementos nativos; el diálogo, con Base UI para descargarse al usarse | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
+| [ADR-125](#adr-125) | Un verde fijo para «hecho», aparte del color de marca | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 
 ---
 
@@ -2592,3 +2594,36 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/components/ui/GrupoChips.tsx`, `src/components/ui/Interruptor.tsx`, `src/components/ui/Campo.tsx`, `src/components/ui/Dialogo.tsx`, `src/components/reportes/HojaDetalle.tsx`, `src/components/reportes/foco-al-cerrar.ts`, `src/components/ui/controles.test.ts`, `src/components/baseui.test.ts`
 
 > **Necesita decision humana:** Confirmar que los controles que se ven al abrir la pantalla vayan con elementos nativos y que Base UI quede solo para lo que se descarga al usarse. Probado en Chrome de escritorio a 360 px, con letra al 100 % y al 200 %; falta un teléfono real y un lector de pantalla.
+
+---
+
+## ADR-125
+
+### Un verde fijo para «hecho», aparte del color de marca
+
+`2026-12-24` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** La app usaba el color de marca tanto para elegir y actuar como para decir que algo salió bien. Funcionaba porque la marca de Noche es verde; en Asfalto es ámbar y en Alto contraste, amarillo, los colores con que la app advierte: un reporte publicado se veía como un aviso. ADR-118 enumera lo que ningún estilo puede cambiar, y «hecho» no estaba.
+
+**Alternativas descartadas.**
+
+- *Seguir usando la marca para «hecho»* — El significado cambia con el estilo: en Asfalto «Listo» y «Simulado» llevan casi el mismo ámbar.
+- *Añadir éxito como color 14 del formato de estilo* — Cambia el formato que ya está guardado en los teléfonos, obliga a elegir un color más en el editor y deja que un estilo pinte lo hecho de rojo.
+- *Usar el verde del núcleo (#1b7f66) en el esquema claro* — Da 4.46 sobre el fondo de Día, menos de 4.5; #166854 da 6.07.
+
+**Decision.** El sistema fija el color de «hecho» según el esquema, junto a los de emergencia y categoría en src/lib/estilos/fijos.ts: #34d399 en oscuro y #166854 en claro (--color-exito), y el del icono que va encima (--color-sobre-exito), #0a0c0f y #ffffff. Lo usan los avisos y etiquetas de algo terminado, la cabecera del resultado, las etapas completadas, las confirmaciones de vecinos, «Red de vecinos», la ubicación fiable, un contacto que comparte y lo ya construido en Arquitectura. La marca queda para la acción principal, lo elegido y el foco. Lo hecho lleva siempre un icono o un texto: el color nunca va solo. Amplía la lista de valores fijos de ADR-118; no cambia el formato ni los 13 colores de un estilo.
+
+**Consecuencias.**
+
+- Los cinco estilos pasan 4.5:1 (7:1 Alto contraste) sobre los tres fondos y sobre los tintes de 10 % y 12 %; validar.test.ts lo fija.
+- Un tinte de 20 % sobre la superficie alta no llega en Día (4.26), Barrio (4.17) ni Alto contraste (6.46): no se usa, y no hay que usarlo.
+- En Noche el verde de «hecho» y el de la marca se parecen: ahí los distinguen el icono y el texto.
+- El validador de estilos propios no revisa el verde, igual que no revisa los colores de categoría: un estilo propio con fondos muy distintos a los de fábrica puede dejarlo con menos contraste.
+
+**Costo de revertir.** Bajo: devolver las clases exito a marca y quitar dos variables.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/lib/estilos/fijos.ts`, `src/lib/estilos/variables.ts`, `src/lib/estilos/validar.test.ts`, `src/app/globals.css`, `src/components/exito.test.ts`
+
+> **Necesita decision humana:** Confirmar que lo hecho sea verde en los cinco estilos aunque la marca sea otra, y si el editor debe rechazar un estilo propio en el que ese verde no se lea.

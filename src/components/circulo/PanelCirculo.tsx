@@ -68,7 +68,7 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
           }[estado];
 
   const colorEstado = {
-    en_linea: "text-marca",
+    en_linea: "text-exito",
     sin_senal: "text-ambar",
     sin_compartir: "text-tenue",
   }[estado];

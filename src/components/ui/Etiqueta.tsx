@@ -12,7 +12,7 @@ export function Etiqueta({
 }) {
   const clases = {
     simulado: "border-ambar/40 bg-ambar/10 text-ambar",
-    listo: "border-marca/40 bg-marca/10 text-marca",
+    listo: "border-exito/40 bg-exito/10 text-exito",
     pendiente: "border-info/40 bg-info/10 text-info",
   } as const;
   return (

@@ -147,7 +147,7 @@ export function TarjetaSismo({
         <div className="mt-3 border-t border-borde pt-3">
           {miIntensidad ? (
             <div className="flex items-center gap-2">
-              <Icono nombre="check" className="h-4 w-4 shrink-0 text-marca" />
+              <Icono nombre="check" className="h-4 w-4 shrink-0 text-exito" />
               <p className="text-xs text-suave">
                 Respondiste:{" "}
                 <strong className="font-medium text-texto">

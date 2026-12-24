@@ -295,7 +295,7 @@ function Editando({
 
       <div aria-live="polite" className="space-y-1.5 text-xs">
         {revision.valido ? (
-          <p className="font-semibold text-marca">
+          <p className="font-semibold text-exito">
             Todo se lee bien, en la app y en el mapa. Puedes guardarlo.
           </p>
         ) : (

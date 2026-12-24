@@ -387,7 +387,7 @@ export function FlujoReporte() {
                     <div className="flex items-center gap-2">
                       <Icono
                         nombre="ubicacion"
-                        className={`h-4 w-4 ${zona.confiable && !precisionPobre ? "text-marca" : "text-ambar"}`}
+                        className={`h-4 w-4 ${zona.confiable && !precisionPobre ? "text-exito" : "text-ambar"}`}
                       />
                       <span className="text-sm text-texto">{etiqueta}</span>
                       {zonaManual ? (
@@ -532,7 +532,7 @@ export function FlujoReporte() {
                 <span
                   className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-xs ${
                     hecha
-                      ? "border-marca bg-marca text-sobre-marca"
+                      ? "border-exito bg-exito text-sobre-exito"
                       : activa
                         ? "border-marca text-marca"
                         : "border-borde text-tenue"
