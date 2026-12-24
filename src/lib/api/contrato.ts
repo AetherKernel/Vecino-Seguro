@@ -34,6 +34,20 @@ export const LIMITES_API = {
   registroMax: 500,
 } as const;
 
+/* --- IP real detras de Cloudflare (ADR-132) ------------------------------------------ */
+
+/**
+ * Como Vercel le dice al backend la IP de quien llama. El backend solo cree en `cabeceraIp` si
+ * `cabeceraSecreto` trae el valor de PROXY_SECRET, que conocen los dos servidores y nadie mas.
+ */
+export const PROXY_API = {
+  cabeceraIp: "x-vecino-ip",
+  cabeceraSecreto: "x-vecino-proxy",
+} as const;
+
+/** PROXY_SECRET sirve si tiene al menos 32 caracteres ASCII sin espacios (viaja en una cabecera). */
+export const esSecretoDeProxy = (valor: string): boolean => /^[\x21-\x7e]{32,256}$/.test(valor);
+
 /* --- Errores ---------------------------------------------------------------------- */
 
 export type CodigoErrorApi =
