@@ -54,7 +54,7 @@ export function BuscarDistrito({
           aria-label="Buscar un distrito"
           placeholder="Buscar un distrito"
           autoComplete="off"
-          className="toque w-full rounded-xl border border-borde bg-superficie pl-9 pr-3 text-sm text-texto placeholder:text-tenue focus-visible:outline focus-visible:outline-2 focus-visible:outline-marca"
+          className="toque w-full rounded-xl border border-tenue bg-superficie pl-9 pr-3 text-base text-texto placeholder:text-tenue focus-visible:outline focus-visible:outline-2 focus-visible:outline-marca"
         />
       </div>
       <Combobox.Portal>

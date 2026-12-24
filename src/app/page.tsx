@@ -50,7 +50,7 @@ export default function PaginaInicio() {
     <div className="space-y-6 pb-2 lg:relative lg:left-1/2 lg:w-[min(60rem,calc(100vw_-_17rem))] lg:-translate-x-1/2">
       <PrecargaMapa />
       <header className="px-4 pt-5">
-        <div className="flex items-center justify-between gap-3 md:justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 md:justify-end">
           {/* Desde `md` la marca ya está en la barra lateral. */}
           <div className="flex items-center gap-3.5 md:hidden">
             <SimboloMarca className="h-7 w-7" />

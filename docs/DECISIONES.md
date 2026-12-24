@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**86 decisiones registradas · 42 esperan validacion humana**
+**87 decisiones registradas · 43 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -51,6 +51,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-128 | Las categorías se reconocen por su icono, y el ámbar relleno queda para actuar | Confirmar en pantalla el tamaño de los puntos con icono y que «Simulado» en gris siga notándose lo suficiente. |
 | ADR-129 | El logo de la app es el Hexágono Farola del núcleo de marca y el escudo deja de usarse | José: mirar el logo en Ensayo, en un teléfono y con la app instalada. La regla de logo del núcleo sigue marcada como borrador. Kiara mantiene el Design System y tiene que enterarse de que su copia del repo se actualizó. |
 | ADR-130 | Cuenta se ve en cuatro partes y el mapa se abre en el distrito elegido | José: confirmar que el mapa debe abrirse en el distrito elegido aunque la persona esté en otro sitio. |
+| ADR-131 | En pantalla ancha, el mapa y su lista van lado a lado | Mirar en un portátil si 22rem de panel a 1024 px deja suficiente mapa, y si se prefiere que el detalle tape la lista o que se abra en una tercera columna en monitores grandes. |
 | ADR-133 | Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform | Toca credenciales y la forma de entrar a la base de producción. Confirmar que el usuario se crea a mano con gcloud (y no en Terraform) y que el webhook de la autoridad queda apagado. |
 
 ## Indice
@@ -142,6 +143,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-128](#adr-128) | Las categorías se reconocen por su icono, y el ámbar relleno queda para actuar | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-129](#adr-129) | El logo de la app es el Hexágono Farola del núcleo de marca y el escudo deja de usarse | IA+Humano | aceptada | alta | Producto y UX |
 | [ADR-130](#adr-130) | Cuenta se ve en cuatro partes y el mapa se abre en el distrito elegido | IA+Humano | propuesta | alta | Producto y UX |
+| [ADR-131](#adr-131) | En pantalla ancha, el mapa y su lista van lado a lado | IA+Humano | propuesta | alta | Producto y UX |
 | [ADR-133](#adr-133) | Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform | IA+Humano | propuesta | alta | Implementacion tecnica, Problema e impacto |
 
 ---
@@ -2851,6 +2853,40 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/components/cuenta/PanelCuenta.tsx`, `src/components/mapa/MapaReportes.tsx`, `src/lib/zona-elegida.ts`
 
 > **Necesita decision humana:** José: confirmar que el mapa debe abrirse en el distrito elegido aunque la persona esté en otro sitio.
+
+---
+
+## ADR-131
+
+### En pantalla ancha, el mapa y su lista van lado a lado
+
+`2026-12-24` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** ADR-028 dejó el escritorio en una sola columna de 672 px y apuntó el panel a dos columnas para el mapa como siguiente paso. En un portátil el mapa ocupaba menos de la mitad del ancho, la lista empezaba fuera de la vista y el detalle se abría como una hoja de teléfono que tapaba el mapa del que hablaba (V2-057, B11).
+
+**Alternativas descartadas.**
+
+- *Seguir en una columna y solo ensancharla* — El mapa crece, pero la lista sigue debajo: hay que elegir entre mirar uno u otra.
+- *La lista flotando encima del mapa* — Tapa avisos y choca con los filtros, el zoom y los créditos, que ya flotan ahí.
+- *Dos pantallas distintas elegidas con JavaScript* — Duplica los estados de la pantalla y el servidor pintaría una y el navegador otra, el mismo motivo que ya dio ADR-028.
+- *Mantener la hoja modal para el detalle* — Bloquea el mapa: para ver otro aviso habría que cerrar el primero.
+
+**Decision.** Reemplaza la parte de ADR-028 que dejaba el mapa en una columna; la barra lateral y la columna de lectura de las demás pantallas siguen igual. Desde 1024 px el mapa ocupa la izquierda a todo el alto y no se desplaza. A la derecha, un panel de 22rem (28rem desde 1440 px) lleva el título, el buscador, la lista con su propio desplazamiento y, al elegir un aviso, su detalle encima de la lista. La disposición la resuelve el CSS; JavaScript solo decide si el detalle se abre en el panel o en la hoja. El panel no es modal: se cierra con Escape o «Volver a la lista» y el foco vuelve a lo que lo abrió. La pantalla que use todo el ancho se marca con data-pantalla-ancha y pone ella el pie legal. Por debajo de 1024 px no cambia nada.
+
+**Consecuencias.**
+
+- A 1024 px el mapa queda en 431 px de ancho, más angosto que antes, pero a todo el alto y con la lista a la vista; a 1440 px mide 751.
+- El pie con las redes y los enlaces legales está dos veces en la página del mapa, y el CSS muestra solo uno.
+- Con el zoom del navegador al 200 % en un portátil se vuelve a una columna: es el comportamiento esperado.
+- Con menos de 480 px de alto la página se desplaza un poco para que el mapa siga siendo utilizable.
+
+**Costo de revertir.** Bajo: quitar las clases lg: del mapa y del layout, y DetalleEnPanel.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `src/components/mapa/MapaReportes.tsx`, `src/components/mapa/useEscritorio.ts`, `src/components/mapa/escritorio.test.ts`, `src/components/reportes/HojaDetalleBajoDemanda.tsx`, `src/app/layout.tsx`
+
+> **Necesita decision humana:** Mirar en un portátil si 22rem de panel a 1024 px deja suficiente mapa, y si se prefiere que el detalle tape la lista o que se abra en una tercera columna en monitores grandes.
 
 ---
 
