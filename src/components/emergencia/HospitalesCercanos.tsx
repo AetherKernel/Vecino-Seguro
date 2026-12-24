@@ -7,13 +7,13 @@ import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Tarjeta } from "@/components/ui/primitivos";
 import {
   anexoDe,
+  avisosDeFicha,
   descripcionParaVecino,
   formatearDistancia,
   HOSPITALES,
   hospitalesCercanos,
   type Cercano,
   numeroMarcable,
-  textoHorario,
   urlComoLlegar,
 } from "@/lib/hospitales";
 
@@ -88,6 +88,7 @@ export function ListaCercanos({ cercanos }: { cercanos: Cercano[] }) {
       {cercanos.map(({ establecimiento: e, distanciaM }) => {
         const marcable = numeroMarcable(e.telefono);
         const anexo = marcable ? anexoDe(e.telefono) : null;
+        const { horario, porConfirmar } = avisosDeFicha(e);
         return (
           <li key={e.id} className="space-y-1.5 py-3 first:pt-0 last:pb-0">
             <div className="flex items-start justify-between gap-3">
@@ -97,7 +98,18 @@ export function ListaCercanos({ cercanos }: { cercanos: Cercano[] }) {
               </span>
             </div>
             <p className="text-xs leading-relaxed text-tenue">{descripcionParaVecino(e)}</p>
-            <p className="text-xs leading-relaxed text-suave">{textoHorario(e)}</p>
+            {horario ? <p className="text-xs leading-relaxed text-suave">{horario}</p> : null}
+            {porConfirmar ? (
+              <a
+                href="tel:106"
+                className="toque flex items-center text-xs leading-relaxed text-suave"
+              >
+                <span>
+                  {porConfirmar} En una emergencia,{" "}
+                  <span className="font-semibold text-texto underline">llama al 106</span>.
+                </span>
+              </a>
+            ) : null}
             {anexo ? (
               <p className="text-xs leading-relaxed text-suave">Al llamar, marca el anexo {anexo}.</p>
             ) : null}
