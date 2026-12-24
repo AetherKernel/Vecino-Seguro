@@ -1,5 +1,6 @@
 import type { ContactoCirculo } from "./circulo";
 import { RADIO_AVISO_POR_DEFECTO_M } from "./circulo";
+import { esClaveDeCirculo } from "./circulo-cifrado";
 import type { OtorgamientoCirculo } from "./circulo-vinculos";
 import type { Coordenada } from "./tipos";
 
@@ -136,6 +137,8 @@ function esOtorgamiento(valor: unknown): valor is OtorgamientoCirculo {
   return (
     typeof v.vinculoId === "string" &&
     typeof v.clave === "string" &&
+    // Con otra clave nunca salio nada: no se puede seguir diciendo que se comparte.
+    esClaveDeCirculo(v.clave) &&
     typeof v.otorgadoEn === "number" &&
     (v.expiraEn === null || typeof v.expiraEn === "number") &&
     (v.revocadoEn === null || typeof v.revocadoEn === "number")

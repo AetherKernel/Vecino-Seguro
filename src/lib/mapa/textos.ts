@@ -1,11 +1,11 @@
-/** Por qué no hay mapa y qué hacer. Si el teléfono está sin red, se dice eso y no «revisa». */
+/** Por qué no hay mapa y qué hacer. Nombra la lista «Avisos»: puede estar abierta la de sismos. Si el teléfono está sin red, se dice eso y no «revisa». */
 export function textoFalloMapa({ fallos, sinConexion }: { fallos: number; sinConexion: boolean }): string {
   if (sinConexion) {
-    return "Parece que no hay conexión. Tus avisos siguen aquí abajo, en la lista; cuando vuelva la señal, toca el botón.";
+    return "Parece que no hay conexión. Los avisos siguen en la lista «Avisos»; cuando vuelva la señal, toca el botón.";
   }
   return fallos > 1
-    ? "Sigue sin cargar. Tus avisos están aquí abajo, en la lista. Si tienes conexión, recarga la página."
-    : "Tus avisos siguen aquí abajo, en la lista. Revisa tu conexión y vuelve a intentar.";
+    ? "Sigue sin cargar. Los avisos están en la lista «Avisos». Si tienes conexión, recarga la página."
+    : "Los avisos siguen en la lista «Avisos». Revisa tu conexión y vuelve a intentar.";
 }
 
 /**

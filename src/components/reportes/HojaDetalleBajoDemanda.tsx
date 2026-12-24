@@ -1,16 +1,49 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { bajoDemanda } from "@/components/ui/bajoDemanda";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonReintento } from "@/components/ui/BotonReintento";
+import { useSinConexion } from "@/components/ui/useSinConexion";
 import type { Reporte } from "@/lib/tipos";
+import { focoAlCerrar } from "./foco-al-cerrar";
 
 interface PropsHoja {
   reporte: Reporte;
   abierta: boolean;
   onCerrar: () => void;
   alCerrarse: () => void;
+}
+
+/** Qué se dice cuando el detalle no se pudo descargar, en la hoja y en el panel. */
+function FalloDelDetalle({
+  fallos,
+  reintentar,
+  onCerrar,
+}: {
+  fallos: number;
+  reintentar: () => void;
+  onCerrar: () => void;
+}) {
+  const sinConexion = useSinConexion();
+  return (
+    <>
+      <p className="text-sm font-semibold text-texto">No pudimos abrir este aviso</p>
+      <p className="text-xs leading-relaxed text-suave">
+        {sinConexion
+          ? "Parece que no hay conexión. Cuando vuelva, inténtalo de nuevo."
+          : fallos > 1
+            ? "Sigue sin abrir. Si tienes conexión, puede haber una versión nueva de la app: recarga la página."
+            : "Revisa tu conexión y vuelve a intentar. Lo demás de esta pantalla sigue aquí."}
+      </p>
+      <FilaBotones>
+        <Boton onClick={onCerrar} variante="secundario">
+          Cerrar
+        </Boton>
+        <BotonReintento fallos={fallos} reintentar={reintentar} />
+      </FilaBotones>
+    </>
+  );
 }
 
 /**
@@ -25,24 +58,14 @@ const HojaCargada = bajoDemanda<PropsHoja>(
         role="alert"
         className="tarjeta fixed inset-x-4 bottom-24 z-[60] mx-auto max-w-md space-y-3 p-4 shadow-lg"
       >
-        <p className="text-sm font-semibold text-texto">No pudimos abrir este aviso</p>
-        <p className="text-xs leading-relaxed text-suave">
-          {fallos > 1
-            ? "Sigue sin abrir. Si tienes conexión, puede haber una versión nueva de la app: recarga la página."
-            : "Revisa tu conexión y vuelve a intentar. Lo demás de esta pantalla sigue aquí."}
-        </p>
-        <FilaBotones>
-          <Boton
-            onClick={() => {
-              onCerrar();
-              alCerrarse();
-            }}
-            variante="secundario"
-          >
-            Cerrar
-          </Boton>
-          <BotonReintento fallos={fallos} reintentar={reintentar} />
-        </FilaBotones>
+        <FalloDelDetalle
+          fallos={fallos}
+          reintentar={reintentar}
+          onCerrar={() => {
+            onCerrar();
+            alCerrarse();
+          }}
+        />
       </div>
     ),
   },
@@ -66,5 +89,82 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte | null; on
       onCerrar={onCerrar}
       alCerrarse={alCerrarse}
     />
+  );
+}
+
+const ContenidoCargado = bajoDemanda<{ reporte: Reporte; onCerrar: () => void; enPanel: boolean }>(
+  () => import("@/components/reportes/HojaDetalle").then((m) => m.Contenido),
+  {
+    cargando: () => <p className="p-4 text-sm text-tenue">Abriendo el aviso…</p>,
+    fallo: ({ onCerrar }, { reintentar, fallos }) => (
+      <div role="alert" className="space-y-3 p-4">
+        <FalloDelDetalle fallos={fallos} reintentar={reintentar} onCerrar={onCerrar} />
+      </div>
+    ),
+  },
+);
+
+/**
+ * El detalle en el panel de la derecha (pantallas anchas, V2-057): tapa la lista en vez de la
+ * pantalla entera, así el mapa sigue a la vista y se puede tocar otro aviso. No es modal; Escape
+ * o «Volver a la lista» lo cierran y el foco vuelve a lo que lo abrió. Va siempre montado, y quien
+ * lo usa deja la lista `inert` mientras hay un `reporte`.
+ */
+export function DetalleEnPanel({
+  reporte,
+  onCerrar,
+  className = "",
+}: {
+  reporte: Reporte | null;
+  onCerrar: () => void;
+  className?: string;
+}) {
+  const panel = useRef<HTMLElement>(null);
+  const origen = useRef<HTMLElement | null>(null);
+  const id = reporte?.id ?? null;
+  const abierto = useRef(false);
+
+  useLayoutEffect(() => {
+    const activo = document.activeElement;
+    if (id !== null) {
+      // Al pasar de un aviso a otro desde el propio panel, el origen es el primero.
+      if (activo instanceof HTMLElement && !panel.current?.contains(activo)) {
+        origen.current = activo === document.body ? null : activo;
+      }
+      abierto.current = true;
+      panel.current?.scrollTo(0, 0);
+      panel.current?.focus({ preventScroll: true });
+      return;
+    }
+    if (!abierto.current) return;
+    abierto.current = false;
+    // Si se cerró tocando otra cosa («Mi ubicación», el buscador), el foco ya está donde debe.
+    if (activo && activo !== document.body) return;
+    const contenido = document.getElementById("contenido");
+    const destino = focoAlCerrar(origen.current, contenido);
+    if (destino instanceof HTMLElement) destino.focus({ preventScroll: true });
+    else if (destino) contenido?.focus({ preventScroll: true });
+  }, [id]);
+
+  // En `document` y no en el panel: si el foco se perdió (el botón tocado ya no está), igual cierra.
+  useEffect(() => {
+    if (id === null) return;
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) onCerrar();
+    };
+    document.addEventListener("keydown", alTeclear);
+    return () => document.removeEventListener("keydown", alTeclear);
+  }, [id, onCerrar]);
+
+  if (!reporte) return null;
+  return (
+    <section
+      ref={panel}
+      tabIndex={-1}
+      aria-label="Detalle del reporte"
+      className={`relative overflow-y-auto overscroll-contain bg-superficie pb-8 outline-none! ${className}`}
+    >
+      <ContenidoCargado key={reporte.id} reporte={reporte} onCerrar={onCerrar} enPanel />
+    </section>
   );
 }

@@ -66,8 +66,11 @@ Lo hace una persona del equipo con su cuenta, nunca un agente.
 6. `terraform apply -var-file=prod.tfvars` completo.
 7. En GitHub, crear las variables del workflow con los outputs (`proveedor_wif`, `cuenta_despliegue`, el id del
    proyecto) y, al final, `DESPLIEGUE_ACTIVO=true`.
-8. Ejecutar el workflow a mano. Poner `BACKEND_URL` (output `url_servicio`) en Vercel solo cuando se decida que la app
-   pública use el backend; hasta entonces los avisos siguen guardándose en el teléfono.
+8. Ejecutar el workflow a mano desde `main`. En producción el merge `staging` → `main` y la variable `BACKEND_URL`
+   (output `url_servicio`) van juntos, porque `staging` ya no atiende el Círculo ni los sismos sin backend: el orden
+   con Vercel (variable antes del merge, publicación manual) está en
+   [docs/DIA-26.md](../docs/DIA-26.md#8-publicar-la-versión-nueva-sin-dejar-ni-un-minuto-la-app-sin-círculo-ni-sismos--josé-y-una-revisión--40-min).
+   Que los avisos dejen de guardarse solo en el teléfono lo decide aparte `NEXT_PUBLIC_REGISTRO_MODO`.
 
 El estado de Terraform queda en `infra/terraform/terraform.tfstate`, en el equipo de quien aplica (ignorado por git).
 No lleva valores de secretos, pero sin él no se puede cambiar ni destruir lo creado: conviene moverlo a un bucket
