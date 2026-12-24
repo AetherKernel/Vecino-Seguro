@@ -77,6 +77,7 @@ describe("los sismos se piden una vez para todos", () => {
     await vi.advanceTimersByTimeAsync(2 * MINUTO);
     expect(pedir).toHaveBeenCalledTimes(2);
     irseElUltimo();
+    await responder();
     expect(vi.getTimerCount()).toBe(0);
     // Un sismo de hace una hora no puede hacer vibrar el teléfono al volver a Inicio.
     expect(fuente.leer()).toMatchObject({ sismos: [], cargando: true });
@@ -87,11 +88,24 @@ describe("los sismos se piden una vez para todos", () => {
     expect(pedir).toHaveBeenCalledTimes(3);
   });
 
+  it("si uno se va y otro llega en el mismo momento, sigue lo leído y no se pide otra vez", async () => {
+    const fuente = crearSismosCompartidos();
+    const irse = fuente.suscribir(() => undefined);
+    await responder();
+    irse();
+    fuente.suscribir(() => undefined);
+    await responder();
+    expect(fuente.leer()).toMatchObject({ sismos: [sismo("a")], cargando: false });
+    expect(pedir).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(1);
+  });
+
   it("una respuesta que llega después de irse no pisa la siguiente", async () => {
     let soltar: (r: Response) => void = () => undefined;
     pedir.mockImplementationOnce(() => new Promise((listo) => (soltar = listo)));
     const fuente = crearSismosCompartidos();
     fuente.suscribir(() => undefined)();
+    await responder();
     pedir.mockImplementation(async () => respuesta(["nueva"]));
     fuente.suscribir(() => undefined);
     await responder();

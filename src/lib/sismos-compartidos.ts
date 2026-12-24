@@ -5,8 +5,8 @@ import { sondearALaVista } from "./sondeo";
  * Los sismos del IGP, pedidos una sola vez para todos los que los muestran. Inicio tiene la alarma y
  * «Último sismo»: cada uno preguntaba por su cuenta y todo salía dos veces.
  *
- * Empieza con el primer componente que los usa y para con el último. Al parar se olvida lo leído: si
- * no, volver a Inicio una hora después mostraría, y haría vibrar, un sismo que ya no es reciente.
+ * Empieza con el primer componente que los usa y para cuando ya no queda ninguno. Al parar se olvida lo
+ * leído: si no, volver a Inicio una hora después mostraría un sismo que ya no es reciente.
  */
 export interface EstadoSismos {
   sismos: readonly SismoOficial[];
@@ -73,6 +73,14 @@ export function crearSismosCompartidos() {
     }
   };
 
+  const pararSiNadieQueda = () => {
+    if (oyentes.size > 0 || parar === null) return;
+    parar();
+    parar = null;
+    turno += 1;
+    estado = alEmpezar();
+  };
+
   return {
     leer: (): EstadoSismos => estado,
     /** Quien se suma cuando ya hay datos los recibe con `leer()`, sin otra petición. */
@@ -84,11 +92,9 @@ export function crearSismosCompartidos() {
       }
       return () => {
         oyentes.delete(avisar);
-        if (oyentes.size > 0) return;
-        parar?.();
-        parar = null;
-        turno += 1;
-        estado = alEmpezar();
+        // Al cambiar de pantalla, React da de baja a la que se va justo antes de sumar a la que llega.
+        // Se decide cuando las dos ya pasaron: así la nueva hereda lo leído, sin parpadeo ni otra petición.
+        queueMicrotask(pararSiNadieQueda);
       };
     },
   };
