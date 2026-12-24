@@ -1,7 +1,7 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import { archivos, textosDelArchivo, textosVisibles } from "./textos-visibles.test.util";
 
 /**
  * Los textos que ve el vecino van en español correcto, con tildes y eñes. Esta prueba lee los
@@ -30,58 +30,6 @@ const SIN_TILDE = [
 
 const RAIZ = join(import.meta.dirname, ".");
 
-function* archivos(dir: string): Generator<string> {
-  for (const nombre of readdirSync(dir)) {
-    const ruta = join(dir, nombre);
-    if (statSync(ruta).isDirectory()) {
-      if (nombre !== "node_modules") yield* archivos(ruta);
-    } else if (/\.tsx?$/.test(nombre) && !/\.test\./.test(nombre)) {
-      yield ruta;
-    }
-  }
-}
-
-const ATRIBUTOS_DE_CODIGO =
-  /^(className|id|type|rel|href|target|role|htmlFor|name|inputMode|key|d|viewBox|fill|stroke|style|nombre|icono)$/;
-
-function textosVisibles(ruta: string): { linea: number; texto: string }[] {
-  const fuente = readFileSync(ruta, "utf8");
-  const sf = ts.createSourceFile(
-    ruta,
-    fuente,
-    ts.ScriptTarget.Latest,
-    true,
-    ruta.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
-  );
-  const salida: { linea: number; texto: string }[] = [];
-  const tomar = (texto: string, nodo: ts.Node, esTexto = false) => {
-    // Un solo token suele ser un identificador, salvo que sea el título o la descripción de una página.
-    if (!esTexto && !/\s/.test(texto.trim())) return;
-    salida.push({ linea: sf.getLineAndCharacterOfPosition(nodo.getStart()).line + 1, texto });
-  };
-  const visitar = (n: ts.Node) => {
-    if (ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) return;
-    if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) {
-      const padre = n.parent;
-      const esAtributoDeCodigo =
-        ts.isJsxAttribute(padre) && ATRIBUTOS_DE_CODIGO.test(padre.name.getText());
-      const esTitulo =
-        ts.isPropertyAssignment(padre) && /^(title|description|alt|placeholder)$/.test(padre.name.getText());
-      if (!esAtributoDeCodigo) tomar(n.text, n, esTitulo);
-    } else if (
-      ts.isTemplateHead(n) ||
-      ts.isTemplateMiddle(n) ||
-      ts.isTemplateTail(n) ||
-      ts.isJsxText(n)
-    ) {
-      tomar(n.text, n);
-    }
-    ts.forEachChild(n, visitar);
-  };
-  visitar(sf);
-  return salida;
-}
-
 describe("textos visibles con tildes y eñes", () => {
   const rx = new RegExp(
     `(?<![\\p{L}\\d_-])(${SIN_TILDE.join("|")})(?![\\p{L}\\d_-])`,
@@ -91,7 +39,7 @@ describe("textos visibles con tildes y eñes", () => {
   it("ningún texto visible lleva las palabras comunes sin su tilde", () => {
     const fallos: string[] = [];
     for (const ruta of archivos(RAIZ)) {
-      for (const { linea, texto } of textosVisibles(ruta)) {
+      for (const { linea, texto } of textosDelArchivo(ruta)) {
         const m = rx.exec(texto);
         if (m) fallos.push(`${relative(RAIZ, ruta)}:${linea} «${m[1]}» en «${texto.trim().slice(0, 70)}»`);
       }
@@ -100,8 +48,35 @@ describe("textos visibles con tildes y eñes", () => {
   });
 
   it("la prueba detecta una palabra sin tilde (que no se pase de largo)", () => {
-    expect(rx.test("Activa tu ubicacion para ver el trafico")).toBe(true);
-    expect(rx.test("Activa tu ubicación para ver el tráfico")).toBe(false);
+    const marca = (jsx: string) => textosVisibles(jsx).some(({ texto }) => rx.test(texto));
+    expect(marca("<p>Activa tu ubicacion para ver el trafico</p>")).toBe(true);
+    expect(marca("<p>Tu telefono dice {n}</p>")).toBe(true);
+    expect(marca("<p>Activa tu ubicación para ver el tráfico</p>")).toBe(false);
+  });
+});
+
+describe("jerga del equipo", () => {
+  it("ningún texto fuera de /arquitectura nombra un ADR (V1-012)", () => {
+    const fallos: string[] = [];
+    for (const dir of ["app", "components"]) {
+      for (const ruta of archivos(join(RAIZ, dir))) {
+        if (/[\\/]arquitectura[\\/]/.test(ruta)) continue;
+        for (const { linea, texto } of textosDelArchivo(ruta)) {
+          if (/ADR-\d/.test(texto)) fallos.push(`${relative(RAIZ, ruta)}:${linea}`);
+        }
+      }
+    }
+    expect(fallos).toEqual([]);
+  });
+
+  it("el cuadro de Reportar da un ejemplo de su categoría y los sismos se dicen sin jerga", () => {
+    const leer = (ruta: string) => readFileSync(join(RAIZ, ruta), "utf8");
+    expect(leer("components/reportar/FlujoReporte.tsx")).toContain("EJEMPLO_DE_TEXTO[cat.id]");
+    for (const ruta of ["components/sismos/ListaSismos.tsx", "components/sismos/AlarmaSismo.tsx"]) {
+      const textos = textosDelArchivo(join(RAIZ, ruta)).map((t) => t.texto).join(" ");
+      expect(textos).toMatch(/lo que sintieron los vecinos/i);
+      expect(textos).not.toMatch(/mapa de intensidad/i);
+    }
   });
 });
 

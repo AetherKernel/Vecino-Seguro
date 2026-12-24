@@ -102,14 +102,14 @@ export function RevelacionSelectiva() {
 
         {alcanzado ? (
           <Aviso tono="alerta" icono="candado">
-            Umbral alcanzado ({firmas.size}/{UMBRAL_REVELACION.totales}). El vínculo se abriria
-            solo para el expediente indicado, y la solicitud quedaria anotada en un registro que se
+            Umbral alcanzado ({firmas.size}/{UMBRAL_REVELACION.totales}). El vínculo se abriría
+            solo para el expediente indicado, y la solicitud quedaría anotada en un registro que se
             puede auditar.
           </Aviso>
         ) : (
           <p className="text-xs text-tenue">
             {firmas.size}/{UMBRAL_REVELACION.requeridas} firmas. Con menos del umbral, el vínculo
-            seguiria cerrado para todos, incluida la plataforma.
+            seguiría cerrado para todos, incluida la plataforma.
           </p>
         )}
       </div>

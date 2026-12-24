@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
+import { conservarIdentidad,
   abreviarDireccion,
   cargarIdentidadExistente,
   cargarOCrearIdentidad,
@@ -122,5 +122,21 @@ describe("identidad ya guardada, sin crear otra (V1-025, V2-030)", () => {
     expect(JSON.parse(datos.get("vecino-seguro:identidad:v1") ?? "{}").direccion).toBe(
       nueva.direccion,
     );
+  });
+});
+
+describe("conservarIdentidad", () => {
+  const id = { seudonimo: "vecino-1", direccion: "0xabc", creadoEn: 1, simulado: true };
+
+  it("la misma persona derivada otra vez no es un objeto nuevo: la app no vuelve a pedir los avisos", () => {
+    expect(conservarIdentidad(id, { ...id, creadoEn: 2 })).toBe(id);
+  });
+
+  it("otra persona, o el mismo con otro alias, sí cambia", () => {
+    const otra = { ...id, direccion: "0xdef" };
+    const conOtroAlias = { ...id, seudonimo: "vecino-2" };
+    expect(conservarIdentidad(id, otra)).toBe(otra);
+    expect(conservarIdentidad(id, conOtroAlias)).toBe(conOtroAlias);
+    expect(conservarIdentidad(null, id)).toBe(id);
   });
 });

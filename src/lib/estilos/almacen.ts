@@ -64,6 +64,15 @@ export function leerSeleccion(almacen: Almacen | null = almacenLocal()): Selecci
   }
 }
 
+/** Hay algo guardado que `leerSeleccion` no acepta: dañado o editado a mano. */
+export function seleccionIlegible(almacen: Almacen | null = almacenLocal()): boolean {
+  try {
+    return almacen?.getItem(CLAVE_ESTILO) != null && leerSeleccion(almacen) === null;
+  } catch {
+    return false;
+  }
+}
+
 export function borrarSeleccion(almacen: Almacen | null = almacenLocal()): void {
   try {
     almacen?.removeItem(CLAVE_ESTILO);

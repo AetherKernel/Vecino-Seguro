@@ -34,6 +34,7 @@ import {
 import {
   cargarIdentidadExistente,
   cargarOCrearIdentidad,
+  conservarIdentidad,
   derivarIdentidadDeCuenta,
 } from "@/lib/identidad";
 import { obtenerAdaptadorDeRegistro, type AdaptadorRegistro } from "@/lib/registro";
@@ -140,6 +141,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const idCuenta = sesion?.user?.id ?? null;
   const pathname = usePathname();
+  // Un booleano y no la ruta: si la identidad dependiera de `pathname`, cada cambio de pantalla la
+  // derivaría otra vez y volvería a pedir todos los avisos y el consentimiento.
+  const crear = debeCrearIdentidad(pathname, idCuenta);
 
   useEffect(() => {
     setEscalamientos(cargarEscalamientos());
@@ -152,9 +156,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // En «Borrar mi cuenta» no se crea ninguna identidad (lo recién borrado no reaparece, V1-025),
     // pero si ya hay una en el teléfono se carga: la pantalla necesita saber de quién son los datos
     // aunque se haya abierto de una vez (recarga, enlace) y no desde Cuenta (V2-030).
-    if (!debeCrearIdentidad(pathname, idCuenta)) {
+    if (!crear) {
       const existente = cargarIdentidadExistente();
-      if (existente) setIdentidad(existente);
+      if (existente) setIdentidad((previa) => conservarIdentidad(previa, existente));
       return;
     }
     let vigente = true;
@@ -163,14 +167,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const id = idCuenta
         ? await derivarIdentidadDeCuenta(idCuenta, Date.now())
         : cargarOCrearIdentidad();
-      if (vigente) setIdentidad(id);
+      if (vigente) setIdentidad((previa) => conservarIdentidad(previa, id));
     };
 
     void resolver();
     return () => {
       vigente = false;
     };
-  }, [idCuenta, pathname, status]);
+  }, [crear, idCuenta, status]);
 
   const direccion = identidad?.direccion ?? null;
 
@@ -354,7 +358,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         ok: true,
         mensaje: resultado.oculto
           ? "Gracias. El aviso quedó oculto mientras el equipo lo revisa."
-          : "Gracias. El equipo revisara este aviso.",
+          : "Gracias. El equipo revisará este aviso.",
       };
     },
     [identidad, pedirConsentimiento, recargar, registro],
@@ -369,7 +373,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!resultado.ok) return { ok: false, mensaje: resultado.mensaje };
 
       setBase((previos) => previos.filter((r) => r.id !== idReporte));
-      return { ok: true, mensaje: "Tu reporte se borro." };
+      return { ok: true, mensaje: "Tu reporte se borró." };
     },
     [identidad, registro],
   );

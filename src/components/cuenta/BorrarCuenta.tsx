@@ -5,10 +5,12 @@ import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { Aviso } from "@/components/ui/primitivos";
-import { terminarBorrado } from "@/lib/borrado-cuenta";
+import { borrarDelTelefono, terminarBorrado } from "@/lib/borrado-cuenta";
 import { CONFIG } from "@/lib/config";
 import { borrarDatosLocales } from "@/lib/datos-locales";
+import { cargarIdentidadExistente } from "@/lib/identidad";
 import { textoConfirmarBorrado } from "@/lib/privacidad-datos";
+import { crearAlmacenNavegador } from "@/lib/registro/local";
 
 /**
  * "Borrar mi cuenta" (ADR-108): el mismo boton en Cuenta y en /borrar-cuenta. Pide
@@ -44,8 +46,15 @@ export function BorrarCuenta({ deshabilitado = false }: { deshabilitado?: boolea
       if (resultado.ok) {
         const fin = await terminarBorrado({
           vaciarCirculo,
-          // Todo lo que la app guardó en este teléfono se va: alias, clave, Círculo y estilo (V2-001).
-          borrarLocales: () => void borrarDatosLocales(),
+          // Se va todo lo que la app guardó en este teléfono: alias, clave, Círculo y estilo (V2-001).
+          // Con sesión, los reportes de las otras cuentas del mismo teléfono se quedan.
+          borrarLocales: () =>
+            borrarDelTelefono({
+              registro: crearAlmacenNavegador(),
+              conSesion: cuenta !== null,
+              propias: [identidad?.direccion, cargarIdentidadExistente()?.direccion],
+              borrarTodo: () => borrarDatosLocales(),
+            }),
           cerrarSesion: cuenta ? () => signOut({ redirectTo: "/borrar-cuenta?listo=1" }) : null,
           // Recarga completa: así ninguna pantalla vuelve a escribir lo recién borrado.
           irAListo: () => window.location.assign("/borrar-cuenta?listo=1"),

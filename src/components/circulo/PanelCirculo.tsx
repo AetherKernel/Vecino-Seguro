@@ -65,7 +65,7 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
                 ? `Compartiendo · ${tiempoRelativo(contacto.actualizadoEn, ahora)}`
                 : "Posición de prueba (simulada)",
             sin_senal: "Sin señal desde hace rato",
-            sin_compartir: "No esta compartiendo su ubicación",
+            sin_compartir: "No está compartiendo su ubicación",
           }[estado];
 
   const colorEstado = {
@@ -109,7 +109,7 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
         </div>
       ) : estado === "en_linea" && cercano ? (
         <p className="mt-2 text-xs text-tenue">
-          Sin novedades cerca. Lo más próximo esta a {cercano.distanciaM} m.
+          Sin novedades cerca. Lo más próximo está a {cercano.distanciaM} m.
         </p>
       ) : null}
 
@@ -128,7 +128,7 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
           {contacto.origen === "vinculo" ? (
             <p className="text-xs leading-relaxed text-tenue">
               Su posición llega cifrada desde su teléfono. Compartir, por cuánto tiempo y cortar es
-              SU decisión (ADR-046): aquí no hay interruptor.
+              SU decisión: aquí no hay interruptor.
             </p>
           ) : (
             <div className="flex items-center justify-between gap-3">
@@ -325,7 +325,7 @@ function AccesoRequerido() {
         <p className="mt-2 text-xs leading-relaxed text-suave">
           Es la única parte de la app que la pide, y por una razón concreta: aquí se guardan los
           teléfonos de tu familia y las ubicaciones que te comparten. Es el dato más sensible del
-          producto, y con una cuenta detras puedes revocarlo.
+          producto, y con una cuenta detrás puedes revocarlo.
         </p>
         <p className="mt-2 text-xs leading-relaxed text-tenue">
           Si ves esto es que se cerró la sesión: vuelve a entrar para recuperar tu círculo.
@@ -444,7 +444,7 @@ export function PanelCirculo() {
         <div className="mb-2 flex items-center justify-between">
           <h2 className="etiqueta-seccion">Mi círculo ({contactos.length})</h2>
           {contactos.some((c) => c.origen === "demo") ? (
-            <EtiquetaSimulado titulo="Los contactos de demostración se mueven con una simulación local. Los vinculados por QR o enlace llegan cifrados de verdad (ADR-046)." />
+            <EtiquetaSimulado titulo="Los contactos de demostración se mueven con una simulación local. Los vinculados por QR o enlace llegan cifrados de verdad." />
           ) : null}
         </div>
 
@@ -472,7 +472,7 @@ export function PanelCirculo() {
             "Alguien de tu círculo comparte su ubicación contigo. Es su decisión, no la tuya.",
             "Si aparece un reporte dentro del radio que elegiste alrededor de esa persona, te avisamos.",
             "El aviso trae su teléfono a un toque, porque lo primero que uno hace es llamar.",
-            "Los teléfonos se quedan en tu dispositivo. Las posiciones viajan cifradas de extremo a extremo: el servidor solo ve sobres que no puede abrir (ADR-046).",
+            "Los teléfonos se quedan en tu dispositivo. Las posiciones viajan cifradas de extremo a extremo: nuestro servidor solo ve datos cerrados que no puede leer.",
             "Quien comparte elige por cuánto tiempo (15 min, 1 h, 8 h o hasta que lo detenga) y puede cortar cuando quiera con Dejar de compartir. Lo ves en unos segundos.",
             "Cada código se puede aceptar durante 24 horas.",
           ].map((linea) => (

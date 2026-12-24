@@ -100,6 +100,22 @@ async function esperarApi() {
   throw new Fallo(`la API no llego a estar sana en ${ESPERA_S} s (ultimo intento: ${ultimo})`);
 }
 
+/** Espera a que un contenedor de una sola vez termine: mientras corre, Docker ya informa ExitCode 0. */
+async function esperarFin(servicio) {
+  const limite = Date.now() + ESPERA_S * 1000;
+  let estado = "";
+  while (Date.now() < limite) {
+    estado = inspeccionar(servicio, "{{.State.Status}}");
+    if (estado === "exited") {
+      const codigo = inspeccionar(servicio, "{{.State.ExitCode}}");
+      exigir(codigo === "0", `${servicio} termino con codigo ${codigo}`);
+      return;
+    }
+    await dormir(500);
+  }
+  throw new Fallo(`${servicio} no termino en ${ESPERA_S} s (estado: ${estado})`);
+}
+
 async function recorrido() {
   paso("Levantar db, migrar, sembrar y api (docker compose, perfil demo)");
   const subida = compose(["up", "-d", "--build"]);
@@ -112,8 +128,8 @@ async function recorrido() {
   paso("El contenedor api esta en pie y las migraciones y la siembra terminaron bien");
   exigir(inspeccionar("api", "{{.State.Status}}") === "running", "el contenedor api no esta en running");
   exigir(inspeccionar("api", "{{.RestartCount}}") === "0", "el contenedor api se reinicio");
-  exigir(inspeccionar("migrar", "{{.State.ExitCode}}") === "0", "migrar no termino con codigo 0");
-  exigir(inspeccionar("sembrar", "{{.State.ExitCode}}") === "0", "sembrar no termino con codigo 0");
+  await esperarFin("migrar");
+  await esperarFin("sembrar");
   ok("api running sin reinicios; migrar y sembrar terminaron con codigo 0");
 
   paso("Lectura publica desde Postgres");

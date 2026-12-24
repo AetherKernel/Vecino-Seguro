@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { vigilarMapa } from "./vigilante";
+import { motivoDeFallo, vigilarMapa } from "./vigilante";
 
 function preparar() {
   const fallo = vi.fn();
@@ -73,5 +75,23 @@ describe("vigilarMapa", () => {
     expect(fallo).toHaveBeenCalledExactlyOnceWith("estilo");
     v.estiloListo(true);
     expect(listo).toHaveBeenCalledOnce();
+  });
+});
+
+describe("motivoDeFallo", () => {
+  it("si MapLibre no pudo crear su contexto gráfico, pide el mapa ligero", () => {
+    const error = new Error("Failed to initialize WebGL");
+    error.name = "GPUInitializationError";
+    expect(motivoDeFallo(error)).toBe("webgl");
+    expect(motivoDeFallo(new Error("Failed to fetch"))).toBe("Failed to fetch");
+    expect(motivoDeFallo("otra cosa")).toBe("carga");
+  });
+
+  it("MapLibre sigue usando ese nombre de error", () => {
+    const fuente = readFileSync(
+      join(process.cwd(), "node_modules/maplibre-gl/dist/maplibre-gl.d.ts"),
+      "utf8",
+    );
+    expect(fuente).toContain("GPUInitializationError");
   });
 });

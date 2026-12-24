@@ -8,6 +8,7 @@ import {
   guardarSeleccion,
   leerSeleccion,
   seleccionDe,
+  seleccionIlegible,
 } from "./almacen";
 import { ESTILOS_INCLUIDOS, estiloPorId } from "./catalogo";
 import { razonContraste } from "./contraste";
@@ -74,6 +75,29 @@ describe("almacén del estilo elegido", () => {
     expect(() => guardarSeleccion(estiloPorId("noche")!, null)).not.toThrow();
     expect(leerSeleccion(null)).toBeNull();
     expect(() => borrarSeleccion(null)).not.toThrow();
+  });
+});
+
+describe("un registro que la app no reconoce", () => {
+  const dia = seleccionDe(estiloPorId("dia")!);
+  const malos = [{ ...dia, id: undefined }, { ...dia, esquema: "verde" }].map((m) => JSON.stringify(m));
+
+  it("el script de arranque tampoco lo pinta", () => {
+    for (const malo of malos) expect(correrGuion(malo).propiedades, malo).toEqual({});
+  });
+
+  it("se detecta para borrarlo y volver a Noche", () => {
+    for (const malo of [...malos, "no es json"]) {
+      expect(seleccionIlegible(almacenFalso({ [CLAVE_ESTILO]: malo })), malo).toBe(true);
+    }
+    const bueno = JSON.stringify(dia);
+    expect(seleccionIlegible(almacenFalso({ [CLAVE_ESTILO]: bueno }))).toBe(false);
+    expect(seleccionIlegible(almacenFalso())).toBe(false);
+    const proveedor = readFileSync(
+      join(process.cwd(), "src/components/proveedores/EstiloProvider.tsx"),
+      "utf8",
+    );
+    expect(proveedor).toMatch(/seleccionIlegible\(\)[^{]*\{\s*borrarSeleccion\(\);/);
   });
 });
 

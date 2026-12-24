@@ -48,7 +48,10 @@ function BarraIntensidad({ mapa }: { mapa: MapaIntensidad }) {
 
   return (
     <div className="space-y-1.5">
-      <p className="etiqueta-seccion">Mapa de intensidad · {mapa.totalRespuestas} respuestas</p>
+      <p className="etiqueta-seccion">
+        Lo que sintieron los vecinos · {mapa.totalRespuestas}{" "}
+        {mapa.totalRespuestas === 1 ? "respuesta" : "respuestas"}
+      </p>
       {mapa.zonas.map((z) => (
         <div key={z.zonaId} className="flex items-center gap-2.5">
           <span className="w-28 shrink-0 truncate text-xs text-suave" title={z.zonaNombre}>
@@ -123,7 +126,7 @@ export function TarjetaSismo({
           ) : (
             <div className="flex items-center gap-2 text-xs text-tenue">
               <Icono nombre="ubicacion" className="h-3.5 w-3.5 shrink-0" />
-              <dd>Activa tu ubicación para saber a que distancia quedó</dd>
+              <dd>Activa tu ubicación para saber a qué distancia quedó</dd>
             </div>
           )}
 
@@ -181,7 +184,7 @@ export function TarjetaSismo({
             className="toque mt-2.5 flex w-full items-center justify-center gap-2 rounded-xl border border-borde py-2.5 text-xs font-semibold text-suave transition active:scale-[0.99]"
           >
             <Icono nombre="mapa" className="h-3.5 w-3.5" />
-            {verMapa ? "Ocultar" : "Ver"} mapa de intensidad
+            {verMapa ? "Ocultar" : "Ver"} lo que sintieron los vecinos
             {mapa.totalRespuestas > 0 ? ` (${mapa.totalRespuestas})` : ""}
           </button>
 
