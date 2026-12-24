@@ -33,9 +33,9 @@ function iconoReporte(color: string, activo: boolean): L.DivIcon {
   return L.divIcon({
     className: "marcador-reporte",
     html: `<span style="color:${color};background:${color};transform:scale(${escala})"></span>`,
-    // 28 px de area de toque (WCAG 2.2: minimo 24); el punto visible sigue midiendo 14.
-    iconSize: [28, 28],
-    iconAnchor: [14, 14],
+    // 44 px de area de toque (V2-004); el punto visible sigue midiendo 14.
+    iconSize: [44, 44],
+    iconAnchor: [22, 22],
   });
 }
 

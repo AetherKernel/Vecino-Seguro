@@ -37,11 +37,11 @@ import { VistaPrevia } from "./VistaPrevia";
  */
 
 const NOMBRE_MAPA: Record<MapaBase, string> = {
-  liberty: "Calles con color (Liberty)",
-  bright: "Calles brillantes (Bright)",
-  positron: "Claro y limpio (Positron)",
-  dark: "Oscuro (Dark)",
-  fiord: "Azul oscuro (Fiord)",
+  liberty: "Calles con color",
+  bright: "Calles brillantes",
+  positron: "Claro y limpio",
+  dark: "Oscuro",
+  fiord: "Azul oscuro",
 };
 const NOMBRE_RADIO: Record<RadioBordes, string> = {
   recto: "Rectos",

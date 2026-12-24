@@ -118,6 +118,8 @@ export function MapaReportes() {
     precalentarEstilo(urlEstiloMapa(estilo.mapaBase));
     void cargarMapLibre().catch(() => undefined);
   };
+  /** Si el mapa termina de cargar tarde, la tarjeta de fallo sobra (V2-020). */
+  const alListoMapa = () => setFalloBase(false);
   const alFallarMapa = (motivo: string) => {
     if (motivo === "webgl") setMotor("leaflet");
     else setFalloBase(true);
@@ -193,7 +195,10 @@ export function MapaReportes() {
   };
 
   /** El buscador lleva el mapa al distrito elegido, con el mismo vuelo que «Mi ubicación». */
+  /** El distrito que se buscó aquí: el enlace de tráfico va a ese centro, no al de Lima (V2-012). */
+  const [centroBuscado, setCentroBuscado] = useState<Coordenada | null>(null);
   const irADistrito = (_distrito: string, centroDistrito: Coordenada) => {
+    setCentroBuscado(centroDistrito);
     setIntento((n) => n + 1);
     setSeleccionado(null);
     setVista({ centro: centroDistrito, zoom: 13 });
@@ -235,7 +240,7 @@ export function MapaReportes() {
               onSeleccionar: setSeleccionado,
             };
             return motor === "maplibre" ? (
-              <MapaMapLibre key={reintentos} {...propiedades} onFallo={alFallarMapa} />
+              <MapaMapLibre key={reintentos} {...propiedades} onFallo={alFallarMapa} onListo={alListoMapa} />
             ) : (
               <MapaLeaflet {...propiedades} />
             );
@@ -245,7 +250,7 @@ export function MapaReportes() {
         {falloBase ? (
           <div
             role="alert"
-            className="tarjeta absolute inset-x-3 top-1/2 z-[1100] -translate-y-1/2 space-y-2 p-3 text-center"
+            className="tarjeta absolute left-3 right-16 top-1/2 z-[1100] -translate-y-1/2 space-y-2 p-3 text-center"
           >
             <p className="text-sm font-semibold text-texto">No pudimos cargar el mapa</p>
             <p className="text-xs leading-relaxed text-suave">
@@ -377,7 +382,7 @@ export function MapaReportes() {
 
       {/* El tráfico va debajo del mapa: arriba le quitaba al mapa casi la mitad de la pantalla del celular. */}
       <div className="px-4 pt-3">
-        <BotonTrafico />
+        <BotonTrafico centroBuscado={centroBuscado} />
       </div>
 
       {ayudaBloqueo && estadoUbicacion === "denegada" && !posicionUsuario ? (

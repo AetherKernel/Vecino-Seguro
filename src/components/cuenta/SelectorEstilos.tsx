@@ -41,6 +41,7 @@ export function SelectorEstilos() {
                   type="radio"
                   name="estilo-app"
                   value={e.id}
+                  aria-label={e.nombre}
                   checked={marcado}
                   onChange={() => {
                     elegir(e.id);

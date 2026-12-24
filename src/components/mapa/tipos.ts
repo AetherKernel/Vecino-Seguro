@@ -30,4 +30,6 @@ export interface PropsMapa {
   onSeleccionar: (id: string) => void;
   /** Solo MapLibre: el mapa base no se pudo cargar. */
   onFallo?: (motivo: string) => void;
+  /** Cuando el mapa base ya dibujó (también si llega tarde, después de un fallo). */
+  onListo?: () => void;
 }

@@ -187,8 +187,10 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 .mapa-oscuro.leaflet-container .leaflet-control-attribution a {
   color: var(--color-texto);
   /* Los enlaces de la atribución son obligatorios: área de toque razonable. */
-  display: inline-block;
-  padding: 6px 4px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 6px;
 }
 
 .mapa-oscuro.leaflet-container .leaflet-control-zoom a {

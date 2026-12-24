@@ -432,7 +432,7 @@ export function PanelCirculo() {
       ) : null}
 
       {permiso === "denied" ? (
-        <Aviso tono="alerta" icono="campana">
+        <Aviso tono="info" icono="campana">
           Bloqueaste las notificaciones para este sitio. Los avisos siguen apareciendo aquí dentro,
           pero no llegarán con la app cerrada.
         </Aviso>

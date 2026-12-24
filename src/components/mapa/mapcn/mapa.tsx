@@ -69,6 +69,8 @@ export interface PropsMapa {
   paleta: PaletaMapa;
   /** Se llama una vez si el mapa base no se pudo cargar (sin WebGL2, red caída, estilo inaccesible). */
   onFallo?: (motivo: string) => void;
+  /** Se llama cuando el mapa base ya dibujó (también si llega tarde, después de un fallo). */
+  onListo?: () => void;
   /** Al terminar un movimiento del usuario o del programa. */
   onMoverFin?: (centro: { lat: number; lng: number }, zoom: number, porUsuario: boolean) => void;
 }
@@ -81,6 +83,7 @@ export function Mapa({
   zoom,
   paleta,
   onFallo,
+  onListo,
   onMoverFin,
 }: PropsMapa) {
   const contenedor = useRef<HTMLDivElement>(null);
@@ -97,6 +100,8 @@ export function Mapa({
   const estiloRecoloreado = useRef(true);
   const alFallo = useRef(onFallo);
   alFallo.current = onFallo;
+  const alListo = useRef(onListo);
+  alListo.current = onListo;
   const alMover = useRef(onMoverFin);
   alMover.current = onMoverFin;
 
@@ -142,6 +147,7 @@ export function Mapa({
         m.on("load", () => {
           clearTimeout(temporizador);
           setCargado(true);
+          alListo.current?.();
         });
         m.on("style.load", () => {
           if (!estiloRecoloreado.current) recolorearEnVivo(m, paletaActual.current);

@@ -175,7 +175,7 @@ describe("Tanda 1 de la segunda vuelta de QA (v2)", () => {
 
   it("el mapa ligero tiene + y − y atribución de área de toque (V2-004)", () => {
     expect(leer("./mapa/MapaLeaflet.tsx")).toContain("<ZoomControl");
-    expect(leer("../app/globals.css")).toContain("padding: 6px 4px");
+    expect(leer("../app/globals.css")).toContain("min-height: 44px");
   });
 
   it("las tarjetas de estilo y el encabezado no ensanchan la pantalla a 200 % (V2-005)", () => {
@@ -220,5 +220,44 @@ describe("Cuarta vuelta de QA (V1-041 a V1-044)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
     expect(f).toContain('"Sentido" :');
     expect(f).toContain("Sismos sentidos por vecinos");
+  });
+});
+
+describe("Restos de la tanda 1 de v2 (V2-004, 009 a 013, 015, 019, 020)", () => {
+  it("el marcador de un aviso en el mapa ligero tiene 44 px de área de toque (V2-004)", () => {
+    expect(leer("./mapa/MapaLeaflet.tsx")).toContain("iconSize: [44, 44]");
+  });
+
+  it("/circulo no se indexa (V2-019)", () => {
+    expect(leer("../app/circulo/page.tsx")).toContain("robots: { index: false, follow: false }");
+  });
+
+  it("la tarjeta de fallo del mapa se quita si el mapa termina de cargar (V2-020)", () => {
+    expect(leer("./mapa/MapaReportes.tsx")).toContain("alListoMapa");
+    expect(leer("./mapa/mapcn/mapa.tsx")).toContain("alListo.current?.()");
+  });
+
+  it("la tarjeta de fallo deja libres los botones +/− (V2-011)", () => {
+    expect(leer("./mapa/MapaReportes.tsx")).toContain("absolute left-3 right-16 top-1/2");
+  });
+
+  it("el enlace de tráfico sigue al distrito buscado en el mapa (V2-012)", () => {
+    expect(leer("./mapa/BotonTrafico.tsx")).toContain("centroBuscado ??");
+  });
+
+  it("el aviso de notificaciones bloqueadas es informativo, no una alarma (V2-009)", () => {
+    const f = leer("./circulo/PanelCirculo.tsx");
+    expect(f).toMatch(/permiso === "denied" \? \(\s*<Aviso tono="info"/);
+  });
+
+  it("los nombres de los mapas base no llevan el nombre en inglés (V2-013)", () => {
+    const f = leer("./cuenta/EditorEstilo.tsx");
+    for (const ingles of ["(Dark)", "(Liberty)", "(Positron)", "(Bright)", "(Fiord)"]) {
+      expect(f).not.toContain(ingles);
+    }
+  });
+
+  it("cada tarjeta de estilo se llama solo por su nombre (V2-015)", () => {
+    expect(leer("./cuenta/SelectorEstilos.tsx")).toContain("aria-label={e.nombre}");
   });
 });

@@ -172,6 +172,7 @@ export default function MapaMapLibre({
   onMover,
   onSeleccionar,
   onFallo,
+  onListo,
 }: PropsMapa) {
   const { estilo } = useEstilo();
 
@@ -229,6 +230,7 @@ export default function MapaMapLibre({
       centro={centro}
       zoom={zoom}
       onFallo={onFallo}
+      onListo={onListo}
       onMoverFin={onMover}
     >
       <Seguir
