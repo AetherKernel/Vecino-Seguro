@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { AccesoRapido } from "@/components/inicio/AccesoRapido";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { TarjetaReporte } from "@/components/reportes/TarjetaReporte";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
+import { useSinConexion } from "@/components/ui/useSinConexion";
 import { TarjetaSismo } from "@/components/sismos/ListaSismos";
 import { useSismosOficiales } from "@/components/sismos/useSismosOficiales";
 import { Boton } from "@/components/ui/Boton";
@@ -19,11 +21,18 @@ import { CONFIG } from "@/lib/config";
 import { estadoDeContacto, reporteMasCercano } from "@/lib/circulo";
 import { conexionLenta } from "@/lib/mapa/conexion";
 import { encuadreInicial, fijarEncuadre, SIN_DATOS_ENCUADRE } from "@/lib/mapa/encuadre";
+import {
+  AVISOS_POR_PARTE,
+  RANGOS_FECHA,
+  avisosDelPeriodo,
+  contarPorCategoria,
+  type IdRango,
+} from "@/lib/mapa/filtros";
 import { paletaMapa } from "@/lib/mapa/paleta";
 import { urlEstiloMapa } from "@/lib/mapa/estilo";
 import { cargarMapLibre } from "@/lib/mapa/biblioteca";
 import { precalentarEstilo } from "@/lib/mapa/precarga";
-import { textoSinAvisos } from "@/lib/mapa/textos";
+import { textoFalloMapa, textoSinAvisos } from "@/lib/mapa/textos";
 import { soportaWebGL2 } from "@/lib/mapa/webgl";
 import { HojaDetalle } from "@/components/reportes/HojaDetalleBajoDemanda";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
@@ -32,19 +41,8 @@ import type { ContactoEnMapa, PropsMapa } from "./tipos";
 import { PASOS_PARA_ACTIVAR_UBICACION } from "@/lib/circulo-compartir";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 import { textoSinSismos } from "@/lib/sismos-oficiales";
-
-/**
- * Filtro de fechas del mapa (ADR-043). "Siempre" muestra todo lo que la red todavia
- * conserva: la historia reciente de la zona es parte del valor.
- */
-const RANGOS_FECHA = [
-  { id: "24h", etiqueta: "Hoy", ms: 24 * 3_600_000 },
-  { id: "7d", etiqueta: "7 días", ms: 7 * 24 * 3_600_000 },
-  { id: "30d", etiqueta: "30 días", ms: 30 * 24 * 3_600_000 },
-  { id: "todo", etiqueta: "Siempre", ms: null },
-] as const;
-
-type IdRango = (typeof RANGOS_FECHA)[number]["id"];
+import { leerZonaElegida } from "@/lib/zona-elegida";
+import { coordenadaDeDistrito } from "@/lib/zonas";
 
 /**
  * Pantalla de mapa (ADR-119). El mapa principal es MapLibre con un mapa base de OpenFreeMap;
@@ -71,8 +69,10 @@ const CargandoMapa = () => {
  * «No pudimos cargar el mapa»: la lista de abajo no depende de él. No flota: su margen de arriba es
  * lo que ocupan los filtros (dos filas de 44 px más sus espacios; una en pantallas bajas) y el
  * recuadro del mapa crece con ella (`data-fallo-mapa`), así cabe entera con letra grande (V2-047).
+ * Lleva el 105, 116 y 106: sin mapa y sin red, llamar sigue funcionando.
  */
 function TarjetaFalloMapa({ fallos, onReintentar }: { fallos: number; onReintentar: () => void }) {
+  const sinConexion = useSinConexion();
   return (
     <div
       role="alert"
@@ -81,11 +81,11 @@ function TarjetaFalloMapa({ fallos, onReintentar }: { fallos: number; onReintent
     >
       <p className="text-sm font-semibold text-texto">No pudimos cargar el mapa</p>
       <p className="text-xs leading-relaxed text-suave">
-        {fallos > 1
-          ? "Sigue sin cargar. Tus avisos están aquí abajo, en la lista. Si tienes conexión, recarga la página."
-          : "Tus avisos siguen aquí abajo, en la lista. Revisa tu conexión y vuelve a intentar."}
+        {textoFalloMapa({ fallos, sinConexion })}
       </p>
       <BotonReintento fallos={fallos} reintentar={onReintentar} className="mx-auto" />
+      <p className="text-xs text-suave">Si estás en peligro, llama ahora.</p>
+      <LlamarEmergencia />
     </div>
   );
 }
@@ -156,6 +156,10 @@ export function MapaReportes() {
     const lenta = conWebGL && conexionLenta();
     setLigeroPorRed(lenta);
     setMotor(conWebGL && !lenta ? "maplibre" : "leaflet");
+    // Quien ya eligió su distrito en Inicio abre el mapa ahí; el botón redondo lleva a su ubicación.
+    const distrito = leerZonaElegida();
+    const centroDistrito = distrito ? coordenadaDeDistrito(distrito) : null;
+    if (centroDistrito) setVista({ centro: centroDistrito, zoom: 13 });
     // Mientras baja la biblioteca del mapa, ya se pide el estilo (ADR-119).
     if (conWebGL && !lenta) {
       precalentarEstilo(urlEstiloMapa(estilo.mapaBase));
@@ -190,13 +194,26 @@ export function MapaReportes() {
     solicitar,
   } = useUbicacion();
 
-  const visibles = useMemo(() => {
-    const ms = RANGOS_FECHA.find((r) => r.id === rango)?.ms ?? null;
-    const desde = ms === null ? null : Date.now() - ms;
-    return reportes.filter(
-      (r) => (filtro === null || r.categoria === filtro) && (desde === null || r.creadoEn >= desde),
-    );
-  }, [filtro, rango, reportes]);
+  // Los números de los filtros por tipo salen del mismo periodo que la lista (V2-055).
+  const delPeriodo = useMemo(() => avisosDelPeriodo(reportes, rango, Date.now()), [rango, reportes]);
+  const porCategoria = useMemo(() => contarPorCategoria(delPeriodo), [delPeriodo]);
+  const visibles = useMemo(
+    () => (filtro === null ? [...delPeriodo] : delPeriodo.filter((r) => r.categoria === filtro)),
+    [delPeriodo, filtro],
+  );
+
+  /** La lista va por partes (V2-056); cambiar un filtro vuelve a la primera. El mapa los pinta todos. */
+  const [cuantos, setCuantos] = useState<number>(AVISOS_POR_PARTE);
+  useEffect(() => setCuantos(AVISOS_POR_PARTE), [filtro, rango]);
+  const faltan = visibles.length - cuantos;
+  const lista = useRef<HTMLDivElement | null>(null);
+  /** Posición del primer aviso recién mostrado: recibe el foco, porque «Ver más» se corre hacia abajo. */
+  const primeroNuevo = useRef<number | null>(null);
+  useEffect(() => {
+    if (primeroNuevo.current === null) return;
+    lista.current?.querySelectorAll("button")[primeroNuevo.current]?.focus({ preventScroll: true });
+    primeroNuevo.current = null;
+  }, [cuantos]);
 
   const detalle: Reporte | null = useMemo(
     () => reportes.find((r) => r.id === seleccionado) ?? null,
@@ -342,7 +359,7 @@ export function MapaReportes() {
           {/* Fila 2 (ADR-043): el rango de fechas, debajo del tipo de hallazgo. */}
           <GrupoChips
             etiqueta="Desde cuándo"
-            opciones={RANGOS_FECHA.map((r) => ({ valor: r.id, texto: r.etiqueta }))}
+            opciones={RANGOS_FECHA.map((r) => ({ valor: r.id, texto: r.etiqueta, nombre: r.nombre }))}
             valor={rango}
             onCambio={setRango}
             tono="info"
@@ -353,9 +370,9 @@ export function MapaReportes() {
           <GrupoChips<IdCategoria | "todo">
             etiqueta="Qué se muestra"
             opciones={[
-              { valor: "todo", texto: `Todo (${reportes.length})` },
+              { valor: "todo", texto: `Todo (${delPeriodo.length})` },
               ...CATEGORIAS.map((c) => {
-                const total = reportes.filter((r) => r.categoria === c.id).length;
+                const total = porCategoria[c.id];
                 return {
                   valor: c.id,
                   texto: `${c.id === "sismo_sentido" ? "Sentido" : c.nombre.split(" ")[0]} (${total})`,
@@ -449,6 +466,21 @@ export function MapaReportes() {
           </div>
         </div>
 
+        {/* Los sismos van después de la lista: este enlace los deja a un toque (V2-056). */}
+        {sismos.noDisponible ? null : (
+          <a
+            href="#sismos-recientes"
+            onClick={(e) => {
+              e.preventDefault();
+              document.getElementById("sismos-recientes")?.focus();
+            }}
+            className="toque inline-flex items-center gap-1.5 text-xs font-medium text-suave underline"
+          >
+            <Icono nombre="sismo" className="h-4 w-4" />
+            Ver sismos recientes del IGP
+          </a>
+        )}
+
         {errorRed ? (
           <div role="alert">
             <Aviso tono="alerta" icono="alerta">
@@ -472,19 +504,40 @@ export function MapaReportes() {
             </p>
           )
         ) : (
-          visibles.map((reporte) => (
-            <TarjetaReporte
-              key={reporte.id}
-              reporte={reporte}
-              activo={reporte.id === seleccionado}
-              onClick={() => setSeleccionado(reporte.id)}
-            />
-          ))
+          <>
+            <div ref={lista} className="space-y-2">
+              {visibles.slice(0, cuantos).map((reporte) => (
+                <TarjetaReporte
+                  key={reporte.id}
+                  reporte={reporte}
+                  activo={reporte.id === seleccionado}
+                  onClick={() => setSeleccionado(reporte.id)}
+                />
+              ))}
+            </div>
+            {faltan > 0 ? (
+              <Boton
+                variante="secundario"
+                className="w-full"
+                onClick={() => {
+                  primeroNuevo.current = cuantos;
+                  setCuantos(cuantos + AVISOS_POR_PARTE);
+                }}
+              >
+                Ver {Math.min(AVISOS_POR_PARTE, faltan)} más (faltan {faltan})
+              </Boton>
+            ) : null}
+          </>
         )}
       </div>
 
       {/* --- Sismos oficiales (ADR-042) ------------------------------------ */}
-      <section className="space-y-2 px-4 pb-4">
+      <section
+        id="sismos-recientes"
+        tabIndex={-1}
+        aria-label="Sismos recientes del IGP"
+        className="scroll-mt-4 space-y-2 px-4 pb-4 outline-none"
+      >
         <TituloSeccion
           accion={
             sismos.degradado && !sismos.noDisponible ? (

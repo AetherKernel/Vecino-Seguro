@@ -16,7 +16,7 @@ export default function PaginaArquitectura() {
     <div>
       <Encabezado
         titulo="Arquitectura"
-        bajada="Cómo está construido esto, qué funciona de verdad y qué todavía no. Todo sale de los mismos archivos que generan la documentacion del repositorio."
+        bajada="Cómo está construido esto, qué funciona de verdad y qué todavía no. Todo sale de los mismos archivos que generan la documentación del repositorio."
         accion={<IndicadorRed />}
       />
       <PanelArquitectura />
