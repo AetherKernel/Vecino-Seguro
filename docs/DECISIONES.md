@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**87 decisiones registradas · 43 esperan validacion humana**
+**88 decisiones registradas · 44 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -52,6 +52,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-129 | El logo de la app es el Hexágono Farola del núcleo de marca y el escudo deja de usarse | José: mirar el logo en Ensayo, en un teléfono y con la app instalada. La regla de logo del núcleo sigue marcada como borrador. Kiara mantiene el Design System y tiene que enterarse de que su copia del repo se actualizó. |
 | ADR-130 | Cuenta se ve en cuatro partes y el mapa se abre en el distrito elegido | José: confirmar que el mapa debe abrirse en el distrito elegido aunque la persona esté en otro sitio. |
 | ADR-131 | En pantalla ancha, el mapa y su lista van lado a lado | Mirar en un portátil si 22rem de panel a 1024 px deja suficiente mapa, y si se prefiere que el detalle tape la lista o que se abra en una tercera columna en monitores grandes. |
+| ADR-132 | Vercel le dice al backend la IP real, y el backend solo la cree con un secreto compartido | Decide cómo se trata la IP, que es dato personal, y agrega un secreto entre Vercel y el backend. Confirmar que se prefiere a la opción «solo DNS», y comprobar en el despliegue real que las IP que ve Vercel en el dominio propio son de Cloudflare. |
 | ADR-133 | Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform | Toca credenciales y la forma de entrar a la base de producción. Confirmar que el usuario se crea a mano con gcloud (y no en Terraform) y que el webhook de la autoridad queda apagado. |
 
 ## Indice
@@ -144,6 +145,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-129](#adr-129) | El logo de la app es el Hexágono Farola del núcleo de marca y el escudo deja de usarse | IA+Humano | aceptada | alta | Producto y UX |
 | [ADR-130](#adr-130) | Cuenta se ve en cuatro partes y el mapa se abre en el distrito elegido | IA+Humano | propuesta | alta | Producto y UX |
 | [ADR-131](#adr-131) | En pantalla ancha, el mapa y su lista van lado a lado | IA+Humano | propuesta | alta | Producto y UX |
+| [ADR-132](#adr-132) | Vercel le dice al backend la IP real, y el backend solo la cree con un secreto compartido | IA+Humano | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-133](#adr-133) | Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform | IA+Humano | propuesta | alta | Implementacion tecnica, Problema e impacto |
 
 ---
@@ -2887,6 +2889,45 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/components/mapa/MapaReportes.tsx`, `src/components/mapa/useEscritorio.ts`, `src/components/mapa/escritorio.test.ts`, `src/components/reportes/HojaDetalleBajoDemanda.tsx`, `src/app/layout.tsx`
 
 > **Necesita decision humana:** Mirar en un portátil si 22rem de panel a 1024 px deja suficiente mapa, y si se prefiere que el detalle tape la lista o que se abra en una tercera columna en monitores grandes.
+
+---
+
+## ADR-132
+
+### Vercel le dice al backend la IP real, y el backend solo la cree con un secreto compartido
+
+`2026-12-24` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** El límite por IP cuenta el primer valor de x-forwarded-for, que Vercel sobrescribe con la IP que se le conecta. El dominio de producción pasa por el proxy de Cloudflare (ADR-053), así que esa IP sería la de un nodo de Cloudflare y muchos vecinos compartirían un cupo. Además, quien llame directo a la URL pública de Cloud Run puede escribir cualquier x-forwarded-for y saltarse el límite. Ensayo no pasa por Cloudflare. No se ha comprobado con tráfico real.
+
+**Alternativas descartadas.**
+
+- *Pasar el dominio a «solo DNS» en Cloudflare* — No exige código, pero pierde la protección contra bots y la supervisión de scripts del ADR-053, y deja abierta la llamada directa a Cloud Run con una IP inventada.
+- *Que el backend crea en CF-Connecting-IP si la IP que ve es de Cloudflare* — El backend no ve a Cloudflare sino a Vercel, y cualquiera que llame directo puede escribir las dos cabeceras.
+- *Conservar la IP original con el proxy de confianza de Vercel* — Es una función de su plan Enterprise.
+- *Quitar el límite por IP y dejar solo el de sesión* — Las lecturas no exigen sesión: quedarían sin ningún límite.
+- *Creer en cualquier IP de Cloudflare, sin mirar el dominio* — Cualquiera con una cuenta de Cloudflare puede apuntarla a la dirección .vercel.app y mandar ahí la IP que quiera.
+- *Contar cada dirección IPv6 por separado* — Una sola casa recibe al menos una red /64 completa: cambiando de dirección tendría cupos sin fin.
+
+**Decision.** src/middleware.ts corre solo en /api (sin /api/auth). Si la IP que vio Vercel está en los rangos publicados por Cloudflare y se pidió un dominio propio (www.vecinoseguro.tech, o los de DOMINIO_CLOUDFLARE), toma CF-Connecting-IP; si no, la ignora. Reenvía la IP, con las IPv6 agrupadas por su red /64, en x-vecino-ip junto a PROXY_SECRET en x-vecino-proxy, y descarta lo que el cliente mande con esos nombres. El backend, si tiene PROXY_SECRET, solo cree en x-vecino-ip cuando el secreto coincide, comparado en tiempo constante; si no coincide, no cree en ninguna IP y esas llamadas comparten un cupo. Sin PROXY_SECRET todo se comporta como antes.
+
+**Consecuencias.**
+
+- Un secreto más, con el mismo valor en Vercel y en el backend, de 32 caracteres o más. Se pone primero en Vercel, se redespliega y después en el backend; al revés, todos los vecinos compartirían un cupo mientras tanto.
+- Si los valores no coinciden, el backend lo registra una vez por instancia (proxy_no_verificado), sin IP ni secreto.
+- Los rangos de Cloudflare están fijos en src/lib/ip-cliente.ts, leídos el 2026-12-24. Si Cloudflare agrega uno, quienes entren por él compartirán cupo hasta actualizarlos.
+- Si cambia el dominio, o Ensayo pasa por Cloudflare, hay que poner DOMINIO_CLOUDFLARE; mientras tanto esos vecinos compartirían el cupo de su nodo.
+- Quienes comparten una red /64 comparten cupo, como ya pasa con una IPv4 de una casa o de un operador.
+- Cada llamada a /api ejecuta el middleware en Vercel, también con la variable vacía. Las páginas siguen estáticas.
+- La IP sigue sin guardarse: a la tabla de cuotas solo llega su huella con secreto, y no aparece en los logs.
+
+**Costo de revertir.** Bajo: quitar PROXY_SECRET del backend vuelve al comportamiento anterior sin tocar código.
+
+**Sirve a.** Implementacion tecnica, Problema e impacto
+
+**Evidencia en el codigo.** `src/middleware.ts`, `src/lib/ip-cliente.ts`, `src/lib/ip-cliente.test.ts`, `backend/src/http/proxy.ts`, `backend/src/ip-real.test.ts`, `src/lib/api/contrato.ts`
+
+> **Necesita decision humana:** Decide cómo se trata la IP, que es dato personal, y agrega un secreto entre Vercel y el backend. Confirmar que se prefiere a la opción «solo DNS», y comprobar en el despliegue real que las IP que ve Vercel en el dominio propio son de Cloudflare.
 
 ---
 

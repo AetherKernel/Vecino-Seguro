@@ -131,6 +131,12 @@ export function avisosDeBackend(env, modo) {
     avisos.push("AUTH_SECRET tiene espacios o saltos de linea al principio o al final: el backend no arrancara.");
   }
 
+  // La misma regla que `esSecretoDeProxy` (src/lib/api/contrato.ts): con otro valor, Vercel no manda la IP.
+  const proxy = valorDe(env, "PROXY_SECRET");
+  if (proxy && !/^[\x21-\x7e]{32,256}$/.test(proxy)) {
+    avisos.push("PROXY_SECRET debe tener entre 32 y 256 caracteres ASCII sin espacios: se ignora y el backend no arrancara con el.");
+  }
+
   if (enVercel) {
     const faltan = ["DATABASE_URL", "AUTH_SECRET"].filter((clave) => !valorDe(env, clave));
     if (faltan.length > 0) {

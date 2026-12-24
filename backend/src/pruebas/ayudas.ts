@@ -14,6 +14,7 @@ export const SECRETO = "secreto-de-prueba-solo-para-vitest-0123456789";
 export const CONFIG_BASE: Config = {
   authSecret: SECRETO,
   sesionDemo: true,
+  proxySecret: null,
   escalamientoWebhookUrl: null,
   version: "prueba",
 };

@@ -4,6 +4,7 @@ import {
   CIRCULO_API,
   LIMITES_API,
   MODERACION_API,
+  PROXY_API,
   VERSION_TERMINOS,
   type EntradaRegistro,
   type RespuestaBorrar,
@@ -35,6 +36,7 @@ import { AVISO_A_AUTORIDAD_ACTIVO, escalar, validarEscalamiento } from "./http/e
 import { ErrorHttp } from "./http/errores";
 import { errorDeBuzon } from "./http/circulo";
 import { aReportePublico } from "./http/publico";
+import { crearComprobadorDeProxy, ipValida } from "./http/proxy";
 import { leerSesion, type Sesion } from "./http/sesion";
 import { crearConsultaSismos } from "./http/sismos";
 import {
@@ -117,13 +119,27 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
 
   /* --- Utilidades por peticion ------------------------------------------------------ */
 
+  const vieneDeVercel = config.proxySecret === null ? null : crearComprobadorDeProxy(config.proxySecret);
+  let avisadoSinProxy = false;
+
   /**
-   * Primer salto de x-forwarded-for. Vercel sobrescribe esa cabecera con la IP real, asi que el valor
-   * que mande el cliente no llega aqui. Ninguna otra cabecera de IP se tiene en cuenta.
+   * Con PROXY_SECRET (ADR-132) solo vale la IP que manda Vercel junto al secreto. Sin el secreto
+   * correcto la peticion no paso por Vercel: no se cree en ninguna cabecera suya y todas esas
+   * comparten un cupo.
+   *
+   * Sin PROXY_SECRET, el primer salto de x-forwarded-for, que Vercel sobrescribe.
    */
   const ipDe = (c: Contexto): string => {
-    const reenviada = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
-    return reenviada && reenviada.length <= 64 ? reenviada : "sin-ip";
+    if (vieneDeVercel === null) return ipValida(c.req.header("x-forwarded-for")?.split(",")[0]);
+    if (vieneDeVercel(c.req.header(PROXY_API.cabeceraSecreto))) {
+      return ipValida(c.req.header(PROXY_API.cabeceraIp));
+    }
+    if (!avisadoSinProxy) {
+      // Una vez por instancia: si Vercel no tiene el mismo secreto, esto es lo que lo delata.
+      avisadoSinProxy = true;
+      log({ nivel: "warn", evento: "proxy_no_verificado", ts: new Date(ahora()).toISOString() });
+    }
+    return "sin-ip";
   };
 
   /**
