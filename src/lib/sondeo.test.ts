@@ -132,6 +132,18 @@ describe("consultas solo con la app a la vista", () => {
     );
   });
 
+  it("los avisos se leen una sola vez al volver y, sin servidor, no se repiten nunca", () => {
+    const app = readFileSync(
+      new URL("../components/proveedores/AppProvider.tsx", import.meta.url),
+      "utf8",
+    );
+    // La primera lectura es la del sondeo: otra suelta al montar la duplicaría.
+    expect(app).toMatch(
+      /if \(registro\.simulado\) \{\s*void recargar\(\);\s*return;\s*\}\s*return sondearALaVista\(\(\) => void recargar\(\), INTERVALO_REFRESCO_MS\);/,
+    );
+    expect(app).not.toMatch(/setInterval|visibilitychange/);
+  });
+
   it("los contactos y los sismos se pausan; enviar la posición propia, nunca", () => {
     const leer = (ruta: string) => readFileSync(new URL(ruta, import.meta.url), "utf8");
     const circulo = leer("../components/proveedores/CirculoProvider.tsx");
