@@ -144,10 +144,10 @@ describe("PUT /api/circulo/:vinculoId", () => {
     expect(m.repo.buzones.get(VINCULO)?.sobre).toBeNull();
   });
 
-  it("limita las escrituras a 12 por minuto y sesion", async () => {
+  it("limita las escrituras a 30 por minuto y sesion", async () => {
     const m = montar();
     await invitar(m);
-    for (let i = 0; i < 12; i += 1) expect((await escribir(m)).status).toBe(200);
+    for (let i = 0; i < 30; i += 1) expect((await escribir(m)).status).toBe(200);
     const r = await escribir(m);
     expect(r.status).toBe(429);
     expect(r.json).toMatchObject({ codigo: "limite_tasa", mensaje: "Demasiadas publicaciones. Espera un momento." });

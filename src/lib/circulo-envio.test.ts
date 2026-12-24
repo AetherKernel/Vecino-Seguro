@@ -88,7 +88,7 @@ describe("vínculos creados en la versión anterior", () => {
   // Tal como los guarda `main` (crearInvitacion y aceptarInvitacion de la app pública).
   const CLAVE = "MTIzNDU2Nzg5MDEyMzQ1Ng";
   const guardado: Record<string, string> = {
-    "vecino-seguro:circulo:v1": JSON.stringify([
+    "vecino-seguro:circulo:v1:0xaaaa": JSON.stringify([
       {
         id: "v-AbCdEfGhIjKlMnOpQrStUv",
         nombre: "Rosa",
@@ -104,7 +104,7 @@ describe("vínculos creados en la versión anterior", () => {
         clave: CLAVE,
       },
     ]),
-    "vecino-seguro:circulo-otorgados:v1": JSON.stringify([
+    "vecino-seguro:circulo-otorgados:v1:0xaaaa": JSON.stringify([
       {
         vinculoId: "ZyXwVuTsRqPoNmLkJiHgFe",
         clave: CLAVE,
@@ -120,13 +120,13 @@ describe("vínculos creados en la versión anterior", () => {
 
   it("se siguen leyendo: nada se borra solo", () => {
     conGuardado();
-    expect(cargarContactos()).toHaveLength(1);
-    expect(cargarOtorgamientos()).toHaveLength(1);
+    expect(cargarContactos("0xaaaa")).toHaveLength(1);
+    expect(cargarOtorgamientos("0xaaaa")).toHaveLength(1);
   });
 
   it("quien observa: se reconoce el viejo, aunque haya recibido posiciones, y no el nuevo ni el manual", () => {
     conGuardado();
-    const viejo = cargarContactos()?.[0] as ContactoCirculo;
+    const viejo = cargarContactos("0xaaaa")?.[0] as ContactoCirculo;
     expect(esVinculoAnterior(viejo)).toBe(true);
     expect(esVinculoAnterior({ ...viejo, compartiendo: true, actualizadoEn: AHORA })).toBe(true);
     expect(esVinculoAnterior({ ...viejo, invitacionExpiraEn: AHORA })).toBe(false);

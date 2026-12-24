@@ -16,12 +16,47 @@ export interface AlmacenBorrable {
   removeItem(clave: string): void;
 }
 
-/** Quita las claves de la app de un almacén y devuelve cuántas quitó. */
-export function borrarClavesDeLaApp(almacen: AlmacenBorrable): number {
+/** Lo del Círculo guardado con el dueño al final (ADR-139). Lo que no lo lleva no dice de quién es. */
+const CLAVE_DE_CIRCULO_CON_CUENTA = /^vecino-seguro:circulo(?:-[a-z-]+)?:v\d+:(0x[0-9a-f]+)$/i;
+
+/**
+ * Qué claves son del Círculo de otra cuenta que usa el mismo teléfono: sus contactos y permisos no tienen
+ * otra copia. Sin saber quién borra no se conserva ninguna: podría ser la suya.
+ */
+export function esCirculoAjeno(
+  propias: readonly (string | null | undefined)[],
+): (clave: string) => boolean {
+  const mias = new Set(propias.flatMap((d) => (d ? [d.toLowerCase()] : [])));
+  return (clave) => {
+    const dueno = CLAVE_DE_CIRCULO_CON_CUENTA.exec(clave)?.[1];
+    return mias.size > 0 && dueno !== undefined && !mias.has(dueno.toLowerCase());
+  };
+}
+
+/** ¿Alguna cuenta tiene aquí su Círculo? Dice si a este teléfono le importa que se pierda la sesión. */
+export function hayCirculoConCuenta(almacen?: AlmacenLegible): boolean {
+  try {
+    const mirar: AlmacenLegible = almacen ?? window.localStorage;
+    for (let i = 0; i < mirar.length; i += 1) {
+      const clave = mirar.key(i);
+      if (!clave || !CLAVE_DE_CIRCULO_CON_CUENTA.test(clave)) continue;
+      if (!VALORES_VACIOS.has(mirar.getItem?.(clave) ?? "")) return true;
+    }
+  } catch {
+    // Sin poder mirar no se alarma a nadie.
+  }
+  return false;
+}
+
+/** Quita las claves de la app de un almacén, salvo las que haya que conservar, y devuelve cuántas quitó. */
+export function borrarClavesDeLaApp(
+  almacen: AlmacenBorrable,
+  conservar: (clave: string) => boolean = () => false,
+): number {
   const claves: string[] = [];
   for (let i = 0; i < almacen.length; i += 1) {
     const clave = almacen.key(i);
-    if (clave?.startsWith(PREFIJO_DATOS_LOCALES)) claves.push(clave);
+    if (clave?.startsWith(PREFIJO_DATOS_LOCALES) && !conservar(clave)) claves.push(clave);
   }
   for (const clave of claves) almacen.removeItem(clave);
   return claves.length;
@@ -73,9 +108,12 @@ export function sinNadaQueBorrar(estado: {
 }
 
 /** Borra los datos de la app del teléfono. Devuelve false si el navegador no deja tocarlos. */
-export function borrarDatosLocales(almacenes?: readonly AlmacenBorrable[]): boolean {
+export function borrarDatosLocales(
+  almacenes?: readonly AlmacenBorrable[],
+  conservar?: (clave: string) => boolean,
+): boolean {
   try {
-    for (const almacen of almacenes ?? tomarAlmacenes()) borrarClavesDeLaApp(almacen);
+    for (const almacen of almacenes ?? tomarAlmacenes()) borrarClavesDeLaApp(almacen, conservar);
     return true;
   } catch {
     return false;

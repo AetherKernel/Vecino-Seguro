@@ -162,12 +162,11 @@ describe("consultas solo con la app a la vista", () => {
     expect(app).not.toMatch(/setInterval|visibilitychange/);
   });
 
-  it("los contactos y los sismos se pausan; enviar la posición propia, nunca", () => {
+  it("los contactos y los sismos se pausan; el latido de la posición propia, no", () => {
     const leer = (ruta: string) => readFileSync(new URL(ruta, import.meta.url), "utf8");
     const circulo = leer("../components/proveedores/CirculoProvider.tsx");
     expect(circulo).toMatch(/sondearALaVista\(\(\) => void consultar\(\), INTERVALO_SIMULACION_MS, \{/);
-    expect(circulo).toMatch(/setInterval\(\s*\(\) => void publicar\(otorgamientosRef\.current\),/);
-    expect(circulo).not.toContain("visibilityState");
+    expect(circulo).toMatch(/setInterval\(\s*\(\) => void publicador\.publicar\(otorgamientosRef\.current\),/);
     expect(leer("./sismos-compartidos.ts")).toMatch(
       /sondearALaVista\(\(\) => void consultar\(miTurno\), INTERVALO_REFRESCO_MS\)/,
     );

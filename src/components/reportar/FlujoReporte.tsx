@@ -4,7 +4,8 @@
 
 import { LIMITES_ANTISYBIL } from "@/lib/antisybil";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useSession } from "next-auth/react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { HospitalesCercanos } from "@/components/emergencia/HospitalesCercanos";
 import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
@@ -17,12 +18,30 @@ import { CampoArea, CampoLista } from "@/components/ui/Campo";
 import { GrupoChips } from "@/components/ui/GrupoChips";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato, EtiquetaSimulado, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
+import {
+  anotarFoto,
+  borradorEnElServidor,
+  escribirBorrador,
+  leerBorrador,
+  olvidarBorrador,
+  suscribirBorrador,
+  type BorradorReporte,
+} from "@/lib/borrador-reporte";
 import { CATEGORIAS, esIdCategoria, obtenerCategoria, tinte } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import { TEXTO_ETAPA, type EtapaFlujo, type ResultadoFlujo } from "@/lib/flujo-reporte";
 import { abreviarHash } from "@/lib/formato";
 import { formatearCoordenada } from "@/lib/geo";
 import { limpiarYComprimirImagen } from "@/lib/imagen";
+import {
+  esMejorElQueHay,
+  esReciente,
+  leerPunto,
+  MARGEN_GRANDE_M,
+  puntoReciente,
+  relevoAlDia,
+  type LecturaDePunto,
+} from "@/lib/punto-para-reportar";
 import type { Coordenada, IdCategoria } from "@/lib/tipos";
 import { PASOS_PARA_ACTIVAR_UBICACION } from "@/lib/circulo-compartir";
 import { describirZona, listaDistritos } from "@/lib/zonas";
@@ -54,9 +73,16 @@ const EJEMPLO_DE_TEXTO: Partial<Record<IdCategoria, string>> = {
   sismo_sentido: "Cuenta qué sentiste y dónde estabas…",
 };
 
+/** navigator.vibrate no existe en iOS Safari; por eso nunca es la unica senal. */
+function vibrar(patron: number | number[]): void {
+  if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+    navigator.vibrate(patron);
+  }
+}
+
 export function FlujoReporte() {
   const { enviarReporte } = useApp();
-  const { coordenada: ubicacionCompartida, precisionM: precisionCompartida } = useUbicacion();
+  const compartida = useUbicacion();
 
   // El panel comunitario de sismos enlaza a /reportar?categoria=sismo_sentido para que
   // "Yo tambien lo senti" sea un solo toque. Se valida contra el catalogo: un parametro
@@ -68,10 +94,24 @@ export function FlujoReporte() {
       ? preseleccion
       : null;
 
-  const [paso, setPaso] = useState<Paso>(categoriaPrevia ? "detalle" : "categoria");
-  const [categoria, setCategoria] = useState<IdCategoria | null>(categoriaPrevia);
-  const [descripcion, setDescripcion] = useState("");
-  const [archivo, setArchivo] = useState<File | null>(null);
+  // Lo escrito y la foto viven fuera de esta pantalla (`borrador-reporte.ts`): si la sesión se cae un
+  // momento al volver de la cámara, la puerta de acceso la quita y al volver la sesión sigue todo aquí.
+  const { data: sesion } = useSession();
+  const cuenta = sesion?.user?.id ?? null;
+  const borrador = useSyncExternalStore(
+    suscribirBorrador,
+    () => leerBorrador(cuenta),
+    borradorEnElServidor,
+  );
+  const { descripcion, archivo } = borrador;
+  const categoria = borrador.categoria ?? categoriaPrevia;
+  const anotar = (parte: Partial<BorradorReporte>) =>
+    escribirBorrador(cuenta, { categoria, ...parte });
+  const setDescripcion = (texto: string) => anotar({ descripcion: texto });
+
+  const [pasoElegido, setPaso] = useState<Paso>(categoria ? "detalle" : "categoria");
+  // Sin categoría no hay detalle que mostrar: el borrador se olvidó mientras tanto.
+  const paso = pasoElegido === "detalle" && !categoria ? "categoria" : pasoElegido;
   const [vistaPrevia, setVistaPrevia] = useState<string | null>(null);
   /** La foto se esta limpiando y comprimiendo (ADR-056). */
   const [procesandoFoto, setProcesandoFoto] = useState(false);
@@ -83,32 +123,64 @@ export function FlujoReporte() {
   const [estadoGps, setEstadoGps] = useState<"inactivo" | "buscando" | "listo" | "error">(
     "inactivo",
   );
+  /** La persona tocó «Reintentar GPS» y todavía no hay respuesta. */
+  const [reintentando, setReintentando] = useState(false);
+  /** Se tocó «Publicar» con un punto vencido: hay que decir por qué no salió. */
+  const [puntoVencido, setPuntoVencido] = useState(false);
   const [etapa, setEtapa] = useState<EtapaFlujo>("validando");
   const [resultado, setResultado] = useState<ResultadoFlujo | null>(null);
 
   const inputArchivo = useRef<HTMLInputElement>(null);
-
-  const pedirUbicacion = useCallback(() => {
-    if (!("geolocation" in navigator)) {
-      setEstadoGps("error");
-      return;
-    }
-    setEstadoGps("buscando");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCoordenada({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-        // La precision la reporta el navegador. En un telefono con GPS son metros;
-        // en una laptop, que se ubica por wifi o IP, pueden ser kilometros — y ahi el
-        // distrito detectado no va a ser el correcto por mas fina que sea nuestra lista.
-        // Mostrarla es lo que permite al vecino saber si puede confiar en el resultado.
-        setPrecisionM(Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null);
-        setEstadoGps("listo");
-      },
-      () => setEstadoGps("error"),
-      // maximumAge: 0 evita que el navegador reutilice una posicion vieja y ya invalida.
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
-    );
+  /** Cuándo se leyó el punto que está en pantalla. */
+  const leidoEn = useRef<number | null>(null);
+  /** Su margen, para compararlo cuando conteste una lectura pedida antes. */
+  const margen = useRef<number | null>(null);
+  const ponerPunto = useCallback((lectura: LecturaDePunto | null) => {
+    setCoordenada(lectura?.coordenada ?? null);
+    setPrecisionM(lectura?.precisionM ?? null);
+    margen.current = lectura?.precisionM ?? null;
+    leidoEn.current = lectura?.leidoEn ?? null;
   }, []);
+
+  /** Cada lectura lleva su número: si se pide otra, lo que conteste la anterior ya no cuenta. */
+  const lecturaVigente = useRef(0);
+  const pedirUbicacion = useCallback(async () => {
+    const mia = ++lecturaVigente.current;
+    setEstadoGps("buscando");
+    try {
+      const lectura = await leerPunto();
+      if (mia !== lecturaVigente.current) return;
+      const actual =
+        leidoEn.current === null ? null : { precisionM: margen.current, leidoEn: leidoEn.current };
+      if (esMejorElQueHay(actual, lectura, Date.now())) {
+        // Se queda el que había, y la pantalla dice que es el último y no el de ahora.
+        setEstadoGps("error");
+      } else {
+        ponerPunto(lectura);
+        setEstadoGps("listo");
+      }
+    } catch (fallo) {
+      if (mia !== lecturaVigente.current) return;
+      // Un punto viejo pondría el aviso donde la persona ya no está: se queda solo si es de hace poco.
+      if (fallo === "sin_permiso" || !esReciente(leidoEn.current, Date.now())) {
+        ponerPunto(null);
+      }
+      setEstadoGps("error");
+    }
+    setReintentando(false);
+  }, [ponerPunto]);
+
+  /** Lo pidió la persona porque el punto en pantalla no le sirve: «Publicar» espera la respuesta. */
+  const reintentarGps = () => {
+    setReintentando(true);
+    void pedirUbicacion();
+  };
+
+  /** El punto en pantalla ya venció: se suelta y se lee otro, sin tocar el texto ni la foto. */
+  const soltarPuntoVencido = () => {
+    ponerPunto(null);
+    void pedirUbicacion();
+  };
 
   // Al cambiar de paso el contenido anterior desaparece: el foco pasa al paso nuevo para que
   // el teclado y el lector de pantalla no vuelvan al inicio de la página (V1-028).
@@ -127,13 +199,17 @@ export function FlujoReporte() {
     // Si el proveedor compartido ya tiene una posicion reciente, se muestra al instante
     // y aun asi se pide una lectura fresca: en una emergencia, esperar al GPS con la
     // pantalla en blanco es justo lo que hace que la gente cierre la app.
-    if (ubicacionCompartida) {
-      setCoordenada(ubicacionCompartida);
-      setPrecisionM(precisionCompartida);
+    const punto = puntoReciente(compartida, Date.now());
+    if (punto && compartida.actualizadoEn !== null) {
+      ponerPunto({
+        coordenada: punto,
+        precisionM: compartida.precisionM,
+        leidoEn: compartida.actualizadoEn,
+      });
       setEstadoGps("listo");
     }
-    pedirUbicacion();
-  }, [estadoGps, paso, pedirUbicacion, precisionCompartida, ubicacionCompartida]);
+    void pedirUbicacion();
+  }, [compartida, estadoGps, paso, pedirUbicacion, ponerPunto]);
 
   useEffect(() => {
     if (!archivo) {
@@ -146,13 +222,13 @@ export function FlujoReporte() {
   }, [archivo]);
 
   const reiniciar = () => {
+    olvidarBorrador();
+    lecturaVigente.current += 1;
     setPaso("categoria");
-    setCategoria(null);
-    setDescripcion("");
-    setArchivo(null);
     setErrorFoto(null);
-    setCoordenada(null);
-    setPrecisionM(null);
+    setReintentando(false);
+    setPuntoVencido(false);
+    ponerPunto(null);
     setZonaManual(null);
     setEstadoGps("inactivo");
     setResultado(null);
@@ -160,6 +236,20 @@ export function FlujoReporte() {
 
   const enviar = async () => {
     if (!categoria || !coordenada) return;
+    let desde = coordenada;
+    if (!esReciente(leidoEn.current, Date.now())) {
+      const relevo = relevoAlDia(compartida, precisionM, Date.now());
+      if (!relevo) {
+        vibrar(180);
+        setPuntoVencido(true);
+        setPaso("detalle");
+        soltarPuntoVencido();
+        return;
+      }
+      ponerPunto(relevo);
+      desde = relevo.coordenada;
+    }
+    setPuntoVencido(false);
     setPaso("enviando");
     setEtapa("validando");
 
@@ -167,7 +257,7 @@ export function FlujoReporte() {
       {
         categoria,
         descripcion,
-        coordenada,
+        coordenada: desde,
         archivo,
         zonaNombreManual: zonaManual,
       },
@@ -176,11 +266,11 @@ export function FlujoReporte() {
 
     // Confirmacion fisica: en la calle la persona puede haber bajado el telefono o estar
     // mirando la situacion en vez de la pantalla. Dos pulsos si salio, uno largo si no.
-    // navigator.vibrate no existe en iOS Safari; por eso nunca es la unica senal.
-    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
-      navigator.vibrate(res.ok ? [40, 60, 40] : 180);
-    }
+    vibrar(res.ok ? [40, 60, 40] : 180);
 
+    // Ya está publicado: si esta pantalla se quitó mientras se enviaba, no puede ofrecerse otra vez.
+    // Si mientras tanto la persona empezó otro aviso, ese no se toca.
+    if (res.ok && leerBorrador(cuenta) === borrador) olvidarBorrador();
     setResultado(res);
     setPaso("resultado");
   };
@@ -211,10 +301,9 @@ export function FlujoReporte() {
               // Si lo escrito venia de un chip de la categoria anterior, se limpia: si no,
               // "Robo en curso" acabaria publicado como descripcion de un poste sin luz.
               // Lo que la persona escribio a mano se respeta.
-              if (categoria && obtenerCategoria(categoria).sugerencias.includes(descripcion)) {
-                setDescripcion("");
-              }
-              setCategoria(c.id);
+              const eraDeUnChip =
+                categoria !== null && obtenerCategoria(categoria).sugerencias.includes(descripcion);
+              anotar({ categoria: c.id, ...(eraDeUnChip ? { descripcion: "" } : {}) });
               setPaso("detalle");
             }}
             className="tarjeta flex w-full flex-wrap items-start gap-3.5 p-4 text-left transition motion-safe:active:scale-[0.99]"
@@ -246,7 +335,7 @@ export function FlujoReporte() {
 
   if (paso === "detalle" && categoria) {
     const cat = obtenerCategoria(categoria);
-    const listoParaEnviar = coordenada !== null;
+    const listoParaEnviar = coordenada !== null && !reintentando;
     const queViste =
       categoria === "sismo_sentido" ? "Qué tan fuerte lo sentiste" : "Qué viste (opcional)";
 
@@ -319,12 +408,14 @@ export function FlujoReporte() {
 
               setErrorFoto(null);
               setProcesandoFoto(true);
+              // Deja el borrador creado: la foto se anota ahí aunque esta pantalla ya no esté.
+              anotar({});
               try {
                 // El original nunca sigue viaje (ADR-056): lo que se guarda, se
                 // previsualiza y se sube es la copia sin EXIF/GPS y comprimida.
-                setArchivo(await limpiarYComprimirImagen(crudo));
+                anotarFoto(cuenta, await limpiarYComprimirImagen(crudo));
               } catch {
-                setArchivo(null);
+                anotarFoto(cuenta, null);
                 setErrorFoto("No se pudo procesar esa imagen. Intenta con otra foto.");
               } finally {
                 setProcesandoFoto(false);
@@ -340,7 +431,7 @@ export function FlujoReporte() {
               />
               {/* Fondo propio: el botón va sobre la foto, que puede ser de cualquier color. */}
               <span className="absolute right-2 top-2 rounded-full bg-fondo">
-                <Boton variante="icono" onClick={() => setArchivo(null)} aria-label="Quitar foto">
+                <Boton variante="icono" onClick={() => anotar({ archivo: null })} aria-label="Quitar foto">
                   <Icono nombre="cerrar" className="h-4 w-4" />
                 </Boton>
               </span>
@@ -375,79 +466,101 @@ export function FlujoReporte() {
             {estadoGps === "buscando" ? (
               <p className="text-sm text-suave">Buscando tu ubicación…</p>
             ) : coordenada ? (
-              (() => {
-                const zona = describirZona(coordenada);
-                const etiqueta = zonaManual ?? zona.etiqueta;
-                // El navegador se ubica por wifi o IP cuando no hay GPS: ahi el error puede
-                // ser de kilometros y ningun catalogo de distritos lo puede arreglar.
-                const precisionPobre = precisionM !== null && precisionM > 200;
+              <>
+                {estadoGps === "error" ? (
+                  <div role="alert" className="mb-3 space-y-2.5">
+                    <Aviso tono="alerta" icono="ubicacion">
+                      No pudimos saber dónde estás ahora. Este es el último punto que tenemos y vale por
+                      pocos minutos. Si ya te moviste, toca «Reintentar GPS» antes de publicar.
+                    </Aviso>
+                    <Boton onClick={reintentarGps} variante="secundario" className="w-full">
+                      Reintentar GPS
+                    </Boton>
+                  </div>
+                ) : null}
+                {(() => {
+                  const zona = describirZona(coordenada);
+                  const etiqueta = zonaManual ?? zona.etiqueta;
+                  // El navegador se ubica por wifi o IP cuando no hay GPS: ahi el error puede
+                  // ser de kilometros y ningun catalogo de distritos lo puede arreglar.
+                  const precisionPobre = precisionM !== null && precisionM > MARGEN_GRANDE_M;
+                  const alDia = estadoGps !== "error";
 
-                return (
-                  <>
-                    <div className="flex items-center gap-2">
-                      <Icono
-                        nombre="ubicacion"
-                        className={`h-4 w-4 ${zona.confiable && !precisionPobre ? "text-exito" : "text-ambar"}`}
-                      />
-                      <span className="text-sm text-texto">{etiqueta}</span>
-                      {zonaManual ? (
-                        <span className="rounded-full bg-superficie-alta px-2 py-0.5 text-xs text-tenue">
-                          corregido
-                        </span>
+                  return (
+                    <>
+                      <div className="flex items-center gap-2">
+                        <Icono
+                          nombre="ubicacion"
+                          className={`h-4 w-4 ${alDia && zona.confiable && !precisionPobre ? "text-exito" : "text-ambar"}`}
+                        />
+                        <span className="text-sm text-texto">{etiqueta}</span>
+                        {zonaManual ? (
+                          <span className="rounded-full bg-superficie-alta px-2 py-0.5 text-xs text-tenue">
+                            corregido
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <p className="mt-1 font-mono text-xs text-tenue">
+                        {formatearCoordenada(coordenada)}
+                        {precisionM !== null ? ` · ±${Math.round(precisionM)} m` : ""}
+                      </p>
+                      <p className="mt-0.5 text-xs text-tenue">
+                        Se redondea a unos 100 m antes de salir del teléfono.
+                      </p>
+
+                      {precisionPobre ? (
+                        <div className="mt-2 space-y-2.5">
+                          <p className="text-xs leading-relaxed text-ambar">
+                            Tu navegador te ubicó con un margen de ±{Math.round(precisionM)} m
+                            (probablemente por wifi, no por GPS). El punto del mapa puede estar lejos
+                            de donde estás y el distrito de abajo puede estar mal. Toca «Reintentar
+                            GPS», o publica solo si te sirve así.
+                          </p>
+                          {alDia ? (
+                            <Boton onClick={reintentarGps} variante="secundario" className="w-full">
+                              Reintentar GPS
+                            </Boton>
+                          ) : null}
+                        </div>
                       ) : null}
-                    </div>
 
-                    <p className="mt-1 font-mono text-xs text-tenue">
-                      {formatearCoordenada(coordenada)}
-                      {precisionM !== null ? ` · ±${Math.round(precisionM)} m` : ""}
-                    </p>
-                    <p className="mt-0.5 text-xs text-tenue">
-                      Se redondea a unos 100 m antes de salir del teléfono.
-                    </p>
+                      {!zona.confiable && !zonaManual ? (
+                        <p className="mt-2 text-xs leading-relaxed text-ambar">
+                          Estás entre distritos. Lo detectado es una aproximación.
+                        </p>
+                      ) : null}
 
-                    {precisionPobre ? (
-                      <p className="mt-2 text-xs leading-relaxed text-ambar">
-                        Tu navegador te ubicó con un margen de ±{Math.round(precisionM)} m
-                        (probablemente por wifi, no por GPS). El distrito de abajo puede estar mal:
-                        revísalo antes de publicar.
-                      </p>
-                    ) : null}
-
-                    {!zona.confiable && !zonaManual ? (
-                      <p className="mt-2 text-xs leading-relaxed text-ambar">
-                        Estás entre distritos. Lo detectado es una aproximación.
-                      </p>
-                    ) : null}
-
-                    <div className="mt-3">
-                      <CampoLista
-                        id="distrito"
-                        etiqueta="Distrito (corrígelo si no es el tuyo)"
-                        value={zonaManual ?? zona.distrito ?? ""}
-                        onChange={(e) => setZonaManual(e.target.value || null)}
-                      >
-                        <option value="">Sin especificar</option>
-                        {listaDistritos().map((d) => (
-                          <option key={d} value={d}>
-                            {d}
-                          </option>
-                        ))}
-                      </CampoLista>
-                    </div>
-                    {zonaManual !== null && zonaManual !== zona.distrito ? (
-                      <p className="mt-2 text-xs leading-relaxed text-tenue">
-                        Tu aviso dirá «{zonaManual}», pero el punto en el mapa sigue siendo el de
-                        tu ubicación real: así se evita publicar avisos desde lejos.
-                      </p>
-                    ) : null}
-                  </>
-                );
-              })()
+                      <div className="mt-3">
+                        <CampoLista
+                          id="distrito"
+                          etiqueta="Distrito (corrígelo si no es el tuyo)"
+                          value={zonaManual ?? zona.distrito ?? ""}
+                          onChange={(e) => setZonaManual(e.target.value || null)}
+                        >
+                          <option value="">Sin especificar</option>
+                          {listaDistritos().map((d) => (
+                            <option key={d} value={d}>
+                              {d}
+                            </option>
+                          ))}
+                        </CampoLista>
+                      </div>
+                      {zonaManual !== null && zonaManual !== zona.distrito ? (
+                        <p className="mt-2 text-xs leading-relaxed text-tenue">
+                          Tu aviso dirá «{zonaManual}», pero el punto en el mapa sigue siendo el de
+                          tu ubicación real: así se evita publicar avisos desde lejos.
+                        </p>
+                      ) : null}
+                    </>
+                  );
+                })()}
+              </>
             ) : (
               <div className="space-y-2.5">
                 <p className="text-sm text-suave">
                   {estadoGps === "error"
-                    ? "No se pudo obtener el GPS (permiso denegado o navegador sin ubicación)."
+                    ? "No pudimos saber dónde estás: la ubicación está apagada, sin permiso o sin señal."
                     : "Hace falta la ubicación para publicar el reporte."}
                 </p>
                 {estadoGps === "error" || !CONFIG.datosDemo ? (
@@ -459,13 +572,19 @@ export function FlujoReporte() {
                   </p>
                 ) : null}
                 <FilaBotones>
-                  <Boton onClick={pedirUbicacion} variante="secundario">
+                  <Boton onClick={reintentarGps} variante="secundario">
                     Reintentar GPS
                   </Boton>
                   {CONFIG.datosDemo ? (
                     <Boton
                       onClick={() => {
-                        setCoordenada(UBICACION_DEMO);
+                        lecturaVigente.current += 1;
+                        setReintentando(false);
+                        ponerPunto({
+                          coordenada: UBICACION_DEMO,
+                          precisionM: null,
+                          leidoEn: Date.now(),
+                        });
                         setEstadoGps("listo");
                       }}
                       variante="secundario"
@@ -485,6 +604,12 @@ export function FlujoReporte() {
           alcance del pulgar. Se ancla por encima de la barra de pestanas.
         */}
         <div className="sticky bottom-[calc(var(--alto-barra)+env(safe-area-inset-bottom,0px)+0.5rem)] z-10 -mx-4 bg-fondo px-4 pb-2 pt-3">
+          {puntoVencido ? (
+            <p role="alert" className="mb-2 text-xs leading-relaxed text-ambar">
+              No se publicó porque tu ubicación era de hace más de 3 minutos. Lo que escribiste y tu foto
+              siguen aquí: cuando salga la nueva, vuelve a tocar «Publicar reporte».
+            </p>
+          ) : null}
           <Boton
             disabled={!listoParaEnviar}
             onClick={() => void enviar()}
@@ -599,6 +724,7 @@ export function FlujoReporte() {
               setResultado(null);
               setPaso("detalle");
               if (esFalloTecnico) void enviar();
+              else if (!esReciente(leidoEn.current, Date.now())) soltarPuntoVencido();
             }}
             inmediato
             className="w-full"

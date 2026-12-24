@@ -15,11 +15,36 @@ export type EstadoDeLaUbicacion =
 export type EstadoDeCompartir =
   "compartiendo" | "esperando_permiso" | "bloqueada" | "no_disponible";
 
+/** Cuánto puede fallar el GPS sin dar otra lectura antes de dejar de enviar el último punto. */
+export const GRACIA_SIN_GPS_MS = 60_000;
+
+/**
+ * ¿El punto que tiene el teléfono todavía dice dónde está? Que sea viejo no basta para dudar: el GPS
+ * puede callar mientras la persona está quieta. Se duda cuando falla: enseguida si se quitó el permiso
+ * (`sinLecturaDesde` es 0) y al minuto si solo da errores, porque uno suelto se recupera solo.
+ */
+export const puntoVigente = (
+  ubicacion: { coordenada: unknown; sinLecturaDesde: number | null },
+  ahora: number,
+): boolean =>
+  ubicacion.coordenada !== null &&
+  (ubicacion.sinLecturaDesde === null || ahora - ubicacion.sinLecturaDesde < GRACIA_SIN_GPS_MS);
+
+/**
+ * `hayPosicion` es `puntoVigente`: tener guardado el último punto no alcanza. `sinEnviarDesde` es desde
+ * cuándo se espera una lectura nueva: al minuto ya no se puede decir que se está enviando.
+ */
 export function estadoDeCompartir(
   estado: EstadoDeLaUbicacion,
   hayPosicion: boolean,
+  sinEnviarDesde: number | null,
+  ahora: number,
 ): EstadoDeCompartir {
-  if (hayPosicion) return "compartiendo";
+  if (hayPosicion) {
+    return sinEnviarDesde !== null && ahora - sinEnviarDesde >= GRACIA_SIN_GPS_MS
+      ? "no_disponible"
+      : "compartiendo";
+  }
   switch (estado) {
     case "denegada":
       return "bloqueada";
@@ -94,6 +119,17 @@ export function anotarEnvio(
 }
 
 /**
+ * Al dejar de enviar a propósito se olvidan los envíos buenos: si no, al retomar se leería como una
+ * falla de conexión lo que solo es viejo. Los demás resultados siguen diciendo algo.
+ */
+export const sinEnviosBuenos = (
+  previos: Record<string, EnvioAlCirculo>,
+): Record<string, EnvioAlCirculo> =>
+  Object.values(previos).some((e) => e.resultado === "ok")
+    ? Object.fromEntries(Object.entries(previos).filter(([, e]) => e.resultado !== "ok"))
+    : previos;
+
+/**
  * El servidor no conoce el vínculo. Desde aquí no se sabe si es de la versión anterior o si lo olvidó
  * tras 30 días sin envíos, así que no se afirma la causa. `alias` es null cuando ningún otro vínculo
  * activo recibe la ubicación.
@@ -101,13 +137,37 @@ export function anotarEnvio(
 export const textoVinculoInservible = (alias: string | null): string =>
   `Este vínculo ya no funciona: puede ser de la versión anterior o haber pasado mucho tiempo sin uso. Tu ubicación no le llega a ${alias ?? "nadie"}. Toca «Dejar de compartir» y pídele a tu contacto un código nuevo.`;
 
+/** Permisos guardados sin cuenta (ADR-139): no se sabe quién los aceptó. */
+export const TEXTO_PERMISOS_SIN_CUENTA =
+  "En este teléfono hay permisos del Círculo de una versión anterior y no sabemos de qué cuenta son, así que con ellos ya no se envía tu ubicación. Para compartirla, pide un código nuevo y acéptalo con tu cuenta.";
+
+/** Lo mismo en Inicio, con enlace al Círculo: quien no abre esa pestaña creería que sigue compartiendo. */
+export const TEXTO_PERMISOS_SIN_CUENTA_CORTO =
+  "Los permisos del Círculo de una versión anterior ya no envían tu ubicación. Si la compartías con tu familia, tienes que aceptar un código nuevo.";
+
+/** Contactos guardados sin cuenta (ADR-139). Sin nombres ni teléfonos: pueden ser de otra persona. */
+export const TEXTO_CONTACTOS_SIN_CUENTA =
+  "En este teléfono hay contactos guardados de antes. ¿Son tuyos?";
+
+/** Lo mismo en Inicio. No promete que volverán los avisos: los vínculos viejos piden un código nuevo. */
+export const TEXTO_CONTACTOS_SIN_CUENTA_CORTO =
+  "En este teléfono hay contactos guardados de antes. Dinos en tu Círculo si son tuyos.";
+
+export const TEXTO_CONTACTOS_UNIDOS = "Listo: ya están en tu círculo.";
+
+export const TEXTO_CONTACTOS_AJENOS =
+  "No los agregamos. Quedan guardados en este teléfono para cuando entre su dueño.";
+
+export const TEXTO_CONTACTOS_SIN_ESPACIO =
+  "No pudimos pasarlos a tu cuenta porque a este teléfono casi no le queda espacio. Siguen guardados: libera un poco y vuelve a intentarlo.";
+
 /**
  * Lo que lee quien va a compartir, después del alias de la otra persona y antes de aceptar. Los
  * avisos se redondean a ~110 m; el Círculo no. Los 15 minutos son `FRESCURA_UBICACION_MS`: quien ya
  * recibió un punto lo conserva ese rato. «Dejar de compartir» sí lo borra.
  */
 export const TEXTO_UBICACION_EXACTA =
-  "verá tu ubicación exacta, no una zona aproximada, mientras tengas la app abierta. Si la cierras o se acaba el tiempo, tu último punto puede seguir viéndose unos 15 minutos más.";
+  "verá tu ubicación exacta, no una zona aproximada, mientras tengas la app abierta. Si cambias de app, puede seguir viéndose un rato; si la cierras, bloqueas el teléfono o se acaba el tiempo, tu último punto puede seguir viéndose unos 15 minutos más.";
 
 /**
  * Lo que se pregunta antes de cortar. Que la otra persona se entera se afirma solo si la ubicación le

@@ -2,6 +2,7 @@
 
 import { SessionProvider } from "next-auth/react";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { AvisoSesion } from "./AvisoSesion";
 
 /**
  * Envuelve la app con la sesion de NextAuth y publica si el login esta configurado.
@@ -38,7 +39,11 @@ export function SesionProvider({
     let vigente = true;
 
     fetch("/api/auth/providers")
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => {
+        // Un error del servidor no dice que no haya login: se trata igual que no tener respuesta.
+        if (!r.ok) throw new Error(`HTTP ${r.status.toString()}`);
+        return r.json();
+      })
       .then((proveedores: Record<string, unknown> | null) => {
         if (vigente) setDisponible(Boolean(proveedores?.google));
       })
@@ -53,7 +58,10 @@ export function SesionProvider({
 
   return (
     <ContextoGoogle.Provider value={disponible}>
-      <SessionProvider>{children}</SessionProvider>
+      <SessionProvider>
+        <AvisoSesion conLogin={disponible} />
+        {children}
+      </SessionProvider>
     </ContextoGoogle.Provider>
   );
 }
