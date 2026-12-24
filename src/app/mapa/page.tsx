@@ -6,13 +6,14 @@ export const metadata = { title: "Mapa vecinal" };
 
 export default function PaginaMapa() {
   return (
-    <div>
-      <Encabezado
-        titulo="Mapa vecinal"
-        bajada="Lo que está pasando cerca, por categoría. Toca un aviso para ver su detalle."
-        accion={<IndicadorRed />}
-      />
-      <MapaReportes />
-    </div>
+    <MapaReportes
+      encabezado={
+        <Encabezado
+          titulo="Mapa vecinal"
+          bajada="Lo que está pasando cerca, por categoría. Toca un aviso para ver su detalle."
+          accion={<IndicadorRed />}
+        />
+      }
+    />
   );
 }

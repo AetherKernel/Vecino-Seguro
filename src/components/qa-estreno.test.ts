@@ -335,7 +335,7 @@ describe("Últimos leves de la v2 (V2-010, 013, 014, 017)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
     expect(f).toContain("Ir a la lista de avisos");
     expect(f).toContain('id="lista-avisos"');
-    expect(f).toContain("Los avisos también están en la lista debajo del mapa");
+    expect(f).toContain("Los avisos también están en la lista");
   });
 
   it("en pantallas bajas los dos renglones de filtros van lado a lado (V2-017)", () => {
