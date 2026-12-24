@@ -46,6 +46,8 @@ const tapar = (linea) => secretos.reduce((texto, s) => texto.replaceAll(s, "[ocu
 
 const env = { ...process.env, DATABASE_URL_PRUEBAS: direccion, PRUEBAS_RAMA_TEMPORAL: leidas.PRUEBAS_RAMA_TEMPORAL ?? "" };
 delete env.DATABASE_URL;
+// `pg` completaria con ellas lo que falte en la direccion.
+for (const clave of Object.keys(env)) if (/^PG[A-Z]/i.test(clave)) delete env[clave];
 
 // La red hasta la base suma en cada consulta: los limites por defecto de vitest (5 y 10 s) no alcanzan.
 const hijo = spawn(

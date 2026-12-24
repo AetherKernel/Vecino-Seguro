@@ -419,6 +419,26 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   border: 1px solid var(--color-borde);
 }
 
+/* Si el mapa no carga, la tarjeta que lo dice manda en el alto: mapa y tarjeta comparten celda.
+   Va fuera de las capas para ganarle al alto fijo del recuadro. */
+.recuadro-mapa:has([data-fallo-mapa]) {
+  display: grid;
+  height: auto;
+  min-height: 50dvh;
+}
+.recuadro-mapa:has([data-fallo-mapa]) > * {
+  grid-area: 1 / 1;
+}
+/* Flota donde va la tarjeta. El botón redondo de la derecha hace lo mismo y queda libre. */
+.recuadro-mapa:has([data-fallo-mapa]) .chip-ubicacion {
+  display: none;
+}
+@media (min-width: 48rem) {
+  .recuadro-mapa:has([data-fallo-mapa]) {
+    min-height: 58dvh;
+  }
+}
+
 /* Avisos breves y hoja de detalle (Base UI, ADR-120). */
 .aviso-breve {
   transition:

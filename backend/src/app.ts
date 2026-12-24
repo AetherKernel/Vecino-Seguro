@@ -564,8 +564,9 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     await cuotaIp(c, "lectura", LIMITES_TASA.lectura.ip);
     const respuesta = await consultarSismos();
     return c.json(respuesta, 200, {
-      // El IGP tarda minutos en publicar: 60 s de frescura y 5 min sirviendo el anterior.
-      "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+      // El IGP tarda minutos en publicar: 60 s de frescura y 5 min sirviendo el anterior. Si la fuente
+      // fallo, la respuesta vacia no se guarda en la CDN: se veria hasta 6 minutos con el IGP ya de vuelta.
+      "Cache-Control": respuesta.degradado ? "no-store" : "public, s-maxage=60, stale-while-revalidate=300",
     });
   });
 

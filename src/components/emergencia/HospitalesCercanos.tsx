@@ -102,7 +102,7 @@ export function ListaCercanos({ cercanos }: { cercanos: Cercano[] }) {
                 <a
                   href={`tel:${marcable}`}
                   aria-label={`Llamar a ${e.nombre}${anexo ? `, anexo ${anexo}` : ""}`}
-                  className="toque flex flex-1 items-center justify-center rounded-xl bg-superficie-alta text-sm font-medium text-texto"
+                  className="toque flex flex-1 items-center justify-center rounded-xl bg-superficie-alta px-2 text-center text-sm font-medium text-texto"
                 >
                   Llamar
                 </a>
@@ -112,7 +112,7 @@ export function ListaCercanos({ cercanos }: { cercanos: Cercano[] }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Cómo llegar a ${e.nombre}, se abre en Google Maps`}
-                className="toque flex flex-1 items-center justify-center rounded-xl bg-superficie-alta text-sm font-medium text-texto"
+                className="toque flex flex-1 items-center justify-center rounded-xl bg-superficie-alta px-2 text-center text-sm font-medium text-texto"
               >
                 Cómo llegar
               </a>

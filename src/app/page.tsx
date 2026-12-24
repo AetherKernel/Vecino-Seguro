@@ -97,7 +97,9 @@ export default function PaginaInicio() {
                   <Icono nombre="mapa" className="h-4 w-4" />
                   Ver el mapa
                 </span>
-                <span className="text-xs text-tenue">Avisos y sismos cerca</span>
+                <span className="text-xs text-tenue">
+                  {CONFIG.haySismos ? "Avisos y sismos cerca" : "Avisos cerca"}
+                </span>
               </Link>
               <Link
                 href="/circulo"

@@ -452,7 +452,7 @@ export function PanelCirculo() {
           <p className="py-6 text-center text-sm text-tenue">Cargando…</p>
         ) : contactos.length === 0 ? (
           <Aviso tono="info" icono="personas">
-            Tu círculo está vacío. Agrega a alguien y te avisamos si pasa algo cerca de dónde está.
+            Tu círculo está vacío. Agrega a alguien y te avisamos si pasa algo cerca de donde está.
           </Aviso>
         ) : (
           <div className="space-y-2">

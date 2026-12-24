@@ -32,7 +32,12 @@ export function cargarConfig(env: Entorno): Config {
     );
   }
 
-  const authSecret = env.AUTH_SECRET?.trim() || null;
+  // Auth.js, en el frontend, firma con el valor tal cual. Recortarlo solo aqui daria dos claves distintas
+  // y ninguna sesion serviria, sin decir por que: mejor no arrancar.
+  const authSecret = env.AUTH_SECRET?.trim() ? env.AUTH_SECRET : null;
+  if (authSecret !== null && authSecret !== authSecret.trim()) {
+    throw new ErrorConfiguracion("AUTH_SECRET tiene espacios o saltos de linea al principio o al final: quitalos.");
+  }
   if (!authSecret && !sesionDemo) {
     throw new ErrorConfiguracion(
       "Falta AUTH_SECRET: sin el no se puede leer la cookie de sesion de Auth.js.",

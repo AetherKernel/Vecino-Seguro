@@ -1,9 +1,11 @@
+import { EventEmitter } from "node:events";
 import { readFileSync } from "node:fs";
 import type pg from "pg";
 import { describe, expect, it, vi } from "vitest";
 import type { RegistroLog } from "./app";
 import { exigirConexionDirecta } from "./db/conexion-directa";
 import { crearRepositorioPostgres, type OpcionesPostgres } from "./db/postgres";
+import type { Repositorio } from "./puertos";
 import { RepositorioMemoria } from "./pruebas/repositorio-memoria";
 import { crearManejadorDeFuncion, POOL_FUNCIONES } from "./serverless";
 
@@ -86,6 +88,44 @@ describe("entrada para funciones (ADR-124)", () => {
     const codigo = readFileSync(new URL("./serverless.ts", import.meta.url), "utf8");
     expect(codigo).not.toMatch(/process\.(exit|on)\(/);
     expect(codigo).not.toMatch(/from "\.\/servidor"|@hono\/node-server/);
+  });
+});
+
+describe("conexion prestada por el pool", () => {
+  /** Conexion falsa: `alConsultar` decide que pasa en cada consulta. */
+  function repositorioCon(alConsultar: (sql: string, conexion: EventEmitter) => Promise<unknown>) {
+    const release = vi.fn();
+    const conexion: EventEmitter = Object.assign(new EventEmitter(), {
+      release,
+      query: (sql: string) => alConsultar(sql, conexion),
+    });
+    const repo = crearRepositorioPostgres({
+      urlConexion: URL_BD,
+      alCrearPool: (pool) => void (pool.connect = (() => Promise.resolve(conexion)) as unknown as typeof pool.connect),
+    });
+    return { repo, conexion, release };
+  }
+  const borrar = (repo: Repositorio) => repo.borrarReporte("id-de-prueba", "0xabc", 0);
+
+  it("un corte a mitad de la transaccion falla esa peticion, no el proceso, y descarta la conexion", async () => {
+    const corte = new Error("Connection terminated unexpectedly");
+    const { repo, conexion, release } = repositorioCon((_sql, c) => {
+      // Sin manejador, `emit("error")` lanza: en Node, una excepcion sin atrapar.
+      c.emit("error", corte);
+      return Promise.reject(new Error("consulta cortada"));
+    });
+    await expect(borrar(repo)).rejects.toThrow("consulta cortada");
+    expect(release).toHaveBeenCalledWith(expect.any(Error));
+    expect(() => conexion.emit("error", corte)).not.toThrow();
+  });
+
+  it("si la consulta falla pero la conexion sigue bien, vuelve al pool sin manejadores de mas", async () => {
+    const { repo, conexion, release } = repositorioCon((sql) =>
+      /^(BEGIN|ROLLBACK)/.test(sql) ? Promise.resolve({ rows: [] }) : Promise.reject(new Error("dato invalido")),
+    );
+    await expect(borrar(repo)).rejects.toThrow("dato invalido");
+    expect(release).toHaveBeenCalledWith(undefined);
+    expect(conexion.listenerCount("error")).toBe(0);
   });
 });
 
