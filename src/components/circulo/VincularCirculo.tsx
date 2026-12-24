@@ -52,8 +52,10 @@ function crearDetector(): DetectorQR | null {
 /* --- Mostrar mi codigo --------------------------------------------------------------- */
 
 function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
-  const { crearInvitacion } = useCirculo();
+  const { crearInvitacion, contactos } = useCirculo();
   const [nombre, setNombre] = useState("");
+  /** La invitación que se generó, para saber cuándo la aceptan (V1-040). */
+  const [vinculoCreado, setVinculoCreado] = useState<string | null>(null);
   const [telefono, setTelefono] = useState("");
   const [enlace, setEnlace] = useState<string | null>(null);
   const [qr, setQr] = useState<string | null>(null);
@@ -75,12 +77,13 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
     setErrorTelefono(null);
     setOcupado(true);
     try {
-      const { enlace: nuevoEnlace } = await crearInvitacion({
+      const { enlace: nuevoEnlace, invitacion } = await crearInvitacion({
         nombre,
         telefono,
         relacion: "",
         radioAvisoM: 0,
       });
+      setVinculoCreado(invitacion.id);
       setEnlace(nuevoEnlace);
       setQr(
         await QRCode.toDataURL(nuevoEnlace, {
@@ -94,6 +97,10 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
       setOcupado(false);
     }
   };
+
+  const aceptada = contactos.some(
+    (c) => c.vinculoId === vinculoCreado && vinculoCreado !== null && c.actualizadoEn > 0,
+  );
 
   const compartir = async () => {
     if (!enlace) return;
@@ -122,7 +129,21 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
 
   return (
     <div className="tarjeta space-y-3 p-4">
-      {!enlace ? (
+      {aceptada ? (
+        <div role="status" className="space-y-3">
+          <Aviso tono="info" icono="check">
+            {nombre.trim()} aceptó: cuando esté compartiendo, verás dónde está en el mapa y en tu
+            Círculo.
+          </Aviso>
+          <button
+            type="button"
+            onClick={onCerrar}
+            className="toque w-full rounded-xl bg-marca text-sm font-semibold text-fondo"
+          >
+            Listo
+          </button>
+        </div>
+      ) : !enlace ? (
         <>
           <p className="text-sm font-medium text-texto">¿A quién quieres cuidar?</p>
           <p className="text-xs leading-relaxed text-suave">
@@ -480,6 +501,8 @@ export function VincularCirculo() {
   const [pendiente, setPendiente] = useState<InvitacionCirculo | null>(null);
   /** El enlace con el que se abrió la pantalla estaba cortado o dañado (V1-010). */
   const [enlaceRoto, setEnlaceRoto] = useState(false);
+  /** Mensaje tras cortar un vínculo, para que no se sienta que no pasó nada (V1-039). */
+  const [corte, setCorte] = useState<string | null>(null);
   const [ahora, setAhora] = useState(() => Date.now());
 
   // Si la persona llego con un enlace de invitacion (#v=...), se abre el consentimiento
@@ -530,6 +553,13 @@ export function VincularCirculo() {
     <section className="space-y-2">
       <h2 className="etiqueta-seccion">Vincular por QR o enlace</h2>
 
+      {corte ? (
+        <div role="status">
+          <Aviso tono="info" icono="check">
+            {corte}
+          </Aviso>
+        </div>
+      ) : null}
       {enlaceRoto ? (
         <div role="alert">
           <Aviso tono="alerta" icono="alerta">
@@ -644,7 +674,10 @@ export function VincularCirculo() {
                 etiqueta="Dejar de compartir"
                 pregunta={`¿Dejar de compartir tu ubicación con ${o.aliasObservador}?`}
                 etiquetaConfirmar="Sí, dejar"
-                onConfirmar={() => revocarOtorgamiento(o.vinculoId)}
+                onConfirmar={() => {
+                  revocarOtorgamiento(o.vinculoId);
+                  setCorte(`Dejaste de compartir tu ubicación con ${o.aliasObservador}.`);
+                }}
                 className="toque shrink-0 rounded-xl border border-alerta/40 px-3 text-xs font-semibold text-alerta"
               />
             </div>

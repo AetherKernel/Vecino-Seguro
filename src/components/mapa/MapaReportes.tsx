@@ -206,7 +206,7 @@ export function MapaReportes() {
                       : undefined
                   }
                 >
-                  {c.nombre.split(" ")[0]} ({total})
+                  {c.id === "sismo_sentido" ? "Sentido por vecinos" : c.nombre.split(" ")[0]} ({total})
                 </button>
               );
             })}

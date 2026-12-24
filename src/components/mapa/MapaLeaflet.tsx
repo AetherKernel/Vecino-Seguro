@@ -74,9 +74,10 @@ function iconoContacto(nombre: string, enRiesgo: boolean): L.DivIcon {
   const inicial = nombre.slice(0, 1).toUpperCase();
   return L.divIcon({
     className: "",
-    html: `<div class="marcador-contacto${enRiesgo ? " marcador-contacto-alerta" : ""}" style="--color-contacto:${color}">${inicial}</div>`,
-    iconSize: [28, 28],
-    iconAnchor: [14, 14],
+    // Área de toque de 44 px alrededor del disco de 28 px (V1-017).
+    html: `<div class="area-toque-contacto"><div class="marcador-contacto${enRiesgo ? " marcador-contacto-alerta" : ""}" style="--color-contacto:${color}">${inicial}</div></div>`,
+    iconSize: [44, 44],
+    iconAnchor: [22, 22],
   });
 }
 
