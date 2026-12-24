@@ -39,10 +39,12 @@ import {
 } from "@/lib/circulo-cifrado";
 import {
   BASES_DEMO,
+  alBorrarContactosEnOtraVentana,
   alCambiarEnOtraPestana,
   cargarAvisados,
   cargarContactos,
   cargarOtorgamientos,
+  contactosBorrados,
   contactosSembrados,
   cortadoEnOtraPestana,
   guardarAvisados,
@@ -240,6 +242,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       setContactos((previos) => {
         const demo = previos.filter((c) => c.origen === "demo");
         if (demo.length === 0) return previos;
+        if (contactosBorrados()) return [];
         const movidos = moverContactos(demo, bases.current, Date.now());
         const porId = new Map(movidos.map((c) => [c.id, c]));
         const siguientes = previos.map((c) => porId.get(c.id) ?? c);
@@ -303,6 +306,19 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     });
   }, [habilitado, listo]);
 
+  // Otra ventana vacio el Circulo o borro lo de este telefono: aqui se suelta tambien de la memoria,
+  // con sus avisos. Los permisos van en el efecto de arriba. Solo se borra; las listas no se mezclan.
+  useEffect(() => {
+    if (!listo || !habilitado) return;
+    return alBorrarContactosEnOtraVentana(() => {
+      avisados.current = cargarAvisados();
+      bases.current = new Map();
+      contactosRef.current = cargarContactos() ?? [];
+      setContactos(contactosRef.current);
+      setAvisos([]);
+    });
+  }, [habilitado, listo]);
+
   const hayVinculados = contactos.some((c) => c.origen === "vinculo" && c.vinculoId && c.clave);
   const hayOtorgamientosActivos = otorgamientos.some(
     (o) => vigenciaDe(o, Date.now()) === "activo",
@@ -356,6 +372,8 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
 
       if (!vigente || cambios.size === 0) return;
       setContactos((previos) => {
+        // Otra ventana los borro mientras esta lectura venia en camino: no se devuelven.
+        if (contactosBorrados()) return [];
         const siguientes = previos.map((c) =>
           cambios.has(c.id) ? { ...c, ...cambios.get(c.id) } : c,
         );
@@ -462,7 +480,8 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
 
   // Evaluacion de cercania: corre con cada latido y con cada reporte nuevo.
   useEffect(() => {
-    if (!listo || !habilitado || contactos.length === 0) return;
+    // Sin contactos guardados no hay de quien avisar, aunque esta ventana aun no se haya enterado.
+    if (!listo || !habilitado || contactos.length === 0 || contactosBorrados()) return;
 
     const nuevos = evaluarAvisos(contactos, reportes, Date.now(), avisados.current);
     if (nuevos.length === 0) return;
@@ -631,7 +650,8 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
         clave: invitacion.k,
         invitacionExpiraEn: invitacion.expiraEn,
       };
-      persistir([...contactos, contacto]);
+      // Del ref: mientras respondia el canal, otra ventana pudo borrar la lista.
+      persistir([...contactosRef.current, contacto]);
 
       return {
         canal,
@@ -639,7 +659,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
         vinculoId: invitacion.id,
       };
     },
-    [contactos, identidad, persistir],
+    [identidad, persistir],
   );
 
   const aceptarInvitacion = useCallback<EstadoCirculo["aceptarInvitacion"]>(

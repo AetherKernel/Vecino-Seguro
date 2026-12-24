@@ -75,11 +75,9 @@ function esContacto(valor: unknown): valor is ContactoCirculo {
   );
 }
 
-export function cargarContactos(): ContactoCirculo[] | null {
-  if (typeof window === "undefined") return null;
+function leerContactos(bruto: string | null): ContactoCirculo[] | null {
+  if (!bruto) return null;
   try {
-    const bruto = window.localStorage.getItem(CLAVE_CONTACTOS);
-    if (!bruto) return null;
     const parseado: unknown = JSON.parse(bruto);
     return Array.isArray(parseado) ? parseado.filter(esContacto) : null;
   } catch {
@@ -87,11 +85,53 @@ export function cargarContactos(): ContactoCirculo[] | null {
   }
 }
 
+export function cargarContactos(): ContactoCirculo[] | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return leerContactos(window.localStorage.getItem(CLAVE_CONTACTOS));
+  } catch {
+    return null;
+  }
+}
+
+/** false si no se pudieron guardar (modo privado, sin espacio): que falten no dice que se borraran. */
+let contactosAlDia = true;
+
+/**
+ * ¿Otra ventana vació el Círculo o borró los datos del teléfono? Se mira antes de guardar lo que esta
+ * tiene en memoria: si no, devolvería nombres y teléfonos que la persona ya borró.
+ */
+export const contactosBorrados = (): boolean =>
+  contactosAlDia && (cargarContactos() ?? []).length === 0;
+
+/**
+ * Avisa cuando otra ventana se queda sin contactos. Al volver con «atrás» la página pudo perderse ese
+ * aviso, así que ahí se mira lo guardado.
+ */
+export function alBorrarContactosEnOtraVentana(avisar: () => void): () => void {
+  const oir = (e: StorageEvent) => {
+    if (!contactosAlDia || (e.key !== null && e.key !== CLAVE_CONTACTOS)) return;
+    // Lo que trajo el aviso, no lo guardado: la otra pudo vaciar y agregar a alguien enseguida.
+    if ((leerContactos(e.newValue) ?? []).length === 0) avisar();
+  };
+  const alVolver = () => {
+    if (contactosBorrados()) avisar();
+  };
+  window.addEventListener("storage", oir);
+  window.addEventListener("pageshow", alVolver);
+  return () => {
+    window.removeEventListener("storage", oir);
+    window.removeEventListener("pageshow", alVolver);
+  };
+}
+
 export function guardarContactos(contactos: readonly ContactoCirculo[]): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(CLAVE_CONTACTOS, JSON.stringify(contactos));
+    contactosAlDia = true;
   } catch {
+    contactosAlDia = false;
     console.warn("[vecino-seguro] no se pudo guardar el círculo");
   }
 }
@@ -174,14 +214,22 @@ export function cortadoEnOtraPestana(vinculoId: string): boolean {
 
 /**
  * Avisa cuando otra pestaña cambia los permisos; el navegador no avisa a la que los escribió. Si esta no
- * pudo guardar los suyos se calla: leer lo guardado los borraría.
+ * pudo guardar los suyos se calla: leer lo guardado los borraría. También al volver con «atrás», porque
+ * ese aviso pudo perderse.
  */
 export function alCambiarEnOtraPestana(avisar: () => void): () => void {
   const oir = (e: StorageEvent) => {
     if (loGuardadoVale && (e.key === null || e.key === CLAVE_OTORGADOS)) avisar();
   };
+  const alVolver = () => {
+    if (loGuardadoVale) avisar();
+  };
   window.addEventListener("storage", oir);
-  return () => window.removeEventListener("storage", oir);
+  window.addEventListener("pageshow", alVolver);
+  return () => {
+    window.removeEventListener("storage", oir);
+    window.removeEventListener("pageshow", alVolver);
+  };
 }
 
 export function guardarOtorgamientos(otorgamientos: readonly OtorgamientoCirculo[]): void {
