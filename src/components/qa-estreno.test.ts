@@ -326,3 +326,12 @@ describe("Capa de carga y atribución del mapa completo (V2-018, V2-021)", () =>
     expect(leer("../app/globals.css")).toMatch(/maplibregl-ctrl-attrib-inner a \{[^}]*min-height: 44px/s);
   });
 });
+
+describe("Controles del mapa en horizontal (V2-022)", () => {
+  it("en pantallas bajas los controles suben y van en fila, sin tapar «Mostrar mi ubicación»", () => {
+    expect(leer("./mapa/MapaMapLibre.tsx")).toContain("[@media(max-height:500px)]:top-14");
+    const f = leer("./mapa/mapcn/mapa.tsx");
+    expect(f).toContain("[@media(max-height:500px)]:flex-row");
+    expect(f).toContain("[@media(max-height:500px)]:divide-x");
+  });
+});

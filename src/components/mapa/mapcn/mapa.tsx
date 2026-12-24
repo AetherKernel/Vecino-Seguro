@@ -315,9 +315,11 @@ function Brujula({ onClick }: { onClick: () => void }) {
 export function ControlesMapa({ className = "" }: { className?: string }) {
   const { mapa } = useMapa();
   if (!mapa) return null;
+  // En pantallas bajas (≤500 px de alto) los controles van en fila para no montarse sobre
+  // «Mostrar mi ubicación» (V2-022).
   return (
-    <div className={`absolute z-10 flex flex-col gap-2 ${className}`}>
-      <div className="flex flex-col divide-y divide-borde overflow-hidden rounded-xl border border-borde bg-superficie shadow-lg backdrop-blur">
+    <div className={`absolute z-10 flex flex-col gap-2 [@media(max-height:500px)]:flex-row ${className}`}>
+      <div className="flex flex-col divide-y divide-borde [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:divide-x [@media(max-height:500px)]:divide-y-0 overflow-hidden rounded-xl border border-borde bg-superficie shadow-lg backdrop-blur">
         <BotonControl
           onClick={() => mapa.zoomIn({ duration: 250 }, { porUsuario: true })}
           etiqueta="Acercar el mapa"
