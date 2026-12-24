@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { Boton } from "@/components/ui/Boton";
+import { GrupoChips } from "@/components/ui/GrupoChips";
 import { Icono } from "@/components/ui/Icono";
+import { Tarjeta } from "@/components/ui/primitivos";
 import { tiempoRelativo } from "@/lib/formato";
 import { NIVELES_INTENSIDAD, type MapaIntensidad } from "@/lib/sismos-oficiales";
 import type { SismoConContexto } from "./useSismosOficiales";
@@ -88,8 +91,7 @@ export function TarjetaSismo({
   const [verMapa, setVerMapa] = useState(false);
 
   return (
-    // Sin `Tarjeta`: trae su propio relleno y la franja de color va de borde a borde (V2-050).
-    <section className="tarjeta overflow-hidden">
+    <Tarjeta relleno="ninguno" className="overflow-hidden">
       {/* Franja de color: la magnitud se lee antes que el texto. */}
       <span className={`block h-1 w-full ${color.barra}`} aria-hidden />
 
@@ -145,7 +147,7 @@ export function TarjetaSismo({
         <div className="mt-3 border-t border-borde pt-3">
           {miIntensidad ? (
             <div className="flex items-center gap-2">
-              <Icono nombre="check" className="h-4 w-4 shrink-0 text-marca" />
+              <Icono nombre="check" className="h-4 w-4 shrink-0 text-exito" />
               <p className="text-xs text-suave">
                 Respondiste:{" "}
                 <strong className="font-medium text-texto">
@@ -158,42 +160,36 @@ export function TarjetaSismo({
             <p className="text-xs font-medium text-texto">¿Cómo lo sentiste tú?</p>
           )}
 
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {NIVELES_INTENSIDAD.map((nivel) => (
-              <button
-                key={nivel.id}
-                type="button"
-                onClick={() => onResponder(nivel.id)}
-                title={nivel.detalle}
-                aria-pressed={miIntensidad === nivel.id}
-                className={`toque rounded-lg border px-2.5 py-2 text-xs font-medium transition active:scale-[0.98] ${
-                  miIntensidad === nivel.id
-                    ? "border-marca bg-marca/15 text-marca"
-                    : "border-borde bg-superficie-alta text-suave"
-                }`}
-              >
-                {nivel.etiqueta}
-              </button>
-            ))}
-          </div>
+          <GrupoChips
+            etiqueta="Cómo lo sentiste"
+            opciones={NIVELES_INTENSIDAD.map((n) => ({
+              valor: n.id,
+              texto: n.etiqueta,
+              titulo: n.detalle,
+            }))}
+            valor={miIntensidad}
+            onCambio={onResponder}
+            className="mt-2"
+          />
 
-          <button
-            type="button"
+          <Boton
             onClick={() => setVerMapa((v) => !v)}
             aria-expanded={verMapa}
-            className="toque mt-2.5 flex w-full items-center justify-center gap-2 rounded-xl border border-borde py-2.5 text-xs font-semibold text-suave transition active:scale-[0.99]"
+            variante="secundario"
+            tamano="chico"
+            className="mt-2.5 w-full"
           >
             <Icono nombre="mapa" className="h-3.5 w-3.5" />
             {verMapa ? "Ocultar" : "Ver"} tu respuesta
-          </button>
+          </Boton>
 
           {verMapa ? (
-            <div className="mt-3">
+            <div className="desplegado mt-3">
               <BarraIntensidad mapa={mapa} />
             </div>
           ) : null}
         </div>
       </div>
-    </section>
+    </Tarjeta>
   );
 }

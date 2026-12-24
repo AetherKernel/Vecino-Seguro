@@ -7,6 +7,7 @@ import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { RedesSociales } from "@/components/promocion/RedesSociales";
 import { Icono, type NombreIcono } from "@/components/ui/Icono";
+import { SimboloMarca } from "@/components/ui/SimboloMarca";
 
 /**
  * Barra inferior fija.
@@ -65,10 +66,8 @@ export function BarraPestanas() {
       className="fixed inset-x-0 bottom-0 z-50 border-t border-borde bg-superficie/95 backdrop-blur safe-abajo md:inset-y-0 md:right-auto md:w-60 md:border-r md:border-t-0 md:pb-0"
     >
       {/* Solo en escritorio: la barra lateral tiene sitio para la marca. */}
-      <div className="hidden items-center gap-2 px-5 pb-2 pt-6 md:flex">
-        <span className="grid h-8 w-8 place-items-center rounded-lg bg-marca/15 text-marca">
-          <Icono nombre="escudo" className="h-5 w-5" />
-        </span>
+      <div className="hidden items-center gap-3.5 px-5 pb-2 pt-6 md:flex">
+        <SimboloMarca className="h-7 w-7" />
         <span className="text-sm font-semibold tracking-tight text-texto">Vecino Seguro</span>
       </div>
 

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
 import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
+import { Boton, FilaBotones } from "@/components/ui/Boton";
+import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Icono } from "@/components/ui/Icono";
 import { useRecargaSegura } from "@/components/ui/useRecargaSegura";
 import { esFalloDeDescarga } from "@/lib/fallo-descarga";
@@ -55,28 +56,23 @@ export default function ErrorApp({
         <p className="mt-3 font-mono text-[11px] text-tenue">ref: {error.digest}</p>
       ) : null}
 
-      <div className="mt-6 flex w-full max-w-xs gap-2">
-        <button
-          type="button"
-          onClick={reintentar}
-          disabled={estado === "probando"}
-          className="toque flex-1 rounded-xl bg-superficie-alta text-sm font-medium text-texto"
-        >
+      <FilaBotones className="mt-6 w-full max-w-xs">
+        <Boton variante="secundario" onClick={reintentar} cargando={estado === "probando"}>
           {estado === "probando" ? "Probando…" : "Reintentar"}
-        </button>
-        <Link
+        </Boton>
+        <BotonEnlace
           href="/"
+          variante="secundario"
           onClick={(e) => {
             if (e.metaKey || e.ctrlKey || e.shiftKey) return;
             // Sin red, el enlace puede acabar en la página de error del navegador, sin los teléfonos.
             e.preventDefault();
             recargar("/");
           }}
-          className="toque flex flex-1 items-center justify-center rounded-xl border border-borde text-sm font-medium text-suave"
         >
           Ir al inicio
-        </Link>
-      </div>
+        </BotonEnlace>
+      </FilaBotones>
     </div>
   );
 }

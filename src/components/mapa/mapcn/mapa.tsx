@@ -33,6 +33,7 @@ import { Icono } from "@/components/ui/Icono";
 import { cargarMapLibre, type BibliotecaMapa } from "@/lib/mapa/biblioteca";
 import { observarAtribucion } from "@/lib/mapa/atribucion-dom";
 import { controlesEnFila } from "@/lib/mapa/controles";
+import { imagenDeCategoria, LADO_MARCA } from "@/lib/mapa/marcas";
 import { masCercano } from "@/lib/mapa/toque";
 import type { PaletaMapa } from "@/lib/mapa/paleta";
 import { estiloPrecargado, type EstiloResuelto } from "@/lib/mapa/precarga";
@@ -43,6 +44,7 @@ import {
   type Json,
 } from "@/lib/mapa/recolorear";
 import { motivoDeFallo, vigilarMapa, type VigilanteMapa } from "@/lib/mapa/vigilante";
+import type { IdCategoria } from "@/lib/tipos";
 
 interface ContextoMapa {
   mapa: MapLibreGL.Map | null;
@@ -397,12 +399,17 @@ export function ControlesMapa({ className = "" }: { className?: string }) {
 // --- Capa de avisos con agrupación ---------------------------------------------------------
 
 export interface PropsCapaAgrupada {
-  /** FeatureCollection de puntos; cada uno lleva `id` y `color` en sus propiedades. */
+  /** FeatureCollection de puntos; cada uno lleva `id` y `categoria` en sus propiedades. */
   datos: GeoJSON.FeatureCollection<GeoJSON.Point>;
   /** `id` del aviso seleccionado (se dibuja más grande). */
   seleccionado: string | null;
-  /** Colores del esquema activo para el contorno y los grupos. */
-  colores: { contorno: string; grupo: string; textoGrupo: string };
+  /** Colores del estilo activo para el contorno y los grupos, y el fijo de cada categoría. */
+  colores: {
+    contorno: string;
+    grupo: string;
+    textoGrupo: string;
+    categorias: Record<IdCategoria, string>;
+  };
   onAvisoClick: (id: string) => void;
 }
 
@@ -410,12 +417,39 @@ const FUENTE = "avisos";
 const CAPA_GRUPOS = "avisos-grupos";
 const CAPA_CUENTA = "avisos-cuenta";
 const CAPA_PUNTOS = "avisos-puntos";
+/** El punto seleccionado, respecto a los demás. */
+const TAMANO_SELECCIONADO = 1.36;
+/** Margen de toque alrededor del punto: con él llega a 44 px. */
+const MARGEN_TOQUE = (44 - LADO_MARCA) / 2;
+
+const imagenDe = (categoria: string) => `aviso-${categoria}`;
+
+/** Pone en el mapa la imagen de cada categoría, o la cambia si ya estaba (otro estilo de la app). */
+function ponerImagenes(mapa: MapLibreGL.Map, colores: PropsCapaAgrupada["colores"]) {
+  const densidad = Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio)));
+  for (const [id, color] of Object.entries(colores.categorias) as [IdCategoria, string][]) {
+    const nombre = imagenDe(id);
+    const imagen = imagenDeCategoria(id, color, colores.contorno, densidad);
+    // Cambia de tamaño si la ventana pasó a otra pantalla: se quita y se vuelve a poner.
+    if (mapa.hasImage(nombre)) mapa.removeImage(nombre);
+    mapa.addImage(nombre, imagen, { pixelRatio: densidad });
+  }
+}
+
+/** Tamaño y orden de los puntos: el seleccionado, más grande y por encima. */
+function segunSeleccion(seleccionado: string | null) {
+  const es = ["==", ["get", "id"], seleccionado ?? ""] as const;
+  return {
+    tamano: ["case", es, TAMANO_SELECCIONADO, 1],
+    orden: ["case", es, 1, 0],
+  } as unknown as Record<"tamano" | "orden", MapLibreGL.ExpressionSpecification>;
+}
 
 /**
  * Los avisos como una fuente GeoJSON con agrupación. Hasta el zoom 14 los vecinos que están
  * muy juntos se agrupan en un círculo con su cantidad; al tocarlo, el mapa se acerca.
- * Los puntos sueltos llevan el color real de su categoría. El radio del punto seleccionado
- * es mayor. Se puede tocar hasta 14 px alrededor de cada punto (WCAG 2.2: mínimo 24 px).
+ * Los puntos sueltos llevan el color y el icono de su categoría en una sola imagen (ADR-128):
+ * con el icono en otra capa, el de un punto tapado saldría encima del que lo tapa.
  */
 export function CapaAgrupada({ datos, seleccionado, colores, onAvisoClick }: PropsCapaAgrupada) {
   const { mapa, listo } = useMapa();
@@ -423,11 +457,16 @@ export function CapaAgrupada({ datos, seleccionado, colores, onAvisoClick }: Pro
   alClick.current = onAvisoClick;
   const inicial = useRef({ datos, seleccionado, colores });
   inicial.current = { datos, seleccionado, colores };
+  /** Con qué colores se hicieron las imágenes de los puntos. */
+  const coloresPuestos = useRef(colores);
 
   // Fuente y capas: al estar el estilo listo (y de nuevo tras cada cambio de estilo base).
   useEffect(() => {
     if (!mapa || !listo) return;
     const { datos: d, seleccionado: s, colores: c } = inicial.current;
+    const { tamano, orden } = segunSeleccion(s);
+    ponerImagenes(mapa, c);
+    coloresPuestos.current = c;
     mapa.addSource(FUENTE, {
       type: "geojson",
       data: d,
@@ -462,14 +501,16 @@ export function CapaAgrupada({ datos, seleccionado, colores, onAvisoClick }: Pro
     });
     mapa.addLayer({
       id: CAPA_PUNTOS,
-      type: "circle",
+      type: "symbol",
       source: FUENTE,
       filter: ["!", ["has", "point_count"]],
-      paint: {
-        "circle-color": ["get", "color"],
-        "circle-radius": ["case", ["==", ["get", "id"], s ?? ""], 11, 7.5],
-        "circle-stroke-width": 2.5,
-        "circle-stroke-color": c.contorno,
+      layout: {
+        "icon-image": ["concat", imagenDe(""), ["get", "categoria"]],
+        "icon-size": tamano,
+        "symbol-sort-key": orden,
+        // Un aviso nunca se esconde por chocar con otro ni con un nombre de calle.
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
       },
     });
 
@@ -492,8 +533,8 @@ export function CapaAgrupada({ datos, seleccionado, colores, onAvisoClick }: Pro
     };
     const abrirPunto = (e: MapLibreGL.MapMouseEvent) => {
       const caja: [MapLibreGL.PointLike, MapLibreGL.PointLike] = [
-        [e.point.x - 14, e.point.y - 14],
-        [e.point.x + 14, e.point.y + 14],
+        [e.point.x - MARGEN_TOQUE, e.point.y - MARGEN_TOQUE],
+        [e.point.x + MARGEN_TOQUE, e.point.y + MARGEN_TOQUE],
       ];
       const f = masCercano(
         e.point,
@@ -534,20 +575,24 @@ export function CapaAgrupada({ datos, seleccionado, colores, onAvisoClick }: Pro
     (mapa.getSource(FUENTE) as MapLibreGL.GeoJSONSource | undefined)?.setData(datos);
   }, [mapa, listo, datos]);
 
-  // Seleccionado y colores: solo se cambian propiedades de pintura.
   useEffect(() => {
     if (!mapa || !listo || !mapa.getLayer(CAPA_PUNTOS)) return;
-    mapa.setPaintProperty(CAPA_PUNTOS, "circle-radius", [
-      "case",
-      ["==", ["get", "id"], seleccionado ?? ""],
-      11,
-      7.5,
-    ]);
-    mapa.setPaintProperty(CAPA_PUNTOS, "circle-stroke-color", colores.contorno);
+    const { tamano, orden } = segunSeleccion(seleccionado);
+    mapa.setLayoutProperty(CAPA_PUNTOS, "icon-size", tamano);
+    mapa.setLayoutProperty(CAPA_PUNTOS, "symbol-sort-key", orden);
+  }, [mapa, listo, seleccionado]);
+
+  // Otro estilo de la app con el mismo mapa base.
+  useEffect(() => {
+    if (!mapa || !listo || !mapa.getLayer(CAPA_PUNTOS)) return;
+    if (coloresPuestos.current !== colores) {
+      coloresPuestos.current = colores;
+      ponerImagenes(mapa, colores);
+    }
     mapa.setPaintProperty(CAPA_GRUPOS, "circle-color", colores.grupo);
     mapa.setPaintProperty(CAPA_GRUPOS, "circle-stroke-color", colores.contorno);
     mapa.setPaintProperty(CAPA_CUENTA, "text-color", colores.textoGrupo);
-  }, [mapa, listo, seleccionado, colores]);
+  }, [mapa, listo, colores]);
 
   return null;
 }

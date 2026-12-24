@@ -8,8 +8,10 @@ import { NotaAcceso } from "@/components/inicio/NotaAcceso";
 import { PrecargaMapa } from "@/components/mapa/PrecargaMapa";
 import { UltimoSismo } from "@/components/inicio/UltimoSismo";
 import { AlarmaSismo } from "@/components/sismos/AlarmaSismo";
+import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Icono } from "@/components/ui/Icono";
-import { TituloSeccion } from "@/components/ui/primitivos";
+import { SimboloMarca } from "@/components/ui/SimboloMarca";
+import { Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { EnlacesLegales } from "@/components/legal/EnlacesLegales";
 import { CONFIG } from "@/lib/config";
 
@@ -48,11 +50,10 @@ export default function PaginaInicio() {
     <div className="space-y-6 pb-2 lg:relative lg:left-1/2 lg:w-[min(60rem,calc(100vw_-_17rem))] lg:-translate-x-1/2">
       <PrecargaMapa />
       <header className="px-4 pt-5">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-marca/15 text-marca">
-              <Icono nombre="escudo" className="h-5 w-5" />
-            </span>
+        <div className="flex items-center justify-between gap-3 md:justify-end">
+          {/* Desde `md` la marca ya está en la barra lateral. */}
+          <div className="flex items-center gap-3.5 md:hidden">
+            <SimboloMarca className="h-7 w-7" />
             <p className="text-base font-semibold tracking-tight">Vecino Seguro</p>
           </div>
           {/* Entrada permanente al acceso: la bienvenida solo sale una vez (ADR-026). */}
@@ -77,13 +78,14 @@ export default function PaginaInicio() {
                 : "Encuentra hospitales cerca y cuida a tu familia."}
             </p>
 
-            <Link
+            <BotonEnlace
               href="/reportar"
-              className="toque mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-marca px-4 py-4 text-base font-semibold text-sobre-marca shadow-lg shadow-marca/20 transition active:scale-[0.98]"
+              tamano="grande"
+              className="mt-5"
             >
               <Icono nombre="reportar" className="h-5 w-5" />
               Reportar un aviso
-            </Link>
+            </BotonEnlace>
             <p className="mt-2 text-center text-xs text-tenue">
               Tres toques. Tu nombre no se muestra.
             </p>
@@ -91,7 +93,7 @@ export default function PaginaInicio() {
             <div className="mt-4 grid grid-cols-2 gap-2">
               <Link
                 href="/mapa"
-                className="toque flex flex-col items-center justify-center gap-1 rounded-xl border border-borde bg-superficie px-2 py-3 text-center transition active:scale-[0.98]"
+                className="toque flex flex-col items-center justify-center gap-1 rounded-xl border border-borde bg-superficie px-2 py-3 text-center transition motion-safe:active:scale-[0.98]"
               >
                 <span className="flex items-center gap-1.5 text-sm font-semibold text-texto">
                   <Icono nombre="mapa" className="h-4 w-4" />
@@ -103,7 +105,7 @@ export default function PaginaInicio() {
               </Link>
               <Link
                 href="/circulo"
-                className="toque flex flex-col items-center justify-center gap-1 rounded-xl border border-borde bg-superficie px-2 py-3 text-center transition active:scale-[0.98]"
+                className="toque flex flex-col items-center justify-center gap-1 rounded-xl border border-borde bg-superficie px-2 py-3 text-center transition motion-safe:active:scale-[0.98]"
               >
                 <span className="flex items-center gap-1.5 text-sm font-semibold text-texto">
                   <Icono nombre="circulo" className="h-4 w-4" />
@@ -133,21 +135,22 @@ export default function PaginaInicio() {
           </section>
 
           <section className="px-4">
-            <div className="tarjeta p-4">
+            <Tarjeta como="div">
               <h2 className="text-sm font-semibold text-texto">Cuida a tu familia</h2>
               <p className="mt-1 text-xs leading-relaxed text-suave">
                 Comparte tu ubicación solo con quien tú elijas, por 15 minutos, 1 hora u 8 horas.
                 Va cifrada y la puedes detener cuando quieras. Funciona mientras la app esté
                 abierta.
               </p>
-              <Link
+              <BotonEnlace
                 href="/circulo"
-                className="toque mt-3 flex items-center justify-center rounded-xl bg-superficie-alta text-sm font-semibold text-texto"
+                variante="secundario"
+                className="mt-3"
               >
                 Crear mi Círculo
-              </Link>
+              </BotonEnlace>
               <NotaAcceso />
-            </div>
+            </Tarjeta>
           </section>
 
           <section className="px-4 empty:hidden">
@@ -160,7 +163,7 @@ export default function PaginaInicio() {
         <TituloSeccion>Cómo funciona</TituloSeccion>
         <ol className="space-y-2 lg:grid lg:grid-cols-3 lg:gap-4 lg:space-y-0">
           {COMO_FUNCIONA.map((paso, i) => (
-            <li key={paso.titulo} className="tarjeta flex gap-3 p-3.5">
+            <Tarjeta como="li" key={paso.titulo} relleno="chico" className="flex gap-3">
               <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-superficie-alta text-sm font-semibold tabular-nums text-marca">
                 {i + 1}
               </span>
@@ -168,7 +171,7 @@ export default function PaginaInicio() {
                 <p className="text-sm font-medium text-texto">{paso.titulo}</p>
                 <p className="mt-0.5 text-xs leading-relaxed text-suave">{paso.detalle}</p>
               </div>
-            </li>
+            </Tarjeta>
           ))}
         </ol>
       </section>

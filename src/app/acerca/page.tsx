@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Encabezado } from "@/components/ui/Encabezado";
 import { Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { ARQUITECTURA } from "@/lib/arquitectura";
@@ -39,14 +40,14 @@ const NO_HACEMOS: readonly string[] = [
 
 function Lista({ lineas }: { lineas: readonly string[] }) {
   return (
-    <ul className="tarjeta space-y-2 p-4">
+    <Tarjeta como="ul" className="space-y-2">
       {lineas.map((linea) => (
         <li key={linea} className="flex gap-2 text-sm leading-relaxed text-suave">
           <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-tenue" />
           {linea}
         </li>
       ))}
-    </ul>
+    </Tarjeta>
   );
 }
 
@@ -109,13 +110,13 @@ export default function PaginaAcerca() {
       </section>
 
       <section className="space-y-2 px-4">
-        <Link
+        <BotonEnlace
           href="/borrar-cuenta"
-          className="toque flex items-center justify-center rounded-xl border border-borde text-sm font-medium text-suave"
+          variante="secundario"
         >
           Borrar mis datos
-        </Link>
-        <Tarjeta className="px-4 py-3">
+        </BotonEnlace>
+        <Tarjeta relleno="ninguno" className="px-4 py-3">
           <p className="text-xs text-tenue">
             {meta.nombre} · versión de prueba {meta.version.split("-")[0]}
           </p>

@@ -2,7 +2,6 @@
 
 /* eslint-disable @next/next/no-img-element */
 
-import Link from "next/link";
 import { LIMITES_ANTISYBIL } from "@/lib/antisybil";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -12,8 +11,12 @@ import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { CabeceraResultado } from "@/components/reportar/CabeceraResultado";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
+import { Boton, FilaBotones } from "@/components/ui/Boton";
+import { BotonEnlace } from "@/components/ui/BotonEnlace";
+import { CampoArea, CampoLista } from "@/components/ui/Campo";
+import { GrupoChips } from "@/components/ui/GrupoChips";
 import { Icono } from "@/components/ui/Icono";
-import { Aviso, Dato, EtiquetaSimulado } from "@/components/ui/primitivos";
+import { Aviso, Dato, EtiquetaSimulado, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { CATEGORIAS, esIdCategoria, obtenerCategoria, tinte } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import { TEXTO_ETAPA, type EtapaFlujo, type ResultadoFlujo } from "@/lib/flujo-reporte";
@@ -214,7 +217,7 @@ export function FlujoReporte() {
               setCategoria(c.id);
               setPaso("detalle");
             }}
-            className="tarjeta flex w-full flex-wrap items-start gap-3.5 p-4 text-left transition active:scale-[0.99]"
+            className="tarjeta flex w-full flex-wrap items-start gap-3.5 p-4 text-left transition motion-safe:active:scale-[0.99]"
           >
             <span
               className="grid h-11 w-11 shrink-0 place-items-center rounded-xl"
@@ -244,26 +247,27 @@ export function FlujoReporte() {
   if (paso === "detalle" && categoria) {
     const cat = obtenerCategoria(categoria);
     const listoParaEnviar = coordenada !== null;
+    const queViste =
+      categoria === "sismo_sentido" ? "Qué tan fuerte lo sentiste" : "Qué viste (opcional)";
 
     return (
       <div
+        key="detalle"
         id="paso-reporte"
         tabIndex={-1}
         role="group"
         aria-label="Paso 2: cuenta qué viste"
-        className="space-y-4 px-4 outline-none"
+        className="paso-entra space-y-4 px-4 outline-none"
       >
-        <button
-          type="button"
-          onClick={() => setPaso("categoria")}
-          className="toque -ml-1 inline-flex items-center gap-1.5 text-xs text-tenue"
-        >
+        <Boton onClick={() => setPaso("categoria")} variante="texto">
           <Icono nombre="flecha" className="h-3.5 w-3.5 rotate-180" />
           Cambiar categoría
-        </button>
+        </Boton>
 
-        <div
-          className="flex items-center gap-3 rounded-xl border p-3"
+        <Tarjeta
+          como="div"
+          relleno="chico"
+          className="flex items-center gap-3"
           style={{
             borderColor: tinte(cat.color, 33),
             backgroundColor: tinte(cat.color, 7),
@@ -271,53 +275,36 @@ export function FlujoReporte() {
         >
           <Icono nombre={cat.icono} className="h-5 w-5" />
           <span className="text-sm font-medium">{cat.nombre}</span>
-        </div>
+        </Tarjeta>
 
         <div>
-          <label htmlFor="descripcion" className="etiqueta-seccion mb-1.5 block">
-            {categoria === "sismo_sentido" ? "Qué tan fuerte lo sentiste" : "Qué viste (opcional)"}
-          </label>
+          <TituloSeccion>{queViste}</TituloSeccion>
 
-          {/* Un toque en vez de teclear. En sismos hacen de escala de intensidad. */}
-          <div className="mb-2 flex flex-wrap gap-1.5">
-            {cat.sugerencias.map((s) => {
-              const activa = descripcion === s;
-              return (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => setDescripcion(activa ? "" : s)}
-                  aria-pressed={activa}
-                  className="toque flex items-center rounded-full border border-borde px-3.5 text-left text-xs leading-tight transition"
-                  style={
-                    activa
-                      ? {
-                          borderColor: cat.color,
-                          backgroundColor: tinte(cat.color, 12),
-                          color: cat.color,
-                        }
-                      : undefined
-                  }
-                >
-                  <span className={activa ? "" : "text-suave"}>{s}</span>
-                </button>
-              );
-            })}
-          </div>
+          {/* Un toque en vez de teclear. En sismos hacen de escala de intensidad. Sin el color de la
+              categoría: relleno, el de «Actividad sospechosa» parecería un botón de emergencia. */}
+          <GrupoChips
+            etiqueta={queViste}
+            opciones={cat.sugerencias.map((s) => ({ valor: s, texto: s }))}
+            valor={descripcion}
+            onCambio={setDescripcion}
+            alQuitar={() => setDescripcion("")}
+            className="mb-2"
+          />
 
-          <textarea
+          <CampoArea
             id="descripcion"
+            etiqueta={queViste}
+            etiquetaOculta
             value={descripcion}
             onChange={(e) => setDescripcion(e.target.value.slice(0, 280))}
             rows={3}
             placeholder={EJEMPLO_DE_TEXTO[cat.id] ?? "Cuenta con pocas palabras qué pasó…"}
-            className="w-full resize-none rounded-xl border border-borde bg-superficie px-3.5 py-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
+            ayuda={`${descripcion.length}/280`}
           />
-          <p className="mt-1 text-right text-xs text-tenue">{descripcion.length}/280</p>
         </div>
 
         <div>
-          <span className="etiqueta-seccion mb-1.5 block">Evidencia (opcional)</span>
+          <TituloSeccion>Evidencia (opcional)</TituloSeccion>
           <input
             ref={inputArchivo}
             type="file"
@@ -351,30 +338,30 @@ export function FlujoReporte() {
                 alt="Vista previa de la evidencia"
                 className="w-full rounded-xl border border-borde object-cover"
               />
-              <button
-                type="button"
-                onClick={() => setArchivo(null)}
-                aria-label="Quitar foto"
-                className="toque absolute right-2 top-2 grid place-items-center rounded-full bg-fondo/85 text-texto"
-              >
-                <Icono nombre="cerrar" className="h-4 w-4" />
-              </button>
+              {/* Fondo propio: el botón va sobre la foto, que puede ser de cualquier color. */}
+              <span className="absolute right-2 top-2 rounded-full bg-fondo">
+                <Boton variante="icono" onClick={() => setArchivo(null)} aria-label="Quitar foto">
+                  <Icono nombre="cerrar" className="h-4 w-4" />
+                </Boton>
+              </span>
             </div>
           ) : (
-            <button
-              type="button"
-              disabled={procesandoFoto}
+            <Boton
+              cargando={procesandoFoto}
               onClick={() => inputArchivo.current?.click()}
-              className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-borde bg-superficie py-5 text-sm text-suave transition active:scale-[0.99] disabled:opacity-60"
+              variante="secundario"
+              className="w-full"
             >
               <Icono nombre="camara" className="h-5 w-5" />
               {procesandoFoto ? "Procesando la foto…" : "Tomar o elegir una foto"}
-            </button>
+            </Boton>
           )}
           {errorFoto ? (
-            <p role="alert" className="mt-1.5 text-xs leading-relaxed text-alerta">
-              {errorFoto}
-            </p>
+            <div role="alert" className="mt-2">
+              <Aviso tono="alerta" icono="alerta">
+                {errorFoto}
+              </Aviso>
+            </div>
           ) : null}
           <p className="mt-1.5 text-xs leading-relaxed text-tenue">
             Antes de subirla, la foto se comprime y se le quitan los metadatos (ubicación GPS y
@@ -383,8 +370,8 @@ export function FlujoReporte() {
         </div>
 
         <div>
-          <span className="etiqueta-seccion mb-1.5 block">Ubicación</span>
-          <div className="tarjeta p-3.5">
+          <TituloSeccion>Ubicación</TituloSeccion>
+          <Tarjeta como="div" relleno="chico">
             {estadoGps === "buscando" ? (
               <p className="text-sm text-suave">Buscando tu ubicación…</p>
             ) : coordenada ? (
@@ -400,7 +387,7 @@ export function FlujoReporte() {
                     <div className="flex items-center gap-2">
                       <Icono
                         nombre="ubicacion"
-                        className={`h-4 w-4 ${zona.confiable && !precisionPobre ? "text-marca" : "text-ambar"}`}
+                        className={`h-4 w-4 ${zona.confiable && !precisionPobre ? "text-exito" : "text-ambar"}`}
                       />
                       <span className="text-sm text-texto">{etiqueta}</span>
                       {zonaManual ? (
@@ -432,22 +419,21 @@ export function FlujoReporte() {
                       </p>
                     ) : null}
 
-                    <label htmlFor="distrito" className="mt-3 block text-xs text-tenue">
-                      Distrito (corrígelo si no es el tuyo)
-                    </label>
-                    <select
-                      id="distrito"
-                      value={zonaManual ?? zona.distrito ?? ""}
-                      onChange={(e) => setZonaManual(e.target.value || null)}
-                      className="toque mt-1 w-full rounded-lg border border-borde bg-superficie-alta px-3 text-sm text-texto focus:border-marca/60 focus:outline-none"
-                    >
-                      <option value="">Sin especificar</option>
-                      {listaDistritos().map((d) => (
-                        <option key={d} value={d}>
-                          {d}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="mt-3">
+                      <CampoLista
+                        id="distrito"
+                        etiqueta="Distrito (corrígelo si no es el tuyo)"
+                        value={zonaManual ?? zona.distrito ?? ""}
+                        onChange={(e) => setZonaManual(e.target.value || null)}
+                      >
+                        <option value="">Sin especificar</option>
+                        {listaDistritos().map((d) => (
+                          <option key={d} value={d}>
+                            {d}
+                          </option>
+                        ))}
+                      </CampoLista>
+                    </div>
                     {zonaManual !== null && zonaManual !== zona.distrito ? (
                       <p className="mt-2 text-xs leading-relaxed text-tenue">
                         Tu aviso dirá «{zonaManual}», pero el punto en el mapa sigue siendo el de
@@ -464,41 +450,33 @@ export function FlujoReporte() {
                     ? "No se pudo obtener el GPS (permiso denegado o navegador sin ubicación)."
                     : "Hace falta la ubicación para publicar el reporte."}
                 </p>
-                {estadoGps === "error" ? (
+                {estadoGps === "error" || !CONFIG.datosDemo ? (
                   <p className="text-xs leading-relaxed text-tenue">
-                    {PASOS_PARA_ACTIVAR_UBICACION} No publicamos avisos en un punto aproximado.
+                    {estadoGps === "error"
+                      ? `${PASOS_PARA_ACTIVAR_UBICACION} También puedes activarla en los ajustes del navegador y tocar «Reintentar GPS».`
+                      : "Activa la ubicación de este sitio en los ajustes del navegador y toca «Reintentar GPS»."}{" "}
+                    No publicamos avisos en un punto aproximado.
                   </p>
                 ) : null}
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={pedirUbicacion}
-                    className="toque rounded-lg border border-borde bg-superficie-alta px-3 py-2 text-xs font-medium text-texto"
-                  >
+                <FilaBotones>
+                  <Boton onClick={pedirUbicacion} variante="secundario">
                     Reintentar GPS
-                  </button>
+                  </Boton>
                   {CONFIG.datosDemo ? (
-                    <button
-                      type="button"
+                    <Boton
                       onClick={() => {
                         setCoordenada(UBICACION_DEMO);
                         setEstadoGps("listo");
                       }}
-                      className="toque inline-flex items-center gap-1.5 rounded-lg border border-ambar/40 bg-ambar/10 px-3 py-2 text-xs font-medium text-ambar"
+                      variante="secundario"
                     >
                       Usar ubicación de demo
-                    </button>
+                    </Boton>
                   ) : null}
-                </div>
-                {CONFIG.datosDemo ? null : (
-                  <p className="text-xs leading-relaxed text-tenue">
-                    Activa la ubicación de este sitio en los ajustes del navegador y toca
-                    «Reintentar GPS». No publicamos avisos en un punto aproximado.
-                  </p>
-                )}
+                </FilaBotones>
               </div>
             )}
-          </div>
+          </Tarjeta>
         </div>
 
         {/*
@@ -507,11 +485,12 @@ export function FlujoReporte() {
           alcance del pulgar. Se ancla por encima de la barra de pestanas.
         */}
         <div className="sticky bottom-[calc(var(--alto-barra)+env(safe-area-inset-bottom,0px)+0.5rem)] z-10 -mx-4 bg-fondo px-4 pb-2 pt-3">
-          <button
-            type="button"
+          <Boton
             disabled={!listoParaEnviar}
             onClick={() => void enviar()}
-            className="toque flex w-full items-center justify-center gap-2 rounded-2xl bg-marca py-4 text-base font-semibold text-sobre-marca shadow-lg shadow-marca/20 transition active:scale-[0.98] disabled:bg-superficie-alta disabled:text-tenue disabled:shadow-none"
+            inmediato
+            tamano="grande"
+            className="w-full"
           >
             <Icono nombre="reportar" className="h-5 w-5" />
             {/* El boton explica por que esta apagado, en vez de quedarse gris y mudo. */}
@@ -520,7 +499,7 @@ export function FlujoReporte() {
               : estadoGps === "buscando"
                 ? "Buscando tu ubicación…"
                 : "Falta la ubicación"}
-          </button>
+          </Boton>
         </div>
       </div>
     );
@@ -553,7 +532,7 @@ export function FlujoReporte() {
                 <span
                   className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-xs ${
                     hecha
-                      ? "border-marca bg-marca text-sobre-marca"
+                      ? "border-exito bg-exito text-sobre-exito"
                       : activa
                         ? "border-marca text-marca"
                         : "border-borde text-tenue"
@@ -586,11 +565,12 @@ export function FlujoReporte() {
 
       return (
         <div
+          key="resultado"
           id="paso-reporte"
           tabIndex={-1}
           role="group"
           aria-label="No se publicó el reporte"
-          className="space-y-4 px-4 pt-2 outline-none"
+          className="paso-entra space-y-4 px-4 pt-2 outline-none"
         >
           <div role="alert">
             <Aviso tono="alerta" icono="alerta">
@@ -607,7 +587,7 @@ export function FlujoReporte() {
               ) : null}
               {/* La espera no aplica a una llamada: quien está en peligro ve cómo pedir ayuda. */}
               <section className="space-y-2" aria-label="Si es urgente, llama">
-                <h2 className="etiqueta-seccion">Si es urgente, llama ahora</h2>
+                <TituloSeccion>Si es urgente, llama ahora</TituloSeccion>
                 <LlamarEmergencia />
                 <p className="text-xs leading-relaxed text-tenue">
                   La espera es solo para publicar avisos en la app. Una llamada no tiene espera.
@@ -616,17 +596,17 @@ export function FlujoReporte() {
             </>
           ) : null}
 
-          <button
-            type="button"
+          <Boton
             onClick={() => {
               setResultado(null);
               setPaso("detalle");
               if (esFalloTecnico) void enviar();
             }}
-            className="toque w-full rounded-xl bg-marca text-sm font-semibold text-sobre-marca transition active:scale-[0.99]"
+            inmediato
+            className="w-full"
           >
             {esFalloTecnico ? "Reintentar" : "Volver a mi reporte"}
-          </button>
+          </Boton>
           {archivo !== null || descripcion.trim() !== "" ? (
             <p className="text-center text-xs leading-relaxed text-tenue">
               {archivo !== null && descripcion.trim() !== ""
@@ -637,13 +617,9 @@ export function FlujoReporte() {
             </p>
           ) : null}
 
-          <button
-            type="button"
-            onClick={reiniciar}
-            className="toque w-full rounded-xl border border-borde py-3 text-sm font-medium text-suave"
-          >
+          <Boton onClick={reiniciar} variante="secundario" className="w-full">
             Empezar un reporte nuevo
-          </button>
+          </Boton>
         </div>
       );
     }
@@ -654,17 +630,18 @@ export function FlujoReporte() {
 
     return (
       <div
+        key="resultado"
         id="paso-reporte"
         tabIndex={-1}
         role="group"
         aria-label="Tu reporte se guardó"
-        className="aparecer space-y-5 px-4 pt-2 outline-none"
+        className="paso-entra space-y-5 px-4 pt-2 outline-none"
       >
         <CabeceraResultado soloLocal={soloLocal} zonaNombre={reporte.zonaNombre} />
 
         {cat.urgente ? (
           <section className="space-y-2">
-            <h2 className="etiqueta-seccion">¿Necesitas ayuda ahora?</h2>
+            <TituloSeccion>¿Necesitas ayuda ahora?</TituloSeccion>
             <LlamarEmergencia />
             <HospitalesCercanos />
 
@@ -676,18 +653,21 @@ export function FlujoReporte() {
         ) : null}
 
         <section>
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="etiqueta-seccion">Tu reporte</h2>
-            {reporte.registro.simulado ? (
-              <EtiquetaSimulado titulo="Se guardó solo en este teléfono: aún no se comparte con otros vecinos" />
-            ) : null}
-          </div>
-          <div className="tarjeta divide-y divide-borde px-4 py-1">
+          <TituloSeccion
+            accion={
+              reporte.registro.simulado ? (
+                <EtiquetaSimulado titulo="Se guardó solo en este teléfono: aún no se comparte con otros vecinos" />
+              ) : null
+            }
+          >
+            Tu reporte
+          </TituloSeccion>
+          <Tarjeta como="div" relleno="ninguno" className="divide-y divide-borde px-4 py-1">
             <Dato etiqueta="Categoría" valor={cat.nombre} />
             {reporte.evidencia ? <Dato etiqueta="Foto" valor="Adjunta" /> : null}
-          </div>
+          </Tarjeta>
           {/* El número y el código son para quien audita; el vecino no los necesita a la vista (V2-007). */}
-          <details className="tarjeta mt-2">
+          <Tarjeta como="details" relleno="ninguno" className="mt-2">
             <summary className="toque flex cursor-pointer items-center px-4 text-sm font-semibold text-texto">
               Datos del registro
             </summary>
@@ -695,14 +675,14 @@ export function FlujoReporte() {
               <Dato etiqueta="Registro" valor={`n.° ${reporte.registro.secuencia}`} />
               <Dato etiqueta="Código del reporte" valor={abreviarHash(reporte.contentHash)} mono />
             </div>
-          </details>
+          </Tarjeta>
         </section>
 
         {/* Un reporte que no salió del teléfono no lo puede confirmar nadie. */}
         {soloLocal ? null : (
           <section>
-            <h2 className="etiqueta-seccion mb-2">Confirmaciones</h2>
-            <div className="tarjeta p-4">
+            <TituloSeccion>Confirmaciones</TituloSeccion>
+            <Tarjeta como="div">
               <p className="text-sm leading-relaxed text-texto">
                 {reporte.corroboraciones === 0
                   ? "Todavía nadie lo confirmó."
@@ -714,25 +694,18 @@ export function FlujoReporte() {
                 Otro vecino puede confirmarlo si está a menos de{" "}
                 {LIMITES_ANTISYBIL.radioCorroboracionM} m del hecho.
               </p>
-            </div>
+            </Tarjeta>
           </section>
         )}
 
-        <div className="flex gap-2">
-          <Link
-            href="/mapa"
-            className="toque flex flex-1 items-center justify-center rounded-xl bg-superficie-alta px-3 py-3 text-center text-sm font-medium text-texto"
-          >
+        <FilaBotones>
+          <BotonEnlace href="/mapa" variante="secundario">
             Ver en el mapa
-          </Link>
-          <button
-            type="button"
-            onClick={reiniciar}
-            className="toque flex-1 rounded-xl border border-borde px-3 py-3 text-sm font-medium text-suave"
-          >
+          </BotonEnlace>
+          <Boton onClick={reiniciar} variante="secundario">
             Otro reporte
-          </button>
-        </div>
+          </Boton>
+        </FilaBotones>
       </div>
     );
   }

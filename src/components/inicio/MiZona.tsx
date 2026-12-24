@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
-import { EtiquetaSimulado } from "@/components/ui/primitivos";
+import { CampoLista } from "@/components/ui/Campo";
+import { EtiquetaSimulado, Tarjeta } from "@/components/ui/primitivos";
 import { CONFIG } from "@/lib/config";
 import { guardarZonaElegida, leerZonaElegida } from "@/lib/zona-elegida";
 import { frasesDelResumen, resumirZona } from "@/lib/zona-resumen";
@@ -49,41 +50,39 @@ export function MiZona() {
     [reportes, distrito],
   );
 
-  if (!listo) return <div className="tarjeta min-h-32" aria-hidden />;
+  if (!listo) return <Tarjeta como="div" relleno="ninguno" className="min-h-32" aria-hidden />;
 
   const elegir = distrito === null || cambiando;
   const fueraDeLima = quiereGps && zonaDelGps !== null && zonaDelGps.distrito === null;
 
   if (elegir) {
     return (
-      <div className="tarjeta space-y-3 p-4">
+      <Tarjeta como="div" className="space-y-3">
         <div>
           <h3 className="text-sm font-semibold text-texto">¿En qué distrito vives?</h3>
           <p className="mt-0.5 text-xs leading-relaxed text-suave">
             Así te mostramos los avisos de tu zona. Se guarda solo en tu teléfono.
           </p>
         </div>
-        <label className="block">
-          <span className="sr-only">Distrito</span>
-          <select
-            value={distrito ?? ""}
-            onChange={(e) => {
-              const valor = e.target.value;
-              if (!valor) return;
-              guardarZonaElegida(valor);
-              setDistrito(valor);
-              setCambiando(false);
-            }}
-            className="toque w-full rounded-xl border border-borde bg-superficie-alta px-3 text-sm text-texto"
-          >
-            <option value="">Elige tu distrito</option>
-            {distritos.map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
-        </label>
+        <CampoLista
+          etiqueta="Distrito"
+          etiquetaOculta
+          value={distrito ?? ""}
+          onChange={(e) => {
+            const valor = e.target.value;
+            if (!valor) return;
+            guardarZonaElegida(valor);
+            setDistrito(valor);
+            setCambiando(false);
+          }}
+        >
+          <option value="">Elige tu distrito</option>
+          {distritos.map((d) => (
+            <option key={d} value={d}>
+              {d}
+            </option>
+          ))}
+        </CampoLista>
         <button
           type="button"
           onClick={() => {
@@ -115,14 +114,14 @@ export function MiZona() {
             Cancelar
           </button>
         ) : null}
-      </div>
+      </Tarjeta>
     );
   }
 
   const frases = resumen && !cargando ? frasesDelResumen(resumen, Date.now()) : [];
 
   return (
-    <div className="tarjeta space-y-2 p-4">
+    <Tarjeta como="div" className="space-y-2">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-sm font-semibold text-texto">Tu zona: {distrito}</h3>
@@ -168,6 +167,6 @@ export function MiZona() {
       {CONFIG.datosDemo ? (
         <EtiquetaSimulado titulo="Los avisos de demostración no se cuentan en este resumen." />
       ) : null}
-    </div>
+    </Tarjeta>
   );
 }

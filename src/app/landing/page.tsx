@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { FilaBotones } from "@/components/ui/Boton";
+import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Icono } from "@/components/ui/Icono";
-import { TituloSeccion } from "@/components/ui/primitivos";
+import { SimboloMarca } from "@/components/ui/SimboloMarca";
+import { Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { EnlacesLegales } from "@/components/legal/EnlacesLegales";
 import { CONFIG } from "@/lib/config";
 
@@ -54,7 +56,7 @@ const PASOS = [
 const PREGUNTAS = [
   {
     p: "¿Mi nombre aparece en los avisos?",
-    r: "No. La red ve un alias, tipo vecino-1234. Entrar con Google sirve para evitar avisos falsos; tu nombre y tu correo no se publican.",
+    r: "No. La red ve un alias, tipo vecino-1234-5678. Entrar con Google sirve para evitar avisos falsos; tu nombre y tu correo no se publican.",
   },
   {
     p: "¿Esto reemplaza al serenazgo o a la policía?",
@@ -78,9 +80,11 @@ export default function PaginaLanding() {
   return (
     <div className="space-y-8 pb-4">
       <header className="px-4 pt-8">
-        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-marca/15 text-marca">
-          <Icono nombre="escudo" className="h-7 w-7" />
-        </span>
+        {/* Desde `md` la marca ya está en la barra lateral. */}
+        <div className="flex items-center gap-4 md:hidden">
+          <SimboloMarca className="h-8 w-8" />
+          <p className="text-lg font-semibold tracking-tight text-texto">Vecino Seguro</p>
+        </div>
 
         <h1 className="mt-4 text-3xl font-semibold leading-tight tracking-tight text-texto">
           Tu cuadra, más atenta. Sin dar tu nombre.
@@ -90,29 +94,26 @@ export default function PaginaLanding() {
           cuida a tu familia. Avisa lo que ves en tres toques.
         </p>
 
-        <div className="mt-5 flex flex-wrap gap-2">
-          <Link
-            href="/reportar"
-            className="toque inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-marca px-4 py-3 text-sm font-semibold text-sobre-marca transition active:scale-[0.99]"
-          >
+        <FilaBotones className="mt-5">
+          <BotonEnlace href="/reportar">
             <Icono nombre="reportar" className="h-4 w-4" />
             Reportar un aviso
-          </Link>
-          <Link
+          </BotonEnlace>
+          <BotonEnlace
             href="/mapa"
-            className="toque inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-borde bg-superficie px-4 py-3 text-sm font-semibold text-texto transition active:scale-[0.99]"
+            variante="secundario"
           >
             <Icono nombre="mapa" className="h-4 w-4" />
             Ver el mapa
-          </Link>
-        </div>
+          </BotonEnlace>
+        </FilaBotones>
       </header>
 
       <section className="px-4">
         <TituloSeccion>Cómo funciona</TituloSeccion>
         <ol className="space-y-2">
           {PASOS.map((paso, i) => (
-            <li key={paso.t} className="tarjeta flex gap-3 p-3.5">
+            <Tarjeta como="li" key={paso.t} relleno="chico" className="flex gap-3">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-superficie-alta text-marca">
                 <Icono nombre={paso.icono} className="h-4 w-4" />
               </span>
@@ -123,7 +124,7 @@ export default function PaginaLanding() {
                 </p>
                 <p className="mt-0.5 text-xs leading-relaxed text-suave">{paso.d}</p>
               </div>
-            </li>
+            </Tarjeta>
           ))}
         </ol>
       </section>
@@ -132,7 +133,7 @@ export default function PaginaLanding() {
         <TituloSeccion>Preguntas frecuentes</TituloSeccion>
         <div className="space-y-2">
           {PREGUNTAS.map((q) => (
-            <details key={q.p} className="tarjeta group p-0">
+            <Tarjeta como="details" key={q.p} relleno="ninguno" className="group">
               <summary className="toque flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-texto">
                 {q.p}
                 <Icono
@@ -141,7 +142,7 @@ export default function PaginaLanding() {
                 />
               </summary>
               <p className="px-4 pb-3.5 text-xs leading-relaxed text-suave">{q.r}</p>
-            </details>
+            </Tarjeta>
           ))}
         </div>
       </section>

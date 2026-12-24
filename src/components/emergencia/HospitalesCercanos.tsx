@@ -2,15 +2,18 @@
 
 import { useMemo } from "react";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
+import { Boton, FilaBotones } from "@/components/ui/Boton";
+import { BotonEnlace } from "@/components/ui/BotonEnlace";
+import { Tarjeta } from "@/components/ui/primitivos";
 import {
   anexoDe,
+  avisosDeFicha,
   descripcionParaVecino,
   formatearDistancia,
   HOSPITALES,
   hospitalesCercanos,
   type Cercano,
   numeroMarcable,
-  textoHorario,
   urlComoLlegar,
 } from "@/lib/hospitales";
 
@@ -26,7 +29,7 @@ export function HospitalesCercanos() {
   );
 
   return (
-    <div className="tarjeta space-y-3 p-4">
+    <Tarjeta como="div" className="space-y-3">
       <div>
         <h3 className="text-sm font-semibold text-texto">Hospitales y clínicas cerca</h3>
         <p className="mt-0.5 text-xs leading-relaxed text-suave">
@@ -36,14 +39,15 @@ export function HospitalesCercanos() {
 
       {!coordenada ? (
         <div className="space-y-2">
-          <button
-            type="button"
+          <Boton
             onClick={solicitar}
-            disabled={estado === "buscando" || estado === "denegada" || estado === "no_soportada"}
-            className="toque w-full rounded-xl bg-superficie-alta py-3 text-sm font-medium text-texto disabled:opacity-60"
+            disabled={estado === "denegada" || estado === "no_soportada"}
+            cargando={estado === "buscando"}
+            variante="secundario"
+            className="w-full"
           >
             {estado === "buscando" ? "Buscando tu ubicación…" : "Mostrar los más cercanos"}
-          </button>
+          </Boton>
           {estado === "denegada" ? (
             <p className="text-xs leading-relaxed text-tenue">
               El permiso de ubicación está bloqueado en tu navegador. Puedes activarlo desde el
@@ -73,7 +77,7 @@ export function HospitalesCercanos() {
           </li>
         ))}
       </ul>
-    </div>
+    </Tarjeta>
   );
 }
 
@@ -84,6 +88,7 @@ export function ListaCercanos({ cercanos }: { cercanos: Cercano[] }) {
       {cercanos.map(({ establecimiento: e, distanciaM }) => {
         const marcable = numeroMarcable(e.telefono);
         const anexo = marcable ? anexoDe(e.telefono) : null;
+        const { horario, porConfirmar } = avisosDeFicha(e);
         return (
           <li key={e.id} className="space-y-1.5 py-3 first:pt-0 last:pb-0">
             <div className="flex items-start justify-between gap-3">
@@ -93,30 +98,41 @@ export function ListaCercanos({ cercanos }: { cercanos: Cercano[] }) {
               </span>
             </div>
             <p className="text-xs leading-relaxed text-tenue">{descripcionParaVecino(e)}</p>
-            <p className="text-xs leading-relaxed text-suave">{textoHorario(e)}</p>
+            {horario ? <p className="text-xs leading-relaxed text-suave">{horario}</p> : null}
+            {porConfirmar ? (
+              <a
+                href="tel:106"
+                className="toque flex items-center text-xs leading-relaxed text-suave"
+              >
+                <span>
+                  {porConfirmar} En una emergencia,{" "}
+                  <span className="font-semibold text-texto underline">llama al 106</span>.
+                </span>
+              </a>
+            ) : null}
             {anexo ? (
               <p className="text-xs leading-relaxed text-suave">Al llamar, marca el anexo {anexo}.</p>
             ) : null}
-            <div className="flex gap-2">
+            <FilaBotones>
               {marcable ? (
-                <a
+                <BotonEnlace
                   href={`tel:${marcable}`}
                   aria-label={`Llamar a ${e.nombre}${anexo ? `, anexo ${anexo}` : ""}`}
-                  className="toque flex flex-1 items-center justify-center rounded-xl bg-superficie-alta px-2 text-center text-sm font-medium text-texto"
+                  variante="secundario"
                 >
                   Llamar
-                </a>
+                </BotonEnlace>
               ) : null}
-              <a
+              <BotonEnlace
                 href={urlComoLlegar(e)}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Cómo llegar a ${e.nombre}, se abre en Google Maps`}
-                className="toque flex flex-1 items-center justify-center rounded-xl bg-superficie-alta px-2 text-center text-sm font-medium text-texto"
+                variante="secundario"
               >
                 Cómo llegar
-              </a>
-            </div>
+              </BotonEnlace>
+            </FilaBotones>
           </li>
         );
       })}

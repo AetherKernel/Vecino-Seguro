@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { textoSinSismos } from "@/lib/sismos-oficiales";
+import { clasesDeBoton } from "./ui/Boton";
 
 /**
  * Lo que la revisión de QA encontró en las pantallas del estreno. Las pantallas piden todo
@@ -117,7 +118,10 @@ describe("Accesibilidad, confirmaciones y honestidad (grupos C y D de QA)", () =
   });
 
   it("el botón de publicar apagado se ve apagado (V1-034)", () => {
-    expect(leer("./reportar/FlujoReporte.tsx")).toContain("disabled:bg-superficie-alta");
+    // El tamaño grande de `Boton` pone el gris legible (boton.test.ts); aquí, que publicar lo use.
+    expect(leer("./reportar/FlujoReporte.tsx")).toMatch(
+      /disabled=\{!listoParaEnviar\}\s+onClick=\{\(\) => void enviar\(\)\}\s+inmediato\s+tamano="grande"/,
+    );
   });
 
   it("las páginas tienen título propio y el favicon existe (V1-021, V1-027)", () => {
@@ -164,7 +168,26 @@ describe("Restos de la segunda vuelta de QA (grupo F)", () => {
 
   it("sin GPS, Reportar dice cómo activarlo (V1-034)", () => {
     const f = leer("./reportar/FlujoReporte.tsx");
-    expect(f).toContain("PASOS_PARA_ACTIVAR_UBICACION} No publicamos avisos en un punto aproximado");
+    expect(f).toContain("${PASOS_PARA_ACTIVAR_UBICACION} También puedes activarla en los ajustes del navegador");
+    // Una sola vez: con la demo apagada salía arriba y abajo de «Reintentar GPS».
+    expect(f.match(/No publicamos avisos en un punto aproximado/g)).toHaveLength(1);
+    expect(f.match(/ajustes del navegador y tocar? «Reintentar GPS»/g)).toHaveLength(2);
+    expect(f).toMatch(/estadoGps === "error"\s+\? `\$\{PASOS[^`]*`\s+: "Activa la ubicación/);
+  });
+
+  it("los errores de vincular y el enlace caducado se anuncian una sola vez", () => {
+    const f = leer("./circulo/VincularCirculo.tsx");
+    const avisos = [...f.matchAll(/(<div role="alert">\s*)?<Aviso[^>]*>\s*\{(error|aviso)\}/g)];
+    expect(avisos.map((m) => m[2])).toEqual(["error", "error", "error", "aviso"]);
+    for (const m of avisos) expect(m[1]).toBeDefined();
+    // Si `Aviso` llevara su propio rol, se leerían dos veces.
+    expect(leer("./ui/primitivos.tsx")).not.toMatch(/role="(alert|status)"/);
+  });
+
+  it("el alias de quien recibe tu ubicación no se corta", () => {
+    const linea = leer("./circulo/VincularCirculo.tsx").split("\n").find((l) => l.includes("{o.aliasObservador}</p>"));
+    expect(linea).toContain("[overflow-wrap:anywhere]");
+    expect(linea).not.toMatch(/truncate|line-clamp|whitespace-nowrap/);
   });
 });
 
@@ -420,13 +443,19 @@ describe("QA de la integración a006af1 (V2-040 a V2-044)", () => {
 
   it("los chips de categoría dicen cuál está activo, también «Todo» (V2-041)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
-    expect(f).toContain("aria-pressed={filtro === null}");
-    expect(f).toContain("aria-pressed={activo}");
+    // `aria-pressed` lo pone GrupoChips en cada opción (`ui/controles.test.ts` lo comprueba al dibujarlo).
+    expect(f).toMatch(/\{ valor: "todo", texto: `Todo \(/);
+    expect(f).toContain('valor={filtro ?? "todo"}');
+    expect(f).toContain("alQuitar={() => setFiltro(null)}");
   });
 
   it("con letra al 200 % los datos bajan de renglón y los botones tienen relleno (V2-042)", () => {
     expect(leer("./ui/primitivos.tsx")).toMatch(/flex flex-wrap items-baseline[\s\S]*basis-\[min-content\]/);
-    expect(leer("./reportar/FlujoReporte.tsx")).toMatch(/px-3 py-3 text-center[^>]*>\s*Ver en el mapa/);
+    // El relleno lo da `Boton` y `FilaBotones` los baja de renglón.
+    expect(leer("./reportar/FlujoReporte.tsx")).toMatch(
+      /<FilaBotones>\s*<BotonEnlace href="\/mapa" variante="secundario">\s*Ver en el mapa/,
+    );
+    expect(clasesDeBoton("secundario")).toMatch(/text-center.*\bpx-3\b/);
   });
 
   it("sin Google, los textos no hablan de despliegues ni prometen entrar con Google (V2-043, V2-044)", () => {
@@ -449,8 +478,9 @@ describe("QA de la integración a006af1 (V2-040 a V2-044)", () => {
 describe("QA sobre la integración del 24 de diciembre", () => {
   it("«No pudimos abrir este aviso»: los botones bajan de renglón y no promete un mapa (V2-046)", () => {
     const f = leer("./reportes/HojaDetalleBajoDemanda.tsx");
-    expect(f).toContain("flex flex-wrap gap-2");
-    expect(f).not.toMatch(/className="toque flex-1/);
+    // `FilaBotones` baja de renglón el botón que no cabe.
+    expect(f).toMatch(/<FilaBotones>[\s\S]*Cerrar[\s\S]*<BotonReintento[\s\S]*<\/FilaBotones>/);
+    expect(leer("./ui/Boton.tsx")).toContain("flex flex-wrap gap-2 *:flex-auto");
     expect(f).not.toContain("El mapa y la lista siguen aquí");
   });
 
@@ -475,14 +505,15 @@ describe("QA sobre la integración del 24 de diciembre", () => {
 
   it("la tarjeta de sismo no lleva doble margen y sus filas bajan de renglón (V2-050)", () => {
     const f = leer("./sismos/ListaSismos.tsx");
-    expect(f).toContain('<section className="tarjeta overflow-hidden">');
+    expect(f).toContain('<Tarjeta relleno="ninguno" className="overflow-hidden">');
     expect(f).toContain("flex flex-wrap items-baseline");
     expect(f).toContain("flex flex-wrap items-center gap-x-2.5");
   });
 
   it("«Llamar» y «Cómo llegar» van centrados aunque ocupen dos líneas (V2-051)", () => {
     const f = leer("./emergencia/HospitalesCercanos.tsx");
-    expect(f.match(/toque flex flex-1 items-center justify-center[^"]*px-2 text-center/g)).toHaveLength(2);
+    expect(f.match(/<FilaBotones>[\s\S]*?<\/FilaBotones>/)?.[0].match(/<BotonEnlace/g)).toHaveLength(2);
+    expect(leer("./ui/Boton.tsx")).toContain("items-center justify-center text-center");
   });
 
   it("textos: «donde está» sin tilde y sin prometer sismos donde no hay (V2-052, V2-044)", () => {

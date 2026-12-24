@@ -1,5 +1,3 @@
-import { colorDeCategoria } from "@/lib/estilos/fijos";
-import type { Esquema } from "@/lib/estilos/tipos";
 import { posicionesParaMapa } from "@/lib/geo";
 import type { Coordenada, Reporte } from "@/lib/tipos";
 
@@ -10,9 +8,8 @@ import type { Coordenada, Reporte } from "@/lib/tipos";
 
 export interface PropiedadesAviso {
   id: string;
+  /** Decide la imagen del punto: color e icono (marcas.ts). */
   categoria: string;
-  /** Color real de la categoría para el esquema activo (MapLibre no lee variables CSS). */
-  color: string;
   nombre: string;
 }
 
@@ -34,7 +31,6 @@ export interface ColeccionPuntos<P> {
  */
 export function avisosAGeoJSON(
   reportes: readonly Reporte[],
-  esquema: Esquema,
   nombreDeCategoria: (id: Reporte["categoria"]) => string,
 ): ColeccionPuntos<PropiedadesAviso> {
   const posiciones = posicionesParaMapa([...reportes]);
@@ -47,7 +43,6 @@ export function avisosAGeoJSON(
         properties: {
           id: r.id,
           categoria: r.categoria,
-          color: colorDeCategoria(r.categoria, esquema),
           nombre: `${nombreDeCategoria(r.categoria)} en ${r.zonaNombre}`,
         },
         geometry: { type: "Point", coordinates: [p.lng, p.lat] },
@@ -85,7 +80,7 @@ export function circuloAPoligono(
 }
 
 export interface PropiedadesCirculo {
-  /** `alerta` rojo, `contacto` verde de marca, `precision` azul de info. */
+  /** `alerta` rojo, `contacto` del color del texto, `precision` azul de info. */
   tipo: "alerta" | "contacto" | "precision";
 }
 

@@ -9,7 +9,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { borrarSeleccion, guardarSeleccion, leerSeleccion, seleccionIlegible } from "@/lib/estilos/almacen";
+import {
+  borrarSeleccion,
+  guardarSeleccion,
+  leerSeleccion,
+  ponerAlDiaSeleccion,
+  seleccionIlegible,
+} from "@/lib/estilos/almacen";
 import { ESTILOS_INCLUIDOS, estiloPorDefecto, estiloPorId } from "@/lib/estilos/catalogo";
 import { borrarEstilosPropios, hayEstilosPropios } from "@/lib/estilos/claves";
 import type { EstiloApp } from "@/lib/estilos/tipos";
@@ -18,7 +24,7 @@ import { variablesCompletas } from "@/lib/estilos/variables";
 /**
  * Estilo activo de la app (ADR-118). El primer pintado lo resuelve public/aplicar-estilo.js
  * antes de hidratar; este proveedor lo toma como fuente de verdad en cuanto hidrata:
- * re-valida lo guardado (si no pasa, vuelve a Noche y lo borra), reaplica las variables y
+ * re-valida lo guardado (si no pasa, vuelve al de fábrica y lo borra), reaplica las variables y
  * expone la lista de estilos y la forma de elegir uno.
  */
 
@@ -33,10 +39,10 @@ interface EstadoEstilo {
   /**
    * El editor guardó o borró estilos propios (ya validados por `src/lib/estilos/propios.ts`, que
    * se descarga solo al abrir el editor): aquí se actualiza la lista y, si se pasa `activar`, se
-   * usa ese estilo. Si el que estaba en uso ya no está en la lista, se vuelve a Noche.
+   * usa ese estilo. Si el que estaba en uso ya no está en la lista, se vuelve al de fábrica.
    */
   actualizarPropios: (lista: readonly EstiloApp[], activar?: EstiloApp) => void;
-  /** Vuelve a Noche y olvida lo guardado («Borrar mis datos»). */
+  /** Vuelve al de fábrica y olvida lo guardado («Borrar mis datos»). */
   restablecer: () => void;
 }
 
@@ -63,10 +69,11 @@ export function ProveedorEstilo({ children }: { children: ReactNode }) {
   useEffect(() => {
     const guardado = leerSeleccion();
     const incluido = guardado ? estiloPorId(guardado.id) : undefined;
-    if (incluido) {
+    if (guardado && incluido) {
       // Lo guardado puede haberse editado a mano: manda el estilo del catalogo, no sus variables.
       setEstilo(incluido);
       aplicarEstiloAlDocumento(incluido);
+      ponerAlDiaSeleccion(incluido, guardado);
     } else if (seleccionIlegible() || (guardado && !hayEstilosPropios())) {
       borrarSeleccion();
       aplicarEstiloAlDocumento(estiloPorDefecto());
@@ -114,10 +121,10 @@ export function ProveedorEstilo({ children }: { children: ReactNode }) {
       if (activar) {
         aplicar(activar);
       } else if (estilo.id.startsWith("propio-") && !lista.some((e) => e.id === estilo.id)) {
-        // El que estaba en uso se borró: se vuelve a Noche.
-        const noche = estiloPorDefecto();
-        setEstilo(noche);
-        aplicarEstiloAlDocumento(noche);
+        // El que estaba en uso se borró: se vuelve al de fábrica.
+        const deFabrica = estiloPorDefecto();
+        setEstilo(deFabrica);
+        aplicarEstiloAlDocumento(deFabrica);
         borrarSeleccion();
       }
     },
@@ -125,9 +132,9 @@ export function ProveedorEstilo({ children }: { children: ReactNode }) {
   );
 
   const restablecer = useCallback(() => {
-    const noche = estiloPorDefecto();
-    setEstilo(noche);
-    aplicarEstiloAlDocumento(noche);
+    const deFabrica = estiloPorDefecto();
+    setEstilo(deFabrica);
+    aplicarEstiloAlDocumento(deFabrica);
     borrarSeleccion();
     // «Borrar mis datos»: los estilos que creó la persona también se van.
     borrarEstilosPropios();

@@ -6,7 +6,7 @@
  * variables de la lista cerrada de abajo, y únicamente si su valor es un hex estricto
  * (#rrggbb) o una medida en rem. Nada de lo que venga del almacenamiento se interpreta como
  * CSS, HTML ni código. La validación completa (contraste, nombres) la hace la app al
- * hidratar; si falla, vuelve a Noche.
+ * hidratar; si falla, vuelve al de fábrica.
  */
 (function () {
   try {
@@ -63,6 +63,6 @@
     tema();
     document.addEventListener("DOMContentLoaded", tema);
   } catch {
-    /* Sin estilo guardado legible: se queda Noche, que es el CSS por defecto. */
+    /* Sin estilo guardado legible: se queda el de fábrica, que es el CSS por defecto. */
   }
 })();

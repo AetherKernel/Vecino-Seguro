@@ -9,32 +9,34 @@
  */
 
 @theme {
-  --color-fondo: #0a0c0f;
-  --color-superficie: #14181e;
-  --color-superficie-alta: #1c222a;
-  --color-borde: #272e38;
-  --color-texto: #e9eef4;
-  --color-suave: #96a1b0;
-  /* #8995a4 y no #5d6875: el anterior daba 3.14:1 sobre superficie, por debajo de AA.
-     Con este, todos los pares de Noche pasan 4.5:1 (src/lib/estilos/validar.test.ts). */
-  --color-tenue: #8995a4;
+  /* Asfalto, el estilo de fábrica (ADR-126): los mismos valores que src/data/estilos.json.
+     Todos sus pares pasan 4.5:1; una prueba compara los dos (src/lib/estilos/validar.test.ts). */
+  --color-fondo: #0f1729;
+  --color-superficie: #16213a;
+  --color-superficie-alta: #1c2945;
+  --color-borde: #2a3753;
+  --color-texto: #e6eaf2;
+  --color-suave: #c8d2e3;
+  --color-tenue: #97a3bc;
 
-  --color-marca: #2fe6a8;
-  --color-marca-oscura: #0f5c44;
+  --color-marca: #f0a73a;
+  --color-marca-oscura: #3a2c14;
   /* Texto y iconos sobre un fondo de marca (botones de accion). */
-  --color-sobre-marca: #0a0c0f;
-  --color-alerta: #ff6b6b;
-  --color-ambar: #f5b544;
-  --color-info: #62a8ff;
+  --color-sobre-marca: #0f1729;
+  --color-alerta: #f97c7c;
+  --color-ambar: #fbbf24;
+  --color-info: #66a9fa;
 
   /*
-   * Lo que ningun estilo puede cambiar (ADR-118): botones 105 / 116 / 106 y colores de las
-   * categorias. Son los valores por defecto del esquema oscuro; el esquema claro los cambia
+   * Lo que ningun estilo puede cambiar (ADR-118, ADR-125): botones 105 / 116 / 106, colores de
+   * las categorias y el verde de «hecho». Son los valores por defecto del esquema oscuro; el esquema claro los cambia
    * abajo. src/lib/estilos/fijos.ts tiene los mismos valores y una prueba los compara.
    */
   --color-emergencia: #b3261e;
   --color-sobre-emergencia: #ffffff;
   --color-borde-emergencia: #ffd0cc;
+  --color-exito: #34d399;
+  --color-sobre-exito: #0a0c0f;
   --color-cat-actividad: #ff8f86;
   --color-cat-infraestructura: #ffc24d;
   --color-cat-sismo: #86c0ff;
@@ -43,23 +45,46 @@
   --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
 
   --radius-tarjeta: 1rem;
+
+  /* Movimiento (ADR-122): toda utilidad `transition` de Tailwind usa la duración rápida y la
+     curva de la app; el pulso de «buscando» y de las alertas va a 1,6 s. */
+  --default-transition-duration: var(--dur-rapida);
+  --default-transition-timing-function: var(--curva);
+  --animate-pulse: pulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
 /*
  * El estilo elegido se aplica sobre <html> (public/aplicar-estilo.js antes de pintar y
  * EstiloProvider al hidratar): variables de color y de radio, mas data-esquema. Sin nada
- * guardado, el estilo es Noche: los valores de @theme de arriba.
+ * guardado, el estilo es Asfalto, el de fábrica: los valores de @theme de arriba.
  */
 :root {
   color-scheme: dark;
   --alto-barra: 4.25rem;
   /* Tinte de las categorias: 1 normal, 0.4 en Alto contraste (lo escribe el estilo). */
   --factor-tinte: 1;
+  /* Duraciones y curvas (ADR-122): botones y chips, interruptores, hoja de detalle. */
+  --dur-rapida: 120ms;
+  --dur-media: 200ms;
+  --dur-hoja: 280ms;
+  --curva: cubic-bezier(0.2, 0, 0, 1);
+  --curva-hoja: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Con movimiento reducido no dura nada: ni transiciones ni colores que se funden. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-rapida: 0ms;
+    --dur-media: 0ms;
+    --dur-hoja: 0ms;
+  }
 }
 
 :root[data-esquema="claro"] {
   color-scheme: light;
   --color-borde-emergencia: #6b100b;
+  --color-exito: #166854;
+  --color-sobre-exito: #ffffff;
   --color-cat-actividad: #a8201a;
   --color-cat-infraestructura: #7a4500;
   --color-cat-sismo: #1d4ed8;
@@ -227,13 +252,28 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   place-items: center;
 }
 
-.marcador-reporte span {
+/* Isotipo oficial (ADR-129): el dibujo es el del núcleo y ningún estilo cambia sus colores. */
+.simbolo-marca {
   display: block;
-  width: 14px;
-  height: 14px;
+  flex-shrink: 0;
+  background: url("/marca/simbolo-negativo.svg") center / contain no-repeat;
+}
+[data-esquema="claro"] .simbolo-marca {
+  background-image: url("/marca/simbolo-positivo.svg");
+}
+
+.marcador-reporte span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
   border-radius: 9999px;
   border: 2px solid var(--color-fondo);
   box-shadow: 0 0 0 2px currentColor;
+}
+
+.marcador-reporte svg {
+  color: var(--color-fondo);
 }
 
 /* Contacto del circulo de cuidado (ADR-101, promovido a produccion en ADR-025). */
@@ -289,6 +329,25 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 }
 
 /* --- Animaciones --------------------------------------------------------- */
+/*
+ * Reglas (ADR-122): solo se mueve con transform y opacity, y ninguna acción espera a que
+ * termine una animación.
+ */
+
+/* Llamar al 105, 116 o 106 y publicar un reporte: responden al instante, solo con el brillo.
+   Sin transición, sin escala y sin fundido de entrada. */
+.accion-inmediata {
+  transition: none;
+}
+.accion-inmediata:active:not(:disabled) {
+  filter: brightness(0.85);
+}
+
+@keyframes fundido {
+  from {
+    opacity: 0;
+  }
+}
 
 @keyframes aparecer {
   from {
@@ -301,35 +360,29 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   }
 }
 
-.aparecer {
-  animation: aparecer 0.22s ease-out both;
-}
-
-@keyframes subir-hoja {
-  from {
-    transform: translateY(100%);
+@media (prefers-reduced-motion: no-preference) {
+  /* Alertas que llegan solas: un sismo o un reporte cerca de un contacto. */
+  .aparecer {
+    animation: aparecer var(--dur-media) var(--curva) both;
   }
-  to {
-    transform: translateY(0);
+
+  /* Paso nuevo de Reportar: se funde el contenido, nunca el bloque con una acción inmediata. */
+  .paso-entra > :not(.accion-inmediata, :has(.accion-inmediata)) {
+    animation: fundido 180ms var(--curva);
   }
-}
 
-.subir-hoja {
-  animation: subir-hoja 0.24s cubic-bezier(0.32, 0.72, 0, 1) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .aparecer,
-  .subir-hoja {
-    animation: none;
+  /* Lo que se despliega: contenido de un <details> o detrás de un botón con aria-expanded. */
+  details[open] > :not(summary),
+  .desplegado {
+    animation: fundido var(--dur-rapida) var(--curva);
   }
 }
 
 /* Circulos del mapa de respaldo (Leaflet): el atributo stroke no admite var(), asi que el
    color sale de estas clases y sigue al estilo elegido. */
 .radio-contacto {
-  stroke: var(--color-marca);
-  fill: var(--color-marca);
+  stroke: var(--color-texto);
+  fill: var(--color-texto);
 }
 .radio-contacto-alerta {
   stroke: var(--color-alerta);
@@ -412,6 +465,15 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
     ),
     var(--color-superficie);
 }
+/* Una categoría elegida nunca va rellena: así se ve un botón (ADR-128). El color lo pone el chip. */
+.chip-tipo {
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--color-chip) 20%, transparent),
+      color-mix(in srgb, var(--color-chip) 20%, transparent)
+    ),
+    var(--color-superficie);
+}
 
 /* Alto contraste (ADR-118): todo boton con fondo de superficie lleva un borde visible. En ese
    estilo `borde` es blanco, asi que el borde da 3:1 o mas contra el fondo y la superficie. */
@@ -442,8 +504,8 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 /* Avisos breves y hoja de detalle (Base UI, ADR-120). */
 .aviso-breve {
   transition:
-    transform 0.25s cubic-bezier(0.32, 0.72, 0, 1),
-    opacity 0.25s;
+    transform 250ms var(--curva-hoja),
+    opacity 250ms;
   transform: translateY(var(--toast-swipe-movement-y, 0px));
 }
 .aviso-breve[data-starting-style],
@@ -458,7 +520,7 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   z-index: 60;
   background: rgb(0 0 0 / 0.6);
   opacity: calc(1 - var(--drawer-swipe-progress, 0));
-  transition: opacity 0.24s;
+  transition: opacity var(--dur-hoja);
 }
 .hoja-fondo[data-starting-style],
 .hoja-fondo[data-ending-style] {
@@ -469,7 +531,7 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 }
 .hoja-popup {
   transform: translateY(var(--drawer-swipe-movement-y, 0px));
-  transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: transform var(--dur-hoja) var(--curva-hoja);
 }
 .hoja-popup[data-starting-style],
 .hoja-popup[data-ending-style] {
@@ -478,7 +540,19 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 .hoja-popup[data-swiping] {
   transition-duration: 0s;
 }
+/* Diálogo centrado: aparece creciendo apenas, y se va igual. */
+.dialogo-popup {
+  transition:
+    opacity var(--dur-media) var(--curva),
+    scale var(--dur-media) var(--curva);
+}
+.dialogo-popup[data-starting-style],
+.dialogo-popup[data-ending-style] {
+  opacity: 0;
+  scale: 0.96;
+}
 @media (prefers-reduced-motion: reduce) {
+  .dialogo-popup,
   .aviso-breve,
   .hoja-fondo,
   .hoja-popup {
