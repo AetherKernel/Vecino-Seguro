@@ -274,6 +274,13 @@ describe("medidas del núcleo (ADR-135)", () => {
     expect(clasesDeBoton("primario")).toContain("px-[max(16px,0.75rem)]");
   });
 
+  it("un título pesa 700 en toda la app; los rótulos y el texto de un aviso breve no son títulos", () => {
+    const regla = /:is\(h1, h2, h3\):not\(\.etiqueta-seccion, \.aviso-breve \*\) \{([^}]*)\}/.exec(css)?.[1];
+    expect(regla).toContain("font-weight: 700;");
+    expect(regla).toContain("letter-spacing: -0.01em;");
+    expect(/\.etiqueta-seccion \{([^}]*)\}/.exec(css)?.[1]).toContain("font-size: 0.75rem;");
+  });
+
   it("recibir el foco no cambia la forma de una píldora", () => {
     const [antesDeCapas, base] = css.split("@layer base");
     expect(/:focus-visible \{([^}]*)\}/.exec(antesDeCapas!)?.[1]).not.toContain("border-radius");

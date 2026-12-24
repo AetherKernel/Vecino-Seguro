@@ -41,7 +41,7 @@ export function Dialogo({
             role={tipo === "confirmar" ? "alertdialog" : "dialog"}
             className="dialogo-popup tarjeta w-full max-w-sm space-y-3 p-4 outline-none"
           >
-            <Dialog.Title className="text-base font-semibold text-texto">{titulo}</Dialog.Title>
+            <Dialog.Title className="text-base text-texto">{titulo}</Dialog.Title>
             <Dialog.Description render={<div />} className="text-sm leading-relaxed text-suave">
               {children}
             </Dialog.Description>
