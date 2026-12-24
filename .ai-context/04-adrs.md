@@ -64,3 +64,6 @@ Un verde fijo para «hecho», aparte del color de marca (propuesta). Amplía lo 
 
 ## ADR-126
 Asfalto pasa a ser el estilo de fábrica y la marca pasa de verde menta a ámbar (propuesta). Cambia de ADR-118 el estilo por defecto y los tonos de Noche, Día y Asfalto; el logo lleva siempre los mismos dos colores.
+
+## ADR-128
+Las categorías se reconocen por su icono (puntos del mapa y filtros) y el ámbar relleno queda para actuar; los contactos del Círculo van con el color del texto y «Simulado» y «Solo en tu teléfono», en gris (propuesta).

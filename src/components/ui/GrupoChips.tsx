@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { Icono, type NombreIcono } from "./Icono";
 
 export interface OpcionChip<V extends string> {
   valor: V;
@@ -7,8 +8,8 @@ export interface OpcionChip<V extends string> {
   nombre?: string;
   /** Explicación corta al pasar el mouse. */
   titulo?: string;
-  /** Color propio cuando está activa (las categorías). Sin él, el del tono. */
-  color?: string;
+  /** Las categorías: su color fijo, siempre con su icono. Sin él, el del tono. */
+  categoria?: { color: string; icono: NombreIcono };
 }
 
 /**
@@ -61,17 +62,21 @@ export function GrupoChips<V extends string>({
             // Media altura mínima (44 px): píldora con un renglón y, con dos, sin curva que pise las letras.
             className={`toque flex items-center justify-center rounded-[22px] border px-3.5 py-1.5 text-xs font-medium transition motion-safe:active:scale-[0.98] ${
               desplaza
-                ? // La tira corta lo que sale de ella: el contorno de foco va por dentro del chip. Sobre el
-                  // color de una categoría se dibuja con el del texto, que sí contrasta con ese fondo.
-                  `shrink-0 whitespace-nowrap focus-visible:-outline-offset-4! ${esActiva && o.color ? "focus-visible:outline-current!" : ""}`
+                ? // La tira corta lo que sale de ella: el contorno de foco va por dentro del chip.
+                  "shrink-0 whitespace-nowrap focus-visible:-outline-offset-4!"
                 : "max-w-full"
-            } ${esActiva ? (o.color ? "" : activa) : "border-borde bg-superficie text-suave"}`}
+            } ${esActiva ? (o.categoria ? "chip-tipo text-texto" : activa) : "border-borde bg-superficie text-suave"}`}
             style={
-              esActiva && o.color
-                ? { backgroundColor: o.color, borderColor: o.color, color: "var(--color-fondo)" }
+              esActiva && o.categoria
+                ? ({ "--color-chip": o.categoria.color, borderColor: o.categoria.color } as CSSProperties)
                 : undefined
             }
           >
+            {o.categoria ? (
+              <span className="mr-1.5 shrink-0" style={{ color: o.categoria.color }}>
+                <Icono nombre={o.categoria.icono} className="h-4 w-4" />
+              </span>
+            ) : null}
             {o.texto}
           </button>
         );

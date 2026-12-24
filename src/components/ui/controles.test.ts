@@ -4,6 +4,9 @@ import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { focoAlCerrar } from "@/components/reportes/foco-al-cerrar";
+import { ESTILOS_INCLUIDOS } from "@/lib/estilos/catalogo";
+import { mezclar, razonContraste } from "@/lib/estilos/contraste";
+import { COLORES_CATEGORIA } from "@/lib/estilos/fijos";
 import { archivos } from "@/textos-visibles.test.util";
 import { CampoArea, CampoLista, CampoTexto } from "./Campo";
 import { GrupoChips } from "./GrupoChips";
@@ -17,7 +20,7 @@ const etiquetas = (html: string, tag: string) => html.match(new RegExp(`<${tag}\
 describe("GrupoChips", () => {
   const opciones = [
     { valor: "todo", texto: "Todo (3)" },
-    { valor: "a", texto: "Sentido (1)", nombre: "Sismos sentidos por vecinos (1)", color: "#123456" },
+    { valor: "a", texto: "Sentido (1)", nombre: "Sismos sentidos por vecinos (1)", categoria: { color: "#123456", icono: "sismo" } },
   ] as const;
   const dibujar = (valor: "todo" | "a" | null) =>
     renderToStaticMarkup(
@@ -40,18 +43,38 @@ describe("GrupoChips", () => {
       createElement(GrupoChips<"todo" | "a">, { etiqueta: "x", opciones, valor: "a", onCambio: nada, desplaza: true }),
     );
     for (const b of etiquetas(tira, "button")) expect(b).toMatch(/focus-visible:-outline-offset-\d!/);
-    // La marca no se distingue sobre el color de una categoría: ahí, el color del texto.
-    expect(etiquetas(tira, "button").map((b) => b.includes("focus-visible:outline-current!"))).toEqual([false, true]);
-    expect(dibujar("a")).not.toMatch(/outline-(?:offset|current)/);
+    expect(dibujar("a")).not.toMatch(/outline-offset/);
   });
 
-  it("miden 44 px, y la categoría activa se pinta con su color", () => {
+  it("miden 44 px, y la categoría activa lleva su color en el borde y el tinte, sin relleno (ADR-128)", () => {
     for (const b of etiquetas(dibujar("a"), "button")) {
       expect(b).toContain("toque");
       expect(b).toContain('type="button"');
     }
-    expect(etiquetas(dibujar("a"), "button")[1]).toContain("background-color:#123456");
-    expect(etiquetas(dibujar("todo"), "button")[1]).not.toContain("background-color");
+    const activa = etiquetas(dibujar("a"), "button")[1];
+    expect(activa).toContain("chip-tipo text-texto");
+    expect(activa).toContain("--color-chip:#123456;border-color:#123456");
+    expect(activa).not.toContain("background-color");
+    expect(etiquetas(dibujar("todo"), "button")[1]).not.toContain("#123456");
+  });
+
+  it("una categoría lleva siempre su icono, elegida o no; las demás opciones, ninguno", () => {
+    for (const valor of ["todo", "a"] as const) {
+      const [todo, a] = dibujar(valor).split("</button>");
+      expect(todo).not.toContain("<svg");
+      expect(a).toMatch(/style="color:#123456"><svg[^>]*aria-hidden="true"/);
+    }
+  });
+
+  it("sobre el tinte de cada categoría se leen el texto, el icono y el contorno de foco", () => {
+    for (const e of ESTILOS_INCLUIDOS) {
+      for (const color of Object.values(COLORES_CATEGORIA[e.esquema])) {
+        const fondo = mezclar(color, e.colores.superficie, 0.2);
+        expect(razonContraste(e.colores.texto, fondo), e.id).toBeGreaterThanOrEqual(e.contraste === "alto" ? 7 : 4.5);
+        expect(razonContraste(color, fondo), e.id).toBeGreaterThanOrEqual(3);
+        expect(razonContraste(e.colores.marca, fondo), e.id).toBeGreaterThanOrEqual(3);
+      }
+    }
   });
 });
 

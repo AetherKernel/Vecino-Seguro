@@ -3276,6 +3276,52 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "Confirmar Asfalto como estilo de fábrica y ver en pantalla Noche y Día en ámbar, los parques del mapa en pardo y el parecido entre la marca, los avisos e Infraestructura. Confirmar también que quien tocó Noche sin cambiar antes de estilo pase a Asfalto."
+    },
+    {
+      "id": "ADR-128",
+      "titulo": "Las categorías se reconocen por su icono, y el ámbar relleno queda para actuar",
+      "fecha": "2026-12-24",
+      "autor": "IA+Humano",
+      "estado": "propuesta",
+      "contexto": "Con la marca en ámbar (ADR-126), el acento, los avisos e Infraestructura quedan muy cerca: en Día la marca y el aviso son el mismo color. En el mapa los puntos solo se distinguían por el color, el filtro de una categoría se rellenaba con el suyo y parecía un botón, y «Simulado» y «Solo en tu teléfono» iban en ámbar sin advertir de nada. Los colores de categoría y de emergencia son fijos (ADR-118), así que cambiar tonos no lo resuelve.",
+      "opciones": [
+        {
+          "nombre": "Cambiar el color fijo de Infraestructura",
+          "descartada_porque": "Las categorías ya se reconocen por su color y otro tono chocaría con otra; además no ayuda a quien no distingue los colores."
+        },
+        {
+          "nombre": "Dibujar el icono en una capa aparte, encima del círculo",
+          "descartada_porque": "Los avisos de una misma cuadra se tapan entre sí: el icono del punto de abajo saldría encima del de arriba, con la categoría equivocada."
+        },
+        {
+          "nombre": "Pintar los iconos con <canvas> y leer los píxeles",
+          "descartada_porque": "Algunos navegadores alteran esa lectura para que no identifique al teléfono, y el punto del aviso podría salir roto."
+        }
+      ],
+      "decision": "Cada punto del mapa es una sola imagen: el disco del color fijo de su categoría, el contorno del estilo y el icono de la categoría dentro. La calcula src/lib/mapa/marcas.ts sin usar <canvas>, y el mapa ligero usa el mismo dibujo en SVG. En los filtros la categoría lleva siempre su icono; elegida, va con tinte sobre superficie opaca y borde de su color, nunca rellena. Los contactos del Círculo y su radio usan el color del texto, y el de alerta si tienen un aviso cerca. «Simulado» y «Solo en tu teléfono» van en gris: siguen siempre a la vista (ADR-007), pero informan, no advierten. Los colores fijos de ADR-118 no cambian.",
+      "consecuencias": [
+        "El punto crece de 15 a 22 px de diámetro para que el icono se lea; el seleccionado es 1,36 veces mayor (antes 1,47). El área de toque queda en 44 px.",
+        "Los filtros miden unos 22 px más cada uno: a 360 px, «Infraestructura» se ve cortado hasta deslizar la tira, que antes solo ocultaba «Sentido».",
+        "Los tres dibujos están escritos dos veces, en Icono.tsx y en marcas.ts con líneas rectas: si cambia el icono de una categoría hay que cambiar los dos.",
+        "En el mapa ligero los círculos de contacto y de precisión siguen ahora al estilo elegido: su clase no llegaba al círculo y mandaba un color de respaldo.",
+        "Otros textos en ámbar que sí advierten (el IGP no responde, borrador en revisión, ubicación imprecisa) no cambian; en Día comparten color con la marca y los distingue el texto."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: volver a la capa de círculos y a las clases anteriores.",
+      "criterios_rubrica": [
+        "ux",
+        "tecnica"
+      ],
+      "evidencia": [
+        "src/lib/mapa/marcas.ts",
+        "src/lib/mapa/marcas.test.ts",
+        "src/components/mapa/mapcn/mapa.tsx",
+        "src/components/mapa/MapaLeaflet.tsx",
+        "src/components/ui/GrupoChips.tsx",
+        "src/components/ui/Etiqueta.tsx"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Confirmar en pantalla el tamaño de los puntos con icono y que «Simulado» en gris siga notándose lo suficiente."
     }
   ]
 }

@@ -25,7 +25,7 @@ describe("lo hecho va en verde fijo", () => {
     const usos: Record<string, RegExp> = {
       "ui/primitivos.tsx": /exito: "border-exito\/35 bg-exito\/10 text-exito"/,
       "ui/Etiqueta.tsx": /listo: "border-exito\/40 bg-exito\/10 text-exito"/,
-      "ui/IndicadorRed.tsx": /registro\.simulado\s+\? "[^"]*ambar"\s+: "border-exito\/40 bg-exito\/10 text-exito"/,
+      "ui/IndicadorRed.tsx": /registro\.simulado\s+\? "[^"]*text-suave"\s+: "border-exito\/40 bg-exito\/10 text-exito"/,
       "reportes/TarjetaReporte.tsx": /bg-exito\/12[^"]*text-exito">\s*<Icono nombre="check"/,
       "reportar/FlujoReporte.tsx": /hecha\s+\? "border-exito bg-exito text-sobre-exito"\s+: activa\s+\? "border-marca text-marca"/,
       "sismos/AlarmaSismo.tsx": /text-exito">\s*<Icono nombre="check"[^>]*>\s*Gracias/,

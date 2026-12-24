@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { COLORES_CATEGORIA } from "@/lib/estilos/fijos";
 import { distanciaMetros } from "@/lib/geo";
 import type { Reporte } from "@/lib/tipos";
 import { avisosAGeoJSON, circuloAPoligono, circulosAGeoJSON } from "./geojson";
@@ -19,17 +18,11 @@ function aviso(
 }
 
 describe("avisosAGeoJSON", () => {
-  it("un punto por aviso, con el color real de su categoría y esquema", () => {
+  it("un punto por aviso, con la categoría que decide su imagen", () => {
     const rs = [aviso("a", -12.122, -77.03), aviso("b", -12.13, -77.04, "sismo_sentido")];
-    const claro = avisosAGeoJSON(rs, "claro", (c) => c);
-    expect(claro.features).toHaveLength(2);
-    expect(claro.features[0]?.properties.color).toBe(COLORES_CATEGORIA.claro.actividad_sospechosa);
-    expect(claro.features[1]?.properties.color).toBe(COLORES_CATEGORIA.claro.sismo_sentido);
-    const oscuro = avisosAGeoJSON(rs, "oscuro", (c) => c);
-    expect(oscuro.features[0]?.properties.color).toBe(
-      COLORES_CATEGORIA.oscuro.actividad_sospechosa,
-    );
-    expect(claro.features[0]?.properties.nombre).toBe("actividad_sospechosa en Miraflores");
+    const { features } = avisosAGeoJSON(rs, (c) => c);
+    expect(features.map((f) => f.properties.categoria)).toEqual(["actividad_sospechosa", "sismo_sentido"]);
+    expect(features[0]?.properties.nombre).toBe("actividad_sospechosa en Miraflores");
   });
 
   it("los avisos que comparten celda se separan unos ~20 m, y los aislados no se mueven", () => {
@@ -39,7 +32,7 @@ describe("avisosAGeoJSON", () => {
       aviso("c", -12.122, -77.03),
     ];
     const aparte = aviso("z", -12.2, -77.1);
-    const col = avisosAGeoJSON([...mismos, aparte], "oscuro", (c) => c);
+    const col = avisosAGeoJSON([...mismos, aparte], (c) => c);
     const pts = col.features.map((f) => f.geometry.coordinates);
     const dist = (i: number, j: number) =>
       distanciaMetros({ lat: pts[i]![1], lng: pts[i]![0] }, { lat: pts[j]![1], lng: pts[j]![0] });
@@ -56,7 +49,7 @@ describe("avisosAGeoJSON", () => {
   });
 
   it("sin avisos, una colección vacía", () => {
-    expect(avisosAGeoJSON([], "oscuro", (c) => c).features).toEqual([]);
+    expect(avisosAGeoJSON([], (c) => c).features).toEqual([]);
   });
 });
 

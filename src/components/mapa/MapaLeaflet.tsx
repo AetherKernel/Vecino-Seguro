@@ -15,7 +15,8 @@ import {
 } from "react-leaflet";
 import { obtenerCategoria } from "@/lib/categorias";
 import { posicionesParaMapa } from "@/lib/geo";
-import type { Coordenada } from "@/lib/tipos";
+import { svgDeCategoria } from "@/lib/mapa/marcas";
+import type { Coordenada, IdCategoria } from "@/lib/tipos";
 import type { PropsMapa } from "./tipos";
 
 /**
@@ -28,12 +29,14 @@ import type { PropsMapa } from "./tipos";
 
 export type { ContactoEnMapa } from "./tipos";
 
-function iconoReporte(color: string, activo: boolean): L.DivIcon {
-  const escala = activo ? 1.45 : 1;
+/** Aviso: disco del color de su categoría con su icono, como en el mapa completo (ADR-128). */
+function iconoReporte(categoria: IdCategoria, activo: boolean): L.DivIcon {
+  const { color } = obtenerCategoria(categoria);
+  const escala = activo ? 1.36 : 1;
   return L.divIcon({
     className: "marcador-reporte",
-    html: `<span style="color:${color};background:${color};transform:scale(${escala})"></span>`,
-    // 44 px de area de toque (V2-004); el punto visible sigue midiendo 14.
+    html: `<span style="color:${color};background:${color};transform:scale(${escala})">${svgDeCategoria(categoria)}</span>`,
+    // 44 px de area de toque (V2-004); el punto visible mide 24.
     iconSize: [44, 44],
     iconAnchor: [22, 22],
   });
@@ -48,7 +51,7 @@ const ICONO_USUARIO = L.divIcon({
 
 /** Contacto del circulo: inicial dentro de un disco, rojo si tiene un reporte cerca. */
 function iconoContacto(nombre: string, enRiesgo: boolean): L.DivIcon {
-  const color = enRiesgo ? "var(--color-alerta)" : "var(--color-marca)";
+  const color = enRiesgo ? "var(--color-alerta)" : "var(--color-texto)";
   const inicial = nombre.slice(0, 1).toUpperCase();
   return L.divIcon({
     className: "",
@@ -159,7 +162,7 @@ export default function MapaLeaflet({
     return reportes.map((reporte) => ({
       reporte,
       posicion: posiciones.get(reporte.id) ?? reporte.coordenada,
-      icono: iconoReporte(obtenerCategoria(reporte.categoria).color, reporte.id === seleccionado),
+      icono: iconoReporte(reporte.categoria, reporte.id === seleccionado),
     }));
   }, [reportes, seleccionado]);
 
@@ -196,14 +199,14 @@ export default function MapaLeaflet({
       {/* Circulo de cuidado: el radio de aviso se dibuja para que se entienda de un vistazo. */}
       {(contactos ?? []).map((contacto) => (
         <Circle
-          key={`radio-${contacto.id}`}
+          // Leaflet solo lee la clase al crear el círculo: si cambia el riesgo, es otro círculo.
+          key={`radio-${contacto.id}-${contacto.enRiesgo}`}
+          // Va aquí y no en `pathOptions`, que se aplica después de crearlo y se perdía.
+          className={contacto.enRiesgo ? "radio-contacto radio-contacto-alerta" : "radio-contacto"}
           center={[contacto.coordenada.lat, contacto.coordenada.lng]}
           radius={contacto.radioAvisoM}
           pathOptions={{
-            className: contacto.enRiesgo
-              ? "radio-contacto radio-contacto-alerta"
-              : "radio-contacto",
-            color: contacto.enRiesgo ? "#f97c7c" : "#f0a73a",
+            color: contacto.enRiesgo ? "#f97c7c" : "#e6eaf2",
             weight: 1,
             opacity: 0.45,
             fillOpacity: 0.06,
@@ -231,8 +234,8 @@ export default function MapaLeaflet({
         <Circle
           center={[posicionUsuario.lat, posicionUsuario.lng]}
           radius={precisionUsuarioM}
+          className="radio-precision"
           pathOptions={{
-            className: "radio-precision",
             color: "#66a9fa",
             weight: 1,
             opacity: 0.4,

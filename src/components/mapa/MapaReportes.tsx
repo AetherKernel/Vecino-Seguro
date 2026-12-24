@@ -356,7 +356,7 @@ export function MapaReportes() {
                   texto: `${c.id === "sismo_sentido" ? "Sentido" : c.nombre.split(" ")[0]} (${total})`,
                   nombre:
                     c.id === "sismo_sentido" ? `Sismos sentidos por vecinos (${total})` : undefined,
-                  color: c.color,
+                  categoria: { color: c.color, icono: c.icono },
                 };
               }),
             ]}

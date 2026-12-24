@@ -129,6 +129,16 @@ describe("Etiqueta y Aviso", () => {
     );
   });
 
+  it("«Simulado» informa: va en gris y deja el ámbar para actuar y avisar (ADR-128)", () => {
+    for (const html of [
+      renderToStaticMarkup(createElement(EtiquetaSimulado)),
+      renderToStaticMarkup(createElement(EtiquetaEstado, { estado: "simulado" })),
+    ]) {
+      expect(clasesDe(html)).toEqual(expect.arrayContaining(["border-borde", "bg-superficie-alta", "text-suave"]));
+      expect(html).not.toMatch(/ambar|marca/);
+    }
+  });
+
   it("con letra grande, el texto del aviso baja debajo del icono y no se sale del recuadro", () => {
     const html = renderToStaticMarkup(createElement(Aviso, { icono: "alerta" } as Parameters<typeof Aviso>[0], "Texto"));
     expect(clasesDe(html)).toContain("flex-wrap");

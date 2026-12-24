@@ -309,7 +309,7 @@ describe("controles sobre el mapa", () => {
 
   it("los chips activos ponen la superficie opaca por debajo del tinte", () => {
     const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
-    for (const clase of ["chip-info", "chip-marca"]) {
+    for (const clase of ["chip-info", "chip-marca", "chip-tipo"]) {
       const bloque = new RegExp(`\\.${clase}\\s*\\{[^}]*var\\(--color-superficie\\)`).test(css);
       expect(bloque, clase).toBe(true);
     }

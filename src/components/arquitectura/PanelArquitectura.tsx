@@ -76,7 +76,7 @@ export function PanelArquitectura() {
           <div className="grid grid-cols-3 gap-2">
             {[
               { n: conteo.listo, t: "listas", clase: "text-exito" },
-              { n: conteo.simulado, t: "simuladas", clase: "text-ambar" },
+              { n: conteo.simulado, t: "simuladas", clase: "text-suave" },
               { n: conteo.pendiente, t: "pendientes", clase: "text-info" },
             ].map((x) => (
               <Tarjeta como="div" key={x.t} relleno="ninguno" className="px-2 py-3 text-center">

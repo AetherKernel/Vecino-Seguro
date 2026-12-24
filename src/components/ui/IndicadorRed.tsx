@@ -14,7 +14,7 @@ export function IndicadorRed() {
       title={registro.explicacion}
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
         registro.simulado
-          ? "border-ambar/40 bg-ambar/10 text-ambar"
+          ? "border-borde bg-superficie-alta text-suave"
           : "border-exito/40 bg-exito/10 text-exito"
       }`}
     >

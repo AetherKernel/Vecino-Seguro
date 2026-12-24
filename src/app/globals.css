@@ -257,12 +257,17 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 }
 
 .marcador-reporte span {
-  display: block;
-  width: 14px;
-  height: 14px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
   border-radius: 9999px;
   border: 2px solid var(--color-fondo);
   box-shadow: 0 0 0 2px currentColor;
+}
+
+.marcador-reporte svg {
+  color: var(--color-fondo);
 }
 
 /* Contacto del circulo de cuidado (ADR-101, promovido a produccion en ADR-025). */
@@ -370,8 +375,8 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 /* Circulos del mapa de respaldo (Leaflet): el atributo stroke no admite var(), asi que el
    color sale de estas clases y sigue al estilo elegido. */
 .radio-contacto {
-  stroke: var(--color-marca);
-  fill: var(--color-marca);
+  stroke: var(--color-texto);
+  fill: var(--color-texto);
 }
 .radio-contacto-alerta {
   stroke: var(--color-alerta);
@@ -451,6 +456,15 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
     linear-gradient(
       color-mix(in srgb, var(--color-marca) 20%, transparent),
       color-mix(in srgb, var(--color-marca) 20%, transparent)
+    ),
+    var(--color-superficie);
+}
+/* Una categoría elegida nunca va rellena: así se ve un botón (ADR-128). El color lo pone el chip. */
+.chip-tipo {
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--color-chip) 20%, transparent),
+      color-mix(in srgb, var(--color-chip) 20%, transparent)
     ),
     var(--color-superficie);
 }

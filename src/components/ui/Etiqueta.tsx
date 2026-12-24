@@ -11,7 +11,8 @@ export function Etiqueta({
   children: ReactNode;
 }) {
   const clases = {
-    simulado: "border-ambar/40 bg-ambar/10 text-ambar",
+    // Informa, no advierte: gris, para que el ámbar quede para actuar y avisar (ADR-128).
+    simulado: "border-borde bg-superficie-alta text-suave",
     listo: "border-exito/40 bg-exito/10 text-exito",
     pendiente: "border-info/40 bg-info/10 text-info",
   } as const;

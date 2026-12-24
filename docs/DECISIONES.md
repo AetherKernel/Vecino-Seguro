@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**80 decisiones registradas · 36 esperan validacion humana**
+**81 decisiones registradas · 37 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -46,6 +46,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-123 | Controles compartidos: chips, interruptor y campos con elementos nativos; el diálogo, con Base UI para descargarse al usarse | Confirmar que los controles que se ven al abrir la pantalla vayan con elementos nativos y que Base UI quede solo para lo que se descarga al usarse. Probado en Chrome de escritorio a 360 px, con letra al 100 % y al 200 %; falta un teléfono real y un lector de pantalla. |
 | ADR-125 | Un verde fijo para «hecho», aparte del color de marca | Confirmar que lo hecho sea verde en los cinco estilos aunque la marca sea otra, y si el editor debe rechazar un estilo propio en el que ese verde no se lea. |
 | ADR-126 | Asfalto pasa a ser el estilo de fábrica y la marca pasa de verde menta a ámbar | Confirmar Asfalto como estilo de fábrica y ver en pantalla Noche y Día en ámbar, los parques del mapa en pardo y el parecido entre la marca, los avisos e Infraestructura. Confirmar también que quien tocó Noche sin cambiar antes de estilo pase a Asfalto. |
+| ADR-128 | Las categorías se reconocen por su icono, y el ámbar relleno queda para actuar | Confirmar en pantalla el tamaño de los puntos con icono y que «Simulado» en gris siga notándose lo suficiente. |
 
 ## Indice
 
@@ -131,6 +132,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-123](#adr-123) | Controles compartidos: chips, interruptor y campos con elementos nativos; el diálogo, con Base UI para descargarse al usarse | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-125](#adr-125) | Un verde fijo para «hecho», aparte del color de marca | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-126](#adr-126) | Asfalto pasa a ser el estilo de fábrica y la marca pasa de verde menta a ámbar | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
+| [ADR-128](#adr-128) | Las categorías se reconocen por su icono, y el ámbar relleno queda para actuar | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 
 ---
 
@@ -2665,3 +2667,37 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/data/estilos.json`, `src/app/globals.css`, `src/lib/estilos/tipos.ts`, `src/lib/estilos/validar.test.ts`, `src/lib/mapa/paleta.test.ts`, `src/app/icon.svg`
 
 > **Necesita decision humana:** Confirmar Asfalto como estilo de fábrica y ver en pantalla Noche y Día en ámbar, los parques del mapa en pardo y el parecido entre la marca, los avisos e Infraestructura. Confirmar también que quien tocó Noche sin cambiar antes de estilo pase a Asfalto.
+
+---
+
+## ADR-128
+
+### Las categorías se reconocen por su icono, y el ámbar relleno queda para actuar
+
+`2026-12-24` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Con la marca en ámbar (ADR-126), el acento, los avisos e Infraestructura quedan muy cerca: en Día la marca y el aviso son el mismo color. En el mapa los puntos solo se distinguían por el color, el filtro de una categoría se rellenaba con el suyo y parecía un botón, y «Simulado» y «Solo en tu teléfono» iban en ámbar sin advertir de nada. Los colores de categoría y de emergencia son fijos (ADR-118), así que cambiar tonos no lo resuelve.
+
+**Alternativas descartadas.**
+
+- *Cambiar el color fijo de Infraestructura* — Las categorías ya se reconocen por su color y otro tono chocaría con otra; además no ayuda a quien no distingue los colores.
+- *Dibujar el icono en una capa aparte, encima del círculo* — Los avisos de una misma cuadra se tapan entre sí: el icono del punto de abajo saldría encima del de arriba, con la categoría equivocada.
+- *Pintar los iconos con <canvas> y leer los píxeles* — Algunos navegadores alteran esa lectura para que no identifique al teléfono, y el punto del aviso podría salir roto.
+
+**Decision.** Cada punto del mapa es una sola imagen: el disco del color fijo de su categoría, el contorno del estilo y el icono de la categoría dentro. La calcula src/lib/mapa/marcas.ts sin usar <canvas>, y el mapa ligero usa el mismo dibujo en SVG. En los filtros la categoría lleva siempre su icono; elegida, va con tinte sobre superficie opaca y borde de su color, nunca rellena. Los contactos del Círculo y su radio usan el color del texto, y el de alerta si tienen un aviso cerca. «Simulado» y «Solo en tu teléfono» van en gris: siguen siempre a la vista (ADR-007), pero informan, no advierten. Los colores fijos de ADR-118 no cambian.
+
+**Consecuencias.**
+
+- El punto crece de 15 a 22 px de diámetro para que el icono se lea; el seleccionado es 1,36 veces mayor (antes 1,47). El área de toque queda en 44 px.
+- Los filtros miden unos 22 px más cada uno: a 360 px, «Infraestructura» se ve cortado hasta deslizar la tira, que antes solo ocultaba «Sentido».
+- Los tres dibujos están escritos dos veces, en Icono.tsx y en marcas.ts con líneas rectas: si cambia el icono de una categoría hay que cambiar los dos.
+- En el mapa ligero los círculos de contacto y de precisión siguen ahora al estilo elegido: su clase no llegaba al círculo y mandaba un color de respaldo.
+- Otros textos en ámbar que sí advierten (el IGP no responde, borrador en revisión, ubicación imprecisa) no cambian; en Día comparten color con la marca y los distingue el texto.
+
+**Costo de revertir.** Bajo: volver a la capa de círculos y a las clases anteriores.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/lib/mapa/marcas.ts`, `src/lib/mapa/marcas.test.ts`, `src/components/mapa/mapcn/mapa.tsx`, `src/components/mapa/MapaLeaflet.tsx`, `src/components/ui/GrupoChips.tsx`, `src/components/ui/Etiqueta.tsx`
+
+> **Necesita decision humana:** Confirmar en pantalla el tamaño de los puntos con icono y que «Simulado» en gris siga notándose lo suficiente.
