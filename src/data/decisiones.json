@@ -3798,6 +3798,46 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "José: confirmar que los permisos sin cuenta se vuelvan a aceptar y que los contactos sin cuenta pasen a la primera que entra."
+    },
+    {
+      "id": "ADR-140",
+      "titulo": "Solo se publica o confirma con un punto leído hace poco, y confirmar exige un margen de 150 m como mucho",
+      "fecha": "2026-12-24",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "El teléfono guarda el último punto aunque la persona se mueva, y un aviso queda fijo en el mapa. Se podía publicar con un punto de 10 o 15 minutos sin saberlo. Además, bajo techo el GPS preciso suele tardar o fallar, y la ubicación por wifi o antenas llega con más margen de error, mientras que confirmar un aviso ajeno exige estar a menos de 300 m.",
+      "opciones": [
+        {
+          "nombre": "Dejar pasar cualquier punto y mostrar su edad",
+          "descartada_porque": "Quien reporta apurado no lee la edad, y el aviso saldría donde ya no está."
+        },
+        {
+          "nombre": "Exigir siempre el GPS preciso",
+          "descartada_porque": "Dentro de casa la persona quedaría repitiendo la misma lectura sin poder publicar ni confirmar."
+        },
+        {
+          "nombre": "Aceptar al confirmar un margen de hasta 300 m, igual que la regla",
+          "descartada_porque": "Con ese margen la persona podría estar a 600 m del hecho: «estuve ahí» dejaría de significar algo."
+        }
+      ],
+      "decision": "Un punto vale 3 minutos para publicar y para confirmar. Si venció, la app lee otro: primero con el GPS preciso y, si falla por tiempo o por señal, una vez sin alta precisión. Publicar muestra el margen y no lo limita. Confirmar rechaza un margen mayor de 150 m, la mitad del radio de la regla, y lo dice. Está en src/lib/punto-para-reportar.ts.",
+      "consecuencias": [
+        "Quien usa una computadora sin GPS puede publicar, pero a menudo no podrá confirmar avisos ajenos.",
+        "El margen lo revisa solo la app: el servidor recibe el punto sin su margen y aplica los 300 m como antes.",
+        "Leer otra vez puede tomar hasta 20 segundos si fallan los dos intentos."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: son dos constantes en un archivo.",
+      "criterios_rubrica": [
+        "ux"
+      ],
+      "evidencia": [
+        "src/lib/punto-para-reportar.ts",
+        "src/lib/punto-para-reportar.test.ts",
+        "src/components/reportar/FlujoReporte.tsx"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "José: confirmar los 3 minutos y los 150 m de margen para confirmar."
     }
   ]
 }

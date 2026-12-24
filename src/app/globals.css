@@ -120,6 +120,11 @@ body {
   overscroll-behavior-y: none;
 }
 
+/* Con el aviso de sesión pegado arriba (AvisoSesion), lo que recibe el foco no queda debajo de él. */
+html:has([data-aviso-sesion]) {
+  scroll-padding-top: 8rem;
+}
+
 body {
   /* Sin scroll horizontal en 360 px, pase lo que pase. */
   overflow-x: hidden;

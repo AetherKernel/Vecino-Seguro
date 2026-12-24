@@ -33,6 +33,21 @@ export function esCirculoAjeno(
   };
 }
 
+/** ¿Alguna cuenta tiene aquí su Círculo? Dice si a este teléfono le importa que se pierda la sesión. */
+export function hayCirculoConCuenta(almacen?: AlmacenLegible): boolean {
+  try {
+    const mirar: AlmacenLegible = almacen ?? window.localStorage;
+    for (let i = 0; i < mirar.length; i += 1) {
+      const clave = mirar.key(i);
+      if (!clave || !CLAVE_DE_CIRCULO_CON_CUENTA.test(clave)) continue;
+      if (!VALORES_VACIOS.has(mirar.getItem?.(clave) ?? "")) return true;
+    }
+  } catch {
+    // Sin poder mirar no se alarma a nadie.
+  }
+  return false;
+}
+
 /** Quita las claves de la app de un almacén, salvo las que haya que conservar, y devuelve cuántas quitó. */
 export function borrarClavesDeLaApp(
   almacen: AlmacenBorrable,

@@ -83,6 +83,7 @@ export function loQueNoSeBorra(modoApi: boolean): readonly string[] {
       : []),
     "Tu cuenta de Google y el permiso que le diste a Vecino Seguro: para quitarlo, entra a la configuración de tu cuenta de Google.",
     "Lo que otra persona ya vio o guardó en su teléfono.",
+    "Si otra cuenta usó la app en este teléfono, su Círculo y los reportes que guardó aquí se quedan. Para quitarlos, cierra la sesión, vuelve a esta página y toca «Borrar solo lo de este teléfono».",
     "Los permisos del navegador (ubicación, notificaciones) y la copia de la app instalada: se quitan desde los ajustes del navegador o desinstalándola.",
     "Los registros técnicos y las estadísticas de visitas del alojamiento (Vercel), que pueden incluir tu dirección de internet.",
     ...LO_ANTERIOR_A_ESTA_VERSION,

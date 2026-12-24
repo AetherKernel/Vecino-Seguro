@@ -8,6 +8,9 @@ const PLAZO_MS = 8_000;
 /** Lo que contestó el servidor. `sin_respuesta` no dice nada de la sesión: hay que volver a preguntar. */
 export type RespuestaDeSesion = "hay" | "no_hay" | "sin_respuesta";
 
+/** Lo que hay que decir: nada, que no se sabe si hay sesión, o que el servidor confirmó que no la hay. */
+export type EstadoDeSesion = "normal" | "sin_comprobar" | "cerrada";
+
 /**
  * Pregunta por la sesión distinguiendo «no hay» de «no se pudo saber», que next-auth junta en un mismo
  * `null`. No usa `getSession()`: esa avisa a las demás ventanas también cuando falla, y las que
@@ -36,12 +39,12 @@ export async function preguntarSesion(): Promise<RespuestaDeSesion> {
 export function recuperarSesion(opciones: {
   preguntar: () => Promise<RespuestaDeSesion>;
   releer: () => Promise<unknown>;
-  /** `true` mientras no se sabe si hay sesión. */
-  avisar: (sinComprobar: boolean) => void;
+  avisar: (estado: EstadoDeSesion) => void;
 }): () => void {
   let parado = false;
   let preguntando = false;
   let otraVez = false;
+  let dicho = false;
 
   const intentar = async (): Promise<void> => {
     if (preguntando) {
@@ -59,10 +62,14 @@ export function recuperarSesion(opciones: {
     if (parado) return;
     if (respuesta === "no_hay") {
       parar();
-      opciones.avisar(false);
+      // Si el aviso ya estaba a la vista, quitarlo sin más parecería que todo se arregló.
+      opciones.avisar(dicho ? "cerrada" : "normal");
       return;
     }
-    if (respuesta === "sin_respuesta") opciones.avisar(true);
+    if (respuesta === "sin_respuesta") {
+      dicho = true;
+      opciones.avisar("sin_comprobar");
+    }
     if (otraVez) {
       otraVez = false;
       if (respuesta === "sin_respuesta") void intentar();

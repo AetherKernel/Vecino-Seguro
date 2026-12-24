@@ -59,7 +59,7 @@ export function SesionProvider({
   return (
     <ContextoGoogle.Provider value={disponible}>
       <SessionProvider>
-        <AvisoSesion />
+        <AvisoSesion conLogin={disponible} />
         {children}
       </SessionProvider>
     </ContextoGoogle.Provider>

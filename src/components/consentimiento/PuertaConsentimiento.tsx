@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { signOut } from "next-auth/react";
 import { useLayoutEffect, useState, type ReactNode } from "react";
 import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
+import { useCerrarSesion } from "@/components/cuenta/useCerrarSesion";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { Boton } from "@/components/ui/Boton";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
@@ -44,6 +44,7 @@ function Formulario({ oculto }: { oculto: boolean }) {
   const [verProveedores, setVerProveedores] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { cerrando, problema, cerrar } = useCerrarSesion();
 
   // Sale cuando responde el servidor: si ya se había bajado en la app, abriría a la mitad y sin
   // los números a la vista.
@@ -130,13 +131,16 @@ function Formulario({ oculto }: { oculto: boolean }) {
       >
         {guardando ? "Guardando…" : "Aceptar y continuar"}
       </Boton>
-      <Boton
-        onClick={() => void signOut({ redirectTo: "/" })}
-        variante="secundario"
-        className="mt-2 w-full"
-      >
-        Cerrar sesión
+      <Boton cargando={cerrando} onClick={cerrar} variante="secundario" className="mt-2 w-full">
+        {cerrando ? "Cerrando…" : "Cerrar sesión"}
       </Boton>
+      {problema ? (
+        <div role="alert" className="mt-2">
+          <Aviso tono="alerta" icono="alerta">
+            {problema}
+          </Aviso>
+        </div>
+      ) : null}
       <p className="mt-2 text-center">
         <BotonEnlace
           href="/borrar-cuenta"

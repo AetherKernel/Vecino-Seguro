@@ -4,7 +4,8 @@
 
 import { LIMITES_ANTISYBIL } from "@/lib/antisybil";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useSession } from "next-auth/react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { HospitalesCercanos } from "@/components/emergencia/HospitalesCercanos";
 import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
@@ -17,13 +18,22 @@ import { CampoArea, CampoLista } from "@/components/ui/Campo";
 import { GrupoChips } from "@/components/ui/GrupoChips";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato, EtiquetaSimulado, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
+import {
+  anotarFoto,
+  borradorEnElServidor,
+  escribirBorrador,
+  leerBorrador,
+  olvidarBorrador,
+  suscribirBorrador,
+  type BorradorReporte,
+} from "@/lib/borrador-reporte";
 import { CATEGORIAS, esIdCategoria, obtenerCategoria, tinte } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import { TEXTO_ETAPA, type EtapaFlujo, type ResultadoFlujo } from "@/lib/flujo-reporte";
 import { abreviarHash } from "@/lib/formato";
 import { formatearCoordenada } from "@/lib/geo";
-import { esReciente, puntoReciente } from "@/lib/punto-para-reportar";
 import { limpiarYComprimirImagen } from "@/lib/imagen";
+import { esReciente, leerPunto, puntoReciente } from "@/lib/punto-para-reportar";
 import type { Coordenada, IdCategoria } from "@/lib/tipos";
 import { PASOS_PARA_ACTIVAR_UBICACION } from "@/lib/circulo-compartir";
 import { describirZona, listaDistritos } from "@/lib/zonas";
@@ -69,10 +79,24 @@ export function FlujoReporte() {
       ? preseleccion
       : null;
 
-  const [paso, setPaso] = useState<Paso>(categoriaPrevia ? "detalle" : "categoria");
-  const [categoria, setCategoria] = useState<IdCategoria | null>(categoriaPrevia);
-  const [descripcion, setDescripcion] = useState("");
-  const [archivo, setArchivo] = useState<File | null>(null);
+  // Lo escrito y la foto viven fuera de esta pantalla (`borrador-reporte.ts`): si la sesión se cae un
+  // momento al volver de la cámara, la puerta de acceso la quita y al volver la sesión sigue todo aquí.
+  const { data: sesion } = useSession();
+  const cuenta = sesion?.user?.id ?? null;
+  const borrador = useSyncExternalStore(
+    suscribirBorrador,
+    () => leerBorrador(cuenta),
+    borradorEnElServidor,
+  );
+  const { descripcion, archivo } = borrador;
+  const categoria = borrador.categoria ?? categoriaPrevia;
+  const anotar = (parte: Partial<BorradorReporte>) =>
+    escribirBorrador(cuenta, { categoria, ...parte });
+  const setDescripcion = (texto: string) => anotar({ descripcion: texto });
+
+  const [pasoElegido, setPaso] = useState<Paso>(categoria ? "detalle" : "categoria");
+  // Sin categoría no hay detalle que mostrar: el borrador se olvidó mientras tanto.
+  const paso = pasoElegido === "detalle" && !categoria ? "categoria" : pasoElegido;
   const [vistaPrevia, setVistaPrevia] = useState<string | null>(null);
   /** La foto se esta limpiando y comprimiendo (ADR-056). */
   const [procesandoFoto, setProcesandoFoto] = useState(false);
@@ -84,6 +108,10 @@ export function FlujoReporte() {
   const [estadoGps, setEstadoGps] = useState<"inactivo" | "buscando" | "listo" | "error">(
     "inactivo",
   );
+  /** La persona tocó «Reintentar GPS» y todavía no hay respuesta. */
+  const [reintentando, setReintentando] = useState(false);
+  /** Se tocó «Publicar» con un punto vencido: hay que decir por qué no salió. */
+  const [puntoVencido, setPuntoVencido] = useState(false);
   const [etapa, setEtapa] = useState<EtapaFlujo>("validando");
   const [resultado, setResultado] = useState<ResultadoFlujo | null>(null);
 
@@ -91,36 +119,42 @@ export function FlujoReporte() {
   /** Cuándo se leyó el punto que está en pantalla. */
   const leidoEn = useRef<number | null>(null);
 
-  const pedirUbicacion = useCallback(() => {
-    const alFallar = (sinPermiso: boolean) => {
+  /** Cada lectura lleva su número: si se pide otra, lo que conteste la anterior ya no cuenta. */
+  const lecturaVigente = useRef(0);
+  const pedirUbicacion = useCallback(async () => {
+    const mia = ++lecturaVigente.current;
+    setEstadoGps("buscando");
+    try {
+      const lectura = await leerPunto();
+      if (mia !== lecturaVigente.current) return;
+      setCoordenada(lectura.coordenada);
+      setPrecisionM(lectura.precisionM);
+      leidoEn.current = lectura.leidoEn;
+      setEstadoGps("listo");
+    } catch (fallo) {
+      if (mia !== lecturaVigente.current) return;
       // Un punto viejo pondría el aviso donde la persona ya no está: se queda solo si es de hace poco.
-      if (sinPermiso || !esReciente(leidoEn.current, Date.now())) {
+      if (fallo === "sin_permiso" || !esReciente(leidoEn.current, Date.now())) {
         setCoordenada(null);
         setPrecisionM(null);
       }
       setEstadoGps("error");
-    };
-    if (!("geolocation" in navigator)) {
-      alFallar(true);
-      return;
     }
-    setEstadoGps("buscando");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCoordenada({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-        // La precision la reporta el navegador. En un telefono con GPS son metros;
-        // en una laptop, que se ubica por wifi o IP, pueden ser kilometros — y ahi el
-        // distrito detectado no va a ser el correcto por mas fina que sea nuestra lista.
-        // Mostrarla es lo que permite al vecino saber si puede confiar en el resultado.
-        setPrecisionM(Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null);
-        leidoEn.current = Date.now();
-        setEstadoGps("listo");
-      },
-      (error) => alFallar(error.code === error.PERMISSION_DENIED),
-      // maximumAge: 0 evita que el navegador reutilice una posicion vieja y ya invalida.
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
-    );
+    setReintentando(false);
   }, []);
+
+  /** Lo pidió la persona porque el punto en pantalla no le sirve: «Publicar» espera la respuesta. */
+  const reintentarGps = () => {
+    setReintentando(true);
+    void pedirUbicacion();
+  };
+
+  /** El punto en pantalla ya venció: se suelta y se lee otro, sin tocar el texto ni la foto. */
+  const soltarPuntoVencido = () => {
+    setCoordenada(null);
+    setPrecisionM(null);
+    void pedirUbicacion();
+  };
 
   // Al cambiar de paso el contenido anterior desaparece: el foco pasa al paso nuevo para que
   // el teclado y el lector de pantalla no vuelvan al inicio de la página (V1-028).
@@ -146,7 +180,7 @@ export function FlujoReporte() {
       leidoEn.current = compartida.actualizadoEn;
       setEstadoGps("listo");
     }
-    pedirUbicacion();
+    void pedirUbicacion();
   }, [compartida, estadoGps, paso, pedirUbicacion]);
 
   useEffect(() => {
@@ -160,11 +194,12 @@ export function FlujoReporte() {
   }, [archivo]);
 
   const reiniciar = () => {
+    olvidarBorrador();
+    lecturaVigente.current += 1;
     setPaso("categoria");
-    setCategoria(null);
-    setDescripcion("");
-    setArchivo(null);
     setErrorFoto(null);
+    setReintentando(false);
+    setPuntoVencido(false);
     setCoordenada(null);
     setPrecisionM(null);
     leidoEn.current = null;
@@ -175,6 +210,13 @@ export function FlujoReporte() {
 
   const enviar = async () => {
     if (!categoria || !coordenada) return;
+    if (!esReciente(leidoEn.current, Date.now())) {
+      setPuntoVencido(true);
+      setPaso("detalle");
+      soltarPuntoVencido();
+      return;
+    }
+    setPuntoVencido(false);
     setPaso("enviando");
     setEtapa("validando");
 
@@ -196,6 +238,8 @@ export function FlujoReporte() {
       navigator.vibrate(res.ok ? [40, 60, 40] : 180);
     }
 
+    // Ya está publicado: si esta pantalla se quitó mientras se enviaba, no puede ofrecerse otra vez.
+    if (res.ok) olvidarBorrador();
     setResultado(res);
     setPaso("resultado");
   };
@@ -226,10 +270,9 @@ export function FlujoReporte() {
               // Si lo escrito venia de un chip de la categoria anterior, se limpia: si no,
               // "Robo en curso" acabaria publicado como descripcion de un poste sin luz.
               // Lo que la persona escribio a mano se respeta.
-              if (categoria && obtenerCategoria(categoria).sugerencias.includes(descripcion)) {
-                setDescripcion("");
-              }
-              setCategoria(c.id);
+              const eraDeUnChip =
+                categoria !== null && obtenerCategoria(categoria).sugerencias.includes(descripcion);
+              anotar({ categoria: c.id, ...(eraDeUnChip ? { descripcion: "" } : {}) });
               setPaso("detalle");
             }}
             className="tarjeta flex w-full flex-wrap items-start gap-3.5 p-4 text-left transition motion-safe:active:scale-[0.99]"
@@ -261,7 +304,7 @@ export function FlujoReporte() {
 
   if (paso === "detalle" && categoria) {
     const cat = obtenerCategoria(categoria);
-    const listoParaEnviar = coordenada !== null;
+    const listoParaEnviar = coordenada !== null && !reintentando;
     const queViste =
       categoria === "sismo_sentido" ? "Qué tan fuerte lo sentiste" : "Qué viste (opcional)";
 
@@ -334,12 +377,14 @@ export function FlujoReporte() {
 
               setErrorFoto(null);
               setProcesandoFoto(true);
+              // Deja el borrador creado: la foto se anota ahí aunque esta pantalla ya no esté.
+              anotar({});
               try {
                 // El original nunca sigue viaje (ADR-056): lo que se guarda, se
                 // previsualiza y se sube es la copia sin EXIF/GPS y comprimida.
-                setArchivo(await limpiarYComprimirImagen(crudo));
+                anotarFoto(cuenta, await limpiarYComprimirImagen(crudo));
               } catch {
-                setArchivo(null);
+                anotarFoto(cuenta, null);
                 setErrorFoto("No se pudo procesar esa imagen. Intenta con otra foto.");
               } finally {
                 setProcesandoFoto(false);
@@ -355,7 +400,7 @@ export function FlujoReporte() {
               />
               {/* Fondo propio: el botón va sobre la foto, que puede ser de cualquier color. */}
               <span className="absolute right-2 top-2 rounded-full bg-fondo">
-                <Boton variante="icono" onClick={() => setArchivo(null)} aria-label="Quitar foto">
+                <Boton variante="icono" onClick={() => anotar({ archivo: null })} aria-label="Quitar foto">
                   <Icono nombre="cerrar" className="h-4 w-4" />
                 </Boton>
               </span>
@@ -394,10 +439,10 @@ export function FlujoReporte() {
                 {estadoGps === "error" ? (
                   <div role="alert" className="mb-3 space-y-2.5">
                     <Aviso tono="alerta" icono="ubicacion">
-                      No pudimos saber dónde estás ahora. Este es el último punto que tenemos, de hace
-                      unos minutos como mucho. Si ya te moviste, toca «Reintentar GPS» antes de publicar.
+                      No pudimos saber dónde estás ahora. Este es el último punto que tenemos y vale por
+                      pocos minutos. Si ya te moviste, toca «Reintentar GPS» antes de publicar.
                     </Aviso>
-                    <Boton onClick={pedirUbicacion} variante="secundario" className="w-full">
+                    <Boton onClick={reintentarGps} variante="secundario" className="w-full">
                       Reintentar GPS
                     </Boton>
                   </div>
@@ -488,12 +533,14 @@ export function FlujoReporte() {
                   </p>
                 ) : null}
                 <FilaBotones>
-                  <Boton onClick={pedirUbicacion} variante="secundario">
+                  <Boton onClick={reintentarGps} variante="secundario">
                     Reintentar GPS
                   </Boton>
                   {CONFIG.datosDemo ? (
                     <Boton
                       onClick={() => {
+                        lecturaVigente.current += 1;
+                        setReintentando(false);
                         setCoordenada(UBICACION_DEMO);
                         leidoEn.current = Date.now();
                         setEstadoGps("listo");
@@ -515,6 +562,12 @@ export function FlujoReporte() {
           alcance del pulgar. Se ancla por encima de la barra de pestanas.
         */}
         <div className="sticky bottom-[calc(var(--alto-barra)+env(safe-area-inset-bottom,0px)+0.5rem)] z-10 -mx-4 bg-fondo px-4 pb-2 pt-3">
+          {puntoVencido ? (
+            <p role="alert" className="mb-2 text-xs leading-relaxed text-ambar">
+              No se publicó porque tu ubicación era de hace más de 3 minutos. Lo que escribiste y tu foto
+              siguen aquí: cuando salga la nueva, vuelve a tocar «Publicar reporte».
+            </p>
+          ) : null}
           <Boton
             disabled={!listoParaEnviar}
             onClick={() => void enviar()}
@@ -629,6 +682,7 @@ export function FlujoReporte() {
               setResultado(null);
               setPaso("detalle");
               if (esFalloTecnico) void enviar();
+              else if (!esReciente(leidoEn.current, Date.now())) soltarPuntoVencido();
             }}
             inmediato
             className="w-full"

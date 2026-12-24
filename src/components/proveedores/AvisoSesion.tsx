@@ -1,25 +1,38 @@
 "use client";
 
+import { Boton } from "@/components/ui/Boton";
 import { Aviso } from "@/components/ui/primitivos";
-import { useSesionSinComprobar } from "./useSesionSinComprobar";
+import { useEstadoDeSesion } from "./useEstadoDeSesion";
 
 /**
  * En todas las pantallas, porque quien compartía su ubicación puede estar en cualquiera. Ocupa su sitio
  * arriba en vez de flotar, para no tapar los teléfonos de emergencia, y se queda a la vista al bajar.
  */
-export function AvisoSesion() {
-  const sinComprobar = useSesionSinComprobar();
+export function AvisoSesion({ conLogin }: { conLogin: boolean }) {
+  const { estado, entendido } = useEstadoDeSesion(conLogin);
 
   // La región existe siempre: si naciera con el texto, algunos lectores de pantalla no lo leerían.
   return (
     <div role="alert" className="sticky top-0 z-40 lateral:pl-60">
-      {sinComprobar ? (
-        <div className="bg-fondo px-4 pb-2 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)]">
+      {estado === "normal" ? null : (
+        <div
+          data-aviso-sesion
+          className="bg-fondo px-4 pb-2 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)]"
+        >
           <Aviso tono="alerta" icono="alerta">
-            No pudimos comprobar tu sesión. Si compartías tu ubicación, ahora no se está enviando.
+            {estado === "sin_comprobar" ? (
+              "No pudimos comprobar tu sesión. Seguimos intentando; revisa tu conexión. Si compartías tu ubicación, ahora no se está enviando."
+            ) : (
+              <>
+                <p>Tu sesión se cerró. Si compartías tu ubicación, entra de nuevo para seguir.</p>
+                <Boton onClick={entendido} variante="texto">
+                  Entendido
+                </Boton>
+              </>
+            )}
           </Aviso>
         </div>
-      ) : null}
+      )}
     </div>
   );
 }

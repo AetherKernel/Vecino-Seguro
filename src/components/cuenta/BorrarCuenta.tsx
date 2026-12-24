@@ -1,12 +1,12 @@
 "use client";
 
-import { signOut } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { Aviso } from "@/components/ui/primitivos";
 import { borrarDelTelefono, TELEFONO_SIN_BORRAR, terminarBorrado } from "@/lib/borrado-cuenta";
+import { cerrarSesion } from "@/lib/cerrar-sesion";
 import { CONFIG } from "@/lib/config";
 import { borrarDatosLocales } from "@/lib/datos-locales";
 import { cargarIdentidadExistente } from "@/lib/identidad";
@@ -66,7 +66,7 @@ export function BorrarCuenta({
               borrarTodo: (conservar) => borrarDatosLocales(undefined, conservar),
               olvidarMemoria: () => obtenerAdaptadorDeRegistro().olvidarMemoria?.(),
             }),
-          cerrarSesion: cuenta ? () => signOut({ redirectTo: "/borrar-cuenta?listo=1" }) : null,
+          cerrarSesion: cuenta ? () => cerrarSesion({ redirectTo: "/borrar-cuenta?listo=1" }) : null,
           // Recarga completa: así ninguna pantalla vuelve a escribir lo recién borrado.
           irAListo: () => window.location.assign("/borrar-cuenta?listo=1"),
         });

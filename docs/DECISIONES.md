@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**91 decisiones registradas · 47 esperan validacion humana**
+**92 decisiones registradas · 48 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -57,6 +57,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-134 | Con la app oculta, el Círculo solo sigue consultando si puede avisar de un reporte cerca de un contacto | José: confirmar los 60 s con la app oculta y que se acepta el límite: si el teléfono congela la página, el aviso no sale hasta volver a abrirla. |
 | ADR-138 | Con el GPS apagado o sin permiso, el Círculo deja de enviar el último punto | José: confirmar el minuto de espera antes de dejar de enviar cuando el GPS solo da errores. |
 | ADR-139 | El Círculo se guarda por cuenta: quien entra después no comparte con los contactos de la persona anterior | José: confirmar que los permisos sin cuenta se vuelvan a aceptar y que los contactos sin cuenta pasen a la primera que entra. |
+| ADR-140 | Solo se publica o confirma con un punto leído hace poco, y confirmar exige un margen de 150 m como mucho | José: confirmar los 3 minutos y los 150 m de margen para confirmar. |
 
 ## Indice
 
@@ -153,6 +154,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-134](#adr-134) | Con la app oculta, el Círculo solo sigue consultando si puede avisar de un reporte cerca de un contacto | IA | propuesta | alta | Producto y UX |
 | [ADR-138](#adr-138) | Con el GPS apagado o sin permiso, el Círculo deja de enviar el último punto | IA | propuesta | alta | Producto y UX |
 | [ADR-139](#adr-139) | El Círculo se guarda por cuenta: quien entra después no comparte con los contactos de la persona anterior | IA | propuesta | media | Producto y UX |
+| [ADR-140](#adr-140) | Solo se publica o confirma con un punto leído hace poco, y confirmar exige un margen de 150 m como mucho | IA | propuesta | alta | Producto y UX |
 
 ---
 
@@ -3072,3 +3074,35 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/circulo-repositorio.ts`, `src/lib/circulo-repositorio.test.ts`, `src/components/proveedores/CirculoProvider.tsx`
 
 > **Necesita decision humana:** José: confirmar que los permisos sin cuenta se vuelvan a aceptar y que los contactos sin cuenta pasen a la primera que entra.
+
+---
+
+## ADR-140
+
+### Solo se publica o confirma con un punto leído hace poco, y confirmar exige un margen de 150 m como mucho
+
+`2026-12-24` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** El teléfono guarda el último punto aunque la persona se mueva, y un aviso queda fijo en el mapa. Se podía publicar con un punto de 10 o 15 minutos sin saberlo. Además, bajo techo el GPS preciso suele tardar o fallar, y la ubicación por wifi o antenas llega con más margen de error, mientras que confirmar un aviso ajeno exige estar a menos de 300 m.
+
+**Alternativas descartadas.**
+
+- *Dejar pasar cualquier punto y mostrar su edad* — Quien reporta apurado no lee la edad, y el aviso saldría donde ya no está.
+- *Exigir siempre el GPS preciso* — Dentro de casa la persona quedaría repitiendo la misma lectura sin poder publicar ni confirmar.
+- *Aceptar al confirmar un margen de hasta 300 m, igual que la regla* — Con ese margen la persona podría estar a 600 m del hecho: «estuve ahí» dejaría de significar algo.
+
+**Decision.** Un punto vale 3 minutos para publicar y para confirmar. Si venció, la app lee otro: primero con el GPS preciso y, si falla por tiempo o por señal, una vez sin alta precisión. Publicar muestra el margen y no lo limita. Confirmar rechaza un margen mayor de 150 m, la mitad del radio de la regla, y lo dice. Está en src/lib/punto-para-reportar.ts.
+
+**Consecuencias.**
+
+- Quien usa una computadora sin GPS puede publicar, pero a menudo no podrá confirmar avisos ajenos.
+- El margen lo revisa solo la app: el servidor recibe el punto sin su margen y aplica los 300 m como antes.
+- Leer otra vez puede tomar hasta 20 segundos si fallan los dos intentos.
+
+**Costo de revertir.** Bajo: son dos constantes en un archivo.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `src/lib/punto-para-reportar.ts`, `src/lib/punto-para-reportar.test.ts`, `src/components/reportar/FlujoReporte.tsx`
+
+> **Necesita decision humana:** José: confirmar los 3 minutos y los 150 m de margen para confirmar.

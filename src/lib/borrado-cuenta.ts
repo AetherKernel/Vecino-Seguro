@@ -37,8 +37,8 @@ export const TELEFONO_SIN_BORRAR =
 const PLAZO_SESION_MS = 5_000;
 
 /**
- * Si la consulta de sesión falla al abrir la página, la app cree que no hay ninguna y no vuelve a
- * preguntar. Antes de borrar «sin entrar» se pregunta otra vez: con la sesión abierta toca «Borrar mi
+ * Si la consulta de sesión falla al abrir la página, la app cree que no hay ninguna hasta que
+ * vuelva la red. Antes de borrar «sin entrar» se pregunta otra vez: con la sesión abierta toca «Borrar mi
  * cuenta», que respeta lo de otras cuentas y la cierra. Sin respuesta se sigue: es lo que se ve.
  */
 export async function haySesionAbierta(preguntar: () => Promise<unknown>): Promise<boolean> {
