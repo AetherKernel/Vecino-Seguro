@@ -53,4 +53,10 @@ describe("Editor de estilos propios (ADR-121)", () => {
     expect(p).toContain('import("@/lib/estilos/propios")');
     expect(p).toContain("hayEstilosPropios()");
   });
+
+  it("con letra grande, el nombre del estilo pasa a su propio renglón en vez de desaparecer", () => {
+    const e = leer("src/components/cuenta/EditorEstilo.tsx");
+    expect(e).toContain("tarjeta flex flex-wrap items-center gap-2 p-2");
+    expect(e).toContain("min-w-[min(100%,8rem)] flex-1 truncate");
+  });
 });

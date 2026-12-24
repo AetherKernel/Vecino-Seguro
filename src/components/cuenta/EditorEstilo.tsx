@@ -406,8 +406,8 @@ export function EditorEstilo() {
       ) : (
         <ul className="space-y-2">
           {propios.map((p) => (
-            <li key={p.id} className="tarjeta flex items-center gap-2 p-2">
-              <span className="min-w-0 flex-1 truncate text-sm font-semibold text-texto">
+            <li key={p.id} className="tarjeta flex flex-wrap items-center gap-2 p-2">
+              <span className="min-w-[min(100%,8rem)] flex-1 truncate text-sm font-semibold text-texto">
                 {p.nombre}
               </span>
               <Boton
