@@ -38,7 +38,7 @@ export interface AlmacenLocal {
   limpiar(): void;
 }
 
-const CLAVE_V2 = "vecino-seguro:registro-local:v2";
+export const CLAVE_V2 = "vecino-seguro:registro-local:v2";
 /** Clave anterior: una lista de reportes con recibo de cadena (ADR-009). */
 const CLAVE_V1 = "vecino-seguro:reportes:v1";
 

@@ -2,7 +2,7 @@ import { CONFIG } from "../config";
 import { construirReportesSembrados } from "../seed";
 import { crearAdaptadorApi } from "./api";
 import type { AdaptadorRegistro } from "./adaptador";
-import { crearAlmacenNavegador } from "./local";
+import { CLAVE_V2, crearAlmacenNavegador } from "./local";
 import { crearAdaptadorSimulado } from "./simulado";
 
 export type {
@@ -15,6 +15,19 @@ export type {
 } from "./adaptador";
 
 let cache: AdaptadorRegistro | null = null;
+
+/**
+ * Cada ventana guarda en memoria lo que leyo. Si en otra se borra todo, esta tiene que soltarlo: si
+ * no, su proxima escritura devuelve al telefono lo recien borrado. Solo al borrarse la clave y no en
+ * cada escritura, para no perder lo que aqui no se pudo guardar por falta de espacio.
+ */
+function soltarSiOtraVentanaBorra(registro: AdaptadorRegistro): void {
+  if (typeof window === "undefined") return;
+  window.addEventListener("storage", (e) => {
+    // `key` es null cuando se vacia el almacen entero.
+    if (e.key === null || (e.key === CLAVE_V2 && e.newValue === null)) registro.olvidarMemoria?.();
+  });
+}
 
 /**
  * Unico punto de entrada al registro. Las pantallas llaman a esto y nunca importan una
@@ -34,5 +47,6 @@ export function obtenerAdaptadorDeRegistro(): AdaptadorRegistro {
           sembrar: construirReportesSembrados,
           permitirSemillas: CONFIG.datosDemo,
         });
+  soltarSiOtraVentanaBorra(cache);
   return cache;
 }
