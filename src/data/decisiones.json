@@ -3696,7 +3696,7 @@
           "descartada_porque": "Es lo único que avisaría con la app cerrada, pero el servidor no puede saber qué reporte está cerca: las posiciones le llegan cifradas. Pide un diseño propio."
         }
       ],
-      "decision": "Con la app oculta se pausan sismos, contactos y reportes, y al volver se consulta en el momento. Hay una excepción: si las notificaciones están permitidas y al menos un contacto comparte su ubicación por un vínculo cuyo plazo no venció, o tiene una invitación vigente que puede aceptar en cualquier momento, el Círculo lee contactos y reportes cada 60 s, y la notificación sale. Las dos condiciones se revisan en cada turno. Enviar la posición propia no se pausa nunca. Está en src/lib/sondeo.ts.",
+      "decision": "Con la app oculta se pausan sismos, contactos y reportes, y al volver se consulta en el momento. Hay una excepción: si las notificaciones están permitidas y al menos un contacto comparte su ubicación por un vínculo cuyo plazo no venció, o tiene una invitación vigente que puede aceptar en cualquier momento, el Círculo lee contactos y reportes cada 60 s, y la notificación sale. Las dos condiciones se revisan en cada turno. Enviar la posición propia no se pausa por estar oculta, pero solo sale lo que el GPS leyó hace menos de un minuto (ADR-138). Está en src/lib/sondeo.ts.",
       "consecuencias": [
         "Un reporte cerca de un contacto puede tardar alrededor de un minuto en avisarse con la app oculta.",
         "Límite conocido: el sistema puede congelar o cerrar la página en segundo plano, sobre todo en iPhone y con ahorro de batería. Entonces no hay consultas ni notificación hasta volver a la app; el aviso no está asegurado.",
@@ -3718,15 +3718,19 @@
     },
     {
       "id": "ADR-138",
-      "titulo": "Con el GPS apagado o sin permiso, el Círculo deja de enviar el último punto",
+      "titulo": "Con el GPS apagado, sin permiso o con la app oculta y sin lecturas, el Círculo deja de enviar el último punto",
       "fecha": "2026-12-24",
       "autor": "IA",
       "estado": "propuesta",
-      "contexto": "El teléfono conserva la última coordenada para el mapa y el Círculo la reenviaba cada 20 s con la hora del momento, también con el permiso quitado o el GPS en error. La familia veía «en línea» a la persona en un lugar donde quizá ya no estaba, y quien compartía leía que su ubicación se había enviado.",
+      "contexto": "El teléfono conserva la última coordenada para el mapa y el Círculo la reenviaba cada 20 s con la hora del momento, también con el permiso quitado, el GPS en error o la app oculta sin lecturas nuevas. La familia veía «en línea» a la persona en un lugar donde quizá ya no estaba, y quien compartía leía que su ubicación se había enviado.",
       "opciones": [
         {
           "nombre": "Enviar el punto con la hora de su última lectura",
           "descartada_porque": "El GPS puede no dar lecturas nuevas mientras la persona está quieta: a los 15 minutos la familia la vería «Sin señal» aunque todo funcione."
+        },
+        {
+          "nombre": "No enviar nada con la app oculta",
+          "descartada_porque": "Si el navegador sigue dando lecturas con la app oculta, el punto es verdadero: cortarlo le quita a la familia algo que sí funciona."
         },
         {
           "nombre": "Cortar con el primer error",
@@ -3737,12 +3741,12 @@
           "descartada_porque": "Pide cambiar lo que viaja en el sobre y las dos pantallas. Hoy ve hace cuánto es el último punto y, a los 15 minutos, «Sin señal»."
         }
       ],
-      "decision": "Sin permiso se deja de enviar en el momento. Con errores, si pasa un minuto desde el primero sin ninguna lectura nueva; mientras tanto, y también después, quien comparte pide una lectura suelta cada 20 s para recuperarse. Quien comparte ve el aviso que ya existía: ubicación bloqueada, o que no se pudo saber dónde está. El envío vuelve solo con la siguiente lectura. La regla es `puntoVigente` en src/lib/circulo-compartir.ts.",
+      "decision": "Sin permiso se deja de enviar en el momento, también si se restablece a «preguntar»; cuando vuelve, se sigue la ubicación otra vez. Con errores, se deja de enviar si pasa un minuto desde el primero sin ninguna lectura nueva. Con la app en pantalla, si el GPS lleva más de un minuto callado se pide una lectura suelta en cada turno de 20 s: a quien está quieto le llega, y con el GPS apagado falla y corre ese minuto. Con la app oculta solo sale lo leído hace menos de un minuto, y al volver se pide una lectura y se envía cuando llega. La lectura suelta no acepta una guardada ni abre la ventana del permiso. Al recuperarse se envía enseguida y la pantalla dice «Enviando…». Las reglas están en src/lib/circulo-publicador.ts y src/lib/seguidor-ubicacion.ts.",
       "consecuencias": [
-        "La familia deja de ver «en línea» un punto viejo: ve hace cuánto es y a los 15 minutos «Sin señal».",
-        "Durante el primer minuto de errores todavía puede salir el último punto con la hora actual.",
-        "Límite conocido: si el GPS se apaga y el navegador no avisa ni de un error, no se distingue de estar quieto, y el punto se sigue enviando.",
-        "Mientras el GPS falla, quien comparte gasta algo más de batería por las lecturas sueltas."
+        "La familia deja de ver «en línea» un punto viejo: ve hace cuánto es y a los 15 minutos «Sin señal». También a quien comparte con la app oculta en un teléfono que calla el GPS: es lo que dice el texto que acepta.",
+        "Durante el primer minuto de errores, o de GPS callado, todavía puede salir el último punto con la hora actual.",
+        "Límite conocido: qué navegadores callan el GPS con la app oculta, o no avisan al restablecer el permiso, solo se sabe probando en teléfonos.",
+        "Mientras el GPS falla o calla, quien comparte gasta algo más de batería por las lecturas sueltas."
       ],
       "reversibilidad": "alta",
       "costo_de_revertir": "Bajo: una condición antes de enviar y una constante.",
@@ -3752,11 +3756,15 @@
       "evidencia": [
         "src/lib/circulo-compartir.ts",
         "src/lib/circulo-compartir.test.ts",
+        "src/lib/circulo-publicador.ts",
+        "src/lib/circulo-publicador.test.ts",
+        "src/lib/seguidor-ubicacion.ts",
+        "src/lib/seguidor-ubicacion.test.ts",
         "src/components/proveedores/UbicacionProvider.tsx",
         "src/components/proveedores/CirculoProvider.tsx"
       ],
       "requiere_validacion_humana": true,
-      "nota_para_humano": "José: confirmar el minuto de espera antes de dejar de enviar cuando el GPS solo da errores."
+      "nota_para_humano": "José: confirmar el minuto de espera antes de dejar de enviar cuando el GPS solo da errores, y el mismo minuto para dar por vieja una lectura con la app oculta."
     },
     {
       "id": "ADR-139",

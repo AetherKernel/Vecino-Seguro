@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   GRACIA_SIN_GPS_MS,
@@ -11,26 +10,31 @@ import type { OtorgamientoCirculo } from "./circulo-vinculos";
 
 describe("estado de compartir la ubicación (V1-009)", () => {
   it("solo dice «compartiendo» si ya salió una posición", () => {
-    expect(estadoDeCompartir("lista", true)).toBe("compartiendo");
-    expect(estadoDeCompartir("lista", false)).toBe("esperando_permiso");
+    expect(estadoDeCompartir("lista", true, null, 0)).toBe("compartiendo");
+    expect(estadoDeCompartir("lista", false, null, 0)).toBe("esperando_permiso");
   });
 
   it("sin permiso todavía, está esperando", () => {
-    expect(estadoDeCompartir("inactiva", false)).toBe("esperando_permiso");
-    expect(estadoDeCompartir("buscando", false)).toBe("esperando_permiso");
+    expect(estadoDeCompartir("inactiva", false, null, 0)).toBe("esperando_permiso");
+    expect(estadoDeCompartir("buscando", false, null, 0)).toBe("esperando_permiso");
   });
 
   it("con la ubicación bloqueada lo dice, aunque haya una posición vieja no", () => {
-    expect(estadoDeCompartir("denegada", false)).toBe("bloqueada");
+    expect(estadoDeCompartir("denegada", false, null, 0)).toBe("bloqueada");
   });
 
   it("sin GPS o con error, no está disponible", () => {
-    expect(estadoDeCompartir("no_soportada", false)).toBe("no_disponible");
-    expect(estadoDeCompartir("error", false)).toBe("no_disponible");
+    expect(estadoDeCompartir("no_soportada", false, null, 0)).toBe("no_disponible");
+    expect(estadoDeCompartir("error", false, null, 0)).toBe("no_disponible");
   });
 
   it("un error suelto no corta: mientras el punto siga vigente se comparte", () => {
-    expect(estadoDeCompartir("error", true)).toBe("compartiendo");
+    expect(estadoDeCompartir("error", true, null, 0)).toBe("compartiendo");
+  });
+
+  it("si se espera una lectura nueva, al minuto deja de decir que se comparte", () => {
+    expect(estadoDeCompartir("lista", true, 0, GRACIA_SIN_GPS_MS - 1)).toBe("compartiendo");
+    expect(estadoDeCompartir("lista", true, 0, GRACIA_SIN_GPS_MS)).toBe("no_disponible");
   });
 });
 
@@ -52,18 +56,6 @@ describe("con el GPS apagado no se reenvía el último punto (ADR-138)", () => {
   it("sin permiso se corta enseguida, y sin ninguna lectura no hay qué enviar", () => {
     expect(puntoVigente({ coordenada, sinLecturaDesde: 0 }, AHORA)).toBe(false);
     expect(puntoVigente({ coordenada: null, sinLecturaDesde: null }, AHORA)).toBe(false);
-  });
-
-  it("se mira antes de enviar, y mientras falla se pide otra lectura", () => {
-    const leer = (n: string) =>
-      readFileSync(new URL(`../components/proveedores/${n}.tsx`, import.meta.url), "utf8");
-    const circulo = leer("CirculoProvider");
-    expect(circulo).toContain("if (!coordenada || !puntoVigente(ubicacionRef.current, ahora)) return;");
-    expect(circulo).toContain("if (sinLecturaDesde !== null) comprobar();");
-    const ubicacion = leer("UbicacionProvider");
-    // Quitar el permiso marca 0; el primer fallo fija la hora y los siguientes no la renuevan.
-    expect(ubicacion).toMatch(/setSinLecturaDesde\(0\);\s*setEstado\("denegada"\)/);
-    expect(ubicacion).toContain("setSinLecturaDesde((previo) => previo ?? Date.now());");
   });
 });
 

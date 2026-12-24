@@ -30,12 +30,21 @@ export const puntoVigente = (
   ubicacion.coordenada !== null &&
   (ubicacion.sinLecturaDesde === null || ahora - ubicacion.sinLecturaDesde < GRACIA_SIN_GPS_MS);
 
-/** `hayPosicion` es `puntoVigente`: tener guardado el último punto no alcanza. */
+/**
+ * `hayPosicion` es `puntoVigente`: tener guardado el último punto no alcanza. `sinEnviarDesde` es desde
+ * cuándo se espera una lectura nueva: al minuto ya no se puede decir que se está enviando.
+ */
 export function estadoDeCompartir(
   estado: EstadoDeLaUbicacion,
   hayPosicion: boolean,
+  sinEnviarDesde: number | null,
+  ahora: number,
 ): EstadoDeCompartir {
-  if (hayPosicion) return "compartiendo";
+  if (hayPosicion) {
+    return sinEnviarDesde !== null && ahora - sinEnviarDesde >= GRACIA_SIN_GPS_MS
+      ? "no_disponible"
+      : "compartiendo";
+  }
   switch (estado) {
     case "denegada":
       return "bloqueada";
@@ -108,6 +117,17 @@ export function anotarEnvio(
   const previo = previos[vinculoId];
   return previo && previo.en > envio.en ? previos : { ...previos, [vinculoId]: envio };
 }
+
+/**
+ * Al dejar de enviar a propósito se olvidan los envíos buenos: si no, al retomar se leería como una
+ * falla de conexión lo que solo es viejo. Los demás resultados siguen diciendo algo.
+ */
+export const sinEnviosBuenos = (
+  previos: Record<string, EnvioAlCirculo>,
+): Record<string, EnvioAlCirculo> =>
+  Object.values(previos).some((e) => e.resultado === "ok")
+    ? Object.fromEntries(Object.entries(previos).filter(([, e]) => e.resultado !== "ok"))
+    : previos;
 
 /**
  * El servidor no conoce el vínculo. Desde aquí no se sabe si es de la versión anterior o si lo olvidó

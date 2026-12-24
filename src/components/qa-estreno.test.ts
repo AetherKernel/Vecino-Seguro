@@ -20,7 +20,7 @@ describe("Círculo: aceptar pide la ubicación en el mismo toque (V1-009)", () =
   });
 
   it("solo dice «Compartes tu ubicación» cuando ya salió una posición", () => {
-    expect(fuente).toContain("estadoDeCompartir(ubicacion.estado, puntoVigente(ubicacion, Date.now()))");
+    expect(fuente).toMatch(/estadoDeCompartir\(\s*ubicacion\.estado,\s*puntoVigente\(ubicacion, Date\.now\(\)\),\s*sinEnviarDesde,/);
     expect(fuente).toContain('compartir === "compartiendo"');
     expect(fuente).toContain("Aceptaste compartir tu ubicación con");
     expect(fuente).toContain("PASOS_PARA_ACTIVAR_UBICACION");

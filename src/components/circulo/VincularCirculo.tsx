@@ -543,6 +543,7 @@ export function VincularCirculo() {
     otorgamientos,
     revocarOtorgamiento,
     envios,
+    sinEnviarDesde,
     cortesPendientes,
     permisosSinCuenta,
     olvidarPermisosSinCuenta,
@@ -602,7 +603,12 @@ export function VincularCirculo() {
   }, []);
 
   const activos = otorgamientos.filter((o) => vigenciaDe(o, ahora) === "activo");
-  const compartir = estadoDeCompartir(ubicacion.estado, puntoVigente(ubicacion, Date.now()));
+  const compartir = estadoDeCompartir(
+    ubicacion.estado,
+    puntoVigente(ubicacion, Date.now()),
+    sinEnviarDesde,
+    Date.now(),
+  );
   const envioDe = (o: OtorgamientoCirculo) => estadoDeEnvio(envios[o.vinculoId], o.otorgadoEn, Date.now());
   /** Los alias que están en ese estado, o "" si no hay ninguno. */
   const aliasEn = (estado: EstadoDeEnvio) =>
@@ -725,6 +731,9 @@ export function VincularCirculo() {
             No se está compartiendo nada: la ubicación de este teléfono está bloqueada.{" "}
             {PASOS_PARA_ACTIVAR_UBICACION}
           </Aviso>
+          <Boton onClick={solicitar} variante="secundario" className="mt-2 w-full">
+            Volver a intentar
+          </Boton>
         </div>
       ) : null}
       {activos.length > 0 && compartir === "no_disponible" ? (

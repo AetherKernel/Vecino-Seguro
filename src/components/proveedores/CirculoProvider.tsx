@@ -70,9 +70,11 @@ import {
   claveDePrimerEnvio,
   pendientesDePrimerEnvio,
   puntoVigente,
+  sinEnviosBuenos,
   type EnvioAlCirculo,
 } from "@/lib/circulo-compartir";
 import { crearCortes, type CortePendiente } from "@/lib/circulo-corte";
+import { crearPublicador } from "@/lib/circulo-publicador";
 import {
   leerSobre,
   publicarSobre,
@@ -134,6 +136,8 @@ interface EstadoCirculo {
   olvidarPermisosSinCuenta: () => void;
   /** Último envío a cada vínculo, para no decir que se comparte cuando no sale. */
   envios: Readonly<Record<string, EnvioAlCirculo>>;
+  /** Desde cuando se espera una lectura del GPS para volver a enviar; null si se esta enviando. */
+  sinEnviarDesde: number | null;
   /** Cortes que el canal no confirmo: el ultimo punto puede seguir viendose un rato. */
   cortesPendientes: readonly CortePendiente[];
   agregarContacto: (datos: NuevoContacto) => void;
@@ -218,6 +222,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
   const [otorgamientos, setOtorgamientos] = useState<OtorgamientoCirculo[]>([]);
   const [permisosSinCuenta, setPermisosSinCuenta] = useState(false);
   const [envios, setEnvios] = useState<Record<string, EnvioAlCirculo>>({});
+  const [sinEnviarDesde, setSinEnviarDesde] = useState<number | null>(null);
   const [cortesPendientes, setCortesPendientes] = useState<readonly CortePendiente[]>([]);
   const ultimaRevision = useRef(0);
 
@@ -433,25 +438,20 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     };
   }, [dueno, hayVinculados, listo]);
 
-  // Publicar mi posicion (ADR-046): un sobre cifrado por cada otorgamiento activo.
-  // La vigencia se verifica en cada publicacion, con la lista que se lee del ref al llamar:
-  // una revocacion corta desde la publicacion siguiente, sin closure viejo de por medio.
-  const publicar = useCallback(
-    async (destinatarios: readonly OtorgamientoCirculo[]) => {
-      const { coordenada, precisionM, sinLecturaDesde, comprobar } = ubicacionRef.current;
-      const ahora = Date.now();
-      const deQuien = duenoRef.current;
-      if (deQuien === null) return;
-      if (sinLecturaDesde !== null) comprobar();
-      // Con el GPS apagado, el ultimo punto saldria con la hora de ahora y la familia creeria que
-      // sigue ahi (ADR-138).
-      if (!coordenada || !puntoVigente(ubicacionRef.current, ahora)) return;
-
-      const enviar = async (otorgamiento: OtorgamientoCirculo) => {
+  // Publicar mi posicion (ADR-046): un sobre cifrado por cada otorgamiento activo. Cuando sale y cuando
+  // no lo decide `crearPublicador`, que lee todo al llamarlo: una revocacion corta desde la publicacion
+  // siguiente, sin closure viejo de por medio.
+  const [publicador] = useState(() =>
+    crearPublicador({
+      ubicacion: () => ubicacionRef.current,
+      visible: () => document.visibilityState === "visible",
+      dueno: () => duenoRef.current,
+      permisos: () => otorgamientosRef.current,
+      cortadoEnOtraPestana,
+      enviar: async (otorgamiento, punto, ahora) => {
         try {
           const contenido: PosicionCompartida = {
-            coordenada,
-            precisionM,
+            ...punto,
             timestamp: ahora,
             alias: aliasRef.current,
             expiraEn: otorgamiento.expiraEn,
@@ -466,31 +466,16 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
           // No se pudo ni cifrar: para quien comparte es lo mismo que no haber enviado.
           return "fallo";
         }
-      };
-
+      },
       // Lo que pasó con cada envío se muestra, no se adivina.
-      await Promise.all(
-        destinatarios
-          .filter(
-            (o) => vigenciaDe(o, ahora) === "activo" && !cortadoEnOtraPestana(deQuien, o.vinculoId),
-          )
-          .map(async (o) => {
-            const resultado = await enviar(o);
-            // Entro otra cuenta: este permiso no es suyo, y que no este en su lista no es un corte.
-            if (duenoRef.current !== deQuien) return;
-            // Cada uno se anota al terminar: uno colgado no esconde lo que paso con los demas.
-            setEnvios((previos) => anotarEnvio(previos, o.vinculoId, { resultado, en: ahora }));
-            // Si se corto mientras este envio iba en camino, pudo llegar despues del corte: se repite.
-            const sigueVigente =
-              !cortadoEnOtraPestana(deQuien, o.vinculoId) &&
-              otorgamientosRef.current.some(
-                (x) => x.vinculoId === o.vinculoId && x.revocadoEn === null,
-              );
-            if (!sigueVigente) void pedirCorte(o, resultado === "fallo");
-          }),
-      );
-    },
-    [pedirCorte],
+      anotar: (vinculoId, envio) => setEnvios((previos) => anotarEnvio(previos, vinculoId, envio)),
+      alPausar: (desde) => {
+        setSinEnviarDesde(desde);
+        // Al retomar se vera «Enviando…» y no una falla de conexion que no hubo.
+        if (desde !== null) setEnvios(sinEnviosBuenos);
+      },
+      cortar: (o, dudoso) => void pedirCorte(o, dudoso),
+    }),
   );
 
   // La primera posicion sale en cuanto hay GPS y permiso, sin esperar al latido. Depende de un
@@ -510,18 +495,31 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     );
     if (pendientes.length === 0) return;
     for (const o of pendientes) primerosEnvios.current.add(claveDePrimerEnvio(o));
-    void publicar(pendientes);
-  }, [dueno, hayPosicion, listo, otorgamientos, publicar]);
+    void publicador.publicar(pendientes);
+  }, [dueno, hayPosicion, listo, otorgamientos, publicador]);
 
-  // Este latido NO se pausa con la app oculta: quien comparte sigue contando con que lo vean.
+  // Este latido sigue con la app oculta, pero ahi solo sale lo que el GPS acaba de leer (ADR-138). Al
+  // volver a la pantalla se pide otra lectura y sale en cuanto llega.
   useEffect(() => {
     if (!listo || dueno === null || !hayOtorgamientosActivos) return;
     const id = window.setInterval(
-      () => void publicar(otorgamientosRef.current),
+      () => void publicador.publicar(otorgamientosRef.current),
       INTERVALO_SIMULACION_MS,
     );
-    return () => window.clearInterval(id);
-  }, [dueno, hayOtorgamientosActivos, listo, publicar]);
+    const alCambiar = () => {
+      if (document.visibilityState === "visible") publicador.alVolver();
+    };
+    document.addEventListener("visibilitychange", alCambiar);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", alCambiar);
+      publicador.detener();
+    };
+  }, [dueno, hayOtorgamientosActivos, listo, publicador]);
+
+  useEffect(() => {
+    if (listo && dueno !== null) void publicador.alLeer();
+  }, [dueno, listo, publicador, ubicacion.actualizadoEn]);
 
   // Evaluacion de cercania: corre con cada latido y con cada reporte nuevo.
   useEffect(() => {
@@ -790,6 +788,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       permisosSinCuenta,
       olvidarPermisosSinCuenta: quitarPermisosSinCuenta,
       envios,
+      sinEnviarDesde,
       cortesPendientes,
       agregarContacto,
       eliminarContacto,
@@ -825,6 +824,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       reiniciarCirculo,
       revocarOtorgamiento,
       revocarTodo,
+      sinEnviarDesde,
       solicitarPermiso,
       vaciarCirculo,
     ],

@@ -55,7 +55,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-132 | Vercel le dice al backend la IP real, y el backend solo la cree con un secreto compartido | Decide cómo se trata la IP, que es dato personal, y agrega un secreto entre Vercel y el backend. Confirmar que se prefiere a la opción «solo DNS», y comprobar en el despliegue real que las IP que ve Vercel en el dominio propio son de Cloudflare. |
 | ADR-133 | Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform | Toca credenciales y la forma de entrar a la base de producción. Confirmar que el usuario se crea a mano con gcloud (y no en Terraform) y que el webhook de la autoridad queda apagado. Confirmar el orden de PROXY_SECRET: Vercel primero, Secret Manager después. |
 | ADR-134 | Con la app oculta, el Círculo solo sigue consultando si puede avisar de un reporte cerca de un contacto | José: confirmar los 60 s con la app oculta y que se acepta el límite: si el teléfono congela la página, el aviso no sale hasta volver a abrirla. |
-| ADR-138 | Con el GPS apagado o sin permiso, el Círculo deja de enviar el último punto | José: confirmar el minuto de espera antes de dejar de enviar cuando el GPS solo da errores. |
+| ADR-138 | Con el GPS apagado, sin permiso o con la app oculta y sin lecturas, el Círculo deja de enviar el último punto | José: confirmar el minuto de espera antes de dejar de enviar cuando el GPS solo da errores, y el mismo minuto para dar por vieja una lectura con la app oculta. |
 | ADR-139 | El Círculo se guarda por cuenta: quien entra después no comparte con los contactos de la persona anterior | José: confirmar que los permisos sin cuenta se vuelvan a aceptar y que los contactos sin cuenta pasen a la primera que entra. |
 
 ## Indice
@@ -151,7 +151,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-132](#adr-132) | Vercel le dice al backend la IP real, y el backend solo la cree con un secreto compartido | IA+Humano | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-133](#adr-133) | Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform | IA+Humano | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-134](#adr-134) | Con la app oculta, el Círculo solo sigue consultando si puede avisar de un reporte cerca de un contacto | IA | propuesta | alta | Producto y UX |
-| [ADR-138](#adr-138) | Con el GPS apagado o sin permiso, el Círculo deja de enviar el último punto | IA | propuesta | alta | Producto y UX |
+| [ADR-138](#adr-138) | Con el GPS apagado, sin permiso o con la app oculta y sin lecturas, el Círculo deja de enviar el último punto | IA | propuesta | alta | Producto y UX |
 | [ADR-139](#adr-139) | El Círculo se guarda por cuenta: quien entra después no comparte con los contactos de la persona anterior | IA | propuesta | media | Producto y UX |
 
 ---
@@ -2990,7 +2990,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Seguir igual con la app oculta, cada 20 s* — Consulta también cuando no hay de quién avisar o falta el permiso, y los navegadores frenan esos temporizadores a uno por minuto.
 - *Notificaciones enviadas por el servidor (Web Push)* — Es lo único que avisaría con la app cerrada, pero el servidor no puede saber qué reporte está cerca: las posiciones le llegan cifradas. Pide un diseño propio.
 
-**Decision.** Con la app oculta se pausan sismos, contactos y reportes, y al volver se consulta en el momento. Hay una excepción: si las notificaciones están permitidas y al menos un contacto comparte su ubicación por un vínculo cuyo plazo no venció, o tiene una invitación vigente que puede aceptar en cualquier momento, el Círculo lee contactos y reportes cada 60 s, y la notificación sale. Las dos condiciones se revisan en cada turno. Enviar la posición propia no se pausa nunca. Está en src/lib/sondeo.ts.
+**Decision.** Con la app oculta se pausan sismos, contactos y reportes, y al volver se consulta en el momento. Hay una excepción: si las notificaciones están permitidas y al menos un contacto comparte su ubicación por un vínculo cuyo plazo no venció, o tiene una invitación vigente que puede aceptar en cualquier momento, el Círculo lee contactos y reportes cada 60 s, y la notificación sale. Las dos condiciones se revisan en cada turno. Enviar la posición propia no se pausa por estar oculta, pero solo sale lo que el GPS leyó hace menos de un minuto (ADR-138). Está en src/lib/sondeo.ts.
 
 **Consecuencias.**
 
@@ -3011,34 +3011,35 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ## ADR-138
 
-### Con el GPS apagado o sin permiso, el Círculo deja de enviar el último punto
+### Con el GPS apagado, sin permiso o con la app oculta y sin lecturas, el Círculo deja de enviar el último punto
 
 `2026-12-24` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
 
-**Contexto.** El teléfono conserva la última coordenada para el mapa y el Círculo la reenviaba cada 20 s con la hora del momento, también con el permiso quitado o el GPS en error. La familia veía «en línea» a la persona en un lugar donde quizá ya no estaba, y quien compartía leía que su ubicación se había enviado.
+**Contexto.** El teléfono conserva la última coordenada para el mapa y el Círculo la reenviaba cada 20 s con la hora del momento, también con el permiso quitado, el GPS en error o la app oculta sin lecturas nuevas. La familia veía «en línea» a la persona en un lugar donde quizá ya no estaba, y quien compartía leía que su ubicación se había enviado.
 
 **Alternativas descartadas.**
 
 - *Enviar el punto con la hora de su última lectura* — El GPS puede no dar lecturas nuevas mientras la persona está quieta: a los 15 minutos la familia la vería «Sin señal» aunque todo funcione.
+- *No enviar nada con la app oculta* — Si el navegador sigue dando lecturas con la app oculta, el punto es verdadero: cortarlo le quita a la familia algo que sí funciona.
 - *Cortar con el primer error* — Un tiempo agotado suelto es común dentro de una casa y se recupera solo: la pantalla alarmaría y dejaría de enviar a quien sí tiene señal.
 - *Avisar a la familia de que el GPS está apagado* — Pide cambiar lo que viaja en el sobre y las dos pantallas. Hoy ve hace cuánto es el último punto y, a los 15 minutos, «Sin señal».
 
-**Decision.** Sin permiso se deja de enviar en el momento. Con errores, si pasa un minuto desde el primero sin ninguna lectura nueva; mientras tanto, y también después, quien comparte pide una lectura suelta cada 20 s para recuperarse. Quien comparte ve el aviso que ya existía: ubicación bloqueada, o que no se pudo saber dónde está. El envío vuelve solo con la siguiente lectura. La regla es `puntoVigente` en src/lib/circulo-compartir.ts.
+**Decision.** Sin permiso se deja de enviar en el momento, también si se restablece a «preguntar»; cuando vuelve, se sigue la ubicación otra vez. Con errores, se deja de enviar si pasa un minuto desde el primero sin ninguna lectura nueva. Con la app en pantalla, si el GPS lleva más de un minuto callado se pide una lectura suelta en cada turno de 20 s: a quien está quieto le llega, y con el GPS apagado falla y corre ese minuto. Con la app oculta solo sale lo leído hace menos de un minuto, y al volver se pide una lectura y se envía cuando llega. La lectura suelta no acepta una guardada ni abre la ventana del permiso. Al recuperarse se envía enseguida y la pantalla dice «Enviando…». Las reglas están en src/lib/circulo-publicador.ts y src/lib/seguidor-ubicacion.ts.
 
 **Consecuencias.**
 
-- La familia deja de ver «en línea» un punto viejo: ve hace cuánto es y a los 15 minutos «Sin señal».
-- Durante el primer minuto de errores todavía puede salir el último punto con la hora actual.
-- Límite conocido: si el GPS se apaga y el navegador no avisa ni de un error, no se distingue de estar quieto, y el punto se sigue enviando.
-- Mientras el GPS falla, quien comparte gasta algo más de batería por las lecturas sueltas.
+- La familia deja de ver «en línea» un punto viejo: ve hace cuánto es y a los 15 minutos «Sin señal». También a quien comparte con la app oculta en un teléfono que calla el GPS: es lo que dice el texto que acepta.
+- Durante el primer minuto de errores, o de GPS callado, todavía puede salir el último punto con la hora actual.
+- Límite conocido: qué navegadores callan el GPS con la app oculta, o no avisan al restablecer el permiso, solo se sabe probando en teléfonos.
+- Mientras el GPS falla o calla, quien comparte gasta algo más de batería por las lecturas sueltas.
 
 **Costo de revertir.** Bajo: una condición antes de enviar y una constante.
 
 **Sirve a.** Producto y UX
 
-**Evidencia en el codigo.** `src/lib/circulo-compartir.ts`, `src/lib/circulo-compartir.test.ts`, `src/components/proveedores/UbicacionProvider.tsx`, `src/components/proveedores/CirculoProvider.tsx`
+**Evidencia en el codigo.** `src/lib/circulo-compartir.ts`, `src/lib/circulo-compartir.test.ts`, `src/lib/circulo-publicador.ts`, `src/lib/circulo-publicador.test.ts`, `src/lib/seguidor-ubicacion.ts`, `src/lib/seguidor-ubicacion.test.ts`, `src/components/proveedores/UbicacionProvider.tsx`, `src/components/proveedores/CirculoProvider.tsx`
 
-> **Necesita decision humana:** José: confirmar el minuto de espera antes de dejar de enviar cuando el GPS solo da errores.
+> **Necesita decision humana:** José: confirmar el minuto de espera antes de dejar de enviar cuando el GPS solo da errores, y el mismo minuto para dar por vieja una lectura con la app oculta.
 
 ---
 

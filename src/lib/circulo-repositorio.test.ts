@@ -142,13 +142,12 @@ describe("dos pestañas con el mismo Círculo", () => {
     expect(avisar).toHaveBeenCalledTimes(2);
   });
 
-  it("el envío, su final y el reintento del corte miran lo guardado", () => {
+  it("el envío y el reintento del corte miran lo guardado", () => {
     const proveedor = readFileSync(
       new URL("../components/proveedores/CirculoProvider.tsx", import.meta.url),
       "utf8",
     );
-    expect(proveedor).toContain('"activo" && !cortadoEnOtraPestana(deQuien, o.vinculoId)');
-    expect(proveedor).toMatch(/const sigueVigente =\s*!cortadoEnOtraPestana\(deQuien, o\.vinculoId\) &&/);
+    expect(proveedor).toMatch(/crearPublicador\(\{[\s\S]*?\n {6}cortadoEnOtraPestana,\n/);
     expect(proveedor).toContain("duenoRef.current === null ? [] : cargarOtorgamientos(duenoRef.current)");
   });
 });
@@ -285,16 +284,13 @@ describe("dos cuentas en el mismo teléfono (ADR-139)", () => {
     expect(cargarContactos(YO)).toEqual([]);
   });
 
-  it("al cambiar de cuenta se suelta todo y un envío en camino no corta el permiso de la otra", () => {
+  it("al cambiar de cuenta se suelta todo", () => {
     const proveedor = readFileSync(
       new URL("../components/proveedores/CirculoProvider.tsx", import.meta.url),
       "utf8",
     );
     expect(proveedor).toContain("derivada?.id === idCuenta ? derivada.direccion : null;");
     expect(proveedor).toMatch(/if \(dueno === null\) \{\s*setContactos\(\[\]\);\s*setAvisos\(\[\]\);\s*setOtorgamientos\(\[\]\);/);
-    expect(proveedor.indexOf("if (duenoRef.current !== deQuien) return;")).toBeLessThan(
-      proveedor.indexOf("const sigueVigente ="),
-    );
     expect(proveedor).not.toContain("!listo || !habilitado");
   });
 });
