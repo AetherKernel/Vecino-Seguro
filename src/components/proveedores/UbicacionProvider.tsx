@@ -19,8 +19,9 @@ import type { Coordenada } from "@/lib/tipos";
  * con tener cuenta, y el producto promete que se puede usar todo sin registrarse. Este
  * proveedor vive fuera de la sesion y nunca la consulta.
  *
- * La posicion no sale del dispositivo. Este proveedor solo la mantiene en memoria para
- * que el mapa y el inicio la muestren; lo que se envia en un reporte se captura aparte,
+ * Este proveedor no envia la posicion: solo la mantiene en memoria para que el mapa y el
+ * inicio la muestren. Quien acepta compartir con su Circulo la envia exacta y cifrada
+ * (CirculoProvider); lo que se envia en un reporte se captura aparte,
  * fresco, en el momento de reportar (src/components/reportar/FlujoReporte.tsx).
  *
  * Sobre el permiso: no se pide solo al abrir la app. Un navegador que recibe la peticion

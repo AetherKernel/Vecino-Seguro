@@ -16,7 +16,11 @@ import {
   vigenciaDe,
   type InvitacionCirculo,
 } from "@/lib/circulo-vinculos";
-import { PASOS_PARA_ACTIVAR_UBICACION, estadoDeCompartir } from "@/lib/circulo-compartir";
+import {
+  PASOS_PARA_ACTIVAR_UBICACION,
+  TEXTO_UBICACION_EXACTA,
+  estadoDeCompartir,
+} from "@/lib/circulo-compartir";
 import { validarTelefono } from "@/lib/circulo";
 import { consultarCanal } from "@/lib/circulo-transporte";
 import { TEXTO_UBICACION_CIRCULO } from "@/lib/textos-consentimiento";
@@ -477,6 +481,9 @@ function Consentimiento({
     <div className="tarjeta space-y-3 border-marca/30 p-4">
       <p className="text-sm font-medium text-texto">
         <span className="font-mono text-marca">{invitacion.alias}</span> quiere ver tu ubicación
+      </p>
+      <p className="text-sm leading-relaxed text-texto">
+        <span className="font-mono text-marca">{invitacion.alias}</span> {TEXTO_UBICACION_EXACTA}
       </p>
       <p className="text-sm leading-relaxed text-texto">{TEXTO_UBICACION_CIRCULO}</p>
       <p className="text-xs leading-relaxed text-suave">

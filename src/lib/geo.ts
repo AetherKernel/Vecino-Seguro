@@ -5,9 +5,9 @@ import type { Coordenada } from "./tipos";
  *
  * Dos decisiones viven aqui y tienen consecuencias de privacidad:
  *
- * 1. Las coordenadas se redondean a 3 decimales (~110 m) ANTES de salir del dispositivo
+ * 1. Las coordenadas de un aviso se redondean a 3 decimales (~110 m) ANTES de salir del dispositivo
  *    (ADR-115). Ubica la manzana, no la casa. Hasta ADR-115 eran 4 decimales (~11 m), y eso
- *    todavia deja ver una puerta.
+ *    todavia deja ver una puerta. La posicion del Circulo no se redondea: viaja exacta y cifrada.
  * 2. La zona es una celda de ~550 m. Es la unidad con la que la politica anti-Sybil
  *    limita el farmeo y con la que se agregan los mapas de riesgo que se venden
  *    a municipios y aseguradoras, siempre anonimizados.
