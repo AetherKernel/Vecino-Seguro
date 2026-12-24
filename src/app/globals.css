@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant lateral (@media (min-width: 48rem) and (min-height: 30rem), @media (min-width: 64rem));
 
 /**
  * Sistema visual de Vecino Seguro (ADR-011).

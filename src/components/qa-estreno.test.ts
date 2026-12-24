@@ -522,6 +522,17 @@ describe("QA sobre la integración del 24 de diciembre", () => {
     expect(leer("../app/page.tsx")).toContain('CONFIG.haySismos ? "Avisos y sismos cerca" : "Avisos cerca"');
   });
 
+  it("un celular en horizontal conserva la barra de abajo, y todo lo que depende de ella cambia a la vez (V2-062)", () => {
+    expect(leer("../app/globals.css")).toContain(
+      "@custom-variant lateral (@media (min-width: 48rem) and (min-height: 30rem), @media (min-width: 64rem));",
+    );
+    expect(leer("./navegacion/BarraPestanas.tsx")).not.toMatch(/\bmd:/);
+    expect(leer("../app/layout.tsx")).toContain('className="lateral:pl-60"');
+    expect(leer("../app/layout.tsx")).not.toMatch(/\bmd:(pl|pb|mt)-/);
+    for (const p of ["../app/page.tsx", "../app/landing/page.tsx"]) expect(leer(p), p).toContain(" lateral:hidden");
+    expect(leer("./ui/AvisosBreves.tsx")).toContain("lateral:left-64");
+  });
+
   it("en 192 px Inicio no se desborda y las cinco pestañas caben (V2-063)", () => {
     expect(leer("../app/page.tsx")).toContain("flex flex-wrap items-center justify-between");
     expect(leer("./navegacion/BarraPestanas.tsx").match(/toque max-\[14rem\]:min-w-0!/g)).toHaveLength(2);

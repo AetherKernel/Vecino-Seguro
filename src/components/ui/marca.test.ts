@@ -40,8 +40,8 @@ describe("logo oficial (ADR-129)", () => {
 
   it("no se repite: arriba en el celular, en la barra lateral desde `md`", () => {
     for (const f of ["src/app/page.tsx", "src/app/landing/page.tsx"])
-      expect(leer(f), f).toMatch(/gap-[\d.]+ md:hidden">\s*<SimboloMarca/);
-    expect(leer("src/components/navegacion/BarraPestanas.tsx")).toMatch(/hidden items-center[^"]* md:flex">\s*<SimboloMarca/);
+      expect(leer(f), f).toMatch(/gap-[\d.]+ lateral:hidden">\s*<SimboloMarca/);
+    expect(leer("src/components/navegacion/BarraPestanas.tsx")).toMatch(/hidden items-center[^"]* lateral:flex">\s*<SimboloMarca/);
   });
 
   it("sobre fondo oscuro va la versión negativa y sobre claro, la positiva", () => {
