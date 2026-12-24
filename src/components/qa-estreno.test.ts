@@ -251,3 +251,13 @@ describe("Cortar el compartir no pasa inadvertido (texto engañoso corregido)", 
     expect(conPromesa).toEqual([]);
   });
 });
+
+describe("Respuestas a «¿Cómo lo sentiste?»", () => {
+  it("se guardan solo en el teléfono: no se presentan como lo que sintieron otros vecinos", () => {
+    const lista = leer("./sismos/ListaSismos.tsx");
+    const alarma = leer("./sismos/AlarmaSismo.tsx");
+    expect(lista).toContain("Tu respuesta, guardada en este teléfono");
+    expect(alarma).toContain("Tu respuesta quedó guardada en este teléfono.");
+    expect(lista + alarma).not.toMatch(/sintieron los vecinos|Nadie ha respondido|Cuenta personas/i);
+  });
+});
