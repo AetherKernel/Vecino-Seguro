@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useState, type ReactNode } from "react";
+import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { Boton } from "@/components/ui/Boton";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
@@ -65,6 +66,8 @@ function Formulario({ oculto }: { oculto: boolean }) {
       <h1 id="titulo-consentimiento" className="mt-4 text-xl font-semibold tracking-tight text-texto">
         Antes de seguir
       </h1>
+      {/* Esta pantalla tapa toda la app en el primer uso: llamar no puede depender de aceptar. */}
+      <LlamadaUrgente className="mt-4" />
       <p className="mt-2 text-xs font-medium text-ambar">Borrador en revisión legal</p>
 
       <Tarjeta como="div" relleno="ninguno" className="mt-4 divide-y divide-borde px-4">
