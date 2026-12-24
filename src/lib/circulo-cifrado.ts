@@ -31,9 +31,21 @@ export async function generarClave(): Promise<string> {
   return aBase64url(cruda);
 }
 
-async function importarClave(claveB64: string, uso: KeyUsage): Promise<CryptoKey | null> {
+/** Largo de la clave del Círculo: AES-128, 16 bytes. */
+const LARGO_CLAVE_BYTES = 16;
+
+/** Los bytes de la clave, o null si no mide lo que debe: con otra, ningún envío sale. */
+function bytesDeClave(claveB64: string): Uint8Array | null {
   const cruda = desdeBase64url(claveB64);
-  if (!cruda || cruda.length !== 16) return null;
+  return cruda?.length === LARGO_CLAVE_BYTES ? cruda : null;
+}
+
+/** ¿Sirve para cifrar? Se mira al leer el código, antes de decir que se comparte algo. */
+export const esClaveDeCirculo = (claveB64: string): boolean => bytesDeClave(claveB64) !== null;
+
+async function importarClave(claveB64: string, uso: KeyUsage): Promise<CryptoKey | null> {
+  const cruda = bytesDeClave(claveB64);
+  if (!cruda) return null;
   try {
     return await crypto.subtle.importKey("raw", cruda as BufferSource, "AES-GCM", false, [uso]);
   } catch {
@@ -120,8 +132,8 @@ const ETIQUETA_ESCRITURA = "vecino-seguro:circulo:escritura:v1";
  * pueden calcular los dos telefonos, y lo manda unicamente quien comparte.
  */
 export async function tokenDeEscritura(claveB64: string): Promise<string> {
-  const cruda = desdeBase64url(claveB64);
-  if (!cruda || cruda.length !== 16) throw new Error("Clave de círculo inválida");
+  const cruda = bytesDeClave(claveB64);
+  if (!cruda) throw new Error("Clave de círculo inválida");
 
   const hmac = await crypto.subtle.importKey(
     "raw",
