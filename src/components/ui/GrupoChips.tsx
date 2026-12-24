@@ -60,7 +60,11 @@ export function GrupoChips<V extends string>({
             title={o.titulo}
             // Media altura mínima (44 px): píldora con un renglón y, con dos, sin curva que pise las letras.
             className={`toque flex items-center justify-center rounded-[22px] border px-3.5 py-1.5 text-xs font-medium transition motion-safe:active:scale-[0.98] ${
-              desplaza ? "shrink-0 whitespace-nowrap" : "max-w-full"
+              desplaza
+                ? // La tira corta lo que sale de ella: el contorno de foco va por dentro del chip. Sobre el
+                  // color de una categoría se dibuja con el del texto, que sí contrasta con ese fondo.
+                  `shrink-0 whitespace-nowrap focus-visible:-outline-offset-4! ${esActiva && o.color ? "focus-visible:outline-current!" : ""}`
+                : "max-w-full"
             } ${esActiva ? (o.color ? "" : activa) : "border-borde bg-superficie text-suave"}`}
             style={
               esActiva && o.color

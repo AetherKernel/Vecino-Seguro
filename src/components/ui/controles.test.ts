@@ -35,6 +35,16 @@ describe("GrupoChips", () => {
     expect(dibujar(null)).not.toContain('aria-pressed="true"');
   });
 
+  it("en la tira que se desplaza, el contorno de foco va por dentro: por fuera se cortaba", () => {
+    const tira = renderToStaticMarkup(
+      createElement(GrupoChips<"todo" | "a">, { etiqueta: "x", opciones, valor: "a", onCambio: nada, desplaza: true }),
+    );
+    for (const b of etiquetas(tira, "button")) expect(b).toMatch(/focus-visible:-outline-offset-\d!/);
+    // La marca no se distingue sobre el color de una categoría: ahí, el color del texto.
+    expect(etiquetas(tira, "button").map((b) => b.includes("focus-visible:outline-current!"))).toEqual([false, true]);
+    expect(dibujar("a")).not.toMatch(/outline-(?:offset|current)/);
+  });
+
   it("miden 44 px, y la categoría activa se pinta con su color", () => {
     for (const b of etiquetas(dibujar("a"), "button")) {
       expect(b).toContain("toque");
