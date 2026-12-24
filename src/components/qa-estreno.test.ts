@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { textoSinSismos } from "@/lib/sismos-oficiales";
+import { clasesDeBoton } from "./ui/Boton";
 
 /**
  * Lo que la revisión de QA encontró en las pantallas del estreno. Las pantallas piden todo
@@ -111,7 +112,10 @@ describe("Accesibilidad, confirmaciones y honestidad (grupos C y D de QA)", () =
   });
 
   it("el botón de publicar apagado se ve apagado (V1-034)", () => {
-    expect(leer("./reportar/FlujoReporte.tsx")).toContain("disabled:bg-superficie-alta");
+    // El tamaño grande de `Boton` pone el gris legible (boton.test.ts); aquí, que publicar lo use.
+    expect(leer("./reportar/FlujoReporte.tsx")).toMatch(
+      /disabled=\{!listoParaEnviar\}\s+onClick=\{\(\) => void enviar\(\)\}\s+inmediato\s+tamano="grande"/,
+    );
   });
 
   it("las páginas tienen título propio y el favicon existe (V1-021, V1-027)", () => {
@@ -422,7 +426,11 @@ describe("QA de la integración a006af1 (V2-040 a V2-044)", () => {
 
   it("con letra al 200 % los datos bajan de renglón y los botones tienen relleno (V2-042)", () => {
     expect(leer("./ui/primitivos.tsx")).toMatch(/flex flex-wrap items-baseline[\s\S]*basis-\[min-content\]/);
-    expect(leer("./reportar/FlujoReporte.tsx")).toMatch(/px-3 py-3 text-center[^>]*>\s*Ver en el mapa/);
+    // El relleno lo da `Boton` y `FilaBotones` los baja de renglón.
+    expect(leer("./reportar/FlujoReporte.tsx")).toMatch(
+      /<FilaBotones>\s*<BotonEnlace href="\/mapa" variante="secundario">\s*Ver en el mapa/,
+    );
+    expect(clasesDeBoton("secundario")).toMatch(/text-center.*\bpx-3\b/);
   });
 
   it("sin Google, los textos no hablan de despliegues ni prometen entrar con Google (V2-043, V2-044)", () => {

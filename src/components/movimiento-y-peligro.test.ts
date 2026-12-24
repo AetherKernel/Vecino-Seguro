@@ -152,7 +152,8 @@ describe("movimiento (ADR-122)", () => {
     expect(CSS).toContain(".paso-entra > :not(.accion-inmediata, :has(.accion-inmediata))");
     const flujo = leer("src/components/reportar/FlujoReporte.tsx");
     const publicar = flujo.slice(flujo.indexOf("onClick={() => void enviar()}"), flujo.indexOf('"Publicar reporte"'));
-    expect(publicar).toContain("accion-inmediata");
+    // `Boton inmediato` pone `accion-inmediata` y quita transición y escala (boton.test.ts).
+    expect(publicar).toMatch(/^\s*inmediato$/m);
     expect(publicar).not.toMatch(/transition|scale|animate/);
     expect(flujo).not.toMatch(/className="[^"]*\baparecer\b/);
   });

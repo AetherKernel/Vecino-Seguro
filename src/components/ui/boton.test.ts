@@ -31,6 +31,20 @@ describe("Boton", () => {
     }
   });
 
+  it("inmediato (publicar, reintentar) responde sin transición ni escala", () => {
+    const html = renderToStaticMarkup(createElement(Boton, { inmediato: true, tamano: "grande" }, "Publicar"));
+    expect(clasesDe(html)).toEqual(expect.arrayContaining(["toque", "accion-inmediata", "bg-marca"]));
+    expect(clasesDe(html).join(" ")).not.toMatch(/scale|transition|animate/);
+    expect(clasesDeBoton()).not.toContain("accion-inmediata");
+  });
+
+  it("el grande apagado se lee: gris y no translúcido; los demás se atenúan (V1-034)", () => {
+    const grande = clasesDe(renderToStaticMarkup(createElement(Boton, { tamano: "grande" }, "Falta la ubicación")));
+    expect(grande).toEqual(expect.arrayContaining(["disabled:bg-superficie-alta", "disabled:text-tenue"]));
+    expect(grande).not.toContain("disabled:opacity-50");
+    expect(clasesDe(renderToStaticMarkup(createElement(Boton, null, "x")))).toContain("disabled:opacity-50");
+  });
+
   it("solo la primaria va rellena con la marca", () => {
     const rellenas = (["primario", "secundario", "peligro", "texto", "icono"] as const).filter((v) =>
       /\bbg-marca\b/.test(clasesDeBoton(v)),

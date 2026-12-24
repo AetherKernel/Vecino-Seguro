@@ -10,8 +10,9 @@ import type { ComponentProps, ReactNode } from "react";
 export type VarianteBoton = "primario" | "secundario" | "peligro" | "texto" | "icono";
 export type TamanoBoton = "chico" | "normal" | "grande";
 
-const BASE =
-  "toque items-center justify-center text-center transition motion-safe:active:scale-[0.98] disabled:opacity-50";
+const BASE = "toque items-center justify-center text-center";
+/** Al tocarlo se encoge apenas. Lo urgente responde sin transición ni escala (ADR-122). */
+const AL_TOCAR = { normal: "transition motion-safe:active:scale-[0.98]", inmediato: "accion-inmediata" };
 
 const VARIANTES: Record<VarianteBoton, string> = {
   primario: "flex gap-2 bg-marca font-semibold text-sobre-marca",
@@ -32,9 +33,10 @@ export function clasesDeBoton(
   variante: VarianteBoton = "primario",
   tamano: TamanoBoton = "normal",
   className = "",
+  inmediato = false,
 ): string {
   const conCaja = variante !== "texto" && variante !== "icono";
-  return [BASE, VARIANTES[variante], conCaja ? TAMANOS[tamano] : "", className]
+  return [BASE, AL_TOCAR[inmediato ? "inmediato" : "normal"], VARIANTES[variante], conCaja ? TAMANOS[tamano] : "", className]
     .filter(Boolean)
     .join(" ");
 }
@@ -48,6 +50,7 @@ export function Boton({
   variante,
   tamano,
   cargando = false,
+  inmediato = false,
   disabled,
   type = "button",
   className,
@@ -56,7 +59,14 @@ export function Boton({
   Apariencia & {
     /** La acción está en curso: se apaga. El texto («Enviando…») lo cambia quien lo usa. */
     cargando?: boolean;
+    /** Para lo urgente (publicar, reintentar): solo cambia el brillo, sin esperar a nada. */
+    inmediato?: boolean;
   }) {
+  // El grande suele decir por qué está apagado: gris y legible, no translúcido (V1-034).
+  const apagado =
+    tamano === "grande"
+      ? "disabled:bg-superficie-alta disabled:text-tenue disabled:shadow-none"
+      : "disabled:opacity-50";
   return (
     <button
       {...resto}
@@ -65,7 +75,8 @@ export function Boton({
       className={clasesDeBoton(
         variante,
         tamano,
-        [cargando && "cursor-progress", className].filter(Boolean).join(" "),
+        [apagado, cargando && "cursor-progress", className].filter(Boolean).join(" "),
+        inmediato,
       )}
     />
   );
