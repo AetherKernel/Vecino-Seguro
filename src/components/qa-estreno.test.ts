@@ -520,4 +520,14 @@ describe("QA sobre la integración del 24 de diciembre", () => {
     expect(leer("./circulo/PanelCirculo.tsx")).toContain("cerca de donde está.");
     expect(leer("../app/page.tsx")).toContain('CONFIG.haySismos ? "Avisos y sismos cerca" : "Avisos cerca"');
   });
+
+  it("en 192 px Inicio no se desborda y las cinco pestañas caben (V2-063)", () => {
+    expect(leer("../app/page.tsx")).toContain("flex flex-wrap items-center justify-between");
+    expect(leer("./navegacion/BarraPestanas.tsx").match(/toque max-\[14rem\]:min-w-0!/g)).toHaveLength(2);
+  });
+
+  it("en horizontal, el icono del 404 y el del error no quedan pegados arriba (V2-061)", () => {
+    for (const p of ["../app/not-found.tsx", "../app/error.tsx"])
+      expect(leer(p), p).toMatch(/min-h-\[70dvh\] [^"]*\bpy-8\b/);
+  });
 });
