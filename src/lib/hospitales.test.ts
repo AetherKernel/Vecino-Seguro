@@ -98,8 +98,15 @@ describe("numeroMarcable", () => {
       .map((h) => h.telefono)
       .sort();
     expect(sinBoton).toEqual(
-      ["+511 01 2831689", "01-", "01-52271664", "01-6196000 - 3149", "051", "ACTUALIZAR"].sort(),
+      ["+511 01 2831689", "01-", "01-52271664", "01-6196000 - 3149", "051"].sort(),
     );
+  });
+
+  it("«ACTUALIZAR» no aparece como teléfono y Ventanilla sigue sin botón de llamar", () => {
+    const textos = HOSPITALES.establecimientos.flatMap((h) => [h.telefono, h.horario, h.direccion]);
+    expect(textos.filter((t) => /actualizar/i.test(t ?? ""))).toEqual([]);
+    const ventanilla = HOSPITALES.establecimientos.find((h) => h.id === "renipress-00007126")!;
+    expect(numeroMarcable(ventanilla.telefono)).toBeNull();
   });
 });
 
@@ -115,9 +122,22 @@ describe("anexoDe", () => {
 
 describe("textoHorario", () => {
   it("no promete mas que el registro", () => {
-    expect(textoHorario({ horario: "24 HORAS", horario24h: true })).toMatch(/24 horas.*registro/);
-    expect(textoHorario({ horario: "8:00 - 20:00", horario24h: false })).toContain("8:00 - 20:00");
-    expect(textoHorario({ horario: null, horario24h: null })).toMatch(/llama antes/i);
+    const categoria = "I-4";
+    expect(textoHorario({ categoria, horario: "24 HORAS", horario24h: true })).toMatch(/24 horas.*registro/);
+    expect(textoHorario({ categoria, horario: "8:00 - 20:00", horario24h: false })).toContain("8:00 - 20:00");
+    expect(textoHorario({ categoria, horario: null, horario24h: null })).toMatch(/llama antes/i);
+  });
+
+  it("un hospital II o III con horario parcial no parece cerrado de noche", () => {
+    const grandes = HOSPITALES.establecimientos.filter((h) => /^I{2,3}-/.test(h.categoria ?? "") && !h.horario24h);
+    expect(grandes.map((h) => h.id)).toContain("renipress-00009251");
+    for (const h of grandes) expect(textoHorario(h), h.nombre).toBe("Horario por confirmar: llama antes de ir");
+    // Almenara no lleva horario, tampoco «24 horas»: no está confirmado.
+    expect(HOSPITALES.establecimientos.find((h) => h.id === "renipress-00009251")).toMatchObject({
+      horario: null,
+      horario24h: null,
+      categoria: "III-2",
+    });
   });
 });
 
@@ -242,6 +262,14 @@ describe("descripcionParaVecino", () => {
     expect(genericos.map((e) => `${e.nombre} (${e.clasificacion})`)).toEqual([]);
   });
 
+  it("un hospital que el registro clasifica como instituto se llama hospital", () => {
+    const de = (id: string) =>
+      descripcionParaVecino(HOSPITALES.establecimientos.find((h) => h.id === `renipress-${id}`)!);
+    expect(de("00009251")).toBe("Hospital de EsSalud · La Victoria");
+    expect(de("00008720")).toBe("Hospital de EsSalud · Jesús María");
+    expect(HOSPITALES.establecimientos.filter((h) => descripcionParaVecino(h).startsWith("Instituto")).every((h) => /^Instituto/.test(h.nombre))).toBe(true);
+  });
+
   it("sin institución ni distrito igual dice qué es", () => {
     expect(descripcionParaVecino(sinDatos)).toBe("Establecimiento de salud");
   });
@@ -284,7 +312,8 @@ describe("correcciones revisadas a mano", () => {
     expect(marcable).toMatch(/^\+51/);
     if (numero) expect(marcable).toBe(numero);
     expect(ficha!.distrito).toBeTruthy();
-    expect(ficha!.horario).toBeTruthy();
+    // Almenara queda sin horario a propósito: el del registro no dice de qué servicio es.
+    if (nombre !== "Guillermo Almenara") expect(ficha!.horario).toBeTruthy();
   });
 
   it("el Hospital Augusto B. Leguia sale una sola vez, con los datos de RENIPRESS", () => {

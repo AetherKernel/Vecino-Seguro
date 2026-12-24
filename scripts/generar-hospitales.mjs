@@ -269,7 +269,7 @@ const renipress = ubicarConOsm(
   corregirHospitales(leerRenipress(resolve(argumento("renipress")))),
   osm,
 );
-const lista = combinar(renipress, osm)
+const lista = corregirHospitales(combinar(renipress, osm))
   .map((h) => ({
     ...h,
     // El registro viene sin tildes: se restauran antes de guardar (lo que lee el vecino).
