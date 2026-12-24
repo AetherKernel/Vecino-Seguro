@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -110,5 +110,34 @@ describe("Accesibilidad y uso con una mano (grupo C de QA)", () => {
 
   it("/reportar?categoria=sismo_sentido cae a elegir categoría (V1-022)", () => {
     expect(leer("./reportar/FlujoReporte.tsx")).toContain('preseleccion !== "sismo_sentido"');
+  });
+});
+
+describe("Honestidad de lo que se ve (grupo D de QA)", () => {
+  it("el mapa vacío explica qué se ve y distingue «Todo» de una categoría (V1-033)", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f).toContain("Todavía no hay avisos de vecinos");
+    expect(f).toContain("filtro === null");
+  });
+
+  it("el contacto agregado a mano se etiqueta como simulado (V1-037)", () => {
+    const f = leer("./circulo/PanelCirculo.tsx");
+    expect(f).toContain("Posición de prueba (simulada)");
+    expect(f).toContain("<EtiquetaSimulado");
+  });
+
+  it("corregir el distrito avisa que el punto sigue siendo el real (V1-024)", () => {
+    expect(leer("./reportar/FlujoReporte.tsx")).toContain("el punto en el mapa sigue siendo el de");
+  });
+
+  it("el botón de publicar apagado se ve apagado (V1-034)", () => {
+    expect(leer("./reportar/FlujoReporte.tsx")).toContain("disabled:bg-superficie-alta");
+  });
+
+  it("las páginas tienen título propio y el favicon existe (V1-021, V1-027)", () => {
+    for (const ruta of ["../app/mapa/page.tsx", "../app/reportar/page.tsx", "../app/cuenta/page.tsx"]) {
+      expect(leer(ruta)).toContain("export const metadata");
+    }
+    expect(existsSync(new URL("../../public/favicon.ico", import.meta.url))).toBe(true);
   });
 });

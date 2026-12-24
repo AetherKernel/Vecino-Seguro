@@ -34,7 +34,10 @@ export function TarjetaReporte({
         </span>
 
         <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 text-sm leading-snug text-texto">{reporte.descripcion}</p>
+          <p className="line-clamp-2 text-sm leading-snug text-texto">
+            {/* Sin texto, la tarjeta dice qué tipo de aviso es (V1-030). */}
+            {reporte.descripcion.trim() !== "" ? reporte.descripcion : categoria.nombre}
+          </p>
 
           <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-tenue">
             <span>{reporte.zonaNombre}</span>

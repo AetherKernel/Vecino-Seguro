@@ -23,3 +23,5 @@
 - Todo lo que la app guarda en el navegador lleva el prefijo `vecino-seguro:`; «Borrar mis datos» (`/borrar-cuenta`, Cuenta) lo quita por prefijo (`src/lib/datos-locales.ts`).
 - La política anti-Sybil se aplica en el cliente y en los contratos con las mismas constantes
   (`src/lib/antisybil-contratos.test.ts`).
+- Accesibilidad (QA): la hoja de detalle retiene el foco y lo devuelve al cerrar; el mapa trae botones + y − de 44 px; hay un «Saltar al contenido» (`#contenido`); al cambiar de paso en Reportar el foco va al paso nuevo; quitar un contacto, vaciar el Círculo y dejar de compartir piden confirmar (`BotonConfirmar`); a 200 % de letra la barra de pestañas y las categorías no desbordan. `src/components/qa-estreno.test.ts` lo fija.
+- El enlace de tráfico usa el distrito que el vecino eligió en Inicio (`centroParaTrafico(coordenada, distrito)`); sin elección usa el GPS, y sin GPS el centro de Lima.

@@ -128,6 +128,11 @@ export function referenciaMasCercana(coordenada: Coordenada): Referencia | null 
   return mejor;
 }
 
+/** Centro de referencia de un distrito por su nombre, o null si no está en la lista. */
+export function coordenadaDeDistrito(nombre: string): Coordenada | null {
+  return REFERENCIAS.find((r) => r.nombre === nombre)?.coordenada ?? null;
+}
+
 /** Todos los distritos, ordenados, para que el vecino pueda corregir la deteccion. */
 export function listaDistritos(): string[] {
   return REFERENCIAS.map((r) => r.nombre).sort((a, b) => a.localeCompare(b, "es"));

@@ -58,7 +58,10 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
       : contacto.origen === "vinculo" && contacto.actualizadoEn === 0
         ? "Esperando que acepte tu código"
         : {
-            en_linea: `Compartiendo · ${tiempoRelativo(contacto.actualizadoEn, ahora)}`,
+            en_linea:
+              contacto.origen === "vinculo"
+                ? `Compartiendo · ${tiempoRelativo(contacto.actualizadoEn, ahora)}`
+                : "Posición de prueba (simulada)",
             sin_senal: "Sin señal desde hace rato",
             sin_compartir: "No está compartiendo su ubicación",
           }[estado];
@@ -128,9 +131,13 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
           ) : (
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs text-texto">Comparte su ubicación</p>
+                <p className="flex items-center gap-2 text-xs text-texto">
+                  Comparte su ubicación{" "}
+                  <EtiquetaSimulado titulo="Esta posición es inventada para probar la pantalla" />
+                </p>
                 <p className="text-xs leading-relaxed text-tenue">
-                  En la versión real lo decide el contacto desde su teléfono, no tú.
+                  Es una prueba: la posición es inventada. Para ver la ubicación real de alguien,
+                  invítalo con su enlace o QR; allí decide él desde su teléfono.
                 </p>
               </div>
               <button

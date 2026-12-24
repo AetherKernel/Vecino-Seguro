@@ -1,6 +1,8 @@
 import { PanelCuenta } from "@/components/cuenta/PanelCuenta";
 import { Encabezado } from "@/components/ui/Encabezado";
 
+export const metadata = { title: "Tu cuenta" };
+
 export default function PaginaCuenta() {
   return (
     <div>

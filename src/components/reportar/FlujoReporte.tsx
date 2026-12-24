@@ -448,6 +448,12 @@ export function FlujoReporte() {
                         </option>
                       ))}
                     </select>
+                    {zonaManual !== null && zonaManual !== zona.distrito ? (
+                      <p className="mt-2 text-xs leading-relaxed text-tenue">
+                        Tu aviso dirá «{zonaManual}», pero el punto en el mapa sigue siendo el de
+                        tu ubicación real: así se evita publicar avisos desde lejos.
+                      </p>
+                    ) : null}
                   </>
                 );
               })()
@@ -500,7 +506,7 @@ export function FlujoReporte() {
             type="button"
             disabled={!listoParaEnviar}
             onClick={() => void enviar()}
-            className="toque flex w-full items-center justify-center gap-2 rounded-2xl bg-marca py-4 text-base font-semibold text-fondo shadow-lg shadow-marca/20 transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none"
+            className="toque flex w-full items-center justify-center gap-2 rounded-2xl bg-marca py-4 text-base font-semibold text-fondo shadow-lg shadow-marca/20 transition active:scale-[0.98] disabled:bg-superficie-alta disabled:text-tenue disabled:shadow-none"
           >
             <Icono nombre="reportar" className="h-5 w-5" />
             {/* El boton explica por que esta apagado, en vez de quedarse gris y mudo. */}

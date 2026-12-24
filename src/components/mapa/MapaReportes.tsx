@@ -268,8 +268,10 @@ export function MapaReportes() {
         {cargando ? (
           <p className="py-8 text-center text-sm text-tenue">Cargando la red…</p>
         ) : visibles.length === 0 ? (
-          <p className="py-8 text-center text-sm text-tenue">
-            No hay reportes de esta categoría todavía.
+          <p className="py-8 text-center text-sm leading-relaxed text-tenue">
+            {filtro === null
+              ? "Todavía no hay avisos de vecinos. Por ahora ves los que guardaste en este teléfono y los sismos del IGP; cuando la red compartida esté activa, los de tu zona aparecerán aquí."
+              : "No hay avisos de esta categoría todavía."}
           </p>
         ) : (
           visibles.map((reporte) => (
