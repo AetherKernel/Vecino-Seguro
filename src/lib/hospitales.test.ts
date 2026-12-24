@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  CORREGIDOS,
+  EXCLUIDOS,
+  NO_ATIENDE_URGENCIAS,
+} from "../../scripts/correcciones-hospitales.mjs";
+import {
+  anexoDe,
+  descripcionParaVecino,
   formatearDistancia,
   HOSPITALES,
   hospitalesCercanos,
@@ -58,6 +65,52 @@ describe("numeroMarcable", () => {
     expect(numeroMarcable("")).toBeNull();
     expect(numeroMarcable(null)).toBeNull();
   });
+
+  it.each([
+    ["(51) 6196100", "+5116196100"],
+    ["(51) 330-0066", "+5113300066"],
+    ["1-3242983", "+5113242983"],
+    ["1-527-1686", "+5115271686"],
+    ["7435835 Anexo 3094", "+5117435835"],
+    ["743 9889 anexo 3760", "+5117439889"],
+    ["016196000 anexo 2142", "+5116196000"],
+  ])("reconoce el formato inequivoco %s", (telefono, esperado) => {
+    expect(numeroMarcable(telefono)).toBe(esperado);
+  });
+
+  it.each([
+    "051",
+    "01-",
+    "ACTUALIZAR",
+    "01-52271664",
+    "+511 01 2831689",
+    "051-2016500",
+    "01-6196000 - 3149",
+    "51 6196100",
+    "anexo 3094",
+  ])("deja sin boton lo dudoso: %s", (telefono) => {
+    expect(numeroMarcable(telefono)).toBeNull();
+  });
+
+  it("en los datos solo quedan sin boton los telefonos que no se pueden leer con seguridad", () => {
+    const sinBoton = HOSPITALES.establecimientos
+      .filter((h) => h.telefono && !numeroMarcable(h.telefono))
+      .map((h) => h.telefono)
+      .sort();
+    expect(sinBoton).toEqual(
+      ["+511 01 2831689", "01-", "01-52271664", "01-6196000 - 3149", "051", "ACTUALIZAR"].sort(),
+    );
+  });
+});
+
+describe("anexoDe", () => {
+  it("devuelve el anexo del numero que se marca, y null si no hay", () => {
+    expect(anexoDe("7435835 Anexo 3094")).toBe("3094");
+    expect(anexoDe("016196000 anexo 2142")).toBe("2142");
+    expect(anexoDe("2074700")).toBeNull();
+    expect(anexoDe("4731100 / 3247768 anexo 12")).toBeNull();
+    expect(anexoDe(null)).toBeNull();
+  });
 });
 
 describe("textoHorario", () => {
@@ -103,8 +156,19 @@ describe("hospitales.json", () => {
 
   it("no guarda nombres de personas ni campos fuera del contrato", () => {
     const permitidos = new Set([
-      "id", "nombre", "clasificacion", "institucion", "categoria", "distrito", "direccion",
-      "telefono", "horario", "horario24h", "lat", "lon", "fuentes",
+      "id",
+      "nombre",
+      "clasificacion",
+      "institucion",
+      "categoria",
+      "distrito",
+      "direccion",
+      "telefono",
+      "horario",
+      "horario24h",
+      "lat",
+      "lon",
+      "fuentes",
     ]);
     for (const h of todos) {
       for (const clave of Object.keys(h)) expect(permitidos.has(clave)).toBe(true);
@@ -115,5 +179,117 @@ describe("hospitales.json", () => {
     const r = hospitalesCercanos({ lat: -12.0464, lng: -77.0428 });
     expect(r).toHaveLength(5);
     expect(r[0]!.distanciaM).toBeLessThan(5000);
+  });
+});
+
+describe("descripcionParaVecino", () => {
+  const sinDatos = { nombre: "X", clasificacion: "", institucion: null, distrito: null };
+
+  it("dice «Clínica privada · distrito» y «Hospital de EsSalud · distrito», sin siglas", () => {
+    expect(
+      descripcionParaVecino({
+        nombre: "Auna Clínica Delgado",
+        clasificacion: "Hospitales o Clinicas de Atencion General",
+        institucion: "Privado",
+        distrito: "Miraflores",
+      }),
+    ).toBe("Clínica privada · Miraflores");
+    expect(
+      descripcionParaVecino({
+        nombre: "Hospital Rebagliati",
+        clasificacion: "Hospitales o Clinicas de Atencion Especializada",
+        institucion: "EsSalud",
+        distrito: "Jesús María",
+      }),
+    ).toBe("Hospital de EsSalud · Jesús María");
+    expect(
+      descripcionParaVecino({
+        nombre: "Ais Hospital Santa Rosa",
+        clasificacion: "Hospitales o Clinicas de Atencion General",
+        institucion: "MINSA",
+        distrito: "Pueblo Libre",
+      }),
+    ).toBe("Hospital del MINSA · Pueblo Libre");
+  });
+
+  it("no deja pasar la clasificación oficial ni el nivel (II-E, III-1) en ningún establecimiento", () => {
+    for (const e of HOSPITALES.establecimientos) {
+      const texto = descripcionParaVecino(e);
+      expect(texto, e.id).not.toMatch(
+        /Atencion|Atención|\b(I|II|III)-[0-9E]\b|Centros de|Institutos de/,
+      );
+      expect(texto.length, e.id).toBeGreaterThan(3);
+    }
+  });
+
+  it("toda institución conocida de los datos aparece en la descripción", () => {
+    const conInstitucion = HOSPITALES.establecimientos.filter(
+      (e) => e.institucion && e.institucion !== "Otro",
+    );
+    expect(conInstitucion.length).toBeGreaterThan(100);
+    const calladas = conInstitucion.filter(
+      (e) => descripcionParaVecino(e) === descripcionParaVecino({ ...e, institucion: null }),
+    );
+    expect(calladas.map((e) => `${e.nombre}: ${e.institucion}`)).toEqual([]);
+    const militar = HOSPITALES.establecimientos.find((e) => /luis arias/i.test(e.nombre))!;
+    expect(descripcionParaVecino(militar)).toBe("Hospital del Ejército · Jesús María");
+  });
+
+  it("ningún establecimiento de los datos queda como «Establecimiento de salud» a secas", () => {
+    const genericos = HOSPITALES.establecimientos.filter((e) =>
+      descripcionParaVecino(e).startsWith("Establecimiento de salud"),
+    );
+    expect(genericos.map((e) => `${e.nombre} (${e.clasificacion})`)).toEqual([]);
+  });
+
+  it("sin institución ni distrito igual dice qué es", () => {
+    expect(descripcionParaVecino(sinDatos)).toBe("Establecimiento de salud");
+  });
+});
+
+describe("correcciones revisadas a mano", () => {
+  const { establecimientos: todos } = HOSPITALES;
+
+  it("no vuelven las fichas que no atienden urgencias o sin punto confirmado", () => {
+    expect(todos.filter((h) => h.id in EXCLUIDOS).map((h) => h.id)).toEqual([]);
+    const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    expect(
+      todos.filter((h) => NO_ATIENDE_URGENCIAS.test(sinTildes(h.nombre))).map((h) => h.nombre),
+    ).toEqual([]);
+  });
+
+  it("los datos corregidos son los del archivo", () => {
+    for (const [id, campos] of Object.entries(CORREGIDOS)) {
+      expect(todos.find((h) => h.id === id), id).toMatchObject(campos);
+    }
+  });
+
+  it.each([
+    ["Dos de Mayo", "+5113280028"],
+    ["Daniel A. Carrión", "+5116147474"],
+    ["Edgardo Rebagliati", null],
+    ["Guillermo Almenara", "+5113242983"],
+    ["Alberto Sabogal", null],
+    ["Sergio E. Bernales", "+5115580186"],
+    ["Arzobispo Loayza", null],
+    ["Cayetano Heredia", null],
+    ["Hipólito Unanue", null],
+    ["Instituto Nacional de Enfermedades Neoplásicas", "+5112016500"],
+    ["Instituto Nacional de Salud del Niño", "+5113300066"],
+  ])("%s tiene telefono para llamar, distrito y horario", (nombre, numero) => {
+    const fichas = todos.filter((h) => h.nombre.includes(nombre));
+    expect(fichas.length, nombre).toBeGreaterThan(0);
+    const [ficha] = fichas;
+    const marcable = numeroMarcable(ficha!.telefono);
+    expect(marcable).toMatch(/^\+51/);
+    if (numero) expect(marcable).toBe(numero);
+    expect(ficha!.distrito).toBeTruthy();
+    expect(ficha!.horario).toBeTruthy();
+  });
+
+  it("el Hospital Augusto B. Leguia sale una sola vez, con los datos de RENIPRESS", () => {
+    const leguia = todos.filter((h) => /augusto b\. legu/i.test(h.nombre));
+    expect(leguia).toHaveLength(1);
+    expect(leguia[0]).toMatchObject({ id: "renipress-00016094", fuentes: ["renipress", "osm"] });
   });
 });

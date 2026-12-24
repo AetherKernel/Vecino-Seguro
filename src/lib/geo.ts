@@ -5,15 +5,16 @@ import type { Coordenada } from "./tipos";
  *
  * Dos decisiones viven aqui y tienen consecuencias de privacidad:
  *
- * 1. Las coordenadas se truncan a 4 decimales (~11 m) ANTES de salir del dispositivo.
- *    Suficiente para ubicar la esquina, insuficiente para senalar una puerta.
+ * 1. Las coordenadas se redondean a 3 decimales (~110 m) ANTES de salir del dispositivo
+ *    (ADR-115). Ubica la manzana, no la casa. Hasta ADR-115 eran 4 decimales (~11 m), y eso
+ *    todavia deja ver una puerta.
  * 2. La zona es una celda de ~550 m. Es la unidad con la que la politica anti-Sybil
  *    limita el farmeo y con la que se agregan los mapas de riesgo que se venden
  *    a municipios y aseguradoras, siempre anonimizados.
  */
 
-/** Decimales conservados al truncar. 4 decimales ~ 11 m en el ecuador. */
-export const DECIMALES_PRECISION = 4;
+/** Decimales conservados al redondear. 3 decimales ~ 110 m en el ecuador (ADR-115). */
+export const DECIMALES_PRECISION = 3;
 
 /** Lado de la celda de zona en grados. 0.005 ~ 550 m. */
 export const LADO_ZONA_GRADOS = 0.005;
@@ -26,6 +27,16 @@ export function truncarCoordenada(c: Coordenada): Coordenada {
     lat: Math.round(c.lat * factor) / factor,
     lng: Math.round(c.lng * factor) / factor,
   };
+}
+
+/**
+ * ¿La coordenada ya está redondeada a `DECIMALES_PRECISION` decimales? Es la misma regla que
+ * `truncarCoordenada` aplica y que la base de datos exige en `reportes` (ADR-115): lo que no
+ * cumple no se guarda.
+ */
+export function estaRedondeada(c: Coordenada): boolean {
+  const r = truncarCoordenada(c);
+  return aMicrogrados(r.lat) === aMicrogrados(c.lat) && aMicrogrados(r.lng) === aMicrogrados(c.lng);
 }
 
 /**
@@ -56,6 +67,42 @@ export function distanciaMetros(a: Coordenada, b: Coordenada): number {
     Math.sin(dLat / 2) ** 2 +
     Math.cos(radianes(a.lat)) * Math.cos(radianes(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 2 * RADIO_TIERRA_M * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/**
+ * Posicion con la que se DIBUJA cada aviso. Con la coordenada redondeada a ~110 m, varios
+ * avisos de una misma manzana caen en el mismo punto y el de arriba taparia a los demas:
+ * a los repetidos se les reparte en un circulo de ~20 m, menos que el propio redondeo, solo
+ * para poder tocarlos. No cambia lo que se guarda ni lo que se envia.
+ */
+export function posicionesParaMapa<T extends { id: string; coordenada: Coordenada }>(
+  avisos: readonly T[],
+): Map<string, Coordenada> {
+  const grupos = new Map<string, T[]>();
+  for (const aviso of avisos) {
+    const clave = `${aviso.coordenada.lat},${aviso.coordenada.lng}`;
+    const grupo = grupos.get(clave);
+    if (grupo) grupo.push(aviso);
+    else grupos.set(clave, [aviso]);
+  }
+
+  const RADIO_GRADOS = 0.0002;
+  const posiciones = new Map<string, Coordenada>();
+  for (const grupo of grupos.values()) {
+    const ordenado = [...grupo].sort((a, b) => a.id.localeCompare(b.id));
+    ordenado.forEach((aviso, i) => {
+      if (ordenado.length === 1) {
+        posiciones.set(aviso.id, aviso.coordenada);
+        return;
+      }
+      const angulo = (2 * Math.PI * i) / ordenado.length;
+      posiciones.set(aviso.id, {
+        lat: aviso.coordenada.lat + RADIO_GRADOS * Math.sin(angulo),
+        lng: aviso.coordenada.lng + RADIO_GRADOS * Math.cos(angulo),
+      });
+    });
+  }
+  return posiciones;
 }
 
 export function formatearCoordenada(c: Coordenada): string {

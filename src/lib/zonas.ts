@@ -30,14 +30,14 @@ export interface Referencia {
 /** Lima Metropolitana y Provincia Constitucional del Callao. */
 const REFERENCIAS: readonly Referencia[] = [
   // Lima Norte
-  { nombre: "Ancon", coordenada: { lat: -11.775, lng: -77.176 } },
+  { nombre: "Ancón", coordenada: { lat: -11.775, lng: -77.176 } },
   { nombre: "Santa Rosa", coordenada: { lat: -11.798, lng: -77.166 } },
   { nombre: "Carabayllo", coordenada: { lat: -11.897, lng: -77.033 } },
   { nombre: "Puente Piedra", coordenada: { lat: -11.865, lng: -77.075 } },
   { nombre: "Comas", coordenada: { lat: -11.949, lng: -77.062 } },
   { nombre: "Los Olivos", coordenada: { lat: -11.97, lng: -77.07 } },
   { nombre: "Independencia", coordenada: { lat: -11.989, lng: -77.053 } },
-  { nombre: "San Martin de Porres", coordenada: { lat: -12.009, lng: -77.085 } },
+  { nombre: "San Martín de Porres", coordenada: { lat: -12.009, lng: -77.085 } },
 
   // Lima Este
   { nombre: "San Juan de Lurigancho", coordenada: { lat: -11.975, lng: -76.995 } },
@@ -50,12 +50,12 @@ const REFERENCIAS: readonly Referencia[] = [
   { nombre: "Cieneguilla", coordenada: { lat: -12.115, lng: -76.81 } },
 
   // Lima Centro
-  { nombre: "Rimac", coordenada: { lat: -12.027, lng: -77.029 } },
+  { nombre: "Rímac", coordenada: { lat: -12.027, lng: -77.029 } },
   { nombre: "Cercado de Lima", coordenada: { lat: -12.0464, lng: -77.0428 } },
-  { nombre: "Brena", coordenada: { lat: -12.059, lng: -77.05 } },
+  { nombre: "Breña", coordenada: { lat: -12.059, lng: -77.05 } },
   { nombre: "La Victoria", coordenada: { lat: -12.067, lng: -77.015 } },
   { nombre: "San Luis", coordenada: { lat: -12.076, lng: -76.999 } },
-  { nombre: "Jesus Maria", coordenada: { lat: -12.074, lng: -77.048 } },
+  { nombre: "Jesús María", coordenada: { lat: -12.074, lng: -77.048 } },
   { nombre: "Pueblo Libre", coordenada: { lat: -12.074, lng: -77.063 } },
   { nombre: "Magdalena del Mar", coordenada: { lat: -12.09, lng: -77.07 } },
   { nombre: "San Miguel", coordenada: { lat: -12.077, lng: -77.092 } },
@@ -70,14 +70,14 @@ const REFERENCIAS: readonly Referencia[] = [
   // Lima Sur
   { nombre: "Chorrillos", coordenada: { lat: -12.172, lng: -77.018 } },
   { nombre: "San Juan de Miraflores", coordenada: { lat: -12.159, lng: -76.97 } },
-  { nombre: "Villa Maria del Triunfo", coordenada: { lat: -12.158, lng: -76.94 } },
+  { nombre: "Villa María del Triunfo", coordenada: { lat: -12.158, lng: -76.94 } },
   { nombre: "Villa El Salvador", coordenada: { lat: -12.213, lng: -76.937 } },
-  { nombre: "Pachacamac", coordenada: { lat: -12.229, lng: -76.858 } },
-  { nombre: "Lurin", coordenada: { lat: -12.274, lng: -76.872 } },
+  { nombre: "Pachacámac", coordenada: { lat: -12.229, lng: -76.858 } },
+  { nombre: "Lurín", coordenada: { lat: -12.274, lng: -76.872 } },
   { nombre: "Punta Hermosa", coordenada: { lat: -12.332, lng: -76.825 } },
   { nombre: "Punta Negra", coordenada: { lat: -12.364, lng: -76.793 } },
   { nombre: "San Bartolo", coordenada: { lat: -12.388, lng: -76.779 } },
-  { nombre: "Santa Maria del Mar", coordenada: { lat: -12.405, lng: -76.774 } },
+  { nombre: "Santa María del Mar", coordenada: { lat: -12.405, lng: -76.774 } },
   { nombre: "Pucusana", coordenada: { lat: -12.479, lng: -76.796 } },
 
   // Callao
@@ -87,7 +87,7 @@ const REFERENCIAS: readonly Referencia[] = [
   { nombre: "La Punta", coordenada: { lat: -12.07, lng: -77.166 } },
   { nombre: "Carmen de la Legua", coordenada: { lat: -12.04, lng: -77.093 } },
   { nombre: "Ventanilla", coordenada: { lat: -11.876, lng: -77.125 } },
-  { nombre: "Mi Peru", coordenada: { lat: -11.855, lng: -77.121 } },
+  { nombre: "Mi Perú", coordenada: { lat: -11.855, lng: -77.121 } },
 ];
 
 /** Hasta aqui se afirma el distrito sin matizar. */
@@ -131,6 +131,11 @@ export function referenciaMasCercana(coordenada: Coordenada): Referencia | null 
 /** Todos los distritos, ordenados, para que el vecino pueda corregir la deteccion. */
 export function listaDistritos(): string[] {
   return REFERENCIAS.map((r) => r.nombre).sort((a, b) => a.localeCompare(b, "es"));
+}
+
+/** Centro de referencia de un distrito de la lista local, para llevar el mapa hasta allí. */
+export function coordenadaDeDistrito(nombre: string): Coordenada | null {
+  return REFERENCIAS.find((r) => r.nombre === nombre)?.coordenada ?? null;
 }
 
 export function describirZona(coordenada: Coordenada): DescripcionZona {

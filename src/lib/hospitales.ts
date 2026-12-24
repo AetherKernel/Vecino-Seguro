@@ -69,13 +69,27 @@ export function formatearDistancia(metros: number): string {
   return `${(metros / 1000).toFixed(1)} km`;
 }
 
+const ANEXO = /\s*\banexo\s*(\d{2,5})\s*$/i;
+
+/** El registro a veces trae varios telefonos en el mismo campo: se usa solo el primero. */
+const primerTelefono = (telefono: string | null): string =>
+  telefono?.split(/[/;,y]|\bo\b/i)[0] ?? "";
+
+/** El anexo del numero que marca «Llamar» ("7435835 Anexo 3094" -> "3094"), o null. */
+export function anexoDe(telefono: string | null): string | null {
+  return ANEXO.exec(primerTelefono(telefono))?.[1] ?? null;
+}
+
 /**
  * Convierte el telefono tal como lo trae el registro en un numero marcable (+51...).
  * Devuelve null si no se puede estar seguro: es mejor no ofrecer un boton que marcar mal.
  */
 export function numeroMarcable(telefono: string | null): string | null {
-  if (!telefono) return null;
-  const primero = telefono.split(/[/;,y]|\bo\b/i)[0] ?? "";
+  const primero = primerTelefono(telefono).replace(ANEXO, "").trim();
+  // "(51) 330-0066" y "1-324-2983" traen el codigo del pais o el de Lima a la vista. Sin esa
+  // forma exacta no se adivina: "051-2016500" o "51 2016500" siguen sin boton.
+  const conCodigo = /^(?:\(51\)\s*|1-)([2-7]\d{2})[\s-]?(\d{4})$/.exec(primero);
+  if (conCodigo) return `+511${conCodigo[1]}${conCodigo[2]}`;
   const digitos = primero.replace(/\D/g, "");
   if (/^51\d{9}$/.test(digitos) && !digitos.startsWith("510")) return `+${digitos}`;
   if (/^511\d{7}$/.test(digitos)) return `+${digitos}`;
@@ -88,12 +102,79 @@ export function numeroMarcable(telefono: string | null): string | null {
 
 /** Texto de horario para mostrar, sin prometer mas de lo que dice el registro. */
 export function textoHorario(e: Pick<Establecimiento, "horario" | "horario24h">): string {
-  if (e.horario24h) return "Atiende las 24 horas (segun el registro)";
-  if (e.horario) return `Horario segun el registro: ${e.horario}`;
+  if (e.horario24h) return "Atiende las 24 horas (según el registro)";
+  if (e.horario) return `Horario según el registro: ${e.horario}`;
   return "Horario no registrado: llama antes de ir";
 }
 
 /** Enlace de Google Maps para llegar: solo viaja el destino; el origen lo pone Google en su pagina. */
 export function urlComoLlegar(e: Pick<Establecimiento, "lat" | "lon">): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${e.lat},${e.lon}`;
+}
+
+type DatosParaTipo = Pick<Establecimiento, "nombre" | "clasificacion" | "institucion">;
+
+/** Los datos traen tildes unas veces sí y otras no: se compara sin ellas. */
+const paraComparar = (texto: string) =>
+  texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** El tipo que entiende un vecino: «Hospital», «Clínica», «Centro de salud»… sin siglas. */
+function tipoParaVecino(e: DatosParaTipo): string {
+  const clasif = paraComparar(e.clasificacion);
+  const nombre = paraComparar(e.nombre);
+  if (clasif.includes("instituto")) return "Instituto de salud";
+  if (clasif.includes("centros de salud")) return "Centro de salud";
+  if (clasif.includes("centros medicos")) return "Centro médico";
+  if (/\bclinica\b/.test(nombre)) return "Clínica";
+  if (/\bhospital\b/.test(nombre)) return "Hospital";
+  if (/\bcentro medico\b/.test(nombre)) return "Centro médico";
+  if (/\bpoliclinico\b/.test(nombre)) return "Policlínico";
+  if (clasif === "clinica") return "Clínica";
+  if (clasif.includes("hospital")) return e.institucion === "Privado" ? "Clínica" : "Hospital";
+  return "Establecimiento de salud";
+}
+
+/**
+ * Lo que dice la tarjeta de un establecimiento: «Clínica privada · Surquillo», «Hospital de
+ * EsSalud · Miraflores». La clasificación oficial (RENIPRESS: «II-E», «Atención Especializada»)
+ * no la entiende un vecino y no se muestra; sigue en los datos y los nombres propios no cambian.
+ */
+export function descripcionParaVecino(
+  e: DatosParaTipo & Pick<Establecimiento, "distrito">,
+): string {
+  const tipo = tipoParaVecino(e);
+  const institucion = e.institucion;
+  let quien: string;
+  switch (institucion) {
+    case "Privado":
+      quien = `${tipo} privad${tipo === "Clínica" ? "a" : "o"}`;
+      break;
+    case "MINSA":
+      quien = `${tipo} del MINSA`;
+      break;
+    case "EsSalud":
+      quien = `${tipo} de EsSalud`;
+      break;
+    case "Gobierno Regional":
+      quien = `${tipo} del Gobierno Regional`;
+      break;
+    case "Municipalidad Distrital":
+      quien = `${tipo} de la municipalidad`;
+      break;
+    case "Sanidad del Ejército":
+      quien = `${tipo} del Ejército`;
+      break;
+    case "Sanidad de la Marina":
+      quien = `${tipo} de la Marina`;
+      break;
+    case "Sanidad de la FAP":
+      quien = `${tipo} de la Fuerza Aérea`;
+      break;
+    case "Sanidad PNP":
+      quien = `${tipo} de la Policía`;
+      break;
+    default:
+      quien = tipo;
+  }
+  return [quien, e.distrito].filter(Boolean).join(" · ");
 }

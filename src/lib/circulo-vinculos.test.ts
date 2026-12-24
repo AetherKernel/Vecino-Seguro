@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { cifrarSobre, descifrarSobre, generarClave, generarVinculoId } from "./circulo-cifrado";
+import {
+  cifrarSobre,
+  contextoDePosicion,
+  descifrarSobre,
+  generarClave,
+  generarVinculoId,
+} from "./circulo-cifrado";
 import {
   DURACIONES_COMPARTIR,
   codificarInvitacion,
@@ -146,6 +152,26 @@ describe("cifrado de extremo a extremo", () => {
     const claveB = await generarClave();
     const sobre = await cifrarSobre(claveA, posicion());
     expect(await descifrarSobre(claveB, sobre)).toBeNull();
+  });
+
+  it("un sobre de posicion solo abre con el vinculo con el que se cifro (R-10)", async () => {
+    const clave = await generarClave();
+    const vinculoA = generarVinculoId();
+    const vinculoB = generarVinculoId();
+    const sobre = await cifrarSobre(clave, posicion(), contextoDePosicion(vinculoA));
+
+    const abierta = await descifrarSobre<PosicionCompartida>(clave, sobre, contextoDePosicion(vinculoA));
+    expect(abierta?.alias).toBe(posicion().alias);
+    // Mismo sobre y misma clave, pero otro vinculo: se descarta.
+    expect(await descifrarSobre(clave, sobre, contextoDePosicion(vinculoB))).toBeNull();
+    // Y sin contexto tampoco abre: no se puede quitar el atado.
+    expect(await descifrarSobre(clave, sobre)).toBeNull();
+  });
+
+  it("un sobre cifrado sin contexto no abre cuando se exige uno", async () => {
+    const clave = await generarClave();
+    const sobre = await cifrarSobre(clave, posicion());
+    expect(await descifrarSobre(clave, sobre, contextoDePosicion(generarVinculoId()))).toBeNull();
   });
 
   it("un sobre manipulado se descarta: GCM autentica ademas de cifrar", async () => {

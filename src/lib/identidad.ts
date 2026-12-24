@@ -77,24 +77,35 @@ function esIdentidad(valor: unknown): valor is Identidad {
   return typeof v.seudonimo === "string" && typeof v.direccion === "string";
 }
 
+/**
+ * La identidad que ya está guardada en este dispositivo, sin crear ninguna. La usa la pantalla de
+ * «Borrar mi cuenta» para saber de quién son los datos sin que lo recién borrado reaparezca
+ * (V1-025, V2-030). Solo cliente.
+ */
+export function cargarIdentidadExistente(): Identidad | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const guardada = window.localStorage.getItem(CLAVE);
+    if (!guardada) return null;
+    const parseada: unknown = JSON.parse(guardada);
+    // El alias se recalcula: si cambia su formato, el guardado queda viejo (ADR-109).
+    return esIdentidad(parseada)
+      ? { ...parseada, seudonimo: seudonimoDeDireccion(parseada.direccion) }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Recupera la identidad del dispositivo o crea una nueva. Solo cliente. */
 export function cargarOCrearIdentidad(): Identidad {
   if (typeof window === "undefined") {
     return { seudonimo: seudonimoDeDireccion("0x"), direccion: "0x", creadoEn: 0, simulado: true };
   }
 
-  try {
-    const guardada = window.localStorage.getItem(CLAVE);
-    if (guardada) {
-      const parseada: unknown = JSON.parse(guardada);
-      // El alias se recalcula: si cambia su formato, el guardado queda viejo (ADR-109).
-      if (esIdentidad(parseada)) {
-        return { ...parseada, seudonimo: seudonimoDeDireccion(parseada.direccion) };
-      }
-    }
-  } catch {
-    // localStorage bloqueado o dato corrupto: se genera una identidad nueva.
-  }
+  // localStorage bloqueado o dato corrupto: no hay identidad y se genera una nueva.
+  const existente = cargarIdentidadExistente();
+  if (existente) return existente;
 
   const nueva = crearIdentidad();
   try {
@@ -103,6 +114,16 @@ export function cargarOCrearIdentidad(): Identidad {
     // Modo privado sin almacenamiento: la identidad dura lo que la sesion.
   }
   return nueva;
+}
+
+/**
+ * Si la identidad es la misma, se conserva el objeto que ya estaba: uno nuevo haría que la app
+ * volviera a pedir todos los avisos.
+ */
+export function conservarIdentidad(previa: Identidad | null, nueva: Identidad): Identidad {
+  return previa?.direccion === nueva.direccion && previa.seudonimo === nueva.seudonimo
+    ? previa
+    : nueva;
 }
 
 /** Version corta de la direccion para mostrar: 0x1234…abcd */

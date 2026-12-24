@@ -1,6 +1,6 @@
 # 02 · Arquitectura
 
-> Actualizado: 2026-12-20. Funcionalidades, código y tests: [docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md)
+> Actualizado: 2026-12-23. Funcionalidades, código y tests: [docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md)
 > (generado). Despliegue: [docs/DESPLIEGUE.md](../docs/DESPLIEGUE.md). Aquí va solo el entorno.
 
 ## Hoy (verificable en el repo)
@@ -10,13 +10,15 @@
 | Frontend | Next.js en Vercel (`vercel.json`); la única ruta propia es `/api/auth` |
 | Registro de reportes | `src/lib/registro`: `simulado` (en el dispositivo, por defecto) o `api`, según `NEXT_PUBLIC_REGISTRO_MODO` |
 | Hospitales y tráfico | `src/data/hospitales.json` (generado con `scripts/generar-hospitales.mjs` desde RENIPRESS y OpenStreetMap, ADR-113): estático, sin llamadas desde la app; el botón de tráfico es un enlace a Google Maps con el centro del distrito |
+| Mapa | `src/components/mapa/MapaMapLibre.tsx` (MapLibre GL, mapa base de OpenFreeMap según el estilo, ADR-119) con los componentes adaptados de mapcn en `src/components/mapa/mapcn/`; `MapaLeaflet.tsx` queda de respaldo sin WebGL2. El servidor del mapa sale de `NEXT_PUBLIC_MAPA_BASE` (`scripts/mapa-origen.mjs`) y la CSP lo toma de la misma variable; MapLibre se carga solo al entrar a la pantalla del mapa; no se baja por adelantado salvo con wifi confirmado (`PrecargaMapa`) o al tocar «Mapa» (`AdelantarMapa`); rótulos en español y capa local de distritos (`CapaDistritos`) |
+| Estilos | `src/data/estilos.json` (cinco estilos), `src/lib/estilos/` (validador, variables, valores fijos), `public/aplicar-estilo.js` (los aplica antes de pintar, desde `'self'`, sin script en línea) y `EstiloProvider`; la elección vive en `localStorage` (`vecino-seguro:estilo:v1`) y «Borrar mis datos» la borra (ADR-118). Estilos propios: `src/lib/estilos/propios.ts` y el editor `src/components/cuenta/EditorEstilo.tsx` (ADR-121). Base UI (ADR-120) en la hoja de detalle, el buscador de distritos y los avisos breves, con import dinámico |
 | Notificaciones del Círculo | `public/sw.js` (service worker mínimo, sin caché ni push, ADR-112) y `src/lib/notificaciones.ts`: `showNotification()` en el celular, `new Notification()` en escritorio, y si ninguno sirve el aviso queda en el panel |
 | Reenvío al backend | `next.config.ts`: con `BACKEND_URL`, `/api/...` salvo `/api/auth/...` |
 | Backend | `backend/` (Hono sobre Node 22, `pg`, esbuild), paquete aislado. En código, **no desplegado** (ADR-105, ADR-106) |
 | Staging local | `docker-compose.yml`: Postgres, migraciones y API con límites parecidos a Cloud Run |
 | Infraestructura | `infra/terraform` y `.github/workflows/desplegar-backend.yml`: escritos y apagados |
 | Android | `android/` (Trusted Web Activity con Bubblewrap, ADR-110); sin firmar ni publicar |
-| CI | `.github/workflows/ci.yml`: "Verificación completa" (frontend) y "Backend" (Postgres 16 e imagen), en push y PR a `main` y `staging` |
+| CI | `.github/workflows/ci.yml`: "Verificación completa" (frontend), "Backend" (Postgres 16 e imagen) y "Docker compose (prueba de humo)" (levanta db, migrar, sembrar y api con `backend/scripts/humo.mjs` y recorre la API), en push y PR a `main` y `staging` |
 | Ramas | `main` estable, `staging` integración, ramas `feat/` y `fix/` por tarea (CLAUDE.md) |
 | Contratos | No hay (ADR-104) |
 

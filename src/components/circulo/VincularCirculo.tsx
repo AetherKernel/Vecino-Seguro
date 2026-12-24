@@ -4,7 +4,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
+import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
+import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso } from "@/components/ui/primitivos";
 import {
@@ -14,6 +16,9 @@ import {
   vigenciaDe,
   type InvitacionCirculo,
 } from "@/lib/circulo-vinculos";
+import { PASOS_PARA_ACTIVAR_UBICACION, estadoDeCompartir } from "@/lib/circulo-compartir";
+import { validarTelefono } from "@/lib/circulo";
+import { consultarCanal } from "@/lib/circulo-transporte";
 import { TEXTO_UBICACION_CIRCULO } from "@/lib/textos-consentimiento";
 
 /**
@@ -29,7 +34,7 @@ import { TEXTO_UBICACION_CIRCULO } from "@/lib/textos-consentimiento";
  * abre el enlace en el telefono, /circulo lo detecta al montar y abre el consentimiento.
  */
 
-const TEXTO_VENCIDA = "Ese codigo ya vencio: se puede aceptar durante 24 horas. Pide uno nuevo.";
+const TEXTO_VENCIDA = "Ese código ya venció: se puede aceptar durante 24 horas. Pide uno nuevo.";
 
 /** BarcodeDetector existe en Chrome/Android — el resto pega el enlace. */
 interface DetectorQR {
@@ -51,8 +56,10 @@ function crearDetector(): DetectorQR | null {
 /* --- Mostrar mi codigo --------------------------------------------------------------- */
 
 function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
-  const { crearInvitacion } = useCirculo();
+  const { crearInvitacion, contactos } = useCirculo();
   const [nombre, setNombre] = useState("");
+  /** La invitación que se generó, para saber cuándo la aceptan (V1-040). */
+  const [vinculoCreado, setVinculoCreado] = useState<string | null>(null);
   const [telefono, setTelefono] = useState("");
   const [enlace, setEnlace] = useState<string | null>(null);
   const [qr, setQr] = useState<string | null>(null);
@@ -60,24 +67,43 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sinCanal, setSinCanal] = useState(false);
+  const [copiaManual, setCopiaManual] = useState(false);
+  /** Si no hay canal, se dice antes de generar y no se deja un contacto «esperando» sin fin (V2-010). */
+  const [canalApagado, setCanalApagado] = useState(false);
+  useEffect(() => {
+    let vigente = true;
+    void consultarCanal().then((estado) => {
+      if (vigente) setCanalApagado(estado === "no_disponible");
+    });
+    return () => {
+      vigente = false;
+    };
+  }, []);
 
   const generar = async () => {
     if (nombre.trim() === "" || ocupado) return;
+    // Un teléfono que no sirve para llamar no se guarda: se dice por qué (V1-008).
+    const validado = telefono.trim() === "" ? null : validarTelefono(telefono);
+    if (validado && !validado.ok) {
+      setError(validado.mensaje);
+      return;
+    }
     setOcupado(true);
     setError(null);
     try {
       const creada = await crearInvitacion({
         nombre,
-        telefono,
+        telefono: validado?.ok ? validado.numero : "",
         relacion: "",
         radioAvisoM: 0,
       });
       if (creada.canal === "fallo") {
-        setError("No pudimos registrar el codigo. Revisa tu conexion e intenta de nuevo.");
+        setError("No pudimos registrar el código. Revisa tu conexión e intenta de nuevo.");
         return;
       }
       const nuevoEnlace = creada.enlace;
       setSinCanal(creada.canal === "no_disponible");
+      setVinculoCreado(creada.vinculoId);
       setEnlace(nuevoEnlace);
       setQr(
         await QRCode.toDataURL(nuevoEnlace, {
@@ -92,14 +118,18 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
     }
   };
 
+  const aceptada = contactos.some(
+    (c) => c.vinculoId === vinculoCreado && vinculoCreado !== null && c.actualizadoEn > 0,
+  );
+
   const compartir = async () => {
     if (!enlace) return;
     // navigator.share abre la hoja nativa (WhatsApp incluido); si no existe, se copia.
     if (navigator.share) {
       try {
         await navigator.share({
-          title: "Vecino Seguro — circulo de cuidado",
-          text: "Comparteme tu ubicacion en Vecino Seguro. Tu eliges por cuanto tiempo y puedes cortarla cuando quieras:",
+          title: "Vecino Seguro — círculo de cuidado",
+          text: "Compárteme tu ubicación en Vecino Seguro. Tú eliges por cuánto tiempo y puedes cortarla cuando quieras:",
           url: enlace,
         });
         return;
@@ -107,31 +137,58 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
         // Cancelado o sin soporte: cae a copiar.
       }
     }
-    await navigator.clipboard.writeText(enlace);
-    setCopiado(true);
-    setTimeout(() => setCopiado(false), 2000);
+    try {
+      await navigator.clipboard.writeText(enlace);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2000);
+    } catch {
+      // Sin permiso para copiar: el enlace queda a la vista para copiarlo a mano (V1-011).
+      setCopiaManual(true);
+    }
   };
 
   return (
     <div className="tarjeta space-y-3 p-4">
-      {!enlace ? (
+      {aceptada ? (
+        <div role="status" className="space-y-3">
+          <Aviso tono="info" icono="check">
+            {nombre.trim()} aceptó: cuando esté compartiendo, verás dónde está en el mapa y en tu
+            Círculo.
+          </Aviso>
+          <button
+            type="button"
+            onClick={onCerrar}
+            className="toque w-full rounded-xl bg-marca text-sm font-semibold text-sobre-marca"
+          >
+            Listo
+          </button>
+        </div>
+      ) : !enlace ? (
         <>
-          <p className="text-sm font-medium text-texto">¿A quien quieres cuidar?</p>
+          {canalApagado ? (
+            <div role="status">
+              <Aviso tono="info" icono="candado">
+                En esta versión el Círculo todavía no está activo: no se puede generar un código
+                porque la ubicación no llegaría. Cuando se active, vas a poder invitar desde aquí.
+              </Aviso>
+            </div>
+          ) : null}
+          <p className="text-sm font-medium text-texto">¿A quién quieres cuidar?</p>
           <p className="text-xs leading-relaxed text-suave">
-            Genera un codigo y muestraselo (o mandale el enlace). Cuando lo acepte, esa
-            persona decide por cuanto tiempo te comparte su ubicacion.
+            Genera un código y muéstraselo (o mándale el enlace). Cuando lo acepte, esa
+            persona decide por cuánto tiempo te comparte su ubicación.
           </p>
           <label className="block">
-            <span className="text-xs text-texto">Nombre (solo lo ves tu)</span>
+            <span className="text-xs text-texto">Nombre (solo lo ves tú)</span>
             <input
               value={nombre}
               onChange={(e) => setNombre(e.target.value)}
-              placeholder="Rosa (mama)"
+              placeholder="Rosa (mamá)"
               className="toque mt-1 w-full rounded-lg border border-borde bg-superficie-alta px-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
             />
           </label>
           <label className="block">
-            <span className="text-xs text-texto">Telefono (opcional, para llamarla a un toque)</span>
+            <span className="text-xs text-texto">Teléfono (opcional, para llamarla a un toque)</span>
             <input
               value={telefono}
               onChange={(e) => setTelefono(e.target.value)}
@@ -155,42 +212,61 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
             </button>
             <button
               type="button"
-              disabled={nombre.trim() === "" || ocupado}
+              disabled={nombre.trim() === "" || ocupado || canalApagado}
+              aria-describedby={canalApagado ? "motivo-sin-canal" : undefined}
               onClick={() => void generar()}
-              className="toque flex-1 rounded-xl bg-marca text-sm font-semibold text-fondo disabled:opacity-50"
+              className="toque flex-1 rounded-xl bg-marca text-sm font-semibold text-sobre-marca disabled:opacity-50"
             >
-              {ocupado ? "Generando…" : "Generar codigo"}
+              {ocupado ? "Generando…" : "Generar código"}
             </button>
           </div>
+          {canalApagado ? (
+            <p id="motivo-sin-canal" className="text-xs leading-relaxed text-tenue">
+              «Generar código» está apagado porque el Círculo todavía no funciona en esta versión.
+            </p>
+          ) : null}
         </>
       ) : (
         <>
           <p className="text-sm font-medium text-texto">
-            Muestrale este codigo a {nombre.trim()}
+            Muéstrale este código a {nombre.trim()}
           </p>
           {qr ? (
             <img
               src={qr}
-              alt={`Codigo QR del vinculo para ${nombre.trim()}`}
+              alt={`Código QR del vínculo para ${nombre.trim()}`}
               className="mx-auto w-56 rounded-xl bg-white p-2"
             />
           ) : null}
-          <p className="text-center text-[11px] leading-relaxed text-tenue">
-            La clave del cifrado viaja dentro del codigo, nunca por nuestro servidor.
-            Sirve durante 24 horas. Quien lo acepte elige por cuanto tiempo comparte — y puede
+          <p className="text-center text-xs leading-relaxed text-tenue">
+            La clave del cifrado viaja dentro del código, nunca por nuestro servidor.
+            Sirve durante 24 horas. Quien lo acepte elige por cuánto tiempo comparte — y puede
             cortar cuando quiera.
           </p>
           {sinCanal ? (
             <Aviso tono="alerta" icono="alerta">
-              En esta version el canal del circulo todavia no esta activo: el codigo se genera,
-              pero la ubicacion no va a llegar.
+              En esta versión el canal del círculo todavía no está activo: el código se genera,
+              pero la ubicación no va a llegar.
             </Aviso>
+          ) : null}
+          {copiaManual ? (
+            <label className="block">
+              <span className="text-xs text-texto">
+                No pudimos copiarlo solos. Mantén apretado el enlace para copiarlo:
+              </span>
+              <input
+                readOnly
+                value={enlace ?? ""}
+                onFocus={(e) => e.currentTarget.select()}
+                className="toque mt-1 w-full rounded-lg border border-borde bg-superficie-alta px-3 font-mono text-xs text-texto"
+              />
+            </label>
           ) : null}
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => void compartir()}
-              className="toque flex flex-1 items-center justify-center gap-2 rounded-xl bg-marca text-sm font-semibold text-fondo"
+              className="toque flex flex-1 items-center justify-center gap-2 rounded-xl bg-marca text-sm font-semibold text-sobre-marca"
             >
               <Icono nombre="enlace" className="h-4 w-4" />
               {copiado ? "Enlace copiado" : "Enviar enlace"}
@@ -231,7 +307,7 @@ function LeerCodigo({
         setError(
           lectura.estado === "vencida"
             ? TEXTO_VENCIDA
-            : "Ese codigo no es una invitacion valida de Vecino Seguro.",
+            : "Ese código no es una invitación válida de Vecino Seguro.",
         );
         return false;
       }
@@ -257,7 +333,7 @@ function LeerCodigo({
      */
     const video = videoRef.current;
     if (!video) {
-      setError("No se pudo preparar la camara. Pega el enlace de abajo.");
+      setError("No se pudo preparar la cámara. Pega el enlace de abajo.");
       return;
     }
 
@@ -268,7 +344,7 @@ function LeerCodigo({
       });
     } catch {
       // Permiso denegado, sin camara, o contexto no seguro (getUserMedia exige HTTPS).
-      setError("No se pudo abrir la camara. Revisa el permiso, o pega el enlace de abajo.");
+      setError("No se pudo abrir la cámara. Revisa el permiso, o pega el enlace de abajo.");
       return;
     }
 
@@ -306,7 +382,7 @@ function LeerCodigo({
       // play() puede fallar (p. ej. pestana en segundo plano): soltar la camara siempre.
       for (const pista of stream.getTracks()) pista.stop();
       video.srcObject = null;
-      setError("No se pudo mostrar la camara. Pega el enlace de abajo.");
+      setError("No se pudo mostrar la cámara. Pega el enlace de abajo.");
       setEscaneando(false);
     }
   };
@@ -315,7 +391,7 @@ function LeerCodigo({
 
   return (
     <div className="tarjeta space-y-3 p-4">
-      <p className="text-sm font-medium text-texto">Leer el codigo de alguien</p>
+      <p className="text-sm font-medium text-texto">Leer el código de alguien</p>
 
       {/* Siempre montado: el arreglo de la camara depende de que el ref exista ANTES
           de escanear. Oculto no ocupa sitio ni pide nada. */}
@@ -324,13 +400,13 @@ function LeerCodigo({
         className={escaneando ? "w-full rounded-xl" : "hidden"}
         muted
         playsInline
-        aria-label="Vista de la camara para escanear el codigo QR"
+        aria-label="Vista de la cámara para escanear el código QR"
       />
       {!escaneando ? (
         <button
           type="button"
           onClick={() => void escanear()}
-          className="toque flex w-full items-center justify-center gap-2 rounded-xl bg-marca text-sm font-semibold text-fondo"
+          className="toque flex w-full items-center justify-center gap-2 rounded-xl bg-marca text-sm font-semibold text-sobre-marca"
         >
           <Icono nombre="camara" className="h-4 w-4" />
           Escanear QR
@@ -339,7 +415,7 @@ function LeerCodigo({
 
       <div className="flex items-center gap-2">
         <span className="h-px flex-1 bg-borde" />
-        <span className="text-[10px] uppercase tracking-wide text-tenue">o pega el enlace</span>
+        <span className="text-xs uppercase tracking-wide text-tenue">o pega el enlace</span>
         <span className="h-px flex-1 bg-borde" />
       </div>
 
@@ -393,24 +469,25 @@ function Consentimiento({
   onCerrar: () => void;
 }) {
   const { aceptarInvitacion } = useCirculo();
+  const { solicitar } = useUbicacion();
   const [duracion, setDuracion] = useState("1h");
   const [error, setError] = useState<string | null>(null);
 
   return (
     <div className="tarjeta space-y-3 border-marca/30 p-4">
       <p className="text-sm font-medium text-texto">
-        <span className="font-mono text-marca">{invitacion.alias}</span> quiere ver tu ubicacion
+        <span className="font-mono text-marca">{invitacion.alias}</span> quiere ver tu ubicación
       </p>
       <p className="text-sm leading-relaxed text-texto">{TEXTO_UBICACION_CIRCULO}</p>
       <p className="text-xs leading-relaxed text-suave">
-        Si aceptas, tu posicion viajara cifrada y solo esa persona podra abrirla. Tu eliges
-        por cuanto tiempo, y puedes cortar cuando quieras con &ldquo;Dejar de
-        compartir&rdquo;, sin esperar el plazo: tu telefono deja de enviar al momento y la
-        otra persona lo ve en unos segundos.
+        Si aceptas, tu posición viajará cifrada y solo esa persona podrá abrirla. Tú eliges
+        por cuánto tiempo, y puedes cortar cuando quieras con &ldquo;Dejar de
+        compartir&rdquo;, sin esperar el plazo: tu teléfono deja de enviar al momento. Esa
+        persona verá en unos segundos que dejaste de compartir.
       </p>
 
       <fieldset>
-        <legend className="text-xs text-texto">¿Por cuanto tiempo?</legend>
+        <legend className="text-xs text-texto">¿Por cuánto tiempo?</legend>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {DURACIONES_COMPARTIR.map((d) => (
             <button
@@ -447,19 +524,22 @@ function Consentimiento({
         <button
           type="button"
           onClick={() => {
+            // El permiso de ubicación se pide en este mismo toque: sin él, el navegador no
+            // entrega ninguna posición y no se compartiría nada (V1-009).
+            solicitar();
             const resultado = aceptarInvitacion(invitacion, duracion);
             if (resultado === "ok") onCerrar();
             else {
               setError(
                 resultado === "vencida"
                   ? TEXTO_VENCIDA
-                  : "Ya habias dejado de compartir con este codigo. Pide uno nuevo.",
+                  : "Ya habías dejado de compartir con este código. Pide uno nuevo.",
               );
             }
           }}
-          className="toque flex-1 rounded-xl bg-marca text-sm font-semibold text-fondo"
+          className="toque flex-1 rounded-xl bg-marca text-sm font-semibold text-sobre-marca"
         >
-          Compartir mi ubicacion
+          Compartir mi ubicación
         </button>
       </div>
     </div>
@@ -472,10 +552,14 @@ type Vista = "cerrado" | "mostrar" | "leer";
 
 export function VincularCirculo() {
   const { otorgamientos, revocarOtorgamiento, estadoCanal } = useCirculo();
+  const { coordenada, estado: estadoUbicacion, solicitar } = useUbicacion();
   const [vista, setVista] = useState<Vista>("cerrado");
   const [pendiente, setPendiente] = useState<InvitacionCirculo | null>(null);
   const [ahora, setAhora] = useState(() => Date.now());
   const [aviso, setAviso] = useState<string | null>(null);
+  /** Mensaje tras cortar un vínculo, para que no se sienta que no pasó nada (V1-039). */
+  const [corte, setCorte] = useState<string | null>(null);
+  const [enlaceRoto, setEnlaceRoto] = useState(false);
 
   // Si la persona llego con un enlace de invitacion (#v=...), se abre el consentimiento
   // directo: es el gesto de "el otro lo lee" hecho por WhatsApp en vez de camara.
@@ -501,7 +585,14 @@ export function VincularCirculo() {
         // sin almacenamiento no hay nada que limpiar
       }
     }
-    if (lectura.estado === "invalida") return;
+    if (lectura.estado === "invalida") {
+      // Un enlace cortado al pegarlo no debe fallar en silencio (V1-010).
+      if (crudo.startsWith("#v=")) {
+        setEnlaceRoto(true);
+        window.history.replaceState({}, "", window.location.pathname);
+      }
+      return;
+    }
     if (lectura.estado === "vigente") setPendiente(lectura.invitacion);
     else setAviso(TEXTO_VENCIDA);
     // Se limpia el fragmento para que recargar no re-abra el consentimiento.
@@ -515,6 +606,7 @@ export function VincularCirculo() {
   }, []);
 
   const activos = otorgamientos.filter((o) => vigenciaDe(o, ahora) === "activo");
+  const compartir = estadoDeCompartir(estadoUbicacion, coordenada !== null);
 
   return (
     <section className="space-y-2">
@@ -524,6 +616,21 @@ export function VincularCirculo() {
         <Aviso tono="alerta" icono="alerta">
           {aviso}
         </Aviso>
+      ) : null}
+      {corte ? (
+        <div role="status">
+          <Aviso tono="info" icono="check">
+            {corte}
+          </Aviso>
+        </div>
+      ) : null}
+      {enlaceRoto ? (
+        <div role="alert">
+          <Aviso tono="alerta" icono="alerta">
+            Este enlace no sirve: está cortado o dañado. Pídele a tu familiar que genere otro código
+            y te lo mande de nuevo.
+          </Aviso>
+        </div>
       ) : null}
 
       {pendiente ? <Consentimiento invitacion={pendiente} onCerrar={() => setPendiente(null)} /> : null}
@@ -536,7 +643,7 @@ export function VincularCirculo() {
             className="toque flex flex-1 items-center justify-center gap-2 rounded-xl border border-marca/40 bg-marca/10 text-sm font-semibold text-marca"
           >
             <Icono nombre="personas" className="h-4 w-4" />
-            Mostrar mi codigo
+            Mostrar mi código
           </button>
           <button
             type="button"
@@ -544,7 +651,7 @@ export function VincularCirculo() {
             className="toque flex flex-1 items-center justify-center gap-2 rounded-xl border border-borde bg-superficie text-sm font-semibold text-texto"
           >
             <Icono nombre="camara" className="h-4 w-4" />
-            Leer un codigo
+            Leer un código
           </button>
         </div>
       ) : null}
@@ -564,41 +671,77 @@ export function VincularCirculo() {
           nada llega seria repetir la mentira que este rediseno vino a matar. */}
       {activos.length > 0 && estadoCanal === "fallando" ? (
         <Aviso tono="alerta" icono="alerta">
-          Tus posiciones no estan llegando al canal. Revisa tu conexion; tu contacto te vera
-          como &ldquo;sin senal&rdquo; mientras tanto.
+          Tus posiciones no están llegando al canal. Revisa tu conexión; tu contacto te verá
+          como &ldquo;sin señal&rdquo; mientras tanto.
         </Aviso>
       ) : null}
       {activos.length > 0 && estadoCanal === "no_disponible" ? (
         <Aviso tono="info" icono="alerta">
-          En esta version el canal del circulo todavia no esta activo: tu ubicacion no le
+          En esta versión el canal del círculo todavía no está activo: tu ubicación no le
           llega a nadie.
         </Aviso>
       ) : null}
 
+      {activos.length > 0 && compartir === "esperando_permiso" ? (
+        <div role="status">
+          <Aviso tono="info" icono="ubicacion">
+            Todavía no compartes nada: falta que permitas la ubicación de este teléfono.
+          </Aviso>
+          <button
+            type="button"
+            onClick={solicitar}
+            className="toque mt-2 w-full rounded-xl bg-marca text-sm font-semibold text-sobre-marca"
+          >
+            Permitir la ubicación
+          </button>
+        </div>
+      ) : null}
+      {activos.length > 0 && compartir === "bloqueada" ? (
+        <div role="alert">
+          <Aviso tono="alerta" icono="alerta">
+            No se está compartiendo nada: la ubicación de este teléfono está bloqueada.{" "}
+            {PASOS_PARA_ACTIVAR_UBICACION}
+          </Aviso>
+        </div>
+      ) : null}
+      {activos.length > 0 && compartir === "no_disponible" ? (
+        <div role="alert">
+          <Aviso tono="alerta" icono="alerta">
+            No pudimos saber dónde estás, así que no se comparte nada por ahora. Revisa que el GPS
+            esté encendido.
+          </Aviso>
+        </div>
+      ) : null}
+
       {activos.length > 0 ? (
         <div className="tarjeta divide-y divide-borde p-0">
-          <p className="px-4 pt-3 text-xs font-medium text-texto">Compartes tu ubicacion con</p>
+          <p className="px-4 pt-3 text-xs font-medium text-texto">
+            {compartir === "compartiendo"
+              ? "Compartes tu ubicación con"
+              : "Aceptaste compartir tu ubicación con"}
+          </p>
           {activos.map((o) => (
-            <div key={o.vinculoId} className="flex items-center gap-3 px-4 py-3">
+            <div key={o.vinculoId} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-marca/15 text-marca">
                 <Icono nombre="ubicacion" className="h-4 w-4" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-mono text-xs text-texto">{o.aliasObservador}</p>
-                <p className="text-[11px] text-tenue">{restanteLegible(o.expiraEn, ahora)}</p>
+                <p className="text-xs text-tenue">{restanteLegible(o.expiraEn, ahora)}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => {
+              <BotonConfirmar
+                etiqueta="Dejar de compartir"
+                pregunta={`¿Dejar de compartir tu ubicación con ${o.aliasObservador}? Esa persona verá que dejaste de compartir.`}
+                etiquetaConfirmar="Sí, dejar"
+                onConfirmar={() => {
                   setAviso(null);
+                  setCorte(`Dejaste de compartir tu ubicación con ${o.aliasObservador}.`);
                   void revocarOtorgamiento(o.vinculoId).then((avisado) => {
-                    if (!avisado) setAviso("Tu telefono ya no envia tu ubicacion. No pudimos avisar al canal: tu contacto te vera como \u201csin senal\u201d.");
+                    if (!avisado) setAviso("Tu teléfono ya no envía tu ubicación. No pudimos avisar al canal: tu contacto te verá como \u201csin señal\u201d.");
                   });
                 }}
                 className="toque shrink-0 rounded-xl border border-alerta/40 px-3 text-xs font-semibold text-alerta"
-              >
-                Dejar de compartir
-              </button>
+              />
             </div>
           ))}
         </div>

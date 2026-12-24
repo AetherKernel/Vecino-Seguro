@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**69 decisiones registradas · 37 esperan validacion humana**
+**76 decisiones registradas · 32 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -12,32 +12,20 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | --- | --- | --- |
 | ADR-002 | Las reglas anti-Sybil viven en TypeScript puro y son la especificación del contrato | El equipo de contratos debe confirmar que los límites (3 reportes/hora, 1 por zona cada 15 min) son los que se codifican en TokenReward.sol. |
 | ADR-003 | El hash on-chain es SHA-256 sobre JSON canónico | Confirmar con el equipo de contratos: ¿SHA-256 o keccak256 en ReportRegistry.sol? |
-| ADR-009 | Persistencia local en el dispositivo, sin base de datos | Para la demo en vivo con varios teléfonos hace falta un índice compartido. Opción recomendada: leer eventos de ReportRegistry vía RPC de Arbitrum Sepolia (lo cubre el equipo de contratos). |
-| ADR-012 | Arbitrum como capa de asentamiento, no como adorno | Validar con el equipo de contratos el costo real por reporte medido en Arbitrum Sepolia para reemplazar la estimación de la UI por un dato medido. |
 | ADR-014 | Prueba de presencia: la beta mide corroboración, no tiempo de app abierta | Decidir con el equipo si la recompensa se mintea al reportar (optimista) o solo tras corroborarse (conservador). La beta implementa el conservador. |
 | ADR-017 | Sin analítica de terceros, aunque Vercel la ofrezca en un clic | Confirmar que el equipo está de acuerdo en renunciar a métricas de uso de la demo a cambio de coherencia con la promesa de privacidad. |
 | ADR-019 | Tercera categoría: sismo sentido, como agregado comunitario y no como detector | Confirmar con el equipo de contratos que `uint8 category` acepta el índice 2 y que ReportRegistry no valida un máximo de 2 categorías. |
 | ADR-020 | La detección de distrito afirmaba con seguridad un distrito equivocado | Verificar en el celular, desde tu distrito real, que ahora aparece el correcto y que el margen de precisión que muestra es razonable. Si sigue fallando con ±20 m de precisión, avísame el distrito y la coordenada para ajustar el centroide. |
-| ADR-021 | Login con Google opcional: da continuidad entre dispositivos, no identidad pública | Falta lo único que no puedo hacer yo: crear el cliente OAuth en Google Cloud Console y cargar AUTH_SECRET, AUTH_GOOGLE_ID y AUTH_GOOGLE_SECRET en Vercel. Pasos exactos en docs/DESPLIEGUE.md. Hasta entonces el login queda invisible y la app funciona igual. Confirmar también que al equipo le parece bien que la cuenta de Google sea privada y no el identificador público. |
 | ADR-101 | Círculo de cuidado: aviso cuando pasa algo cerca de alguien de tu familia | Dos preguntas que SIGUEN ABIERTAS aunque la funcionalidad ya esté en producción (ver ADR-025). (1) Producto: ¿cómo se evita que se use para controlar a una pareja o a un hijo adolescente en vez de para cuidarlos? Sin una respuesta, la funcionalidad puede hacer más daño que bien. (2) Técnica: el tiempo real de verdad necesita servidor, y eso rompe la promesa de 'no hay servidor con tus datos'. Hay que decidir si se acepta ese costo o si se busca algo peer-to-peer. |
 | ADR-102 | El círculo es la única parte de la app que exige cuenta | Decidir si al cerrar sesión se borran los contactos del dispositivo. Hoy se conservan y reaparecen al volver a entrar, que es cómodo pero deja teléfonos de terceros guardados en un equipo donde ya nadie inició sesión. |
 | ADR-025 | El círculo de cuidado sale del laboratorio y entra a producción | Decidir cómo se presenta el círculo en el pitch. Si se muestra, hay que poder responder la pregunta de control vs cuidado delante del jurado; si no se responde bien, es la funcionalidad que más fácil se vuelve en contra. La alternativa es tenerla en la app pero no demostrarla. |
-| ADR-027 | El acceso pasa a ser una puerta: sin cuenta no se entra | Confirmar que el equipo asume el intercambio: se gana una puerta clara y una identidad real que revelar, se pierde el argumento de "se reporta sin registro" que el pitch usaba como ventaja frente a las apps municipales. Si el jurado pregunta por friccion en una emergencia, hay que tener respuesta. |
-| ADR-030 | ArbitrumChainAdapter se construye ahora, firmando con wallet inyectada como paso intermedio | Confirmar con el equipo de contratos que firmar con una wallet inyectada (no Privy/Web3Auth) es aceptable para las pruebas en Sepolia, y que ArbitrumChainAdapter ya no es una tarea suya sino del frontend. |
-| ADR-031 | El evento ReportSubmitted necesita llevar el CID: el ABI esperado original no lo tenia | Avisar al equipo de contratos ANTES de que escriban ReportRegistry.sol: submitReport necesita un parametro `cid` adicional que no estaba en la version anterior del handoff. |
-| ADR-033 | Los tres contratos se escriben ahora, con Hardhat 3 aislado en contracts/ como proyecto propio | Quien tenga acceso a una wallet con ETH de testnet de Arbitrum Sepolia tiene que correr `npm run contracts:deploy:sepolia` (llenando antes contracts/.env con DEPLOYER_PRIVATE_KEY) para que esto deje de ser codigo listo y pase a ser contratos reales en cadena. |
-| ADR-034 | Donde vive el limite de frecuencia, y por que corroborate() no revalida geometria on-chain | Dos cosas para confirmar antes de un despliegue que no sea solo de demo: (1) que un reporte jamas corroborado no pague nada es aceptable, y (2) que corroborate() sin verificacion de distancia on-chain es un riesgo asumible para el MVP. |
 | ADR-035 | El acceso vuelve a ser mixto: navegar es libre, reportar exige cuenta real | ADR-027 ya habia pasado por validacion humana con la advertencia explicita de que se perdia el argumento de 'reportar sin registro'. Esta decision lo recupera a medias (navegar si, reportar no) — confirmar que el equipo esta de acuerdo con el punto medio y no esperaba una reversion total. |
 | ADR-036 | Renombrar el repositorio y el proyecto de Vercel a Vecino Seguro | Quedan tres pasos manuales que la IA no puede hacer y que rompen la demo si se olvidan. 1) Redeploy en Vercel: los metadatos de Open Graph se congelan en el build y el deploy actual todavia anuncia red-vecinal-chi.vercel.app, que ya da 404. 2) Antes del Redeploy, revisar que NEXT_PUBLIC_SITE_URL no este fijada al dominio viejo en las variables de Vercel: tiene prioridad sobre la deteccion automatica y sobrevivria al Redeploy. 3) Anadir https://vecino-seguro.vercel.app/api/auth/callback/google como URI de redireccion autorizada en Google Cloud Console. |
-| ADR-038 | El despliegue guardado en chain-421614 es de un nodo local, no de Arbitrum Sepolia | Para pasar a Arbitrum Sepolia real hacen falta cuatro cosas que la IA no puede hacer. 1) Llenar contracts/.env con DEPLOYER_PRIVATE_KEY (una wallet con ETH de testnet) y ARBITRUM_SEPOLIA_RPC_URL. 2) Desplegar contra --network arbitrumSepolia, NO arbitrumLocal. 3) Cargar las tres direcciones reales en NEXT_PUBLIC_REPORT_REGISTRY_ADDRESS, NEXT_PUBLIC_TOKEN_REWARD_ADDRESS y NEXT_PUBLIC_IDENTITY_ESCROW_ADDRESS, mas NEXT_PUBLIC_CHAIN_MODE=arbitrum y NEXT_PUBLIC_REPORT_REGISTRY_DEPLOY_BLOCK con el bloque real: sin ese bloque, eventos.ts pagina getLogs desde el bloque 0 y el RPC publico falla. 4) Redeploy en Vercel, porque las NEXT_PUBLIC_* se congelan en el build. |
 | ADR-039 | La vista agregada de eventos se abre al visitante sin cuenta, como gancho de registro | Confirmar donde queda la linea entre lo abierto y lo de pago. Hoy se abre: conteo de reportes, numero de zonas activas, corroborados, ranking de las 4 zonas mas activas y los 5 ultimos avisos con categoria, zona y antiguedad. Se mantiene cerrado: descripcion, coordenada exacta, autor, quien corroboro, historico mas alla de 24 h y cualquier exportacion. Si el plan comercial para aseguradoras y juntas necesita que el ranking por zona sea de pago, hay que recortar esta vista antes de hablar con el primer cliente. |
 | ADR-041 | Confirmar el reporte de otro exige estar a menos de 300 m del hecho | El equipo de contratos debe replicar esta regla en TokenReward.corroborate(): sin la comprobacion on-chain, el limite del cliente se salta llamando al contrato directo. Ver evaluarCorroboracion() y sus tests como especificacion. |
 | ADR-042 | Los sismos llegan del IGP y el vecino responde la intensidad, en vez de reportarlos | Dos cosas a validar. 1) El IGP es un servicio publico sin SLA ni terminos de uso publicados para este endpoint: confirmar que el equipo acepta esa dependencia para la demo (la app se degrada con aviso si falla). 2) El umbral de alerta (M3.5) y los radios por magnitud son criterio nuestro, no del IGP: revisarlos con alguien que sepa sismologia antes de presumirlos delante del jurado. |
 | ADR-043 | Sin sesion, la app es la vitrina: historia en Inicio y mapa de incidentes con filtros | Decision de producto que conviene confirmar antes del 12: la pestana Arquitectura queda detras del login. Es la pantalla que mas puntua con el jurado tecnico — si un juez explora la app por su cuenta sin entrar, no la va a ver. Alternativa barata si molesta: sacar /arquitectura de RUTAS_PROTEGIDAS (una linea con test). RESUELTO: el equipo decidio mantenerla publica — ver ADR-044. |
 | ADR-046 | El circulo se vincula por QR o enlace, con consentimiento, plazo y revocacion, cifrado de extremo a extremo | Dos cosas. 1) Para que el canal funcione entre telefonos EN VERCEL hay que provisionar un Redis de Upstash (gratis) y cargar UPSTASH_REDIS_REST_URL y UPSTASH_REDIS_REST_TOKEN como variables Sensitive; sin eso cada telefono puede caer en una instancia distinta y los sobres no se encuentran (la API responde efimero:true como sintoma). Coordinarlo con TI segun la regla de la organizacion sobre servicios nuevos. 2) Esto matiza la regla 'sin base de datos': es un buzon efimero de sobres cifrados con TTL de minutos, no un registro de datos — confirmar que el equipo lo acepta asi para poder defenderlo ante el jurado. |
-| ADR-049 | Sin wallet inyectada, el modo arbitrum ancla con comprobante simulado en vez de romper el reporte | Tres cosas. 1) Falta una variable en Vercel que no esta en tu lista: NEXT_PUBLIC_REPORT_REGISTRY_DEPLOY_BLOCK=295929385 (el bloque real del despliegue, verificado en Blockscout) — sin ella la primera carga del indice compartido pagina desde el bloque 0 y puede ser lenta o fallar con el RPC publico. 2) Confirmar con el equipo que la demo acepta las dos verdades etiquetadas (anclado real con wallet / comprobante simulado sin wallet) mientras el hueco de firma se cierra con relevo o Privy. 3) El anti-Sybil on-chain solo aplica a quien firma de verdad; el resto sigue bajo la politica del cliente. |
-| ADR-050 | Privy con wallet embebida cierra el hueco de firma: quien entra con Google ancla de verdad | Cuatro pasos que solo el equipo puede dar. 1) Cargar NEXT_PUBLIC_PRIVY_APP_ID en Vercel (no sensible) y redesplegar. 2) En el panel de Privy: Embedded wallets -> create on login, y Allowed domains con vecino-seguro.vercel.app y localhost:3000; en Google, credenciales vacias, Return OAuth tokens apagado, sin scopes extra. 3) GAS: gotear ~0.001 ETH de Sepolia desde la wallet del despliegue a cada wallet embebida de probador (la direccion sale en Cuenta -> Firma digital). 4) Probar el ciclo completo con una cuenta real: activar firma -> reportar -> ver el reporte en Arbiscan y en un segundo telefono. La app de Privy esta en modo development: suficiente para la demo, migrar a production despues. |
-| ADR-051 | Grifo automatico de gas de testnet: la app deposita sola la primera carga al activar la firma | El grifo necesita su wallet: crear una NUEVA (jamas reutilizar la del despliegue ni una con fondos reales), fondearla con ETH de Sepolia de un faucet (con ~0.05 alcanza para cien probadores), y cargar su clave privada como GAS_DRIP_PRIVATE_KEY en .env.local (para la prueba local) y en Vercel como Sensitive (Production y Preview). Yo no debo ver ni manejar esa clave: pegarla directamente. Sin ella todo sigue funcionando en modo simulado. |
 | ADR-103 | El vinculo cifrado de identidad entra como funcion pura, sin conectarlo a la cadena ni a la pantalla | Definir la custodia de la clave de descifrado (por ejemplo un servicio de claves con umbral 2-de-3) y la regla de inmutabilidad del vinculo antes de conectar esta funcion al backend o a la pantalla. |
 | ADR-104 | Se retira Arbitrum Sepolia: los contratos, Privy, el grifo de gas y el anclaje en cadena salen de la app (VS-01) | Validar con Alexis (responsable de backend) y Kiara (privacidad): (1) que los ADR reemplazados sean 012, 030, 031, 033, 034, 038, 049, 050 y 051, y no el 052 que cita el Plan Inicial, porque el 052 de main es Vercel Analytics; (2) que el codigo de contratos quede solo en la rama archive/arbitrum-hardhat; (3) que la Politica de Privacidad (LEG-002) deje de mencionar blockchain. Cerrar el PR #1 y publicar la rama de archivo en GitHub los hace una persona del equipo. |
 | ADR-105 | Backend propio en contenedor para Cloud Run, con Postgres y un registro encadenado por hashes que se puede borrar (VS-02) | Validar con Alexis: el esquema del registro con compromiso y sal, que AUTH_SECRET se comparta con Cloud Run y la region southamerica-east1. Con Kiara: que la base cuenta como banco de datos personales y requiere la inscripcion y la declaracion del flujo transfronterizo antes de la beta. Activar la facturacion, crear los proyectos de Google Cloud y encender el workflow lo hace una persona del equipo en la Fase 2. |
@@ -46,7 +34,14 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-110 | La app de Android es una Trusted Web Activity de la misma web, empaquetada con Bubblewrap para API 36 | Decidir el id del paquete Android (propuesta: pe.vecinoseguro.app) y el dominio definitivo antes de generar el AAB; abrir Play Console y obtener la huella SHA-256 de Play App Signing. |
 | ADR-111 | Solo se dice que la autoridad fue avisada con un envío real aceptado, y siempre se ofrece llamar | Revisar los textos y los tres números. Si hay un municipio con canal real, probar que su respuesta marque el aviso como entregado. |
 | ADR-112 | Las notificaciones del Círculo salen por un service worker mínimo, con caída segura | Probar en un Android real: conceder el permiso, hacer que aparezca un aviso de cercanía y tocar la notificación. Confirmar que no aparece la pantalla de error. |
-| ADR-113 | Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps | Confirmar la licencia de uso de los datos de RENIPRESS con SUSALUD o el MINSA, aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan. |
+| ADR-113 | Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps | Aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan. La licencia de RENIPRESS ya está confirmada en la ficha del conjunto de datos (ODC-By, el 2026-12-21). |
+| ADR-116 | main no ofrece avisar a Serenazgo, Policía o Ambulancia desde la app y no envía nada a /api/escalamiento | Quitar ESCALATION_WEBHOOK_URL de Vercel y decidir si hay que revisar o borrar registros de envíos anteriores. |
+| ADR-117 | Los sobres de posición del Círculo llevan atado su vínculo como dato autenticado (AAD) | Privacidad: confirmar que el cambio de formato (sin compatibilidad con clientes anteriores) es aceptable durante un despliegue; con el backend aún sin desplegar no hay usuarios afectados. |
+| ADR-115 | La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse | Confirmar que 110 m es suficiente para el mapa y la corroboración, y alinear la constante con staging y el backend antes de fusionarlos: cambia los hashes que se calculan allí. En staging el backend importa DECIMALES_PRECISION de src/lib/geo.ts: frontend y backend redondean igual (3 decimales). |
+| ADR-118 | Los estilos de la app son datos validados, nunca código: cinco incluidos, elegidos por el vecino y guardados solo en su teléfono | Confirmar los cinco estilos viendo las capturas, el cambio mínimo de Noche (tenue y alerta) y los nuevos colores de categoría. La venta o la galería de estilos de terceros no se construyen: harían falta backend, revisión previa, reporte y bloqueo de autores, y una decisión sobre cobros que este ADR no toma. |
+| ADR-119 | El mapa principal pasa a MapLibre GL con mapas base de OpenFreeMap; Leaflet queda de respaldo sin WebGL2 | Decidir si el mapa vectorial va a producción: en una primera visita directa con 4G lenta tarda casi el doble que Leaflet (5,3 s frente a 2,7 s), y en conexiones lentas ya se abre el mapa ligero; no entra en el estreno del 26 de diciembre; y confirmar que OpenFreeMap (sin garantía de servicio, atribución obligatoria) es el proveedor. El plan B (alojar teselas propias) no está construido. |
+| ADR-120 | Base UI para la hoja de detalle, el buscador de distritos y los avisos breves: se descarga solo al usarse | Confirmar la dependencia nueva (@base-ui/react, MIT). Probado en Chrome de escritorio con emulación móvil; falta probar el gesto de arrastre y el buscador con un lector de pantalla y en un teléfono real. |
+| ADR-121 | Editor de estilos propios: se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería | Confirmar el límite de 5 estilos y que la galería de terceros queda sin construir. El editor se probó en Chrome (romper un color, aceptar la sugerencia, guardar, recargar, borrar); falta probar con un lector de pantalla y en un teléfono real. |
 
 ## Indice
 
@@ -63,7 +58,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-009](#adr-009) | Persistencia local en el dispositivo, sin base de datos | IA | reemplazada | media | Implementacion tecnica, Producto y UX |
 | [ADR-010](#adr-010) | El escalamiento a autoridad es una ruta API real con destino simulado | IA | aceptada | alta | Problema e impacto, Implementacion tecnica |
 | [ADR-011](#adr-011) | Interfaz en español peruano y diseño mobile-first oscuro | IA | aceptada | alta | Producto y UX |
-| [ADR-012](#adr-012) | Arbitrum como capa de asentamiento, no como adorno | IA | reemplazada | baja | Ecosistema del hackathon, Pitch y demo, Implementacion tecnica |
+| [ADR-012](#adr-012) | Arbitrum como capa de asentamiento, no como adorno | IA | reemplazada por [ADR-104](#adr-104) | baja | Ecosistema del hackathon, Pitch y demo, Implementacion tecnica |
 | [ADR-013](#adr-013) | Toda decisión de la IA queda registrada aquí antes de escribir el código | IA | aceptada | alta | Implementacion tecnica, Pitch y demo |
 | [ADR-014](#adr-014) | Prueba de presencia: la beta mide corroboración, no tiempo de app abierta | IA | aceptada | alta | Implementacion tecnica, Problema e impacto, Ecosistema del hackathon |
 | [ADR-015](#adr-015) | El nombre del distrito se resuelve en el dispositivo, sin servicio de geocoding | IA | aceptada | alta | Producto y UX, Implementacion tecnica, Problema e impacto |
@@ -83,15 +78,15 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-027](#adr-027) | El acceso pasa a ser una puerta: sin cuenta no se entra | IA+Humano | reemplazada | alta | Producto y UX, Pitch y demo, Problema e impacto |
 | [ADR-028](#adr-028) | Version de escritorio: la misma app con barra lateral, no un rediseño | IA+Humano | aceptada | alta | Producto y UX, Pitch y demo |
 | [ADR-029](#adr-029) | Ronda de mejoras de experiencia guiada por auditoria | IA+Humano | aceptada | alta | Producto y UX, Problema e impacto |
-| [ADR-030](#adr-030) | ArbitrumChainAdapter se construye ahora, firmando con wallet inyectada como paso intermedio | IA | reemplazada | alta | Implementacion tecnica, Ecosistema del hackathon |
-| [ADR-031](#adr-031) | El evento ReportSubmitted necesita llevar el CID: el ABI esperado original no lo tenia | IA | reemplazada | alta | Implementacion tecnica, Ecosistema del hackathon |
+| [ADR-030](#adr-030) | ArbitrumChainAdapter se construye ahora, firmando con wallet inyectada como paso intermedio | IA | reemplazada por [ADR-104](#adr-104) | alta | Implementacion tecnica, Ecosistema del hackathon |
+| [ADR-031](#adr-031) | El evento ReportSubmitted necesita llevar el CID: el ABI esperado original no lo tenia | IA | reemplazada por [ADR-104](#adr-104) | alta | Implementacion tecnica, Ecosistema del hackathon |
 | [ADR-032](#adr-032) | El indice compartido fusiona lo local completo con lo remoto best-effort, por contentHash | IA | reemplazada | alta | Implementacion tecnica, Ecosistema del hackathon, Producto y UX |
-| [ADR-033](#adr-033) | Los tres contratos se escriben ahora, con Hardhat 3 aislado en contracts/ como proyecto propio | IA | reemplazada | alta | Implementacion tecnica, Ecosistema del hackathon |
-| [ADR-034](#adr-034) | Donde vive el limite de frecuencia, y por que corroborate() no revalida geometria on-chain | IA | reemplazada | media | Implementacion tecnica, Ecosistema del hackathon, Problema e impacto |
+| [ADR-033](#adr-033) | Los tres contratos se escriben ahora, con Hardhat 3 aislado en contracts/ como proyecto propio | IA | reemplazada por [ADR-104](#adr-104) | alta | Implementacion tecnica, Ecosistema del hackathon |
+| [ADR-034](#adr-034) | Donde vive el limite de frecuencia, y por que corroborate() no revalida geometria on-chain | IA | reemplazada por [ADR-104](#adr-104) | media | Implementacion tecnica, Ecosistema del hackathon, Problema e impacto |
 | [ADR-035](#adr-035) | El acceso vuelve a ser mixto: navegar es libre, reportar exige cuenta real | IA+Humano | aceptada | alta | Producto y UX, Problema e impacto, Pitch y demo |
 | [ADR-036](#adr-036) | Renombrar el repositorio y el proyecto de Vercel a Vecino Seguro | IA+Humano | aceptada | alta | Pitch y demo, Implementacion tecnica |
 | [ADR-037](#adr-037) | Una landing auto explicativa en /landing, fuera de la barra de pestanas | IA+Humano | aceptada | alta | Pitch y demo, Problema e impacto, Producto y UX |
-| [ADR-038](#adr-038) | El despliegue guardado en chain-421614 es de un nodo local, no de Arbitrum Sepolia | IA+Humano | reemplazada | alta | Ecosistema del hackathon, Pitch y demo, Implementacion tecnica |
+| [ADR-038](#adr-038) | El despliegue guardado en chain-421614 es de un nodo local, no de Arbitrum Sepolia | IA+Humano | reemplazada por [ADR-104](#adr-104) | alta | Ecosistema del hackathon, Pitch y demo, Implementacion tecnica |
 | [ADR-039](#adr-039) | La vista agregada de eventos se abre al visitante sin cuenta, como gancho de registro | IA+Humano | aceptada | alta | Producto y UX, Problema e impacto, Pitch y demo |
 | [ADR-040](#adr-040) | Los datos de demostracion quedan detras de NEXT_PUBLIC_DATOS_DEMO, apagados por defecto | IA+Humano | aceptada | alta | Producto y UX, Implementacion tecnica |
 | [ADR-041](#adr-041) | Confirmar el reporte de otro exige estar a menos de 300 m del hecho | IA+Humano | aceptada | media | Implementacion tecnica, Ecosistema del hackathon, Problema e impacto |
@@ -102,9 +97,9 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-046](#adr-046) | El circulo se vincula por QR o enlace, con consentimiento, plazo y revocacion, cifrado de extremo a extremo | IA+Humano | aceptada | media | Producto y UX, Problema e impacto, Implementacion tecnica |
 | [ADR-047](#adr-047) | Dependencia nueva: qrcode para generar el codigo del vinculo | IA+Humano | aceptada | alta | Implementacion tecnica, Producto y UX |
 | [ADR-048](#adr-048) | La ruta protegida sin sesion muestra un aviso con boton de entrar, no un rebote mudo | IA+Humano | aceptada | alta | Producto y UX |
-| [ADR-049](#adr-049) | Sin wallet inyectada, el modo arbitrum ancla con comprobante simulado en vez de romper el reporte | IA+Humano | reemplazada | alta | Ecosistema del hackathon, Producto y UX, Implementacion tecnica |
-| [ADR-050](#adr-050) | Privy con wallet embebida cierra el hueco de firma: quien entra con Google ancla de verdad | IA+Humano | reemplazada | media | Ecosistema del hackathon, Producto y UX, Implementacion tecnica |
-| [ADR-051](#adr-051) | Grifo automatico de gas de testnet: la app deposita sola la primera carga al activar la firma | IA+Humano | reemplazada | alta | Producto y UX, Ecosistema del hackathon, Implementacion tecnica |
+| [ADR-049](#adr-049) | Sin wallet inyectada, el modo arbitrum ancla con comprobante simulado en vez de romper el reporte | IA+Humano | reemplazada por [ADR-104](#adr-104) | alta | Ecosistema del hackathon, Producto y UX, Implementacion tecnica |
+| [ADR-050](#adr-050) | Privy con wallet embebida cierra el hueco de firma: quien entra con Google ancla de verdad | IA+Humano | reemplazada por [ADR-104](#adr-104) | media | Ecosistema del hackathon, Producto y UX, Implementacion tecnica |
+| [ADR-051](#adr-051) | Grifo automatico de gas de testnet: la app deposita sola la primera carga al activar la firma | IA+Humano | reemplazada por [ADR-104](#adr-104) | alta | Producto y UX, Ecosistema del hackathon, Implementacion tecnica |
 | [ADR-052](#adr-052) | Medicion de trafico con Vercel Analytics, sin cookies | IA+Humano | aceptada | alta | Implementacion tecnica, Pitch y demo |
 | [ADR-053](#adr-053) | Cloudflare delante del despliegue en Vercel | Humano | aceptada | alta | Implementacion tecnica |
 | [ADR-054](#adr-054) | La red publica solo muestra reportes de personas: purga de semillas persistidas y recompensa etiquetada como simulacion | IA+Humano | aceptada | alta | Problema e impacto, Producto y UX, Pitch y demo |
@@ -121,6 +116,13 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-111](#adr-111) | Solo se dice que la autoridad fue avisada con un envío real aceptado, y siempre se ofrece llamar | IA | aceptada | alta | Producto y UX, Implementacion tecnica |
 | [ADR-112](#adr-112) | Las notificaciones del Círculo salen por un service worker mínimo, con caída segura | IA | aceptada | alta | Producto y UX, Implementacion tecnica |
 | [ADR-113](#adr-113) | Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps | IA+Humano | aceptada | alta | Producto y UX, Problema e impacto |
+| [ADR-116](#adr-116) | main no ofrece avisar a Serenazgo, Policía o Ambulancia desde la app y no envía nada a /api/escalamiento | IA+Humano | aceptada | alta | Problema e impacto, Producto y UX |
+| [ADR-117](#adr-117) | Los sobres de posición del Círculo llevan atado su vínculo como dato autenticado (AAD) | IA | aceptada | alta | Implementacion tecnica |
+| [ADR-115](#adr-115) | La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse | IA+Humano | aceptada | alta | Problema e impacto, Producto y UX |
+| [ADR-118](#adr-118) | Los estilos de la app son datos validados, nunca código: cinco incluidos, elegidos por el vecino y guardados solo en su teléfono | IA+Humano | aceptada | alta | Problema e impacto, Producto y UX, Implementacion tecnica |
+| [ADR-119](#adr-119) | El mapa principal pasa a MapLibre GL con mapas base de OpenFreeMap; Leaflet queda de respaldo sin WebGL2 | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
+| [ADR-120](#adr-120) | Base UI para la hoja de detalle, el buscador de distritos y los avisos breves: se descarga solo al usarse | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
+| [ADR-121](#adr-121) | Editor de estilos propios: se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 
 ---
 
@@ -381,8 +383,6 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Evidencia en el codigo.** `src/lib/repositorio.ts`, `src/lib/seed.ts`
 
-> **Necesita decision humana:** Para la demo en vivo con varios teléfonos hace falta un índice compartido. Opción recomendada: leer eventos de ReportRegistry vía RPC de Arbitrum Sepolia (lo cubre el equipo de contratos).
-
 ---
 
 ## ADR-010
@@ -444,7 +444,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ### Arbitrum como capa de asentamiento, no como adorno
 
-`2026-08-06` · autor: **IA** · estado: **reemplazada** · reversibilidad: **baja**
+`2026-08-06` · autor: **IA** · estado: **reemplazada** por [ADR-104](#adr-104) · reversibilidad: **baja**
 
 **Contexto.** El criterio 'Uso del ecosistema Arbitrum' pesa 20% y exige que la tecnología sea parte esencial, no decorativa. Esa integración la ejecuta el equipo de contratos.
 
@@ -465,8 +465,6 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Sirve a.** Ecosistema del hackathon, Pitch y demo, Implementacion tecnica
 
 **Evidencia en el codigo.** `src/lib/chain/redes.ts`, `src/lib/chain/abis.ts`, `docs/SIGUIENTES-PASOS-ARBITRUM.md`
-
-> **Necesita decision humana:** Validar con el equipo de contratos el costo real por reporte medido en Arbitrum Sepolia para reemplazar la estimación de la UI por un dato medido.
 
 ---
 
@@ -750,8 +748,6 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Evidencia en el codigo.** `src/auth.ts`, `src/lib/identidad.ts`, `src/lib/identidad.test.ts`, `src/components/cuenta/AccesoGoogle.tsx`, `src/components/proveedores/SesionProvider.tsx`
 
-> **Necesita decision humana:** Falta lo único que no puedo hacer yo: crear el cliente OAuth en Google Cloud Console y cargar AUTH_SECRET, AUTH_GOOGLE_ID y AUTH_GOOGLE_SECRET en Vercel. Pasos exactos en docs/DESPLIEGUE.md. Hasta entonces el login queda invisible y la app funciona igual. Confirmar también que al equipo le parece bien que la cuenta de Google sea privada y no el identificador público.
-
 ---
 
 ## ADR-022
@@ -1014,8 +1010,6 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Evidencia en el codigo.** `src/components/acceso/PuertaAcceso.tsx`, `src/app/layout.tsx`, `docs/PITCH.md`
 
-> **Necesita decision humana:** Confirmar que el equipo asume el intercambio: se gana una puerta clara y una identidad real que revelar, se pierde el argumento de "se reporta sin registro" que el pitch usaba como ventaja frente a las apps municipales. Si el jurado pregunta por friccion en una emergencia, hay que tener respuesta.
-
 ---
 
 ## ADR-028
@@ -1085,7 +1079,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ### ArbitrumChainAdapter se construye ahora, firmando con wallet inyectada como paso intermedio
 
-`2026-08-07` · autor: **IA** · estado: **reemplazada** · reversibilidad: **alta**
+`2026-08-07` · autor: **IA** · estado: **reemplazada** por [ADR-104](#adr-104) · reversibilidad: **alta**
 
 **Contexto.** docs/SIGUIENTES-PASOS-ARBITRUM.md asignaba `ArbitrumChainAdapter` al equipo de contratos porque dependia de que ellos definieran el patron de firma. Pero la interfaz `AdaptadorCadena` ya estaba cerrada (ADR-001) y esperar bloquea la activacion el dia que entreguen las direcciones: ese dia deberia ser solo cargar variables de entorno.
 
@@ -1108,15 +1102,13 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Evidencia en el codigo.** `src/lib/chain/arbitrum-adapter.ts`, `src/lib/chain/proveedor-inyectado.ts`, `src/lib/chain/index.ts`
 
-> **Necesita decision humana:** Confirmar con el equipo de contratos que firmar con una wallet inyectada (no Privy/Web3Auth) es aceptable para las pruebas en Sepolia, y que ArbitrumChainAdapter ya no es una tarea suya sino del frontend.
-
 ---
 
 ## ADR-031
 
 ### El evento ReportSubmitted necesita llevar el CID: el ABI esperado original no lo tenia
 
-`2026-08-07` · autor: **IA** · estado: **reemplazada** · reversibilidad: **alta**
+`2026-08-07` · autor: **IA** · estado: **reemplazada** por [ADR-104](#adr-104) · reversibilidad: **alta**
 
 **Contexto.** docs/SIGUIENTES-PASOS-ARBITRUM.md §6 pide 'resolver el CID de cada reporte contra el gateway de IPFS' al leer el indice compartido desde eventos, pero el ABI esperado en src/lib/chain/abis.ts (y la interfaz EntradaAnclaje que ya recibe `cid`) nunca lo enviaba a `submitReport` ni lo emitia en `ReportSubmitted`. Sin ese campo, un reporte de otro dispositivo no puede mostrar su evidencia: no hay ningun otro lugar on-chain de donde leerlo.
 
@@ -1138,8 +1130,6 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Sirve a.** Implementacion tecnica, Ecosistema del hackathon
 
 **Evidencia en el codigo.** `src/lib/chain/abis.ts`, `docs/SIGUIENTES-PASOS-ARBITRUM.md`
-
-> **Necesita decision humana:** Avisar al equipo de contratos ANTES de que escriban ReportRegistry.sol: submitReport necesita un parametro `cid` adicional que no estaba en la version anterior del handoff.
 
 ---
 
@@ -1177,7 +1167,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ### Los tres contratos se escriben ahora, con Hardhat 3 aislado en contracts/ como proyecto propio
 
-`2026-08-07` · autor: **IA** · estado: **reemplazada** · reversibilidad: **alta**
+`2026-08-07` · autor: **IA** · estado: **reemplazada** por [ADR-104](#adr-104) · reversibilidad: **alta**
 
 **Contexto.** Verificado: cero archivos .sol existian en el repo. Las tres interfaces (ABIs, constantes de antisybil.ts, indices de categoria) ya estaban cerradas, asi que no hacia falta esperar a nadie mas para escribirlas. `npm install` de Hardhat resolvio a la version 3, que es ESM puro y no puede compartir el package.json de la raiz (CommonJS, usado por Next.js).
 
@@ -1201,15 +1191,13 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Evidencia en el codigo.** `contracts/hardhat.config.ts`, `contracts/package.json`, `contracts/contracts/ReportRegistry.sol`, `contracts/contracts/TokenReward.sol`, `contracts/contracts/IdentityEscrow.sol`, `contracts/ignition/modules/VecinoSeguro.ts`, `tsconfig.json`, `eslint.config.mjs`
 
-> **Necesita decision humana:** Quien tenga acceso a una wallet con ETH de testnet de Arbitrum Sepolia tiene que correr `npm run contracts:deploy:sepolia` (llenando antes contracts/.env con DEPLOYER_PRIVATE_KEY) para que esto deje de ser codigo listo y pase a ser contratos reales en cadena.
-
 ---
 
 ## ADR-034
 
 ### Donde vive el limite de frecuencia, y por que corroborate() no revalida geometria on-chain
 
-`2026-08-07` · autor: **IA** · estado: **reemplazada** · reversibilidad: **media**
+`2026-08-07` · autor: **IA** · estado: **reemplazada** por [ADR-104](#adr-104) · reversibilidad: **media**
 
 **Contexto.** src/lib/antisybil.ts dice literalmente 'ESTE ARCHIVO ES LA ESPECIFICACION DE TokenReward.sol', pero TokenReward no tiene ninguna funcion que se llame al momento de reportar — submitReport vive en ReportRegistry. Si el limite de 3 reportes/hora y 15 min/zona no se aplica en algun punto de la cadena, la frase 'el cliente valida antes de gastar gas; la cadena revalida y tiene la ultima palabra' (comentario del propio antisybil.ts) seria falsa: cualquiera podria llamar submitReport sin pasar por el frontend. Ademas, el ABI de corroborate(reportId) (src/lib/chain/abis.ts) no recibe coordenadas del corroborador, asi que el contrato no puede repetir el chequeo de radio de 300 m que si hace buscarCorroboraciones() en el cliente.
 
@@ -1232,8 +1220,6 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Sirve a.** Implementacion tecnica, Ecosistema del hackathon, Problema e impacto
 
 **Evidencia en el codigo.** `contracts/contracts/ReportRegistry.sol`, `contracts/contracts/TokenReward.sol`, `contracts/contracts/IdentityEscrow.sol`, `contracts/contracts/ReportRegistry.t.sol`, `contracts/contracts/TokenReward.t.sol`, `contracts/contracts/IdentityEscrow.t.sol`
-
-> **Necesita decision humana:** Dos cosas para confirmar antes de un despliegue que no sea solo de demo: (1) que un reporte jamas corroborado no pague nada es aceptable, y (2) que corroborate() sin verificacion de distancia on-chain es un riesgo asumible para el MVP.
 
 ---
 
@@ -1342,7 +1328,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ### El despliegue guardado en chain-421614 es de un nodo local, no de Arbitrum Sepolia
 
-`2026-08-07` · autor: **IA+Humano** · estado: **reemplazada** · reversibilidad: **alta**
+`2026-08-07` · autor: **IA+Humano** · estado: **reemplazada** por [ADR-104](#adr-104) · reversibilidad: **alta**
 
 **Contexto.** contracts/ignition/deployments/chain-421614/deployed_addresses.json contiene tres direcciones y el nombre de la carpeta es el chainId de Arbitrum Sepolia, lo que se lee como que los contratos ya estan en la testnet. No lo estan. Verificado contra el RPC publico de Arbitrum Sepolia (eth_chainId devuelve 0x66eee): eth_getCode de las tres direcciones devuelve 0x, y las tres transacciones del journal devuelven null por hash. La cuenta firmante es 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266, la Account #0 publica de Hardhat, y las direcciones son las deterministas de un nodo recien arrancado. La causa esta documentada en el propio hardhat.config.ts: la red `arbitrumLocal` es un `hardhat node --chain-id 421614`, asi que Ignition archivo el despliegue bajo ese chainId aunque apuntara a 127.0.0.1:8545.
 
@@ -1366,8 +1352,6 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Sirve a.** Ecosistema del hackathon, Pitch y demo, Implementacion tecnica
 
 **Evidencia en el codigo.** `contracts/ignition/deployments/chain-421614/deployed_addresses.json`, `contracts/hardhat.config.ts`, `src/data/arquitectura.json`
-
-> **Necesita decision humana:** Para pasar a Arbitrum Sepolia real hacen falta cuatro cosas que la IA no puede hacer. 1) Llenar contracts/.env con DEPLOYER_PRIVATE_KEY (una wallet con ETH de testnet) y ARBITRUM_SEPOLIA_RPC_URL. 2) Desplegar contra --network arbitrumSepolia, NO arbitrumLocal. 3) Cargar las tres direcciones reales en NEXT_PUBLIC_REPORT_REGISTRY_ADDRESS, NEXT_PUBLIC_TOKEN_REWARD_ADDRESS y NEXT_PUBLIC_IDENTITY_ESCROW_ADDRESS, mas NEXT_PUBLIC_CHAIN_MODE=arbitrum y NEXT_PUBLIC_REPORT_REGISTRY_DEPLOY_BLOCK con el bloque real: sin ese bloque, eventos.ts pagina getLogs desde el bloque 0 y el RPC publico falla. 4) Redeploy en Vercel, porque las NEXT_PUBLIC_* se congelan en el build.
 
 ---
 
@@ -1698,7 +1682,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ### Sin wallet inyectada, el modo arbitrum ancla con comprobante simulado en vez de romper el reporte
 
-`2026-08-09` · autor: **IA+Humano** · estado: **reemplazada** · reversibilidad: **alta**
+`2026-08-09` · autor: **IA+Humano** · estado: **reemplazada** por [ADR-104](#adr-104) · reversibilidad: **alta**
 
 **Contexto.** Los tres contratos ya estan desplegados y verificados en Arbitrum Sepolia (merge de feature/arbitrum-imp, direcciones cargadas en Vercel). Pero ArbitrumChainAdapter firma con wallet inyectada, y la identidad de la app no tiene clave privada (SIGUIENTES-PASOS §8.1): en cuanto NEXT_PUBLIC_CHAIN_MODE=arbitrum llegara a produccion, cada usuario de solo-Google — casi todos en la prueba — veria morir el boton de publicar con 'instala MetaMask'. El hueco de firma estaba documentado; este es el parche minimo para que la activacion no rompa la prueba.
 
@@ -1723,15 +1707,13 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Evidencia en el codigo.** `src/lib/chain/index.ts`, `src/lib/chain/index.test.ts`, `docs/SIGUIENTES-PASOS-ARBITRUM.md`
 
-> **Necesita decision humana:** Tres cosas. 1) Falta una variable en Vercel que no esta en tu lista: NEXT_PUBLIC_REPORT_REGISTRY_DEPLOY_BLOCK=295929385 (el bloque real del despliegue, verificado en Blockscout) — sin ella la primera carga del indice compartido pagina desde el bloque 0 y puede ser lenta o fallar con el RPC publico. 2) Confirmar con el equipo que la demo acepta las dos verdades etiquetadas (anclado real con wallet / comprobante simulado sin wallet) mientras el hueco de firma se cierra con relevo o Privy. 3) El anti-Sybil on-chain solo aplica a quien firma de verdad; el resto sigue bajo la politica del cliente.
-
 ---
 
 ## ADR-050
 
 ### Privy con wallet embebida cierra el hueco de firma: quien entra con Google ancla de verdad
 
-`2026-08-09` · autor: **IA+Humano** · estado: **reemplazada** · reversibilidad: **media**
+`2026-08-09` · autor: **IA+Humano** · estado: **reemplazada** por [ADR-104](#adr-104) · reversibilidad: **media**
 
 **Contexto.** El hueco de firma (SIGUIENTES-PASOS §8.1-8.2) era el ultimo bloqueante real del producto: contratos desplegados y verificados en Sepolia, lecturas funcionando, pero ningun usuario de solo-Google podia firmar submitReport — sus reportes caian al comprobante simulado del ADR-049 y no se compartian entre telefonos. El equipo creo la app de Privy (App ID publico cmsjnlr3900eq0cl9g9jcxw5s) y CLAUDE.md siempre tuvo la wallet abstraction como decision pendiente entre Privy y Web3Auth.
 
@@ -1759,15 +1741,13 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Evidencia en el codigo.** `src/components/proveedores/ProveedorPrivy.tsx`, `src/components/cuenta/FirmaDigital.tsx`, `src/lib/chain/proveedor-inyectado.ts`, `next.config.ts`, `.npmrc`
 
-> **Necesita decision humana:** Cuatro pasos que solo el equipo puede dar. 1) Cargar NEXT_PUBLIC_PRIVY_APP_ID en Vercel (no sensible) y redesplegar. 2) En el panel de Privy: Embedded wallets -> create on login, y Allowed domains con vecino-seguro.vercel.app y localhost:3000; en Google, credenciales vacias, Return OAuth tokens apagado, sin scopes extra. 3) GAS: gotear ~0.001 ETH de Sepolia desde la wallet del despliegue a cada wallet embebida de probador (la direccion sale en Cuenta -> Firma digital). 4) Probar el ciclo completo con una cuenta real: activar firma -> reportar -> ver el reporte en Arbiscan y en un segundo telefono. La app de Privy esta en modo development: suficiente para la demo, migrar a production despues.
-
 ---
 
 ## ADR-051
 
 ### Grifo automatico de gas de testnet: la app deposita sola la primera carga al activar la firma
 
-`2026-08-09` · autor: **IA+Humano** · estado: **reemplazada** · reversibilidad: **alta**
+`2026-08-09` · autor: **IA+Humano** · estado: **reemplazada** por [ADR-104](#adr-104) · reversibilidad: **alta**
 
 **Contexto.** La primera prueba real del anclaje con wallet embebida murio dos veces: primero por la CSP (proxy RPC de Privy) y despues porque la wallet nace con 0 ETH. El flujo exigia que el equipo goteara gas a mano a cada probador — el paso cripto manual que la wallet embebida existe para eliminar. El equipo lo dijo con claridad: el gas debe llegar solo, apenas te logeas, sin pasos adicionales.
 
@@ -1792,8 +1772,6 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Sirve a.** Producto y UX, Ecosistema del hackathon, Implementacion tecnica
 
 **Evidencia en el codigo.** `src/lib/gas-goteo.ts`, `src/lib/gas-goteo.test.ts`, `src/app/api/gas/route.ts`, `src/components/proveedores/ProveedorPrivy.tsx`
-
-> **Necesita decision humana:** El grifo necesita su wallet: crear una NUEVA (jamas reutilizar la del despliegue ni una con fondos reales), fondearla con ETH de Sepolia de un faucet (con ~0.05 alcanza para cien probadores), y cargar su clave privada como GAS_DRIP_PRIVATE_KEY en .env.local (para la prueba local) y en Vercel como Sensitive (Production y Preview). Yo no debo ver ni manejar esa clave: pegarla directamente. Sin ella todo sigue funcionando en modo simulado.
 
 ---
 
@@ -2280,7 +2258,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 `2026-12-20` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
 
-**Contexto.** Para las fiestas de fin de año (estreno del 26/12/2026) José pidió que la app muestre los hospitales cercanos con su horario y un acceso al tráfico, sin claves ni costos. Los datos oficiales son RENIPRESS (SUSALUD) en datosabiertos.gob.pe, que el 20/12/2026 solo tiene una versión del 2025-08-07, con licencia no especificada y coordenadas para 105 de los 300 establecimientos de Lima y Callao que tienen camas o categoría I-4 o superior; OpenStreetMap completa con unos 155 hospitales y clínicas con emergencias, de los que 104 pasan el filtro de nombre (licencia ODbL, exige atribución). La ubicación de la persona no debe salir del teléfono (ADR-015).
+**Contexto.** Para las fiestas de fin de año (estreno del 26/12/2026) José pidió que la app muestre los hospitales cercanos con su horario y un acceso al tráfico, sin claves ni costos. Los datos oficiales son RENIPRESS (SUSALUD) en datosabiertos.gob.pe, que publica un CSV por mes con licencia ODC-By (atribución); el último, del 2026-11-30, trae 317 establecimientos activos de Lima y Callao con camas o categoría I-4 o superior, 281 con coordenadas. La primera versión de esta decisión usaba por error el archivo MINSA - IPRESS de 2017 (fecha 2025-08-07, licencia no especificada, 105 de 300 con coordenadas); se reemplazó el 2026-12-21. OpenStreetMap completa con unos 155 hospitales y clínicas con emergencias, de los que 104 pasan el filtro de nombre (licencia ODbL, exige atribución). La ubicación de la persona no debe salir del teléfono (ADR-015).
 
 **Alternativas descartadas.**
 
@@ -2288,15 +2266,15 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Google Places o una API con clave* — Requiere clave, facturación y enviar la ubicación; José pidió explícitamente no usar nada con costo ni clave.
 - *Capa de tráfico propia con un proveedor con clave* — Costo y datos del usuario hacia el proveedor; queda para una decisión posterior (opción B de la propuesta del bloque C).
 
-**Decision.** scripts/generar-hospitales.mjs une RENIPRESS y OpenStreetMap en src/data/hospitales.json (146 establecimientos al 2026-12-20; sin nombres de personas). Se incluyen los que están en funcionamiento, con camas de internamiento o categoría I-4 o superior (los especializados II-E y III-E solo si dicen que atienden 24 horas), y los de OSM con emergencias o con un nombre que lo identifica como hospital o clínica, y se unen cuando coinciden por cercanía y nombre. La app ordena por distancia en el teléfono (src/lib/hospitales.ts), muestra el horario tal como lo dice el registro, la fuente con su fecha y la atribución de OpenStreetMap, y siempre recuerda el 106. El botón de tráfico abre https://www.google.com/maps con el parámetro de la capa de tráfico y el centro del distrito de referencia, nunca la coordenada exacta.
+**Decision.** scripts/generar-hospitales.mjs une RENIPRESS y OpenStreetMap en src/data/hospitales.json (228 establecimientos: RENIPRESS al 2026-11-30 y OpenStreetMap al 2026-12-20; sin nombres de personas). Se incluyen los que tienen estado ACTIVO, con camas de internamiento o categoría I-4 o superior (los especializados II-E y III-E solo si dicen que atienden 24 horas), y los de OSM con emergencias o con un nombre que lo identifica como hospital o clínica, y se unen cuando coinciden por cercanía y nombre. Las fichas que no atienden urgencias o cuyo punto no se pudo confirmar se quitan, y los datos mal cargados se corrigen, en scripts/correcciones-hospitales.mjs, que el generador aplica antes de unir las fuentes. Si una fila de RENIPRESS no trae punto, toma el de la única ficha de OpenStreetMap con el mismo nombre. La app ordena por distancia en el teléfono (src/lib/hospitales.ts), muestra el horario tal como lo dice el registro, cada fuente con su fecha y su licencia (la atribución que piden ODC-By y ODbL), y siempre recuerda el 106. El botón de tráfico abre https://www.google.com/maps con el parámetro de la capa de tráfico y el centro del distrito de referencia, nunca la coordenada exacta.
 
 **Consecuencias.**
 
-- El archivo envejece: hay que regenerarlo con una descarga nueva de RENIPRESS y OSM; la fecha de cada fuente está a la vista.
+- El archivo envejece: hay que regenerarlo con una descarga nueva de RENIPRESS (un CSV por mes) y OSM; la fecha de cada fuente está a la vista. En el archivo de 2026 NORTE es la latitud y ESTE la longitud (el de 2017 los traía cruzados); el script lo documenta y se verificó contra Lima.
 - El horario del registro es texto libre, a veces cortado a 20 caracteres: la app no promete más de lo que dice y pide llamar antes.
-- La base derivada incluye datos de OpenStreetMap (ODbL): se atribuye en la app y el archivo se publica con el repositorio; la licencia de RENIPRESS no está especificada y conviene que una persona la confirme.
+- La base derivada incluye datos de OpenStreetMap (ODbL) y de RENIPRESS (ODC-By): ambos exigen atribución y se muestra en la app junto a cada fuente; el archivo se publica con el repositorio.
 - Al tocar Cómo llegar o Ver el tráfico se abre Google Maps: Google ve el destino o el centro del distrito, no nuestra app.
-- Cobertura parcial: 105 de 300 establecimientos con camas de RENIPRESS tienen coordenadas; los demás solo aparecen si OSM los tiene.
+- Cobertura parcial: 281 de 317 establecimientos con camas o I-4 o superior tienen coordenadas en RENIPRESS (y los especializados II-E y III-E solo entran si dicen atender 24 horas); los demás solo aparecen si OSM los tiene.
 
 **Costo de revertir.** Bajo: se borran el archivo, el script y los dos componentes; no toca el contrato ni el backend.
 
@@ -2304,4 +2282,241 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Evidencia en el codigo.** `scripts/generar-hospitales.mjs`, `src/data/hospitales.json`, `src/lib/hospitales.ts`, `src/lib/trafico.ts`, `src/lib/hospitales.test.ts`
 
-> **Necesita decision humana:** Confirmar la licencia de uso de los datos de RENIPRESS con SUSALUD o el MINSA, aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan.
+> **Necesita decision humana:** Aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan. La licencia de RENIPRESS ya está confirmada en la ficha del conjunto de datos (ODC-By, el 2026-12-21).
+
+---
+
+## ADR-116
+
+### main no ofrece avisar a Serenazgo, Policía o Ambulancia desde la app y no envía nada a /api/escalamiento
+
+`2026-12-22` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** Los botones «Serenazgo», «Policía» y «Ambulancia» del resultado de un reporte y del detalle decían «en preparación» pero enviaban a /api/escalamiento la huella del aviso, su categoría, la zona, la ubicación y el código de la foto, y, con ESCALATION_WEBHOOK_URL configurada, lo reenviaban a un tercero. No hay convenio con ninguna autoridad (ADR-111), así que el envío no servía para avisar a nadie y sí movía datos. José aceptó quitarlos para el estreno.
+
+**Alternativas descartadas.**
+
+- *Dejar los botones y avisar mejor qué se envía* — Sigue enviando datos sin ninguna entrega real a una autoridad; el aviso honesto es «llama».
+- *Borrar la ruta /api/escalamiento y sus pruebas* — No se borran archivos sin aprobación y el contrato de integración puede retomarse con un convenio real; basta con que la ruta se niegue.
+
+**Decision.** FlujoReporte y HojaDetalle ya no muestran los botones ni llaman a escalar(): se quitó esa función del AppProvider. Quedan las llamadas 105, 116 y 106, los hospitales y un texto que dice que la app todavía no avisa a la policía ni al serenazgo. La ruta /api/escalamiento responde 410 antes de leer el cuerpo, aunque haya webhook, y su prueba lo verifica. Un test recorre src/components y src/lib y falla si algo vuelve a llamar a esa ruta. Los avisos que ya habían sido enviados antes conservan su estado (EstadoDelAviso) en el detalle.
+
+**Consecuencias.**
+
+- El vecino no tiene en la app un camino de aviso a la autoridad: solo llamar. La portada, la landing y los textos ya decían eso (ADR-111).
+- El código del envío y el de la ruta se conservan sin uso (la ruta tras un interruptor en false) para retomarlos con un convenio y una decisión nueva.
+- Lo que ya se envió antes de este cambio quedó en los registros del servidor y, si hubo webhook, en el tercero: la app no puede borrarlo.
+
+**Costo de revertir.** Bajo: devolver el interruptor a true, restaurar escalar() y los botones desde el historial de git.
+
+**Sirve a.** Problema e impacto, Producto y UX
+
+**Evidencia en el codigo.** `src/app/api/escalamiento/route.ts`, `src/app/api/escalamiento/route.test.ts`, `src/lib/chain-apagada.test.ts`, `src/components/reportar/FlujoReporte.tsx`, `src/components/reportes/HojaDetalle.tsx`
+
+> **Necesita decision humana:** Quitar ESCALATION_WEBHOOK_URL de Vercel y decidir si hay que revisar o borrar registros de envíos anteriores.
+
+---
+
+## ADR-117
+
+### Los sobres de posición del Círculo llevan atado su vínculo como dato autenticado (AAD)
+
+`2026-12-21` · autor: **IA** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** Los sobres de posición (AES-128-GCM) no ataban el vínculo al que pertenecen: cualquier sobre que descifrara con la clave valía para cualquier vínculo. Era un riesgo teórico (R-10) porque cada vínculo tiene su propia clave, pero un fallo futuro que reutilizara una clave o un relé hostil que cambiara sobres entre vínculos de la misma clave no se habría detectado.
+
+**Alternativas descartadas.**
+
+- *No hacer nada: la clave por vínculo ya los separa* — Deja la separación a una sola capa; atar el vínculo cuesta unas líneas y GCM lo verifica gratis.
+- *Incluir el vínculo dentro del contenido cifrado* — Obliga a descifrar para comparar y a que cada llamada recuerde comparar; con AAD el descifrado falla solo.
+- *Mantener también los sobres antiguos sin AAD* — Permitiría quitar el atado a propósito (un sobre nuevo se presentaría como antiguo). Los sobres del buzón caducan a los 5 minutos, así que no hay sobres antiguos que conservar.
+
+**Decision.** `cifrarSobre` y `descifrarSobre` aceptan un `contexto` que se pasa a AES-GCM como `additionalData`. La posición del Círculo usa `contextoDePosicion(vinculoId)`. Al descifrar, un contexto distinto o ausente devuelve null igual que una clave equivocada. El sobre del vínculo de identidad (ADR-103) no cambia: su hash ya fija el contenido.
+
+**Consecuencias.**
+
+- Un cliente anterior a este cambio y uno posterior no se leen entre sí: el primero publica sin contexto y el segundo lo exige. Como el sobre caduca a los 5 minutos, durante un despliegue el contacto aparece unos minutos sin ubicación y se recupera con la siguiente publicación.
+- El servidor no cambia: sigue viendo un sobre opaco {iv, datos}.
+- Quien escriba un uso nuevo de sobres decide su propio contexto; sin contexto el sobre queda atado solo a la clave.
+
+**Costo de revertir.** Bajo: se quita el contexto en las dos llamadas; los sobres vigentes caducan solos en 5 minutos.
+
+**Sirve a.** Implementacion tecnica
+
+**Evidencia en el codigo.** `src/lib/circulo-cifrado.ts`, `src/lib/circulo-vinculos.test.ts`, `src/components/proveedores/CirculoProvider.tsx`
+
+> **Necesita decision humana:** Privacidad: confirmar que el cambio de formato (sin compatibilidad con clientes anteriores) es aceptable durante un despliegue; con el backend aún sin desplegar no hay usuarios afectados.
+
+---
+
+## ADR-115
+
+### La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse
+
+`2026-12-22` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** Con 4 decimales (~11 m) la ubicación de un aviso identifica un edificio: quien reporta desde su casa deja su casa en el mapa y en cualquier registro. La revisión de privacidad del 2026-12-21 lo señaló y José aceptó reducir la precisión para el estreno. La constante vive en src/lib/geo.ts y la importan el cliente, los contratos (en microgrados enteros) y, en staging, el backend.
+
+**Alternativas descartadas.**
+
+- *Mostrar y enviar a ~100 m pero guardar el redondeo fino solo en el teléfono* — Dos precisiones distintas para el mismo aviso complican el hash, la zona y los tests; con una sola constante el error es imposible de olvidar. Queda como mejora si se necesita más exactitud en el teléfono.
+- *Dejar 4 decimales y solo avisarlo en /acerca* — No cambia el riesgo: «se ve tu casa» sigue siendo cierto.
+- *Usar solo la zona (celda de ~550 m)* — El mapa y la corroboración a 300 m perderían sentido; 110 m ubica la manzana sin señalar una casa.
+
+**Decision.** DECIMALES_PRECISION pasa de 4 a 3 en src/lib/geo.ts. truncarCoordenada (nombre histórico, redondea) lo aplica antes de calcular el hash, la zona y lo que se guarda; la ubicación se muestra con la misma precisión. La zona de ~550 m (múltiplo de 0,001°) no cambia de tamaño. Para dibujar, posicionesParaMapa reparte en ~20 m los avisos que comparten celda, solo en pantalla. Lo de los hospitales se calcula con la posición real en el teléfono y el Círculo comparte la posición que la persona elige: ninguno cambia.
+
+**Consecuencias.**
+
+- El redondeo desplaza el aviso hasta ~78 m: la corroboración (radio de 300 m) y la espera por zona siguen valiendo, pero el borde de los 300 m es un poco más borroso.
+- Cuatro o cinco avisos de una manzana comparten coordenada; sin el reparto visual se taparían entre sí en el mapa.
+- Los avisos guardados antes del cambio conservan sus 4 decimales (no se reescriben) y su hash; los nuevos usan 3.
+- Una coordenada con 3 decimales es múltiplo exacto de la mitad de la celda de zona (0,005° = 5 × 0,001°): un aviso a menos de 55 m del borde puede quedar asignado a la zona vecina.
+- El formato del contrato no cambia (microgrados enteros, int32), pero staging y su backend comparten esta constante: al llevar staging a main hay que alinear DECIMALES_PRECISION y revisar los hashes ya registrados, que se calcularon con 4 decimales.
+
+**Costo de revertir.** Bajo: volver la constante a 4 y quitar posicionesParaMapa; los avisos ya guardados con 3 decimales no recuperan la precisión.
+
+**Sirve a.** Problema e impacto, Producto y UX
+
+**Evidencia en el codigo.** `src/lib/geo.ts`, `src/lib/geo.test.ts`, `src/components/mapa/MapaLeaflet.tsx`, `src/lib/flujo-reporte.ts`
+
+> **Necesita decision humana:** Confirmar que 110 m es suficiente para el mapa y la corroboración, y alinear la constante con staging y el backend antes de fusionarlos: cambia los hashes que se calculan allí. En staging el backend importa DECIMALES_PRECISION de src/lib/geo.ts: frontend y backend redondean igual (3 decimales).
+
+---
+
+## ADR-118
+
+### Los estilos de la app son datos validados, nunca código: cinco incluidos, elegidos por el vecino y guardados solo en su teléfono
+
+`2026-12-23` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** José pidió una biblioteca de estilos para todo el sistema: cinco gratuitos al inicio y, más adelante, estilos de aficionados. La app tiene botones de emergencia (105, 116, 106), colores de categoría y textos legales que no pueden cambiar de significado ni dejar de leerse; además, la auditoría 6 quiere quitar 'unsafe-inline' de la CSP, así que un estilo no puede ser CSS, HTML ni un script de nadie. Hoy los colores estaban repetidos en componentes (cerca de 40 hex sueltos, text-white y text-fondo sobre color) y el mapa se oscurecía invirtiendo los colores de una imagen.
+
+**Alternativas descartadas.**
+
+- *Estilos como hojas CSS que sube el autor* — Un CSS ajeno puede ocultar los botones de emergencia, cambiar su texto con content, cargar recursos de otro origen o romper el contraste; obligaría a mantener 'unsafe-inline' y a revisar cada hoja a mano.
+- *Modo claro/oscuro automático con prefers-color-scheme y nada más* — No cubre lo pedido (varias versiones, alto contraste, personalizar) y deja los hex sueltos sin resolver.
+- *Una biblioteca de temas de terceros (por ejemplo next-themes o Radix Themes)* — Añade una dependencia y un modelo propio de tokens para resolver algo que son 13 variables CSS; el validador de contraste que hace falta no lo trae ninguna.
+
+**Decision.** Un estilo es un objeto JSON versionado (formato 1) con id, nombre, autor, versión, licencia, esquema claro u oscuro, nivel de contraste, 13 colores (fondo, superficie, superficie alta, borde, texto, suave, tenue, marca, marca oscura, alerta, ámbar, info y sobre-marca), un mapa base de una lista cerrada (OpenFreeMap: liberty, bright, positron, dark, fiord) y un radio de bordes. src/lib/estilos/validar.ts lo valida: hex estricto en minúsculas, ninguna clave desconocida, 31 pares de color con razón de contraste mínima 4.5 (7 en Alto contraste) incluidos los fondos teñidos al 20 %, y nombre y autor sin enlaces, teléfonos ni palabras que suenen a autoridad (policía, serenazgo, municipalidad, PNP, oficial). Un estilo que no pasa no se carga y se usa Noche. Lo que ningún estilo puede cambiar lo fija el sistema en src/lib/estilos/fijos.ts: botones de emergencia (#b3261e con texto blanco y un borde que los separa del fondo), colores de las categorías (un juego para esquema claro y otro para oscuro), textos legales, logo, tamaños y posiciones. Se aplica antes de pintar con public/aplicar-estilo.js, un archivo propio servido desde 'self' que solo escribe variables de una lista cerrada y solo si el valor es hex estricto o una medida en rem. La elección se guarda en localStorage (clave vecino-seguro:estilo:v1), nunca llega al servidor, y 'Borrar mis datos' la borra. Cuenta → Estilos muestra los cinco con vista previa real. Futuros estilos de terceros caben en el mismo formato: llegarían como JSON, pasarían este mismo validador en el cliente y en el servidor y, antes de ofrecerse a otras personas, por una revisión, un canal de reporte y el bloqueo de autores; nada de eso está construido y el ADR no lo promete. Los controles que se dibujan sobre el mapa llevan la superficie del estilo opaca por debajo del tinte, porque el mapa no es un fondo del estilo y un tinte translúcido encima no tiene contraste garantizado (pruebas en aplicacion.test.ts). En Alto contraste el tinte de las categorías se atenúa con --factor-tinte (0.4) para que su texto llegue a 7:1, y todo botón con fondo de superficie lleva borde visible (3:1 o más).
+
+**Consecuencias.**
+
+- Todo color de la interfaz sale de un token: los componentes usan bg-marca, text-sobre-marca, bg-emergencia, etc., y una prueba falla si aparece un hex suelto, text-white o bg-white fuera de la lista permitida (marca de Google, QR, imagen para compartir, pantalla de error del layout raíz).
+- El tono tenue de Noche pasa de #828d9c a #8995a4 y el rojo de alerta de #ff5c5c a #ff6b6b, para que todos los pares de Noche lleguen a 4.5 incluso sobre un fondo teñido al 20 %. Hay un cambio visual mínimo en el estilo por defecto.
+- Los colores de categoría cambian a #ff8f86, #ffc24d y #86c0ff en esquema oscuro (antes #ff5c5c, #f5b544, #62a8ff) y a #a8201a, #7a4500 y #1d4ed8 en esquema claro, porque los anteriores no llegaban a 4.5 sobre Asfalto con su tinte. Se usan como variables CSS y color-mix, no como hex con sufijo.
+- En Asfalto el rojo de emergencia solo da 2.73 contra el fondo: por eso los botones 105/116/106 llevan un borde fijo claro (esquema oscuro) u oscuro (esquema claro) y no dependen de ese contraste.
+- El script de arranque no lleva validación completa: si alguien edita su localStorage a mano solo puede poner colores hex y medidas en rem que se aplican en su propio teléfono; al hidratar, la app vuelve a resolver el estilo por id desde el catálogo y descarta lo que no esté allí.
+- Los estilos incluidos cumplen 4.5:1 (7:1 Alto contraste) en los pares que la app usa hoy; un componente nuevo con un par de color nuevo debe añadirse a PARES_CONTRASTE o no está cubierto.
+- Las vistas previas de las tarjetas usan el atributo style (variables CSS inline): si se quita 'unsafe-inline' de style-src habrá que pasar a clases generadas; el resto de la app ya depende de style inline.
+
+**Costo de revertir.** Medio: los tokens quedan (son útiles igual); habría que quitar el selector, el proveedor y el script, y volver Noche a ser el único estilo. Lo que el vecino guardó solo vive en su teléfono.
+
+**Sirve a.** Problema e impacto, Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/lib/estilos/validar.ts`, `src/lib/estilos/validar.test.ts`, `src/lib/estilos/fijos.ts`, `src/lib/estilos/aplicacion.test.ts`, `src/data/estilos.json`, `public/aplicar-estilo.js`, `src/components/cuenta/SelectorEstilos.tsx`
+
+> **Necesita decision humana:** Confirmar los cinco estilos viendo las capturas, el cambio mínimo de Noche (tenue y alerta) y los nuevos colores de categoría. La venta o la galería de estilos de terceros no se construyen: harían falta backend, revisión previa, reporte y bloqueo de autores, y una decisión sobre cobros que este ADR no toma.
+
+---
+
+## ADR-119
+
+### El mapa principal pasa a MapLibre GL con mapas base de OpenFreeMap; Leaflet queda de respaldo sin WebGL2
+
+`2026-12-23` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** El mapa de Leaflet con teselas de OpenStreetMap se oscurece invirtiendo los colores de una imagen (filter: invert), no puede seguir los cinco estilos de la app (ADR-118) y no agrupa avisos. Además react-leaflet 5 usa la licencia Hippocratic-2.1, que no es de código abierto según la OSI, y la política de uso de tile.openstreetmap.org permite retirar el acceso a usos comerciales o con mucho tráfico. José pidió un mapa que acompañe los estilos de la app.
+
+**Alternativas descartadas.**
+
+- *Seguir con Leaflet y OpenStreetMap* — No sigue los estilos (solo se invierte), no agrupa avisos y mantiene la dependencia de una política de uso que puede cerrar el acceso.
+- *Estilos de CARTO (Positron, Dark Matter)* — Sus términos de uso exigen una cuenta o un acuerdo para uso comercial; no se usan sin aprobación de José.
+- *Mapbox GL o Google Maps* — Exigen clave y cobran por uso: nada que genere costos sin aprobación.
+- *Alojar nuestras propias teselas (PMTiles o un servidor propio)* — Es la salida si OpenFreeMap deja de servir, pero hoy sería infraestructura y costo sin que haga falta; queda anotado como plan B.
+
+**Decision.** El mapa de la pantalla Mapa usa maplibre-gl (BSD-3-Clause) con el estilo de OpenFreeMap que elige el estilo de la app (liberty, bright, positron, dark o fiord; sin clave, con atribución obligatoria que el mapa muestra siempre). Los componentes salen de mapcn (MIT, Copyright 2025 Anmoldeep Singh), copiados y recortados en src/components/mapa/mapcn con su licencia; los iconos de lucide se cambiaron por Icono y el worker sale del propio origen, no de unpkg. El servidor del mapa se configura con la variable pública NEXT_PUBLIC_MAPA_BASE (por defecto https://tiles.openfreemap.org); solo se acepta un origen https limpio (scripts/mapa-origen.mjs) y la CSP toma de la misma variable el origen que permite en connect-src e img-src. MapLibre solo se descarga al entrar a la pantalla del mapa, nunca en la portada. Los avisos se dibujan como una fuente GeoJSON con agrupación (hasta el zoom 14), con el color real de su categoría y esquema; los avisos que comparten celda se reparten ~20 m solo en pantalla (posicionesParaMapa); el radio de aviso de los contactos y la precisión del GPS son polígonos; los contactos y la persona son marcadores HTML. Sin WebGL2 se usa el mapa de Leaflet; si el mapa base no responde en 15 s o falla el estilo, se avisa, se ofrece Reintentar y los avisos siguen en la lista. El estilo y el TileJSON se piden en paralelo con la descarga de la biblioteca. El estilo que baja de OpenFreeMap se recolorea en el cliente con la paleta del estilo de la app (src/lib/mapa/paleta.ts y recolorear.ts): se quitan las capas ráster y el sprite (menos peticiones), los comercios y las casas numeradas, y todo texto lleva el color y el halo del estilo, así que los nombres de calles se leen en los cinco estilos. La paleta se comprueba con contraste (nombres 4,5 sobre suelo, agua y parque; 7 en Alto contraste; calles principales 3; colores de categoría 3). El encuadre inicial abarca los avisos y a la persona (src/lib/mapa/encuadre.ts) hasta que ella mueve el mapa. Los rótulos usan name:es y, si falta, el nombre local (nunca name_en); se ocultan los números de carretera; el trazo de las calles se afina al 60 %; y los distritos de la lista local de la app se rotulan en la vista general (CapaDistritos, zoom 8,5 a 12,5), porque las teselas no los traen antes del zoom 11. La atribución obligatoria usa el fondo y el texto del estilo (4,5:1 o más). En el celular el mapa va justo bajo el título y el buscador, y el enlace al tráfico con su nota va debajo del mapa. No hay rutas dentro de la app: «Cómo llegar» sigue abriendo la app de mapas. La búsqueda de distrito usa la lista local de distritos y no un geocodificador externo (ADR-120).
+
+**Consecuencias.**
+
+- MapLibre añade ~228 KB de JavaScript comprimido (510 KB frente a 285 KB en /mapa) y un worker de ~130 KB. Medido en el servidor de producción local con Chrome emulando 4G lenta (1,6 Mbps, 150 ms) y CPU 4 veces más lenta, mediana de 5 corridas: primera visita directa a /mapa, primer mosaico a los ~5,3 s con MapLibre frente a ~2,7 s con Leaflet (casi el doble); entrando a Mapa desde Inicio, a los ~1,7 s (la biblioteca y el estilo ya se precargaron en reposo, solo con 4G y sin ahorro de datos); segunda visita con la caché caliente, ~1,2 s frente a ~0,7 s. Inicio no descarga nada del mapa por adelantado salvo que el navegador confirme wifi o cable y no haya ahorro de datos (navigator.connection.type); con datos móviles, o en un navegador que no lo dice, la descarga empieza al tocar «Mapa» o «Ver el mapa» (AdelantarMapa), así que la portada se queda en ~230 KB. El LCP formal de /mapa (0,6 s) no cuenta: un lienzo WebGL no es candidato a LCP. Por eso, con conexión lenta (2G/3G o ahorro de datos) se abre el mapa ligero de Leaflet con un aviso y un botón «Abrir mapa completo».
+- El servidor de OpenFreeMap ve la zona que se mira y la dirección IP de quien mira, y no ofrece garantía de servicio; los textos de privacidad lo dicen. Sus registros de acceso no guardan la IP, pero los de error pueden guardarla hasta 7 días (30 en un incidente): no se afirma que «no guarda tu IP».
+- Los avisos dibujados en el lienzo no son elementos del teclado: la lista de avisos bajo el mapa sigue siendo la vía accesible a cada aviso y a su detalle.
+- Hay dos mapas que mantener mientras Leaflet siga de respaldo; ambos reciben las mismas propiedades (src/components/mapa/tipos.ts).
+- Los colores de las capas del mapa los lee MapLibre como valores, no como variables CSS: salen de src/lib/estilos/fijos.ts y del estilo activo.
+- Dependencia nueva: maplibre-gl. Su paquete trae el worker (~470 KB sin comprimir) como archivo estático del build.
+
+**Costo de revertir.** Bajo: la pantalla Mapa puede volver a usar solo MapaLeaflet; se quitan maplibre-gl, src/components/mapa/mapcn, src/lib/mapa y la variable NEXT_PUBLIC_MAPA_BASE.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/components/mapa/MapaMapLibre.tsx`, `src/components/mapa/mapcn/mapa.tsx`, `src/lib/mapa/estilo.ts`, `src/lib/mapa/paleta.ts`, `src/lib/mapa/recolorear.ts`, `src/lib/mapa/geojson.test.ts`, `src/components/mapa/mapa-maplibre.test.ts`, `scripts/mapa-origen.mjs`
+
+> **Necesita decision humana:** Decidir si el mapa vectorial va a producción: en una primera visita directa con 4G lenta tarda casi el doble que Leaflet (5,3 s frente a 2,7 s), y en conexiones lentas ya se abre el mapa ligero; no entra en el estreno del 26 de diciembre; y confirmar que OpenFreeMap (sin garantía de servicio, atribución obligatoria) es el proveedor. El plan B (alojar teselas propias) no está construido.
+
+---
+
+## ADR-120
+
+### Base UI para la hoja de detalle, el buscador de distritos y los avisos breves: se descarga solo al usarse
+
+`2026-12-23` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** José pidió una biblioteca de interfaz que ayude con los mapas y la navegación. Tres piezas de la app lo necesitan y se hacían a mano o no existían: la hoja de detalle de un reporte (un diálogo propio sin foco atrapado, sin gesto de arrastre y con su propio manejo de Escape), un buscador de distritos para llevar el mapa a otra zona, y avisos breves que se anuncien a los lectores de pantalla («Estilo guardado en este teléfono»). Son piezas de accesibilidad difíciles de hacer bien a mano (foco, teclado, anuncio, gestos).
+
+**Alternativas descartadas.**
+
+- *Radix UI (Dialog, Popover, Toast) con vaul para la hoja* — Son varios paquetes de distintos mantenedores y vaul solo resuelve la hoja; Base UI cubre las tres piezas en un solo paquete con la misma API.
+- *React Aria Components* — Es completo pero más grande y con un modelo de colecciones propio que esta app no necesita para tres piezas.
+- *Seguir con piezas hechas a mano* — El buscador con teclado y lectores de pantalla y el gesto de arrastre de la hoja son justo lo que sale mal a mano; el costo de mantenerlas es mayor que una dependencia MIT.
+- *Un geocodificador externo para buscar lugares* — Enviaría lo que la persona escribe a un tercero y puede cobrar por uso; el buscador usa la lista local de distritos de Lima y Callao.
+
+**Decision.** Se añade @base-ui/react 1.10.0 (MIT; trae @floating-ui y utilidades propias) y se usa solo en tres sitios, sin reescribir lo que ya funciona: (1) la hoja de detalle de un reporte es un Drawer (src/components/reportes/HojaDetalle.tsx): arrastrar hacia abajo la cierra, atrapa el foco, Escape cierra y el fondo no se desplaza; el contenido es el de siempre, salvo que los botones de aviso a Serenazgo, Policía y Ambulancia ya no existen (ADR-116) y los números del registro van plegados en «Datos del registro»; (2) el buscador de distritos es un Combobox (src/components/mapa/BuscarDistrito.tsx) sobre la lista local de src/lib/zonas.ts, con etiqueta accesible, sin ninguna petición de red; al elegir un distrito el mapa vuela hasta su centro; (3) los avisos breves son un Toast (src/components/ui/AvisosBreves.tsx), montado solo en Cuenta. No se agregan pestañas ni se cambia la navegación principal. La hoja y el buscador se cargan con import dinámico: /mapa pesa 7 kB propios (antes 35 kB) y la portada no cambia.
+
+**Consecuencias.**
+
+- Dependencia nueva: @base-ui/react (MIT). Su código solo viaja al abrir un reporte, al escribir en el buscador o al entrar a Cuenta.
+- La hoja de detalle ya no tiene su propio manejo de Escape ni de foco: los hace la biblioteca (probado en Chrome: abre, se arrastra hacia abajo y cierra, Escape cierra, el cuerpo queda sin desplazamiento).
+- El buscador solo encuentra distritos de la lista local; una calle o un comercio no se encuentran. Es a propósito: nada de lo que se escribe sale del teléfono.
+- Base UI está en versión 1.x pero es joven; si un cambio mayor la rompe, las tres piezas se pueden volver a hacer a mano sin tocar el resto.
+
+**Costo de revertir.** Bajo: tres archivos; se vuelve al diálogo anterior de la hoja, se quita el buscador y los avisos breves y se desinstala @base-ui/react.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/components/reportes/HojaDetalle.tsx`, `src/components/mapa/BuscarDistrito.tsx`, `src/components/ui/AvisosBreves.tsx`, `src/components/baseui.test.ts`, `src/lib/zonas.ts`
+
+> **Necesita decision humana:** Confirmar la dependencia nueva (@base-ui/react, MIT). Probado en Chrome de escritorio con emulación móvil; falta probar el gesto de arrastre y el buscador con un lector de pantalla y en un teléfono real.
+
+---
+
+## ADR-121
+
+### Editor de estilos propios: se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería
+
+`2026-12-23` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** José aceptó una galería gratuita de estilos y que más adelante los aficionados puedan crear y compartir los suyos. Antes de compartir nada hace falta que una persona pueda crear su propio estilo sin romper la app: que todo se lea, también en el mapa, y que ni el nombre ni el contenido puedan hacerse pasar por una autoridad ni llevar enlaces o teléfonos.
+
+**Alternativas descartadas.**
+
+- *Dejar elegir cualquier color sin validar* — Un estilo con texto del mismo color que el fondo deja la app inservible, y los botones de emergencia dependen de que el resto se lea.
+- *Subir y compartir estilos desde ya* — Exige servidor, revisión previa, canal de reporte y bloqueo de autores, y una decisión de cobros que nadie ha tomado; ver cómo encajaría más abajo.
+- *Un editor con CSS libre* — Rompe la regla del ADR-118: un estilo es solo datos; el CSS ajeno obligaría a mantener unsafe-inline.
+
+**Decision.** Cuenta → Estilos incluye un editor (src/components/cuenta/EditorEstilo.tsx). La vista inicial tiene tres decisiones: claro u oscuro, color principal y bordes; el resto (marca, fondo de la marca, texto sobre la marca) se calcula solo y siempre cumple (src/lib/estilos/sencillo.ts: si el color elegido no deja leer algo, se acerca al blanco o al negro lo mínimo y se dice «lo ajustamos un poco»). Los 13 colores, el mapa de fondo y el contraste están en «Ajustes avanzados». Mientras se edita se ve una vista previa real; si algo no se lee, se dice sin números («Las calles no se verían bien con estos colores») y los números («da 1.5 y hace falta 4.5») solo aparecen en Ajustes avanzados, junto al color más cercano que sí se lee; «Guardar» queda apagado mientras haya un problema. Validan lo mismo que a los cinco incluidos (validarEstilo, ADR-118) y además la paleta del mapa (fallosDePaletaMapa, ADR-119): si el usuario cambia colores, los nombres de las calles, las calles principales y los colores de las categorías sobre suelo, agua y parque tienen que leerse. El nombre no admite enlaces, teléfonos, símbolos ni palabras de autoridad (policía, serenazgo, municipalidad…). Los botones de emergencia, los colores de las categorías y los textos legales siguen siendo del sistema y no se editan. Hasta 5 estilos propios, guardados en localStorage (vecino-seguro:estilos-propios:v1); al cargarlos se revalidan y lo que no pase se descarta. «Borrar mis datos» los borra. No hay galería ni subida ni intercambio: no se construyen. Cómo encajaría compartir: el estilo ya es un JSON con autor, versión y licencia (ADR-118), así que un estilo compartido sería el mismo archivo; pasaría este mismo validador en el servidor y en el cliente, y antes de ofrecerse a otras personas necesitaría revisión previa, un canal de reporte, bloqueo de autores y un acuerdo de licencia. Las condiciones de venta, si algún día las hay, serían otra decisión.
+
+**Consecuencias.**
+
+- Un estilo propio no puede dejar la app ni el mapa ilegibles: lo comprueban el validador y la paleta del mapa, con pruebas (src/lib/estilos/propios.test.ts).
+- Lo que alguien edite a mano en el almacenamiento del navegador se revalida al cargar; lo que no pase no se usa.
+- El color «más cercano» se busca acercando el color al blanco o al negro; si el problema es de otro color, la sugerencia aparece en ese otro.
+- El máximo de 5 evita llenar el almacenamiento del teléfono.
+- Un estilo propio no sale del teléfono: si la persona cambia de teléfono, lo pierde.
+
+**Costo de revertir.** Bajo: se quita el editor y el módulo propios.ts; los cinco estilos incluidos no cambian.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/components/cuenta/EditorEstilo.tsx`, `src/lib/estilos/propios.ts`, `src/lib/estilos/propios.test.ts`, `src/components/cuenta/editor-estilo.test.ts`, `src/components/proveedores/EstiloProvider.tsx`
+
+> **Necesita decision humana:** Confirmar el límite de 5 estilos y que la galería de terceros queda sin construir. El editor se probó en Chrome (romper un color, aceptar la sugerencia, guardar, recargar, borrar); falta probar con un lector de pantalla y en un teléfono real.

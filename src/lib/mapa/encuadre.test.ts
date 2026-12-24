@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import { CENTRO_LIMA, encuadreInicial, fijarEncuadre, SIN_DATOS_ENCUADRE } from "./encuadre";
+
+const aviso = (lat: number, lng: number) => ({ coordenada: { lat, lng } });
+
+describe("encuadreInicial", () => {
+  it("sin ubicación ni avisos, Lima", () => {
+    expect(encuadreInicial(null, [])).toEqual({ centro: CENTRO_LIMA, zoom: 12 });
+  });
+
+  it("con un solo punto, ese punto de cerca", () => {
+    const yo = { lat: -12.12, lng: -77.03 };
+    expect(encuadreInicial(yo, [])).toEqual({ centro: yo, zoom: 14 });
+    expect(encuadreInicial(null, [aviso(-12.1, -77.0)])).toEqual({
+      centro: { lat: -12.1, lng: -77.0 },
+      zoom: 14,
+    });
+  });
+
+  it("muestra a la vez los avisos y la ubicación de la persona", () => {
+    const yo = { lat: -12.12, lng: -77.03 };
+    const e = encuadreInicial(yo, [aviso(-11.9, -77.05), aviso(-12.0, -77.0)]);
+    // La caja es de ~0.22° de alto: no cabe a zoom 13 en 300 px.
+    expect(e.zoom).toBeLessThan(13);
+    expect(e.centro.lat).toBeCloseTo(-12.01, 2);
+  });
+
+  it("no depende del orden en que llegaron los avisos", () => {
+    const a = [aviso(-11.9, -77.0), aviso(-12.1, -77.1), aviso(-12.0, -77.05), aviso(-12.2, -77.0)];
+    expect(encuadreInicial(null, a)).toEqual(encuadreInicial(null, [...a].reverse()));
+  });
+
+  it("un aviso perdido lejos no encoge todo cuando hay 10 o más", () => {
+    const cerca = Array.from({ length: 12 }, (_, i) =>
+      aviso(-12.05 + i * 0.002, -77.03 + i * 0.002),
+    );
+    const con = encuadreInicial(null, [...cerca, aviso(-11.2, -77.9)]);
+    const sin = encuadreInicial(null, cerca);
+    expect(con.zoom).toBeGreaterThanOrEqual(sin.zoom - 1);
+  });
+
+  it("el zoom queda entre 9 y 14", () => {
+    const e = encuadreInicial(null, [aviso(-5, -80), aviso(-18, -70)]);
+    expect(e.zoom).toBe(9);
+  });
+});
+
+describe("fijarEncuadre", () => {
+  const yo = { lat: -12.12, lng: -77.03 };
+  const avisos = [aviso(-12.1, -77.0)];
+
+  it("se queda con la primera ubicación: una lectura nueva del GPS no mueve el mapa", () => {
+    const primero = fijarEncuadre(SIN_DATOS_ENCUADRE, { usuario: yo, avisos });
+    expect(primero).toEqual({ usuario: yo, avisos });
+    const segundo = fijarEncuadre(primero, { usuario: { lat: -12.1201, lng: -77.0301 }, avisos });
+    expect(segundo).toBe(primero);
+  });
+
+  it("los avisos y la ubicación pueden llegar en cualquier orden, cada uno una vez", () => {
+    const conAvisos = fijarEncuadre(SIN_DATOS_ENCUADRE, { usuario: null, avisos });
+    const completo = fijarEncuadre(conAvisos, { usuario: yo, avisos: [...avisos, aviso(-11.9, -77)] });
+    expect(completo).toEqual({ usuario: yo, avisos });
+  });
+
+  it("sin nada nuevo devuelve el mismo objeto", () => {
+    expect(fijarEncuadre(SIN_DATOS_ENCUADRE, { usuario: null, avisos: [] })).toBe(SIN_DATOS_ENCUADRE);
+  });
+});

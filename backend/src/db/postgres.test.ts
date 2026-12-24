@@ -24,7 +24,7 @@ function reporte(id: string, extra: Partial<NuevoReporte> = {}): NuevoReporte {
     id,
     categoria: "actividad_sospechosa",
     descripcion: `descripcion de ${id}`,
-    coordenada: { lat: -12.0464, lng: -77.0428 },
+    coordenada: { lat: -12.046, lng: -77.043 },
     zonaId: "z-2409_-15409",
     zonaNombre: "Cercado de Lima",
     creadoEn: T0,
@@ -85,7 +85,7 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
       expect(guardado).toMatchObject({
         id: "r1",
         categoria: "infraestructura",
-        coordenada: { lat: -12.0464, lng: -77.0428 },
+        coordenada: { lat: -12.046, lng: -77.043 },
         creadoEn: T0,
         autorDireccion: ANA,
         evidenciaCid: "bafyx",
@@ -150,33 +150,38 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
       await verificarRegistro();
     });
 
-    it("rechaza coordenadas sin truncar a 4 decimales (CHECK en la base)", async () => {
-      await expect(
-        repo.insertarReporte(reporte("exacta", { coordenada: { lat: -12.04641, lng: -77.0428 } }), T0),
-      ).rejects.toThrow(/check/i);
-      await expect(
-        repo.insertarReporte(reporte("exacta2", { coordenada: { lat: -12.0464, lng: -77.04281 } }), T0),
-      ).rejects.toThrow(/check/i);
+    it("rechaza coordenadas mas precisas que 3 decimales, ~110 m (CHECK en la base, ADR-115)", async () => {
+      // 5 decimales, y tambien los 4 (~11 m) que aceptaba la migracion 0002.
+      for (const [id, coordenada] of [
+        ["exacta", { lat: -12.04641, lng: -77.043 }],
+        ["exacta2", { lat: -12.046, lng: -77.04301 }],
+        ["once-metros", { lat: -12.0464, lng: -77.043 }],
+        ["once-metros2", { lat: -12.046, lng: -77.0428 }],
+      ] as const) {
+        await expect(repo.insertarReporte(reporte(id, { coordenada }), T0)).rejects.toThrow(/check/i);
+      }
       expect(await repo.cabezaRegistro()).toBe(0);
 
       // La base misma lo rechaza aunque alguien escriba SQL a mano.
-      await expect(
+      const sql = (lat: number, lng: number) =>
         esquema.consultar(
           `INSERT INTO reportes (id, categoria, descripcion, lat_micro, lng_micro, zona_id, zona_nombre, creado_en,
              autor_direccion, autor_seudonimo, content_hash, sal, secuencia)
-           VALUES ('x', 'infraestructura', 'x', -12046412, -77042800, 'z', 'z', 0, 'a', 'a', $1, $2, 1)`,
-          [hashDe(1), Buffer.alloc(32)],
-        ),
-      ).rejects.toThrow();
+           VALUES ('x', 'infraestructura', 'x', $1, $2, 'z', 'z', 0, 'a', 'a', $3, $4, 1)`,
+          [lat, lng, hashDe(1), Buffer.alloc(32)],
+        );
+      await expect(sql(-12046412, -77043000)).rejects.toThrow(/reportes_lat_micro/);
+      await expect(sql(-12046400, -77043000)).rejects.toThrow(/reportes_lat_micro_110m/);
+      await expect(sql(-12046000, -77042800)).rejects.toThrow(/reportes_lng_micro_110m/);
     });
 
     it("guarda coordenadas como microgrados enteros y las devuelve identicas", async () => {
-      await repo.insertarReporte(reporte("sur", { coordenada: { lat: -12.1211, lng: -77.0297 } }), T0);
+      await repo.insertarReporte(reporte("sur", { coordenada: { lat: -12.121, lng: -77.03 } }), T0);
       const { rows } = await esquema.consultar<{ lat_micro: number; lng_micro: number }>(
         "SELECT lat_micro, lng_micro FROM reportes WHERE id = 'sur'",
       );
-      expect(rows[0]).toEqual({ lat_micro: -12121100, lng_micro: -77029700 });
-      expect((await repo.obtenerReporte("sur"))?.coordenada).toEqual({ lat: -12.1211, lng: -77.0297 });
+      expect(rows[0]).toEqual({ lat_micro: -12121000, lng_micro: -77030000 });
+      expect((await repo.obtenerReporte("sur"))?.coordenada).toEqual({ lat: -12.121, lng: -77.03 });
     });
 
     it("listarReportes: mas nuevos primero, con desde y limite; reportesDesde: cronologico", async () => {

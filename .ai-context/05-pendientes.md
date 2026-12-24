@@ -15,15 +15,15 @@ Los pasos, próximos pasos y responsables están en el Project
 |---|---|---|
 | R-01 | El anti-Sybil es un límite de frecuencia más corroboración: con varios dispositivos se puede confirmar a uno mismo | Vigente |
 | R-02 | La revelación selectiva es una demostración: no hay custodio legal ni firmas reales | Vigente |
-| R-06 | Claves del círculo en `localStorage`: un XSS se las llevaría. Mitigado por la CSP estricta | Vigente |
-| R-10 | Sobres del círculo sin AAD que los ate a su vínculo (teórico: cada vínculo tiene clave propia) | Vigente |
+| R-06 | Claves del círculo en `localStorage`: un XSS se las llevaría. La CSP permite scripts inline (`'unsafe-inline'`) y no frena un XSS; solo aporta `object-src 'none'`, `base-uri` y `form-action` (ADR de CSP sin nonces). Cerrarlo exige nonces por middleware, que vuelve dinámicas las rutas estáticas | Vigente |
 | R-11 | Sin backend desplegado, producción no tendría círculo, escalamiento ni sismos: no fusionar a `main` antes | Vigente |
-| R-12 | El Terraform no se ha ejecutado; el `docker compose` solo se prueba a mano (el CI construye la imagen, no lo levanta) | Verificar |
+| R-12 | El Terraform no se ha ejecutado: la infraestructura de Cloud Run no se ha creado nunca (el `docker compose` ya lo levanta y recorre el job «Docker compose» del CI) | Verificar |
 | R-13 | El límite por IP toma el primer salto de `x-forwarded-for`: quien llame a Cloud Run sin pasar por Vercel puede falsearlo | Vigente |
 | R-14 | La cola de moderación no tiene pantalla: rehabilitar un aviso oculto es SQL manual | Vigente |
 | R-15 | Quien administre la base podría reescribir la cadena de hashes entera: su último eslabón no se publica fuera | Vigente |
 | R-16 | Los términos y la política son borradores sin revisión legal; el banco de datos no está inscrito (Ley 29733) | Vigente |
 | R-17 | Ninguna autoridad recibe avisos sin `ESCALATION_WEBHOOK_URL`. Los textos dicen que el aviso está en preparación; al conectar un canal real hay que actualizarlos (pantallas, portada, landing y `arquitectura.json`) | Vigente |
-| R-20 | `src/data/hospitales.json` envejece y es parcial: se regenera a mano con `scripts/generar-hospitales.mjs` (RENIPRESS del 2025-08-07 y OpenStreetMap del 2026-12-20); solo 105 de 300 establecimientos con camas tienen coordenadas en RENIPRESS, el horario es texto libre a veces cortado y la licencia de RENIPRESS no está especificada (ADR-113) | Vigente |
+| R-20 | `src/data/hospitales.json` envejece y es parcial: se regenera a mano con `scripts/generar-hospitales.mjs` (RENIPRESS del 2026-11-30, licencia ODC-By, y OpenStreetMap del 2026-12-20); 281 de 317 establecimientos con camas o I-4 o superior tienen coordenadas en RENIPRESS, el horario es texto libre a veces cortado, y Dos de Mayo y Carrión usan datos del RENIPRESS de 2025: hay que regenerar con el archivo completo cuando se tenga (ADR-113) | Vigente |
+| R-23 | Con datos de demostración encendidos, el Círculo de ejemplo se vuelve a sembrar al cargar `/borrar-cuenta?listo=1`, así que tras «Listo» queda `vecino-seguro:circulo:v1` con contactos demo. Sin demo no pasa; detalle leve | Vigente |
 
 Lo resuelto se borra de esta pestaña: su registro es el commit que lo resolvió (`git log`).

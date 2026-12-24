@@ -1,0 +1,115 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import type { ArchivoHospitales } from "./hospitales";
+
+/**
+ * Corre el generador de verdad con un RENIPRESS y un OpenStreetMap de ejemplo que traen los
+ * errores ya corregidos: si alguien quita las correcciones del generador, vuelven y esto falla.
+ */
+const carpeta = mkdtempSync(join(tmpdir(), "hospitales-"));
+afterAll(() => rmSync(carpeta, { recursive: true, force: true }));
+
+const COLUMNAS = [
+  "INSTITUCION", "COD_IPRESS", "NOMBRE", "CLASIFICACION", "TIPO_ESTABLECIMIENTO", "DEPARTAMENTO",
+  "PROVINCIA", "DISTRITO", "DIRECCION", "CATEGORIA", "TELEFONO", "HORARIO", "ESTADO", "NORTE", "ESTE",
+];
+
+const fila = (codigo: string, nombre: string, distrito: string, lat: number | "", lon: number | "") =>
+  [
+    "PRIVADO", codigo, nombre, "HOSPITALES O CLINICAS DE ATENCION GENERAL",
+    "ESTABLECIMIENTO DE SALUD CON INTERNAMIENTO", "LIMA", "LIMA", distrito, "CALLE 1", "II-1",
+    "2074700", "24 HORAS", "ACTIVO", lat, lon,
+  ].join(";");
+
+const nodo = (type: string, id: number, name: string, lat: number, lon: number) => ({
+  type, id, lat, lon, tags: { name, amenity: "hospital", emergency: "yes" },
+});
+
+function generar(): ArchivoHospitales {
+  const csv = join(carpeta, "renipress.csv");
+  const osm = join(carpeta, "osm.json");
+  const salida = join(carpeta, "salida.json");
+  writeFileSync(
+    csv,
+    [
+      COLUMNAS.join(";"),
+      fila("00000001", "HOSPITAL DE PRUEBA", "LIMA", -12.06, -77.04),
+      fila("00027929", "INSTITUTO DE MEDICINA LEGAL", "LIMA", -12.050952, -77.027924),
+      fila("00099999", "MORGUE CENTRAL DE LIMA", "LIMA", -12.0512, -77.0279),
+      fila("00034335", "CLINICA CAMINO REAL", "SAN ISIDRO", -12.050208, -77.053568),
+      fila("00016094", "HOSPITAL PNP AUGUSTO B. LEGUIA", "RIMAC", -12.028172, -77.019353),
+      // Sin punto: lo pone OpenStreetMap si el nombre es el mismo y no se repite.
+      fila("00000002", "HOSPITAL SAN MARTIN", "ATE", "", ""),
+      fila("00000003", "HOSPITAL REPETIDO", "ATE", "", ""),
+      fila("00000004", "HOSPITAL QUE NO ESTA EN OSM", "ATE", "", ""),
+      fila("00006206", "HOSPITAL NACIONAL DOS DE MAYO", "LIMA", "", ""),
+    ].join("\n"),
+  );
+  writeFileSync(
+    osm,
+    JSON.stringify({
+      elements: [
+        nodo("node", 7844298286, "Centro Odontológico Americano", -12.072708, -76.965038),
+        nodo("way", 391950856, "Hospital Augusto B. Leguía", -12.035178, -77.033827),
+        nodo("way", 122554771, "Hospital Nacional Dos de Mayo", -12.055883, -77.015414),
+        nodo("node", 1, "Hospital San Martín", -12.03, -76.95),
+        nodo("node", 2, "Hospital Repetido", -12.01, -76.9),
+        nodo("node", 3, "Hospital Repetido", -12.02, -76.89),
+      ],
+    }),
+  );
+  execFileSync(process.execPath, [
+    join(process.cwd(), "scripts/generar-hospitales.mjs"),
+    "--renipress", csv, "--osm", osm, "--salida", salida,
+    "--fecha-renipress", "2026-11-30", "--fecha-osm", "2026-12-20",
+  ]);
+  return JSON.parse(readFileSync(salida, "utf8")) as ArchivoHospitales;
+}
+
+describe("generar-hospitales.mjs", () => {
+  const { establecimientos } = generar();
+
+  it("al regenerar no vuelven las fichas quitadas ni el Leguia repetido", () => {
+    const ids = establecimientos.map((h) => h.id);
+    expect(ids).not.toContain("renipress-00027929");
+    expect(ids).not.toContain("renipress-00099999");
+    expect(ids).not.toContain("renipress-00034335");
+    expect(ids).not.toContain("osm-node-7844298286");
+    expect(ids).not.toContain("osm-way-391950856");
+    expect(establecimientos.find((h) => h.id === "renipress-00016094")).toMatchObject({
+      lat: -12.035178,
+      lon: -77.033827,
+      fuentes: ["renipress", "osm"],
+    });
+  });
+
+  it("una fila de RENIPRESS sin punto conserva sus datos y toma el de OpenStreetMap", () => {
+    expect(establecimientos.find((h) => h.id === "renipress-00000002")).toMatchObject({
+      nombre: "Hospital San Martín",
+      distrito: "Ate",
+      telefono: "2074700",
+      horario24h: true,
+      lat: -12.03,
+      lon: -76.95,
+      fuentes: ["renipress", "osm"],
+    });
+    const dosDeMayo = establecimientos.filter((h) => /dos de mayo/i.test(h.nombre));
+    expect(dosDeMayo).toHaveLength(1);
+    expect(dosDeMayo[0]).toMatchObject({ id: "renipress-00006206", telefono: "2074700" });
+  });
+
+  it("si el nombre se repite o no esta en OpenStreetMap, no adivina el punto", () => {
+    const ids = establecimientos.map((h) => h.id);
+    expect(ids).not.toContain("renipress-00000003");
+    expect(ids).not.toContain("renipress-00000004");
+    expect(ids).toContain("osm-node-2");
+    expect(ids).toContain("osm-node-3");
+    for (const h of establecimientos) {
+      expect(typeof h.lat).toBe("number");
+      expect(typeof h.lon).toBe("number");
+    }
+  });
+});

@@ -1,27 +1,24 @@
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
 import "./globals.css";
 import { PuertaAcceso } from "@/components/acceso/PuertaAcceso";
 import { PuertaConsentimiento } from "@/components/consentimiento/PuertaConsentimiento";
+import { AdelantarMapa } from "@/components/mapa/AdelantarMapa";
 import { BarraPestanas } from "@/components/navegacion/BarraPestanas";
+import { PieLegal } from "@/components/navegacion/PieLegal";
 import { AvisoVotacion } from "@/components/promocion/AvisoVotacion";
 import { RedesSociales } from "@/components/promocion/RedesSociales";
 import { AppProvider } from "@/components/proveedores/AppProvider";
+import { ProveedorEstilo } from "@/components/proveedores/EstiloProvider";
 import { CirculoProvider } from "@/components/proveedores/CirculoProvider";
 import { SesionProvider } from "@/components/proveedores/SesionProvider";
 import { UbicacionProvider } from "@/components/proveedores/UbicacionProvider";
 import { googleConfigurado } from "@/lib/auth/config";
+import { CONFIG } from "@/lib/config";
 import { urlBase } from "@/lib/url-base";
 
 const DESCRIPCION =
-  "Reporta lo que pasa en tu cuadra en tres toques. Foto como evidencia, identidad pseudonima y botones para llamar en una emergencia.";
-
-const ENLACES_LEGALES = [
-  { href: "/terminos", texto: "Terminos" },
-  { href: "/privacidad", texto: "Privacidad" },
-  { href: "/borrar-cuenta", texto: "Borrar mi cuenta" },
-] as const;
+  `Reporta lo que pasa en tu cuadra en tres toques, sin dar tu nombre. ${CONFIG.haySismos ? "Mira los sismos del IGP, encuentra" : "Encuentra"} hospitales cerca, cuida a tu familia y llama al 105, 116 o 106 en una emergencia.`;
 
 export const metadata: Metadata = {
   // Sin metadataBase, Next resuelve la imagen de Open Graph contra localhost y el
@@ -64,58 +61,67 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es">
+    // suppressHydrationWarning: public/aplicar-estilo.js escribe el estilo elegido (variables
+    // y data-esquema) sobre <html> antes de que React hidrate; sin esto React lo marcaria.
+    <html lang="es" suppressHydrationWarning>
+      <head>
+        {/* Antes de pintar y sin parpadeo; archivo propio servido desde 'self' (no en linea). */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script src="/aplicar-estilo.js" />
+      </head>
       <body className="min-h-dvh bg-fondo text-texto antialiased">
+        {/* Con teclado, salta la barra lateral y va directo al contenido (V1-031). */}
+        <a
+          href="#contenido"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-xl focus:bg-marca focus:px-4 focus:py-3 focus:text-sm focus:font-semibold focus:text-sobre-marca"
+        >
+          Saltar al contenido
+        </a>
         {/* El layout es server component: aqui se decide si hay login sin exponer credenciales. */}
-        <SesionProvider googleDisponible={googleConfigurado()}>
-          {/* Fuera de la sesion a proposito: la ubicacion no depende de tener cuenta. */}
-          <UbicacionProvider>
-            <AppProvider>
-              {/* El circulo necesita los reportes, por eso va dentro de AppProvider. */}
-              <CirculoProvider>
-                {/* Sin sesion no se pinta nada de la app: la puerta va primero (ADR-027). */}
-                {/* Con sesion y sin aceptar la version vigente, van las casillas (ADR-108). */}
-                <PuertaConsentimiento>
-                  <PuertaAcceso>
-                    {/*
+        <ProveedorEstilo>
+          <SesionProvider googleDisponible={googleConfigurado()}>
+            {/* Fuera de la sesion a proposito: la ubicacion no depende de tener cuenta. */}
+            <UbicacionProvider>
+              <AppProvider>
+                {/* El circulo necesita los reportes, por eso va dentro de AppProvider. */}
+                <CirculoProvider>
+                  {/* Sin sesion no se pinta nada de la app: la puerta va primero (ADR-027). */}
+                  {/* Con sesion y sin aceptar la version vigente, van las casillas (ADR-108). */}
+                  <PuertaConsentimiento>
+                    <PuertaAcceso>
+                      {/*
                       md:pl-60 deja sitio a la barra lateral de escritorio; en movil la barra
                       va abajo y ese hueco no existe. La columna de lectura se ensancha un
                       poco en pantallas grandes, pero no tanto como para que las lineas de
                       texto se vuelvan incomodas.
                     */}
-                    <div className="md:pl-60">
-                      <div className="mx-auto flex min-h-dvh max-w-lg flex-col md:max-w-2xl">
-                        <main className="flex-1 espacio-barra md:pb-10">{children}</main>
-                        {/*
+                      <div className="md:pl-60">
+                        <div className="mx-auto flex min-h-dvh max-w-lg flex-col md:max-w-2xl">
+                          <main id="contenido" tabIndex={-1} className="flex-1 espacio-barra outline-none md:pb-10">
+                            {children}
+                          </main>
+                          {/*
                           Redes del proyecto al pie de cada pagina (ADR-055). El -mt-10
                           recupera parte del colchon que main deja para la barra movil;
                           espacio-barra le da al pie su propia holgura sobre esa barra.
                         */}
-                        <footer className="espacio-barra -mt-10 px-4 md:mt-0 md:pb-8">
-                          <RedesSociales conTitulo />
-                          <nav aria-label="Legal" className="mt-2 flex flex-wrap justify-center gap-x-4">
-                            {ENLACES_LEGALES.map((e) => (
-                              <Link
-                                key={e.href}
-                                href={e.href}
-                                className="toque inline-flex items-center justify-center text-[11px] text-tenue underline"
-                              >
-                                {e.texto}
-                              </Link>
-                            ))}
-                          </nav>
-                        </footer>
+                          <footer className="espacio-barra -mt-10 px-4 md:mt-0 md:pb-8">
+                            <RedesSociales conTitulo />
+                            <PieLegal />
+                          </footer>
+                        </div>
                       </div>
-                    </div>
-                    <BarraPestanas />
-                    {/* Campania de votos del hackathon: se apaga solo el 13 de agosto (ADR-055). */}
-                    <AvisoVotacion />
-                  </PuertaAcceso>
-                </PuertaConsentimiento>
-              </CirculoProvider>
-            </AppProvider>
-          </UbicacionProvider>
-        </SesionProvider>
+                      <BarraPestanas />
+                      <AdelantarMapa />
+                      {/* Campania de votos del hackathon: se apaga solo el 13 de agosto (ADR-055). */}
+                      <AvisoVotacion />
+                    </PuertaAcceso>
+                  </PuertaConsentimiento>
+                </CirculoProvider>
+              </AppProvider>
+            </UbicacionProvider>
+          </SesionProvider>
+        </ProveedorEstilo>
         {/* Metricas agregadas sin cookies; solo emite en produccion sobre Vercel (ADR-052). */}
         <Analytics />
       </body>

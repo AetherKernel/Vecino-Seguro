@@ -26,7 +26,10 @@ export type NombreIcono =
   | "telefono"
   | "campana"
   | "circulo"
-  | "flecha";
+  | "flecha"
+  | "mas"
+  | "menos"
+  | "buscar";
 
 const TRAZOS: Record<NombreIcono, React.ReactNode> = {
   inicio: <path d="M3 10.5 12 3l9 7.5M5.5 9.5V20h13V9.5" />,
@@ -104,6 +107,14 @@ const TRAZOS: Record<NombreIcono, React.ReactNode> = {
     </>
   ),
   check: <path d="m5 12.5 4.5 4.5L19 7" />,
+  mas: <path d="M12 5v14M5 12h14" />,
+  menos: <path d="M5 12h14" />,
+  buscar: (
+    <>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m16 16 4.5 4.5" />
+    </>
+  ),
   cerrar: <path d="m6 6 12 12M18 6 6 18" />,
   enlace: (
     <>

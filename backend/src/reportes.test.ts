@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LIMITES_API } from "../../src/lib/api/contrato";
-import { DIRECCION_EN_TEXTO, MIRAFLORES, montar, pedir, reporteValido, T0 } from "./pruebas/ayudas";
+import { DIRECCION_EN_TEXTO, montar, pedir, reporteValido, T0 } from "./pruebas/ayudas";
 
 describe("POST /api/reportes", () => {
   it("publica: el servidor fija hora, autor, zona y hash, y trunca la coordenada", async () => {
@@ -12,7 +12,7 @@ describe("POST /api/reportes", () => {
 
     expect(r.status).toBe(201);
     const reporte = r.json.reporte as Record<string, unknown>;
-    expect(reporte.coordenada).toEqual(MIRAFLORES);
+    expect(reporte.coordenada).toEqual({ lat: -12.122, lng: -77.03 });
     expect(reporte.creadoEn).toBe(T0);
     expect(reporte.zonaNombre).toBe("Miraflores");
     expect(reporte.zonaId).toMatch(/^z-?\d+_-?\d+$/);

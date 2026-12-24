@@ -146,7 +146,7 @@ export function crearAdaptadorSimulado(opciones: OpcionesAdaptadorSimulado): Ada
     id: "simulado",
     simulado: true,
     explicacion:
-      "Tus reportes se guardan solo en este telefono. Aun no se comparten con otros vecinos.",
+      "Tus reportes se guardan solo en este teléfono. Aún no se comparten con otros vecinos.",
 
     async listarReportes(identidad) {
       const { reportes } = await cargar();
@@ -174,7 +174,7 @@ export function crearAdaptadorSimulado(opciones: OpcionesAdaptadorSimulado): Ada
       if (descripcion.length > LIMITES_API.descripcionMax) {
         return fallo(
           "entrada_invalida",
-          `La descripcion admite hasta ${LIMITES_API.descripcionMax} caracteres.`,
+          `La descripción admite hasta ${LIMITES_API.descripcionMax} caracteres.`,
         );
       }
 
@@ -256,7 +256,7 @@ export function crearAdaptadorSimulado(opciones: OpcionesAdaptadorSimulado): Ada
     async corroborar(idReporte, ubicacion, identidad) {
       const actual = await cargar();
       const reporte = actual.reportes.find((r) => r.id === idReporte);
-      if (!reporte) return fallo("no_encontrado", "Ese reporte ya no esta disponible.");
+      if (!reporte) return fallo("no_encontrado", "Ese reporte ya no está disponible.");
 
       const veredicto = evaluarCorroboracion({
         corroborador: identidad.direccion,
@@ -287,9 +287,9 @@ export function crearAdaptadorSimulado(opciones: OpcionesAdaptadorSimulado): Ada
     async borrarReporte(idReporte, identidad) {
       const actual = await cargar();
       const reporte = actual.reportes.find((r) => r.id === idReporte);
-      if (!reporte) return fallo("no_encontrado", "Ese reporte ya no esta disponible.");
+      if (!reporte) return fallo("no_encontrado", "Ese reporte ya no está disponible.");
       if (!mismaDireccion(reporte.autorDireccion, identidad.direccion)) {
-        return fallo("prohibido", "Solo quien publico un reporte puede borrarlo.");
+        return fallo("prohibido", "Solo quien publicó un reporte puede borrarlo.");
       }
 
       const registro = await sellarEntrada(actual.cabeza, "supresion", reporte.contentHash, ahora());
@@ -303,7 +303,7 @@ export function crearAdaptadorSimulado(opciones: OpcionesAdaptadorSimulado): Ada
     async denunciar(idReporte, solicitud, identidad) {
       const actual = await cargar();
       const reporte = actual.reportes.find((r) => r.id === idReporte);
-      if (!reporte) return fallo("no_encontrado", "Ese reporte ya no esta disponible.");
+      if (!reporte) return fallo("no_encontrado", "Ese reporte ya no está disponible.");
 
       const detalle = solicitud.detalle?.trim() || null;
       if (
@@ -312,11 +312,11 @@ export function crearAdaptadorSimulado(opciones: OpcionesAdaptadorSimulado): Ada
       ) {
         return fallo(
           "entrada_invalida",
-          `Elige un motivo y escribe como maximo ${MODERACION_API.detalleMax} caracteres.`,
+          `Elige un motivo y escribe como máximo ${MODERACION_API.detalleMax} caracteres.`,
         );
       }
       if (mismaDireccion(reporte.autorDireccion, identidad.direccion)) {
-        return fallo("denuncia_repetida", "No puedes reportar tu propio aviso. Si quieres, borralo.");
+        return fallo("denuncia_repetida", "No puedes reportar tu propio aviso. Si quieres, bórralo.");
       }
       const denuncias = reporte.denuncias ?? [];
       if (denuncias.some((d) => mismaDireccion(d.direccion, identidad.direccion))) {
@@ -349,7 +349,7 @@ export function crearAdaptadorSimulado(opciones: OpcionesAdaptadorSimulado): Ada
     async guardarConsentimiento(solicitud, identidad) {
       const actual = await cargar();
       if (solicitud.versionTerminos !== VERSION_TERMINOS) {
-        return fallo("entrada_invalida", "Esa version de los terminos ya no es la vigente.");
+        return fallo("entrada_invalida", "Esa versión de los términos ya no es la vigente.");
       }
 
       const clave = identidad.direccion.toLowerCase();
@@ -426,6 +426,10 @@ export function crearAdaptadorSimulado(opciones: OpcionesAdaptadorSimulado): Ada
       delete consentimientos[identidad.direccion.toLowerCase()];
       guardar(quedan, cabeza, consentimientos);
       return { ok: true, reportesBorrados, corroboracionesBorradas };
+    },
+
+    olvidarMemoria() {
+      estado = null;
     },
 
     async reiniciarDemo() {

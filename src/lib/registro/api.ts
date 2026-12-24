@@ -6,6 +6,7 @@ import {
   type ReportePublico,
   type RespuestaMisDatos,
 } from "../api/contrato";
+import { truncarCoordenada } from "../geo";
 import type { Reporte } from "../tipos";
 import {
   fallo,
@@ -70,16 +71,16 @@ export function reporteDesdeApi(p: ReportePublico): Reporte {
 }
 
 const MENSAJE_SIN_CONEXION =
-  "No pudimos comunicarnos con la red de vecinos. Revisa tu conexion e intenta de nuevo.";
+  "No pudimos comunicarnos con la red de vecinos. Revisa tu conexión e intenta de nuevo.";
 
 const MENSAJE_RESPUESTA_INCOMPLETA =
-  "La red de vecinos respondio algo que no entendemos. Intenta de nuevo en un momento.";
+  "La red de vecinos respondió algo que no entendemos. Intenta de nuevo en un momento.";
 
 function mensajeDeEstado(status: number): string {
   if (status === 401) return "Entra con tu cuenta para hacer esto.";
-  if (status === 404) return "Esto ya no esta disponible.";
+  if (status === 404) return "Esto ya no está disponible.";
   if (status === 429) return "Hiciste demasiadas peticiones seguidas. Espera un momento.";
-  if (status >= 500) return "La red de vecinos tiene un problema ahora mismo. Intenta mas tarde.";
+  if (status >= 500) return "La red de vecinos tiene un problema ahora mismo. Intenta más tarde.";
   return MENSAJE_RESPUESTA_INCOMPLETA;
 }
 
@@ -179,7 +180,8 @@ export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): Adaptado
       const r = await pedir(
         "POST",
         `/reportes/${encodeURIComponent(idReporte)}/corroboraciones`,
-        { ubicacion },
+        // ADR-115: la posicion exacta no sale del dispositivo.
+        { ubicacion: ubicacion ? truncarCoordenada(ubicacion) : null },
       );
       if (!r.ok) return r;
       const reporte = leerReporte(r.datos.reporte);

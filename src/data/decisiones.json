@@ -373,6 +373,7 @@
       "fecha": "2026-08-06",
       "autor": "IA",
       "estado": "reemplazada",
+      "reemplazada_por": "ADR-104",
       "contexto": "El criterio 'Uso del ecosistema Arbitrum' pesa 20% y exige que la tecnología sea parte esencial, no decorativa. Esa integración la ejecuta el equipo de contratos.",
       "opciones": [
         {
@@ -1204,6 +1205,7 @@
       "fecha": "2026-08-07",
       "autor": "IA",
       "estado": "reemplazada",
+      "reemplazada_por": "ADR-104",
       "contexto": "docs/SIGUIENTES-PASOS-ARBITRUM.md asignaba `ArbitrumChainAdapter` al equipo de contratos porque dependia de que ellos definieran el patron de firma. Pero la interfaz `AdaptadorCadena` ya estaba cerrada (ADR-001) y esperar bloquea la activacion el dia que entreguen las direcciones: ese dia deberia ser solo cargar variables de entorno.",
       "opciones": [
         {
@@ -1241,6 +1243,7 @@
       "fecha": "2026-08-07",
       "autor": "IA",
       "estado": "reemplazada",
+      "reemplazada_por": "ADR-104",
       "contexto": "docs/SIGUIENTES-PASOS-ARBITRUM.md §6 pide 'resolver el CID de cada reporte contra el gateway de IPFS' al leer el indice compartido desde eventos, pero el ABI esperado en src/lib/chain/abis.ts (y la interfaz EntradaAnclaje que ya recibe `cid`) nunca lo enviaba a `submitReport` ni lo emitia en `ReportSubmitted`. Sin ese campo, un reporte de otro dispositivo no puede mostrar su evidencia: no hay ningun otro lugar on-chain de donde leerlo.",
       "opciones": [
         {
@@ -1315,6 +1318,7 @@
       "fecha": "2026-08-07",
       "autor": "IA",
       "estado": "reemplazada",
+      "reemplazada_por": "ADR-104",
       "contexto": "Verificado: cero archivos .sol existian en el repo. Las tres interfaces (ABIs, constantes de antisybil.ts, indices de categoria) ya estaban cerradas, asi que no hacia falta esperar a nadie mas para escribirlas. `npm install` de Hardhat resolvio a la version 3, que es ESM puro y no puede compartir el package.json de la raiz (CommonJS, usado por Next.js).",
       "opciones": [
         {
@@ -1361,6 +1365,7 @@
       "fecha": "2026-08-07",
       "autor": "IA",
       "estado": "reemplazada",
+      "reemplazada_por": "ADR-104",
       "contexto": "src/lib/antisybil.ts dice literalmente 'ESTE ARCHIVO ES LA ESPECIFICACION DE TokenReward.sol', pero TokenReward no tiene ninguna funcion que se llame al momento de reportar — submitReport vive en ReportRegistry. Si el limite de 3 reportes/hora y 15 min/zona no se aplica en algun punto de la cadena, la frase 'el cliente valida antes de gastar gas; la cadena revalida y tiene la ultima palabra' (comentario del propio antisybil.ts) seria falsa: cualquiera podria llamar submitReport sin pasar por el frontend. Ademas, el ABI de corroborate(reportId) (src/lib/chain/abis.ts) no recibe coordenadas del corroborador, asi que el contrato no puede repetir el chequeo de radio de 300 m que si hace buscarCorroboraciones() en el cliente.",
       "opciones": [
         {
@@ -1536,6 +1541,7 @@
       "fecha": "2026-08-07",
       "autor": "IA+Humano",
       "estado": "reemplazada",
+      "reemplazada_por": "ADR-104",
       "contexto": "contracts/ignition/deployments/chain-421614/deployed_addresses.json contiene tres direcciones y el nombre de la carpeta es el chainId de Arbitrum Sepolia, lo que se lee como que los contratos ya estan en la testnet. No lo estan. Verificado contra el RPC publico de Arbitrum Sepolia (eth_chainId devuelve 0x66eee): eth_getCode de las tres direcciones devuelve 0x, y las tres transacciones del journal devuelven null por hash. La cuenta firmante es 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266, la Account #0 publica de Hardhat, y las direcciones son las deterministas de un nodo recien arrancado. La causa esta documentada en el propio hardhat.config.ts: la red `arbitrumLocal` es un `hardhat node --chain-id 421614`, asi que Ignition archivo el despliegue bajo ese chainId aunque apuntara a 127.0.0.1:8545.",
       "opciones": [
         {
@@ -1998,6 +2004,7 @@
       "fecha": "2026-08-09",
       "autor": "IA+Humano",
       "estado": "reemplazada",
+      "reemplazada_por": "ADR-104",
       "contexto": "Los tres contratos ya estan desplegados y verificados en Arbitrum Sepolia (merge de feature/arbitrum-imp, direcciones cargadas en Vercel). Pero ArbitrumChainAdapter firma con wallet inyectada, y la identidad de la app no tiene clave privada (SIGUIENTES-PASOS §8.1): en cuanto NEXT_PUBLIC_CHAIN_MODE=arbitrum llegara a produccion, cada usuario de solo-Google — casi todos en la prueba — veria morir el boton de publicar con 'instala MetaMask'. El hueco de firma estaba documentado; este es el parche minimo para que la activacion no rompa la prueba.",
       "opciones": [
         {
@@ -2041,6 +2048,7 @@
       "fecha": "2026-08-09",
       "autor": "IA+Humano",
       "estado": "reemplazada",
+      "reemplazada_por": "ADR-104",
       "contexto": "El hueco de firma (SIGUIENTES-PASOS §8.1-8.2) era el ultimo bloqueante real del producto: contratos desplegados y verificados en Sepolia, lecturas funcionando, pero ningun usuario de solo-Google podia firmar submitReport — sus reportes caian al comprobante simulado del ADR-049 y no se compartian entre telefonos. El equipo creo la app de Privy (App ID publico cmsjnlr3900eq0cl9g9jcxw5s) y CLAUDE.md siempre tuvo la wallet abstraction como decision pendiente entre Privy y Web3Auth.",
       "opciones": [
         {
@@ -2092,6 +2100,7 @@
       "fecha": "2026-08-09",
       "autor": "IA+Humano",
       "estado": "reemplazada",
+      "reemplazada_por": "ADR-104",
       "contexto": "La primera prueba real del anclaje con wallet embebida murio dos veces: primero por la CSP (proxy RPC de Privy) y despues porque la wallet nace con 0 ETH. El flujo exigia que el equipo goteara gas a mano a cada probador — el paso cripto manual que la wallet embebida existe para eliminar. El equipo lo dijo con claridad: el gas debe llegar solo, apenas te logeas, sin pasos adicionales.",
       "opciones": [
         {
@@ -2726,7 +2735,7 @@
       "fecha": "2026-12-20",
       "autor": "IA+Humano",
       "estado": "aceptada",
-      "contexto": "Para las fiestas de fin de año (estreno del 26/12/2026) José pidió que la app muestre los hospitales cercanos con su horario y un acceso al tráfico, sin claves ni costos. Los datos oficiales son RENIPRESS (SUSALUD) en datosabiertos.gob.pe, que el 20/12/2026 solo tiene una versión del 2025-08-07, con licencia no especificada y coordenadas para 105 de los 300 establecimientos de Lima y Callao que tienen camas o categoría I-4 o superior; OpenStreetMap completa con unos 155 hospitales y clínicas con emergencias, de los que 104 pasan el filtro de nombre (licencia ODbL, exige atribución). La ubicación de la persona no debe salir del teléfono (ADR-015).",
+      "contexto": "Para las fiestas de fin de año (estreno del 26/12/2026) José pidió que la app muestre los hospitales cercanos con su horario y un acceso al tráfico, sin claves ni costos. Los datos oficiales son RENIPRESS (SUSALUD) en datosabiertos.gob.pe, que publica un CSV por mes con licencia ODC-By (atribución); el último, del 2026-11-30, trae 317 establecimientos activos de Lima y Callao con camas o categoría I-4 o superior, 281 con coordenadas. La primera versión de esta decisión usaba por error el archivo MINSA - IPRESS de 2017 (fecha 2025-08-07, licencia no especificada, 105 de 300 con coordenadas); se reemplazó el 2026-12-21. OpenStreetMap completa con unos 155 hospitales y clínicas con emergencias, de los que 104 pasan el filtro de nombre (licencia ODbL, exige atribución). La ubicación de la persona no debe salir del teléfono (ADR-015).",
       "opciones": [
         {
           "nombre": "Consultar Overpass u otro servicio en vivo desde la app",
@@ -2741,13 +2750,13 @@
           "descartada_porque": "Costo y datos del usuario hacia el proveedor; queda para una decisión posterior (opción B de la propuesta del bloque C)."
         }
       ],
-      "decision": "scripts/generar-hospitales.mjs une RENIPRESS y OpenStreetMap en src/data/hospitales.json (146 establecimientos al 2026-12-20; sin nombres de personas). Se incluyen los que están en funcionamiento, con camas de internamiento o categoría I-4 o superior (los especializados II-E y III-E solo si dicen que atienden 24 horas), y los de OSM con emergencias o con un nombre que lo identifica como hospital o clínica, y se unen cuando coinciden por cercanía y nombre. La app ordena por distancia en el teléfono (src/lib/hospitales.ts), muestra el horario tal como lo dice el registro, la fuente con su fecha y la atribución de OpenStreetMap, y siempre recuerda el 106. El botón de tráfico abre https://www.google.com/maps con el parámetro de la capa de tráfico y el centro del distrito de referencia, nunca la coordenada exacta.",
+      "decision": "scripts/generar-hospitales.mjs une RENIPRESS y OpenStreetMap en src/data/hospitales.json (228 establecimientos: RENIPRESS al 2026-11-30 y OpenStreetMap al 2026-12-20; sin nombres de personas). Se incluyen los que tienen estado ACTIVO, con camas de internamiento o categoría I-4 o superior (los especializados II-E y III-E solo si dicen que atienden 24 horas), y los de OSM con emergencias o con un nombre que lo identifica como hospital o clínica, y se unen cuando coinciden por cercanía y nombre. Las fichas que no atienden urgencias o cuyo punto no se pudo confirmar se quitan, y los datos mal cargados se corrigen, en scripts/correcciones-hospitales.mjs, que el generador aplica antes de unir las fuentes. Si una fila de RENIPRESS no trae punto, toma el de la única ficha de OpenStreetMap con el mismo nombre. La app ordena por distancia en el teléfono (src/lib/hospitales.ts), muestra el horario tal como lo dice el registro, cada fuente con su fecha y su licencia (la atribución que piden ODC-By y ODbL), y siempre recuerda el 106. El botón de tráfico abre https://www.google.com/maps con el parámetro de la capa de tráfico y el centro del distrito de referencia, nunca la coordenada exacta.",
       "consecuencias": [
-        "El archivo envejece: hay que regenerarlo con una descarga nueva de RENIPRESS y OSM; la fecha de cada fuente está a la vista.",
+        "El archivo envejece: hay que regenerarlo con una descarga nueva de RENIPRESS (un CSV por mes) y OSM; la fecha de cada fuente está a la vista. En el archivo de 2026 NORTE es la latitud y ESTE la longitud (el de 2017 los traía cruzados); el script lo documenta y se verificó contra Lima.",
         "El horario del registro es texto libre, a veces cortado a 20 caracteres: la app no promete más de lo que dice y pide llamar antes.",
-        "La base derivada incluye datos de OpenStreetMap (ODbL): se atribuye en la app y el archivo se publica con el repositorio; la licencia de RENIPRESS no está especificada y conviene que una persona la confirme.",
+        "La base derivada incluye datos de OpenStreetMap (ODbL) y de RENIPRESS (ODC-By): ambos exigen atribución y se muestra en la app junto a cada fuente; el archivo se publica con el repositorio.",
         "Al tocar Cómo llegar o Ver el tráfico se abre Google Maps: Google ve el destino o el centro del distrito, no nuestra app.",
-        "Cobertura parcial: 105 de 300 establecimientos con camas de RENIPRESS tienen coordenadas; los demás solo aparecen si OSM los tiene."
+        "Cobertura parcial: 281 de 317 establecimientos con camas o I-4 o superior tienen coordenadas en RENIPRESS (y los especializados II-E y III-E solo entran si dicen atender 24 horas); los demás solo aparecen si OSM los tiene."
       ],
       "reversibilidad": "alta",
       "costo_de_revertir": "Bajo: se borran el archivo, el script y los dos componentes; no toca el contrato ni el backend.",
@@ -2763,7 +2772,326 @@
         "src/lib/hospitales.test.ts"
       ],
       "requiere_validacion_humana": true,
-      "nota_para_humano": "Confirmar la licencia de uso de los datos de RENIPRESS con SUSALUD o el MINSA, aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan."
+      "nota_para_humano": "Aceptar que la cobertura es parcial, y probar en un teléfono real que 'Mostrar los más cercanos', 'Llamar' y 'Cómo llegar' funcionan. La licencia de RENIPRESS ya está confirmada en la ficha del conjunto de datos (ODC-By, el 2026-12-21)."
+    },
+    {
+      "id": "ADR-116",
+      "titulo": "main no ofrece avisar a Serenazgo, Policía o Ambulancia desde la app y no envía nada a /api/escalamiento",
+      "fecha": "2026-12-22",
+      "autor": "IA+Humano",
+      "estado": "aceptada",
+      "contexto": "Los botones «Serenazgo», «Policía» y «Ambulancia» del resultado de un reporte y del detalle decían «en preparación» pero enviaban a /api/escalamiento la huella del aviso, su categoría, la zona, la ubicación y el código de la foto, y, con ESCALATION_WEBHOOK_URL configurada, lo reenviaban a un tercero. No hay convenio con ninguna autoridad (ADR-111), así que el envío no servía para avisar a nadie y sí movía datos. José aceptó quitarlos para el estreno.",
+      "opciones": [
+        {
+          "nombre": "Dejar los botones y avisar mejor qué se envía",
+          "descartada_porque": "Sigue enviando datos sin ninguna entrega real a una autoridad; el aviso honesto es «llama»."
+        },
+        {
+          "nombre": "Borrar la ruta /api/escalamiento y sus pruebas",
+          "descartada_porque": "No se borran archivos sin aprobación y el contrato de integración puede retomarse con un convenio real; basta con que la ruta se niegue."
+        }
+      ],
+      "decision": "FlujoReporte y HojaDetalle ya no muestran los botones ni llaman a escalar(): se quitó esa función del AppProvider. Quedan las llamadas 105, 116 y 106, los hospitales y un texto que dice que la app todavía no avisa a la policía ni al serenazgo. La ruta /api/escalamiento responde 410 antes de leer el cuerpo, aunque haya webhook, y su prueba lo verifica. Un test recorre src/components y src/lib y falla si algo vuelve a llamar a esa ruta. Los avisos que ya habían sido enviados antes conservan su estado (EstadoDelAviso) en el detalle.",
+      "consecuencias": [
+        "El vecino no tiene en la app un camino de aviso a la autoridad: solo llamar. La portada, la landing y los textos ya decían eso (ADR-111).",
+        "El código del envío y el de la ruta se conservan sin uso (la ruta tras un interruptor en false) para retomarlos con un convenio y una decisión nueva.",
+        "Lo que ya se envió antes de este cambio quedó en los registros del servidor y, si hubo webhook, en el tercero: la app no puede borrarlo."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: devolver el interruptor a true, restaurar escalar() y los botones desde el historial de git.",
+      "criterios_rubrica": [
+        "problema",
+        "ux"
+      ],
+      "evidencia": [
+        "src/app/api/escalamiento/route.ts",
+        "src/app/api/escalamiento/route.test.ts",
+        "src/lib/chain-apagada.test.ts",
+        "src/components/reportar/FlujoReporte.tsx",
+        "src/components/reportes/HojaDetalle.tsx"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Quitar ESCALATION_WEBHOOK_URL de Vercel y decidir si hay que revisar o borrar registros de envíos anteriores."
+    },
+    {
+      "id": "ADR-117",
+      "titulo": "Los sobres de posición del Círculo llevan atado su vínculo como dato autenticado (AAD)",
+      "fecha": "2026-12-21",
+      "autor": "IA",
+      "estado": "aceptada",
+      "contexto": "Los sobres de posición (AES-128-GCM) no ataban el vínculo al que pertenecen: cualquier sobre que descifrara con la clave valía para cualquier vínculo. Era un riesgo teórico (R-10) porque cada vínculo tiene su propia clave, pero un fallo futuro que reutilizara una clave o un relé hostil que cambiara sobres entre vínculos de la misma clave no se habría detectado.",
+      "opciones": [
+        {
+          "nombre": "No hacer nada: la clave por vínculo ya los separa",
+          "descartada_porque": "Deja la separación a una sola capa; atar el vínculo cuesta unas líneas y GCM lo verifica gratis."
+        },
+        {
+          "nombre": "Incluir el vínculo dentro del contenido cifrado",
+          "descartada_porque": "Obliga a descifrar para comparar y a que cada llamada recuerde comparar; con AAD el descifrado falla solo."
+        },
+        {
+          "nombre": "Mantener también los sobres antiguos sin AAD",
+          "descartada_porque": "Permitiría quitar el atado a propósito (un sobre nuevo se presentaría como antiguo). Los sobres del buzón caducan a los 5 minutos, así que no hay sobres antiguos que conservar."
+        }
+      ],
+      "decision": "`cifrarSobre` y `descifrarSobre` aceptan un `contexto` que se pasa a AES-GCM como `additionalData`. La posición del Círculo usa `contextoDePosicion(vinculoId)`. Al descifrar, un contexto distinto o ausente devuelve null igual que una clave equivocada. El sobre del vínculo de identidad (ADR-103) no cambia: su hash ya fija el contenido.",
+      "consecuencias": [
+        "Un cliente anterior a este cambio y uno posterior no se leen entre sí: el primero publica sin contexto y el segundo lo exige. Como el sobre caduca a los 5 minutos, durante un despliegue el contacto aparece unos minutos sin ubicación y se recupera con la siguiente publicación.",
+        "El servidor no cambia: sigue viendo un sobre opaco {iv, datos}.",
+        "Quien escriba un uso nuevo de sobres decide su propio contexto; sin contexto el sobre queda atado solo a la clave."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: se quita el contexto en las dos llamadas; los sobres vigentes caducan solos en 5 minutos.",
+      "criterios_rubrica": [
+        "tecnica"
+      ],
+      "evidencia": [
+        "src/lib/circulo-cifrado.ts",
+        "src/lib/circulo-vinculos.test.ts",
+        "src/components/proveedores/CirculoProvider.tsx"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Privacidad: confirmar que el cambio de formato (sin compatibilidad con clientes anteriores) es aceptable durante un despliegue; con el backend aún sin desplegar no hay usuarios afectados."
+    },
+    {
+      "id": "ADR-115",
+      "titulo": "La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse",
+      "fecha": "2026-12-22",
+      "autor": "IA+Humano",
+      "estado": "aceptada",
+      "contexto": "Con 4 decimales (~11 m) la ubicación de un aviso identifica un edificio: quien reporta desde su casa deja su casa en el mapa y en cualquier registro. La revisión de privacidad del 2026-12-21 lo señaló y José aceptó reducir la precisión para el estreno. La constante vive en src/lib/geo.ts y la importan el cliente, los contratos (en microgrados enteros) y, en staging, el backend.",
+      "opciones": [
+        {
+          "nombre": "Mostrar y enviar a ~100 m pero guardar el redondeo fino solo en el teléfono",
+          "descartada_porque": "Dos precisiones distintas para el mismo aviso complican el hash, la zona y los tests; con una sola constante el error es imposible de olvidar. Queda como mejora si se necesita más exactitud en el teléfono."
+        },
+        {
+          "nombre": "Dejar 4 decimales y solo avisarlo en /acerca",
+          "descartada_porque": "No cambia el riesgo: «se ve tu casa» sigue siendo cierto."
+        },
+        {
+          "nombre": "Usar solo la zona (celda de ~550 m)",
+          "descartada_porque": "El mapa y la corroboración a 300 m perderían sentido; 110 m ubica la manzana sin señalar una casa."
+        }
+      ],
+      "decision": "DECIMALES_PRECISION pasa de 4 a 3 en src/lib/geo.ts. truncarCoordenada (nombre histórico, redondea) lo aplica antes de calcular el hash, la zona y lo que se guarda; la ubicación se muestra con la misma precisión. La zona de ~550 m (múltiplo de 0,001°) no cambia de tamaño. Para dibujar, posicionesParaMapa reparte en ~20 m los avisos que comparten celda, solo en pantalla. Lo de los hospitales se calcula con la posición real en el teléfono y el Círculo comparte la posición que la persona elige: ninguno cambia.",
+      "consecuencias": [
+        "El redondeo desplaza el aviso hasta ~78 m: la corroboración (radio de 300 m) y la espera por zona siguen valiendo, pero el borde de los 300 m es un poco más borroso.",
+        "Cuatro o cinco avisos de una manzana comparten coordenada; sin el reparto visual se taparían entre sí en el mapa.",
+        "Los avisos guardados antes del cambio conservan sus 4 decimales (no se reescriben) y su hash; los nuevos usan 3.",
+        "Una coordenada con 3 decimales es múltiplo exacto de la mitad de la celda de zona (0,005° = 5 × 0,001°): un aviso a menos de 55 m del borde puede quedar asignado a la zona vecina.",
+        "El formato del contrato no cambia (microgrados enteros, int32), pero staging y su backend comparten esta constante: al llevar staging a main hay que alinear DECIMALES_PRECISION y revisar los hashes ya registrados, que se calcularon con 4 decimales."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: volver la constante a 4 y quitar posicionesParaMapa; los avisos ya guardados con 3 decimales no recuperan la precisión.",
+      "criterios_rubrica": [
+        "problema",
+        "ux"
+      ],
+      "evidencia": [
+        "src/lib/geo.ts",
+        "src/lib/geo.test.ts",
+        "src/components/mapa/MapaLeaflet.tsx",
+        "src/lib/flujo-reporte.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Confirmar que 110 m es suficiente para el mapa y la corroboración, y alinear la constante con staging y el backend antes de fusionarlos: cambia los hashes que se calculan allí. En staging el backend importa DECIMALES_PRECISION de src/lib/geo.ts: frontend y backend redondean igual (3 decimales)."
+    },
+    {
+      "id": "ADR-118",
+      "titulo": "Los estilos de la app son datos validados, nunca código: cinco incluidos, elegidos por el vecino y guardados solo en su teléfono",
+      "fecha": "2026-12-23",
+      "autor": "IA+Humano",
+      "estado": "aceptada",
+      "contexto": "José pidió una biblioteca de estilos para todo el sistema: cinco gratuitos al inicio y, más adelante, estilos de aficionados. La app tiene botones de emergencia (105, 116, 106), colores de categoría y textos legales que no pueden cambiar de significado ni dejar de leerse; además, la auditoría 6 quiere quitar 'unsafe-inline' de la CSP, así que un estilo no puede ser CSS, HTML ni un script de nadie. Hoy los colores estaban repetidos en componentes (cerca de 40 hex sueltos, text-white y text-fondo sobre color) y el mapa se oscurecía invirtiendo los colores de una imagen.",
+      "opciones": [
+        {
+          "nombre": "Estilos como hojas CSS que sube el autor",
+          "descartada_porque": "Un CSS ajeno puede ocultar los botones de emergencia, cambiar su texto con content, cargar recursos de otro origen o romper el contraste; obligaría a mantener 'unsafe-inline' y a revisar cada hoja a mano."
+        },
+        {
+          "nombre": "Modo claro/oscuro automático con prefers-color-scheme y nada más",
+          "descartada_porque": "No cubre lo pedido (varias versiones, alto contraste, personalizar) y deja los hex sueltos sin resolver."
+        },
+        {
+          "nombre": "Una biblioteca de temas de terceros (por ejemplo next-themes o Radix Themes)",
+          "descartada_porque": "Añade una dependencia y un modelo propio de tokens para resolver algo que son 13 variables CSS; el validador de contraste que hace falta no lo trae ninguna."
+        }
+      ],
+      "decision": "Un estilo es un objeto JSON versionado (formato 1) con id, nombre, autor, versión, licencia, esquema claro u oscuro, nivel de contraste, 13 colores (fondo, superficie, superficie alta, borde, texto, suave, tenue, marca, marca oscura, alerta, ámbar, info y sobre-marca), un mapa base de una lista cerrada (OpenFreeMap: liberty, bright, positron, dark, fiord) y un radio de bordes. src/lib/estilos/validar.ts lo valida: hex estricto en minúsculas, ninguna clave desconocida, 31 pares de color con razón de contraste mínima 4.5 (7 en Alto contraste) incluidos los fondos teñidos al 20 %, y nombre y autor sin enlaces, teléfonos ni palabras que suenen a autoridad (policía, serenazgo, municipalidad, PNP, oficial). Un estilo que no pasa no se carga y se usa Noche. Lo que ningún estilo puede cambiar lo fija el sistema en src/lib/estilos/fijos.ts: botones de emergencia (#b3261e con texto blanco y un borde que los separa del fondo), colores de las categorías (un juego para esquema claro y otro para oscuro), textos legales, logo, tamaños y posiciones. Se aplica antes de pintar con public/aplicar-estilo.js, un archivo propio servido desde 'self' que solo escribe variables de una lista cerrada y solo si el valor es hex estricto o una medida en rem. La elección se guarda en localStorage (clave vecino-seguro:estilo:v1), nunca llega al servidor, y 'Borrar mis datos' la borra. Cuenta → Estilos muestra los cinco con vista previa real. Futuros estilos de terceros caben en el mismo formato: llegarían como JSON, pasarían este mismo validador en el cliente y en el servidor y, antes de ofrecerse a otras personas, por una revisión, un canal de reporte y el bloqueo de autores; nada de eso está construido y el ADR no lo promete. Los controles que se dibujan sobre el mapa llevan la superficie del estilo opaca por debajo del tinte, porque el mapa no es un fondo del estilo y un tinte translúcido encima no tiene contraste garantizado (pruebas en aplicacion.test.ts). En Alto contraste el tinte de las categorías se atenúa con --factor-tinte (0.4) para que su texto llegue a 7:1, y todo botón con fondo de superficie lleva borde visible (3:1 o más).",
+      "consecuencias": [
+        "Todo color de la interfaz sale de un token: los componentes usan bg-marca, text-sobre-marca, bg-emergencia, etc., y una prueba falla si aparece un hex suelto, text-white o bg-white fuera de la lista permitida (marca de Google, QR, imagen para compartir, pantalla de error del layout raíz).",
+        "El tono tenue de Noche pasa de #828d9c a #8995a4 y el rojo de alerta de #ff5c5c a #ff6b6b, para que todos los pares de Noche lleguen a 4.5 incluso sobre un fondo teñido al 20 %. Hay un cambio visual mínimo en el estilo por defecto.",
+        "Los colores de categoría cambian a #ff8f86, #ffc24d y #86c0ff en esquema oscuro (antes #ff5c5c, #f5b544, #62a8ff) y a #a8201a, #7a4500 y #1d4ed8 en esquema claro, porque los anteriores no llegaban a 4.5 sobre Asfalto con su tinte. Se usan como variables CSS y color-mix, no como hex con sufijo.",
+        "En Asfalto el rojo de emergencia solo da 2.73 contra el fondo: por eso los botones 105/116/106 llevan un borde fijo claro (esquema oscuro) u oscuro (esquema claro) y no dependen de ese contraste.",
+        "El script de arranque no lleva validación completa: si alguien edita su localStorage a mano solo puede poner colores hex y medidas en rem que se aplican en su propio teléfono; al hidratar, la app vuelve a resolver el estilo por id desde el catálogo y descarta lo que no esté allí.",
+        "Los estilos incluidos cumplen 4.5:1 (7:1 Alto contraste) en los pares que la app usa hoy; un componente nuevo con un par de color nuevo debe añadirse a PARES_CONTRASTE o no está cubierto.",
+        "Las vistas previas de las tarjetas usan el atributo style (variables CSS inline): si se quita 'unsafe-inline' de style-src habrá que pasar a clases generadas; el resto de la app ya depende de style inline."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Medio: los tokens quedan (son útiles igual); habría que quitar el selector, el proveedor y el script, y volver Noche a ser el único estilo. Lo que el vecino guardó solo vive en su teléfono.",
+      "criterios_rubrica": [
+        "problema",
+        "ux",
+        "tecnica"
+      ],
+      "evidencia": [
+        "src/lib/estilos/validar.ts",
+        "src/lib/estilos/validar.test.ts",
+        "src/lib/estilos/fijos.ts",
+        "src/lib/estilos/aplicacion.test.ts",
+        "src/data/estilos.json",
+        "public/aplicar-estilo.js",
+        "src/components/cuenta/SelectorEstilos.tsx"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Confirmar los cinco estilos viendo las capturas, el cambio mínimo de Noche (tenue y alerta) y los nuevos colores de categoría. La venta o la galería de estilos de terceros no se construyen: harían falta backend, revisión previa, reporte y bloqueo de autores, y una decisión sobre cobros que este ADR no toma."
+    },
+    {
+      "id": "ADR-119",
+      "titulo": "El mapa principal pasa a MapLibre GL con mapas base de OpenFreeMap; Leaflet queda de respaldo sin WebGL2",
+      "fecha": "2026-12-23",
+      "autor": "IA+Humano",
+      "estado": "propuesta",
+      "contexto": "El mapa de Leaflet con teselas de OpenStreetMap se oscurece invirtiendo los colores de una imagen (filter: invert), no puede seguir los cinco estilos de la app (ADR-118) y no agrupa avisos. Además react-leaflet 5 usa la licencia Hippocratic-2.1, que no es de código abierto según la OSI, y la política de uso de tile.openstreetmap.org permite retirar el acceso a usos comerciales o con mucho tráfico. José pidió un mapa que acompañe los estilos de la app.",
+      "opciones": [
+        {
+          "nombre": "Seguir con Leaflet y OpenStreetMap",
+          "descartada_porque": "No sigue los estilos (solo se invierte), no agrupa avisos y mantiene la dependencia de una política de uso que puede cerrar el acceso."
+        },
+        {
+          "nombre": "Estilos de CARTO (Positron, Dark Matter)",
+          "descartada_porque": "Sus términos de uso exigen una cuenta o un acuerdo para uso comercial; no se usan sin aprobación de José."
+        },
+        {
+          "nombre": "Mapbox GL o Google Maps",
+          "descartada_porque": "Exigen clave y cobran por uso: nada que genere costos sin aprobación."
+        },
+        {
+          "nombre": "Alojar nuestras propias teselas (PMTiles o un servidor propio)",
+          "descartada_porque": "Es la salida si OpenFreeMap deja de servir, pero hoy sería infraestructura y costo sin que haga falta; queda anotado como plan B."
+        }
+      ],
+      "decision": "El mapa de la pantalla Mapa usa maplibre-gl (BSD-3-Clause) con el estilo de OpenFreeMap que elige el estilo de la app (liberty, bright, positron, dark o fiord; sin clave, con atribución obligatoria que el mapa muestra siempre). Los componentes salen de mapcn (MIT, Copyright 2025 Anmoldeep Singh), copiados y recortados en src/components/mapa/mapcn con su licencia; los iconos de lucide se cambiaron por Icono y el worker sale del propio origen, no de unpkg. El servidor del mapa se configura con la variable pública NEXT_PUBLIC_MAPA_BASE (por defecto https://tiles.openfreemap.org); solo se acepta un origen https limpio (scripts/mapa-origen.mjs) y la CSP toma de la misma variable el origen que permite en connect-src e img-src. MapLibre solo se descarga al entrar a la pantalla del mapa, nunca en la portada. Los avisos se dibujan como una fuente GeoJSON con agrupación (hasta el zoom 14), con el color real de su categoría y esquema; los avisos que comparten celda se reparten ~20 m solo en pantalla (posicionesParaMapa); el radio de aviso de los contactos y la precisión del GPS son polígonos; los contactos y la persona son marcadores HTML. Sin WebGL2 se usa el mapa de Leaflet; si el mapa base no responde en 15 s o falla el estilo, se avisa, se ofrece Reintentar y los avisos siguen en la lista. El estilo y el TileJSON se piden en paralelo con la descarga de la biblioteca. El estilo que baja de OpenFreeMap se recolorea en el cliente con la paleta del estilo de la app (src/lib/mapa/paleta.ts y recolorear.ts): se quitan las capas ráster y el sprite (menos peticiones), los comercios y las casas numeradas, y todo texto lleva el color y el halo del estilo, así que los nombres de calles se leen en los cinco estilos. La paleta se comprueba con contraste (nombres 4,5 sobre suelo, agua y parque; 7 en Alto contraste; calles principales 3; colores de categoría 3). El encuadre inicial abarca los avisos y a la persona (src/lib/mapa/encuadre.ts) hasta que ella mueve el mapa. Los rótulos usan name:es y, si falta, el nombre local (nunca name_en); se ocultan los números de carretera; el trazo de las calles se afina al 60 %; y los distritos de la lista local de la app se rotulan en la vista general (CapaDistritos, zoom 8,5 a 12,5), porque las teselas no los traen antes del zoom 11. La atribución obligatoria usa el fondo y el texto del estilo (4,5:1 o más). En el celular el mapa va justo bajo el título y el buscador, y el enlace al tráfico con su nota va debajo del mapa. No hay rutas dentro de la app: «Cómo llegar» sigue abriendo la app de mapas. La búsqueda de distrito usa la lista local de distritos y no un geocodificador externo (ADR-120).",
+      "consecuencias": [
+        "MapLibre añade ~228 KB de JavaScript comprimido (510 KB frente a 285 KB en /mapa) y un worker de ~130 KB. Medido en el servidor de producción local con Chrome emulando 4G lenta (1,6 Mbps, 150 ms) y CPU 4 veces más lenta, mediana de 5 corridas: primera visita directa a /mapa, primer mosaico a los ~5,3 s con MapLibre frente a ~2,7 s con Leaflet (casi el doble); entrando a Mapa desde Inicio, a los ~1,7 s (la biblioteca y el estilo ya se precargaron en reposo, solo con 4G y sin ahorro de datos); segunda visita con la caché caliente, ~1,2 s frente a ~0,7 s. Inicio no descarga nada del mapa por adelantado salvo que el navegador confirme wifi o cable y no haya ahorro de datos (navigator.connection.type); con datos móviles, o en un navegador que no lo dice, la descarga empieza al tocar «Mapa» o «Ver el mapa» (AdelantarMapa), así que la portada se queda en ~230 KB. El LCP formal de /mapa (0,6 s) no cuenta: un lienzo WebGL no es candidato a LCP. Por eso, con conexión lenta (2G/3G o ahorro de datos) se abre el mapa ligero de Leaflet con un aviso y un botón «Abrir mapa completo».",
+        "El servidor de OpenFreeMap ve la zona que se mira y la dirección IP de quien mira, y no ofrece garantía de servicio; los textos de privacidad lo dicen. Sus registros de acceso no guardan la IP, pero los de error pueden guardarla hasta 7 días (30 en un incidente): no se afirma que «no guarda tu IP».",
+        "Los avisos dibujados en el lienzo no son elementos del teclado: la lista de avisos bajo el mapa sigue siendo la vía accesible a cada aviso y a su detalle.",
+        "Hay dos mapas que mantener mientras Leaflet siga de respaldo; ambos reciben las mismas propiedades (src/components/mapa/tipos.ts).",
+        "Los colores de las capas del mapa los lee MapLibre como valores, no como variables CSS: salen de src/lib/estilos/fijos.ts y del estilo activo.",
+        "Dependencia nueva: maplibre-gl. Su paquete trae el worker (~470 KB sin comprimir) como archivo estático del build."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: la pantalla Mapa puede volver a usar solo MapaLeaflet; se quitan maplibre-gl, src/components/mapa/mapcn, src/lib/mapa y la variable NEXT_PUBLIC_MAPA_BASE.",
+      "criterios_rubrica": [
+        "ux",
+        "tecnica"
+      ],
+      "evidencia": [
+        "src/components/mapa/MapaMapLibre.tsx",
+        "src/components/mapa/mapcn/mapa.tsx",
+        "src/lib/mapa/estilo.ts",
+        "src/lib/mapa/paleta.ts",
+        "src/lib/mapa/recolorear.ts",
+        "src/lib/mapa/geojson.test.ts",
+        "src/components/mapa/mapa-maplibre.test.ts",
+        "scripts/mapa-origen.mjs"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Decidir si el mapa vectorial va a producción: en una primera visita directa con 4G lenta tarda casi el doble que Leaflet (5,3 s frente a 2,7 s), y en conexiones lentas ya se abre el mapa ligero; no entra en el estreno del 26 de diciembre; y confirmar que OpenFreeMap (sin garantía de servicio, atribución obligatoria) es el proveedor. El plan B (alojar teselas propias) no está construido."
+    },
+    {
+      "id": "ADR-120",
+      "titulo": "Base UI para la hoja de detalle, el buscador de distritos y los avisos breves: se descarga solo al usarse",
+      "fecha": "2026-12-23",
+      "autor": "IA+Humano",
+      "estado": "propuesta",
+      "contexto": "José pidió una biblioteca de interfaz que ayude con los mapas y la navegación. Tres piezas de la app lo necesitan y se hacían a mano o no existían: la hoja de detalle de un reporte (un diálogo propio sin foco atrapado, sin gesto de arrastre y con su propio manejo de Escape), un buscador de distritos para llevar el mapa a otra zona, y avisos breves que se anuncien a los lectores de pantalla («Estilo guardado en este teléfono»). Son piezas de accesibilidad difíciles de hacer bien a mano (foco, teclado, anuncio, gestos).",
+      "opciones": [
+        {
+          "nombre": "Radix UI (Dialog, Popover, Toast) con vaul para la hoja",
+          "descartada_porque": "Son varios paquetes de distintos mantenedores y vaul solo resuelve la hoja; Base UI cubre las tres piezas en un solo paquete con la misma API."
+        },
+        {
+          "nombre": "React Aria Components",
+          "descartada_porque": "Es completo pero más grande y con un modelo de colecciones propio que esta app no necesita para tres piezas."
+        },
+        {
+          "nombre": "Seguir con piezas hechas a mano",
+          "descartada_porque": "El buscador con teclado y lectores de pantalla y el gesto de arrastre de la hoja son justo lo que sale mal a mano; el costo de mantenerlas es mayor que una dependencia MIT."
+        },
+        {
+          "nombre": "Un geocodificador externo para buscar lugares",
+          "descartada_porque": "Enviaría lo que la persona escribe a un tercero y puede cobrar por uso; el buscador usa la lista local de distritos de Lima y Callao."
+        }
+      ],
+      "decision": "Se añade @base-ui/react 1.10.0 (MIT; trae @floating-ui y utilidades propias) y se usa solo en tres sitios, sin reescribir lo que ya funciona: (1) la hoja de detalle de un reporte es un Drawer (src/components/reportes/HojaDetalle.tsx): arrastrar hacia abajo la cierra, atrapa el foco, Escape cierra y el fondo no se desplaza; el contenido es el de siempre, salvo que los botones de aviso a Serenazgo, Policía y Ambulancia ya no existen (ADR-116) y los números del registro van plegados en «Datos del registro»; (2) el buscador de distritos es un Combobox (src/components/mapa/BuscarDistrito.tsx) sobre la lista local de src/lib/zonas.ts, con etiqueta accesible, sin ninguna petición de red; al elegir un distrito el mapa vuela hasta su centro; (3) los avisos breves son un Toast (src/components/ui/AvisosBreves.tsx), montado solo en Cuenta. No se agregan pestañas ni se cambia la navegación principal. La hoja y el buscador se cargan con import dinámico: /mapa pesa 7 kB propios (antes 35 kB) y la portada no cambia.",
+      "consecuencias": [
+        "Dependencia nueva: @base-ui/react (MIT). Su código solo viaja al abrir un reporte, al escribir en el buscador o al entrar a Cuenta.",
+        "La hoja de detalle ya no tiene su propio manejo de Escape ni de foco: los hace la biblioteca (probado en Chrome: abre, se arrastra hacia abajo y cierra, Escape cierra, el cuerpo queda sin desplazamiento).",
+        "El buscador solo encuentra distritos de la lista local; una calle o un comercio no se encuentran. Es a propósito: nada de lo que se escribe sale del teléfono.",
+        "Base UI está en versión 1.x pero es joven; si un cambio mayor la rompe, las tres piezas se pueden volver a hacer a mano sin tocar el resto."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: tres archivos; se vuelve al diálogo anterior de la hoja, se quita el buscador y los avisos breves y se desinstala @base-ui/react.",
+      "criterios_rubrica": [
+        "ux",
+        "tecnica"
+      ],
+      "evidencia": [
+        "src/components/reportes/HojaDetalle.tsx",
+        "src/components/mapa/BuscarDistrito.tsx",
+        "src/components/ui/AvisosBreves.tsx",
+        "src/components/baseui.test.ts",
+        "src/lib/zonas.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Confirmar la dependencia nueva (@base-ui/react, MIT). Probado en Chrome de escritorio con emulación móvil; falta probar el gesto de arrastre y el buscador con un lector de pantalla y en un teléfono real."
+    },
+    {
+      "id": "ADR-121",
+      "titulo": "Editor de estilos propios: se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería",
+      "fecha": "2026-12-23",
+      "autor": "IA+Humano",
+      "estado": "propuesta",
+      "contexto": "José aceptó una galería gratuita de estilos y que más adelante los aficionados puedan crear y compartir los suyos. Antes de compartir nada hace falta que una persona pueda crear su propio estilo sin romper la app: que todo se lea, también en el mapa, y que ni el nombre ni el contenido puedan hacerse pasar por una autoridad ni llevar enlaces o teléfonos.",
+      "opciones": [
+        {
+          "nombre": "Dejar elegir cualquier color sin validar",
+          "descartada_porque": "Un estilo con texto del mismo color que el fondo deja la app inservible, y los botones de emergencia dependen de que el resto se lea."
+        },
+        {
+          "nombre": "Subir y compartir estilos desde ya",
+          "descartada_porque": "Exige servidor, revisión previa, canal de reporte y bloqueo de autores, y una decisión de cobros que nadie ha tomado; ver cómo encajaría más abajo."
+        },
+        {
+          "nombre": "Un editor con CSS libre",
+          "descartada_porque": "Rompe la regla del ADR-118: un estilo es solo datos; el CSS ajeno obligaría a mantener unsafe-inline."
+        }
+      ],
+      "decision": "Cuenta → Estilos incluye un editor (src/components/cuenta/EditorEstilo.tsx). La vista inicial tiene tres decisiones: claro u oscuro, color principal y bordes; el resto (marca, fondo de la marca, texto sobre la marca) se calcula solo y siempre cumple (src/lib/estilos/sencillo.ts: si el color elegido no deja leer algo, se acerca al blanco o al negro lo mínimo y se dice «lo ajustamos un poco»). Los 13 colores, el mapa de fondo y el contraste están en «Ajustes avanzados». Mientras se edita se ve una vista previa real; si algo no se lee, se dice sin números («Las calles no se verían bien con estos colores») y los números («da 1.5 y hace falta 4.5») solo aparecen en Ajustes avanzados, junto al color más cercano que sí se lee; «Guardar» queda apagado mientras haya un problema. Validan lo mismo que a los cinco incluidos (validarEstilo, ADR-118) y además la paleta del mapa (fallosDePaletaMapa, ADR-119): si el usuario cambia colores, los nombres de las calles, las calles principales y los colores de las categorías sobre suelo, agua y parque tienen que leerse. El nombre no admite enlaces, teléfonos, símbolos ni palabras de autoridad (policía, serenazgo, municipalidad…). Los botones de emergencia, los colores de las categorías y los textos legales siguen siendo del sistema y no se editan. Hasta 5 estilos propios, guardados en localStorage (vecino-seguro:estilos-propios:v1); al cargarlos se revalidan y lo que no pase se descarta. «Borrar mis datos» los borra. No hay galería ni subida ni intercambio: no se construyen. Cómo encajaría compartir: el estilo ya es un JSON con autor, versión y licencia (ADR-118), así que un estilo compartido sería el mismo archivo; pasaría este mismo validador en el servidor y en el cliente, y antes de ofrecerse a otras personas necesitaría revisión previa, un canal de reporte, bloqueo de autores y un acuerdo de licencia. Las condiciones de venta, si algún día las hay, serían otra decisión.",
+      "consecuencias": [
+        "Un estilo propio no puede dejar la app ni el mapa ilegibles: lo comprueban el validador y la paleta del mapa, con pruebas (src/lib/estilos/propios.test.ts).",
+        "Lo que alguien edite a mano en el almacenamiento del navegador se revalida al cargar; lo que no pase no se usa.",
+        "El color «más cercano» se busca acercando el color al blanco o al negro; si el problema es de otro color, la sugerencia aparece en ese otro.",
+        "El máximo de 5 evita llenar el almacenamiento del teléfono.",
+        "Un estilo propio no sale del teléfono: si la persona cambia de teléfono, lo pierde."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: se quita el editor y el módulo propios.ts; los cinco estilos incluidos no cambian.",
+      "criterios_rubrica": [
+        "ux",
+        "tecnica"
+      ],
+      "evidencia": [
+        "src/components/cuenta/EditorEstilo.tsx",
+        "src/lib/estilos/propios.ts",
+        "src/lib/estilos/propios.test.ts",
+        "src/components/cuenta/editor-estilo.test.ts",
+        "src/components/proveedores/EstiloProvider.tsx"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Confirmar el límite de 5 estilos y que la galería de terceros queda sin construir. El editor se probó en Chrome (romper un color, aceptar la sugerencia, guardar, recargar, borrar); falta probar con un lector de pantalla y en un teléfono real."
     }
   ]
 }

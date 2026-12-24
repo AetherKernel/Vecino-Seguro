@@ -7,9 +7,14 @@
  * documentar por error una variable peligrosa no la autoriza.
  */
 
-/** Nombres que casi siempre designan un secreto. */
+/**
+ * Nombres que casi siempre designan un secreto. «CLAVE» y «CONTRASENA» valen igual que «KEY» y
+ * «PASSWORD»: un nombre con pinta de secreto falla siempre, también en español. Una clave que de
+ * verdad deba ir en el navegador es una excepción explícita que aprueba una persona, no un nombre
+ * que esquiva el patrón.
+ */
 const PATRON_SECRETO =
-  /(JWT|SECRET|PASSWORD|PASSWD|PRIVATE|CREDENTIAL|WEBHOOK|_TOKEN|APIKEY|API_KEY|ACCESS_KEY|MNEMONIC|SEED_PHRASE)/i;
+  /(JWT|SECRET|PASSWORD|PASSWD|CONTRASENA|CLAVE|PRIVATE|CREDENTIAL|WEBHOOK|_TOKEN|APIKEY|API_KEY|ACCESS_KEY|MNEMONIC|SEED_PHRASE)/i;
 
 /** Vercel las expone por su cuenta en el build: no son nuestras ni van en .env.example. */
 const PUBLICAS_DE_VERCEL = new Set(

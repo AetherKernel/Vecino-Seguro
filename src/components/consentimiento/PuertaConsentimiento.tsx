@@ -119,7 +119,7 @@ function Formulario({ oculto }: { oculto: boolean }) {
         type="button"
         disabled={!acepta || guardando}
         onClick={() => void aceptar()}
-        className="toque mt-4 w-full rounded-xl bg-marca py-3 text-sm font-semibold text-fondo disabled:opacity-40"
+        className="toque mt-4 w-full rounded-xl bg-marca py-3 text-sm font-semibold text-sobre-marca disabled:opacity-40"
       >
         {guardando ? "Guardando…" : "Aceptar y continuar"}
       </button>
@@ -128,7 +128,7 @@ function Formulario({ oculto }: { oculto: boolean }) {
         onClick={() => void signOut({ redirectTo: "/" })}
         className="toque mt-2 w-full rounded-xl border border-borde text-sm font-medium text-suave"
       >
-        Cerrar sesion
+        Cerrar sesión
       </button>
       <p className="mt-2 text-center">
         <Link

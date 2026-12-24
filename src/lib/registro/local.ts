@@ -125,6 +125,34 @@ export function migrarReportesAnteriores(bruto: unknown): EstadoLocal | null {
   return { reportes, cabeza };
 }
 
+/**
+ * Lo que sigue siendo de otras personas en un teléfono compartido, o `null` si no queda nada: ni lo
+ * de `propias` (la cuenta y el alias local de quien borra) ni los avisos sembrados de demostración.
+ */
+export function soloLoAjeno(
+  estado: EstadoLocal | null,
+  propias: readonly (string | null | undefined)[],
+): EstadoLocal | null {
+  if (!estado) return null;
+  const mias = new Set(propias.flatMap((d) => (d ? [d.toLowerCase()] : [])));
+  const ajena = (direccion: string) => !mias.has(direccion.toLowerCase());
+  const reportes = estado.reportes
+    .filter((r) => !r.esSemilla && ajena(r.autorDireccion))
+    .map((r) => ({
+      ...r,
+      corroboradores: r.corroboradores.filter(ajena),
+      denuncias: r.denuncias?.filter((d) => ajena(d.direccion)),
+    }));
+  if (reportes.length === 0) return null;
+  return {
+    reportes,
+    cabeza: estado.cabeza,
+    consentimientos: Object.fromEntries(
+      Object.entries(estado.consentimientos ?? {}).filter(([direccion]) => ajena(direccion)),
+    ),
+  };
+}
+
 /** Almacen real: localStorage. Si no hay (modo privado, servidor), la sesion sigue en memoria. */
 export function crearAlmacenNavegador(): AlmacenLocal {
   return {

@@ -53,6 +53,11 @@ export interface SolicitudRegistro extends SolicitudPublicarReporte {
 }
 
 export interface AdaptadorRegistro {
+  /**
+   * Suelta lo que tenga en memoria: la próxima lectura vuelve al teléfono. Se llama después de
+   * cambiar lo guardado por fuera del adaptador («Borrar mi cuenta»). Con servidor no hace falta.
+   */
+  olvidarMemoria?(): void;
   readonly id: ModoRegistro;
   /** true mientras no se este escribiendo en el servidor de verdad. */
   readonly simulado: boolean;

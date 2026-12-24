@@ -1,0 +1,441 @@
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { textoSinSismos } from "@/lib/sismos-oficiales";
+
+/**
+ * Lo que la revisión de QA encontró en las pantallas del estreno. Las pantallas piden todo
+ * el AppProvider para montarse, así que se leen como texto, igual que pantallas.test.ts.
+ */
+const leer = (ruta: string) => readFileSync(new URL(ruta, import.meta.url), "utf8");
+
+describe("Círculo: aceptar pide la ubicación en el mismo toque (V1-009)", () => {
+  const fuente = leer("./circulo/VincularCirculo.tsx");
+
+  it("pide el permiso antes de guardar el consentimiento", () => {
+    const pide = fuente.indexOf("solicitar();\n            const resultado = aceptarInvitacion(");
+    expect(pide).toBeGreaterThan(-1);
+  });
+
+  it("solo dice «Compartes tu ubicación» cuando ya salió una posición", () => {
+    expect(fuente).toContain("estadoDeCompartir(estadoUbicacion, coordenada !== null)");
+    expect(fuente).toContain('compartir === "compartiendo"');
+    expect(fuente).toContain("Aceptaste compartir tu ubicación con");
+    expect(fuente).toContain("PASOS_PARA_ACTIVAR_UBICACION");
+  });
+
+  it("avisa cuando el enlace de invitación está cortado (V1-010)", () => {
+    expect(fuente).toContain("Este enlace no sirve");
+  });
+
+  it("si no se puede copiar, deja el enlace a la vista (V1-011)", () => {
+    expect(fuente).toContain("setCopiaManual(true)");
+  });
+
+  it("no guarda un teléfono que no sirve para llamar (V1-008)", () => {
+    expect(fuente).toContain("validarTelefono(telefono)");
+    expect(leer("./circulo/PanelCirculo.tsx")).toContain("validarTelefono(telefono)");
+  });
+});
+
+describe("Mapa: la ubicación bloqueada explica qué hacer (V1-002)", () => {
+  it("al tocar el pin o la píldora con el permiso denegado, muestra los pasos", () => {
+    const fuente = leer("./mapa/MapaReportes.tsx");
+    expect(fuente).toContain('estadoUbicacion === "denegada"');
+    expect(fuente).toContain("PASOS_PARA_ACTIVAR_UBICACION");
+  });
+});
+
+describe("Reportar: la espera deja ver cómo llamar (V1-006)", () => {
+  const fuente = leer("./reportar/FlujoReporte.tsx");
+
+  it("la pantalla de espera ofrece el 105, 116 y 106 sin esperar", () => {
+    const desdeFallo = fuente.slice(fuente.indexOf("if (!resultado.ok)"));
+    const hastaExito = desdeFallo.slice(0, desdeFallo.indexOf("const { reporte } = resultado"));
+    expect(hastaExito).toContain("<LlamarEmergencia");
+    expect(hastaExito).toContain("Una llamada no tiene espera");
+  });
+
+  it("no dice que la foto y el texto siguen guardados si no hay nada", () => {
+    expect(fuente).toContain('archivo !== null || descripcion.trim() !== ""');
+  });
+});
+
+describe("Accesibilidad, confirmaciones y honestidad (grupos C y D de QA)", () => {
+  it("hay un enlace para saltar al contenido, primero en el orden de tabulación (V1-031)", () => {
+    const f = leer("../app/layout.tsx");
+    expect(f).toContain('href="#contenido"');
+    expect(f).toContain('id="contenido"');
+    expect(f.indexOf('href="#contenido"')).toBeLessThan(f.indexOf('id="contenido"'));
+  });
+
+  it("al cambiar de paso en Reportar el foco va al paso nuevo (V1-028)", () => {
+    const f = leer("./reportar/FlujoReporte.tsx");
+    expect(f).toContain('document.getElementById("paso-reporte")');
+    expect(f).toContain('id="paso-reporte"');
+  });
+
+  it("las acciones que no se deshacen piden confirmación (V1-012)", () => {
+    const panel = leer("./circulo/PanelCirculo.tsx");
+    expect(panel).toContain('etiqueta="Quitar del círculo"');
+    expect(panel).toContain('etiqueta="Vaciar mi círculo"');
+    expect(leer("./circulo/VincularCirculo.tsx")).toContain('etiqueta="Dejar de compartir"');
+    expect(panel).toContain("contactos.length > 0");
+  });
+
+  it("el texto de las categorías y la barra no desbordan a 200 % de letra (V1-026)", () => {
+    expect(leer("./reportar/FlujoReporte.tsx")).toContain("[overflow-wrap:break-word]");
+    expect(leer("./navegacion/BarraPestanas.tsx")).toContain("min(0.75rem,3.4vw)");
+  });
+
+  it("/reportar?categoria=sismo_sentido cae a elegir categoría (V1-022)", () => {
+    expect(leer("./reportar/FlujoReporte.tsx")).toContain('preseleccion !== "sismo_sentido"');
+  });
+
+  it("el mapa vacío explica qué se ve y distingue «Todo» de una categoría (V1-033)", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f).toContain("textoSinAvisos({");
+    expect(f).toContain("conCategoria: filtro !== null");
+    expect(leer("../lib/mapa/textos.ts")).toContain("Todavía no hay avisos de vecinos");
+  });
+
+  it("el contacto agregado a mano se etiqueta como simulado (V1-037)", () => {
+    const f = leer("./circulo/PanelCirculo.tsx");
+    expect(f).toContain("Posición de prueba (simulada)");
+    expect(f).toContain("<EtiquetaSimulado");
+  });
+
+  it("corregir el distrito avisa que el punto sigue siendo el real (V1-024)", () => {
+    expect(leer("./reportar/FlujoReporte.tsx")).toContain("el punto en el mapa sigue siendo el de");
+  });
+
+  it("el botón de publicar apagado se ve apagado (V1-034)", () => {
+    expect(leer("./reportar/FlujoReporte.tsx")).toContain("disabled:bg-superficie-alta");
+  });
+
+  it("las páginas tienen título propio y el favicon existe (V1-021, V1-027)", () => {
+    for (const ruta of ["../app/mapa/page.tsx", "../app/reportar/page.tsx", "../app/cuenta/page.tsx"]) {
+      expect(leer(ruta)).toContain("export const metadata");
+    }
+    expect(existsSync(new URL("../../public/favicon.ico", import.meta.url))).toBe(true);
+  });
+});
+
+describe("Restos de la segunda vuelta de QA (grupo F)", () => {
+  it("el marcador de un contacto tiene 44 px de área de toque (V1-017)", () => {
+    expect(leer("./mapa/MapaLeaflet.tsx")).toContain("area-toque-contacto");
+    expect(leer("./mapa/MapaMapLibre.tsx")).toContain("area-toque-contacto");
+  });
+
+  it("las fuentes de hospitales son enlaces de 44 px (V1-017)", () => {
+    expect(leer("./emergencia/HospitalesCercanos.tsx")).toContain("toque inline-flex");
+  });
+
+  it("el chip de sismos dice que cuenta lo que sintieron los vecinos (V1-033)", () => {
+    expect(leer("./mapa/MapaReportes.tsx")).toContain("Sismos sentidos por vecinos");
+  });
+
+  it("las tarjetas de categoría pasan el texto debajo del icono antes de partir palabras (V1-038)", () => {
+    const f = leer("./reportar/FlujoReporte.tsx");
+    expect(f).toContain("flex w-full flex-wrap items-start");
+    expect(f).not.toContain("[overflow-wrap:anywhere]");
+  });
+
+  it("tras confirmar o cancelar, el foco no se pierde (V1-039)", () => {
+    const f = leer("./ui/BotonConfirmar.tsx");
+    expect(f).toContain("botonVolver.current?.focus()");
+    expect(f).toContain("botonOrigen.current?.focus()");
+    expect(f).toContain('getElementById("contenido")');
+    expect(leer("./circulo/VincularCirculo.tsx")).toContain("Dejaste de compartir tu ubicación con");
+  });
+
+  it("cuando aceptan la invitación, el panel del código lo dice y se cierra con «Listo» (V1-040)", () => {
+    const f = leer("./circulo/VincularCirculo.tsx");
+    expect(f).toContain("aceptada ?");
+    expect(f).toContain("aceptó: cuando esté compartiendo");
+  });
+
+  it("sin GPS, Reportar dice cómo activarlo (V1-034)", () => {
+    const f = leer("./reportar/FlujoReporte.tsx");
+    expect(f).toContain("PASOS_PARA_ACTIVAR_UBICACION} No publicamos avisos en un punto aproximado");
+  });
+});
+
+describe("Tanda 1 de la segunda vuelta de QA (v2)", () => {
+  it("«Borrar mi cuenta» borra todo lo que la app guardó en el teléfono (V2-001)", () => {
+    const f = leer("./cuenta/BorrarCuenta.tsx");
+    expect(f).toContain("borrarTodo: () => borrarDatosLocales()");
+    expect(leer("./proveedores/AppProvider.tsx")).toContain("debeCrearIdentidad(pathname, idCuenta)");
+  });
+
+  it("cambiar de pantalla no vuelve a derivar la identidad ni a pedir los avisos", () => {
+    const f = leer("./proveedores/AppProvider.tsx");
+    expect(f).toContain("[crear, idCuenta, status]");
+    // La única consulta que mira la ruta es la del consentimiento, y solo hasta saber la respuesta.
+    expect(f.match(/\[[^\]\n]*\bpathname\b[^\]\n]*\]\)/g)).toEqual([
+      "[idCuenta, identidad, pathname, registro])",
+    ]);
+    expect(f).toMatch(/if \(consentimientoDe\.current === identidad\.direccion\) return;[\s\S]*?if \(vigente && r\.ok\) \{\s*consentimientoDe\.current = identidad\.direccion;/);
+    expect(f).not.toMatch(/setIdentidad\((?!\(previa\) => conservarIdentidad)/);
+  });
+
+  it("al abrir y cerrar el editor de estilos el foco no se pierde", () => {
+    const f = leer("./cuenta/EditorEstilo.tsx");
+    expect(f).toContain("titulo.current?.focus()");
+    expect(f).toMatch(/botonesEditar\.current\.get\([^)]*\) \?\? botonCrear\.current\)\?\.focus\(\)/);
+  });
+
+  it("al borrar la cuenta se vacía el Círculo en memoria: si no, un latido lo volvía a guardar", () => {
+    expect(leer("./cuenta/BorrarCuenta.tsx")).toMatch(/terminarBorrado\(\{\s*revocarVinculos: revocarTodo,\s*vaciarCirculo,/);
+    const vaciar = leer("./proveedores/CirculoProvider.tsx").match(
+      /const vaciarCirculo = useCallback\([\s\S]*?\n {2}\}, \[\]\);/,
+    )?.[0];
+    for (const parte of ["setContactos([])", "setOtorgamientos([])", "otorgamientosRef.current = []"]) {
+      expect(vaciar).toContain(parte);
+    }
+  });
+
+  it("el reinicio de demostración solo sale con datos de demostración (V2-002)", () => {
+    expect(leer("./cuenta/PanelCuenta.tsx")).toContain("registro.puedeReiniciarDemo && CONFIG.datosDemo");
+  });
+
+  it("el recuadro del mapa dice «Cargando mapa…» hasta el primer dibujo (V2-003)", () => {
+    expect(leer("./mapa/mapcn/mapa.tsx")).toContain("!(cargado && estiloListo)");
+  });
+
+  it("el mapa ligero tiene + y − y atribución de área de toque (V2-004)", () => {
+    expect(leer("./mapa/MapaLeaflet.tsx")).toContain("<ZoomControl");
+    expect(leer("../app/globals.css")).toContain("min-height: 44px");
+  });
+
+  it("las tarjetas de estilo y el encabezado no ensanchan la pantalla a 200 % (V2-005)", () => {
+    expect(leer("./cuenta/SelectorEstilos.tsx")).toContain("minmax(min(100%,8.5rem),1fr)");
+    expect(leer("./ui/Encabezado.tsx")).toContain("flex-wrap");
+  });
+
+  it("sin sismos del IGP, el mapa vacío no los promete ni dice «Fuente sin responder» (V2-006)", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f).toContain("El IGP no responde ahora");
+    expect(f).not.toContain("Fuente sin responder");
+  });
+
+  it("el número y el código del reporte guardado van plegados (V2-007)", () => {
+    const f = leer("./reportar/FlujoReporte.tsx");
+    expect(f).toContain("Datos del registro");
+    expect(f).not.toContain(">Comprobante<");
+  });
+});
+
+describe("Cuarta vuelta de QA (V1-041 a V1-044)", () => {
+  it("el aviso de un contacto sin teléfono no muestra un «Llamar» vacío (V1-041)", () => {
+    const f = leer("./circulo/PanelCirculo.tsx");
+    expect(f).toContain('aviso.contactoTelefono !== ""');
+    expect(f).toContain("avísale por otro medio");
+  });
+
+  it("el marcador de un contacto tiene nombre accesible en el mapa ligero (V1-042)", () => {
+    const f = leer("./mapa/MapaLeaflet.tsx");
+    expect(f).toContain("title={`${contacto.nombre}, comparte su ubicación");
+    expect(f).toContain("comparte su ubicación");
+  });
+
+  it("«Borrar mi cuenta» no pierde el foco y avisa con role=alert (V1-043)", () => {
+    const f = leer("./cuenta/BorrarCuenta.tsx");
+    expect(f).toContain("botonCancelar.current?.focus()");
+    expect(f).toContain("botonOrigen.current?.focus()");
+    expect(f).toContain('<div role="alert">');
+  });
+
+  it("el chip de sismos cabe en la fila de filtros y conserva su nombre completo (V1-044)", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f).toContain('"Sentido" :');
+    expect(f).toContain("Sismos sentidos por vecinos");
+  });
+});
+
+describe("Restos de la tanda 1 de v2 (V2-004, 009 a 013, 015, 019, 020)", () => {
+  it("el marcador de un aviso en el mapa ligero tiene 44 px de área de toque (V2-004)", () => {
+    expect(leer("./mapa/MapaLeaflet.tsx")).toContain("iconSize: [44, 44]");
+  });
+
+  it("/circulo no se indexa (V2-019)", () => {
+    expect(leer("../app/circulo/page.tsx")).toContain("robots: { index: false, follow: false }");
+  });
+
+  it("la tarjeta de fallo del mapa se quita si el mapa termina de cargar (V2-020)", () => {
+    expect(leer("./mapa/MapaReportes.tsx")).toContain("alListoMapa");
+    expect(leer("./mapa/mapcn/mapa.tsx")).toContain("alListo.current?.()");
+  });
+
+  it("la tarjeta de fallo deja libres los botones +/− (V2-011)", () => {
+    expect(leer("./mapa/MapaReportes.tsx")).toContain("absolute left-3 right-16 top-1/2");
+  });
+
+  it("el enlace de tráfico sigue al distrito buscado en el mapa (V2-012)", () => {
+    expect(leer("./mapa/BotonTrafico.tsx")).toContain("centroBuscado ??");
+  });
+
+  it("el aviso de notificaciones bloqueadas es informativo, no una alarma (V2-009)", () => {
+    const f = leer("./circulo/PanelCirculo.tsx");
+    expect(f).toMatch(/permiso === "denied" \? \(\s*<Aviso tono="info"/);
+  });
+
+  it("los nombres de los mapas base no llevan el nombre en inglés (V2-013)", () => {
+    const f = leer("./cuenta/EditorEstilo.tsx");
+    for (const ingles of ["(Dark)", "(Liberty)", "(Positron)", "(Bright)", "(Fiord)"]) {
+      expect(f).not.toContain(ingles);
+    }
+  });
+
+  it("cada tarjeta de estilo se llama solo por su nombre (V2-015)", () => {
+    expect(leer("./cuenta/SelectorEstilos.tsx")).toContain("aria-label={e.nombre}");
+  });
+});
+
+describe("Últimos leves de la v2 (V2-010, 013, 014, 017)", () => {
+  it("con el canal apagado, el Círculo lo dice antes de generar y no deja generar (V2-010)", () => {
+    const f = leer("./circulo/VincularCirculo.tsx");
+    expect(f).toContain("consultarCanal()");
+    expect(f).toContain("ocupado || canalApagado");
+    expect(f).toContain("motivo-sin-canal");
+    expect(leer("../lib/circulo-transporte.ts")).toContain("export async function consultarCanal");
+  });
+
+  it("hay un enlace «Ir a la lista de avisos» antes del mapa y la región dice dónde está la lista (V2-014)", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f).toContain("Ir a la lista de avisos");
+    expect(f).toContain('id="lista-avisos"');
+    expect(f).toContain("Los avisos también están en la lista debajo del mapa");
+  });
+
+  it("en pantallas bajas los dos renglones de filtros van lado a lado (V2-017)", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f.match(/\[@media\(max-height:500px\)\]:flex-1/g)?.length).toBe(2);
+    expect(f).toContain("[@media(max-height:500px)]:flex-row");
+  });
+
+  it("el mapa y el buscador hablan español (V2-013)", () => {
+    const m = leer("./mapa/mapcn/mapa.tsx");
+    expect(m).toContain('"Map.Title": "Mapa de avisos"');
+    expect(m).toContain('"NavigationControl.ZoomIn"');
+    expect(leer("./mapa/BuscarDistrito.tsx")).toContain("Cerrar la lista de distritos");
+  });
+});
+
+describe("Cortar el compartir no pasa inadvertido (integración)", () => {
+  it("el consentimiento y la confirmación dicen que la otra persona se entera", () => {
+    const f = leer("./circulo/VincularCirculo.tsx");
+    expect(f).not.toMatch(/sin\s+avisar/);
+    expect(f).toContain("Esa");
+    expect(f).toContain("verá en unos segundos que dejaste de compartir");
+    expect(f).toContain("? Esa persona verá que dejaste de compartir.`");
+  });
+
+  it("ningún texto de la app promete cortar «sin avisar»", () => {
+    const raiz = fileURLToPath(new URL("..", import.meta.url));
+    const archivos = (dir: string): string[] =>
+      readdirSync(dir).flatMap((nombre) => {
+        const ruta = join(dir, nombre);
+        if (statSync(ruta).isDirectory()) return nombre === "node_modules" ? [] : archivos(ruta);
+        return /\.(tsx?|json)$/.test(nombre) && !/\.test\./.test(nombre) ? [ruta] : [];
+      });
+    expect(archivos(raiz).filter((r) => /sin\s+avisar/.test(readFileSync(r, "utf8")))).toEqual([]);
+  });
+});
+
+describe("Capa de carga y atribución del mapa completo (V2-018, V2-021)", () => {
+  it("si el mapa falla, la capa de carga calla y los controles no se ofrecen", () => {
+    const f = leer("./mapa/mapcn/mapa.tsx");
+    expect(f).toContain("role={fallido ? undefined");
+    expect(f).toContain("inert={!(cargado && estiloListo) || undefined}");
+  });
+
+  it("los enlaces de atribución de MapLibre miden 44 px (V2-018)", () => {
+    expect(leer("../app/globals.css")).toMatch(/maplibregl-ctrl-attrib-inner a \{[^}]*min-height: 44px/s);
+  });
+});
+
+describe("Controles del mapa con poco alto (V2-022)", () => {
+  it("con un mapa bajo van en fila, anclados abajo justo encima de «Mostrar mi ubicación»", () => {
+    const f = leer("./mapa/mapcn/mapa.tsx");
+    expect(f).toContain("controlesEnFila(contenedor.clientHeight, rem)");
+    expect(f).toContain('bottom: "calc(2.25rem + 44px + 0.5rem)"');
+    // La misma base (bottom-9) y los mismos 44 px que el botón de ubicación.
+    expect(leer("./mapa/MapaReportes.tsx")).toContain("toque absolute bottom-9 right-3");
+    // La posición ya no depende de un top fijo en rem ni de una media query solo en píxeles.
+    expect(leer("./mapa/MapaMapLibre.tsx")).toContain('<ControlesMapa className="right-3" />');
+    expect(f).not.toContain("max-height:500px");
+  });
+
+  it("si la letra cambia con el mapa abierto, los controles se recolocan: una sonda de 1 rem avisa", () => {
+    const f = leer("./mapa/mapcn/mapa.tsx");
+    expect(f).toContain("width:1rem");
+    expect(f).toContain("observador.observe(sonda)");
+    // La sonda se quita al desmontar, para no dejar elementos sueltos en la página.
+    expect(f).toContain("sonda.remove()");
+  });
+});
+
+describe("Letra al 200 % en el mapa y el detalle (V2-028, V2-029)", () => {
+  it("la cabecera del detalle deja bajar el nombre de la categoría y la zona en vez de cortarlos", () => {
+    const f = leer("./reportes/HojaDetalle.tsx");
+    expect(f).toContain(
+      '<p className="break-words text-sm font-semibold text-texto">{categoria.nombre}</p>',
+    );
+    expect(f).not.toMatch(/truncate[^"]*text-(sm|xs)[^"]*">\s*\{(categoria\.nombre|reporte\.zonaNombre)/);
+  });
+
+  it("«Datos del registro» deja bajar la pastilla «Simulado» de renglón en vez de salirse del recuadro", () => {
+    const f = leer("./reportes/HojaDetalle.tsx");
+    expect(f).toMatch(/<summary className="toque flex cursor-pointer flex-wrap [^"]*justify-between/);
+  });
+
+  it("el chip de ubicación no llega al botón de ubicación: tiene ancho máximo y puede bajar de renglón", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    // Con el mapa bajo los controles van en fila encima del botón de ubicación: el chip termina antes
+    // de esa fila (márgenes de 0,75 rem a cada lado, ancho de los tres botones y su hueco) y no tapa el «+» (V2-037).
+    expect(f).toContain("max-w-[calc(100%-2.5rem-136px)]");
+    expect(f).not.toContain("max-w-[calc(100%-4.75rem)]");
+    // Con letra grande el relleno lateral se encoge (14 px con letra normal, 8 px al 200 %) para que
+    // «bloqueada» no toque el borde; si aun así no cabe, la palabra se parte en vez de salirse (V2-039).
+    expect(f).toContain("px-[clamp(8px,calc(20px-0.375rem),14px)]");
+    expect(f).toContain("wrap-anywhere");
+    // Radio de media altura mínima (44 px): píldora con un renglón y, con dos, sin curva que pise las letras.
+    expect(f).toMatch(/left-3 z-\[1100\][^"]*rounded-\[22px\]/);
+    expect(f).toContain("leading-tight");
+  });
+});
+
+describe("QA de la integración a006af1 (V2-040 a V2-044)", () => {
+  it("un aviso breve sustituye al anterior: el viejo no reaparece al cerrar el nuevo (V2-040)", () => {
+    expect(leer("./ui/AvisosBreves.tsx")).toContain('add({ id: "aviso-breve", title: texto })');
+  });
+
+  it("los chips de categoría dicen cuál está activo, también «Todo» (V2-041)", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f).toContain("aria-pressed={filtro === null}");
+    expect(f).toContain("aria-pressed={activo}");
+  });
+
+  it("con letra al 200 % los datos bajan de renglón y los botones tienen relleno (V2-042)", () => {
+    expect(leer("./ui/primitivos.tsx")).toMatch(/flex flex-wrap items-baseline[\s\S]*basis-\[min-content\]/);
+    expect(leer("./reportar/FlujoReporte.tsx")).toMatch(/px-3 py-3 text-center[^>]*>\s*Ver en el mapa/);
+  });
+
+  it("sin Google, los textos no hablan de despliegues ni prometen entrar con Google (V2-043, V2-044)", () => {
+    for (const ruta of ["./cuenta/AccesoGoogle.tsx", "./circulo/PanelCirculo.tsx"]) {
+      expect(leer(ruta)).not.toMatch(/este despliegue|puerta de\s+entrada/);
+    }
+    expect(leer("../app/page.tsx")).not.toContain("Entras con Google");
+    expect(leer("./inicio/NotaAcceso.tsx")).toContain("if (!useGoogleDisponible()) return null;");
+  });
+
+  it("Inicio y Mapa explican igual que no hay sismos (V2-044)", () => {
+    expect(leer("./inicio/UltimoSismo.tsx")).toContain("textoSinSismos(");
+    expect(leer("./mapa/MapaReportes.tsx")).toContain("textoSinSismos(sismos)");
+    expect(textoSinSismos({ noDisponible: true, degradado: true })).toContain("aún no están disponibles");
+    expect(textoSinSismos({ noDisponible: false, degradado: true })).toContain("no responde");
+    expect(textoSinSismos({ noDisponible: false, degradado: false })).toContain("no tiene sismos recientes");
+  });
+});

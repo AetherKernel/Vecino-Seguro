@@ -6,7 +6,7 @@ import { Aviso } from "@/components/ui/primitivos";
 import { MODERACION_API, MOTIVOS_DENUNCIA, type MotivoDenuncia } from "@/lib/api/contrato";
 
 const ETIQUETAS: Record<MotivoDenuncia, string> = {
-  falso_o_enganoso: "Es falso o enganoso",
+  falso_o_enganoso: "Es falso o engañoso",
   datos_personales: "Muestra datos personales",
   ofensivo_o_violento: "Es ofensivo o violento",
   spam: "Es spam o publicidad",
@@ -37,7 +37,7 @@ export function ReportarAviso({ idReporte }: { idReporte: string }) {
       {abierto ? (
         <div className="tarjeta space-y-3 p-4">
           <fieldset>
-            <legend className="text-sm font-medium text-texto">¿Que pasa con este aviso?</legend>
+            <legend className="text-sm font-medium text-texto">¿Qué pasa con este aviso?</legend>
             {MOTIVOS_DENUNCIA.map((m) => (
               <label key={m} className="toque flex items-center gap-3 text-sm text-texto">
                 <input
@@ -78,7 +78,7 @@ export function ReportarAviso({ idReporte }: { idReporte: string }) {
               type="button"
               onClick={() => void enviar()}
               disabled={!motivo || enviando}
-              className="toque rounded-xl bg-alerta py-3 text-sm font-semibold text-white disabled:opacity-50"
+              className="toque rounded-xl bg-emergencia py-3 text-sm font-semibold text-sobre-emergencia disabled:opacity-50"
             >
               {enviando ? "Enviando…" : "Enviar"}
             </button>

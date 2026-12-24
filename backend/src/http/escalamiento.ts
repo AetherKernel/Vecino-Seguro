@@ -8,6 +8,14 @@
  * hash del reporte, categoria, zona y coordenada ya truncada.
  */
 
+/**
+ * Interruptor del aviso a la autoridad (ADR-116). Con `false` la ruta responde 410 antes de leer
+ * el cuerpo, aunque haya ESCALATION_WEBHOOK_URL: no hay convenio con ninguna autoridad y el envío
+ * movía datos sin entregarlos a nadie. Es el mismo interruptor que apagó la ruta de Next.js en
+ * main; encenderlo es una decisión nueva, con convenio.
+ */
+export const AVISO_A_AUTORIDAD_ACTIVO: boolean = false;
+
 /** Si el canal de la autoridad no responde en 4 s, se corta y se devuelve el respaldo. */
 const TIMEOUT_WEBHOOK_MS = 4000;
 

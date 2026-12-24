@@ -10,7 +10,7 @@ interface Props {
 export function CabeceraResultado({ soloLocal, zonaNombre }: Props) {
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-marca/40 bg-marca/10 p-4">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-marca text-fondo">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-marca text-sobre-marca">
         <Icono nombre="check" className="h-6 w-6" />
       </span>
       <div>
@@ -19,7 +19,7 @@ export function CabeceraResultado({ soloLocal, zonaNombre }: Props) {
         </p>
         <p className="text-xs text-suave">
           {soloLocal
-            ? "Quedo solo en este telefono: tus vecinos todavia no lo ven."
+            ? "Quedó solo en este teléfono: tus vecinos todavía no lo ven."
             : `La red vecinal de ${zonaNombre} ya lo puede ver.`}
         </p>
       </div>

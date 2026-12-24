@@ -25,6 +25,12 @@ export function PortalMapa() {
   const recientes = reportes.filter((r) => ahora - r.creadoEn < 24 * 3_600_000);
   const zonas = new Set(recientes.map((r) => r.zonaId)).size;
 
+  const resumen = cargando
+    ? "Cargando la red…"
+    : recientes.length > 0
+      ? `${recientes.length} reporte${recientes.length === 1 ? "" : "s"} hoy en ${zonas} zona${zonas === 1 ? "" : "s"}. Filtra por fecha y tipo`
+      : "Estrena la red: el primer reporte puede ser el tuyo";
+
   // Hasta 7 marcadores, proyectados a porcentajes del lienzo. Se recortan los que caen
   // fuera de la caja de Lima para que un reporte de otra ciudad no rompa el dibujo.
   const marcadores = reportes
@@ -32,7 +38,7 @@ export function PortalMapa() {
     .map((r) => {
       const x = ((r.coordenada.lng - LIMA.lngMin) / (LIMA.lngMax - LIMA.lngMin)) * 100;
       const y = ((LIMA.latMax - r.coordenada.lat) / (LIMA.latMax - LIMA.latMin)) * 100;
-      const color = CATEGORIAS.find((c) => c.id === r.categoria)?.color ?? "#2fe6a8";
+      const color = CATEGORIAS.find((c) => c.id === r.categoria)?.color ?? "var(--color-marca)";
       return { id: r.id, x, y, color };
     })
     .filter((m) => m.x >= 4 && m.x <= 96 && m.y >= 8 && m.y <= 92);
@@ -40,18 +46,16 @@ export function PortalMapa() {
   return (
     <Link
       href="/mapa"
-      aria-label="Abrir el mapa de incidentes en vivo"
       className="group relative block overflow-hidden rounded-2xl border border-borde transition active:scale-[0.99]"
     >
       {/* Lienzo: la trama de una ciudad de noche, en CSS puro. */}
       <div
-        aria-hidden
         className="relative h-44 w-full"
         style={{
           background:
-            "radial-gradient(120% 90% at 70% 10%, rgba(47,230,168,0.10) 0%, transparent 55%)," +
-            "radial-gradient(90% 80% at 15% 85%, rgba(98,168,255,0.10) 0%, transparent 50%)," +
-            "linear-gradient(#14181e, #0a0c0f)",
+            "radial-gradient(120% 90% at 70% 10%, color-mix(in srgb, var(--color-marca) 10%, transparent) 0%, transparent 55%)," +
+            "radial-gradient(90% 80% at 15% 85%, color-mix(in srgb, var(--color-info) 10%, transparent) 0%, transparent 50%)," +
+            "linear-gradient(var(--color-superficie), var(--color-fondo))",
         }}
       >
         {/* Cuadricula de calles. */}
@@ -60,8 +64,8 @@ export function PortalMapa() {
           className="absolute inset-0 opacity-40"
           style={{
             backgroundImage:
-              "linear-gradient(rgba(233,238,244,0.055) 1px, transparent 1px)," +
-              "linear-gradient(90deg, rgba(233,238,244,0.055) 1px, transparent 1px)",
+              "linear-gradient(color-mix(in srgb, var(--color-texto) 5.5%, transparent) 1px, transparent 1px)," +
+              "linear-gradient(90deg, color-mix(in srgb, var(--color-texto) 5.5%, transparent) 1px, transparent 1px)",
             backgroundSize: "28px 28px",
           }}
         />
@@ -71,7 +75,7 @@ export function PortalMapa() {
           className="absolute inset-0 opacity-30"
           style={{
             backgroundImage:
-              "linear-gradient(115deg, transparent 47.6%, rgba(233,238,244,0.12) 48%, rgba(233,238,244,0.12) 48.6%, transparent 49%)",
+              "linear-gradient(115deg, transparent 47.6%, color-mix(in srgb, var(--color-texto) 12%, transparent) 48%, color-mix(in srgb, var(--color-texto) 12%, transparent) 48.6%, transparent 49%)",
           }}
         />
 
@@ -100,14 +104,10 @@ export function PortalMapa() {
           <div>
             <p className="text-sm font-semibold text-texto">Mapa de incidentes en vivo</p>
             <p className="mt-0.5 text-xs text-suave">
-              {cargando
-                ? "Cargando la red…"
-                : recientes.length > 0
-                  ? `${recientes.length} reporte${recientes.length === 1 ? "" : "s"} hoy en ${zonas} zona${zonas === 1 ? "" : "s"} · filtra por fecha y tipo`
-                  : "Estrena la red: el primer reporte puede ser el tuyo"}
+              {resumen}
             </p>
           </div>
-          <span className="toque grid shrink-0 place-items-center rounded-full bg-marca text-fondo shadow-lg shadow-marca/25 transition group-active:scale-95">
+          <span className="toque grid shrink-0 place-items-center rounded-full bg-marca text-sobre-marca shadow-lg shadow-marca/25 transition group-active:scale-95">
             <Icono nombre="mapa" className="h-5 w-5" />
           </span>
         </div>

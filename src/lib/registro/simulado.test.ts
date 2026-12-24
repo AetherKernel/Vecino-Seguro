@@ -132,7 +132,7 @@ describe("registro simulado: publicar", () => {
       solicitud({ coordenada: { lat: -12.046412345, lng: -77.042845678 } }),
       ANA,
     );
-    expect(r.ok && r.reporte.coordenada).toEqual({ lat: -12.0464, lng: -77.0428 });
+    expect(r.ok && r.reporte.coordenada).toEqual({ lat: -12.046, lng: -77.043 });
   });
 
   it("respeta el distrito elegido a mano solo como etiqueta", async () => {

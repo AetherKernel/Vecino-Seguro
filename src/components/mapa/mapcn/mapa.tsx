@@ -1,0 +1,614 @@
+"use client";
+
+/*
+ * Adaptado de mapcn (https://github.com/AnmolSaini16/mapcn), licencia MIT,
+ * Copyright (c) 2025 Anmoldeep Singh. El texto completo de la licencia está en
+ * LICENSE-mapcn.txt, en esta misma carpeta.
+ *
+ * Qué se tomó y qué se cambió (ADR-119):
+ *  - Se conserva la estructura: un componente `Mapa` que crea el mapa de MapLibre y lo
+ *    comparte por contexto, `ControlesMapa` (zoom y brújula) y `CapaAgrupada` (avisos con
+ *    agrupación).
+ *  - Se quitó lo que la app no usa: rutas, arcos, GeoJSON genérico, puntos de relleno, globo,
+ *    popups y el modo de tema automático.
+ *  - El estilo base ya no es de CARTO sino un estilo de OpenFreeMap, que decide el estilo de la
+ *    app (src/lib/estilos), no el sistema operativo.
+ *  - El worker de MapLibre sale del propio origen, no de unpkg.com (la CSP no lo permitiría).
+ *  - Los iconos de lucide se cambiaron por `Icono` y los textos están en español.
+ *  - Los colores de las capas no son fijos: los fija la app según el esquema activo.
+ */
+
+import type * as MapLibreGL from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { Icono } from "@/components/ui/Icono";
+import { cargarMapLibre, type BibliotecaMapa } from "@/lib/mapa/biblioteca";
+import { observarAtribucion } from "@/lib/mapa/atribucion-dom";
+import { controlesEnFila } from "@/lib/mapa/controles";
+import { masCercano } from "@/lib/mapa/toque";
+import type { PaletaMapa } from "@/lib/mapa/paleta";
+import { estiloPrecargado, type EstiloResuelto } from "@/lib/mapa/precarga";
+import {
+  recolorearCapa,
+  recolorearEstiloMapa,
+  ZOOM_DISTRITOS_DEL_MAPA,
+  type Json,
+} from "@/lib/mapa/recolorear";
+import { motivoDeFallo, vigilarMapa, type VigilanteMapa } from "@/lib/mapa/vigilante";
+
+interface ContextoMapa {
+  mapa: MapLibreGL.Map | null;
+  lib: BibliotecaMapa | null;
+  /** El mapa y su estilo están listos: ya se pueden añadir fuentes y capas. */
+  listo: boolean;
+}
+
+const Contexto = createContext<ContextoMapa | null>(null);
+
+export function useMapa(): ContextoMapa {
+  const c = useContext(Contexto);
+  if (!c) throw new Error("useMapa solo funciona dentro de <Mapa>");
+  return c;
+}
+
+/** Cuánto se espera al primer pintado antes de dar el mapa base por caído. */
+const ESPERA_MAXIMA_MS = 15_000;
+
+export interface PropsMapa {
+  children?: ReactNode;
+  className?: string;
+  /** Dirección del estilo vectorial. Si cambia, se recarga el estilo y las capas se vuelven a añadir. */
+  estilo: string;
+  centro: { lat: number; lng: number };
+  zoom: number;
+  /** Colores del mapa base: sale del estilo de la app, no de OpenFreeMap (ADR-119). */
+  paleta: PaletaMapa;
+  /** Se llama una vez si el mapa base no se pudo cargar (sin WebGL2, red caída, estilo inaccesible). */
+  onFallo?: (motivo: string) => void;
+  /** Se llama cuando el mapa base ya dibujó (también si llega tarde, después de un fallo). */
+  onListo?: () => void;
+  /** Al terminar un movimiento del usuario o del programa. */
+  onMoverFin?: (centro: { lat: number; lng: number }, zoom: number, porUsuario: boolean) => void;
+}
+
+export function Mapa({
+  children,
+  className = "",
+  estilo,
+  centro,
+  zoom,
+  paleta,
+  onFallo,
+  onListo,
+  onMoverFin,
+}: PropsMapa) {
+  const contenedor = useRef<HTMLDivElement>(null);
+  const [lib, setLib] = useState<BibliotecaMapa | null>(null);
+  const [mapa, setMapa] = useState<MapLibreGL.Map | null>(null);
+  const [cargado, setCargado] = useState(false);
+  const [estiloListo, setEstiloListo] = useState(false);
+  /** El mapa base no cargó: la capa de carga ya no habla ni los controles se ofrecen (V2-021). */
+  const [fallido, setFallido] = useState(false);
+  const inicial = useRef({ estilo, centro, zoom, paleta });
+  const paletaActual = useRef(paleta);
+  paletaActual.current = paleta;
+  const estiloActual = useRef(estilo);
+  const paletaAplicada = useRef(JSON.stringify(paleta));
+  /** El estilo llegó ya recoloreado (lo normal). Si no, se recolorea al cargar, sin otra petición. */
+  const estiloRecoloreado = useRef(true);
+  const alFallo = useRef(onFallo);
+  alFallo.current = onFallo;
+  const alListo = useRef(onListo);
+  alListo.current = onListo;
+  const vigilante = useRef<VigilanteMapa | null>(null);
+  const alMover = useRef(onMoverFin);
+  alMover.current = onMoverFin;
+
+  useEffect(() => {
+    let cancelado = false;
+    let instancia: MapLibreGL.Map | undefined;
+    let temporizador: ReturnType<typeof setTimeout> | undefined;
+    let dejarDeTraducir: (() => void) | undefined;
+    const v = vigilarMapa({
+      fallo: (motivo) => {
+        if (cancelado) return;
+        setFallido(true);
+        alFallo.current?.(motivo);
+      },
+      listo: () => {
+        if (cancelado) return;
+        setFallido(false);
+        alListo.current?.();
+      },
+    });
+    vigilante.current = v;
+    const fallar = (motivo: string) => v.error(motivo, false);
+
+    // La biblioteca y el estilo se piden a la vez (el estilo suele estar ya precalentado).
+    Promise.all([cargarMapLibre(), estiloPrecargado(inicial.current.estilo)])
+      .then(([biblioteca, e]) => {
+        if (cancelado || !contenedor.current) return;
+        const { centro: c, zoom: z } = inicial.current;
+        estiloRecoloreado.current = typeof e !== "string";
+        const m = new biblioteca.Map({
+          container: contenedor.current,
+          style: pintar(e, inicial.current.paleta),
+          center: [c.lng, c.lat],
+          zoom: z,
+          renderWorldCopies: false,
+          // Sin mapa con inclinación ni rotación por gesto de dos dedos: la brújula es opcional.
+          pitchWithRotate: false,
+          dragRotate: false,
+          touchPitch: false,
+          // La atribución (OpenMapTiles y OpenStreetMap) es obligatoria: siempre visible,
+          // nunca plegada tras un icono.
+          attributionControl: { compact: false },
+          // Los textos del mapa para lector de pantalla y tooltips, en español (V2-013).
+          locale: {
+            "AttributionControl.ToggleAttribution": "Mostrar u ocultar la atribución del mapa",
+            "AttributionControl.MapFeedback": "Enviar comentarios sobre el mapa",
+            "Map.Title": "Mapa de avisos",
+            "Marker.Title": "Marcador",
+            "NavigationControl.ResetBearing": "Volver el mapa al norte",
+            "NavigationControl.ZoomIn": "Acercar el mapa",
+            "NavigationControl.ZoomOut": "Alejar el mapa",
+            "LogoControl.Title": "Logotipo de MapLibre",
+            "Popup.Close": "Cerrar",
+          },
+        });
+        instancia = m;
+        // Si la precarga falló, MapLibre pide el TileJSON por su cuenta y la atribución llega en inglés.
+        dejarDeTraducir = observarAtribucion(contenedor.current);
+        temporizador = setTimeout(v.tiempoAgotado, ESPERA_MAXIMA_MS);
+        m.on("load", () => {
+          clearTimeout(temporizador);
+          setCargado(true);
+          v.dibujado();
+        });
+        m.on("style.load", () => {
+          if (!estiloRecoloreado.current) recolorearEnVivo(m, paletaActual.current);
+          setEstiloListo(true);
+          v.estiloListo(true);
+        });
+        m.on("error", (ev) => {
+          const deTesela = (ev as { tile?: unknown }).tile !== undefined;
+          v.error(String(ev.error?.message ?? "estilo"), deTesela);
+        });
+        m.on("sourcedata", (ev) => {
+          // Solo las teselas del mapa base: las capas de la app (GeoJSON) no vienen de la red.
+          const { tile, source } = ev as { tile?: { state?: string }; source?: { type?: string } };
+          if (tile?.state === "loaded" && source?.type !== "geojson") v.teselaCargada();
+        });
+        m.on("moveend", (ev) => {
+          const cc = m.getCenter();
+          // Gesto sobre el mapa (originalEvent) o botones de zoom (porUsuario): lo mueve la persona.
+          const datos = ev as { originalEvent?: unknown; porUsuario?: boolean };
+          const porUsuario = datos.originalEvent !== undefined || datos.porUsuario === true;
+          alMover.current?.({ lat: cc.lat, lng: cc.lng }, m.getZoom(), porUsuario);
+        });
+        // Un contenedor que cambia de tamaño (barra del navegador, rotar el teléfono) se
+        // reajusta solo: MapLibre observa el contenedor.
+        setLib(biblioteca);
+        setMapa(m);
+      })
+      .catch((error: unknown) => fallar(motivoDeFallo(error)));
+
+    return () => {
+      cancelado = true;
+      clearTimeout(temporizador);
+      dejarDeTraducir?.();
+      instancia?.remove();
+      setCargado(false);
+      setEstiloListo(false);
+      setMapa(null);
+    };
+  }, []);
+
+  // Cambio de estilo base: se recarga y las capas hijas se quitan y se vuelven a añadir.
+  const clavePaleta = JSON.stringify(paleta);
+  useEffect(() => {
+    if (!mapa) return;
+    if (estiloActual.current === estilo && paletaAplicada.current === clavePaleta) return;
+    estiloActual.current = estilo;
+    paletaAplicada.current = clavePaleta;
+    setEstiloListo(false);
+    vigilante.current?.estiloListo(false);
+    void estiloPrecargado(estilo).then((e) => {
+      if (estiloActual.current !== estilo || paletaAplicada.current !== clavePaleta) return;
+      estiloRecoloreado.current = typeof e !== "string";
+      mapa.setStyle(pintar(e, paletaActual.current), { diff: false });
+    });
+  }, [mapa, estilo, clavePaleta]);
+
+  const valor = useMemo<ContextoMapa>(
+    () => ({ mapa, lib, listo: cargado && estiloListo }),
+    [mapa, lib, cargado, estiloListo],
+  );
+
+  return (
+    <Contexto.Provider value={valor}>
+      <div ref={contenedor} className={`relative h-full w-full ${className}`}>
+        {/* Mientras no hay mapa dibujado, los controles no se enfocan ni se tocan (V2-021). */}
+        <div className="contents" inert={!(cargado && estiloListo) || undefined}>
+          {mapa ? children : null}
+        </div>
+        {/* Hasta el primer dibujo el recuadro no queda en negro sin decir nada (V2-003); si falló, solo el fondo. */}
+        {!(cargado && estiloListo) ? (
+          <div
+            role={fallido ? undefined : "status"}
+            aria-hidden={fallido || undefined}
+            className="pointer-events-none absolute inset-0 z-10 grid place-items-center text-xs"
+            style={{ background: paleta.fondo, color: paleta.texto }}
+          >
+            {fallido ? null : "Cargando mapa…"}
+          </div>
+        ) : null}
+      </div>
+    </Contexto.Provider>
+  );
+}
+
+/** El estilo con la paleta de la app. Si solo hay una dirección (la precarga falló), se deja así y se recolorea al cargar. */
+function pintar(e: EstiloResuelto, paleta: PaletaMapa): MapLibreGL.StyleSpecification | string {
+  if (typeof e === "string") return e;
+  return recolorearEstiloMapa(e, paleta) as unknown as MapLibreGL.StyleSpecification;
+}
+
+/** Recolorea un estilo que MapLibre ya cargó desde su dirección: mismas reglas, capa por capa. */
+function recolorearEnVivo(m: MapLibreGL.Map, paleta: PaletaMapa) {
+  try {
+    for (const capa of m.getStyle().layers ?? []) {
+      const nueva = recolorearCapa(capa as unknown as Json, paleta);
+      const paint = (nueva.paint ?? {}) as Record<string, unknown>;
+      for (const [clave, valor] of Object.entries(paint)) {
+        m.setPaintProperty(capa.id, clave as "background-color", valor as string);
+      }
+      const layout = (nueva.layout ?? {}) as Record<string, unknown>;
+      if (layout.visibility === "none") m.setLayoutProperty(capa.id, "visibility", "none");
+    }
+  } catch {
+    // Un nombre de capa inesperado no debe tumbar el mapa.
+  }
+}
+
+// --- Controles ----------------------------------------------------------------------------
+
+function BotonControl({
+  onClick,
+  etiqueta,
+  children,
+}: {
+  onClick: () => void;
+  etiqueta: string;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={etiqueta}
+      className="toque grid place-items-center text-texto transition active:bg-superficie-alta focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-marca"
+    >
+      {children}
+    </button>
+  );
+}
+
+function Brujula({ onClick }: { onClick: () => void }) {
+  const { mapa } = useMapa();
+  const aguja = useRef<SVGSVGElement>(null);
+
+  useEffect(() => {
+    if (!mapa || !aguja.current) return;
+    const el = aguja.current;
+    const girar = () => {
+      el.style.transform = `rotate(${-mapa.getBearing()}deg)`;
+    };
+    mapa.on("rotate", girar);
+    girar();
+    return () => void mapa.off("rotate", girar);
+  }, [mapa]);
+
+  return (
+    <BotonControl onClick={onClick} etiqueta="Orientar el mapa al norte">
+      <svg ref={aguja} viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+        <path d="M12 2.5 16 12H8z" fill="var(--color-alerta)" />
+        <path d="M12 21.5 8 12h8z" fill="var(--color-tenue)" />
+      </svg>
+    </BotonControl>
+  );
+}
+
+/** Zoom y brújula. «Mi ubicación» lo pone la pantalla, porque el permiso lo gestiona el proveedor de ubicación. */
+export function ControlesMapa({ className = "" }: { className?: string }) {
+  const { mapa } = useMapa();
+  const [enFila, setEnFila] = useState(false);
+
+  // Con un mapa bajo (teléfono acostado o letra al 200 %) la columna choca con «Mostrar mi
+  // ubicación»: los controles pasan a una fila justo encima de ese botón, anclada abajo como
+  // él, así que no se pisan sea cual sea el tamaño de la letra (V2-022).
+  useEffect(() => {
+    if (!mapa) return;
+    const contenedor = mapa.getContainer();
+    const medir = () => {
+      const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+      setEnFila(controlesEnFila(contenedor.clientHeight, rem));
+    };
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(contenedor);
+    // Cambiar el tamaño de letra del navegador con el mapa ya abierto no dispara `resize` y no
+    // siempre cambia el alto del mapa: una sonda de 1 rem de ancho, fuera de la vista, sí cambia
+    // de tamaño y vuelve a medir.
+    const sonda = document.createElement("div");
+    sonda.setAttribute("aria-hidden", "true");
+    sonda.style.cssText =
+      "position:fixed;left:-9999px;top:0;width:1rem;height:0;visibility:hidden;pointer-events:none";
+    document.body.appendChild(sonda);
+    observador.observe(sonda);
+    window.addEventListener("resize", medir);
+    return () => {
+      observador.disconnect();
+      sonda.remove();
+      window.removeEventListener("resize", medir);
+    };
+  }, [mapa]);
+
+  if (!mapa) return null;
+  return (
+    <div
+      className={`absolute z-10 flex gap-2 ${enFila ? "flex-row" : "top-28 flex-col"} ${className}`}
+      // Misma base que el botón de ubicación (bottom-9, 44 px): encima, con un hueco de 0,5 rem.
+      style={enFila ? { bottom: "calc(2.25rem + 44px + 0.5rem)" } : undefined}
+    >
+      <div
+        className={`flex divide-borde overflow-hidden rounded-xl border border-borde bg-superficie shadow-lg backdrop-blur ${
+          enFila ? "flex-row divide-x" : "flex-col divide-y"
+        }`}
+      >
+        <BotonControl
+          onClick={() => mapa.zoomIn({ duration: 250 }, { porUsuario: true })}
+          etiqueta="Acercar el mapa"
+        >
+          <Icono nombre="mas" className="h-5 w-5" />
+        </BotonControl>
+        <BotonControl
+          onClick={() => mapa.zoomOut({ duration: 250 }, { porUsuario: true })}
+          etiqueta="Alejar el mapa"
+        >
+          <Icono nombre="menos" className="h-5 w-5" />
+        </BotonControl>
+      </div>
+      <div className="overflow-hidden rounded-xl border border-borde bg-superficie shadow-lg backdrop-blur">
+        <Brujula onClick={() => mapa.resetNorthPitch({ duration: 250 }, { porUsuario: true })} />
+      </div>
+    </div>
+  );
+}
+
+// --- Capa de avisos con agrupación ---------------------------------------------------------
+
+export interface PropsCapaAgrupada {
+  /** FeatureCollection de puntos; cada uno lleva `id` y `color` en sus propiedades. */
+  datos: GeoJSON.FeatureCollection<GeoJSON.Point>;
+  /** `id` del aviso seleccionado (se dibuja más grande). */
+  seleccionado: string | null;
+  /** Colores del esquema activo para el contorno y los grupos. */
+  colores: { contorno: string; grupo: string; textoGrupo: string };
+  onAvisoClick: (id: string) => void;
+}
+
+const FUENTE = "avisos";
+const CAPA_GRUPOS = "avisos-grupos";
+const CAPA_CUENTA = "avisos-cuenta";
+const CAPA_PUNTOS = "avisos-puntos";
+
+/**
+ * Los avisos como una fuente GeoJSON con agrupación. Hasta el zoom 14 los vecinos que están
+ * muy juntos se agrupan en un círculo con su cantidad; al tocarlo, el mapa se acerca.
+ * Los puntos sueltos llevan el color real de su categoría. El radio del punto seleccionado
+ * es mayor. Se puede tocar hasta 14 px alrededor de cada punto (WCAG 2.2: mínimo 24 px).
+ */
+export function CapaAgrupada({ datos, seleccionado, colores, onAvisoClick }: PropsCapaAgrupada) {
+  const { mapa, listo } = useMapa();
+  const alClick = useRef(onAvisoClick);
+  alClick.current = onAvisoClick;
+  const inicial = useRef({ datos, seleccionado, colores });
+  inicial.current = { datos, seleccionado, colores };
+
+  // Fuente y capas: al estar el estilo listo (y de nuevo tras cada cambio de estilo base).
+  useEffect(() => {
+    if (!mapa || !listo) return;
+    const { datos: d, seleccionado: s, colores: c } = inicial.current;
+    mapa.addSource(FUENTE, {
+      type: "geojson",
+      data: d,
+      cluster: true,
+      clusterMaxZoom: 14,
+      clusterRadius: 44,
+    });
+    mapa.addLayer({
+      id: CAPA_GRUPOS,
+      type: "circle",
+      source: FUENTE,
+      filter: ["has", "point_count"],
+      paint: {
+        "circle-color": c.grupo,
+        "circle-radius": ["step", ["get", "point_count"], 16, 10, 20, 50, 26],
+        "circle-stroke-width": 2,
+        "circle-stroke-color": c.contorno,
+      },
+    });
+    mapa.addLayer({
+      id: CAPA_CUENTA,
+      type: "symbol",
+      source: FUENTE,
+      filter: ["has", "point_count"],
+      layout: {
+        "text-field": ["get", "point_count_abbreviated"],
+        "text-font": ["Noto Sans Bold"],
+        "text-size": 13,
+        "text-allow-overlap": true,
+      },
+      paint: { "text-color": c.textoGrupo },
+    });
+    mapa.addLayer({
+      id: CAPA_PUNTOS,
+      type: "circle",
+      source: FUENTE,
+      filter: ["!", ["has", "point_count"]],
+      paint: {
+        "circle-color": ["get", "color"],
+        "circle-radius": ["case", ["==", ["get", "id"], s ?? ""], 11, 7.5],
+        "circle-stroke-width": 2.5,
+        "circle-stroke-color": c.contorno,
+      },
+    });
+
+    // Un solo escucha para todo el mapa: atado a la capa de puntos, MapLibre solo avisa si se
+    // toca el círculo dibujado, y el margen de toque no servía de nada.
+    const alTocar = (e: MapLibreGL.MapMouseEvent) => {
+      const grupo = mapa.queryRenderedFeatures(e.point, { layers: [CAPA_GRUPOS] })[0];
+      if (grupo) abrirGrupo(grupo);
+      else abrirPunto(e);
+    };
+    const abrirGrupo = (f: MapLibreGL.MapGeoJSONFeature) => {
+      const grupoId = f.properties?.cluster_id as number | undefined;
+      if (grupoId === undefined) return;
+      const fuente = mapa.getSource(FUENTE) as MapLibreGL.GeoJSONSource;
+      const centro = (f.geometry as GeoJSON.Point).coordinates as [number, number];
+      void fuente.getClusterExpansionZoom(grupoId).then((z) => {
+        // Lo pidió la persona: sin esta marca, la siguiente lectura del GPS devolvía el mapa atrás.
+        mapa.easeTo({ center: centro, zoom: z + 0.01, duration: 400 }, { porUsuario: true });
+      });
+    };
+    const abrirPunto = (e: MapLibreGL.MapMouseEvent) => {
+      const caja: [MapLibreGL.PointLike, MapLibreGL.PointLike] = [
+        [e.point.x - 14, e.point.y - 14],
+        [e.point.x + 14, e.point.y + 14],
+      ];
+      const f = masCercano(
+        e.point,
+        mapa.queryRenderedFeatures(caja, { layers: [CAPA_PUNTOS] }),
+        (p) => mapa.project((p.geometry as GeoJSON.Point).coordinates as [number, number]),
+      );
+      const avisoId = f?.properties?.id as string | undefined;
+      if (avisoId) alClick.current(avisoId);
+    };
+    const manito = () => void (mapa.getCanvas().style.cursor = "pointer");
+    const flecha = () => void (mapa.getCanvas().style.cursor = "");
+    mapa.on("click", alTocar);
+    for (const capa of [CAPA_GRUPOS, CAPA_PUNTOS]) {
+      mapa.on("mouseenter", capa, manito);
+      mapa.on("mouseleave", capa, flecha);
+    }
+
+    return () => {
+      mapa.off("click", alTocar);
+      for (const capa of [CAPA_GRUPOS, CAPA_PUNTOS]) {
+        mapa.off("mouseenter", capa, manito);
+        mapa.off("mouseleave", capa, flecha);
+      }
+      try {
+        for (const capa of [CAPA_CUENTA, CAPA_PUNTOS, CAPA_GRUPOS]) {
+          if (mapa.getLayer(capa)) mapa.removeLayer(capa);
+        }
+        if (mapa.getSource(FUENTE)) mapa.removeSource(FUENTE);
+      } catch {
+        // El mapa ya se está destruyendo.
+      }
+    };
+  }, [mapa, listo]);
+
+  // Datos nuevos (filtros): se reemplazan sin recrear la fuente.
+  useEffect(() => {
+    if (!mapa || !listo) return;
+    (mapa.getSource(FUENTE) as MapLibreGL.GeoJSONSource | undefined)?.setData(datos);
+  }, [mapa, listo, datos]);
+
+  // Seleccionado y colores: solo se cambian propiedades de pintura.
+  useEffect(() => {
+    if (!mapa || !listo || !mapa.getLayer(CAPA_PUNTOS)) return;
+    mapa.setPaintProperty(CAPA_PUNTOS, "circle-radius", [
+      "case",
+      ["==", ["get", "id"], seleccionado ?? ""],
+      11,
+      7.5,
+    ]);
+    mapa.setPaintProperty(CAPA_PUNTOS, "circle-stroke-color", colores.contorno);
+    mapa.setPaintProperty(CAPA_GRUPOS, "circle-color", colores.grupo);
+    mapa.setPaintProperty(CAPA_GRUPOS, "circle-stroke-color", colores.contorno);
+    mapa.setPaintProperty(CAPA_CUENTA, "text-color", colores.textoGrupo);
+  }, [mapa, listo, seleccionado, colores]);
+
+  return null;
+}
+
+const FUENTE_DISTRITOS = "vs-distritos";
+const CAPA_DISTRITOS = "vs-distritos-nombres";
+
+/**
+ * Nombres de los distritos de Lima y Callao para la vista general (ADR-119). Las teselas del
+ * mapa base no traen distritos antes del zoom 11, así que de lejos el mapa solo mostraba
+ * números de carretera. Esta capa sale de la lista local de la app (sin ninguna petición) y
+ * se apaga donde el mapa base ya rotula los distritos.
+ */
+export function CapaDistritos({
+  distritos,
+  texto,
+  halo,
+}: {
+  distritos: GeoJSON.FeatureCollection;
+  texto: string;
+  halo: string;
+}) {
+  const { mapa, listo } = useMapa();
+  const inicial = useRef({ distritos, texto, halo });
+  inicial.current = { distritos, texto, halo };
+
+  useEffect(() => {
+    if (!mapa || !listo) return;
+    const { distritos: d, texto: t, halo: h } = inicial.current;
+    mapa.addSource(FUENTE_DISTRITOS, { type: "geojson", data: d });
+    mapa.addLayer({
+      id: CAPA_DISTRITOS,
+      type: "symbol",
+      source: FUENTE_DISTRITOS,
+      minzoom: 8.5,
+      maxzoom: ZOOM_DISTRITOS_DEL_MAPA,
+      layout: {
+        "text-field": ["get", "nombre"],
+        "text-font": ["Noto Sans Bold"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 9, 11, 12, 14],
+        "text-padding": 4,
+        "text-max-width": 7,
+      },
+      paint: { "text-color": t, "text-halo-color": h, "text-halo-width": 2 },
+    });
+    return () => {
+      try {
+        if (mapa.getLayer(CAPA_DISTRITOS)) mapa.removeLayer(CAPA_DISTRITOS);
+        if (mapa.getSource(FUENTE_DISTRITOS)) mapa.removeSource(FUENTE_DISTRITOS);
+      } catch {
+        // El mapa ya se está destruyendo.
+      }
+    };
+  }, [mapa, listo]);
+
+  // Cambio de estilo de la app: solo los colores.
+  useEffect(() => {
+    if (!mapa || !listo || !mapa.getLayer(CAPA_DISTRITOS)) return;
+    mapa.setPaintProperty(CAPA_DISTRITOS, "text-color", texto);
+    mapa.setPaintProperty(CAPA_DISTRITOS, "text-halo-color", halo);
+  }, [mapa, listo, texto, halo]);
+
+  return null;
+}

@@ -1,0 +1,25 @@
+/**
+ * Qué decir cuando la lista del mapa queda vacía. Que un filtro no deje ver nada no es lo mismo
+ * que no tener avisos, y dónde viven los avisos depende del modo de registro.
+ */
+export function textoSinAvisos(estado: {
+  hayAvisos: boolean;
+  conCategoria: boolean;
+  conPeriodo: boolean;
+  modoApi: boolean;
+  /** Los sismos del IGP no existen en esta versión de la app. */
+  sinSismos: boolean;
+}): string {
+  if (estado.hayAvisos) {
+    if (estado.conCategoria && estado.conPeriodo) {
+      return "No hay avisos de esta categoría en ese periodo. Prueba con «Todo» y «Siempre».";
+    }
+    if (estado.conPeriodo) return "No hay avisos en ese periodo. Prueba con «Siempre».";
+    return "No hay avisos de esta categoría todavía.";
+  }
+  if (estado.modoApi) return "Todavía no hay avisos de vecinos.";
+  const queVes = estado.sinSismos
+    ? "Por ahora ves los que guardaste en este teléfono"
+    : "Por ahora ves los que guardaste en este teléfono y los sismos del IGP";
+  return `Todavía no hay avisos de vecinos. ${queVes}; cuando la red compartida esté activa, los de tu zona aparecerán aquí.`;
+}

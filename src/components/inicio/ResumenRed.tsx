@@ -42,14 +42,14 @@ export function ResumenRed() {
             <p className="text-2xl font-semibold tabular-nums text-texto">
               {cargando ? "—" : m.valor}
             </p>
-            <p className="mt-0.5 text-[11px] leading-tight text-tenue">{m.etiqueta}</p>
+            <p className="mt-0.5 text-xs leading-tight text-tenue">{m.etiqueta}</p>
           </div>
         ))}
       </div>
 
       <Link
         href="/reportar"
-        className="toque flex w-full items-center justify-center gap-2 rounded-2xl bg-alerta px-4 py-4 text-base font-semibold text-white shadow-lg shadow-alerta/20 transition active:scale-[0.98]"
+        className="toque flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-borde-emergencia bg-emergencia px-4 py-4 text-base font-semibold text-sobre-emergencia shadow-lg shadow-alerta/20 transition active:scale-[0.98]"
       >
         <Icono nombre="reportar" className="h-5 w-5" />
         Reportar ahora

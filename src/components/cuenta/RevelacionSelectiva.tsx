@@ -31,7 +31,7 @@ const GUARDIANES: readonly Guardian[] = [
   {
     id: "plataforma",
     nombre: "Vecino Seguro",
-    detalle: "Verifica que la solicitud llegue por un canal legitimo. No puede abrir el vinculo sola.",
+    detalle: "Verifica que la solicitud llegue por un canal legitimo. No puede abrir el vínculo sola.",
   },
   {
     id: "autoridad",
@@ -57,15 +57,15 @@ export function RevelacionSelectiva() {
   return (
     <section>
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="etiqueta-seccion">Revelacion selectiva</h2>
-        <EtiquetaSimulado titulo="Demostracion de una idea: todavia no existe ni tiene integracion legal real" />
+        <h2 className="etiqueta-seccion">Revelación selectiva</h2>
+        <EtiquetaSimulado titulo="Demostración de una idea: todavía no existe ni tiene integración legal real" />
       </div>
 
       <div className="tarjeta space-y-3 p-4">
         <p className="text-xs leading-relaxed text-suave">
           Tu nombre y tu correo no se muestran a la red. La idea es que solo pudieran abrirse con{" "}
           {UMBRAL_REVELACION.requeridas} de {UMBRAL_REVELACION.totales} firmas. Toca las firmas
-          para ver como funcionaria el umbral.
+          para ver cómo funcionaría el umbral.
         </p>
 
         <ul className="space-y-2">
@@ -83,14 +83,14 @@ export function RevelacionSelectiva() {
                 >
                   <span
                     className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border ${
-                      firmado ? "border-marca bg-marca text-fondo" : "border-tenue text-transparent"
+                      firmado ? "border-marca bg-marca text-sobre-marca" : "border-tenue text-transparent"
                     }`}
                   >
                     <Icono nombre="check" className="h-3 w-3" />
                   </span>
                   <span className="min-w-0">
                     <span className="block text-sm font-medium text-texto">{g.nombre}</span>
-                    <span className="mt-0.5 block text-[11px] leading-relaxed text-tenue">
+                    <span className="mt-0.5 block text-xs leading-relaxed text-tenue">
                       {g.detalle}
                     </span>
                   </span>
@@ -102,14 +102,14 @@ export function RevelacionSelectiva() {
 
         {alcanzado ? (
           <Aviso tono="alerta" icono="candado">
-            Umbral alcanzado ({firmas.size}/{UMBRAL_REVELACION.totales}). El vinculo se abriria
-            solo para el expediente indicado, y la solicitud quedaria anotada en un registro que se
+            Umbral alcanzado ({firmas.size}/{UMBRAL_REVELACION.totales}). El vínculo se abriría
+            solo para el expediente indicado, y la solicitud quedaría anotada en un registro que se
             puede auditar.
           </Aviso>
         ) : (
-          <p className="text-[11px] text-tenue">
-            {firmas.size}/{UMBRAL_REVELACION.requeridas} firmas. Con menos del umbral, el vinculo
-            seguiria cerrado para todos, incluida la plataforma.
+          <p className="text-xs text-tenue">
+            {firmas.size}/{UMBRAL_REVELACION.requeridas} firmas. Con menos del umbral, el vínculo
+            seguiría cerrado para todos, incluida la plataforma.
           </p>
         )}
       </div>

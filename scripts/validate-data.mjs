@@ -108,6 +108,19 @@ const validarDecisiones = (datos) => {
     if (d.requiere_validacion_humana === true && !d.nota_para_humano) {
       fallo(donde, "si requiere validacion humana, hay que escribir `nota_para_humano`");
     }
+    // Una decision reemplazada apunta a la que la reemplaza; las vigentes no llevan el campo.
+    if (d.reemplazada_por !== undefined) {
+      if (d.estado !== "reemplazada") {
+        fallo(donde, "`reemplazada_por` solo va en decisiones con estado `reemplazada`");
+      }
+      if (typeof d.reemplazada_por !== "string" || !/^ADR-\d{3}$/.test(d.reemplazada_por)) {
+        fallo(donde, "`reemplazada_por` debe ser un id con el formato ADR-001");
+      } else if (d.reemplazada_por === d.id) {
+        fallo(donde, "una decision no se reemplaza a si misma");
+      } else if (!lista.some((otra) => otra.id === d.reemplazada_por)) {
+        fallo(donde, `\`reemplazada_por\` apunta a ${d.reemplazada_por}, que no existe`);
+      }
+    }
   }
 };
 

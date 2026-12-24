@@ -1,5 +1,7 @@
 "use client";
 
+import { TELEFONOS_EMERGENCIA } from "@/lib/emergencias";
+
 /**
  * Ultima red de seguridad: se activa cuando falla el propio layout raiz.
  * Reemplaza <html> y <body> completos, asi que no puede usar los componentes
@@ -14,6 +16,10 @@ export default function ErrorGlobal({
 }) {
   return (
     <html lang="es">
+      <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Vecino Seguro no pudo iniciar</title>
+      </head>
       <body
         style={{
           margin: 0,
@@ -23,7 +29,7 @@ export default function ErrorGlobal({
           background: "#0a0c0f",
           color: "#e9eef4",
           fontFamily: "ui-sans-serif, system-ui, sans-serif",
-          padding: "1.5rem",
+          padding: "1rem",
           textAlign: "center",
         }}
       >
@@ -31,11 +37,52 @@ export default function ErrorGlobal({
           <h1 style={{ fontSize: "1.125rem", fontWeight: 600, margin: 0 }}>
             Vecino Seguro no pudo iniciar
           </h1>
-          <p style={{ color: "#96a1b0", fontSize: "0.875rem", marginTop: "0.5rem" }}>
-            Recarga la pagina. Si sigue igual, cierra y vuelve a abrir el navegador.
+          <p style={{ fontSize: "0.875rem", fontWeight: 600, margin: "1rem 0 0.5rem" }}>
+            Si estás en peligro, llama ahora.
+          </p>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 4.25rem), 1fr))",
+              gap: "0.5rem",
+            }}
+          >
+            {TELEFONOS_EMERGENCIA.map((t) => (
+              <a
+                key={t.numero}
+                href={`tel:${t.numero}`}
+                aria-label={`${t.numero} ${t.nombre}: llamar`}
+                style={{
+                  display: "flex",
+                  minWidth: 0,
+                  textAlign: "center",
+                  overflowWrap: "anywhere",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  minHeight: 56,
+                  padding: "0.5rem 0.375rem",
+                  borderRadius: "0.75rem",
+                  background: "#b3261e",
+                  border: "2px solid #ffd0cc",
+                  color: "#ffffff",
+                  textDecoration: "none",
+                }}
+              >
+                <span style={{ fontSize: "1.125rem", fontWeight: 700, lineHeight: 1 }}>
+                  {t.numero}
+                </span>
+                <span style={{ fontSize: "0.75rem", marginTop: 4, lineHeight: 1 }}>
+                  {t.nombre}
+                </span>
+              </a>
+            ))}
+          </div>
+          <p style={{ color: "#96a1b0", fontSize: "0.875rem", marginTop: "1rem" }}>
+            Recarga la página. Si sigue igual, cierra y vuelve a abrir el navegador.
           </p>
           {error.digest ? (
-            <p style={{ color: "#5d6875", fontSize: "0.6875rem", marginTop: "0.75rem" }}>
+            <p style={{ color: "#8995a4", fontSize: "0.6875rem", marginTop: "0.75rem" }}>
               ref: {error.digest}
             </p>
           ) : null}

@@ -70,12 +70,12 @@ export function AvisoVotacion() {
 
         <div className="space-y-1.5">
           <h2 className="text-base font-semibold text-texto">
-            Apoyanos con tu voto
+            Apóyanos con tu voto
           </h2>
           <p className="text-sm leading-relaxed text-suave">
             Vecino Seguro compite en el Hackathon Ethereum Lima 2026. Tu voto en la
             plataforma oficial nos ayuda a que esta red vecinal siga creciendo.
-            La votacion cierra el 12 de agosto.
+            La votación cierra el 12 de agosto.
           </p>
         </div>
 
@@ -85,7 +85,7 @@ export function AvisoVotacion() {
             target="_blank"
             rel="noreferrer"
             onClick={cerrar}
-            className="toque flex items-center justify-center gap-2 rounded-xl bg-marca py-3 text-sm font-semibold text-fondo transition active:scale-[0.99]"
+            className="toque flex items-center justify-center gap-2 rounded-xl bg-marca py-3 text-sm font-semibold text-sobre-marca transition active:scale-[0.99]"
           >
             Votar por Vecino Seguro
             <Icono nombre="enlace" className="h-4 w-4" />

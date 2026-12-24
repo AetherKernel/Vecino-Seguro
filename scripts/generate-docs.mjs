@@ -101,10 +101,20 @@ const generarArquitectura = () => {
 
 // --- DECISIONES.md ----------------------------------------------------------
 
+/** El estado de una decision; si fue reemplazada, con el enlace a la que la reemplaza. */
+const estadoConEnlace = (d, enNegrita = false) => {
+  if (d.estado !== "reemplazada" || !d.reemplazada_por) return enNegrita ? `**${d.estado}**` : d.estado;
+  const destino = `[${d.reemplazada_por}](#${d.reemplazada_por.toLowerCase()})`;
+  return enNegrita ? `**reemplazada** por ${destino}` : `reemplazada por ${destino}`;
+};
+
 const generarDecisiones = () => {
   const l = [];
   const lista = dec.decisiones;
-  const pendientes = lista.filter((d) => d.requiere_validacion_humana);
+  // Una decision reemplazada ya no rige: no hay nada que validar, aunque lo pidiera antes.
+  const pendientes = lista.filter(
+    (d) => d.requiere_validacion_humana && d.estado !== "reemplazada",
+  );
 
   l.push(AVISO("src/data/decisiones.json"));
   l.push("");
@@ -133,7 +143,7 @@ const generarDecisiones = () => {
   for (const d of lista) {
     const crit = d.criterios_rubrica.map((c) => NOMBRE_CRITERIO[c]).join(", ");
     l.push(
-      `| [${d.id}](#${d.id.toLowerCase()}) | ${d.titulo} | ${d.autor} | ${d.estado} | ${d.reversibilidad} | ${crit} |`,
+      `| [${d.id}](#${d.id.toLowerCase()}) | ${d.titulo} | ${d.autor} | ${estadoConEnlace(d)} | ${d.reversibilidad} | ${crit} |`,
     );
   }
   l.push("");
@@ -146,7 +156,7 @@ const generarDecisiones = () => {
     l.push(`### ${d.titulo}`);
     l.push("");
     l.push(
-      `\`${d.fecha}\` · autor: **${d.autor}** · estado: **${d.estado}** · reversibilidad: **${d.reversibilidad}**`,
+      `\`${d.fecha}\` · autor: **${d.autor}** · estado: ${estadoConEnlace(d, true)} · reversibilidad: **${d.reversibilidad}**`,
     );
     l.push("");
     l.push(`**Contexto.** ${d.contexto}`);
@@ -167,7 +177,7 @@ const generarDecisiones = () => {
     l.push("");
     l.push(`**Evidencia en el codigo.** ${d.evidencia.map((e) => `\`${e}\``).join(", ")}`);
     l.push("");
-    if (d.requiere_validacion_humana) {
+    if (d.requiere_validacion_humana && d.estado !== "reemplazada") {
       l.push(`> **Necesita decision humana:** ${d.nota_para_humano}`);
       l.push("");
     }

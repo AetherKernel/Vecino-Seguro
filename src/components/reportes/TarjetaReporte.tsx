@@ -1,6 +1,6 @@
 "use client";
 
-import { obtenerCategoria } from "@/lib/categorias";
+import { obtenerCategoria, tinte } from "@/lib/categorias";
 import { autoridadAvisada } from "@/lib/emergencias";
 import { tiempoRelativo } from "@/lib/formato";
 import type { Reporte } from "@/lib/tipos";
@@ -28,7 +28,7 @@ export function TarjetaReporte({
       <div className="flex items-start gap-3">
         <span
           className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg"
-          style={{ backgroundColor: `${categoria.color}1f`, color: categoria.color }}
+          style={{ backgroundColor: tinte(categoria.color, 12), color: categoria.color }}
         >
           <Icono nombre={categoria.icono} className="h-4 w-4" />
         </span>
@@ -36,7 +36,7 @@ export function TarjetaReporte({
         <div className="min-w-0 flex-1">
           <p className="line-clamp-2 text-sm leading-snug text-texto">{reporte.descripcion || categoria.nombre}</p>
 
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-tenue">
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-tenue">
             <span>{reporte.zonaNombre}</span>
             <span aria-hidden>·</span>
             <span>{tiempoRelativo(reporte.creadoEn)}</span>
@@ -46,34 +46,34 @@ export function TarjetaReporte({
 
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {reporte.oculto ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-alerta/12 px-2 py-0.5 text-[10px] font-semibold text-alerta">
+              <span className="inline-flex items-center gap-1 rounded-full bg-alerta/12 px-2 py-0.5 text-xs font-semibold text-alerta">
                 <Icono nombre="alerta" className="h-3 w-3" />
-                En revision
+                En revisión
               </span>
             ) : null}
 
             {reporte.corroboraciones > 0 ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-marca/12 px-2 py-0.5 text-[10px] font-medium text-marca">
+              <span className="inline-flex items-center gap-1 rounded-full bg-marca/12 px-2 py-0.5 text-xs font-medium text-marca">
                 <Icono nombre="check" className="h-3 w-3" />
                 {reporte.corroboraciones} corrobora
                 {reporte.corroboraciones > 1 ? "n" : ""}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-superficie-alta px-2 py-0.5 text-[10px] text-tenue">
+              <span className="inline-flex items-center gap-1 rounded-full bg-superficie-alta px-2 py-0.5 text-xs text-tenue">
                 Sin corroborar
               </span>
             )}
 
             {reporte.escalamiento ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-info/12 px-2 py-0.5 text-[10px] font-medium text-info">
+              <span className="inline-flex items-center gap-1 rounded-full bg-info/12 px-2 py-0.5 text-xs font-medium text-info">
                 <Icono nombre="megafono" className="h-3 w-3" />
                 {autoridadAvisada(reporte.escalamiento) ? "Escalado" : "Autoridad no avisada"}
               </span>
             ) : null}
 
-            <span className="inline-flex items-center gap-1 rounded-full bg-superficie-alta px-2 py-0.5 text-[10px] text-suave">
+            <span className="inline-flex items-center gap-1 rounded-full bg-superficie-alta px-2 py-0.5 text-xs text-suave">
               <Icono nombre="registro" className="h-3 w-3" />
-              {reporte.registro.simulado ? "Guardado en tu telefono" : "Registrado"}
+              {reporte.registro.simulado ? "Guardado en tu teléfono" : "Registrado"}
             </span>
           </div>
         </div>

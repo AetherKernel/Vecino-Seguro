@@ -1,0 +1,325 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { ESTILOS_INCLUIDOS, estiloPorDefecto, estiloPorId } from "./catalogo";
+import { mezclar, razonContraste } from "./contraste";
+import { COLORES_CATEGORIA, EMERGENCIA } from "./fijos";
+import { TOKENS_COLOR } from "./tipos";
+import {
+  PARES_CONTRASTE,
+  coloresDelPar,
+  evaluarContraste,
+  problemaDeTexto,
+  validarEstilo,
+} from "./validar";
+import { variablesCompletas, variablesFijas } from "./variables";
+
+const crudos = JSON.parse(
+  readFileSync(join(process.cwd(), "src/data/estilos.json"), "utf8"),
+) as Record<string, unknown>[];
+const noche = crudos.find((e) => e.id === "noche")!;
+
+function conColor(base: Record<string, unknown>, token: string, hex: string) {
+  return { ...base, colores: { ...(base.colores as object), [token]: hex } };
+}
+
+describe("contraste", () => {
+  it("negro sobre blanco da 21 y un color contra sí mismo da 1", () => {
+    expect(razonContraste("#000000", "#ffffff")).toBeCloseTo(21, 5);
+    expect(razonContraste("#336699", "#336699")).toBeCloseTo(1, 5);
+  });
+
+  it("mezclar al 0 % deja el fondo y al 100 % el frente", () => {
+    expect(mezclar("#ff0000", "#000000", 0)).toBe("#000000");
+    expect(mezclar("#ff0000", "#000000", 1)).toBe("#ff0000");
+    expect(mezclar("#ffffff", "#000000", 0.2)).toBe("#333333");
+  });
+});
+
+describe("los cinco estilos incluidos", () => {
+  it("los cinco pasan el validador, en el orden pedido", () => {
+    expect(ESTILOS_INCLUIDOS.map((e) => e.id)).toEqual([
+      "noche",
+      "dia",
+      "asfalto",
+      "alto-contraste",
+      "barrio",
+    ]);
+    for (const e of crudos) expect(validarEstilo(e).ok, String(e.id)).toBe(true);
+  });
+
+  it("evalúan los 31 pares de la app, todos con el mínimo de su nivel", () => {
+    expect(PARES_CONTRASTE).toHaveLength(31);
+    for (const e of ESTILOS_INCLUIDOS) {
+      const minimo = e.contraste === "alto" ? 7 : 4.5;
+      for (const r of evaluarContraste(e.colores, e.contraste)) {
+        expect(r.razon, `${e.id} ${r.par.texto}`).toBeGreaterThanOrEqual(minimo);
+      }
+    }
+  });
+
+  it("los números anunciados al equipo salen del cálculo (peor par de cada estilo)", () => {
+    const peor = (id: string) =>
+      Math.min(...evaluarContraste(estiloPorId(id)!.colores, "normal").map((r) => r.razon));
+    expect(peor("noche")).toBeGreaterThanOrEqual(4.74);
+    expect(peor("dia")).toBeGreaterThanOrEqual(4.57);
+    expect(peor("asfalto")).toBeGreaterThanOrEqual(4.9);
+    expect(peor("barrio")).toBeGreaterThanOrEqual(4.86);
+    expect(peor("alto-contraste")).toBeGreaterThanOrEqual(7.69);
+  });
+
+  it("Alto contraste exige 7:1 y los demás 4.5:1", () => {
+    expect(estiloPorId("alto-contraste")?.contraste).toBe("alto");
+    expect(estiloPorId("noche")?.contraste).toBe("normal");
+  });
+
+  it("Noche es el estilo por defecto", () => {
+    expect(estiloPorDefecto().id).toBe("noche");
+  });
+
+  it("el borde es visible contra el fondo en cada estilo (el borde no es texto, pero separa tarjetas)", () => {
+    for (const e of ESTILOS_INCLUIDOS) {
+      expect(razonContraste(e.colores.borde, e.colores.fondo), e.id).toBeGreaterThan(1.1);
+    }
+  });
+});
+
+describe("el validador rechaza", () => {
+  it("un color que no es hex estricto (mayúsculas, 3 dígitos, nombres, funciones, url)", () => {
+    for (const malo of [
+      "#FFFFFF",
+      "#fff",
+      "red",
+      "rgb(0,0,0)",
+      "url(x)",
+      "#12345g",
+      " #ffffff",
+      "#ffffffff",
+    ]) {
+      const r = validarEstilo(conColor(noche, "marca", malo));
+      expect(r.ok, malo).toBe(false);
+    }
+  });
+
+  it("una clave desconocida: un estilo no puede traer CSS, HTML ni scripts", () => {
+    for (const extra of [
+      { css: "body{display:none}" },
+      { html: "<b>x</b>" },
+      { script: "alert(1)" },
+      { enlace: "https://x.com" },
+    ]) {
+      expect(validarEstilo({ ...noche, ...extra }).ok).toBe(false);
+    }
+    const r = validarEstilo({
+      ...noche,
+      colores: { ...(noche.colores as object), emergencia: "#ff0000" },
+    });
+    expect(r.ok).toBe(false);
+  });
+
+  it("un mapa base fuera de la lista cerrada, sobre todo una URL", () => {
+    for (const mapa of ["https://evil.example/style.json", "carto-dark", "", 3]) {
+      expect(validarEstilo({ ...noche, mapaBase: mapa }).ok, String(mapa)).toBe(false);
+    }
+  });
+
+  it("falta un color, valores que no son texto o una entrada que no es objeto", () => {
+    const sinMarca: Record<string, string> = { ...(noche.colores as Record<string, string>) };
+    delete sinMarca.marca;
+    expect(validarEstilo({ ...noche, colores: sinMarca }).ok).toBe(false);
+    for (const x of [null, undefined, "noche", 3, [], [noche]])
+      expect(validarEstilo(x).ok).toBe(false);
+  });
+
+  it("un par que no llega al contraste, con el motivo en palabras simples", () => {
+    const r = validarEstilo(conColor(noche, "suave", "#303844"));
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.errores[0]?.campo).toBe("colores.suave");
+      expect(r.errores[0]?.mensaje).toMatch(/el texto de apoyo sobre/i);
+      expect(r.errores[0]?.mensaje).toMatch(/hace falta 4\.5/);
+    }
+  });
+
+  it("un fondo teñido: el color de alerta puede leerse sobre el fondo y no sobre su tinte /20", () => {
+    // Rojo oscuro: sobre el fondo casi negro da poco; el caso interesante es el tinte.
+    const e = ESTILOS_INCLUIDOS.find((x) => x.id === "dia")!;
+    const casiBorde = {
+      ...crudos.find((c) => c.id === "dia")!,
+      colores: { ...e.colores, alerta: "#c23b33" },
+    };
+    const r = validarEstilo(casiBorde);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errores.some((x) => x.mensaje.includes("fondo suave"))).toBe(true);
+  });
+
+  it("Alto contraste con un par entre 4.5 y 7 no pasa", () => {
+    const alto = crudos.find((c) => c.id === "alto-contraste")!;
+    const r = validarEstilo(conColor(alto, "tenue", "#8a8a8a"));
+    expect(r.ok).toBe(false);
+  });
+
+  it("el mismo estilo con contraste normal sí admite 4.5", () => {
+    const e = { ...conColor(noche, "tenue", "#8995a4") };
+    expect(validarEstilo(e).ok).toBe(true);
+  });
+});
+
+describe("nombre y autor", () => {
+  it("rechazan enlaces, teléfonos y palabras que suenan a autoridad", () => {
+    const malos = [
+      "Policía Segura",
+      "Serenazgo Oficial",
+      "Municipalidad Plus",
+      "PNP Estilo",
+      "Estilo Oficial",
+      "mira www.x.pe",
+      "https://x.pe",
+      "x.com/estilo",
+      "Llama al 105 ya",
+      "Estilo 987654321",
+      "<b>negrita</b>",
+      "a",
+      "   ",
+      " con espacios ",
+      "demasiado largo ".repeat(4),
+    ];
+    for (const m of malos) expect(problemaDeTexto(m, 2, 24), m).not.toBeNull();
+  });
+
+  it("aceptan nombres normales con tildes y guiones", () => {
+    for (const ok of ["Barrio", "Día", "Alto contraste", "Mi noche-2", "Ñandú"]) {
+      expect(problemaDeTexto(ok, 2, 24), ok).toBeNull();
+    }
+  });
+
+  it("también se aplican al validar un estilo completo", () => {
+    expect(validarEstilo({ ...noche, nombre: "Serenazgo" }).ok).toBe(false);
+    expect(validarEstilo({ ...noche, autor: "oficial@x.pe" }).ok).toBe(false);
+  });
+});
+
+describe("lo que ningún estilo puede cambiar", () => {
+  it("el botón de emergencia es #b3261e con texto blanco y llega a 4.5:1", () => {
+    expect(EMERGENCIA.fondo).toBe("#b3261e");
+    expect(EMERGENCIA.texto).toBe("#ffffff");
+    expect(razonContraste(EMERGENCIA.texto, EMERGENCIA.fondo)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("el borde de emergencia separa el rojo de cualquier fondo de su esquema (3:1)", () => {
+    for (const e of ESTILOS_INCLUIDOS) {
+      const borde = variablesFijas(e.esquema)["--color-borde-emergencia"]!;
+      for (const fondo of [e.colores.fondo, e.colores.superficie, e.colores.superficieAlta]) {
+        expect(razonContraste(borde, fondo), `${e.id} ${fondo}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it("las variables de emergencia y categoría salen del sistema, no del estilo", () => {
+    const [a, b] = [ESTILOS_INCLUIDOS[0]!, ESTILOS_INCLUIDOS[2]!];
+    for (const clave of ["--color-emergencia", "--color-sobre-emergencia"]) {
+      expect(variablesCompletas(a)[clave]).toBe(variablesCompletas(b)[clave]);
+    }
+  });
+
+  it("los colores de categoría se leen en todos los fondos de su esquema, también con su tinte /12", () => {
+    for (const e of ESTILOS_INCLUIDOS) {
+      for (const color of Object.values(COLORES_CATEGORIA[e.esquema])) {
+        for (const fondo of [e.colores.fondo, e.colores.superficie, e.colores.superficieAlta]) {
+          expect(razonContraste(color, fondo), `${e.id} ${color}/${fondo}`).toBeGreaterThanOrEqual(
+            4.5,
+          );
+          expect(
+            razonContraste(color, mezclar(color, fondo, 0.12)),
+            `${e.id} tinte ${color}`,
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
+  });
+
+  it("en Alto contraste las categorías llegan a 7:1 también sobre su tinte atenuado", () => {
+    const alto = estiloPorId("alto-contraste")!;
+    const factor = Number(variablesCompletas(alto)["--factor-tinte"]);
+    expect(factor).toBeLessThan(1);
+    for (const color of Object.values(COLORES_CATEGORIA[alto.esquema])) {
+      for (const fondo of [
+        alto.colores.fondo,
+        alto.colores.superficie,
+        alto.colores.superficieAlta,
+      ]) {
+        // Tintes con texto encima: 7 % (fondo de la categoría elegida), 12 % (fichas y
+        // tarjetas) y 14 % (vista previa). El 33 % es solo un borde, no lleva texto.
+        for (const pct of [7, 12, 14]) {
+          const tinte = mezclar(color, fondo, (pct / 100) * factor);
+          expect(razonContraste(color, tinte), `${color}/${fondo} ${pct}`).toBeGreaterThanOrEqual(
+            7,
+          );
+        }
+      }
+    }
+    for (const e of ESTILOS_INCLUIDOS.filter((x) => x.contraste === "normal")) {
+      expect(variablesCompletas(e)["--factor-tinte"]).toBe("1");
+    }
+  });
+
+  it("las tres categorías se distinguen entre sí en cada esquema", () => {
+    for (const esquema of ["claro", "oscuro"] as const) {
+      expect(new Set(Object.values(COLORES_CATEGORIA[esquema])).size).toBe(3);
+    }
+  });
+
+  it("globals.css tiene los mismos valores fijos que fijos.ts (los esquemas oscuro y claro)", () => {
+    const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+    const oscuro = variablesFijas("oscuro");
+    const claro = variablesFijas("claro");
+    const valorEn = (bloque: string, nombre: string) =>
+      new RegExp(`${nombre}:\\s*(#[0-9a-f]{6})`, "i").exec(bloque)?.[1]?.toLowerCase();
+    const theme = css.slice(css.indexOf("@theme"), css.indexOf(":root {"));
+    const bloqueClaro = css.slice(css.indexOf(':root[data-esquema="claro"]'));
+    for (const [n, v] of Object.entries(oscuro)) expect(valorEn(theme, n), n).toBe(v);
+    for (const n of [
+      "--color-borde-emergencia",
+      "--color-cat-actividad",
+      "--color-cat-infraestructura",
+      "--color-cat-sismo",
+    ]) {
+      expect(valorEn(bloqueClaro, n), n).toBe(claro[n]);
+    }
+  });
+
+  it("Noche es exactamente lo que dice @theme en globals.css", () => {
+    const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+    const n = estiloPorId("noche")!;
+    const vars = variablesCompletas(n);
+    for (const [nombre, valor] of Object.entries(vars)) {
+      if (!nombre.startsWith("--color-")) continue;
+      expect(new RegExp(`${nombre}:\\s*${valor}`, "i").test(css), nombre).toBe(true);
+    }
+  });
+});
+
+describe("variables de estilo", () => {
+  it("cada token tiene su variable y cada radio define las cuatro medidas", () => {
+    for (const e of ESTILOS_INCLUIDOS) {
+      const v = variablesCompletas(e);
+      for (const t of TOKENS_COLOR) {
+        const variable = "--color-" + t.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
+        expect(v[variable], `${e.id} ${variable}`).toBe(e.colores[t]);
+      }
+      for (const r of ["--radius-lg", "--radius-xl", "--radius-2xl", "--radius-tarjeta"]) {
+        expect(v[r], `${e.id} ${r}`).toMatch(/^\d(\.\d+)?rem$/);
+      }
+    }
+  });
+
+  it("coloresDelPar de un tinte mezcla el color sobre el fondo indicado", () => {
+    const e = estiloPorId("noche")!;
+    const par = PARES_CONTRASTE.find(
+      (p) => p.tipo === "tinte" && p.texto === "alerta" && p.sobre === "fondo",
+    )!;
+    expect(coloresDelPar(par, e.colores).fondo).toBe(
+      mezclar(e.colores.alerta, e.colores.fondo, 0.2),
+    );
+  });
+});

@@ -34,6 +34,21 @@ describe("preflight: variables NEXT_PUBLIC_*", () => {
     expect(r.errores[0]).toContain("NEXT_PUBLIC_API_TOKEN");
   });
 
+  it("«CLAVE» y «CONTRASENA» fallan igual que SECRET y PASSWORD, también en español", () => {
+    for (const nombre of [
+      "NEXT_PUBLIC_TRAFICO_CLAVE",
+      "NEXT_PUBLIC_CLAVE_MAPAS",
+      "NEXT_PUBLIC_CONTRASENA_DEMO",
+      "NEXT_PUBLIC_clave_api",
+    ]) {
+      const r = revisarPublicas([nombre], new Set([nombre]));
+      expect(r.errores, nombre).toHaveLength(1);
+      expect(r.errores[0]).toContain(nombre);
+    }
+    // Lo que no es un secreto sigue pasando.
+    expect(revisarPublicas(["NEXT_PUBLIC_DATOS_DEMO"], declaradas).errores).toEqual([]);
+  });
+
   it("las publicas de Vercel pasan y las variables sin prefijo no se miran", () => {
     expect(
       revisarPublicas(["NEXT_PUBLIC_VERCEL_ENV", "AUTH_SECRET", "PATH"], declaradas),

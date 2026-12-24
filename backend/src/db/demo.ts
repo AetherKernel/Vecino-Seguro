@@ -11,7 +11,7 @@ import type { Repositorio } from "../puertos";
  *
  * Todo es inventado: los hechos, las descripciones y las direcciones pseudonimas (aleatorias en cada
  * llamada, no derivadas de ninguna cuenta real). Las coordenadas son puntos de referencia de distritos de
- * Lima, ya truncados a ~11 m. Nunca se siembra contra una base con datos reales: `cli-sembrar.ts` se
+ * Lima, ya redondeados a ~110 m. Nunca se siembra contra una base con datos reales: `cli-sembrar.ts` se
  * niega si la base ya tiene registro.
  *
  * Los ids son fijos (`demo-01`...): sembrar dos veces no duplica nada, solo completa lo que falte.

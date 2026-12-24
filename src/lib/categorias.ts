@@ -20,7 +20,11 @@ export interface Categoria {
   ejemplos: string;
   /** Clave del icono en src/components/ui/Icono.tsx */
   icono: "alerta" | "foco" | "sismo";
-  /** Color de acento, usado en marcadores del mapa y en la UI. */
+  /**
+   * Color de acento: una variable CSS que fija el sistema segun el esquema (claro u oscuro),
+   * nunca el estilo elegido (ADR-118). Para el mapa de MapLibre y las pruebas, el valor real
+   * esta en `colorDeCategoria` (src/lib/estilos/fijos.ts).
+   */
   color: string;
   /** Las urgentes ofrecen escalamiento a la autoridad al terminar el reporte. */
   urgente: boolean;
@@ -37,16 +41,16 @@ export const CATEGORIAS: readonly Categoria[] = [
     id: "actividad_sospechosa",
     indiceContrato: 0,
     nombre: "Actividad sospechosa",
-    descripcionCorta: "Alguien merodeando, un robo, una situacion que no cuadra",
-    ejemplos: "Personas vigilando casas, vehiculo sin placa dando vueltas, arrebato",
+    descripcionCorta: "Alguien merodeando, un robo, una situación que no cuadra",
+    ejemplos: "Personas vigilando casas, vehículo sin placa dando vueltas, arrebato",
     icono: "alerta",
-    color: "#ff5c5c",
+    color: "var(--color-cat-actividad)",
     urgente: true,
     sugerencias: [
       "Personas merodeando la cuadra",
-      "Vehiculo sospechoso estacionado",
+      "Vehículo sospechoso estacionado",
       "Robo en curso",
-      // Fiestas de fin de ano: casas vacias, zonas de compras y pirotecnia.
+      // Fiestas de fin de año: casas vacías, zonas de compras y pirotecnia.
       "Intento de entrar a una casa",
       "Arrebato en zona de compras",
       "Venta o uso peligroso de pirotecnia",
@@ -57,14 +61,14 @@ export const CATEGORIAS: readonly Categoria[] = [
     indiceContrato: 1,
     nombre: "Infraestructura en riesgo",
     descripcionCorta: "Lo que vuelve peligrosa la cuadra aunque no pase nada hoy",
-    ejemplos: "Poste sin luz, cable colgando, buzon abierto, esquina a oscuras",
+    ejemplos: "Poste sin luz, cable colgando, buzón abierto, esquina a oscuras",
     icono: "foco",
-    color: "#f5b544",
+    color: "var(--color-cat-infraestructura)",
     urgente: false,
     sugerencias: [
       "Poste sin luz",
       "Cable colgando",
-      "Buzon o zanja sin senalizar",
+      "Buzón o zanja sin señalizar",
       "Cables o luces que echan chispa",
     ],
   },
@@ -72,15 +76,15 @@ export const CATEGORIAS: readonly Categoria[] = [
     id: "sismo_sentido",
     indiceContrato: 2,
     nombre: "Sismo sentido",
-    descripcionCorta: "Lo sentiste? Reportalo y mira quien mas lo sintio cerca",
-    ejemplos: "Se movieron los muebles, se escucho crujir la estructura, no pudiste caminar",
+    descripcionCorta: "¿Lo sentiste? Repórtalo y mira quién más lo sintió cerca",
+    ejemplos: "Se movieron los muebles, se escuchó crujir la estructura, no pudiste caminar",
     icono: "sismo",
-    color: "#62a8ff",
+    color: "var(--color-cat-sismo)",
     urgente: false,
     sugerencias: [
-      "Leve: apenas se sintio",
+      "Leve: apenas se sintió",
       "Moderado: se movieron las cosas",
-      "Fuerte: dificil mantenerse en pie",
+      "Fuerte: difícil mantenerse en pie",
     ],
   },
 ] as const;
@@ -89,7 +93,7 @@ export function obtenerCategoria(id: IdCategoria): Categoria {
   const encontrada = CATEGORIAS.find((c) => c.id === id);
   if (!encontrada) {
     // Imposible por tipos, pero el catalogo tambien se lee desde datos persistidos.
-    throw new Error(`Categoria desconocida: ${id}`);
+    throw new Error(`Categoría desconocida: ${id}`);
   }
   return encontrada;
 }
@@ -101,4 +105,11 @@ export function categoriaPorIndice(indice: number): Categoria | undefined {
 /** Los ids validos, para saber si un dato guardado o un parametro de URL es de fiar. */
 export function esIdCategoria(valor: string): valor is IdCategoria {
   return CATEGORIAS.some((c) => c.id === valor);
+}
+
+/** Un color de categoria con una fraccion de opacidad: `tinte(cat.color, 12)`. */
+export function tinte(color: string, porcentaje: number): string {
+  // --factor-tinte baja el tinte en Alto contraste (0.4), donde el texto de la categoria sobre
+  // su propio fondo tiene que llegar a 7:1 (ADR-118).
+  return `color-mix(in srgb, ${color} calc(${porcentaje}% * var(--factor-tinte, 1)), transparent)`;
 }

@@ -1,0 +1,108 @@
+import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import ErrorApp from "@/app/error";
+import ErrorGlobal from "@/app/global-error";
+import NoEncontrado from "@/app/not-found";
+import { TELEFONOS_EMERGENCIA } from "@/lib/emergencias";
+import { LlamadaUrgente } from "./LlamadaUrgente";
+
+/**
+ * Quien tiene una emergencia no puede quedarse sin salida: los tres numeros estan al abrir
+ * Reportar (con y sin sesion) y en las tres pantallas de error. Salen de
+ * TELEFONOS_EMERGENCIA, no se escriben a mano, y aparecen una sola vez por pantalla.
+ */
+const enlacesTel = (html: string) => [...html.matchAll(/href="tel:(\d+)"/g)].map((m) => m[1]);
+const ESPERADOS = TELEFONOS_EMERGENCIA.map((t) => t.numero);
+const leer = (ruta: string) => readFileSync(new URL(ruta, import.meta.url), "utf8");
+
+describe("105, 116 y 106 donde alguien en peligro puede quedarse sin salida", () => {
+  it("el bloque trae los tres enlaces tel: y no promete que la app avise a nadie", () => {
+    const html = renderToStaticMarkup(createElement(LlamadaUrgente));
+    expect(enlacesTel(html)).toEqual(ESPERADOS);
+    expect(html).toContain("Si estás en peligro, llama ahora.");
+    expect(html).not.toMatch(/avisamos|avisaremos|ya fue avisad/i);
+  });
+
+  it("error.tsx y not-found.tsx muestran los tres numeros una sola vez", () => {
+    const error = renderToStaticMarkup(
+      createElement(ErrorApp, { error: new Error("x"), reset: () => {} }),
+    );
+    const noEncontrado = renderToStaticMarkup(createElement(NoEncontrado));
+    expect(enlacesTel(error)).toEqual(ESPERADOS);
+    expect(enlacesTel(noEncontrado)).toEqual(ESPERADOS);
+  });
+
+  it("global-error.tsx usa enlaces tel: con estilos en linea de al menos 44 px", () => {
+    const html = renderToStaticMarkup(
+      createElement(ErrorGlobal, { error: new Error("x"), reset: () => {} }),
+    );
+    expect(enlacesTel(html)).toEqual(ESPERADOS);
+    for (const etiqueta of html.match(/<a [^>]*href="tel:[^>]*>/g) ?? []) {
+      expect(etiqueta).toMatch(/min-height:(\d+)px/);
+      expect(Number(/min-height:(\d+)px/.exec(etiqueta)?.[1])).toBeGreaterThanOrEqual(44);
+      expect(etiqueta).toContain("background:#b3261e");
+      expect(etiqueta).toContain("color:#ffffff");
+    }
+    // Reemplaza <html>: no puede depender de las clases del tema ni de los componentes.
+    expect(leer("../../app/global-error.tsx")).not.toContain("components/");
+  });
+
+  it("Reportar los muestra con sesion (paso de categoria) y sin sesion (puerta), una vez", () => {
+    const flujo = leer("../reportar/FlujoReporte.tsx");
+    const categoria = flujo.slice(flujo.indexOf('if (paso === "categoria")'));
+    expect(categoria.slice(0, categoria.indexOf("// --- Paso 2"))).toContain("<LlamadaUrgente />");
+    const puerta = leer("../acceso/PuertaAcceso.tsx");
+    expect(puerta.match(/<LlamadaUrgente/g)).toHaveLength(1);
+    // Va antes del boton de Google y solo en /reportar.
+    expect(puerta).toMatch(/pathname === "\/reportar" \? <LlamadaUrgente/);
+    expect(puerta.indexOf("<LlamadaUrgente")).toBeLessThan(puerta.indexOf("Continuar con Google"));
+  });
+});
+
+describe("105, 116 y 106 con letra grande y en un celular (V2-024, 025, 027)", () => {
+  it("la rejilla pasa a menos columnas en vez de desbordar el nombre («Bomberos»)", () => {
+    const html = renderToStaticMarkup(createElement(LlamadaUrgente));
+    expect(html).toContain("auto-fit,minmax(min(100%,4.25rem),1fr)");
+    expect(html).not.toContain("grid-cols-3");
+    expect(html).toContain("min-w-0");
+    expect(html).toContain("[overflow-wrap:anywhere]");
+    // Y siguen siendo de 44 px como mínimo.
+    expect(html).toContain("toque");
+  });
+
+  it("global-error usa la misma rejilla y trae viewport y título (si no, un celular lo muestra ancho)", () => {
+    const html = renderToStaticMarkup(
+      createElement(ErrorGlobal, { error: new Error("x"), reset: () => {} }),
+    );
+    expect(html).toContain("repeat(auto-fit, minmax(min(100%, 4.25rem), 1fr))");
+    expect(html).toContain("min-width:0");
+    expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1"/>');
+    expect(html).toContain("<title>Vecino Seguro no pudo iniciar</title>");
+    // Los números van antes del texto y del botón, para verse con letra grande.
+    expect(html.indexOf('href="tel:105"')).toBeLessThan(html.indexOf("Recarga la página"));
+    expect(html.indexOf('href="tel:105"')).toBeLessThan(html.indexOf("Reintentar"));
+  });
+
+  it("en el error y la 404 los números van antes de los botones, para verse con letra grande", () => {
+    for (const ruta of ["../../app/error.tsx", "../../app/not-found.tsx"]) {
+      const fuente = leer(ruta);
+      expect(fuente.match(/<LlamadaUrgente/g)).toHaveLength(1);
+      const numeros = fuente.indexOf("<LlamadaUrgente");
+      // Justo después del título y antes del texto y de los botones.
+      expect(numeros).toBeGreaterThan(fuente.indexOf("</h1>"));
+      expect(numeros).toBeLessThan(fuente.indexOf("<p className"));
+      expect(numeros).toBeLessThan(fuente.indexOf("Ir al inicio"));
+    }
+    expect(leer("../../app/error.tsx").indexOf("<LlamadaUrgente")).toBeLessThan(
+      leer("../../app/error.tsx").indexOf("Reintentar"),
+    );
+  });
+
+  it("la 404 lleva tildes", () => {
+    const fuente = leer("../../app/not-found.tsx");
+    expect(fuente).toContain("El enlace está roto o la pantalla se movió.");
+    expect(fuente).not.toMatch(/esta roto|se movio/);
+  });
+});

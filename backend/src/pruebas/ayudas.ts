@@ -6,7 +6,7 @@ import { RepositorioMemoria } from "./repositorio-memoria";
 /** 2026-12-16 15:00 UTC. Todas las pruebas parten de esta hora. */
 export const T0 = Date.UTC(2026, 11, 16, 15, 0, 0);
 
-/** Miraflores, truncada a ~11 m. */
+/** Miraflores, redondeada a ~110 m. */
 export const MIRAFLORES = { lat: -12.1219, lng: -77.0297 };
 
 export const SECRETO = "secreto-de-prueba-solo-para-vitest-0123456789";
@@ -32,6 +32,8 @@ export function montar(
     peticion?: typeof fetch;
     /** false = nadie acepto los Terminos todavia. Por defecto todos los aceptaron. */
     consentimiento?: boolean;
+    /** Enciende el interruptor del aviso a la autoridad (apagado por defecto, ADR-116). */
+    avisoAAutoridadActivo?: boolean;
   } = {},
 ): Montaje {
   const repo = new RepositorioMemoria();
@@ -50,6 +52,7 @@ export function montar(
     ahora: () => t,
     config: { ...CONFIG_BASE, ...opciones.config },
     peticion: opciones.peticion,
+    avisoAAutoridadActivo: opciones.avisoAAutoridadActivo,
     log: (r) => logs.push(r),
   });
   return { app, repo, logs, avanzar: (ms) => (t += ms) };

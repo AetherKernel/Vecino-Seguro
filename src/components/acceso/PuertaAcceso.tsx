@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
+import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
 import { Icono } from "@/components/ui/Icono";
 import { LogoGoogle } from "@/components/ui/LogoGoogle";
 import { rutaRequiereSesion } from "@/lib/acceso";
@@ -38,15 +39,15 @@ import { rutaRequiereSesion } from "@/lib/acceso";
 function mensajeDeError(codigo: string): string {
   switch (codigo) {
     case "Configuration":
-      return "El acceso con Google no esta bien configurado en este despliegue. Avisa al equipo: sin eso no se puede entrar.";
+      return "El acceso con Google no está bien configurado todavía. Avisa al equipo: sin eso no se puede entrar.";
     case "AccessDenied":
-      return "Google no autorizo el acceso. Si cancelaste sin querer, puedes intentarlo otra vez.";
+      return "Google no autorizó el acceso. Si cancelaste sin querer, puedes intentarlo otra vez.";
     case "OAuthAccountNotLinked":
-      return "Esa cuenta ya esta vinculada de otra forma. Prueba con otra cuenta de Google.";
+      return "Esa cuenta ya está vinculada de otra forma. Prueba con otra cuenta de Google.";
     case "Verification":
-      return "El enlace de acceso caduco. Intentalo de nuevo.";
+      return "El enlace de acceso caducó. Inténtalo de nuevo.";
     default:
-      return "No se pudo completar el acceso. Intentalo de nuevo.";
+      return "No se pudo completar el acceso. Inténtalo de nuevo.";
   }
 }
 
@@ -65,23 +66,23 @@ function Cargando() {
 /** Copy puntual segun la ruta que pidio la cuenta (ADR-048). */
 const COPY_POR_RUTA: Record<string, { titulo: string; bajada: string }> = {
   "/reportar": {
-    titulo: "Para reportar hace falta entrar",
+    titulo: "Entra con Google para reportar",
     bajada:
-      "Entrar no te identifica ante la red: tu alias sigue siendo lo unico que ven los demas. La cuenta existe para que haya una identidad real detras de la revelacion selectiva, si algun dia hace falta.",
+      "Para evitar avisos falsos, entra con Google. Tu nombre y tu correo no se publican: la red solo ve un alias.",
   },
   "/circulo": {
-    titulo: "El circulo de cuidado pide entrar",
+    titulo: "Entra con Google para crear tu Círculo",
     bajada:
-      "Los contactos y los vinculos que guardas ahi quedan atados a tu cuenta, no a este telefono, para poder recuperarlos o revocarlos si cambias de dispositivo.",
+      "Compartes tu ubicación solo con quien tú elijas y por el rato que decidas. Tu nombre y tu correo no se publican.",
   },
   "/cuenta": {
-    titulo: "Tu cuenta pide entrar",
-    bajada: "Aqui viven tu alias, tus datos y la revelacion selectiva.",
+    titulo: "Entra con Google para ver tu cuenta",
+    bajada: "Aquí están tu alias y tus datos.",
   },
 };
 const COPY_POR_DEFECTO = {
-  titulo: "Esta seccion pide entrar",
-  bajada: "Entrar no te identifica ante la red: tu alias sigue siendo lo unico que ven los demas.",
+  titulo: "Esta sección pide entrar",
+  bajada: "Tu nombre y tu correo no se publican: la red solo ve un alias.",
 };
 
 export function PuertaAcceso({ children }: { children: ReactNode }) {
@@ -159,6 +160,8 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
       <h1 className="mt-4 text-xl font-semibold tracking-tight text-texto">{copy.titulo}</h1>
       <p className="mt-2 text-sm leading-relaxed text-suave">{copy.bajada}</p>
 
+      {pathname === "/reportar" ? <LlamadaUrgente className="mt-5" /> : null}
+
       <div className="mt-5 space-y-3">
         {error ? (
           <div
@@ -191,8 +194,8 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
           Volver al inicio
         </Link>
 
-        <p className="text-center text-[11px] leading-relaxed text-tenue">
-          Tu correo no se publica ni se comparte. La red solo ve tu alias.
+        <p className="text-center text-xs leading-relaxed text-tenue">
+          Tu correo no se publica ni se comparte con la red. La red solo ve tu alias.
         </p>
       </div>
     </div>

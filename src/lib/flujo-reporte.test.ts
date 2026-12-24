@@ -13,7 +13,7 @@ const IDENTIDAD: Identidad = {
   creadoEn: AHORA,
   simulado: true,
 };
-const CENTRO = { lat: -12.0464, lng: -77.0428 };
+const CENTRO = { lat: -12.046, lng: -77.043 };
 
 function almacen(): AlmacenLocal {
   let estado: EstadoLocal | null = null;

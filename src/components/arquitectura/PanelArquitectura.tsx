@@ -64,7 +64,7 @@ export function PanelArquitectura() {
         <div className="space-y-5">
           <Tarjeta>
             <p className="text-sm leading-relaxed text-suave">{meta.resumen}</p>
-            <div className="mt-3 flex flex-wrap gap-2 border-t border-borde pt-3 text-[11px] text-tenue">
+            <div className="mt-3 flex flex-wrap gap-2 border-t border-borde pt-3 text-xs text-tenue">
               <span>v{meta.version}</span>
               <span aria-hidden>·</span>
               <span>actualizado {meta.actualizado}</span>
@@ -81,7 +81,7 @@ export function PanelArquitectura() {
             ].map((x) => (
               <div key={x.t} className="tarjeta px-2 py-3 text-center">
                 <p className={`text-2xl font-semibold tabular-nums ${x.clase}`}>{x.n}</p>
-                <p className="mt-0.5 text-[11px] text-tenue">{x.t}</p>
+                <p className="mt-0.5 text-xs text-tenue">{x.t}</p>
               </div>
             ))}
           </div>
@@ -113,13 +113,13 @@ export function PanelArquitectura() {
                     {capa.tecnologias.map((t) => (
                       <span
                         key={t}
-                        className="rounded-md bg-superficie-alta px-1.5 py-0.5 text-[10px] text-tenue"
+                        className="rounded-md bg-superficie-alta px-1.5 py-0.5 text-xs text-tenue"
                       >
                         {t}
                       </span>
                     ))}
                   </div>
-                  <p className="mt-2 break-all font-mono text-[10px] leading-relaxed text-tenue">
+                  <p className="mt-2 break-all font-mono text-xs leading-relaxed text-tenue">
                     {capa.archivos.join("  ·  ")}
                   </p>
                 </Tarjeta>
@@ -137,8 +137,8 @@ export function PanelArquitectura() {
               {flujo.map((paso) => (
                 <li key={paso.n} className="tarjeta flex gap-3 p-3.5">
                   <span
-                    className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold ${
-                      paso.enRegistro ? "bg-marca text-fondo" : "bg-superficie-alta text-suave"
+                    className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-semibold ${
+                      paso.enRegistro ? "bg-marca text-sobre-marca" : "bg-superficie-alta text-suave"
                     }`}
                   >
                     {paso.n}
@@ -154,7 +154,7 @@ export function PanelArquitectura() {
                       ) : null}
                     </div>
                     <p className="mt-1 text-xs leading-relaxed text-suave">{paso.detalle}</p>
-                    <p className="mt-1 font-mono text-[10px] text-tenue">capa: {paso.capa}</p>
+                    <p className="mt-1 font-mono text-xs text-tenue">capa: {paso.capa}</p>
                   </div>
                 </li>
               ))}
@@ -176,10 +176,10 @@ export function PanelArquitectura() {
                   <div className="mt-2.5 space-y-1.5 border-t border-borde pt-2.5">
                     {c.rutas.map((r) => (
                       <div key={r.ruta}>
-                        <p className="break-all font-mono text-[10px] leading-relaxed text-info">
+                        <p className="break-all font-mono text-xs leading-relaxed text-info">
                           {r.ruta}
                         </p>
-                        <p className="mt-0.5 text-[11px] leading-relaxed text-tenue">{r.nota}</p>
+                        <p className="mt-0.5 text-xs leading-relaxed text-tenue">{r.nota}</p>
                       </div>
                     ))}
                   </div>
@@ -197,7 +197,7 @@ export function PanelArquitectura() {
       {seccion === "entrega" ? (
         <div className="space-y-5">
           <section>
-            <h2 className="etiqueta-seccion mb-2">Limites honestos de esta beta</h2>
+            <h2 className="etiqueta-seccion mb-2">Límites honestos de esta beta</h2>
             <div className="space-y-2">
               {limites.map((l) => (
                 <Tarjeta key={l.tema} className="p-3.5">
@@ -289,20 +289,20 @@ function SeccionDecisiones() {
     <div className="space-y-5">
       <Tarjeta>
         <p className="text-xs leading-relaxed text-suave">
-          Este proyecto se construye con asistencia de IA. Cada decision no trivial queda registrada
-          con sus alternativas descartadas y su costo de revertir, antes de escribir el codigo.{" "}
+          Este proyecto se construye con asistencia de IA. Cada decisión no trivial queda registrada
+          con sus alternativas descartadas y su costo de revertir, antes de escribir el código.{" "}
           <span className="text-texto">{DECISIONES.length} decisiones</span> registradas,{" "}
           <span className="text-ambar">{DECISIONES_PENDIENTES.length} esperan</span> que una persona
           del equipo las apruebe.
         </p>
-        <p className="mt-2 font-mono text-[10px] text-tenue">
+        <p className="mt-2 font-mono text-xs text-tenue">
           src/data/decisiones.json → docs/DECISIONES.md
         </p>
       </Tarjeta>
 
       {DECISIONES_PENDIENTES.length > 0 ? (
         <section>
-          <h2 className="etiqueta-seccion mb-2">Esperan decision humana</h2>
+          <h2 className="etiqueta-seccion mb-2">Esperan decisión humana</h2>
           <div className="space-y-2">
             {DECISIONES_PENDIENTES.map((d) => (
               <div key={d.id} className="rounded-xl border border-ambar/35 bg-ambar/8 p-3.5">
@@ -350,16 +350,22 @@ function FichaDecision({
         aria-expanded={abierta}
         className="flex w-full items-start gap-3 p-3.5 text-left"
       >
-        <span className="mt-0.5 shrink-0 rounded-md bg-superficie-alta px-1.5 py-0.5 font-mono text-[10px] text-tenue">
+        <span className="mt-0.5 shrink-0 rounded-md bg-superficie-alta px-1.5 py-0.5 font-mono text-xs text-tenue">
           {decision.id}
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm leading-snug text-texto">{decision.titulo}</span>
-          <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-tenue">
+          <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-tenue">
             <span>{decision.autor}</span>
             <span aria-hidden>·</span>
             <span>revertir: {decision.reversibilidad}</span>
-            {decision.requiere_validacion_humana ? (
+            {decision.estado === "reemplazada" ? (
+              <span className="rounded-full bg-superficie-alta px-1.5 py-0.5 font-semibold text-suave">
+                {decision.reemplazada_por
+                  ? `reemplazada por ${decision.reemplazada_por}`
+                  : "reemplazada"}
+              </span>
+            ) : decision.requiere_validacion_humana ? (
               <span className="rounded-full bg-ambar/15 px-1.5 py-0.5 font-semibold text-ambar">
                 requiere humano
               </span>
@@ -407,14 +413,14 @@ function FichaDecision({
             {decision.criterios_rubrica.map((c) => (
               <span
                 key={c}
-                className="rounded-full bg-superficie-alta px-2 py-0.5 text-[10px] text-tenue"
+                className="rounded-full bg-superficie-alta px-2 py-0.5 text-xs text-tenue"
               >
                 {NOMBRE_CRITERIO[c] ?? c}
               </span>
             ))}
           </div>
 
-          <p className="break-all font-mono text-[10px] text-tenue">
+          <p className="break-all font-mono text-xs text-tenue">
             {decision.evidencia.join("  ·  ")}
           </p>
         </div>

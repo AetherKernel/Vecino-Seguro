@@ -1,10 +1,54 @@
 # 04 · ADRs
 
-> Actualizado: 2026-12-19
+> Actualizado: 2026-12-24
 
 Las decisiones viven en [src/data/decisiones.json](../src/data/decisiones.json), validadas por
 `scripts/validate-data.mjs` y publicadas en [docs/DECISIONES.md](../docs/DECISIONES.md) (generado). Esta pestaña no las
 copia, para que no diverjan: el formato y cuándo registrar una decisión están en [CLAUDE.md](../CLAUDE.md).
 
-Las que definen la arquitectura actual: ADR-104 (sin Arbitrum), ADR-105 y ADR-106 (backend y registro por hashes),
-ADR-107 (círculo), ADR-108 (consentimiento, borrado y denuncias), ADR-109 (alias y sin recompensa), ADR-110 (Android).
+Una decisión reemplazada lleva `reemplazada_por` con la que la reemplaza (el validador comprueba que exista y que no sea ella misma); `/arquitectura` y `docs/DECISIONES.md` la muestran así y no la cuentan entre las que esperan una validación humana. Su texto no se reescribe. Las que ADR-104 retiró (012, 030, 031, 033, 034, 038, 049, 050 y 051) apuntan a ella; ADR-002 y ADR-003 siguen vigentes (`src/lib/antisybil.ts` y `src/lib/hash.ts` las cumplen y el backend las importa) aunque su nota hable de un equipo de contratos que ya no existe.
+
+Estas son las que definen la arquitectura actual, con su título tal como está en el registro. Al registrar una nueva que
+cambie la arquitectura, se agrega aquí su encabezado `ADR-NNN` (el sync del workspace comprueba que no falten números).
+
+## ADR-104
+Se retira Arbitrum Sepolia: los contratos, Privy, el grifo de gas y el anclaje en cadena salen de la app (VS-01).
+
+## ADR-105
+Backend propio en contenedor para Cloud Run, con Postgres y un registro encadenado por hashes que se puede borrar (VS-02).
+
+## ADR-106
+Stack del backend: Hono sobre Node 22, node-postgres, migraciones SQL propias y lectura de la cookie con @auth/core.
+
+## ADR-107
+El buzon del circulo pasa a Postgres con token de escritura, invitaciones que caducan a las 24 h y revocacion que persiste.
+
+## ADR-108
+Consentimiento con casillas separadas y version guardada, borrar la cuenta desde la app y la web, y denuncias que ocultan un aviso.
+
+## ADR-109
+El alias pasa a vecino-NNNN-NNNN y se retira la recompensa VSG simulada.
+
+## ADR-110
+La app de Android es una Trusted Web Activity de la misma web, empaquetada con Bubblewrap para API 36.
+
+## ADR-111
+Solo se dice que la autoridad fue avisada con un envío real aceptado, y siempre se ofrece llamar.
+
+## ADR-112
+Las notificaciones del Círculo salen por un service worker mínimo, con caída segura.
+
+## ADR-113
+Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps.
+
+## ADR-118
+Los estilos de la app son datos validados, nunca código: cinco incluidos, elegidos por el vecino y guardados solo en su teléfono.
+
+## ADR-119
+El mapa principal pasa a MapLibre GL con mapas base de OpenFreeMap; Leaflet queda de respaldo sin WebGL2.
+
+## ADR-120
+Base UI para la hoja de detalle, el buscador de distritos y los avisos breves: se descarga solo al usarse.
+
+## ADR-121
+Editor de estilos propios: tres decisiones y el resto se calcula, se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería.

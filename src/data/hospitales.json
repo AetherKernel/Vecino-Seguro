@@ -1,13 +1,13 @@
 {
-  "generado": "2026-12-20",
+  "generado": "2026-12-22",
   "aviso": "Estar en esta lista no garantiza que el establecimiento atienda urgencias a esa hora: en una emergencia se llama al 106 (SAMU).",
   "fuentes": [
     {
       "id": "renipress",
-      "nombre": "RENIPRESS (SUSALUD), conjunto MINSA - IPRESS",
-      "url": "https://www.datosabiertos.gob.pe/dataset/minsa-ipress",
-      "fecha": "2025-08-07",
-      "licencia": "No especificada en la ficha del conjunto de datos"
+      "nombre": "RENIPRESS (SUSALUD)",
+      "url": "https://www.datosabiertos.gob.pe/dataset/registro-nacional-de-entidades-prestadoras-de-servicios-de-salud-renipress",
+      "fecha": "2026-11-30",
+      "licencia": "Open Data Commons Attribution License (ODC-By)"
     },
     {
       "id": "osm",
@@ -19,17 +19,17 @@
   ],
   "establecimientos": [
     {
-      "id": "renipress-00006249",
-      "nombre": "Bellavista Peru Corea",
-      "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "Gobierno Regional",
-      "categoria": "I-4",
-      "distrito": "Bellavista",
-      "direccion": "Mz. F-5 Zona 2 - Ciudad del Pescador",
-      "telefono": "996207960",
-      "horario": "24 HORAS",
-      "lat": -12.061717,
-      "lon": -77.106338,
+      "id": "renipress-00006211",
+      "nombre": "Ais Hospital Santa Rosa",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "MINSA",
+      "categoria": "III-1",
+      "distrito": "Pueblo Libre",
+      "direccion": "Av. Bolívar S/n Cuadra 8",
+      "telefono": "016158200",
+      "horario": "LUNES A DOMINGO 24 HORAS ATENCIÓN DE EMERGENCIAS",
+      "lat": -12.071988,
+      "lon": -77.06104,
       "fuentes": [
         "renipress",
         "osm"
@@ -37,42 +37,42 @@
       "horario24h": true
     },
     {
-      "id": "renipress-00005998",
-      "nombre": "Buenos Aires de Villa",
-      "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "MINSA",
-      "categoria": "I-4",
-      "distrito": "Chorrillos",
-      "direccion": "Av. Buenos Aires de Villa S/n.",
-      "telefono": "2583948",
+      "id": "renipress-00019049",
+      "nombre": "Auna Clínica Delgado",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "III-1",
+      "distrito": "Miraflores",
+      "direccion": "Av Angamos Oeste N°450-490",
+      "telefono": "997537403",
       "horario": "24 HORAS",
-      "lat": -12.188766,
-      "lon": -77.004874,
+      "lat": -12.114016,
+      "lon": -77.032518,
       "fuentes": [
         "renipress"
       ],
       "horario24h": true
     },
     {
-      "id": "renipress-00006238",
-      "nombre": "C.s. Marquez",
+      "id": "renipress-00007314",
+      "nombre": "C.s. Materno Infantil Pachacútec Perú-corea",
       "clasificacion": "Centros de Salud Con Camas de Internamiento",
       "institucion": "Gobierno Regional",
       "categoria": "I-4",
-      "distrito": "Callao",
-      "direccion": "Av. los Alamos S/n - Marquez",
-      "telefono": "998040688",
-      "horario": "8:00 - 20:00",
-      "lat": -11.942574,
-      "lon": -77.134182,
+      "distrito": "Ventanilla",
+      "direccion": "Mz. X Lte. 1 Aa.hh Hiroshima",
+      "telefono": "996499790",
+      "horario": "24 HORAS",
+      "lat": -11.83266,
+      "lon": -77.141904,
       "fuentes": [
         "renipress"
       ],
-      "horario24h": false
+      "horario24h": true
     },
     {
       "id": "osm-way-437642241",
-      "nombre": "Centro de Atencion Primaria Essalud",
+      "nombre": "Centro de Atención Primaria Essalud",
       "clasificacion": "Hospital",
       "institucion": null,
       "categoria": null,
@@ -94,8 +94,8 @@
       "institucion": "MINSA",
       "categoria": "I-4",
       "distrito": "Chorrillos",
-      "direccion": "Calle Ferrocarril S/n",
-      "telefono": "01-4670684",
+      "direccion": "Ferrocarril",
+      "telefono": "(51) 1-2518442",
       "horario": "TODOS LOS DIAS :24 H",
       "lat": -12.166438,
       "lon": -77.02359,
@@ -111,11 +111,29 @@
       "institucion": "Gobierno Regional",
       "categoria": "I-4",
       "distrito": "Callao",
-      "direccion": "Avenida Av. Jose Galvez S/n Cmte.8 - Pp.jj. Acapulco Número S/n Distrito Callao Provincia Callao Departamento Callao",
+      "direccion": "Av. José Gálvez S/n Cmte.8 - Pp.jj. Acapulco",
       "telefono": "(51) 1-4290059",
       "horario": "24 HORAS",
       "lat": -12.022155,
       "lon": -77.13692,
+      "fuentes": [
+        "renipress",
+        "osm"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00006249",
+      "nombre": "Centro de Salud Bellavista Perú Corea",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "Gobierno Regional",
+      "categoria": "I-4",
+      "distrito": "Bellavista",
+      "direccion": "Mz. F-5 Zona 2 - Ciudad del Pescador",
+      "telefono": "(51) 997456912",
+      "horario": "24 HORAS",
+      "lat": -12.061717,
+      "lon": -77.106338,
       "fuentes": [
         "renipress",
         "osm"
@@ -129,11 +147,28 @@
       "institucion": "Sanidad de la FAP",
       "categoria": "I-4",
       "distrito": "Santiago de Surco",
-      "direccion": "Avenida Av. Jorge Chavez S/n Base Aerea las Palmas Número S/n Distrito Santiago de Surco Provincia Lima Departamento Lima",
-      "telefono": "2477514 - 2135273",
-      "horario": "08:00 - 18:00",
+      "direccion": "Av. Jorge Chávez S/n Base Aérea las Palmas",
+      "telefono": "(51) 1 -2135273",
+      "horario": "24 horas del dia",
       "lat": -12.152165,
       "lon": -77.00389,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00006238",
+      "nombre": "Centro de Salud Márquez",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "Gobierno Regional",
+      "categoria": "I-4",
+      "distrito": "Callao",
+      "direccion": "Av. los Álamos S/n - Márquez",
+      "telefono": "978916577",
+      "horario": "24:00",
+      "lat": -11.942574,
+      "lon": -77.134182,
       "fuentes": [
         "renipress"
       ],
@@ -141,41 +176,58 @@
     },
     {
       "id": "renipress-00005814",
-      "nombre": "Centro de Salud Materno Infantil Ancon",
+      "nombre": "Centro de Salud Materno Infantil Ancón",
       "clasificacion": "Centros de Salud Con Camas de Internamiento",
       "institucion": "MINSA",
       "categoria": "I-4",
-      "distrito": "Ancon",
-      "direccion": "Jr. Loa 595 Ancon",
-      "telefono": "5521713",
+      "distrito": "Ancón",
+      "direccion": "Jr. Loa 595 Ancón",
+      "telefono": "01-5244151",
       "horario": "24 HORAS",
-      "lat": -11.774719,
-      "lon": -77.172725,
+      "lat": -11.774523,
+      "lon": -77.172758,
       "fuentes": [
         "renipress"
       ],
       "horario24h": true
     },
     {
-      "id": "renipress-00013914",
-      "nombre": "Centro de Salud Militar Rimac",
+      "id": "renipress-00006175",
+      "nombre": "Centro de Salud Materno Infantil el Porvenir",
       "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "Sanidad del Ejercito",
+      "institucion": "MINSA",
       "categoria": "I-4",
-      "distrito": "Rimac",
-      "direccion": "Avenida Av. Elespuru S/n Fuerte Rafael Hoyos Rubio - Rimac Número S/n Distrito Rimac Provincia Lima Departamento Lima",
-      "telefono": "3823871",
+      "distrito": "La Victoria",
+      "direccion": "Jr. Sebastián Barranca 977",
+      "telefono": "7435835 Anexo 3094",
       "horario": "24 HORAS",
-      "lat": -12.028288,
-      "lon": -77.044228,
+      "lat": -12.06766,
+      "lon": -77.020907,
       "fuentes": [
         "renipress"
       ],
       "horario24h": true
+    },
+    {
+      "id": "renipress-00006196",
+      "nombre": "Centro de Salud Materno Infantil Magdalena",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "MINSA",
+      "categoria": "I-4",
+      "distrito": "Magdalena del Mar",
+      "direccion": "Jr. Junín 322",
+      "telefono": "4615630 / 0514620139",
+      "horario": "L-S 8:00 - 20:00",
+      "lat": -12.088694,
+      "lon": -77.068627,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": false
     },
     {
       "id": "renipress-00006178",
-      "nombre": "Centro de Salud Surquillo",
+      "nombre": "Centro de Salud Materno Infantil Surquillo",
       "clasificacion": "Centros de Salud Con Camas de Internamiento",
       "institucion": "MINSA",
       "categoria": "I-4",
@@ -191,6 +243,74 @@
       "horario24h": true
     },
     {
+      "id": "renipress-00006260",
+      "nombre": "Centro de Salud Mi Perú",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "Gobierno Regional",
+      "categoria": "I-4",
+      "distrito": "Mi Perú",
+      "direccion": "Av. Huaura S/n - Aa.hh. Mi Perú",
+      "telefono": "(51) 5535463",
+      "horario": "24 HORAS",
+      "lat": -11.855547,
+      "lon": -77.123079,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00013914",
+      "nombre": "Centro de Salud Militar Rímac",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "Sanidad del Ejército",
+      "categoria": "I-4",
+      "distrito": "Rímac",
+      "direccion": "Av. Elespuru S/n Fuerte Rafael Hoyos Rubio - Rímac",
+      "telefono": "3823871",
+      "horario": "24 HORAS",
+      "lat": -12.028288,
+      "lon": -77.044228,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00006228",
+      "nombre": "Centro de Salud Nestor Gambetta",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "Gobierno Regional",
+      "categoria": "I-4",
+      "distrito": "Callao",
+      "direccion": "Av. Alameda S/n Pp.jj. Gambetta Alta",
+      "telefono": "4200286",
+      "horario": "24 HORAS",
+      "lat": -12.042536,
+      "lon": -77.120245,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00006000",
+      "nombre": "Centro de Salud San Genaro de Villa",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "MINSA",
+      "categoria": "I-4",
+      "distrito": "Chorrillos",
+      "direccion": "Av. Principal (altura de la Calle 12) Aahh San Genaro",
+      "telefono": "01-7662919",
+      "horario": "24 HORAS",
+      "lat": -12.193971,
+      "lon": -77.020947,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
       "id": "renipress-00006256",
       "nombre": "Centro de Salud Villa los Reyes",
       "clasificacion": "Centros de Salud Con Camas de Internamiento",
@@ -198,7 +318,7 @@
       "categoria": "I-4",
       "distrito": "Ventanilla",
       "direccion": "Mza. N1 S/n Sector 1 Aa.hh. Villa los Reyes",
-      "telefono": "998714931",
+      "telefono": "01-5503707",
       "horario": "24 HORAS",
       "lat": -11.828558,
       "lon": -77.122712,
@@ -208,17 +328,170 @@
       "horario24h": true
     },
     {
+      "id": "renipress-00005998",
+      "nombre": "Centro Materno Infantil Buenos Aires de Villa",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "MINSA",
+      "categoria": "I-4",
+      "distrito": "Chorrillos",
+      "direccion": "Av. Buenos Aires de Villa S/n.",
+      "telefono": "01-2583948",
+      "horario": "24 HORAS",
+      "lat": -12.188766,
+      "lon": -77.004874,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00006124",
+      "nombre": "Centro Materno Infantil César López Silva",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "MINSA",
+      "categoria": "I-4",
+      "distrito": "Villa el Salvador",
+      "direccion": "Sector IV Mz B1 Lt S/n 1ra. Etapa Urb.pachacámac",
+      "telefono": "01-2687738",
+      "horario": "24 HRS",
+      "lat": -12.230178,
+      "lon": -76.923745,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00006153",
+      "nombre": "Centro Materno Infantil Daniel Alcides Carrión",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "MINSA",
+      "categoria": "I-4",
+      "distrito": "Villa María del Triunfo",
+      "direccion": "Av. Pachacútec Nº 3470",
+      "telefono": "01-4505684",
+      "horario": "24 HORAS TODO EL AÑO",
+      "lat": -12.177699,
+      "lon": -76.94539,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00036447",
+      "nombre": "Centro Materno Infantil de Lurín",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "MINSA",
+      "categoria": "I-4",
+      "distrito": "Lurín",
+      "direccion": "Bolívar",
+      "telefono": "3673842",
+      "horario": "24 HORAS TODO EL AÑO",
+      "lat": -12.272205,
+      "lon": -76.869533,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
       "id": "renipress-00005991",
-      "nombre": "Centro Materno Infantil de Salud - \"virgen del Carmen\"",
+      "nombre": "Centro Materno Infantil de Salud Virgen del Carmen",
       "clasificacion": "Centros de Salud Con Camas de Internamiento",
       "institucion": "MINSA",
       "categoria": "I-4",
       "distrito": "Chorrillos",
       "direccion": "Calle Leopoldo Arias Nro. 200",
-      "telefono": "01-4673455",
+      "telefono": "01-2513635",
       "horario": "24 HORAS",
       "lat": -12.165915,
       "lon": -77.020298,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00005816",
+      "nombre": "Centro Materno Infantil Dr. Enrique Martín Altuna",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "MINSA",
+      "categoria": "I-4",
+      "distrito": "Puente Piedra",
+      "direccion": "Asoc VIV e Industrias Virgen de las Nieves Urb Leoncio Prado Mz B Lt. 18a Km 35.5 Panam. Norte",
+      "telefono": "01-5274340",
+      "horario": "24 HORAS",
+      "lat": -11.837611,
+      "lon": -77.1091,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00005735",
+      "nombre": "Centro Materno Infantil el Progreso",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "MINSA",
+      "categoria": "I-4",
+      "distrito": "Carabayllo",
+      "direccion": "Av. Túpac Amaru Nº 2950 (km 22)",
+      "telefono": "5473485",
+      "horario": "7:00 - 19:00",
+      "lat": -11.875204,
+      "lon": -77.016996,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": false
+    },
+    {
+      "id": "renipress-00006152",
+      "nombre": "Centro Materno Infantil José Carlos Mariátegui",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "MINSA",
+      "categoria": "I-4",
+      "distrito": "Villa María del Triunfo",
+      "direccion": "Simón Bolívar Esquina Jr. Mariano Necochea S/n",
+      "telefono": "01-2835782",
+      "horario": "24 HORAS",
+      "lat": -12.147521,
+      "lon": -76.950802,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00006141",
+      "nombre": "Centro Materno Infantil José Gálvez",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "MINSA",
+      "categoria": "I-4",
+      "distrito": "Villa María del Triunfo",
+      "direccion": "Cruce Calle Arica Con Agricultura S/n",
+      "telefono": "01-2932609",
+      "horario": "24 HORAS",
+      "lat": -12.210562,
+      "lon": -76.907215,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00005799",
+      "nombre": "Centro Materno Infantil Juan Pablo II",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "MINSA",
+      "categoria": "I-4",
+      "distrito": "Los Olivos",
+      "direccion": "Calle 28 S/n Aa.hh. Juan Pablo II",
+      "telefono": "01-5298901",
+      "horario": "24 HORAS",
+      "lat": -11.953099,
+      "lon": -77.077982,
       "fuentes": [
         "renipress"
       ],
@@ -232,7 +505,7 @@
       "categoria": "I-4",
       "distrito": "Villa el Salvador",
       "direccion": "Av. Mariano Pastor Sevilla S/n ,sector 6,grupo 6",
-      "telefono": "2879952",
+      "telefono": "014931881",
       "horario": "24 HRS",
       "lat": -12.219161,
       "lon": -76.94529,
@@ -243,24 +516,177 @@
     },
     {
       "id": "renipress-00005755",
-      "nombre": "Centro Materno Infantil Laura Rodriguez",
+      "nombre": "Centro Materno Infantil Laura Rodríguez Dulanto Duksil",
       "clasificacion": "Centros de Salud Con Camas de Internamiento",
       "institucion": "MINSA",
       "categoria": "I-4",
       "distrito": "Comas",
-      "direccion": "Calle 30 N° 150 (antes Mz R1 Lote 2- Parcela A) Urb. el Pinar Distrito Comas Provincia Lima Departamento Lima",
-      "telefono": "5573861",
-      "horario": "8:00 - 8:00",
+      "direccion": "Calle 30 N° 150 (antes Mz R1 Lote 2- Parcela A) Urb. el Pinar",
+      "telefono": "01-5574330",
+      "horario": "24 HORAS",
       "lat": -11.91605,
       "lon": -77.055362,
       "fuentes": [
         "renipress"
       ],
-      "horario24h": false
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00005821",
+      "nombre": "Centro Materno Infantil los Sureños",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "MINSA",
+      "categoria": "I-4",
+      "distrito": "Puente Piedra",
+      "direccion": "Coop. Vivienda los Sureños Mz M Lt. 35",
+      "telefono": "1-527-1686",
+      "horario": "24 HORAS",
+      "lat": -11.887532,
+      "lon": -77.069701,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00006104",
+      "nombre": "Centro Materno Infantil Manuel Barreto",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "MINSA",
+      "categoria": "I-4",
+      "distrito": "San Juan de Miraflores",
+      "direccion": "Manuel Barreto S/n, Cdra. 2, Zona K, Ciudad de Dios",
+      "telefono": "051",
+      "horario": "24 HORAS",
+      "lat": -12.152256,
+      "lon": -76.968442,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00005742",
+      "nombre": "Centro Materno Infantil México",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "MINSA",
+      "categoria": "I-4",
+      "distrito": "San Martín de Porres",
+      "direccion": "Av Diez Canseco Nº 3613 - Urb Condevilla",
+      "telefono": "934952104",
+      "horario": "24 HORAS",
+      "lat": -11.98144,
+      "lon": -77.096972,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00006107",
+      "nombre": "Centro Materno Infantil Ollantay",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "MINSA",
+      "categoria": "I-4",
+      "distrito": "San Juan de Miraflores",
+      "direccion": "Av. Prolongación Gabriel Torres S/n. Pamplona Alta",
+      "telefono": "01-2851295",
+      "horario": "24 HORAS",
+      "lat": -12.135808,
+      "lon": -76.963548,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00006090",
+      "nombre": "Centro Materno Infantil Pachacámac",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "MINSA",
+      "categoria": "I-4",
+      "distrito": "Pachacámac",
+      "direccion": "Av. Colonial S/n y Esq. Castilla",
+      "telefono": "996487811",
+      "horario": "24 HORAS",
+      "lat": -12.22825,
+      "lon": -76.858184,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00005842",
+      "nombre": "Centro Materno Infantil Piedra Liza",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "MINSA",
+      "categoria": "I-4",
+      "distrito": "Rímac",
+      "direccion": "Av. Santa Rosa S/n",
+      "telefono": "4819920",
+      "horario": "24 HORAS",
+      "lat": -12.032531,
+      "lon": -77.012911,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00006084",
+      "nombre": "Centro Materno Infantil Pucusana",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "MINSA",
+      "categoria": "I-4",
+      "distrito": "Pucusana",
+      "direccion": "Av Lima 559",
+      "telefono": "3676079",
+      "horario": "24 HORAS",
+      "lat": -12.48301,
+      "lon": -76.796224,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00005644",
+      "nombre": "Centro Materno Infantil Rímac",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "MINSA",
+      "categoria": "I-4",
+      "distrito": "Rímac",
+      "direccion": "Pasaje San German Nº 270 Urb. Villacampa – Rímac",
+      "telefono": "(51) 7131002",
+      "horario": "24 HORAS",
+      "lat": -12.03434,
+      "lon": -77.033661,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00006088",
+      "nombre": "Centro Materno Infantil San Bartolo",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "MINSA",
+      "categoria": "I-4",
+      "distrito": "San Bartolo",
+      "direccion": "San Bartolo Mz A Lt 1 y Av. el Gofl",
+      "telefono": "4307568",
+      "horario": "24 HORAS",
+      "lat": -12.38736,
+      "lon": -76.777024,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
     },
     {
       "id": "renipress-00006132",
-      "nombre": "Centro Materno Infantil San Jose",
+      "nombre": "Centro Materno Infantil San José",
       "clasificacion": "Centros de Salud Con Camas de Internamiento",
       "institucion": "MINSA",
       "categoria": "I-4",
@@ -282,11 +708,131 @@
       "institucion": "MINSA",
       "categoria": "I-4",
       "distrito": "Comas",
-      "direccion": "Avenida Av. 22 de Agosto N° 1001- Urb Santa Luzmila II Etapa Distrito Comas Provincia Lima Departamento Lima",
-      "telefono": "3214277",
+      "direccion": "Av. 22 de Agosto N° 1001- Urb Santa Luzmila II Etapa",
+      "telefono": "01-",
+      "horario": "7:00 - 7:00",
+      "lat": -11.947125,
+      "lon": -77.058986,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": false
+    },
+    {
+      "id": "renipress-00005817",
+      "nombre": "Centro Materno Infantil Santa Rosa",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "MINSA",
+      "categoria": "I-4",
+      "distrito": "Puente Piedra",
+      "direccion": "Aa.hh. Santa Rosa, Mz. 50, Lote Pm - Av. Santa Rosa",
+      "telefono": "01-52271664",
       "horario": "24 HORAS",
-      "lat": -11.947025,
-      "lon": -77.058712,
+      "lat": -11.874665,
+      "lon": -77.081731,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00006164",
+      "nombre": "Centro Materno Infantil Tablada de Lurín",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "MINSA",
+      "categoria": "I-4",
+      "distrito": "Villa María del Triunfo",
+      "direccion": "Av. República y Billingurst S/n 2do Sector",
+      "telefono": "01-3565414",
+      "horario": "24 HORAS",
+      "lat": -12.191033,
+      "lon": -76.927452,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00005791",
+      "nombre": "Centro Materno Infantil Tahuantinsuyo Bajo",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "MINSA",
+      "categoria": "I-4",
+      "distrito": "Independencia",
+      "direccion": "Av. Chinchaysuyo Cuadra 4 - Urb. Tahuantinsuyo",
+      "telefono": "526-1100",
+      "horario": "24 HORAS",
+      "lat": -11.978466,
+      "lon": -77.052983,
+      "fuentes": [
+        "renipress",
+        "osm"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00006151",
+      "nombre": "Centro Materno Infantil Villa María del Triunfo",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "MINSA",
+      "categoria": "I-4",
+      "distrito": "Villa María del Triunfo",
+      "direccion": "Av. Pedro Valle S/n (altura Cuadra 18 Av.el Triunfo)",
+      "telefono": "01-7433407",
+      "horario": "24 HRS LOS 7 DIAS",
+      "lat": -12.15691,
+      "lon": -76.936502,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00010292",
+      "nombre": "Centro Médico Especializado San Felipe",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "Privado",
+      "categoria": "I-4",
+      "distrito": "Lurigancho",
+      "direccion": "Jr. Puno 182- Chosica",
+      "telefono": "987243367",
+      "horario": "24 HORAS",
+      "lat": -11.937312,
+      "lon": -76.695062,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00010790",
+      "nombre": "Centro Médico Guadalupe",
+      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "institucion": "Privado",
+      "categoria": "I-4",
+      "distrito": "Ate",
+      "direccion": "Av. Ate Nº 502, Ex Fundo Cárdenas",
+      "telefono": "966239737",
+      "horario": "24 horas",
+      "lat": -12.052627,
+      "lon": -76.951706,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00011862",
+      "nombre": "Centro Médico Materno Infantil Santa Elizabeth",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "I-4",
+      "distrito": "San Juan de Lurigancho",
+      "direccion": "Av. 13 de Enero 2166-2168",
+      "telefono": "5858564",
+      "horario": "24 HORAS",
+      "lat": -11.994608,
+      "lon": -77.00507,
       "fuentes": [
         "renipress"
       ],
@@ -294,25 +840,25 @@
     },
     {
       "id": "renipress-00008266",
-      "nombre": "Centro Medico Naval Cirujano Mayor Santiago Tavara",
-      "clasificacion": "Hospitales o Clinicas de Atencion Especializada",
+      "nombre": "Centro Médico Naval \"cirujano Mayor Santiago Tavara\"",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "Sanidad de la Marina",
       "categoria": "III-1",
       "distrito": "Bellavista",
       "direccion": "Av. Venezuela S/n",
       "telefono": "01-2245414",
-      "horario": "24 HORAS",
+      "horario": "8:00 - 8:00",
       "lat": -12.06179,
       "lon": -77.090137,
       "fuentes": [
         "renipress"
       ],
-      "horario24h": true
+      "horario24h": false
     },
     {
       "id": "osm-node-1943486021",
       "nombre": "Centro Médico PUCP",
-      "clasificacion": "Clinica",
+      "clasificacion": "Clínica",
       "institucion": null,
       "categoria": null,
       "distrito": null,
@@ -327,184 +873,395 @@
       "horario24h": null
     },
     {
-      "id": "osm-node-7844298286",
-      "nombre": "Centro Odontológico Americano",
-      "clasificacion": "Clinica",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Santa Magdalena Sofía 109",
-      "telefono": null,
-      "horario": null,
-      "lat": -12.072708,
-      "lon": -76.965038,
+      "id": "renipress-00008746",
+      "nombre": "Clínica Adventista Good Hope",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-2",
+      "distrito": "Miraflores",
+      "direccion": "Malecón Balta 956, 934, 944 y Av. Grau N° 755",
+      "telefono": "6107300",
+      "horario": "24 HORAS TODOS LOS D",
+      "lat": -12.125557,
+      "lon": -77.034334,
       "fuentes": [
+        "renipress",
         "osm"
-      ],
-      "horario24h": null
-    },
-    {
-      "id": "renipress-00006124",
-      "nombre": "Cesar Lopez Silva",
-      "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "MINSA",
-      "categoria": "I-4",
-      "distrito": "Villa el Salvador",
-      "direccion": "Sector IV Mz B1 Lt S/n 1ra. Etapa Urb.pachacamac S/n Sector IV Mz B1 Lt S/n 1ra. Etapa Urb.pachacamac Villa el Salvador Lima",
-      "telefono": "01-2930274",
-      "horario": "24 HRS",
-      "lat": -12.230178,
-      "lon": -76.923745,
-      "fuentes": [
-        "renipress"
       ],
       "horario24h": true
     },
     {
-      "id": "renipress-00005799",
-      "nombre": "Clas Juan Pablo II",
-      "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "MINSA",
-      "categoria": "I-4",
-      "distrito": "Los Olivos",
-      "direccion": "Calle 28 S/n Aa.hh. Juan Pablo II",
-      "telefono": "5285979",
+      "id": "renipress-00009123",
+      "nombre": "Clínica Angloamericana",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-2",
+      "distrito": "San Isidro",
+      "direccion": "Calle Alfredo Salazar Nº 350",
+      "telefono": "(511) 616-8900",
       "horario": "24 HORAS",
-      "lat": -11.953212,
-      "lon": -77.078891,
+      "lat": -12.108503,
+      "lon": -77.038518,
       "fuentes": [
         "renipress"
       ],
       "horario24h": true
     },
     {
-      "id": "osm-way-195568056",
-      "nombre": "Clinica Centenario Peruano Japonesa",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida Paso de los Andes 675",
-      "telefono": "+51 1 2088000",
-      "horario": null,
-      "lat": -12.073056,
-      "lon": -77.059471,
+      "id": "renipress-00031133",
+      "nombre": "Clínica Antonio Raimondi",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "La Victoria",
+      "direccion": "Antonio Raimondi",
+      "telefono": "989323662",
+      "horario": "24 HORAS",
+      "lat": -12.060827,
+      "lon": -77.033593,
       "fuentes": [
-        "osm"
+        "renipress"
       ],
-      "horario24h": null
+      "horario24h": true
     },
     {
-      "id": "osm-way-437322586",
-      "nombre": "Clínica Chorrillos",
-      "clasificacion": "Clinica",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida Defensores del Morro",
-      "telefono": null,
-      "horario": "24 horas",
-      "lat": -12.17451,
-      "lon": -77.01857,
+      "id": "renipress-00027320",
+      "nombre": "Clínica Auna Sede Guardia Civil",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-1",
+      "distrito": "San Isidro",
+      "direccion": "Guardia Civil",
+      "telefono": "943721927",
+      "horario": "07:00 - 07:00",
+      "lat": -12.091896,
+      "lon": -77.009035,
       "fuentes": [
+        "renipress"
+      ],
+      "horario24h": false
+    },
+    {
+      "id": "renipress-00035955",
+      "nombre": "Clínica Aviva - Sede Lima Centro",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-1",
+      "distrito": "Lima",
+      "direccion": "Colonial",
+      "telefono": "986519608",
+      "horario": "24 hrs",
+      "lat": -12.046926,
+      "lon": -77.047378,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00039312",
+      "nombre": "Clínica Aviva - Sede San Juan de Miraflores",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-1",
+      "distrito": "San Juan de Miraflores",
+      "direccion": "Pedro José Miotta N° 910 - 914 - 918, Urbanización San Juan Zona Industrial No Molesta",
+      "telefono": "938602452",
+      "horario": "00:00 - 24:00",
+      "lat": -12.15836,
+      "lon": -76.97967,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00026936",
+      "nombre": "Clínica Aviva Sede los Olivos",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Los Olivos",
+      "direccion": "Alfredo Mendiola",
+      "telefono": "970309950",
+      "horario": "24 HORAS",
+      "lat": -11.956453,
+      "lon": -77.069605,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00027478",
+      "nombre": "Clínica Buenaventura",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "San Juan de Miraflores",
+      "direccion": "San Juan 871, Mz-h2 Lte-5",
+      "telefono": "947184505",
+      "horario": "24 HORAS",
+      "lat": -12.158772,
+      "lon": -76.973447,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00009917",
+      "nombre": "Clínica Carrión",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Ventanilla",
+      "direccion": "Av. Pedro Beltrán 175 Urb. Satélite Ventanilla",
+      "telefono": "7510000",
+      "horario": "24 HORAS",
+      "lat": -11.873353,
+      "lon": -77.125746,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00008325",
+      "nombre": "Clínica Centenario Peruano Japonesa",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-2",
+      "distrito": "Pueblo Libre",
+      "direccion": "Av. Paso de los Andes 675",
+      "telefono": "208-8000",
+      "horario": "24 HORAS",
+      "lat": -12.073124,
+      "lon": -77.059128,
+      "fuentes": [
+        "renipress",
         "osm"
       ],
       "horario24h": true
     },
     {
-      "id": "osm-way-129197997",
-      "nombre": "Clínica El Golf",
-      "clasificacion": "Clinica",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida Aurelio Miro Quesada 1030",
-      "telefono": "+511 6355000",
-      "horario": "Mo-Fr 08:00-20:00; Sa 08:00-18:30",
-      "lat": -12.098461,
-      "lon": -77.051786,
+      "id": "renipress-00011950",
+      "nombre": "Clínica Chorrillos",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-1",
+      "distrito": "Chorrillos",
+      "direccion": "Av. Defensores del Morro (huaylas) Nro: 1201 Z.c. Manuel Rivera",
+      "telefono": "941567742",
+      "horario": "24 HORAS TODOS LOS D",
+      "lat": -12.17453,
+      "lon": -77.01864,
       "fuentes": [
+        "renipress",
+        "osm"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00009010",
+      "nombre": "Clínica de la Familia",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "La Molina",
+      "direccion": "Las Caobas 152 el Remanso",
+      "telefono": "3653202",
+      "horario": "24 HORAS",
+      "lat": -12.091121,
+      "lon": -76.949335,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00008956",
+      "nombre": "Clínica del Inca",
+      "clasificacion": "Institutos de Salud Especializados",
+      "institucion": "Privado",
+      "categoria": "III-2",
+      "distrito": "Miraflores",
+      "direccion": "Avenida 28 de Julio 1331",
+      "telefono": "610-6666",
+      "horario": "24 HORAS",
+      "lat": -12.130455,
+      "lon": -77.019307,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00016794",
+      "nombre": "Clínica Divino Niño Jesús",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "San Juan de Miraflores",
+      "direccion": "Ismael Escobar 329, Pamplona Baja",
+      "telefono": "01-4660757",
+      "horario": "24 HORAS TODOS LOS D",
+      "lat": -12.148406,
+      "lon": -76.976918,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00008398",
+      "nombre": "Clínica el Golf",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-2",
+      "distrito": "San Isidro",
+      "direccion": "Av Aurelio Miroquesada 1030",
+      "telefono": "6310010",
+      "horario": "8:00-8:00",
+      "lat": -12.097835,
+      "lon": -77.051207,
+      "fuentes": [
+        "renipress",
         "osm"
       ],
       "horario24h": false
     },
     {
-      "id": "osm-way-436743296",
-      "nombre": "Clínica González",
-      "clasificacion": "Clinica",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
+      "id": "renipress-00030080",
+      "nombre": "Clínica el Olivo",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "I-3",
+      "distrito": "Los Olivos",
+      "direccion": "Naranjal",
+      "telefono": "939178542",
+      "horario": "LUN-DOM 24 HORAS",
+      "lat": -11.975855,
+      "lon": -77.085226,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00018670",
+      "nombre": "Clínica G'star",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Bellavista",
+      "direccion": "Calle Amancaes 240 Urb. Jardines de Virú",
+      "telefono": "4646842",
+      "horario": "24 HORAS",
+      "lat": -12.061368,
+      "lon": -77.098533,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00015684",
+      "nombre": "Clínica González S.a.",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Lince",
       "direccion": "Avenida Ignacio Merino 1884",
-      "telefono": "+51 1 471 1579",
-      "horario": "24 horas",
-      "lat": -12.082972,
-      "lon": -77.032957,
+      "telefono": "4702206",
+      "horario": "24 HORAS",
+      "lat": -12.083182,
+      "lon": -77.032711,
       "fuentes": [
+        "renipress",
         "osm"
       ],
       "horario24h": true
     },
     {
-      "id": "osm-way-406006942",
-      "nombre": "Clínica Good Hope",
-      "clasificacion": "Clinica",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Malecón Balta 956",
-      "telefono": "+51 1 6107300",
-      "horario": "24 horas",
-      "lat": -12.125621,
-      "lon": -77.034517,
+      "id": "renipress-00019748",
+      "nombre": "Clínica Higuereta",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Miraflores",
+      "direccion": "Benavides",
+      "telefono": "(51)1-6181700",
+      "horario": "00:00 - 24:00",
+      "lat": -12.128133,
+      "lon": -77.004769,
       "fuentes": [
-        "osm"
+        "renipress"
       ],
       "horario24h": true
     },
     {
-      "id": "osm-way-75223325",
-      "nombre": "Clinica Internacional",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida Garcilazo de la Vega 1420",
-      "telefono": "+51 1 619 6161",
-      "horario": null,
-      "lat": -12.058464,
-      "lon": -77.038667,
+      "id": "renipress-00033481",
+      "nombre": "Clínica Integra Quirúrgica",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Jesús María",
+      "direccion": "Brasil",
+      "telefono": "015337929",
+      "horario": "24 HORAS",
+      "lat": -12.06754,
+      "lon": -77.047305,
       "fuentes": [
-        "osm"
+        "renipress"
       ],
-      "horario24h": null
+      "horario24h": true
     },
     {
-      "id": "osm-way-437671129",
+      "id": "renipress-00009682",
       "nombre": "Clínica Internacional",
-      "clasificacion": "Clinica",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida Guardia Civil 421",
-      "telefono": "+51 1 619 6161",
-      "horario": null,
-      "lat": -12.092544,
-      "lon": -77.008646,
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-2",
+      "distrito": "San Borja",
+      "direccion": "Av. Guardia Civil Nº 385",
+      "telefono": "(51) 6196100",
+      "horario": "24 HORAS",
+      "lat": -12.092464,
+      "lon": -77.008831,
       "fuentes": [
+        "renipress",
         "osm"
       ],
-      "horario24h": null
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00015610",
+      "nombre": "Clínica Internacional - Sede Lima",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-2",
+      "distrito": "Lima",
+      "direccion": "Jr. Washington 1471",
+      "telefono": "(51) 6196100",
+      "horario": "24 HORAS",
+      "lat": -12.058367,
+      "lon": -77.038362,
+      "fuentes": [
+        "renipress",
+        "osm"
+      ],
+      "horario24h": true
     },
     {
       "id": "renipress-00012633",
-      "nombre": "Clinica Javier Prado",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
+      "nombre": "Clínica Javier Prado",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "Privado",
       "categoria": "II-2",
       "distrito": "San Isidro",
-      "direccion": "Av. Javier Prado Este 499 Urb. Jardin Lima- San Isidro",
-      "telefono": "2114141 / 4402000",
+      "direccion": "Javier Prado Este 499 Urb. Jardín",
+      "telefono": "2114141",
       "horario": "24 HORAS",
       "lat": -12.090915,
       "lon": -77.028305,
@@ -515,9 +1272,26 @@
       "horario24h": true
     },
     {
+      "id": "renipress-00010182",
+      "nombre": "Clínica Jesús del Norte",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-2",
+      "distrito": "Independencia",
+      "direccion": "Avenida Carlos Izaguirre 153",
+      "telefono": "01-6134444",
+      "horario": "L-D LAS 24 HORAS",
+      "lat": -11.991034,
+      "lon": -77.071259,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
       "id": "osm-node-6652462590",
       "nombre": "Clínica La Luz",
-      "clasificacion": "Clinica",
+      "clasificacion": "Clínica",
       "institucion": null,
       "categoria": null,
       "distrito": null,
@@ -533,7 +1307,7 @@
     },
     {
       "id": "osm-way-437364307",
-      "nombre": "Clinica Limatambo",
+      "nombre": "Clínica Limatambo",
       "clasificacion": "Hospital",
       "institucion": null,
       "categoria": null,
@@ -547,6 +1321,58 @@
         "osm"
       ],
       "horario24h": null
+    },
+    {
+      "id": "renipress-00009437",
+      "nombre": "Clínica Limatambo",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-2",
+      "distrito": "San Isidro",
+      "direccion": "Av. República de Panamá 3606",
+      "telefono": "6171111",
+      "horario": "00:00 -24:00 HRS",
+      "lat": -12.100626,
+      "lon": -77.019473,
+      "fuentes": [
+        "renipress",
+        "osm"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00011750",
+      "nombre": "Clínica los Andes Sac",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Miraflores",
+      "direccion": "Calle Asunción Nº 177",
+      "telefono": "01-2210468",
+      "horario": "24 HORAS",
+      "lat": -12.104719,
+      "lon": -77.03217,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00016951",
+      "nombre": "Clínica Madre Zoraida",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Lurigancho",
+      "direccion": "Esquina de Jr. Chucuito y Jr. Trujillo Sur S/n",
+      "telefono": "3603345",
+      "horario": "24 HORAS",
+      "lat": -11.938609,
+      "lon": -76.699316,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
     },
     {
       "id": "osm-way-476226205",
@@ -566,13 +1392,64 @@
       "horario24h": null
     },
     {
+      "id": "renipress-00015118",
+      "nombre": "Clínica Maison de Sante del Este",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-2",
+      "distrito": "Santiago de Surco",
+      "direccion": "Av. Prolongación Alfredo Benavides 5362 Urb. las Gardenias, Santiago de Surco",
+      "telefono": "01-6196000 - 3149",
+      "horario": "24 HORAS",
+      "lat": -12.134466,
+      "lon": -76.99559,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00010251",
+      "nombre": "Clínica Maison de Sante del Sur",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-2",
+      "distrito": "Chorrillos",
+      "direccion": "Av. Chorrillos 171 - 173, Chorrillos",
+      "telefono": "016196000 anexo 2142",
+      "horario": "24 HORAS",
+      "lat": -12.1572,
+      "lon": -77.022779,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00018584",
+      "nombre": "Clínica María del Socorro",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-1",
+      "distrito": "Ate",
+      "direccion": "Mz J Lote 3-a Calle Apurímac 116 Urb. Tilda",
+      "telefono": "(51) 998609878",
+      "horario": "24 Horas",
+      "lat": -12.032017,
+      "lon": -76.935571,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
       "id": "osm-node-5569642261",
       "nombre": "Clínica María Huarhua",
-      "clasificacion": "Clinica",
+      "clasificacion": "Clínica",
       "institucion": null,
       "categoria": null,
       "distrito": null,
-      "direccion": "Avenida Latinoamerica 200",
+      "direccion": "Avenida Latinoamérica 200",
       "telefono": "+511 01 2831689",
       "horario": "Mo-Sa 08:00-21:30; Su 08:00-13:00",
       "lat": -12.148284,
@@ -583,9 +1460,264 @@
       "horario24h": false
     },
     {
+      "id": "renipress-00018307",
+      "nombre": "Clínica María Srl",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Los Olivos",
+      "direccion": "Jr: Aquia 4844 Urb. Naranjal",
+      "telefono": "990956917",
+      "horario": "24 HORAS",
+      "lat": -11.969426,
+      "lon": -77.087022,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00025598",
+      "nombre": "Clínica Mater Purissima",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Comas",
+      "direccion": "Garcilazo de la Vega y Pasaje Mariano Melgar",
+      "telefono": "5410388",
+      "horario": "L-D 24 HORAS",
+      "lat": -11.935198,
+      "lon": -77.047038,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00030251",
+      "nombre": "Clínica Medic Hope",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Comas",
+      "direccion": "Hermilio Valdizán",
+      "telefono": "991493769",
+      "horario": "24 HORAS",
+      "lat": -11.941213,
+      "lon": -77.061078,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00010603",
+      "nombre": "Clínica Médica Cayetano Heredia",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-2",
+      "distrito": "San Martín de Porres",
+      "direccion": "Av. Honorio Delgado 370 Ingeniería Smp",
+      "telefono": "2076200",
+      "horario": "00:00 - 24:00",
+      "lat": -12.023615,
+      "lon": -77.05581,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00012106",
+      "nombre": "Clínica Médica Primavera",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Los Olivos",
+      "direccion": "Jr. los Jazmines N° 122 Urb. Primavera - los Olivos",
+      "telefono": "533-0856",
+      "horario": "24 HORAS",
+      "lat": -12.00864,
+      "lon": -77.075727,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00009153",
+      "nombre": "Clínica Montefiori",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-2",
+      "distrito": "La Molina",
+      "direccion": "Av. Separadora Industrial Nº 1818-1820 (antes 380-390) Mz. A1. Lt 17-24, Urb. Cactus",
+      "telefono": "4375151",
+      "horario": "24 HORAS",
+      "lat": -12.06549,
+      "lon": -76.966004,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00011113",
+      "nombre": "Clínica Monterrico",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Santiago de Surco",
+      "direccion": "Av. Manuel Olguín 1045 - 1047",
+      "telefono": "434 2130",
+      "horario": "24 HORAS",
+      "lat": -12.103083,
+      "lon": -76.973925,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00012219",
+      "nombre": "Clínica Montesur",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Santiago de Surco",
+      "direccion": "Av. el Polo Nro. 505 Urb. el Derby Monterrico",
+      "telefono": "3174000",
+      "horario": "Todos los días 24H.",
+      "lat": -12.094966,
+      "lon": -76.968208,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00038990",
+      "nombre": "Clínica Oncológica Peruana",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "San Borja",
+      "direccion": "Ordoñez Jonhsonn Eduardo",
+      "telefono": "917688262",
+      "horario": "24 HORAS",
+      "lat": -12.105653,
+      "lon": -77.007438,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00017634",
+      "nombre": "Clínica Oncosalud",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "San Borja",
+      "direccion": "Guardia Civil 219-225-227- 229 Mz. A2 Lt. 02 Urb. Corpa 1ra Zona",
+      "telefono": "2049400",
+      "horario": "24 HORAS",
+      "lat": -12.090655,
+      "lon": -77.007612,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00025535",
+      "nombre": "Clínica Oquendo",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Callao",
+      "direccion": "Los Saires Oquendo",
+      "telefono": "995776184",
+      "horario": "24 HORAS",
+      "lat": -11.966814,
+      "lon": -77.123205,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00009989",
+      "nombre": "Clínica Padre Luis Tezza",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-2",
+      "distrito": "Santiago de Surco",
+      "direccion": "Jr. el Polo 570 Monterrico-santiago de Surco",
+      "telefono": "01-6105050",
+      "horario": "24 HORAS- 365 DIAS",
+      "lat": -12.103624,
+      "lon": -76.97214,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00016005",
+      "nombre": "Clínica Parroquial San Francisco de Asis",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-1",
+      "distrito": "Chorrillos",
+      "direccion": "Calle Justo Naveda 371",
+      "telefono": "2510321",
+      "horario": "24 HORAS, DIARIO",
+      "lat": -12.171955,
+      "lon": -77.024545,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00012220",
+      "nombre": "Clínica Real los Laureles",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Chorrillos",
+      "direccion": "Calle Armando Cambana Nº279 Urb. los Laureles - Chorrillos",
+      "telefono": "(51) 1- 2524799",
+      "horario": "24 HORAS",
+      "lat": -12.174775,
+      "lon": -77.020355,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00009982",
+      "nombre": "Clínica Repromedic",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Jesús María",
+      "direccion": "Jr.máximo Abril Nº 585 - 589",
+      "telefono": "996062117",
+      "horario": "24 HORAS",
+      "lat": -12.071293,
+      "lon": -77.039344,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
       "id": "renipress-00009409",
-      "nombre": "Clinica Ricardo Palma",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
+      "nombre": "Clínica Ricardo Palma",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "Privado",
       "categoria": "III-1",
       "distrito": "San Isidro",
@@ -601,14 +1733,66 @@
       "horario24h": true
     },
     {
-      "id": "renipress-00009116",
-      "nombre": "Clinica San Felipe S.a.",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
+      "id": "renipress-00037119",
+      "nombre": "Clínica Risso",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Lince",
+      "direccion": "Arequipa N° 2022 - 2030",
+      "telefono": "995143449",
+      "horario": "24 HORAS",
+      "lat": -12.084988,
+      "lon": -77.034578,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00028244",
+      "nombre": "Clínica Sagrada Familia del Sur",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "San Juan de Miraflores",
+      "direccion": "Buenaventura Aguirre N°1299 Mz.d1, Sub Lt. 01, Zona C2",
+      "telefono": "902786244",
+      "horario": "00:00-24:00",
+      "lat": -12.166449,
+      "lon": -76.961014,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00009886",
+      "nombre": "Clínica San Borja",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "Privado",
       "categoria": "III-1",
-      "distrito": "Jesus Maria",
+      "distrito": "San Borja",
+      "direccion": "Av. Guardia Civil N° 337",
+      "telefono": "001-6355000",
+      "horario": "00:00-24:00",
+      "lat": -12.091798,
+      "lon": -77.008672,
+      "fuentes": [
+        "renipress",
+        "osm"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00009116",
+      "nombre": "Clínica San Felipe S.a.",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "III-1",
+      "distrito": "Jesús María",
       "direccion": "Av. Gregorio Escobedo N° 650",
-      "telefono": "219-0000",
+      "telefono": "(51) 1 - 2190000",
       "horario": "24 HORAS",
       "lat": -12.08605,
       "lon": -77.054066,
@@ -619,34 +1803,170 @@
     },
     {
       "id": "renipress-00014501",
-      "nombre": "Clinica San Gabriel S.a.c.",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
+      "nombre": "Clínica San Gabriel",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "Privado",
       "categoria": "II-2",
       "distrito": "San Miguel",
-      "direccion": "Avenida Av. la Marina 2945-2949-2955-2965 Maranga- San Miguel Distrito San Miguel Provincia Lima Departamento Lima",
-      "telefono": "01-6142222",
+      "direccion": "Av. la Marina 2945-2949-2955-2965 Maranga- San Miguel",
+      "telefono": "(51) 994061549",
       "horario": "24 HORAS",
-      "lat": -12.076367,
-      "lon": -77.09578,
+      "lat": -12.076664,
+      "lon": -77.095721,
       "fuentes": [
         "renipress",
         "osm"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00008271",
+      "nombre": "Clínica San Juan Bautista",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-2",
+      "distrito": "San Juan de Lurigancho",
+      "direccion": "Av. Proceres de la Independencia 1764, Mz. G, Ootes 10-11-20-21 - Urb. las Flores",
+      "telefono": "6104545",
+      "horario": "LUN-DOM 24 HRS",
+      "lat": -12.004119,
+      "lon": -77.006803,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00030432",
+      "nombre": "Clínica San Juan Crisóstomo",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "I-3",
+      "distrito": "Los Olivos",
+      "direccion": "Pj Pmv Confraternidad Aa Hh Juan Pablo II",
+      "telefono": "998432620",
+      "horario": "07:00 - 22:00",
+      "lat": -11.953308,
+      "lon": -77.077682,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": false
+    },
+    {
+      "id": "renipress-00008786",
+      "nombre": "Clínica San Juan de Dios",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-1",
+      "distrito": "San Luis",
+      "direccion": "Av. Nicolás Arriola 3250",
+      "telefono": "(51) 1-3191400",
+      "horario": "7:00 a 19: 00 HORAS",
+      "lat": -12.065503,
+      "lon": -76.989622,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": false
+    },
+    {
+      "id": "renipress-00011401",
+      "nombre": "Clínica San Judas Tadeo",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-2",
+      "distrito": "San Miguel",
+      "direccion": "Calle Manuel Raygada Nº 170 (anexo en Calle Laureano Martínez Nº 140) - Urb el Campillo",
+      "telefono": "219-1100",
+      "horario": "24 HORAS",
+      "lat": -12.079841,
+      "lon": -77.080076,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00012267",
+      "nombre": "Clínica San Marcos",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "San Juan de Lurigancho",
+      "direccion": "Av. Santa Rosa 1719 - Urb. Inca Manco Cápac",
+      "telefono": "(01) 3217196",
+      "horario": "24 HORAS",
+      "lat": -12.001999,
+      "lon": -76.999488,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00014509",
+      "nombre": "Clínica San Martín",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "San Juan de Lurigancho",
+      "direccion": "Av. Proceres de la Independencia 576",
+      "telefono": "998703939",
+      "horario": "24 HORAS",
+      "lat": -12.022398,
+      "lon": -77.008695,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00009104",
+      "nombre": "Clínica San Miguel Arcángel S.a.c.",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-2",
+      "distrito": "San Juan de Lurigancho",
+      "direccion": "Jr. las Gardenias 754-760 Urb. - los Jasmines",
+      "telefono": "3875457",
+      "horario": "24 HORAS",
+      "lat": -11.970424,
+      "lon": -77.00389,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00036675",
+      "nombre": "Clínica San Pablo la Victoria",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-2",
+      "distrito": "La Victoria",
+      "direccion": "Iquitos",
+      "telefono": "998354183",
+      "horario": "24 Horas",
+      "lat": -12.066041,
+      "lon": -77.03058,
+      "fuentes": [
+        "renipress"
       ],
       "horario24h": true
     },
     {
       "id": "renipress-00009988",
-      "nombre": "Clinica San Pablo",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
+      "nombre": "Clínica San Pablo Sac",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "Privado",
-      "categoria": "II-2",
+      "categoria": "III-1",
       "distrito": "Santiago de Surco",
-      "direccion": "Calle la Conquista 145-urb. el Derby de Monterrico Distrito Santiago de Surco Provincia Lima Departamento Lima",
+      "direccion": "Calle la Conquista 145-urb. el Derby de Monterrico",
       "telefono": "01-6103333",
       "horario": "24 HORAS TODO EL AÑO",
-      "lat": -12.100113,
-      "lon": -76.971695,
+      "lat": -12.100182,
+      "lon": -76.971272,
       "fuentes": [
         "renipress",
         "osm"
@@ -654,71 +1974,277 @@
       "horario24h": true
     },
     {
-      "id": "osm-node-6571278172",
-      "nombre": "Clínica Santa María",
-      "clasificacion": "Clinica",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Calle Las Aguilas 360",
-      "telefono": "+511 4216860",
-      "horario": "24 horas",
-      "lat": -12.103427,
-      "lon": -77.026206,
+      "id": "renipress-00025930",
+      "nombre": "Clínica Sanens",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Surquillo",
+      "direccion": "Prolongación Ricardo Palma",
+      "telefono": "983427471",
+      "horario": "00:00 - 24:00",
+      "lat": -12.119176,
+      "lon": -77.024866,
       "fuentes": [
-        "osm"
+        "renipress"
       ],
       "horario24h": true
     },
     {
-      "id": "osm-node-6696066081",
-      "nombre": "Clínica Santa Martha del Sur",
-      "clasificacion": "Clinica",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida Belisario Suárez 998",
-      "telefono": "+511 6156767",
-      "horario": "24 horas",
-      "lat": -12.163088,
-      "lon": -76.96541,
+      "id": "renipress-00033999",
+      "nombre": "Clínica Sanicen",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Ate",
+      "direccion": "Las Praderas",
+      "telefono": "(51) 942987038",
+      "horario": "00:00 - 24:00",
+      "lat": -12.023223,
+      "lon": -76.914372,
       "fuentes": [
-        "osm"
+        "renipress"
       ],
       "horario24h": true
     },
     {
-      "id": "osm-way-195079449",
-      "nombre": "Clínica Stella Maris",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida Paso de los Andes",
-      "telefono": null,
-      "horario": null,
-      "lat": -12.0708,
-      "lon": -77.059731,
+      "id": "renipress-00020346",
+      "nombre": "Clínica Santa Beatriz",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Jesús María",
+      "direccion": "Jr. Ramón Dagnino Nº 227",
+      "telefono": "01 4800535",
+      "horario": "24 horas",
+      "lat": -12.071686,
+      "lon": -77.038199,
       "fuentes": [
-        "osm"
+        "renipress"
       ],
-      "horario24h": null
+      "horario24h": true
     },
     {
-      "id": "renipress-00010533",
-      "nombre": "Complejo Asistencial Luis Negreiros Vega",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
-      "institucion": "EsSalud",
-      "categoria": "II-2",
-      "distrito": "Callao",
-      "direccion": "Av. Tomas Valle Dra.39 - Urb. Vipol",
-      "telefono": "01-5748989",
+      "id": "renipress-00013383",
+      "nombre": "Clínica Santa Isabel",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "San Borja",
+      "direccion": "Guardia Civil",
+      "telefono": "01-417-4100",
       "horario": "24 HORAS",
-      "lat": -12.015749,
-      "lon": -77.097995,
+      "lat": -12.089397,
+      "lon": -77.007378,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00022113",
+      "nombre": "Clínica Santa Julia",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "La Molina",
+      "direccion": "Avenida Javier Prado Este N° 7118 Urb. Covima",
+      "telefono": "942092201",
+      "horario": "24 HORAS",
+      "lat": -12.065781,
+      "lon": -76.941442,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00012947",
+      "nombre": "Clínica Santa María",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Surquillo",
+      "direccion": "Calle las Águilas No. 360 Urb. Limatambo",
+      "telefono": "993520854",
+      "horario": "24 HORAS",
+      "lat": -12.103412,
+      "lon": -77.026153,
       "fuentes": [
         "renipress",
         "osm"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00018985",
+      "nombre": "Clínica Santa Martha del Sur",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-2",
+      "distrito": "San Juan de Miraflores",
+      "direccion": "Belisario Suárez 998",
+      "telefono": "(01) 615 6767",
+      "horario": "00:00 - 24:00",
+      "lat": -12.163085,
+      "lon": -76.965251,
+      "fuentes": [
+        "renipress",
+        "osm"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00014181",
+      "nombre": "Clínica Servisalud",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Jesús María",
+      "direccion": "Jr.máximo Abril 552",
+      "telefono": "4241810",
+      "horario": "24 HORAS",
+      "lat": -12.071434,
+      "lon": -77.039495,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00009478",
+      "nombre": "Clínica Solidaria la Campiña",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Chorrillos",
+      "direccion": "Tolomeo 142 148",
+      "telefono": "4676518",
+      "horario": "LAS 24 HORAS",
+      "lat": -12.18765,
+      "lon": -77.007764,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00033257",
+      "nombre": "Clínica Solidaria Santa Anita",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Santa Anita",
+      "direccion": "Los Flamencos",
+      "telefono": "01-3629281",
+      "horario": "00:00 - 24:00",
+      "lat": -12.054003,
+      "lon": -76.963741,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00010743",
+      "nombre": "Clínica Stella Maris",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-2",
+      "distrito": "Pueblo Libre",
+      "direccion": "Av. Paso de los Andes Nº 923",
+      "telefono": "4636666",
+      "horario": "08:00 - 00:59",
+      "lat": -12.071398,
+      "lon": -77.059284,
+      "fuentes": [
+        "renipress",
+        "osm"
+      ],
+      "horario24h": false
+    },
+    {
+      "id": "renipress-00008519",
+      "nombre": "Clínica Universitaria",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-1",
+      "distrito": "Comas",
+      "direccion": "Av. Universitaria N° 6062 y Jr. Pagador Nº 137 Urb. Santa Luzmila",
+      "telefono": "5361917",
+      "horario": "24 HORAS",
+      "lat": -11.951336,
+      "lon": -77.059487,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00009144",
+      "nombre": "Clínica Versalles",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-1",
+      "distrito": "Comas",
+      "direccion": "Avenida Túpac Amaru 1801 Urb Huaquillay - Comas",
+      "telefono": "(51) 1-7158787",
+      "horario": "24 HORAS",
+      "lat": -11.945552,
+      "lon": -77.05047,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00009850",
+      "nombre": "Clínica Vesalio",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-2",
+      "distrito": "San Borja",
+      "direccion": "Joseph Thompson",
+      "telefono": "(51) 1-6189999",
+      "horario": "24 HORAS",
+      "lat": -12.106378,
+      "lon": -77.007224,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00011803",
+      "nombre": "Clínica Virgen del Rosario Srl",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Magdalena del Mar",
+      "direccion": "Jr. Castilla N° 976",
+      "telefono": "(51) 989046343",
+      "horario": "24 HORAS",
+      "lat": -12.087817,
+      "lon": -77.072371,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00009250",
+      "nombre": "Clínicas Auna - Sede Bellavista",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-1",
+      "distrito": "Bellavista",
+      "direccion": "Av. las Gaviotas 207 Urb. San José",
+      "telefono": "997537403",
+      "horario": "24 HORAS",
+      "lat": -12.057606,
+      "lon": -77.096704,
+      "fuentes": [
+        "renipress"
       ],
       "horario24h": true
     },
@@ -740,86 +2266,34 @@
       "horario24h": null
     },
     {
-      "id": "renipress-00006153",
-      "nombre": "Daniel Alcides Carrion",
-      "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "MINSA",
-      "categoria": "I-4",
-      "distrito": "Villa Maria del Triunfo",
-      "direccion": "Av. Pachacutec Nº 3470",
-      "telefono": "01-4505684",
-      "horario": "24 HORAS",
-      "lat": -12.177699,
-      "lon": -76.94539,
+      "id": "renipress-00012206",
+      "nombre": "Detecta Clínica",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Surquillo",
+      "direccion": "Av. Angamos Este N° 2688",
+      "telefono": "(51) 217-5100",
+      "horario": "L-D: 24 HORAS",
+      "lat": -12.111764,
+      "lon": -76.99565,
       "fuentes": [
         "renipress"
       ],
       "horario24h": true
     },
     {
-      "id": "renipress-00006175",
-      "nombre": "El Porvenir",
-      "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "MINSA",
-      "categoria": "I-4",
-      "distrito": "La Victoria",
-      "direccion": "Jr. Sebastián Barranca 977",
-      "telefono": "4731100 / 3247768 / 3234538",
+      "id": "renipress-00008318",
+      "nombre": "Essalud - Hospital I Jorge Voto Bernales Corpancho",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "EsSalud",
+      "categoria": "II-1",
+      "distrito": "Santa Anita",
+      "direccion": "Carretera Central Km. 3.5 Nº 1351",
+      "telefono": "3544747",
       "horario": "24 HORAS",
-      "lat": -12.06766,
-      "lon": -77.020907,
-      "fuentes": [
-        "renipress"
-      ],
-      "horario24h": true
-    },
-    {
-      "id": "renipress-00005735",
-      "nombre": "El Progreso",
-      "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "MINSA",
-      "categoria": "I-4",
-      "distrito": "Carabayllo",
-      "direccion": "Avenida Av. Tupac Amaru Nº 2950 (km 22) Distrito Carabayllo Provincia Lima Departamento Lima",
-      "telefono": "5470550",
-      "horario": "8:00 - 8:00",
-      "lat": -11.87554,
-      "lon": -77.016728,
-      "fuentes": [
-        "renipress"
-      ],
-      "horario24h": false
-    },
-    {
-      "id": "renipress-00008292",
-      "nombre": "Enfermeria de Cadetes de la Escuela Militar de Chorrillos",
-      "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "Sanidad del Ejercito",
-      "categoria": "I-4",
-      "distrito": "Chorrillos",
-      "direccion": "Avenida Escuela Militar S/n Chorrillos S/n Avenida Escuela Militar S/n Chorrillos San Borja Lima",
-      "telefono": "2512933",
-      "horario": "24 HORAS",
-      "lat": -12.160129,
-      "lon": -77.018941,
-      "fuentes": [
-        "renipress",
-        "osm"
-      ],
-      "horario24h": true
-    },
-    {
-      "id": "renipress-00007733",
-      "nombre": "Especializado de Salud Mental Honorio Delgado-hideyo Noguchi",
-      "clasificacion": "Institutos de Salud Especializados",
-      "institucion": "MINSA",
-      "categoria": "III-2",
-      "distrito": "San Martin de Porres",
-      "direccion": "Jr. Eloy Espinoza Saldaña 709 - Urb. Palao",
-      "telefono": "6149200",
-      "horario": "24 HORAS",
-      "lat": -12.019918,
-      "lon": -77.055435,
+      "lat": -12.047423,
+      "lon": -76.947352,
       "fuentes": [
         "renipress",
         "osm"
@@ -828,30 +2302,64 @@
     },
     {
       "id": "renipress-00008489",
-      "nombre": "Essalud - Hospital II Suárez Angamos",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
+      "nombre": "Essalud - Hospital III Suárez Angamos",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "EsSalud",
       "categoria": "II-2",
       "distrito": "Miraflores",
       "direccion": "Av. Angamos Este Nº 261",
-      "telefono": "2411950",
-      "horario": "08:00 - 20:00",
-      "lat": -12.113623,
-      "lon": -77.027993,
+      "telefono": "(51) 1-2411950",
+      "horario": "00:00 - 24:00",
+      "lat": -12.113469,
+      "lon": -77.028095,
       "fuentes": [
         "renipress",
         "osm"
       ],
-      "horario24h": false
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00009145",
+      "nombre": "Hogar Clínica Monte Sinai",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Lince",
+      "direccion": "Jr. Garcilaso de la Vega 1799",
+      "telefono": "990157818",
+      "horario": "24 HORAS",
+      "lat": -12.084483,
+      "lon": -77.04062,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00010827",
+      "nombre": "Hogar de la Madre Clínica-hospital",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Otro",
+      "categoria": "II-E",
+      "distrito": "Miraflores",
+      "direccion": "Gervasio Santillana Nº 260",
+      "telefono": "01 4402800",
+      "horario": "24 horas",
+      "lat": -12.104419,
+      "lon": -77.029584,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
     },
     {
       "id": "renipress-00018319",
-      "nombre": "Hospital Alberto Leopoldo Barton Thompson",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
-      "institucion": "EsSalud",
+      "nombre": "Hospital Alberto Leonardo Barton Thompson",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
       "categoria": "II-2",
       "distrito": "Callao",
-      "direccion": "Avenida Argentina 3525 Callao",
+      "direccion": "Avenida Argentina 3525",
       "telefono": "2074700",
       "horario": "24 HORAS",
       "lat": -12.049196,
@@ -863,31 +2371,14 @@
       "horario24h": true
     },
     {
-      "id": "osm-way-391950856",
-      "nombre": "Hospital Augusto B. Leguía",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Jirón San Germán",
-      "telefono": null,
-      "horario": null,
-      "lat": -12.035178,
-      "lon": -77.033827,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
-    },
-    {
       "id": "renipress-00008317",
-      "nombre": "Hospital Aurelio Diaz Ufano y Peral",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
+      "nombre": "Hospital Aurelio Díaz Ufano y Peral",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "EsSalud",
       "categoria": "II-1",
       "distrito": "San Juan de Lurigancho",
       "direccion": "Calle Majes S/n G-11 - Urb. los Pinos",
-      "telefono": "4594857",
+      "telefono": "01-5313469",
       "horario": "24 HORAS",
       "lat": -11.968478,
       "lon": -76.995567,
@@ -900,15 +2391,33 @@
     {
       "id": "renipress-00007632",
       "nombre": "Hospital Carlos Lanfranco la Hoz",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "MINSA",
       "categoria": "II-2",
       "distrito": "Puente Piedra",
-      "direccion": "Av. Saenz Peña - Cuadra 6 S/n",
-      "telefono": "5481799 / 5481898",
+      "direccion": "Av. Sáenz Peña - Cuadra 6 S/n",
+      "telefono": "01548-2010; 5485334;",
       "horario": "24 HORAS",
       "lat": -11.86318,
       "lon": -77.079335,
+      "fuentes": [
+        "renipress",
+        "osm"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00010751",
+      "nombre": "Hospital Central de la Fuerza Aérea del Perú",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Sanidad de la FAP",
+      "categoria": "III-1",
+      "distrito": "Miraflores",
+      "direccion": "Av. Aramburu 2da. Cuadra S/n",
+      "telefono": "01-5134300",
+      "horario": "24 HORAS",
+      "lat": -12.103423,
+      "lon": -77.029825,
       "fuentes": [
         "renipress",
         "osm"
@@ -939,7 +2448,7 @@
       "institucion": null,
       "categoria": null,
       "distrito": null,
-      "direccion": "Avenida Tomas Valle",
+      "direccion": "Avenida Tomás Valle",
       "telefono": "+51 1 7861109",
       "horario": null,
       "lat": -12.020043,
@@ -984,35 +2493,68 @@
       "horario24h": null
     },
     {
-      "id": "renipress-00006211",
-      "nombre": "Hospital de Apoyo Santa Rosa",
-      "clasificacion": "Hospitales o Clinicas de Atencion Especializada",
-      "institucion": "MINSA",
-      "categoria": "III-1",
-      "distrito": "Pueblo Libre",
-      "direccion": "Av. Bolivar S/n Cuadra 8",
-      "telefono": "6158200",
+      "id": "renipress-00036819",
+      "nombre": "Hospital Cire Intervencionistas",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Magdalena del Mar",
+      "direccion": "Libertad",
+      "telefono": "951307126",
       "horario": "24 HORAS",
-      "lat": -12.071602,
-      "lon": -77.061065,
+      "lat": -12.0887,
+      "lon": -77.06813,
       "fuentes": [
-        "renipress",
-        "osm"
+        "renipress"
       ],
       "horario24h": true
     },
     {
-      "id": "renipress-00005883",
-      "nombre": "Hospital de Baja Complejidad Huaycan",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
-      "institucion": "MINSA",
+      "id": "renipress-00012975",
+      "nombre": "Hospital Cl Especialidades Médicas",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
       "categoria": "II-1",
-      "distrito": "Ate",
-      "direccion": "Av José C.mariátegui S/n Zona B - A.h.huaycán",
-      "telefono": "3716797",
+      "distrito": "San Borja",
+      "direccion": "Jr Eduardo Ordoñez 468",
+      "telefono": "4120902",
+      "horario": "00:00 - 23:59",
+      "lat": -12.105942,
+      "lon": -77.001521,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": false
+    },
+    {
+      "id": "renipress-00024178",
+      "nombre": "Hospital Clinic Novasalud",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Villa el Salvador",
+      "direccion": "Sector 2, Grupo Residencial 10",
+      "telefono": "999000745",
       "horario": "24 HORAS",
-      "lat": -12.015889,
-      "lon": -76.820118,
+      "lat": -12.214428,
+      "lon": -76.937761,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00008502",
+      "nombre": "Hospital de Emergencias Grau",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "EsSalud",
+      "categoria": "II-2",
+      "distrito": "Lima",
+      "direccion": "Avenida Grau N° 351",
+      "telefono": "01-5728800",
+      "horario": "00:00 - 24:00",
+      "lat": -12.058957,
+      "lon": -77.031278,
       "fuentes": [
         "renipress",
         "osm"
@@ -1021,16 +2563,16 @@
     },
     {
       "id": "renipress-00006213",
-      "nombre": "Hospital de Emergencias Jose Casimiro Ulloa",
-      "clasificacion": "Hospitales o Clinicas de Atencion Especializada",
+      "nombre": "Hospital de Emergencias José Casimiro Ulloa",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
       "institucion": "MINSA",
       "categoria": "III-E",
       "distrito": "Miraflores",
-      "direccion": "Avenida Av. Roosvelt N° 6355 (ex Av. Republica de Panama) Av. Roosvelt N° 6355 (ex Av. Republica de Panama) Miraflores Lima",
-      "telefono": "4443177",
-      "horario": "24 HORAS DEL DIA",
-      "lat": -12.128211,
-      "lon": -77.018062,
+      "direccion": "Av. Roosvelt N° 6355 (ex Av. República de Panamá)",
+      "telefono": "012040900",
+      "horario": "LUNES A DOMINGO 24 HORAS ATENCION DE EMERGENCIAS",
+      "lat": -12.128106,
+      "lon": -77.017738,
       "fuentes": [
         "renipress",
         "osm"
@@ -1039,14 +2581,14 @@
     },
     {
       "id": "renipress-00006212",
-      "nombre": "Hospital de Emergencias Pediatricas",
-      "clasificacion": "Hospitales o Clinicas de Atencion Especializada",
+      "nombre": "Hospital de Emergencias Pediátricas",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
       "institucion": "MINSA",
       "categoria": "III-E",
       "distrito": "La Victoria",
-      "direccion": "Avenida Av Grau 854 - Prolong Jr Huamanga 147 Distrito la Victoria Provincia Lima Departamento Lima",
-      "telefono": "2158838; 4749810",
-      "horario": "24 HORAS",
+      "direccion": "Av Grau 854 - Prolong Jr Huamanga 147",
+      "telefono": "2158838; 4749790",
+      "horario": "LUNES A DOMINGO 24 HORAS ATENCION DE EMERGENCIAS",
       "lat": -12.058171,
       "lon": -77.021729,
       "fuentes": [
@@ -1056,25 +2598,26 @@
       "horario24h": true
     },
     {
-      "id": "osm-way-372661035",
-      "nombre": "Hospital de Emergencias Villa El Salvador",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida 200 millas",
-      "telefono": "+511 6409875",
-      "horario": null,
-      "lat": -12.232083,
-      "lon": -76.934866,
+      "id": "renipress-00023159",
+      "nombre": "Hospital de Emergencias Villa el Salvador",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "MINSA",
+      "categoria": "III-1",
+      "distrito": "Villa el Salvador",
+      "direccion": "Pastor Sevilla",
+      "telefono": "(51) 1-6409875",
+      "horario": "LUNES A DOMINGO 24 HORAS ATENCION DE EMERGENCIAS",
+      "lat": -12.2326,
+      "lon": -76.933667,
       "fuentes": [
+        "renipress",
         "osm"
       ],
-      "horario24h": null
+      "horario24h": true
     },
     {
       "id": "osm-way-1525966280",
-      "nombre": "Hospital de Especialidades Quirurgicas San Juan de Miraflores",
+      "nombre": "Hospital de Especialidades Quirúrgicas San Juan de Miraflores",
       "clasificacion": "Hospital",
       "institucion": null,
       "categoria": null,
@@ -1090,21 +2633,39 @@
       "horario24h": null
     },
     {
+      "id": "renipress-00005883",
+      "nombre": "Hospital de Huaycán",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "MINSA",
+      "categoria": "II-1",
+      "distrito": "Ate",
+      "direccion": "José C.mariátegui S/n Zona B - A.h.huaycán",
+      "telefono": "3716797",
+      "horario": "24 HORAS",
+      "lat": -12.015889,
+      "lon": -76.820118,
+      "fuentes": [
+        "renipress",
+        "osm"
+      ],
+      "horario24h": true
+    },
+    {
       "id": "renipress-00010258",
-      "nombre": "Hospital de la Base Naval del Callao",
+      "nombre": "Hospital de la Base Naval del Callao \"pmum\"",
       "clasificacion": "Centros de Salud Con Camas de Internamiento",
       "institucion": "Sanidad de la Marina",
       "categoria": "I-4",
       "distrito": "Callao",
       "direccion": "Av. Contralmirante Mora S/n Base Naval del Callao",
-      "telefono": "2016230",
-      "horario": "8:00 - 17:00",
+      "telefono": "(51) 1- 2016230",
+      "horario": "24 HORAS",
       "lat": -12.035018,
       "lon": -77.137372,
       "fuentes": [
         "renipress"
       ],
-      "horario24h": false
+      "horario24h": true
     },
     {
       "id": "osm-node-2703608474",
@@ -1124,17 +2685,34 @@
       "horario24h": false
     },
     {
+      "id": "renipress-00033381",
+      "nombre": "Hospital de Lima Este -vitarte",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "MINSA",
+      "categoria": "III-E",
+      "distrito": "Ate",
+      "direccion": "Asociación - la Estrella .avenida - José Carlos Mariátegui",
+      "telefono": "4172923",
+      "horario": "LUNES A DOMINGO 24 HORAS ATENCION DE EMERGENCIAS",
+      "lat": -12.026134,
+      "lon": -76.917308,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
       "id": "renipress-00005947",
-      "nombre": "Hospital de Mediana Complejidad Jose Agurto Tello",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
+      "nombre": "Hospital de Mediana Complejidad José Agurto Tello",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "MINSA",
       "categoria": "II-2",
       "distrito": "Lurigancho",
       "direccion": "Jr. Arequipa 214-218",
-      "telefono": "3613300",
+      "telefono": "(51) 1-4183232",
       "horario": "24 HORAS",
-      "lat": -11.934447,
-      "lon": -76.693699,
+      "lat": -11.934195,
+      "lon": -76.693495,
       "fuentes": [
         "renipress",
         "osm"
@@ -1148,7 +2726,7 @@
       "institucion": null,
       "categoria": null,
       "distrito": null,
-      "direccion": "Jirón Andres Vigil 535",
+      "direccion": "Jirón Andrés Vigil 535",
       "telefono": "+51 1 4650048",
       "horario": null,
       "lat": -12.063179,
@@ -1161,11 +2739,11 @@
     {
       "id": "renipress-00007126",
       "nombre": "Hospital de Ventanilla",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "Gobierno Regional",
       "categoria": "II-1",
       "distrito": "Ventanilla",
-      "direccion": "Av. Pedro Beltran Calle 3 S/n (ref. Al Costado Co",
+      "direccion": "Av. Pedro Beltrán Calle 3 S/n (ref. Al Costado Co",
       "telefono": "ACTUALIZAR",
       "horario": "24 HORAS",
       "lat": -11.872983,
@@ -1177,83 +2755,31 @@
       "horario24h": true
     },
     {
-      "id": "renipress-00010098",
-      "nombre": "Hospital Ejercito Peruano",
-      "clasificacion": "Hospitales o Clinicas de Atencion Especializada",
-      "institucion": "Sanidad del Ejercito",
-      "categoria": "II-1",
-      "distrito": "Chorrillos",
-      "direccion": "Avenida Av. Escuela Militar S/n Av. Escuela Militar S/n Chorrillos Lima",
-      "telefono": "2523218",
-      "horario": "24 HORAS",
-      "lat": -12.160129,
-      "lon": -77.018941,
+      "id": "renipress-00010434",
+      "nombre": "Hospital Geriátrico Iie San Isidro Labrador - Essalud",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "EsSalud",
+      "categoria": "II-E",
+      "distrito": "Santa Anita",
+      "direccion": "Av. Carretera Central 1345, Km. 3.5",
+      "telefono": "(01) 5160409",
+      "horario": "24 horas",
+      "lat": -12.047578,
+      "lon": -76.947995,
       "fuentes": [
         "renipress"
       ],
       "horario24h": true
     },
     {
-      "id": "osm-way-467541158",
-      "nombre": "Hospital Essalud II Vitarte",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Jirón San Martín de Porres 265",
-      "telefono": "+51 4942983;+51 1 4942999",
-      "horario": null,
-      "lat": -12.02706,
-      "lon": -76.92372,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
-    },
-    {
-      "id": "renipress-00010751",
-      "nombre": "Hospital Fuerza Aerea del Peru",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
-      "institucion": "Sanidad de la FAP",
-      "categoria": "III-1",
-      "distrito": "Miraflores",
-      "direccion": "Av. Aramburu 2da. Cuadra S/n",
-      "telefono": "01-5134300",
-      "horario": "24 HORAS",
-      "lat": -12.103423,
-      "lon": -77.029825,
-      "fuentes": [
-        "renipress",
-        "osm"
-      ],
-      "horario24h": true
-    },
-    {
-      "id": "osm-way-866156340",
-      "nombre": "Hospital Geriátrico San José",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Jirón Mariscal Ramón Castilla 590",
-      "telefono": null,
-      "horario": "Mo-Fr 07:45-17:15; Sa 08:30-20:00",
-      "lat": -12.086861,
-      "lon": -77.080603,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": false
-    },
-    {
       "id": "renipress-00018580",
       "nombre": "Hospital Guillermo Kaelin de la Fuente",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
-      "institucion": "EsSalud",
-      "categoria": null,
-      "distrito": "Villa Maria del Triunfo",
-      "direccion": "Avenida Pp.jj. Nueva Esperanza Mz 1b Sublote 1 Pabellon 1 Cruce Av. 26 de Noviembre C/ Av Defensores de Lima Pp.jj. Nueva Esperanza Mz 1b Sublote 1 Pabellon 1 Cruce Av. 26 de Noviembre C/ Av Defensores de Lima Villa Maria del Triunfo Lima",
-      "telefono": "01-2074700",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-2",
+      "distrito": "Villa María del Triunfo",
+      "direccion": "Pp.jj. Nueva Esperanza Mz 1b Sublote 1 Pabellon 1 Cruce Av. 26 de Noviembre C/ Av Defensores de Lima",
+      "telefono": "(51)1-2074700",
       "horario": "24 HORAS",
       "lat": -12.178288,
       "lon": -76.940599,
@@ -1265,14 +2791,14 @@
     },
     {
       "id": "renipress-00005948",
-      "nombre": "Hospital Hermilio Valdizan",
-      "clasificacion": "Hospitales o Clinicas de Atencion Especializada",
+      "nombre": "Hospital Hermilio Valdizán",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
       "institucion": "MINSA",
-      "categoria": "III-1",
+      "categoria": "III-E",
       "distrito": "Santa Anita",
-      "direccion": "Carretera Central Km 3.5 Santa Anita Distrito Santa Anita Provincia Lima Departamento Lima",
+      "direccion": "Carretera Central Km 3.5 Santa Anita",
       "telefono": "(51) 1-4942410",
-      "horario": "24 HORAS",
+      "horario": "LUNES A DOMINGO 24 HORAS ATENCION DE EMERGENCIAS",
       "lat": -12.046827,
       "lon": -76.945497,
       "fuentes": [
@@ -1284,13 +2810,13 @@
     {
       "id": "renipress-00010135",
       "nombre": "Hospital I Carlos Alcantara Butterfield",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "EsSalud",
-      "categoria": "II-1",
+      "categoria": "II-2",
       "distrito": "La Molina",
       "direccion": "Av. los Constructores 1201 - Urb. Covima",
-      "telefono": "2656000",
-      "horario": "24 HORAS",
+      "telefono": "013492288",
+      "horario": "00:00 - 24:00",
       "lat": -12.062131,
       "lon": -76.945544,
       "fuentes": [
@@ -1300,17 +2826,17 @@
       "horario24h": true
     },
     {
-      "id": "renipress-00008671",
-      "nombre": "Hospital I Marino Molina Scippa",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
+      "id": "renipress-00027565",
+      "nombre": "Hospital I Marino Molina Scippa - Essalud",
+      "clasificacion": "",
       "institucion": "EsSalud",
       "categoria": "II-1",
       "distrito": "Comas",
-      "direccion": "Av. Guillermo de la Fuente No 515 Urb. Santa Luzmila",
-      "telefono": "5374552 / 5374316 /5374313",
+      "direccion": "Guillermo de la Fuente",
+      "telefono": "5374552 Anexo 5503",
       "horario": "24 HORAS",
-      "lat": -11.943809,
-      "lon": -77.058242,
+      "lat": -11.943567,
+      "lon": -77.057848,
       "fuentes": [
         "renipress",
         "osm"
@@ -1320,11 +2846,11 @@
     {
       "id": "renipress-00008564",
       "nombre": "Hospital I Octavio Mongrut Muñoz",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "EsSalud",
       "categoria": "II-1",
       "distrito": "San Miguel",
-      "direccion": "Av Parque de las Leyendas 255",
+      "direccion": "Parque de las Leyendas",
       "telefono": "3198060",
       "horario": "24 HORAS",
       "lat": -12.065961,
@@ -1336,17 +2862,17 @@
       "horario24h": true
     },
     {
-      "id": "renipress-00008741",
-      "nombre": "Hospital I Uldarico Rocca Fernandez",
-      "clasificacion": "Hospitales o Clinicas de Atencion Especializada",
+      "id": "renipress-00010533",
+      "nombre": "Hospital II Lima Norte Callao \"luis Negreiros Vega\"",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "EsSalud",
-      "categoria": "II-1",
-      "distrito": "Villa el Salvador",
-      "direccion": "Av.separadora Industrial y Av. Cesar Vallejo",
-      "telefono": "2875266",
+      "categoria": "II-2",
+      "distrito": "Callao",
+      "direccion": "Av. Tomás Valle Dra.39 - Urb. Vipol",
+      "telefono": "01-5748989",
       "horario": "24 HORAS",
-      "lat": -12.210767,
-      "lon": -76.931984,
+      "lat": -12.015749,
+      "lon": -77.097995,
       "fuentes": [
         "renipress",
         "osm"
@@ -1356,12 +2882,12 @@
     {
       "id": "renipress-00009188",
       "nombre": "Hospital II Ramón Castilla",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "EsSalud",
       "categoria": "II-1",
       "distrito": "Lima",
-      "direccion": "Jirón Guillermo Dansey Nº 390 Jirón Guillermo Dansey Nº 390 Lima",
-      "telefono": "01-4251225, 5402",
+      "direccion": "Jirón Guillermo Dansey Nº 390",
+      "telefono": "01-5282970, 5401",
       "horario": "24 HORAS",
       "lat": -12.044341,
       "lon": -77.044033,
@@ -1372,17 +2898,17 @@
       "horario24h": true
     },
     {
-      "id": "renipress-00008502",
-      "nombre": "Hospital III Emergencias Grau",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
+      "id": "renipress-00008353",
+      "nombre": "Hospital II Vitarte - Essalud",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "EsSalud",
-      "categoria": "II-2",
-      "distrito": "Lima",
-      "direccion": "Avenida Grau N° 351",
-      "telefono": "01-4282327",
-      "horario": "00:00 - 24:00",
-      "lat": -12.058957,
-      "lon": -77.031278,
+      "categoria": "II-1",
+      "distrito": "Ate",
+      "direccion": "Jr. San Martín de Portes 265",
+      "telefono": "4942971",
+      "horario": "24 HORAS",
+      "lat": -12.027043,
+      "lon": -76.923695,
       "fuentes": [
         "renipress",
         "osm"
@@ -1390,52 +2916,87 @@
       "horario24h": true
     },
     {
-      "id": "osm-way-517495828",
-      "nombre": "Hospital Jorge Voto Bernales",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": null,
-      "telefono": "+51 1 3544747",
-      "horario": null,
-      "lat": -12.045447,
-      "lon": -76.947239,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
-    },
-    {
-      "id": "renipress-00009886",
-      "nombre": "Hospital La Esperanza del Peru S.a.",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
+      "id": "renipress-00028777",
+      "nombre": "Hospital Kura",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
       "institucion": "Privado",
-      "categoria": "III-1",
-      "distrito": "San Borja",
-      "direccion": "Avenida Av. Guardia Civil N° 337 Av. Guardia Civil N° 337 San Borja Lima",
-      "telefono": "001-4752956",
-      "horario": "9:00 - 20:00",
-      "lat": -12.091798,
-      "lon": -77.008672,
+      "categoria": "I-3",
+      "distrito": "San Martín de Porres",
+      "direccion": "Tantamayo",
+      "telefono": "965690640",
+      "horario": "LUN-DOM: 00:00-23:59",
+      "lat": -11.963526,
+      "lon": -77.093038,
       "fuentes": [
-        "renipress",
-        "osm"
+        "renipress"
       ],
       "horario24h": false
     },
     {
       "id": "renipress-00005987",
-      "nombre": "Hospital Maria Auxiliadora",
-      "clasificacion": "Hospitales o Clinicas de Atencion Especializada",
+      "nombre": "Hospital María Auxiliadora",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "MINSA",
       "categoria": "III-1",
       "distrito": "San Juan de Miraflores",
       "direccion": "Calle Miguel Iglesias N°968",
       "telefono": "01-2171818",
-      "horario": "24 HORAS",
+      "horario": "LUNES A DOMINGO 24 HORAS ATENCIÓN DE EMERGENCIAS",
       "lat": -12.160577,
       "lon": -76.959102,
+      "fuentes": [
+        "renipress",
+        "osm"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00031350",
+      "nombre": "Hospital Médicos Salud",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Santiago de Surco",
+      "direccion": "La Encalada 916 Mz. H2 Lt. 18 - Urb Centro Comercial Monterrico",
+      "telefono": "014496133",
+      "horario": "24 HORAS",
+      "lat": -12.10727,
+      "lon": -76.971623,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00010098",
+      "nombre": "Hospital Militar Geriátrico",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Sanidad del Ejército",
+      "categoria": "II-E",
+      "distrito": "Chorrillos",
+      "direccion": "Av. Escuela Militar S/n",
+      "telefono": "998450569",
+      "horario": "24 HORAS",
+      "lat": -12.162206,
+      "lon": -77.019713,
+      "fuentes": [
+        "renipress",
+        "osm"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00017024",
+      "nombre": "Hospital Militar Luis Arias Schereiber",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Sanidad del Ejército",
+      "categoria": "III-1",
+      "distrito": "Jesús María",
+      "direccion": "Av Faustino Sánchez Carrión S/n (ex. Av Pershin S/n)",
+      "telefono": "01-2193500",
+      "horario": "24 HORAS",
+      "lat": -12.08712,
+      "lon": -77.061979,
       "fuentes": [
         "renipress",
         "osm"
@@ -1479,12 +3040,12 @@
     {
       "id": "renipress-00019787",
       "nombre": "Hospital Municipal los Olivos",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "Municipalidad Distrital",
-      "categoria": null,
+      "categoria": "II-1",
       "distrito": "Los Olivos",
-      "direccion": "Avenida Av Naranjal 318 los Olivos Distrito los Olivos Provincia Lima Departamento Lima",
-      "telefono": "(51) 1-6138282",
+      "direccion": "Av Naranjal 318 los Olivos",
+      "telefono": "(51) 1-7485858",
       "horario": "L-D: 00:00-24:00",
       "lat": -11.97723,
       "lon": -77.065616,
@@ -1513,16 +3074,16 @@
     },
     {
       "id": "renipress-00006218",
-      "nombre": "Hospital Nac. Daniel A. Carrion",
-      "clasificacion": "Hospitales o Clinicas de Atencion Especializada",
+      "nombre": "Hospital Nac. Daniel A. Carrión",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
       "institucion": "Gobierno Regional",
       "categoria": "III-1",
       "distrito": "Bellavista",
       "direccion": "Av. Guardia Chalaca Nº 2176",
       "telefono": "6147474",
       "horario": "24 HORAS",
-      "lat": -12.063792,
-      "lon": -77.124813,
+      "lat": -12.063268,
+      "lon": -77.124118,
       "fuentes": [
         "renipress",
         "osm"
@@ -1532,7 +3093,7 @@
     {
       "id": "renipress-00008265",
       "nombre": "Hospital Nacional Alberto Sabogal Sologuren de la Red Asistencial Sabogal",
-      "clasificacion": "Hospitales o Clinicas de Atencion Especializada",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "EsSalud",
       "categoria": "III-1",
       "distrito": "Bellavista",
@@ -1550,13 +3111,13 @@
     {
       "id": "renipress-00006207",
       "nombre": "Hospital Nacional Arzobispo Loayza",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "MINSA",
       "categoria": "III-1",
       "distrito": "Lima",
       "direccion": "Av. Alfonso Ugarte 848",
-      "telefono": "6144646",
-      "horario": "24 HORAS",
+      "telefono": "015094800",
+      "horario": "LUNES A DOMINGO 24 HORAS ATENCION DE EMERGENCIAS",
       "lat": -12.049845,
       "lon": -77.04256,
       "fuentes": [
@@ -1568,13 +3129,13 @@
     {
       "id": "renipress-00007633",
       "nombre": "Hospital Nacional Cayetano Heredia",
-      "clasificacion": "Hospitales o Clinicas de Atencion Especializada",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
       "institucion": "MINSA",
       "categoria": "III-1",
-      "distrito": "San Martin de Porres",
-      "direccion": "Avenida Av. Honorio Delgado 262 Urb. Ingenieria Av. Honorio Delgado 262 Urb. Ingenieria San Martin de Porres Lima",
+      "distrito": "San Martín de Porres",
+      "direccion": "Av. Honorio Delgado 262 Urb. Ingeniería",
       "telefono": "4820402",
-      "horario": "24 HORAS",
+      "horario": "LUNES A DOMINGO 24 HORAS ATENCION DE EMERGENCIAS",
       "lat": -12.022022,
       "lon": -77.054497,
       "fuentes": [
@@ -1585,14 +3146,14 @@
     },
     {
       "id": "renipress-00006215",
-      "nombre": "Hospital Nacional Docente Madre Niño San Bartolome",
-      "clasificacion": "Hospitales o Clinicas de Atencion Especializada",
+      "nombre": "Hospital Nacional Docente Madre Niño San Bartolomé",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
       "institucion": "MINSA",
-      "categoria": "III-1",
+      "categoria": "III-E",
       "distrito": "Lima",
-      "direccion": "Avenida Av Alfonso Ugarte Nº 825 Lima Cercado Av Alfonso Ugarte Nº 825 Lima Cercado Lima",
-      "telefono": "2010400",
-      "horario": "24 HORAS",
+      "direccion": "Av Alfonso Ugarte Nº 825 Lima Cercado - Anexo : Jr.chota 748",
+      "telefono": "(01) 2010400",
+      "horario": "LUNES A DOMINGO 24 HORAS ATENCIÓN DE EMERGENCIAS",
       "lat": -12.049918,
       "lon": -77.042361,
       "fuentes": [
@@ -1604,15 +3165,15 @@
     {
       "id": "renipress-00006206",
       "nombre": "Hospital Nacional Dos de Mayo",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "MINSA",
       "categoria": "III-1",
       "distrito": "Lima",
       "direccion": "Parque Historia de la Medicina Peruana S/n Altura Cuadra 13 Av Grau",
       "telefono": "3280028 / 3280035",
       "horario": "24 HORAS",
-      "lat": -12.05717,
-      "lon": -77.016269,
+      "lat": -12.055883,
+      "lon": -77.015414,
       "fuentes": [
         "renipress",
         "osm"
@@ -1625,8 +3186,8 @@
       "clasificacion": "Institutos de Salud Especializados",
       "institucion": "EsSalud",
       "categoria": "III-2",
-      "distrito": "Jesus Maria",
-      "direccion": "Jiron Edgardo Rebagliati Nº490",
+      "distrito": "Jesús María",
+      "direccion": "Edgardo Rebagliati",
       "telefono": "01-2654952",
       "horario": "24 HORAS",
       "lat": -12.079868,
@@ -1645,7 +3206,7 @@
       "categoria": "III-2",
       "distrito": "La Victoria",
       "direccion": "Av. Grau Nº 800",
-      "telefono": "13242983",
+      "telefono": "1-3242983",
       "horario": "8.00 - 18.00",
       "lat": -12.058273,
       "lon": -77.022538,
@@ -1657,16 +3218,16 @@
     },
     {
       "id": "renipress-00005946",
-      "nombre": "Hospital Nacional Hipolito Unanue",
-      "clasificacion": "Hospitales o Clinicas de Atencion Especializada",
+      "nombre": "Hospital Nacional Hipólito Unanue",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "MINSA",
       "categoria": "III-1",
       "distrito": "El Agustino",
-      "direccion": "Avenida César Vallejo 1390 - el Agustino Av. César Vallejo 1390 - el Agustino el Agustino Lima",
+      "direccion": "Av. César Vallejo 1390 - el Agustino",
       "telefono": "3625700 / 3627777",
-      "horario": "24 HORAS",
-      "lat": -12.039974,
-      "lon": -76.993575,
+      "horario": "LUNES A DOMINGO 24 HORAS ATENCION DE EMERGENCIAS",
+      "lat": -12.039969,
+      "lon": -76.992582,
       "fuentes": [
         "renipress",
         "osm"
@@ -1675,16 +3236,16 @@
     },
     {
       "id": "renipress-00013591",
-      "nombre": "Hospital Nacional Policia Nacional del Peru Gral Pnp Luis N. Saenz.",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
+      "nombre": "Hospital Nacional Pnp \"luis N. Sáenz\"",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "Sanidad PNP",
       "categoria": "III-1",
-      "distrito": "Jesus Maria",
-      "direccion": "Avenida Brasil Cuadra 26 S/n Avenida Brasil Cuadra 26 S/n Miraflores Lima",
-      "telefono": "01-4630011",
+      "distrito": "Jesús María",
+      "direccion": "Avenida Brasil Cuadra 26 S/n",
+      "telefono": "(51) 980121355",
       "horario": "24 HORAS",
-      "lat": -12.083975,
-      "lon": -77.061108,
+      "lat": -12.084415,
+      "lon": -77.060713,
       "fuentes": [
         "renipress",
         "osm"
@@ -1694,13 +3255,13 @@
     {
       "id": "renipress-00007634",
       "nombre": "Hospital Nacional Sergio E. Bernales",
-      "clasificacion": "Hospitales o Clinicas de Atencion Especializada",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "MINSA",
       "categoria": "III-1",
       "distrito": "Comas",
-      "direccion": "Av. Tupac Amaru Km. 14.5",
-      "telefono": "5580186",
-      "horario": "24 HORAS",
+      "direccion": "Av. Túpac Amaru Km. 14.5",
+      "telefono": "1-5580186",
+      "horario": "LUNES A DOMINGO 24 HORAS ATENCION DE EMERGENCIAS",
       "lat": -11.913834,
       "lon": -77.039518,
       "fuentes": [
@@ -1710,13 +3271,100 @@
       "horario24h": true
     },
     {
+      "id": "renipress-00015078",
+      "nombre": "Hospital Novo Q",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "San Borja",
+      "direccion": "Av. de las Artes Sur",
+      "telefono": "(51) 2244630",
+      "horario": "24 HORAS",
+      "lat": -12.096382,
+      "lon": -77.005618,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00033344",
+      "nombre": "Hospital Novocentral",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Lince",
+      "direccion": "Arequipa",
+      "telefono": "997933260",
+      "horario": "24 HORAS",
+      "lat": -12.082567,
+      "lon": -77.034962,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00009288",
+      "nombre": "Hospital Novogroup",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "San Isidro",
+      "direccion": "Av. Salaverry N° 2665 – 2669, Urb. Contry Club",
+      "telefono": "997 933 260",
+      "horario": "24 HORAS",
+      "lat": -12.09427,
+      "lon": -77.053632,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00016094",
+      "nombre": "Hospital Pnp \"augusto B. Leguía\"",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Sanidad PNP",
+      "categoria": "II-1",
+      "distrito": "Rímac",
+      "direccion": "Psje San German S/n Cuadra 2 - Urb Villacampa",
+      "telefono": "01-4832851",
+      "horario": "24 HORAS",
+      "lat": -12.035178,
+      "lon": -77.033827,
+      "fuentes": [
+        "renipress",
+        "osm"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00014718",
+      "nombre": "Hospital Policial Geriátrico San José",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Sanidad PNP",
+      "categoria": "II-E",
+      "distrito": "San Miguel",
+      "direccion": "Jr Ramón Castilla 590",
+      "telefono": "980121357",
+      "horario": "24 HORAS",
+      "lat": -12.08667,
+      "lon": -77.080672,
+      "fuentes": [
+        "renipress",
+        "osm"
+      ],
+      "horario24h": true
+    },
+    {
       "id": "renipress-00006219",
-      "nombre": "Hospital San Jose",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
+      "nombre": "Hospital San José",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "Gobierno Regional",
       "categoria": "II-2",
       "distrito": "Carmen de la Legua-reynoso",
-      "direccion": "Jirón las Magnolias 475 Distrito Carmen de la Legua-reynoso Provincia Callao Departamento Callao",
+      "direccion": "Jr. las Magnolias 475",
       "telefono": "3197830",
       "horario": "24 HORAS",
       "lat": -12.042734,
@@ -1728,17 +3376,34 @@
       "horario24h": true
     },
     {
-      "id": "renipress-00005617",
-      "nombre": "Hospital San Juan de Lurigancho",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
-      "institucion": "MINSA",
-      "categoria": "II-2",
-      "distrito": "San Juan de Lurigancho",
-      "direccion": "Entre Paradero 10 y 11 de Av. Canto Grande (huascar)",
-      "telefono": "3872300",
+      "id": "renipress-00031313",
+      "nombre": "Hospital Santa Fe",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "I-2",
+      "distrito": "Comas",
+      "direccion": "Santa Rosa",
+      "telefono": "01-4039513",
       "horario": "24 HORAS",
-      "lat": -11.966577,
-      "lon": -77.003057,
+      "lat": -11.914445,
+      "lon": -77.024162,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00008741",
+      "nombre": "Hospital Uldarico Rocca Fernández",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "EsSalud",
+      "categoria": "II-1",
+      "distrito": "Villa el Salvador",
+      "direccion": "Av.separadora Industrial y Av. César Vallejo",
+      "telefono": "2875266",
+      "horario": "24 HORAS",
+      "lat": -12.210767,
+      "lon": -76.931984,
       "fuentes": [
         "renipress",
         "osm"
@@ -1746,32 +3411,15 @@
       "horario24h": true
     },
     {
-      "id": "renipress-00010434",
-      "nombre": "Hospital Seguro Social de Salud - Essalud",
-      "clasificacion": "Hospitales o Clinicas de Atencion Especializada",
-      "institucion": "EsSalud",
-      "categoria": "II-E",
-      "distrito": "Santa Anita",
-      "direccion": "Avenida Av. Carretera Central 1345, Km. 3.5 Distrito Jesus Maria Provincia Lima Departamento Lima",
-      "telefono": "2220526",
-      "horario": "24 HORAS",
-      "lat": -12.047578,
-      "lon": -76.947995,
-      "fuentes": [
-        "renipress"
-      ],
-      "horario24h": true
-    },
-    {
       "id": "renipress-00006214",
-      "nombre": "Hospital Victor Larco Herrera",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
+      "nombre": "Hospital Víctor Larco Herrera",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
       "institucion": "MINSA",
-      "categoria": "III-1",
+      "categoria": "III-E",
       "distrito": "Magdalena del Mar",
-      "direccion": "Av.augusto Perez Aranibar N° 600",
+      "direccion": "El Ejército",
       "telefono": "2615516",
-      "horario": "24 HORAS",
+      "horario": "LUNES A DOMINGO 24 HORAS ATENCIÓN DE EMERGENCIAS",
       "lat": -12.098705,
       "lon": -77.065756,
       "fuentes": [
@@ -1783,20 +3431,20 @@
     {
       "id": "renipress-00005945",
       "nombre": "Hospital Vitarte",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "MINSA",
       "categoria": "II-1",
       "distrito": "Ate",
-      "direccion": "Avenida Nicolas Ayllon 5880-carretera Central Distrito Ate Provincia Lima Departamento Lima",
+      "direccion": "Av. Nicolás Ayllon 5880-carretera Central",
       "telefono": "3514484 / 3516059",
-      "horario": "24 HORAS",
+      "horario": "8:00 - 18:00",
       "lat": -12.026042,
       "lon": -76.919904,
       "fuentes": [
         "renipress",
         "osm"
       ],
-      "horario24h": true
+      "horario24h": false
     },
     {
       "id": "osm-node-5082616122",
@@ -1816,47 +3464,30 @@
       "horario24h": null
     },
     {
-      "id": "osm-node-6577890321",
-      "nombre": "Instituto de Oncología & Radioterapia",
-      "clasificacion": "Clinica",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida Pablo Carriquirry 115",
-      "telefono": "+511 2241598",
-      "horario": "Mo-Fr 08:00-19:00",
-      "lat": -12.090757,
-      "lon": -77.018862,
+      "id": "renipress-00014361",
+      "nombre": "Instituto del Cerebro y la Columna Vertebral",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Miraflores",
+      "direccion": "Alfredo Benavides",
+      "telefono": "6355399",
+      "horario": "24 HRS.",
+      "lat": -12.128245,
+      "lon": -77.004405,
       "fuentes": [
-        "osm"
+        "renipress"
       ],
-      "horario24h": false
-    },
-    {
-      "id": "osm-way-780628452",
-      "nombre": "Instituto de Salud Oral FAP",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Calle Las Tiendas 290",
-      "telefono": null,
-      "horario": null,
-      "lat": -12.103202,
-      "lon": -77.020556,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
+      "horario24h": true
     },
     {
       "id": "renipress-00018011",
-      "nombre": "Instituto Nacional Cardiovascular Carlos Alberto Peschiera Carrillo - Incor",
+      "nombre": "Instituto Nacional Cardiovascular Carlos Alberto Peschiera Carrillo – Incor –essalud",
       "clasificacion": "Institutos de Salud Especializados",
       "institucion": "EsSalud",
-      "categoria": "III-E",
-      "distrito": "Jesus Maria",
-      "direccion": "Jiron Coronel Félix Zegarra Nº.s 397-417-455-465-491-495",
+      "categoria": "III-2",
+      "distrito": "Jesús María",
+      "direccion": "Jirón Coronel Félix Zegarra Nº.s 397-417-455-465-491-495",
       "telefono": "01-4111560",
       "horario": "24 HORAS",
       "lat": -12.076818,
@@ -1868,14 +3499,14 @@
     },
     {
       "id": "renipress-00006209",
-      "nombre": "Instituto Nacional de Ciencias Neurologicas",
+      "nombre": "Instituto Nacional de Ciencias Neurológicas",
       "clasificacion": "Institutos de Salud Especializados",
       "institucion": "MINSA",
       "categoria": "III-2",
       "distrito": "Lima",
       "direccion": "Jr. Ancash 1271 - Lima",
       "telefono": "4117700",
-      "horario": "24 HORAS AREAS CRITI",
+      "horario": "LUNES A DOMINGO 24 HORAS ATENCION DE EMERGENCIAS",
       "lat": -12.046229,
       "lon": -77.01569,
       "fuentes": [
@@ -1886,14 +3517,14 @@
     },
     {
       "id": "renipress-00006210",
-      "nombre": "Instituto Nacional de Enfermedades Neoplasicas",
+      "nombre": "Instituto Nacional de Enfermedades Neoplásicas",
       "clasificacion": "Institutos de Salud Especializados",
       "institucion": "MINSA",
       "categoria": "III-2",
       "distrito": "Surquillo",
-      "direccion": "Av. Angamos Este 2520, Urb. Calera de la Merced",
-      "telefono": "051-2016500",
-      "horario": "24 HORAS",
+      "direccion": "Av. Angamos Este Nº 2520, Urb. Calera de la Merced",
+      "telefono": "01-2016500",
+      "horario": "LUNES A DOMINGO 24 HORAS ATENCIÓN DE EMERGENCIAS",
       "lat": -12.111791,
       "lon": -76.999149,
       "fuentes": [
@@ -1903,39 +3534,39 @@
       "horario24h": true
     },
     {
-      "id": "renipress-00007734",
-      "nombre": "Instituto Nacional de Rehabilitacion \"dra. Adriana Rebaza Flores\" Amistad Peru - Japon",
-      "clasificacion": "Hospitales o Clinicas de Atencion Especializada",
+      "id": "renipress-00006217",
+      "nombre": "Instituto Nacional de Oftalmología Dr. Francisco Contreras Campos",
+      "clasificacion": "Institutos de Salud Especializados",
       "institucion": "MINSA",
-      "categoria": "III-E",
+      "categoria": "III-2",
+      "distrito": "Lima",
+      "direccion": "Tingo María",
+      "telefono": "202-9060",
+      "horario": "LUNES A DOMINGO 24 HORAS ATENCIÓN DE EMERGENCIAS",
+      "lat": -12.051804,
+      "lon": -77.055019,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00007734",
+      "nombre": "Instituto Nacional de Rehabilitación Dra. Adriana Rebaza Flores - Amistad Perú-japon",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "MINSA",
+      "categoria": "III-2",
       "distrito": "Chorrillos",
-      "direccion": "Avenida Av. Defensores del Morro N° 213 - 215 Distrito Chorrillos Provincia Lima Departamento Lima",
+      "direccion": "Prolongación Defensores del Morro Cuadra 2 S/n",
       "telefono": "01-7173200",
-      "horario": "24 HRS.",
-      "lat": -12.192758,
-      "lon": -77.003765,
+      "horario": "LUNES A DOMINGO 24 HORAS ATENCIÓN DE EMERGENCIAS",
+      "lat": -12.192207,
+      "lon": -77.003301,
       "fuentes": [
         "renipress",
         "osm"
       ],
       "horario24h": true
-    },
-    {
-      "id": "osm-way-442795790",
-      "nombre": "Instituto Nacional de Salud",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida Defensores del Morro 2268",
-      "telefono": "+51 1 7480000",
-      "horario": "Mo-Fr 08:00-16:15",
-      "lat": -12.182453,
-      "lon": -77.016556,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": false
     },
     {
       "id": "renipress-00006216",
@@ -1945,10 +3576,28 @@
       "categoria": "III-2",
       "distrito": "Breña",
       "direccion": "Av. Brasil Nº 600",
-      "telefono": "14240808",
-      "horario": "24 HORAS",
+      "telefono": "(51) 330-0066",
+      "horario": "LUNES A DOMINGO 24 HORAS ATENCIÓN DE EMERGENCIAS",
       "lat": -12.065479,
       "lon": -77.045987,
+      "fuentes": [
+        "renipress",
+        "osm"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00007733",
+      "nombre": "Instituto Nacional de Salud Mental \"honorio Delgado - Hideyo Noguchi\"",
+      "clasificacion": "Institutos de Salud Especializados",
+      "institucion": "MINSA",
+      "categoria": "III-2",
+      "distrito": "San Martín de Porres",
+      "direccion": "Jr. Eloy Espinoza Saldaña 709 - Urb. Palao",
+      "telefono": "7485600",
+      "horario": "LUNES A DOMINGO 24 HORAS ATENCION DE EMERGENCIAS",
+      "lat": -12.019918,
+      "lon": -77.055435,
       "fuentes": [
         "renipress",
         "osm"
@@ -1962,11 +3611,11 @@
       "institucion": "MINSA",
       "categoria": "III-2",
       "distrito": "San Borja",
-      "direccion": "Avenida Av la Rosa Toro 1250 Urb Jacaranda II Distrito San Borja Provincia Lima Departamento Lima",
+      "direccion": "Agustín de la Rosa Toro",
       "telefono": "(01) 2300600",
-      "horario": "24 HORAS",
-      "lat": -12.086332,
-      "lon": -76.992406,
+      "horario": "LUNES A DOMINGO 24 HORAS ATENCION DE EMERGENCIAS",
+      "lat": -12.085379,
+      "lon": -76.991937,
       "fuentes": [
         "renipress",
         "osm"
@@ -1980,9 +3629,9 @@
       "institucion": "MINSA",
       "categoria": "III-2",
       "distrito": "Lima",
-      "direccion": "Jirón Jr. Antonio Miroquesada Nº 941 Jr. Antonio Miroquesada Nº 941 Lima",
+      "direccion": "Jr. Antonio Miroquesada Nº 941",
       "telefono": "3280988",
-      "horario": "24 HORAS",
+      "horario": "LUNES A DOMINGO 24 HORAS ATENCIÓN DE EMERGENCIAS",
       "lat": -12.052916,
       "lon": -77.022172,
       "fuentes": [
@@ -1992,171 +3641,69 @@
       "horario24h": true
     },
     {
-      "id": "renipress-00008956",
-      "nombre": "Instituto Neuro Cardiovascular de las Americas S.a.c.",
-      "clasificacion": "Institutos de Salud Especializados",
+      "id": "renipress-00008389",
+      "nombre": "Ipor: Instituto Peruano de Oncología & Radioterapia",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
       "institucion": "Privado",
-      "categoria": "III-2",
-      "distrito": "Miraflores",
-      "direccion": "Avenida 28 de Julio 1331 Avenida 28 de Julio 1331 Miraflores Lima",
-      "telefono": "610-6666",
-      "horario": "24 HORAS",
-      "lat": -12.130455,
-      "lon": -77.019307,
-      "fuentes": [
-        "renipress"
-      ],
-      "horario24h": true
-    },
-    {
-      "id": "renipress-00006152",
-      "nombre": "Jose Carlos Mariategui",
-      "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "MINSA",
-      "categoria": "I-4",
-      "distrito": "Villa Maria del Triunfo",
-      "direccion": "Av. Primavera Cuadra 23 S/n Jose Carlos Mariategui",
-      "telefono": "01-2835952",
-      "horario": "8:00-20:00",
-      "lat": -12.147521,
-      "lon": -76.950802,
-      "fuentes": [
-        "renipress"
-      ],
-      "horario24h": false
-    },
-    {
-      "id": "renipress-00006141",
-      "nombre": "Jose Galvez",
-      "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "MINSA",
-      "categoria": "I-4",
-      "distrito": "Villa Maria del Triunfo",
-      "direccion": "Cruce Calle Arica Con Agricultura S/n",
-      "telefono": "01-2932105",
-      "horario": "24 HORAS",
-      "lat": -12.210562,
-      "lon": -76.907215,
-      "fuentes": [
-        "renipress"
-      ],
-      "horario24h": true
-    },
-    {
-      "id": "renipress-00005821",
-      "nombre": "Los Sureños",
-      "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "MINSA",
-      "categoria": "I-4",
-      "distrito": "Puente Piedra",
-      "direccion": "Coop. Vivienda los Sureños Mz M Lt. 35",
-      "telefono": "548-4194",
-      "horario": "24 HORAS",
-      "lat": -11.887532,
-      "lon": -77.069701,
-      "fuentes": [
-        "renipress"
-      ],
-      "horario24h": true
-    },
-    {
-      "id": "renipress-00017024",
-      "nombre": "Luis Arias Schereiber - Hospital Militar Central",
-      "clasificacion": "Hospitales o Clinicas de Atencion General",
-      "institucion": "Sanidad del Ejercito",
-      "categoria": "III-1",
-      "distrito": "Jesus Maria",
-      "direccion": "Av Faustino Sanchez Carrion S/n (ex. Av Pershin S/n)",
-      "telefono": "01-2193500",
-      "horario": "24 HORAS",
-      "lat": -12.08712,
-      "lon": -77.061979,
+      "categoria": "I-3",
+      "distrito": "San Isidro",
+      "direccion": "Av. Pablo Carriquirry Nº 115",
+      "telefono": "01-2241598",
+      "horario": "7:00 - 20:00 HRS",
+      "lat": -12.090747,
+      "lon": -77.01883,
       "fuentes": [
         "renipress",
         "osm"
       ],
-      "horario24h": true
+      "horario24h": false
     },
     {
-      "id": "renipress-00006079",
-      "nombre": "Lurin",
+      "id": "renipress-00005897",
+      "nombre": "Jicamarca",
       "clasificacion": "Centros de Salud Con Camas de Internamiento",
       "institucion": "MINSA",
       "categoria": "I-4",
-      "distrito": "Lurin",
-      "direccion": "Jirón Grau Nº 370 Jr. Grau Nº 370 Villa el Salvador Lima",
-      "telefono": "014301000/01-4302298",
-      "horario": "24 HORAS",
-      "lat": -12.27367,
-      "lon": -76.869575,
+      "distrito": "Lurigancho",
+      "direccion": "Av.13 de Junio Mz Ñ Lote 2-óvalo Central Jicamarca Anexo 8",
+      "telefono": "7439889 Anexo 4910",
+      "horario": "24 horas",
+      "lat": -11.980767,
+      "lon": -76.942721,
       "fuentes": [
         "renipress"
       ],
       "horario24h": true
     },
     {
-      "id": "renipress-00006196",
-      "nombre": "Magdalena",
+      "id": "renipress-00037136",
+      "nombre": "Maternidad Sánchez",
       "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "MINSA",
+      "institucion": "Privado",
       "categoria": "I-4",
-      "distrito": "Magdalena del Mar",
-      "direccion": "Jr. Junín 322",
-      "telefono": "4615630 / 4603920 / 4620139",
-      "horario": "24 HORAS",
-      "lat": -12.088694,
-      "lon": -77.068627,
+      "distrito": "San Juan de Lurigancho",
+      "direccion": "Los Amelos",
+      "telefono": "944568633",
+      "horario": "L-D 00:00 - 24:00",
+      "lat": -12.006369,
+      "lon": -77.010829,
       "fuentes": [
         "renipress"
       ],
       "horario24h": true
     },
     {
-      "id": "renipress-00006104",
-      "nombre": "Manuel Barreto",
-      "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "MINSA",
-      "categoria": "I-4",
-      "distrito": "San Juan de Miraflores",
-      "direccion": "Jr. Manuel Barreto S/n Zona K-ciudad de Dios",
-      "telefono": "01-2768015",
-      "horario": "24 HORAS",
-      "lat": -12.152256,
-      "lon": -76.968442,
-      "fuentes": [
-        "renipress"
-      ],
-      "horario24h": true
-    },
-    {
-      "id": "renipress-00005816",
-      "nombre": "Materno Infantil Dr. Enrique Martin Altuna",
-      "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "MINSA",
-      "categoria": "I-4",
-      "distrito": "Puente Piedra",
-      "direccion": "Asoc VIV e Industrias Virgen de las Nieves Urb Leoncio Prado Mz B Lt. 18a Km 35.5 Panam. Norte",
-      "telefono": "5502097",
-      "horario": "24 HORAS",
-      "lat": -11.837611,
-      "lon": -77.1091,
-      "fuentes": [
-        "renipress"
-      ],
-      "horario24h": true
-    },
-    {
-      "id": "renipress-00007314",
-      "nombre": "Materno Infantil Pachacutec Peru-corea",
-      "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "Gobierno Regional",
-      "categoria": "I-4",
-      "distrito": "Ventanilla",
-      "direccion": "Otros Mz. X Lte. 1 Aa.hh Hiroshima Distrito Ventanilla Provincia Callao Departamento Callao",
-      "telefono": "996499790",
-      "horario": "24 HORAS",
-      "lat": -11.83266,
-      "lon": -77.141904,
+      "id": "renipress-00031123",
+      "nombre": "Medicentro San Marcos",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Ate",
+      "direccion": "Carretera Central Km 16.5",
+      "telefono": "995773543",
+      "horario": "00:00 - 24:00",
+      "lat": -12.000275,
+      "lon": -76.837821,
       "fuentes": [
         "renipress"
       ],
@@ -2169,83 +3716,32 @@
       "institucion": "MINSA",
       "categoria": "I-4",
       "distrito": "Chaclacayo",
-      "direccion": "Carretera Central Kilometro 19.5 - Coop.viv. Miguel Grau Distrito Chaclacayo Provincia Lima Departamento Lima",
-      "telefono": "3593231 / 3590331",
-      "horario": "24 HORAS",
+      "direccion": "Carretera Central Kilometro 19.5 - Coop.viv. Miguel Grau",
+      "telefono": "7439889",
+      "horario": "0:00 - 24:00",
       "lat": -11.987051,
       "lon": -76.813638,
       "fuentes": [
         "renipress"
       ],
-      "horario24h": true
+      "horario24h": false
     },
     {
-      "id": "renipress-00006217",
-      "nombre": "Nacional de Oftalmologia",
-      "clasificacion": "Institutos de Salud Especializados",
-      "institucion": "MINSA",
-      "categoria": "III-2",
-      "distrito": "Lima",
-      "direccion": "Avenida Av. Tingo María Nº 398 Distrito Lima Provincia Lima Departamento Lima",
-      "telefono": "202-9060",
-      "horario": "24 HORAS",
-      "lat": -12.051804,
-      "lon": -77.055019,
-      "fuentes": [
-        "renipress"
-      ],
-      "horario24h": true
-    },
-    {
-      "id": "renipress-00006228",
-      "nombre": "Nestor Gambetta",
+      "id": "renipress-00024177",
+      "nombre": "Perimedic",
       "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "Gobierno Regional",
+      "institucion": "Privado",
       "categoria": "I-4",
-      "distrito": "Callao",
-      "direccion": "Av. Alameda S/n Pp.jj. Gambetta Alta",
-      "telefono": "4200286",
-      "horario": "24 HORAS",
-      "lat": -12.042536,
-      "lon": -77.120245,
+      "distrito": "Comas",
+      "direccion": "18 de Enero",
+      "telefono": "997031472",
+      "horario": "L-D 08:00 - 20:00",
+      "lat": -11.971953,
+      "lon": -77.059491,
       "fuentes": [
         "renipress"
       ],
-      "horario24h": true
-    },
-    {
-      "id": "renipress-00006107",
-      "nombre": "Ollantay",
-      "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "MINSA",
-      "categoria": "I-4",
-      "distrito": "San Juan de Miraflores",
-      "direccion": "Av. Prolongacion Gabriel Torres S/n. Pamplona Alta",
-      "telefono": "01-2851295",
-      "horario": "24 HORAS",
-      "lat": -12.135808,
-      "lon": -76.963548,
-      "fuentes": [
-        "renipress"
-      ],
-      "horario24h": true
-    },
-    {
-      "id": "renipress-00005842",
-      "nombre": "Piedra Liza",
-      "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "MINSA",
-      "categoria": "I-4",
-      "distrito": "Rimac",
-      "direccion": "Av. Santa Rosa S/n - Barrio Fiscal Piedra Liza",
-      "telefono": "4819920 -3820328",
-      "horario": "24 HORAS",
-      "lat": -12.032531,
-      "lon": -77.012911,
-      "fuentes": [
-        "renipress"
-      ],
-      "horario24h": true
+      "horario24h": false
     },
     {
       "id": "osm-way-391908588",
@@ -2266,7 +3762,7 @@
     },
     {
       "id": "osm-way-468780933",
-      "nombre": "Policlinico Hna. María Donrose Sutmoller",
+      "nombre": "Policlínico Hna. María Donrose Sutmoller",
       "clasificacion": "Hospital",
       "institucion": null,
       "categoria": null,
@@ -2284,7 +3780,7 @@
     {
       "id": "osm-way-439055671",
       "nombre": "Policlínico Laura Caller I",
-      "clasificacion": "Clinica",
+      "clasificacion": "Clínica",
       "institucion": null,
       "categoria": null,
       "distrito": null,
@@ -2300,9 +3796,9 @@
     },
     {
       "id": "renipress-00018171",
-      "nombre": "Policlinico Militar Chorrillos",
+      "nombre": "Policlínico Militar Chorrillos",
       "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "Sanidad del Ejercito",
+      "institucion": "Sanidad del Ejército",
       "categoria": "I-4",
       "distrito": "Chorrillos",
       "direccion": "Av: Escuela Militar S/n Villa Militar Oeste",
@@ -2322,7 +3818,7 @@
       "institucion": null,
       "categoria": null,
       "distrito": null,
-      "direccion": "Jirón Manco Capac 202",
+      "direccion": "Jirón Manco Cápac 202",
       "telefono": null,
       "horario": null,
       "lat": -12.034073,
@@ -2350,17 +3846,17 @@
       "horario24h": null
     },
     {
-      "id": "renipress-00005644",
-      "nombre": "Rimac",
-      "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "MINSA",
-      "categoria": "I-4",
-      "distrito": "Rimac",
-      "direccion": "Pasaje San German Nº 270 Urb. Villacampa  Rimac",
-      "telefono": "481-2895",
-      "horario": "24 HORAS",
-      "lat": -12.03434,
-      "lon": -77.033661,
+      "id": "renipress-00008258",
+      "nombre": "R.e.c.sr Ltda-clínica Cabani",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "San Borja",
+      "direccion": "Av Guardia Civil 627",
+      "telefono": "(51) 1 4750800",
+      "horario": "24HRS",
+      "lat": -12.095989,
+      "lon": -77.010632,
       "fuentes": [
         "renipress"
       ],
@@ -2373,8 +3869,8 @@
       "institucion": "MINSA",
       "categoria": "I-4",
       "distrito": "Ate",
-      "direccion": "Jirónjose Santos Chocano Cdra.01 S/n - Urb.valdiviezo Número S/n Distrito Ate Provincia Lima Departamento Lima",
-      "telefono": "3264166 / 3260019",
+      "direccion": "Jr.josé Santos Chocano Cdra.01 S/n - Urb.valdiviezo",
+      "telefono": "743 9889 Anexo 3910",
       "horario": "24 HORAS",
       "lat": -12.060061,
       "lon": -76.996408,
@@ -2391,62 +3887,11 @@
       "institucion": "MINSA",
       "categoria": "I-4",
       "distrito": "Santa Anita",
-      "direccion": "Calle los Mochicas S/n Parque Lampa de Oro Coop.chancas de Andahuaylas-santa Anita Número S/n Distrito Santa Anita Provincia Lima Departamento Lima",
-      "telefono": "362-0927",
+      "direccion": "Calle los Mochicas S/n Parque Lampa de Oro Coop.chancas de Andahuaylas-santa Anita",
+      "telefono": "743 9889 anexo 3760",
       "horario": "24 HORAS",
       "lat": -12.041362,
       "lon": -76.969171,
-      "fuentes": [
-        "renipress"
-      ],
-      "horario24h": true
-    },
-    {
-      "id": "renipress-00005817",
-      "nombre": "Santa Rosa",
-      "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "MINSA",
-      "categoria": "I-4",
-      "distrito": "Puente Piedra",
-      "direccion": "Aa.hh. Santa Rosa, Mz. 50, Lote Pm - Av. Santa Rosa",
-      "telefono": "01-548-1079",
-      "horario": "24 HORAS",
-      "lat": -11.874827,
-      "lon": -77.081693,
-      "fuentes": [
-        "renipress"
-      ],
-      "horario24h": true
-    },
-    {
-      "id": "osm-way-435318168",
-      "nombre": "Sede San Isidro",
-      "clasificacion": "Clinica",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida República de Panamá",
-      "telefono": null,
-      "horario": null,
-      "lat": -12.100642,
-      "lon": -77.019577,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
-    },
-    {
-      "id": "renipress-00008807",
-      "nombre": "Servicio de Sanida-colegio Militar Leoncio Prado",
-      "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "Sanidad del Ejercito",
-      "categoria": "I-2",
-      "distrito": "La Perla",
-      "direccion": "Avenida Costanera 1541",
-      "telefono": "01-4204120",
-      "horario": "24 HORAS",
-      "lat": -12.075771,
-      "lon": -77.118514,
       "fuentes": [
         "renipress"
       ],
@@ -2459,7 +3904,7 @@
       "institucion": null,
       "categoria": null,
       "distrito": null,
-      "direccion": "Avenida Republica de Polonia",
+      "direccion": "Avenida República de Polonia",
       "telefono": "+511 387 0490",
       "horario": "Mo-Sa 08:00-17:00",
       "lat": -11.958567,
@@ -2487,49 +3932,14 @@
       "horario24h": false
     },
     {
-      "id": "renipress-00006164",
-      "nombre": "Tablada de Lurin",
-      "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "MINSA",
-      "categoria": "I-4",
-      "distrito": "Villa Maria del Triunfo",
-      "direccion": "Av. Republica y Billingurst S/n 2do Sector",
-      "telefono": "01-2952021",
-      "horario": "24 HORAS",
-      "lat": -12.191033,
-      "lon": -76.927452,
-      "fuentes": [
-        "renipress"
-      ],
-      "horario24h": true
-    },
-    {
-      "id": "renipress-00005791",
-      "nombre": "Tahuantinsuyo Bajo",
-      "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "MINSA",
-      "categoria": "I-4",
-      "distrito": "Independencia",
-      "direccion": "Avenida Av. Chinchaysuyo Cuadra 4 - Urb. Tahuantinsuyo Distrito Independencia Provincia Lima Departamento Lima",
-      "telefono": "5268027",
-      "horario": "24 HORAS",
-      "lat": -11.978466,
-      "lon": -77.052983,
-      "fuentes": [
-        "renipress",
-        "osm"
-      ],
-      "horario24h": true
-    },
-    {
       "id": "renipress-00005978",
       "nombre": "Tambo Viejo",
       "clasificacion": "Centros de Salud Con Camas de Internamiento",
       "institucion": "MINSA",
       "categoria": "I-4",
       "distrito": "Cieneguilla",
-      "direccion": "Avenida Av. Manco Capac S/n - Zona A - Tambo Viejo-cieneguilla S/n Av. Manco Capac S/n - Zona A - Tambo Viejo-cieneguilla Lima",
-      "telefono": "4798849",
+      "direccion": "Manco Cápac Mz e Lt 4 - Zona C - Tambo Viejo-cieneguilla",
+      "telefono": "7439889 anexo 4460",
       "horario": "24 HORAS",
       "lat": -12.111047,
       "lon": -76.818267,
@@ -2539,19 +3949,20 @@
       "horario24h": true
     },
     {
-      "id": "renipress-00006151",
-      "nombre": "Villa Maria del Triunfo",
-      "clasificacion": "Centros de Salud Con Camas de Internamiento",
+      "id": "renipress-00005617",
+      "nombre": "Unidad Ejecutora Hospital San Juan de Lurigancho",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
       "institucion": "MINSA",
-      "categoria": "I-4",
-      "distrito": "Villa Maria del Triunfo",
-      "direccion": "Av. Pedro Valle S/n (altura Cuadra 18 Av.el Triunfo)",
-      "telefono": "01-4504124",
-      "horario": "24 HORAS DE LUNES A",
-      "lat": -12.15691,
-      "lon": -76.936502,
+      "categoria": "II-2",
+      "distrito": "San Juan de Lurigancho",
+      "direccion": "Entre Paradero 10 y 11 de Av. Canto Grande (huascar)",
+      "telefono": "982738188",
+      "horario": "24 HORAS",
+      "lat": -11.966577,
+      "lon": -77.003057,
       "fuentes": [
-        "renipress"
+        "renipress",
+        "osm"
       ],
       "horario24h": true
     }

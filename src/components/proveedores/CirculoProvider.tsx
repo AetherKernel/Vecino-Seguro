@@ -28,7 +28,13 @@ import {
   type AvisoCercania,
   type ContactoCirculo,
 } from "@/lib/circulo";
-import { cifrarSobre, descifrarSobre, generarClave, generarVinculoId } from "@/lib/circulo-cifrado";
+import {
+  cifrarSobre,
+  contextoDePosicion,
+  descifrarSobre,
+  generarClave,
+  generarVinculoId,
+} from "@/lib/circulo-cifrado";
 import {
   BASES_DEMO,
   cargarAvisados,
@@ -119,6 +125,10 @@ interface EstadoCirculo {
   descartarAviso: (clave: string) => void;
   solicitarPermiso: () => Promise<void>;
   reiniciarCirculo: () => void;
+  /** Olvida el Círculo de este teléfono sin volver a sembrar nada: lo usa el borrado de la cuenta. */
+  vaciarCirculo: () => void;
+  /** Corta todo lo que se comparte ahora, para que quien mira vea que se dejó de compartir. */
+  revocarTodo: () => Promise<void>;
   /**
    * Crea el vinculo del lado de quien quiere VER (ADR-046): genera id y clave, registra el
    * plazo en el canal (ADR-107), agrega el contacto en estado "esperando" y devuelve el
@@ -127,7 +137,9 @@ interface EstadoCirculo {
    */
   crearInvitacion: (
     datos: NuevoContacto,
-  ) => Promise<{ canal: "ok" | "no_disponible"; enlace: string } | { canal: "fallo" }>;
+  ) => Promise<
+    { canal: "ok" | "no_disponible"; enlace: string; vinculoId: string } | { canal: "fallo" }
+  >;
   /** Acepta una invitacion leida de un QR o enlace: desde ahora TU compartes con esa persona. */
   aceptarInvitacion: (invitacion: InvitacionCirculo, duracionId: string) => ResultadoAceptar;
   /**
@@ -274,7 +286,11 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
           const lectura = await leerSobre(contacto.vinculoId ?? "");
           if (!lectura) return;
           const abierta = lectura.sobre
-            ? await descifrarSobre<PosicionCompartida>(contacto.clave ?? "", lectura.sobre)
+            ? await descifrarSobre<PosicionCompartida>(
+                contacto.clave ?? "",
+                lectura.sobre,
+                contextoDePosicion(contacto.vinculoId ?? ""),
+              )
             : null;
           const cambio = aplicarLectura(
             contacto,
@@ -327,7 +343,11 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
             alias: aliasRef.current,
             expiraEn: otorgamiento.expiraEn,
           };
-          const sobre = await cifrarSobre(otorgamiento.clave, contenido);
+          const sobre = await cifrarSobre(
+            otorgamiento.clave,
+            contenido,
+            contextoDePosicion(otorgamiento.vinculoId),
+          );
           return publicarSobre(otorgamiento.vinculoId, otorgamiento.clave, sobre, 300);
         }),
       );
@@ -464,6 +484,18 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     persistir(CONFIG.datosDemo ? contactosSembrados(ahora) : []);
   }, [persistir]);
 
+  const vaciarCirculo = useCallback(() => {
+    avisados.current = new Set();
+    bases.current = new Map();
+    // Los refs también: un latido en curso los lee antes de que React vuelva a pintar.
+    contactosRef.current = [];
+    otorgamientosRef.current = [];
+    setContactos([]);
+    setAvisos([]);
+    setOtorgamientos([]);
+    limpiarCirculo();
+  }, []);
+
   const persistirOtorgamientos = useCallback((siguientes: OtorgamientoCirculo[]) => {
     setOtorgamientos(siguientes);
     guardarOtorgamientos(siguientes);
@@ -488,7 +520,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
         nombre: datos.nombre.trim() || "Sin nombre",
         telefono: datos.telefono.trim(),
         relacion: datos.relacion.trim() || "Contacto",
-        alias: "esperando aceptacion",
+        alias: "esperando aceptación",
         compartiendo: false,
         coordenada: null,
         actualizadoEn: 0,
@@ -500,7 +532,11 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       };
       persistir([...contactos, contacto]);
 
-      return { canal, enlace: enlaceDeInvitacion(window.location.origin, invitacion) };
+      return {
+        canal,
+        enlace: enlaceDeInvitacion(window.location.origin, invitacion),
+        vinculoId: invitacion.id,
+      };
     },
     [contactos, identidad, persistir],
   );
@@ -546,6 +582,19 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     [otorgamientos, persistirOtorgamientos],
   );
 
+  const revocarTodo = useCallback(async () => {
+    const ahora = Date.now();
+    const activos = otorgamientosRef.current.filter((o) => vigenciaDe(o, ahora) === "activo");
+    if (activos.length === 0) return;
+    const siguientes = otorgamientosRef.current.map((o) =>
+      activos.includes(o) ? { ...o, revocadoEn: ahora } : o,
+    );
+    // El ref también: un latido en curso lo lee antes de que React vuelva a pintar.
+    otorgamientosRef.current = siguientes;
+    persistirOtorgamientos(siguientes);
+    await Promise.all(activos.map((o) => revocarSobre(o.vinculoId, o.clave)));
+  }, [persistirOtorgamientos]);
+
   const valor = useMemo<EstadoCirculo>(
     () => ({
       habilitado,
@@ -562,9 +611,11 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       descartarAviso,
       solicitarPermiso,
       reiniciarCirculo,
+      vaciarCirculo,
       crearInvitacion,
       aceptarInvitacion,
       revocarOtorgamiento,
+      revocarTodo,
     }),
     [
       aceptarInvitacion,
@@ -583,7 +634,9 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       permiso,
       reiniciarCirculo,
       revocarOtorgamiento,
+      revocarTodo,
       solicitarPermiso,
+      vaciarCirculo,
     ],
   );
 

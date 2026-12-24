@@ -15,16 +15,29 @@
   --color-borde: #272e38;
   --color-texto: #e9eef4;
   --color-suave: #96a1b0;
-  /* #828d9c y no #5d6875: el anterior daba 3.14:1 sobre superficie, por debajo de AA.
-     Este da 5.29:1 y sostiene todos los textos pequenos — etiquetas de seccion,
-     coordenadas, placeholders y las pestanas inactivas. */
-  --color-tenue: #828d9c;
+  /* #8995a4 y no #5d6875: el anterior daba 3.14:1 sobre superficie, por debajo de AA.
+     Con este, todos los pares de Noche pasan 4.5:1 (src/lib/estilos/validar.test.ts). */
+  --color-tenue: #8995a4;
 
   --color-marca: #2fe6a8;
   --color-marca-oscura: #0f5c44;
-  --color-alerta: #ff5c5c;
+  /* Texto y iconos sobre un fondo de marca (botones de accion). */
+  --color-sobre-marca: #0a0c0f;
+  --color-alerta: #ff6b6b;
   --color-ambar: #f5b544;
   --color-info: #62a8ff;
+
+  /*
+   * Lo que ningun estilo puede cambiar (ADR-118): botones 105 / 116 / 106 y colores de las
+   * categorias. Son los valores por defecto del esquema oscuro; el esquema claro los cambia
+   * abajo. src/lib/estilos/fijos.ts tiene los mismos valores y una prueba los compara.
+   */
+  --color-emergencia: #b3261e;
+  --color-sobre-emergencia: #ffffff;
+  --color-borde-emergencia: #ffd0cc;
+  --color-cat-actividad: #ff8f86;
+  --color-cat-infraestructura: #ffc24d;
+  --color-cat-sismo: #86c0ff;
 
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
@@ -32,9 +45,24 @@
   --radius-tarjeta: 1rem;
 }
 
+/*
+ * El estilo elegido se aplica sobre <html> (public/aplicar-estilo.js antes de pintar y
+ * EstiloProvider al hidratar): variables de color y de radio, mas data-esquema. Sin nada
+ * guardado, el estilo es Noche: los valores de @theme de arriba.
+ */
 :root {
   color-scheme: dark;
   --alto-barra: 4.25rem;
+  /* Tinte de las categorias: 1 normal, 0.4 en Alto contraste (lo escribe el estilo). */
+  --factor-tinte: 1;
+}
+
+:root[data-esquema="claro"] {
+  color-scheme: light;
+  --color-borde-emergencia: #6b100b;
+  --color-cat-actividad: #a8201a;
+  --color-cat-infraestructura: #7a4500;
+  --color-cat-sismo: #1d4ed8;
 }
 
 /*
@@ -57,6 +85,9 @@ body {
   color: var(--color-texto);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  /* El navegador no agranda por su cuenta el texto de una pantalla: ya respeta el tamaño de letra del sistema (V1-026). */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   overscroll-behavior-y: none;
 }
 
@@ -136,43 +167,59 @@ body {
  * oscuro. Medido antes del arreglo: background rgb(221,221,221).
  */
 .mapa-oscuro.leaflet-container {
-  background: #0a0c0f;
+  background: var(--color-fondo);
   font-family: var(--font-sans);
 }
 
-/* Las teselas de OpenStreetMap son claras; se invierten para que el mapa
-   acompane el tema oscuro sin depender de un proveedor de teselas con API key.
-   Estas si son descendientes reales del contenedor. */
-.mapa-oscuro .leaflet-tile {
+/* Las teselas de OpenStreetMap son claras; con un estilo oscuro se invierten para que el
+   mapa acompane el tema sin depender de un proveedor con API key. Con un estilo claro se
+   dejan como vienen. Este es el mapa de respaldo (sin WebGL2). */
+html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.92) saturate(0.7);
 }
 
 .mapa-oscuro.leaflet-container .leaflet-control-attribution {
-  background: rgba(10, 12, 15, 0.75);
-  color: #6b7684;
-  font-size: 9px;
+  background: color-mix(in srgb, var(--color-fondo) 80%, transparent);
+  color: var(--color-suave);
+  font-size: 11px;
 }
 
 .mapa-oscuro.leaflet-container .leaflet-control-attribution a {
-  color: #8b96a5;
+  color: var(--color-texto);
+  /* Los enlaces de la atribución son obligatorios: área de toque razonable. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 6px;
 }
 
 .mapa-oscuro.leaflet-container .leaflet-control-zoom a {
-  background: #14181e;
-  color: #e9eef4;
-  border-color: #272e38;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  border-color: var(--color-borde);
+  /* Botones de 44 px: se tocan con el dedo (V2-004). */
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  font-size: 22px;
+}
+
+/* El + y − van encima del botón de ubicación (abajo a la derecha). */
+.mapa-oscuro.leaflet-container .leaflet-bottom.leaflet-right .leaflet-control-zoom {
+  margin-bottom: 4.5rem;
+  margin-right: 0.75rem;
 }
 
 /* Tooltips de los contactos del circulo: por defecto Leaflet los pinta en blanco. */
 .mapa-oscuro.leaflet-container .leaflet-tooltip {
-  background-color: #14181e;
-  color: #e9eef4;
-  border-color: #272e38;
+  background-color: var(--color-superficie);
+  color: var(--color-texto);
+  border-color: var(--color-borde);
   box-shadow: none;
 }
 
 .mapa-oscuro.leaflet-container .leaflet-tooltip-top::before {
-  border-top-color: #14181e;
+  border-top-color: var(--color-superficie);
 }
 
 .marcador-reporte {
@@ -185,18 +232,25 @@ body {
   width: 14px;
   height: 14px;
   border-radius: 9999px;
-  border: 2px solid rgba(10, 12, 15, 0.9);
+  border: 2px solid var(--color-fondo);
   box-shadow: 0 0 0 2px currentColor;
 }
 
 /* Contacto del circulo de cuidado (ADR-101, promovido a produccion en ADR-025). */
+.area-toque-contacto {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
 .marcador-contacto {
   display: grid;
   place-items: center;
   width: 28px;
   height: 28px;
   border-radius: 9999px;
-  background: color-mix(in srgb, var(--color-contacto) 22%, #0a0c0f);
+  background: color-mix(in srgb, var(--color-contacto) 22%, var(--color-fondo));
   border: 2px solid var(--color-contacto);
   color: var(--color-contacto);
   font-family: var(--font-sans);
@@ -212,10 +266,10 @@ body {
 @keyframes latido-contacto {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(255, 92, 92, 0.5);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-alerta) 50%, transparent);
   }
   50% {
-    box-shadow: 0 0 0 8px rgba(255, 92, 92, 0);
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-alerta) 0%, transparent);
   }
 }
 
@@ -230,8 +284,8 @@ body {
   height: 16px;
   border-radius: 9999px;
   background: var(--color-info);
-  border: 3px solid rgba(10, 12, 15, 0.9);
-  box-shadow: 0 0 0 6px rgba(98, 168, 255, 0.18);
+  border: 3px solid var(--color-fondo);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-info) 18%, transparent);
 }
 
 /* --- Animaciones --------------------------------------------------------- */
@@ -268,5 +322,146 @@ body {
   .aparecer,
   .subir-hoja {
     animation: none;
+  }
+}
+
+/* Circulos del mapa de respaldo (Leaflet): el atributo stroke no admite var(), asi que el
+   color sale de estas clases y sigue al estilo elegido. */
+.radio-contacto {
+  stroke: var(--color-marca);
+  fill: var(--color-marca);
+}
+.radio-contacto-alerta {
+  stroke: var(--color-alerta);
+  fill: var(--color-alerta);
+}
+.radio-precision {
+  stroke: var(--color-info);
+  fill: var(--color-info);
+}
+
+/* Mapa principal (MapLibre, ADR-119): la atribucion de OpenMapTiles y OpenStreetMap va siempre
+   visible y con los colores del estilo elegido; el contenedor no crea contexto de apilamiento
+   propio mas alla del que ya aisla MapaReportes. */
+.mapa-maplibre.maplibregl-map {
+  font-family: var(--font-sans);
+  background: var(--color-fondo);
+}
+
+/*
+ * Atribución de MapLibre: obligatoria (OpenFreeMap, OpenMapTiles, OpenStreetMap). Las clases
+ * reales son `maplibregl-ctrl-attrib` y `-inner`; la biblioteca las pinta en blanco y gris, así
+ * que aquí se fuerzan al fondo y al texto del estilo (4,5:1 o más en los cinco, ADR-119).
+ */
+.mapa-maplibre .maplibregl-ctrl.maplibregl-ctrl-attrib,
+.mapa-maplibre .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact,
+.mapa-maplibre .maplibregl-ctrl-attrib.maplibregl-compact-show {
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.mapa-maplibre .maplibregl-ctrl-attrib-inner,
+.mapa-maplibre .maplibregl-ctrl-attrib-inner * {
+  color: var(--color-texto);
+}
+
+.mapa-maplibre .maplibregl-ctrl-attrib a,
+.mapa-maplibre .maplibregl-ctrl-attrib-inner a {
+  color: var(--color-texto);
+  text-decoration: underline;
+  /* Los enlaces de la atribución son obligatorios y se tocan con el dedo: 44 px (V2-018). */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 6px;
+}
+
+.mapa-maplibre .maplibregl-ctrl-attrib-button {
+  background-color: var(--color-superficie);
+}
+
+/* El icono «i» de la atribución compacta es negro: en un estilo oscuro se invierte. */
+[data-esquema="oscuro"] .mapa-maplibre .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+
+.mapa-maplibre .maplibregl-canvas:focus-visible {
+  outline: 2px solid var(--color-marca);
+  outline-offset: -2px;
+}
+
+/* Controles sobre el mapa (ADR-118): el mapa es una imagen cualquiera, no un fondo del estilo,
+   asi que un tinte translucido encima no tiene contraste garantizado. Estos chips ponen la
+   superficie del estilo OPACA por debajo y el tinte encima: es exactamente el par «acento sobre
+   su fondo suave, encima de superficie» que valida src/lib/estilos/validar.ts. */
+.chip-info {
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--color-info) 20%, transparent),
+      color-mix(in srgb, var(--color-info) 20%, transparent)
+    ),
+    var(--color-superficie);
+}
+.chip-marca {
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--color-marca) 20%, transparent),
+      color-mix(in srgb, var(--color-marca) 20%, transparent)
+    ),
+    var(--color-superficie);
+}
+
+/* Alto contraste (ADR-118): todo boton con fondo de superficie lleva un borde visible. En ese
+   estilo `borde` es blanco, asi que el borde da 3:1 o mas contra el fondo y la superficie. */
+:root[data-contraste="alto"] .toque[class*="bg-superficie"]:not([class*="border"]) {
+  border: 1px solid var(--color-borde);
+}
+
+/* Avisos breves y hoja de detalle (Base UI, ADR-120). */
+.aviso-breve {
+  transition:
+    transform 0.25s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.25s;
+  transform: translateY(var(--toast-swipe-movement-y, 0px));
+}
+.aviso-breve[data-starting-style],
+.aviso-breve[data-ending-style] {
+  opacity: 0;
+  transform: translateY(1rem);
+}
+
+.hoja-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgb(0 0 0 / 0.6);
+  opacity: calc(1 - var(--drawer-swipe-progress, 0));
+  transition: opacity 0.24s;
+}
+.hoja-fondo[data-starting-style],
+.hoja-fondo[data-ending-style] {
+  opacity: 0;
+}
+.hoja-fondo[data-swiping] {
+  transition-duration: 0s;
+}
+.hoja-popup {
+  transform: translateY(var(--drawer-swipe-movement-y, 0px));
+  transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.hoja-popup[data-starting-style],
+.hoja-popup[data-ending-style] {
+  transform: translateY(100%);
+}
+.hoja-popup[data-swiping] {
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .aviso-breve,
+  .hoja-fondo,
+  .hoja-popup {
+    transition: none;
   }
 }

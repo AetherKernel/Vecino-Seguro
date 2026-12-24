@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
-import { describe, expect, it } from "vitest";
-import {
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { conservarIdentidad,
   abreviarDireccion,
+  cargarIdentidadExistente,
+  cargarOCrearIdentidad,
   derivarIdentidadDeCuenta,
   seudonimoDeDireccion,
 } from "./identidad";
@@ -80,5 +82,61 @@ describe("presentacion de la direccion", () => {
 
   it("deja intactas las cadenas cortas", () => {
     expect(abreviarDireccion("0x1234")).toBe("0x1234");
+  });
+});
+
+describe("identidad ya guardada, sin crear otra (V1-025, V2-030)", () => {
+  const almacenDe = (inicial: Record<string, string>) => {
+    const datos = new Map(Object.entries(inicial));
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (c: string) => datos.get(c) ?? null,
+        setItem: (c: string, v: string) => void datos.set(c, v),
+      },
+    });
+    return datos;
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("sin nada guardado devuelve null y no escribe nada", () => {
+    const datos = almacenDe({});
+    expect(cargarIdentidadExistente()).toBeNull();
+    expect(datos.size).toBe(0);
+  });
+
+  it("con una identidad guardada la devuelve, con el alias recalculado, sin tocar el almacén", () => {
+    const direccion = "0x" + "ab".repeat(20);
+    const guardada = JSON.stringify({ seudonimo: "viejo", direccion, creadoEn: 1, simulado: true });
+    const datos = almacenDe({ "vecino-seguro:identidad:v1": guardada });
+    const id = cargarIdentidadExistente();
+    expect(id?.direccion).toBe(direccion);
+    expect(id?.seudonimo).toBe(seudonimoDeDireccion(direccion));
+    expect(datos.get("vecino-seguro:identidad:v1")).toBe(guardada);
+  });
+
+  it("un dato corrupto no cuenta como identidad, y solo cargarOCrear crea una nueva", () => {
+    const datos = almacenDe({ "vecino-seguro:identidad:v1": "{no es json" });
+    expect(cargarIdentidadExistente()).toBeNull();
+    const nueva = cargarOCrearIdentidad();
+    expect(nueva.direccion).toMatch(/^0x[0-9a-f]{40}$/);
+    expect(JSON.parse(datos.get("vecino-seguro:identidad:v1") ?? "{}").direccion).toBe(
+      nueva.direccion,
+    );
+  });
+});
+
+describe("conservarIdentidad", () => {
+  const id = { seudonimo: "vecino-1", direccion: "0xabc", creadoEn: 1, simulado: true };
+
+  it("la misma persona derivada otra vez no es un objeto nuevo: la app no vuelve a pedir los avisos", () => {
+    expect(conservarIdentidad(id, { ...id, creadoEn: 2 })).toBe(id);
+  });
+
+  it("otra persona, o el mismo con otro alias, sí cambia", () => {
+    const otra = { ...id, direccion: "0xdef" };
+    const conOtroAlias = { ...id, seudonimo: "vecino-2" };
+    expect(conservarIdentidad(id, otra)).toBe(otra);
+    expect(conservarIdentidad(id, conOtroAlias)).toBe(conOtroAlias);
+    expect(conservarIdentidad(null, id)).toBe(id);
   });
 });

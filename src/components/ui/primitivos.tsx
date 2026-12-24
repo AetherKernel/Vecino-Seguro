@@ -12,8 +12,8 @@ import { Icono, type NombreIcono } from "./Icono";
 export function EtiquetaSimulado({ titulo }: { titulo?: string }) {
   return (
     <span
-      title={titulo ?? "Esta pieza aun no esta conectada a un servicio real"}
-      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-ambar/40 bg-ambar/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ambar"
+      title={titulo ?? "Esta pieza aún no está conectada a un servicio real"}
+      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-ambar/40 bg-ambar/10 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-ambar"
     >
       Simulado
     </span>
@@ -33,7 +33,7 @@ export function EtiquetaEstado({ estado }: { estado: "listo" | "simulado" | "pen
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${clase}`}
+      className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ${clase}`}
     >
       {texto}
     </span>
@@ -75,9 +75,10 @@ export function Dato({
   mono?: boolean;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 py-1.5">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5">
       <span className="text-xs text-tenue">{etiqueta}</span>
-      <span className={`text-right text-sm text-texto ${mono ? "font-mono text-xs" : ""}`}>
+      {/* Baja de renglón solo si su palabra más larga no cabe al lado: letra al 200 % (V2-042). */}
+      <span className={`min-w-0 grow basis-[min-content] break-words text-right text-sm text-texto ${mono ? "font-mono text-xs" : ""}`}>
         {valor}
       </span>
     </div>

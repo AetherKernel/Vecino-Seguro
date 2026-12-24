@@ -3,6 +3,8 @@
 import { useMemo } from "react";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import {
+  anexoDe,
+  descripcionParaVecino,
   formatearDistancia,
   HOSPITALES,
   hospitalesCercanos,
@@ -26,9 +28,9 @@ export function HospitalesCercanos() {
   return (
     <div className="tarjeta space-y-3 p-4">
       <div>
-        <h3 className="text-sm font-semibold text-texto">Hospitales y clinicas cerca</h3>
+        <h3 className="text-sm font-semibold text-texto">Hospitales y clínicas cerca</h3>
         <p className="mt-0.5 text-xs leading-relaxed text-suave">
-          Calculado en tu telefono: tu ubicacion no se envia a nadie.
+          Calculado en tu teléfono: tu ubicación no se envía a nadie.
         </p>
       </div>
 
@@ -40,11 +42,11 @@ export function HospitalesCercanos() {
             disabled={estado === "buscando" || estado === "denegada" || estado === "no_soportada"}
             className="toque w-full rounded-xl bg-superficie-alta py-3 text-sm font-medium text-texto disabled:opacity-60"
           >
-            {estado === "buscando" ? "Buscando tu ubicacion…" : "Mostrar los mas cercanos"}
+            {estado === "buscando" ? "Buscando tu ubicación…" : "Mostrar los más cercanos"}
           </button>
           {estado === "denegada" ? (
             <p className="text-xs leading-relaxed text-tenue">
-              El permiso de ubicacion esta bloqueado en tu navegador. Puedes activarlo desde el
+              El permiso de ubicación está bloqueado en tu navegador. Puedes activarlo desde el
               candado de la barra de direcciones.
             </p>
           ) : null}
@@ -53,19 +55,24 @@ export function HospitalesCercanos() {
         <ListaCercanos cercanos={cercanos} />
       )}
 
-      <p className="text-[11px] leading-relaxed text-tenue">
-        {HOSPITALES.aviso} Fuentes:{" "}
-        {HOSPITALES.fuentes.map((f, i) => (
-          <span key={f.id}>
-            {i > 0 ? " y " : ""}
-            <a href={f.url} target="_blank" rel="noopener noreferrer" className="underline">
+      <p className="text-xs leading-relaxed text-tenue">
+        {HOSPITALES.aviso} El horario puede estar desactualizado o incompleto. Fuentes:
+      </p>
+      <ul className="text-xs text-tenue">
+        {HOSPITALES.fuentes.map((f) => (
+          <li key={f.id}>
+            <a
+              href={f.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="toque inline-flex items-center underline"
+            >
               {f.nombre}
             </a>{" "}
-            (datos al {f.fecha})
-          </span>
+            (datos al {f.fecha}; licencia {f.licencia})
+          </li>
         ))}
-        . El horario puede estar desactualizado o incompleto.
-      </p>
+      </ul>
     </div>
   );
 }
@@ -76,6 +83,7 @@ export function ListaCercanos({ cercanos }: { cercanos: Cercano[] }) {
     <ul className="divide-y divide-borde">
       {cercanos.map(({ establecimiento: e, distanciaM }) => {
         const marcable = numeroMarcable(e.telefono);
+        const anexo = marcable ? anexoDe(e.telefono) : null;
         return (
           <li key={e.id} className="space-y-1.5 py-3 first:pt-0 last:pb-0">
             <div className="flex items-start justify-between gap-3">
@@ -84,15 +92,16 @@ export function ListaCercanos({ cercanos }: { cercanos: Cercano[] }) {
                 {formatearDistancia(distanciaM)}
               </span>
             </div>
-            <p className="text-[11px] leading-relaxed text-tenue">
-              {[e.clasificacion, e.institucion, e.categoria, e.distrito].filter(Boolean).join(" · ")}
-            </p>
+            <p className="text-xs leading-relaxed text-tenue">{descripcionParaVecino(e)}</p>
             <p className="text-xs leading-relaxed text-suave">{textoHorario(e)}</p>
+            {anexo ? (
+              <p className="text-xs leading-relaxed text-suave">Al llamar, marca el anexo {anexo}.</p>
+            ) : null}
             <div className="flex gap-2">
               {marcable ? (
                 <a
                   href={`tel:${marcable}`}
-                  aria-label={`Llamar a ${e.nombre}`}
+                  aria-label={`Llamar a ${e.nombre}${anexo ? `, anexo ${anexo}` : ""}`}
                   className="toque flex flex-1 items-center justify-center rounded-xl bg-superficie-alta text-sm font-medium text-texto"
                 >
                   Llamar
@@ -102,10 +111,10 @@ export function ListaCercanos({ cercanos }: { cercanos: Cercano[] }) {
                 href={urlComoLlegar(e)}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`Como llegar a ${e.nombre}, se abre en Google Maps`}
+                aria-label={`Cómo llegar a ${e.nombre}, se abre en Google Maps`}
                 className="toque flex flex-1 items-center justify-center rounded-xl bg-superficie-alta text-sm font-medium text-texto"
               >
-                Como llegar
+                Cómo llegar
               </a>
             </div>
           </li>

@@ -4,24 +4,35 @@
  * Lima y Callao, para mostrar los mas cercanos sin llamar a ningun servicio desde la app.
  *
  * Fuentes (ADR-113), en este orden:
- *   1. RENIPRESS (SUSALUD), "MINSA - IPRESS" en datosabiertos.gob.pe (IPRESS.csv).
- *      Se usan los establecimientos en funcionamiento, con camas de internamiento o categoria
- *      I-4 o superior, y con coordenadas. NO se copian nombres de personas (el CSV trae el
- *      director medico) ni nada que no se muestre.
+ *   1. RENIPRESS (SUSALUD) en datosabiertos.gob.pe: el conjunto "Registro Nacional de
+ *      Entidades Prestadoras de Servicios de Salud - RENIPRESS" (licencia ODC-By), un CSV por
+ *      mes. Se usan los establecimientos con estado ACTIVO, con internamiento o categoria
+ *      I-4 o superior. Si no traen coordenadas, el punto lo pone OpenStreetMap cuando el nombre
+ *      coincide (`ubicarConOsm`); si no, no entran. NO se copia nada que no se muestre.
  *   2. OpenStreetMap (Overpass): amenity=hospital, healthcare=hospital y amenity=clinic con
  *      emergency=yes. Datos de ODbL: (c) colaboradores de OpenStreetMap.
  *
  * Uso (los dos archivos se descargan a mano antes, a una carpeta fuera del repo):
- *   node scripts/generar-hospitales.mjs --renipress IPRESS.csv --osm osm.json \
- *        --fecha-renipress 2025-08-07 --fecha-osm 2026-12-20
+ *   node scripts/generar-hospitales.mjs --renipress RENIPRESS_30-11-2026.csv --osm osm.json \
+ *        --fecha-renipress 2026-11-30 --fecha-osm 2026-12-20
  *
- * `--fecha-renipress` es la "Fecha modificada" que muestra la ficha del conjunto de datos y
- * `--fecha-osm` la marca `timestamp_osm_base` de la respuesta de Overpass.
+ * `--fecha-renipress` es la fecha del archivo mensual (va en su nombre) y `--fecha-osm` la
+ * marca `timestamp_osm_base` de la respuesta de Overpass.
+ *
+ * Las fichas que no atienden urgencias y los puntos mal cargados se corrigen en
+ * `correcciones-hospitales.mjs`. `--salida <ruta>` (opcional) escribe en otro archivo.
+ *
+ * Formato del CSV (desde 2026): separador `;`, UTF-8 con BOM, columnas en mayusculas. NORTE
+ * es la LATITUD y ESTE la LONGITUD (verificado contra Lima y Callao el 2026-12-21: 7058 de
+ * 7058 filas con coordenadas caen en la caja de Lima con ese orden y ninguna al reves). El
+ * archivo anterior (IPRESS.csv, 2017) los traia cruzados; no usar ese.
  * Sin dependencias. Escribe un JSON ordenado y estable, para que el diff sea revisable.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { corregirHospitales, ubicarConOsm } from "./correcciones-hospitales.mjs";
+import { restaurarTildes } from "./tildes-hospitales.mjs";
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -35,8 +46,8 @@ function argumento(nombre) {
   return valor;
 }
 
-/** Lector CSV minimo: comillas dobles, comas y saltos de linea dentro de comillas. */
-function leerCsv(texto) {
+/** Lector CSV minimo: comillas dobles, separador y saltos de linea dentro de comillas. */
+function leerCsv(texto, separador = ",") {
   const filas = [];
   let fila = [];
   let campo = "";
@@ -50,7 +61,7 @@ function leerCsv(texto) {
       } else if (c === '"') entrecomillado = false;
       else campo += c;
     } else if (c === '"') entrecomillado = true;
-    else if (c === ",") {
+    else if (c === separador) {
       fila.push(campo);
       campo = "";
     } else if (c === "\n" || c === "\r") {
@@ -130,7 +141,7 @@ const INSTITUCIONES = {
   PRIVADO: "Privado",
   "GOBIERNO REGIONAL": "Gobierno Regional",
   "SANIDAD DE LA POLICIA NACIONAL DEL PERU": "Sanidad PNP",
-  "SANIDAD DEL EJERCITO DEL PERU": "Sanidad del Ejercito",
+  "SANIDAD DEL EJERCITO DEL PERU": "Sanidad del Ejército",
   "SANIDAD DE LA MARINA DE GUERRA DEL PERU": "Sanidad de la Marina",
   "SANIDAD DE LA FUERZA AEREA DEL PERU": "Sanidad de la FAP",
 };
@@ -138,8 +149,8 @@ const INSTITUCIONES = {
 // --- RENIPRESS ---------------------------------------------------------------
 
 function leerRenipress(ruta) {
-  // El CSV publicado viene en latin-1.
-  const filas = leerCsv(readFileSync(ruta).toString("latin1"));
+  // UTF-8 con BOM y separador `;`.
+  const filas = leerCsv(readFileSync(ruta, "utf8").replace(/^\uFEFF/, ""), ";");
   const cabecera = filas[0];
   const col = (nombre) => {
     const i = cabecera.findIndex((c) => sinTildes(c).toLowerCase() === sinTildes(nombre).toLowerCase());
@@ -147,29 +158,29 @@ function leerRenipress(ruta) {
     return i;
   };
   const c = {
-    institucion: col("Institución"),
-    codigo: col("Código Único"),
-    nombre: col("Nombre del establecimiento"),
-    clasificacion: col("Clasificación"),
-    tipo: col("Tipo"),
-    departamento: col("Departamento"),
-    provincia: col("Provincia"),
-    distrito: col("Distrito"),
-    direccion: col("Dirección"),
-    categoria: col("Categoria"),
-    telefono: col("Teléfono"),
-    horario: col("Horario"),
-    condicion: col("Condición"),
-    // En el archivo, NORTE trae la longitud y ESTE la latitud (verificado contra Lima).
-    lon: col("NORTE"),
-    lat: col("ESTE"),
+    institucion: col("INSTITUCION"),
+    codigo: col("COD_IPRESS"),
+    nombre: col("NOMBRE"),
+    clasificacion: col("CLASIFICACION"),
+    tipo: col("TIPO_ESTABLECIMIENTO"),
+    departamento: col("DEPARTAMENTO"),
+    provincia: col("PROVINCIA"),
+    distrito: col("DISTRITO"),
+    direccion: col("DIRECCION"),
+    categoria: col("CATEGORIA"),
+    telefono: col("TELEFONO"),
+    horario: col("HORARIO"),
+    estado: col("ESTADO"),
+    // NORTE es la latitud y ESTE la longitud (ver la cabecera de este archivo).
+    lat: col("NORTE"),
+    lon: col("ESTE"),
   };
   const salida = [];
   for (const f of filas.slice(1)) {
     if (f.length < cabecera.length) continue;
     if (!["LIMA", "CALLAO"].includes(limpiar(f[c.departamento]))) continue;
     if (!["LIMA", "CALLAO"].includes(limpiar(f[c.provincia]))) continue;
-    if (limpiar(f[c.condicion]) !== "EN FUNCIONAMIENTO") continue;
+    if (limpiar(f[c.estado]) !== "ACTIVO") continue;
     const categoria = limpiar(f[c.categoria]);
     const conInternamiento = limpiar(f[c.tipo]) === "ESTABLECIMIENTO DE SALUD CON INTERNAMIENTO";
     if (!conInternamiento && !/^(I-4|II-|III-)/.test(categoria)) continue;
@@ -178,19 +189,19 @@ function leerRenipress(ruta) {
     if (/^(II|III)-E$/.test(categoria) && !es24Horas(limpiar(f[c.horario]))) continue;
     const lat = numero(f[c.lat]);
     const lon = numero(f[c.lon]);
-    if (lat === null || lon === null || !dentroDeLima(lat, lon)) continue;
+    const conPunto = lat !== null && lon !== null && dentroDeLima(lat, lon);
     salida.push({
       id: `renipress-${limpiar(f[c.codigo])}`,
       nombre: conTipo(titulo(f[c.nombre]), f[c.clasificacion]),
       clasificacion: titulo(f[c.clasificacion]),
       institucion: INSTITUCIONES[limpiar(f[c.institucion])] ?? titulo(f[c.institucion]),
-      categoria: categoria === "Sin Categoría" ? null : categoria,
+      categoria: categoria === "Sin Categoría" || categoria === "0" ? null : categoria,
       distrito: titulo(f[c.distrito]),
       direccion: sinRepetidas(titulo(f[c.direccion])),
       telefono: limpiar(f[c.telefono]) || null,
       horario: limpiar(f[c.horario]) || null,
-      lat: Math.round(lat * 1e6) / 1e6,
-      lon: Math.round(lon * 1e6) / 1e6,
+      lat: conPunto ? Math.round(lat * 1e6) / 1e6 : null,
+      lon: conPunto ? Math.round(lon * 1e6) / 1e6 : null,
       fuentes: ["renipress"],
     });
   }
@@ -253,10 +264,20 @@ function combinar(renipress, osm) {
   return resultado;
 }
 
-const renipress = leerRenipress(resolve(argumento("renipress")));
-const osm = leerOsm(resolve(argumento("osm")));
+const osm = corregirHospitales(leerOsm(resolve(argumento("osm"))));
+const renipress = ubicarConOsm(
+  corregirHospitales(leerRenipress(resolve(argumento("renipress")))),
+  osm,
+);
 const lista = combinar(renipress, osm)
-  .map((h) => ({ ...h, horario24h: h.horario ? es24Horas(h.horario) : null }))
+  .map((h) => ({
+    ...h,
+    // El registro viene sin tildes: se restauran antes de guardar (lo que lee el vecino).
+    nombre: restaurarTildes(h.nombre),
+    distrito: restaurarTildes(h.distrito),
+    direccion: restaurarTildes(h.direccion),
+    horario24h: h.horario ? es24Horas(h.horario) : null,
+  }))
   .sort((a, b) => a.nombre.localeCompare(b.nombre, "es") || a.id.localeCompare(b.id));
 
 const salida = {
@@ -266,10 +287,10 @@ const salida = {
   fuentes: [
     {
       id: "renipress",
-      nombre: "RENIPRESS (SUSALUD), conjunto MINSA - IPRESS",
-      url: "https://www.datosabiertos.gob.pe/dataset/minsa-ipress",
+      nombre: "RENIPRESS (SUSALUD)",
+      url: "https://www.datosabiertos.gob.pe/dataset/registro-nacional-de-entidades-prestadoras-de-servicios-de-salud-renipress",
       fecha: argumento("fecha-renipress"),
-      licencia: "No especificada en la ficha del conjunto de datos",
+      licencia: "Open Data Commons Attribution License (ODC-By)",
     },
     {
       id: "osm",
@@ -282,7 +303,10 @@ const salida = {
   establecimientos: lista,
 };
 
-writeFileSync(resolve(raiz, "src/data/hospitales.json"), `${JSON.stringify(salida, null, 2)}\n`);
+const rutaSalida = process.argv.includes("--salida")
+  ? resolve(argumento("salida"))
+  : resolve(raiz, "src/data/hospitales.json");
+writeFileSync(rutaSalida, `${JSON.stringify(salida, null, 2)}\n`);
 console.log(
   `hospitales.json: ${lista.length} (RENIPRESS ${renipress.length}, OSM ${osm.length}, ` +
     `en ambas ${lista.filter((h) => h.fuentes.length > 1).length})`,

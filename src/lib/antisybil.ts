@@ -12,7 +12,7 @@ import type { Coordenada, IdCategoria } from "./tipos";
  * Que problema resuelve: que nadie pueda inundar la red ni confirmar un hecho sin haber
  * estado ahi. Se limita la frecuencia por cuenta y por zona, y la corroboracion exige que
  * otro vecino coincida cerca y a tiempo (ADR-014). No hay puntos ni premios (ADR-109):
- * un aviso muestra cuantos vecinos lo confirmaron.
+ * un aviso muestra cuántos vecinos lo confirmaron.
  */
 
 export const LIMITES_ANTISYBIL = {
@@ -127,7 +127,7 @@ export interface ResultadoCorroboracion {
  * Sin ubicacion NO se permite. Es deliberado: si la ausencia de GPS abriera la puerta,
  * bastaria con negar el permiso para saltarse el control.
  *
- * OJO con la precision: la coordenada del reporte esta truncada a ~11 m (ADR de geo) y
+ * OJO con la precision: la coordenada del reporte esta redondeada a ~110 m (ADR-115) y
  * el GPS del navegador tiene su propio error. Cerca del limite de 300 m la decision es
  * borrosa por construccion. Se acepta: el servidor solo conoce las coordenadas
  * truncadas.
@@ -141,7 +141,7 @@ export function evaluarCorroboracion(entrada: EntradaCorroboracion): ResultadoCo
     return {
       permitido: false,
       codigo: "es_tuyo",
-      mensaje: "Es tu reporte. La corroboracion tiene que venir de otro vecino.",
+      mensaje: "Es tu reporte. La corroboración tiene que venir de otro vecino.",
       distanciaM: null,
     };
   }
@@ -160,7 +160,7 @@ export function evaluarCorroboracion(entrada: EntradaCorroboracion): ResultadoCo
       permitido: false,
       codigo: "sin_ubicacion",
       mensaje:
-        "Necesitamos tu ubicacion para confirmar que estuviste cerca. Activa el permiso de ubicacion.",
+        "Necesitamos tu ubicación para confirmar que estuviste cerca. Activa el permiso de ubicación.",
       distanciaM: null,
     };
   }
@@ -171,7 +171,7 @@ export function evaluarCorroboracion(entrada: EntradaCorroboracion): ResultadoCo
     return {
       permitido: false,
       codigo: "demasiado_lejos",
-      mensaje: `Estas a ${distanciaM} m del hecho. Solo puede confirmar quien este a menos de ${LIMITES_ANTISYBIL.radioCorroboracionM} m: es la prueba de que estuviste ahi.`,
+      mensaje: `Estás a ${distanciaM} m del hecho. Solo puede confirmar quien esté a menos de ${LIMITES_ANTISYBIL.radioCorroboracionM} m: es la prueba de que estuviste ahí.`,
       distanciaM,
     };
   }
@@ -179,7 +179,7 @@ export function evaluarCorroboracion(entrada: EntradaCorroboracion): ResultadoCo
   return {
     permitido: true,
     codigo: "ok",
-    mensaje: `Estas a ${distanciaM} m del hecho.`,
+    mensaje: `Estás a ${distanciaM} m del hecho.`,
     distanciaM,
   };
 }
@@ -199,7 +199,7 @@ export function evaluarReporte(entrada: EntradaEvaluacion): ResultadoEvaluacion 
   const enVentana = propios.filter((r) => ahora - r.creadoEn < LIMITES_ANTISYBIL.ventanaMs);
   if (enVentana.length >= LIMITES_ANTISYBIL.maxReportesPorVentana) {
     const masAntiguo = Math.min(...enVentana.map((r) => r.creadoEn));
-    const mensaje = `Llegaste al limite de ${LIMITES_ANTISYBIL.maxReportesPorVentana} reportes por hora. Es el freno anti-bots.`;
+    const mensaje = `Llegaste al límite de ${LIMITES_ANTISYBIL.maxReportesPorVentana} reportes por hora. Es el freno anti-bots.`;
     return {
       permitido: false,
       codigo: "limite_horario",
@@ -216,7 +216,7 @@ export function evaluarReporte(entrada: EntradaEvaluacion): ResultadoEvaluacion 
     const minutos = Math.ceil(
       (LIMITES_ANTISYBIL.esperaMismaZonaMs - (ahora - ultimoEnZona)) / 60000,
     );
-    const mensaje = `Ya reportaste en esta zona hace poco. Puedes volver a reportar aqui en ${minutos} min.`;
+    const mensaje = `Ya reportaste en esta zona hace poco. Puedes volver a reportar aquí en ${minutos} min.`;
     return {
       permitido: false,
       codigo: "zona_en_espera",
@@ -231,7 +231,7 @@ export function evaluarReporte(entrada: EntradaEvaluacion): ResultadoEvaluacion 
   return {
     permitido: true,
     codigo: "ok",
-    mensaje: "Reporte valido.",
+    mensaje: "Reporte válido.",
     proximoPermitidoEn: null,
     corroboraciones,
   };
@@ -240,9 +240,9 @@ export function evaluarReporte(entrada: EntradaEvaluacion): ResultadoEvaluacion 
 /** Texto de la politica para mostrarla al vecino sin que tenga que leer el codigo. */
 export function describirPolitica(): string[] {
   return [
-    `Maximo ${LIMITES_ANTISYBIL.maxReportesPorVentana} reportes por hora desde la misma cuenta.`,
+    `Máximo ${LIMITES_ANTISYBIL.maxReportesPorVentana} reportes por hora desde la misma cuenta.`,
     `Una misma cuenta espera ${LIMITES_ANTISYBIL.esperaMismaZonaMs / 60000} minutos para volver a reportar en la misma zona.`,
-    `Un aviso queda confirmado cuando otro vecino reporta lo mismo a menos de ${LIMITES_ANTISYBIL.radioCorroboracionM} m dentro de ${LIMITES_ANTISYBIL.ventanaCorroboracionMs / 60000} minutos, o pulsa "Yo tambien lo vi" estando ahi.`,
-    "No hay puntos ni premios: cada aviso muestra cuantos vecinos lo confirmaron.",
+    `Un aviso queda confirmado cuando otro vecino reporta lo mismo a menos de ${LIMITES_ANTISYBIL.radioCorroboracionM} m dentro de ${LIMITES_ANTISYBIL.ventanaCorroboracionMs / 60000} minutos, o pulsa "Yo también lo vi" estando ahí.`,
+    "No hay puntos ni premios: cada aviso muestra cuántos vecinos lo confirmaron.",
   ];
 }

@@ -9,6 +9,7 @@ import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { Icono } from "@/components/ui/Icono";
 import { LogoGoogle } from "@/components/ui/LogoGoogle";
 import { Aviso, EtiquetaSimulado } from "@/components/ui/primitivos";
+import { CONFIG } from "@/lib/config";
 
 /**
  * Acceso con Google (ADR-021).
@@ -26,13 +27,13 @@ import { Aviso, EtiquetaSimulado } from "@/components/ui/primitivos";
 function mensajeDeError(codigo: string): string {
   switch (codigo) {
     case "Configuration":
-      return "El acceso con Google no esta bien configurado en este despliegue. Avisa al equipo: sin eso no se puede entrar.";
+      return "El acceso con Google no está bien configurado todavía. Avisa al equipo: sin eso no se puede entrar.";
     case "AccessDenied":
-      return "Google no autorizo el acceso. Si cancelaste, puedes intentarlo de nuevo.";
+      return "Google no autorizó el acceso. Si cancelaste, puedes intentarlo de nuevo.";
     case "OAuthAccountNotLinked":
-      return "Esa cuenta ya esta vinculada de otra forma. Prueba con otra cuenta de Google.";
+      return "Esa cuenta ya está vinculada de otra forma. Prueba con otra cuenta de Google.";
     default:
-      return "No se pudo completar el acceso. Intentalo de nuevo.";
+      return "No se pudo completar el acceso. Inténtalo de nuevo.";
   }
 }
 
@@ -68,13 +69,12 @@ export function AccesoGoogle() {
       <section>
         <div className="mb-2 flex items-center justify-between">
           <h2 className="etiqueta-seccion">Acceso</h2>
-          <EtiquetaSimulado titulo="Falta configurar las credenciales de Google en el entorno" />
+          <EtiquetaSimulado titulo="Por ahora no se pide entrar con Google" />
         </div>
         {avisoError}
         <Aviso tono="info" icono="candado">
-          El acceso con Google no esta configurado en este despliegue, asi que la puerta de
-          entrada esta abierta y todos usan un seudonimo local. Al configurarlo, la app
-          volvera a pedir cuenta para entrar.
+          Por ahora puedes usar la app sin entrar con Google: tu nombre de usuario inventado se
+          crea solo en este teléfono. Cuando se active, la app te pedirá entrar con tu cuenta.
         </Aviso>
       </section>
     );
@@ -106,9 +106,9 @@ export function AccesoGoogle() {
 
           <div className="mt-3 flex items-start gap-2 rounded-xl border border-marca/30 bg-marca/8 p-3">
             <Icono nombre="candado" className="mt-0.5 h-4 w-4 shrink-0 text-marca" />
-            <p className="text-[11px] leading-relaxed text-texto/90">
-              Nadie en la red ve esto. Tu alias publico sigue siendo el de arriba, y es lo
-              unico que ven los demas. Tu nombre y tu correo viven cifrados en una cookie de
+            <p className="text-xs leading-relaxed text-texto/90">
+              Nadie en la red ve esto. Tu alias público sigue siendo el de arriba, y es lo
+              único que ven los demás. Tu nombre y tu correo viven cifrados en una cookie de
               tu dispositivo: no se publican ni se guardan en la red.
             </p>
           </div>
@@ -124,11 +124,13 @@ export function AccesoGoogle() {
             }}
             className="toque mt-3 w-full rounded-xl border border-borde bg-superficie-alta text-sm font-medium text-suave disabled:opacity-50"
           >
-            {ocupado ? "Cerrando…" : "Cerrar sesion"}
+            {ocupado ? "Cerrando…" : "Cerrar sesión"}
           </button>
-          <p className="mt-2 text-[11px] leading-relaxed text-tenue">
-            Al cerrar sesion vuelves a tu seudonimo local. Tus reportes anteriores siguen
-            asociados a la cuenta y reaparecen cuando vuelvas a entrar.
+          <p className="mt-2 text-xs leading-relaxed text-tenue">
+            Al cerrar sesión vuelves a tu nombre de usuario local.{" "}
+            {CONFIG.modoRegistro === "api"
+              ? "Tus reportes siguen en nuestro servidor con tu alias y reaparecen cuando vuelvas a entrar."
+              : "Tus reportes se guardan en este teléfono: siguen aquí cuando vuelvas a entrar."}
           </p>
         </div>
       </section>
@@ -141,7 +143,7 @@ export function AccesoGoogle() {
       {avisoError}
       <div className="tarjeta p-4">
         <p className="text-xs leading-relaxed text-suave">
-          No hay sesion iniciada. Entrar te devuelve tu mismo alias y tus reportes; no te
+          No hay sesión iniciada. Entrar te devuelve tu mismo alias y tus reportes; no te
           identifica ante la red vecinal, que sigue viendo solo el alias.
         </p>
 
@@ -158,7 +160,7 @@ export function AccesoGoogle() {
           {ocupado ? "Abriendo Google…" : "Continuar con Google"}
         </button>
 
-        <p className="mt-3 text-[11px] leading-relaxed text-tenue">
+        <p className="mt-3 text-xs leading-relaxed text-tenue">
           Tu correo no se publica ni se comparte. La red solo ve tu alias.
         </p>
       </div>
