@@ -33,6 +33,11 @@ const conHorario = (n: ReturnType<typeof nodo>, opening_hours: string) => ({
   tags: { ...n.tags, opening_hours },
 });
 
+const conTelefono = (n: ReturnType<typeof nodo>) => ({
+  ...n,
+  tags: { ...n.tags, phone: "4444444" },
+});
+
 function generar(): ArchivoHospitales {
   const csv = join(carpeta, "renipress.csv");
   const osm = join(carpeta, "osm.json");
@@ -51,6 +56,7 @@ function generar(): ArchivoHospitales {
       fila("00000003", "HOSPITAL REPETIDO", "ATE", "", ""),
       fila("00000004", "HOSPITAL QUE NO ESTA EN OSM", "ATE", "", ""),
       fila("00006206", "HOSPITAL NACIONAL DOS DE MAYO", "LIMA", "", ""),
+      fila("00008266", "CENTRO MEDICO NAVAL", "BELLAVISTA", -12.06179, -77.090137),
       fila("00009251", "HOSPITAL NACIONAL ALMENARA", "LA VICTORIA", -12.0585, -77.0232)
         .replace("24 HORAS", "8.00 - 18.00"),
     ].join("\n"),
@@ -61,7 +67,8 @@ function generar(): ArchivoHospitales {
       elements: [
         nodo("node", 7844298286, "Centro Odontológico Americano", -12.072708, -76.965038),
         nodo("way", 391950856, "Hospital Augusto B. Leguía", -12.035178, -77.033827),
-        nodo("way", 122554771, "Hospital Nacional Dos de Mayo", -12.055883, -77.015414),
+        conTelefono(nodo("way", 122554771, "Hospital Nacional Dos de Mayo", -12.055883, -77.015414)),
+        conTelefono(nodo("way", 433817288, "Hospital Centro Médico Naval", -12.058758, -77.089862)),
         nodo("node", 1, "Hospital San Martín", -12.03, -76.95),
         conHorario(nodo("way", 9, "Hospital Almenara", -12.0585, -77.0232), "Mo-Fr 08:00-18:00"),
         nodo("node", 2, "Hospital Repetido", -12.01, -76.9),
@@ -106,16 +113,22 @@ describe("generar-hospitales.mjs", () => {
     });
     const dosDeMayo = establecimientos.filter((h) => /dos de mayo/i.test(h.nombre));
     expect(dosDeMayo).toHaveLength(1);
-    expect(dosDeMayo[0]).toMatchObject({ id: "renipress-00006206", telefono: "2074700" });
+    expect(dosDeMayo[0]).toMatchObject({ id: "renipress-00006206", horario24h: true });
   });
 
   it("Almenara queda sin horario aunque RENIPRESS y OpenStreetMap traigan uno parcial", () => {
     expect(establecimientos.find((h) => h.id === "renipress-00009251")).toMatchObject({
       horario: null,
       horario24h: null,
-      telefono: "2074700",
+      telefono: "01-5136830",
       fuentes: ["renipress", "osm"],
     });
+  });
+
+  it("un teléfono quitado no vuelve desde OpenStreetMap, y el Centro Médico Naval no se repite", () => {
+    expect(establecimientos.find((h) => h.id === "renipress-00006206")!.telefono).toBeNull();
+    const naval = establecimientos.filter((h) => /m[eé]dico naval/i.test(h.nombre));
+    expect(naval.map((h) => [h.id, h.telefono])).toEqual([["renipress-00008266", null]]);
   });
 
   it("si el nombre se repite o no esta en OpenStreetMap, no adivina el punto", () => {

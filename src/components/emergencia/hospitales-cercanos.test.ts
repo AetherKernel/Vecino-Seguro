@@ -10,6 +10,8 @@ const html = renderToStaticMarkup(
   }),
 );
 
+const enTexto = (marcado: string) => marcado.replace(/<[^>]+>/g, "");
+
 describe("ListaCercanos", () => {
   it("muestra cinco establecimientos con distancia, horario y como llegar", () => {
     expect(html.match(/<li /g)).toHaveLength(5);
@@ -32,7 +34,8 @@ describe("ListaCercanos", () => {
     );
     expect(ficha).toContain("Hospital de Ventanilla");
     expect(ficha).toContain("Cómo llegar");
-    expect(ficha).not.toMatch(/tel:|Llamar|actualizar/i);
+    expect(ficha).not.toMatch(/tel:\+|Llamar/);
+    expect(ficha).not.toMatch(/actualizar/i);
   });
 
   it("Almenara: hospital de EsSalud, horario por confirmar y sin pedir que llamen antes", () => {
@@ -41,12 +44,38 @@ describe("ListaCercanos", () => {
       createElement(ListaCercanos, { cercanos: [{ establecimiento: almenara, distanciaM: 100 }] }),
     );
     expect(ficha).toContain("Hospital de EsSalud · La Victoria");
-    expect(ficha).toContain("Horario por confirmar. En una emergencia, llama al 106.");
+    expect(enTexto(ficha)).toContain("Horario por confirmar. En una emergencia, llama al 106.");
     expect(ficha).not.toMatch(/llama antes|18[.:]00|24 horas/i);
   });
 
+  it("sin teléfono ofrece el 106 una sola vez, tocable y con «Cómo llegar» aparte", () => {
+    const de = (id: string) => HOSPITALES.establecimientos.find((h) => h.id === id)!;
+    const pintar = (id: string) =>
+      renderToStaticMarkup(
+        createElement(ListaCercanos, { cercanos: [{ establecimiento: de(id), distanciaM: 100 }] }),
+      );
+    const dosDeMayo = pintar("renipress-00006206");
+    expect(enTexto(dosDeMayo)).toContain("Atiende las 24 horas (según el registro)");
+    expect(enTexto(dosDeMayo)).toContain("Teléfono por confirmar. En una emergencia, llama al 106.");
+    // Le faltan las dos cosas: un solo aviso.
+    const naval = pintar("renipress-00008266");
+    expect(enTexto(naval)).toContain(
+      "Horario y teléfono por confirmar. En una emergencia, llama al 106.",
+    );
+    for (const ficha of [dosDeMayo, naval]) {
+      expect(ficha.match(/href="tel:106"/g)).toHaveLength(1);
+      expect(ficha.match(/106<\/span>/g)).toHaveLength(1);
+      expect(ficha).toMatch(/href="tel:106" class="toque /);
+      expect(ficha).not.toMatch(/tel:\+51/);
+      expect(ficha).toContain("Cómo llegar");
+    }
+  });
+
   it("con anexo, llama al numero y dice el anexo tambien en la etiqueta del boton", () => {
-    const conAnexo = HOSPITALES.establecimientos.find((h) => /anexo 5503/i.test(h.telefono ?? ""))!;
+    const conAnexo = {
+      ...HOSPITALES.establecimientos.find((h) => h.id === "renipress-00027565")!,
+      telefono: "5374552 Anexo 5503",
+    };
     const ficha = renderToStaticMarkup(
       createElement(ListaCercanos, { cercanos: [{ establecimiento: conAnexo, distanciaM: 100 }] }),
     );
