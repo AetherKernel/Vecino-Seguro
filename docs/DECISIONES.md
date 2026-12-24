@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**77 decisiones registradas · 33 esperan validacion humana**
+**78 decisiones registradas · 34 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -43,6 +43,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-120 | Base UI para la hoja de detalle, el buscador de distritos y los avisos breves: se descarga solo al usarse | Confirmar la dependencia nueva (@base-ui/react, MIT). Probado en Chrome de escritorio con emulación móvil; falta probar el gesto de arrastre y el buscador con un lector de pantalla y en un teléfono real. |
 | ADR-121 | Editor de estilos propios: se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería | Confirmar el límite de 5 estilos y que la galería de terceros queda sin construir. El editor se probó en Chrome (romper un color, aceptar la sugerencia, guardar, recargar, borrar); falta probar con un lector de pantalla y en un teléfono real. |
 | ADR-124 | El backend de Ensayo corre en Vercel, dentro del mismo proyecto de Next.js; Cloud Run queda para producción | Falta la validación de Alexis: matiza el ADR-105, solo para staging. Falta comprobar en el despliegue real la base de Neon, la región y que Vercel sobrescribe x-forwarded-for. |
+| ADR-127 | Si falla una navegación, el service worker muestra una página propia con el 105, el 116 y el 106 | Probar en un Android y un iPhone reales: abrir la app con red, activar el modo avión, tocar una pestaña, llamar desde la página y volver con «Reintentar». Confirmar también que entrar con Google sigue igual. |
 
 ## Indice
 
@@ -125,6 +126,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-120](#adr-120) | Base UI para la hoja de detalle, el buscador de distritos y los avisos breves: se descarga solo al usarse | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-121](#adr-121) | Editor de estilos propios: se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-124](#adr-124) | El backend de Ensayo corre en Vercel, dentro del mismo proyecto de Next.js; Cloud Run queda para producción | IA+Humano | propuesta | alta | Implementacion tecnica |
+| [ADR-127](#adr-127) | Si falla una navegación, el service worker muestra una página propia con el 105, el 116 y el 106 | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 
 ---
 
@@ -2559,3 +2561,39 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `backend/src/serverless.ts`, `backend/src/serverless.test.ts`, `src/app/api/[...ruta]/route.ts`, `src/lib/backend-en-vercel.test.ts`, `scripts/reglas-env.mjs`, `docs/DESPLIEGUE.md`
 
 > **Necesita decision humana:** Falta la validación de Alexis: matiza el ADR-105, solo para staging. Falta comprobar en el despliegue real la base de Neon, la región y que Vercel sobrescribe x-forwarded-for.
+
+---
+
+## ADR-127
+
+### Si falla una navegación, el service worker muestra una página propia con el 105, el 116 y el 106
+
+`2026-12-24` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Next descarta a los 5 minutos las pantallas que adelantó y, si el pedido de la siguiente falla, navega por completo. Sin red eso lleva a la página de error del navegador: se pierden la app y los tres números de emergencia (V2-048). Pasa igual al recargar o al abrir la app sin conexión. public/sw.js solo mostraba notificaciones (ADR-112) y se instalaba al pedirlas.
+
+**Alternativas descartadas.**
+
+- *No navegar cuando el navegador dice que no hay red* — No cubre recargar ni abrir la app, ni una red que figura conectada y no responde, que es lo habitual en una zona saturada.
+- *Guardar también las pantallas para que la app funcione sin red* — Puede mostrar avisos o datos de la cuenta de otro momento o de otra persona, y mezclar versiones de la app después de publicar.
+- *Alargar el tiempo que Next conserva lo adelantado (staleTimes)* — Es experimental, solo retrasa el fallo y no cubre recargar ni abrir la app.
+- *Una librería de service worker* — Una dependencia nueva para unas 40 líneas.
+
+**Decision.** Amplía el ADR-112. public/sw.js se instala al abrir la app en producción (RegistroSinConexion) y atiende solo las navegaciones GET del propio sitio que no van a /api: pide siempre a la red y, solo si ese pedido falla, entrega public/sin-conexion.html. Es lo único que guarda: una página estática sin scripts, sin datos y sin recursos aparte, con los tres números en enlaces tel:, «Reintentar» e «Ir al inicio». El nombre de la caché lleva la huella de la página; al cambiarla cambia sw.js, el teléfono instala la versión nueva y borra la caché anterior. Para apagarlo se pone SIN_CONEXION en false en sw.js y se publica.
+
+**Consecuencias.**
+
+- Al recargar, abrir la app o cambiar de pantalla sin red se ven el 105, el 116 y el 106 en vez del error del navegador.
+- Hace falta haber abierto la app una vez con red. La primera visita sin conexión sigue mostrando el error del navegador.
+- Un error que sí responde el servidor (500, 404) no pasa por aquí: lo muestra la app. Una red muy lenta espera lo mismo que antes; la página sale cuando el pedido falla.
+- El service worker queda delante de todas las navegaciones. Un fallo suyo afectaría a toda la app, y por eso existe el interruptor.
+- Apagarlo no es inmediato: cada teléfono lo aplica en su siguiente visita con red.
+- La página no sigue el estilo elegido por la persona: lleva los colores del de fábrica, y una prueba falla si se separan.
+
+**Costo de revertir.** Bajo: SIN_CONEXION en false y publicar. No se debe borrar sw.js, porque los teléfonos que ya lo tienen seguirían con el anterior.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `public/sw.js`, `public/sin-conexion.html`, `src/components/emergencia/RegistroSinConexion.tsx`, `src/lib/sin-conexion.test.ts`, `docs/DESPLIEGUE.md`
+
+> **Necesita decision humana:** Probar en un Android y un iPhone reales: abrir la app con red, activar el modo avión, tocar una pestaña, llamar desde la página y volver con «Reintentar». Confirmar también que entrar con Google sigue igual.

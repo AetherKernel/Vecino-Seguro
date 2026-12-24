@@ -109,6 +109,22 @@ Qué implica para el equipo:
 
 ---
 
+## 2.c Página sin conexión
+
+`public/sw.js` se instala en cada teléfono al abrir la app. Si falla una navegación, muestra `public/sin-conexion.html`
+con el 105, el 116 y el 106 (ADR-127). No guarda nada más.
+
+**Si da problemas, se apaga así:** en `public/sw.js`, `const SIN_CONEXION = false;`, y publicar. Cada teléfono lo aplica
+en su siguiente visita con red: deja de interceptar y borra la página guardada. Las notificaciones siguen. No borrar
+`sw.js`: los teléfonos que ya lo tienen seguirían con el anterior.
+
+Volver a un despliegue anterior a esta función también la retira, porque ese `sw.js` no intercepta nada; solo queda en el
+teléfono la página guardada, sin uso.
+
+Al cambiar la página hay que actualizar `HUELLA` en `sw.js`; si no, falla una prueba, que dice el valor.
+
+---
+
 ## 3. Variables de entorno
 
 **La app funciona sin ninguna** (modo simulado). Se cargan en **Settings > Environment Variables**.

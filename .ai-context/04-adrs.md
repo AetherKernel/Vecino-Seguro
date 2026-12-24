@@ -55,3 +55,6 @@ Editor de estilos propios: tres decisiones y el resto se calcula, se guardan sol
 
 ## ADR-124
 El backend de Ensayo corre en Vercel, dentro del mismo proyecto de Next.js; Cloud Run queda para producción.
+
+## ADR-127
+Si falla una navegación, el service worker muestra una página propia con el 105, el 116 y el 106 (propuesta). Amplía el ADR-112.
