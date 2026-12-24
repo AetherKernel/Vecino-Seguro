@@ -3513,6 +3513,56 @@
       "nota_para_humano": "José: confirmar que el mapa debe abrirse en el distrito elegido aunque la persona esté en otro sitio."
     },
     {
+      "id": "ADR-132",
+      "titulo": "Vercel le dice al backend la IP real, y el backend solo la cree con un secreto compartido",
+      "fecha": "2026-12-24",
+      "autor": "IA+Humano",
+      "estado": "propuesta",
+      "contexto": "El límite por IP cuenta el primer valor de x-forwarded-for, que Vercel sobrescribe con la IP que se le conecta. El dominio de producción pasa por el proxy de Cloudflare (ADR-053), así que esa IP sería la de un nodo de Cloudflare y muchos vecinos compartirían un cupo. Además, quien llame directo a la URL pública de Cloud Run puede escribir cualquier x-forwarded-for y saltarse el límite. Ensayo no pasa por Cloudflare. No se ha comprobado con tráfico real.",
+      "opciones": [
+        {
+          "nombre": "Pasar el dominio a «solo DNS» en Cloudflare",
+          "descartada_porque": "No exige código, pero pierde la protección contra bots y la supervisión de scripts del ADR-053, y deja abierta la llamada directa a Cloud Run con una IP inventada."
+        },
+        {
+          "nombre": "Que el backend crea en CF-Connecting-IP si la IP que ve es de Cloudflare",
+          "descartada_porque": "El backend no ve a Cloudflare sino a Vercel, y cualquiera que llame directo puede escribir las dos cabeceras."
+        },
+        {
+          "nombre": "Conservar la IP original con el proxy de confianza de Vercel",
+          "descartada_porque": "Es una función de su plan Enterprise."
+        },
+        {
+          "nombre": "Quitar el límite por IP y dejar solo el de sesión",
+          "descartada_porque": "Las lecturas no exigen sesión: quedarían sin ningún límite."
+        }
+      ],
+      "decision": "src/middleware.ts corre solo en /api (sin /api/auth). Si la IP que vio Vercel está en los rangos publicados por Cloudflare, toma CF-Connecting-IP; si no, la ignora. Reenvía la IP en x-vecino-ip junto a PROXY_SECRET en x-vecino-proxy, y descarta lo que el cliente mande con esos nombres. El backend, si tiene PROXY_SECRET, solo cree en x-vecino-ip cuando el secreto coincide, comparado en tiempo constante; si no coincide, no cree en ninguna IP y esas llamadas comparten un cupo. Sin PROXY_SECRET todo se comporta como antes.",
+      "consecuencias": [
+        "Un secreto más, con el mismo valor en Vercel y en el backend, de 32 caracteres o más. Se pone primero en Vercel, se redespliega y después en el backend; al revés, todos los vecinos compartirían un cupo mientras tanto.",
+        "Si los valores no coinciden, el backend lo registra una vez por instancia (proxy_no_verificado), sin IP ni secreto.",
+        "Los rangos de Cloudflare están fijos en src/lib/ip-cliente.ts, leídos el 2026-12-24. Si Cloudflare agrega uno, quienes entren por él compartirán cupo hasta actualizarlos.",
+        "Cada llamada a /api ejecuta el middleware en Vercel, también con la variable vacía. Las páginas siguen estáticas.",
+        "La IP sigue sin guardarse: a la tabla de cuotas solo llega su huella con secreto, y no aparece en los logs."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: quitar PROXY_SECRET del backend vuelve al comportamiento anterior sin tocar código.",
+      "criterios_rubrica": [
+        "tecnica",
+        "problema"
+      ],
+      "evidencia": [
+        "src/middleware.ts",
+        "src/lib/ip-cliente.ts",
+        "src/lib/ip-cliente.test.ts",
+        "backend/src/http/proxy.ts",
+        "backend/src/ip-real.test.ts",
+        "src/lib/api/contrato.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Decide cómo se trata la IP, que es dato personal, y agrega un secreto entre Vercel y el backend. Confirmar que se prefiere a la opción «solo DNS», y comprobar en el despliegue real que las IP que ve Vercel en el dominio propio son de Cloudflare."
+    },
+    {
       "id": "ADR-133",
       "titulo": "Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform",
       "fecha": "2026-12-24",

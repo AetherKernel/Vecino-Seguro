@@ -20,6 +20,9 @@ las atiende la misma app dentro de Vercel (ADR-124): cerrada responde 404 y sin 
 | `GET /api/sismos`, `POST /api/escalamiento` | no | Sismos del IGP y aviso a la autoridad |
 | `POST /api/circulo/:id/invitacion`; `PUT`, `GET`, `DELETE /api/circulo/:id` | sí | Buzón cifrado; escribir y revocar exigen `x-vecino-escritura` |
 
+Con `PROXY_SECRET` en los dos servidores (ADR-132), Vercel agrega `x-vecino-ip` y `x-vecino-proxy` y el límite por IP solo cree en esa IP;
+una llamada sin el secreto comparte un cupo único. Sin la variable cuenta `x-forwarded-for`.
+
 Errores: `ErrorApi`. Límites por sesión y por IP guardados en Postgres. Ninguna ruta recibe identidad real ni
 coordenadas sin truncar; la posición del Círculo es exacta, pero llega en un sobre cifrado que el servidor no puede abrir.
 

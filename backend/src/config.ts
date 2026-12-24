@@ -1,3 +1,5 @@
+import { esSecretoDeProxy } from "../../src/lib/api/contrato";
+
 /**
  * Configuracion del backend, leida del entorno una sola vez al arrancar.
  *
@@ -12,6 +14,8 @@ export interface Config {
   sesionDemo: boolean;
   /** Webhook de la autoridad (ADR-010). null = el escalamiento es simulado. */
   escalamientoWebhookUrl: string | null;
+  /** Secreto compartido con Vercel para creer en la IP que manda (ADR-132). null = como sin el. */
+  proxySecret: string | null;
   /** Version que informa /api/salud. */
   version: string;
 }
@@ -44,11 +48,17 @@ export function cargarConfig(env: Entorno): Config {
     );
   }
 
+  const proxySecret = env.PROXY_SECRET?.trim() || null;
+  if (proxySecret !== null && !esSecretoDeProxy(proxySecret)) {
+    throw new ErrorConfiguracion("PROXY_SECRET debe tener entre 32 y 256 caracteres ASCII, sin espacios.");
+  }
+
   const webhook = env.ESCALATION_WEBHOOK_URL?.trim() || null;
 
   return {
     authSecret,
     sesionDemo,
+    proxySecret,
     escalamientoWebhookUrl: webhook,
     version: env.APP_VERSION?.trim() || "dev",
   };
