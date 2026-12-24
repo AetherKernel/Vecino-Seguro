@@ -496,6 +496,12 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 .recuadro-mapa:has([data-fallo-mapa]) .chip-ubicacion {
   display: none;
 }
+/* Con menos de 360 px los créditos del mapa ocupan dos renglones: el chip va encima de ellos (V2-060). */
+@media (max-width: 22.4375rem) {
+  .recuadro-mapa .chip-ubicacion {
+    bottom: 6rem;
+  }
+}
 @media (min-width: 48rem) {
   .recuadro-mapa:has([data-fallo-mapa]) {
     min-height: 58dvh;

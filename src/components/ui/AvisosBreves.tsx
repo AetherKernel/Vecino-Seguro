@@ -58,10 +58,11 @@ export function AvisosBreves({ children }: { children: ReactNode }) {
       <Puente>{children}</Puente>
       <Toast.Portal>
         {/* El contenedor es una franja fija que existe aunque no haya avisos: no recibe toques (los enlaces del
-            pie quedaban tapados, V2-038); cada aviso sí. */}
+            pie quedaban tapados, V2-038); cada aviso sí. Desde `md` se centra en el contenido, no en la
+            ventana: a la izquierda está la barra lateral (15 rem). */}
         <Toast.Viewport
           aria-label="Avisos"
-          className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--alto-barra,4.25rem)+1.25rem)] z-[90] mx-auto h-16 max-w-md"
+          className="pointer-events-none fixed inset-x-4 md:left-64 bottom-[calc(var(--alto-barra,4.25rem)+1.25rem)] z-[90] mx-auto h-16 max-w-md"
         >
           <Lista />
         </Toast.Viewport>
