@@ -195,10 +195,6 @@ export function quitarFuentesRaster(estilo: Json): Json {
 }
 
 /**
- * El estilo completo recoloreado. Si algo falla en una capa, esa capa queda como venía; si el
- * estilo no tiene el formato esperado, se devuelve tal cual.
- */
-/**
  * La atribución de OpenFreeMap viene en inglés («Data from OpenStreetMap»). Se traduce el
  * texto, no los enlaces ni los nombres: la atribución sigue visible y con sus enlaces.
  */
@@ -215,6 +211,10 @@ export function traducirAtribucion(estilo: Json): Json {
   return { ...estilo, sources: nuevas };
 }
 
+/**
+ * El estilo completo recoloreado. Si algo falla en una capa, esa capa queda como venía; si el
+ * estilo no tiene el formato esperado, se devuelve tal cual.
+ */
 export function recolorearEstiloMapa(estilo: Json, p: PaletaMapa): Json {
   if (!Array.isArray(estilo.layers)) return estilo;
   const base = quitarFuentesRaster(estilo);
