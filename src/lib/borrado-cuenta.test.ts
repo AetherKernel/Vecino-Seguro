@@ -1,6 +1,15 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { borrarDelTelefono, haySesionAbierta, TELEFONO_SIN_BORRAR, terminarBorrado } from "./borrado-cuenta";
+import {
+  cargarContactos,
+  cargarOtorgamientos,
+  dejarContactosSinCuenta,
+  guardarAvisados,
+  guardarContactos,
+  guardarOtorgamientos,
+} from "./circulo-repositorio";
+import { borrarDatosLocales } from "./datos-locales";
 import { CABEZA_INICIAL } from "./registro/cadena-local";
 import type { EstadoLocal, ReporteLocal } from "./registro/local";
 import { crearAdaptadorSimulado } from "./registro/simulado";
@@ -213,5 +222,117 @@ describe("borrarDelTelefono", () => {
     const t = telefono([reporte("de-otro-alias", MADRE)]);
     t.borrar(false);
     expect(t.leer()).toBeNull();
+  });
+});
+
+describe("borrarDelTelefono: el Círculo de cada cuenta en un teléfono compartido", () => {
+  const HIJA = `0x${"a".repeat(40)}`;
+  const MADRE = `0x${"b".repeat(40)}`;
+  const claves = () => Object.keys(window.localStorage).sort();
+
+  beforeEach(() => {
+    const datos: Record<string, string> = {};
+    const metodos = {
+      getItem: (k: string) => datos[k] ?? null,
+      setItem: (k: string, v: string) => void (datos[k] = v),
+      removeItem: (k: string) => void delete datos[k],
+      key: (i: number) => Object.keys(datos)[i] ?? null,
+    };
+    // Como el navegador: las claves guardadas son las propiedades visibles del almacén.
+    const almacen = new Proxy(datos, {
+      get: (_o, p) => (p === "length" ? Object.keys(datos).length : Reflect.get(metodos, p)),
+    });
+    const vacio = { length: 0, key: () => null, removeItem: () => undefined };
+    vi.stubGlobal("window", { localStorage: almacen, sessionStorage: vacio });
+    for (const [dueno, nombre] of [
+      [HIJA, "Amiga de la hija"],
+      [MADRE, "Hermana de la madre"],
+    ] as const) {
+      guardarContactos(dueno, [{ id: nombre, nombre, telefono: "+51 999 999 999" } as never]);
+      guardarAvisados(dueno, new Set([`aviso-${nombre}`]));
+      guardarOtorgamientos(dueno, [
+        { vinculoId: nombre, clave: "AAAAAAAAAAAAAAAAAAAAAA", otorgadoEn: 1, expiraEn: null, revocadoEn: null } as never,
+      ]);
+    }
+    for (const suelta of ["circulo:v1", "circulo-otorgados:v1", "circulo:v1:sin-login", "identidad:v1", "estilo:v1"]) {
+      window.localStorage.setItem(`vecino-seguro:${suelta}`, "x");
+    }
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const borrar = (conSesion: boolean, propias: (string | undefined)[]) =>
+    borrarDelTelefono({
+      registro: { cargar: () => null, guardar: () => undefined },
+      conSesion,
+      propias,
+      borrarTodo: (conservar) => borrarDatosLocales(undefined, conservar),
+      olvidarMemoria: () => undefined,
+    });
+
+  it("con sesión se queda solo el de la otra cuenta; lo que no tiene cuenta se borra", () => {
+    // La dirección propia puede venir con mayúsculas.
+    expect(borrar(true, [HIJA.toUpperCase().replace("0X", "0x"), undefined])).toBe(true);
+    expect(cargarContactos(HIJA)).toBeNull();
+    expect(cargarOtorgamientos(HIJA)).toEqual([]);
+    expect(cargarContactos(MADRE)?.map((x) => x.nombre)).toEqual(["Hermana de la madre"]);
+    expect(cargarOtorgamientos(MADRE)).toHaveLength(1);
+    expect(claves()).toEqual([
+      `vecino-seguro:circulo-avisados:v1:${MADRE}`,
+      `vecino-seguro:circulo-otorgados:v1:${MADRE}`,
+      `vecino-seguro:circulo:v1:${MADRE}`,
+    ]);
+  });
+
+  describe("los contactos de antes, guardados sin cuenta", () => {
+    const SIN_CUENTA = "vecino-seguro:circulo:v1";
+    const contacto = (id: string) => ({ id, nombre: id, telefono: "+51 999 999 999" });
+    const guardarSinCuenta = (...ids: string[]) =>
+      window.localStorage.setItem(SIN_CUENTA, JSON.stringify(ids.map(contacto)));
+    const quedan = () =>
+      (JSON.parse(window.localStorage.getItem(SIN_CUENTA) ?? "[]") as { id: string }[]).map((c) => c.id);
+
+    it("quien dijo que no eran suyos no se los lleva, tampoco si repite el borrado", () => {
+      guardarSinCuenta("tía", "vecina");
+      dejarContactosSinCuenta(HIJA);
+      // Uno agregado después no entra en la promesa: nadie dijo que fuera de otra persona.
+      guardarSinCuenta("tía", "vecina", "nuevo");
+      expect(borrar(true, [HIJA, undefined])).toBe(true);
+      expect(quedan()).toEqual(["tía", "vecina"]);
+      // El «No» se fue con la cuenta; si no se pudo cerrar la sesión, el botón se toca otra vez.
+      expect(claves()).not.toContain(`vecino-seguro:circulo-ajenos:v1:${HIJA}`);
+      expect(borrar(true, [HIJA, undefined])).toBe(true);
+      expect(quedan()).toEqual(["tía", "vecina"]);
+    });
+
+    it("sin ese «No» se van con lo demás; y el de otra cuenta no los guarda", () => {
+      guardarSinCuenta("primo");
+      dejarContactosSinCuenta(MADRE);
+      expect(borrar(true, [HIJA, undefined])).toBe(true);
+      expect(claves()).not.toContain(SIN_CUENTA);
+      expect(claves()).toContain(`vecino-seguro:circulo-ajenos:v1:${MADRE}`);
+    });
+
+    it("«Borrar solo lo de este teléfono» se lleva todo", () => {
+      guardarSinCuenta("abuela");
+      dejarContactosSinCuenta(HIJA);
+      expect(borrar(false, [])).toBe(true);
+      expect(claves()).toEqual([]);
+    });
+  });
+
+  it("sin sesión, o sin saber quién borra, no queda nada de nadie", () => {
+    expect(borrar(false, [])).toBe(true);
+    expect(claves()).toEqual([]);
+    guardarContactos(HIJA, [{ id: "x", nombre: "x", telefono: "x" } as never]);
+    expect(borrar(true, [undefined])).toBe(true);
+    expect(claves()).toEqual([]);
+  });
+
+  it("«Borrar mi cuenta» pasa qué se queda; «Borrar solo lo de este teléfono», no", () => {
+    const leer = (archivo: string) =>
+      readFileSync(new URL(`../components/cuenta/${archivo}`, import.meta.url), "utf8");
+    expect(leer("BorrarCuenta.tsx")).toContain("borrarTodo: (conservar) => borrarDatosLocales(undefined, conservar)");
+    expect(leer("BorrarSoloTelefono.tsx")).toContain("borrarTodo: () => borrarDatosLocales()");
+    expect(leer("BorrarSoloTelefono.tsx")).toContain("conSesion: false");
   });
 });

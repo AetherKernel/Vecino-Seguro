@@ -10,11 +10,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useSession } from "next-auth/react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { obtenerCategoria } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
+import { derivarIdentidadDeCuenta } from "@/lib/identidad";
 import {
   mostrarNotificacion,
   pedirPermisoNotificaciones,
@@ -39,7 +41,10 @@ import {
 } from "@/lib/circulo-cifrado";
 import {
   BASES_DEMO,
+  DUENO_SIN_LOGIN,
+  dejarContactosSinCuenta,
   alBorrarContactosEnOtraVentana,
+  alUnirContactosEnOtraVentana,
   alCambiarEnOtraPestana,
   cargarAvisados,
   cargarContactos,
@@ -50,7 +55,13 @@ import {
   guardarAvisados,
   guardarContactos,
   guardarOtorgamientos,
+  hayContactosAjenos,
+  hayContactosSinCuenta,
   limpiarCirculo,
+  olvidarPermisosSinCuenta,
+  permisosSinCuentaActivos,
+  revisarContactosSinCuenta,
+  unirContactosSinCuenta,
 } from "@/lib/circulo-repositorio";
 import {
   INTERVALO_SIMULACION_MS,
@@ -63,9 +74,12 @@ import {
   anotarEnvio,
   claveDePrimerEnvio,
   pendientesDePrimerEnvio,
+  puntoVigente,
+  sinEnviosBuenos,
   type EnvioAlCirculo,
 } from "@/lib/circulo-compartir";
 import { crearCortes, type CortePendiente } from "@/lib/circulo-corte";
+import { crearPublicador } from "@/lib/circulo-publicador";
 import {
   leerSobre,
   publicarSobre,
@@ -112,6 +126,8 @@ export interface NuevoContacto {
   radioAvisoM: number;
 }
 
+type ContactosSinCuenta = "por_responder" | "ajenos" | null;
+
 interface EstadoCirculo {
   /** Hay sesion de Google iniciada. Sin esto el circulo no existe (ADR-102). */
   habilitado: boolean;
@@ -119,10 +135,25 @@ interface EstadoCirculo {
   avisos: AvisoCercania[];
   permiso: PermisoNotificacion;
   listo: boolean;
-  /** Con quien compartes TU ubicacion (ADR-046). */
+  /** Con quien compartes TU ubicacion (ADR-046). Solo los que acepto la cuenta que entro (ADR-139). */
   otorgamientos: OtorgamientoCirculo[];
+  /** Quedan permisos aceptados antes de guardarlos por cuenta: no se envia nada con ellos. */
+  permisosSinCuenta: boolean;
+  /** Quita y corta esos permisos viejos: la persona ya leyo que tiene que aceptar otra vez. */
+  olvidarPermisosSinCuenta: () => void;
+  /**
+   * Contactos guardados sin cuenta: falta que esta persona diga si son suyos ("por_responder"), o ya
+   * dijo que no y siguen en el telefono ("ajenos"). null si no hay.
+   */
+  contactosSinCuenta: ContactosSinCuenta;
+  /** Vuelve a preguntar a quien dijo que no eran suyos. */
+  revisarContactos: () => void;
+  /** Devuelve false si dijo que si y no cupieron: siguen donde estaban. */
+  responderContactosSinCuenta: (sonMios: boolean) => boolean;
   /** Último envío a cada vínculo, para no decir que se comparte cuando no sale. */
   envios: Readonly<Record<string, EnvioAlCirculo>>;
+  /** Desde cuando se espera una lectura del GPS para volver a enviar; null si se esta enviando. */
+  sinEnviarDesde: number | null;
   /** Cortes que el canal no confirmo: el ultimo punto puede seguir viendose un rato. */
   cortesPendientes: readonly CortePendiente[];
   agregarContacto: (datos: NuevoContacto) => void;
@@ -171,21 +202,49 @@ async function cortarEnElCanal(o: OtorgamientoCirculo, dudoso: boolean): Promise
   return resultado === "ok" || (resultado === "sin_vinculo" && !dudoso);
 }
 
+function preguntaPorContactos(dueno: string): ContactosSinCuenta {
+  if (hayContactosSinCuenta(dueno)) return "por_responder";
+  return hayContactosAjenos(dueno) ? "ajenos" : null;
+}
+
 export function CirculoProvider({ children }: { children: ReactNode }) {
   const { reportes, cuenta, identidad, recargarReportes } = useApp();
-  const { coordenada: miPosicion, precisionM } = useUbicacion();
+  const ubicacion = useUbicacion();
   const googleDisponible = useGoogleDisponible();
   // La misma valvula que la puerta y el canal (ADR-035/046): sin login configurado no
   // puede existir sesion, y exigirla dejaria el circulo muerto en local y en despliegues
   // sin variables. Con login configurado, la cuenta sigue siendo obligatoria (ADR-102).
   const habilitado = cuenta !== null || !googleDisponible;
 
+  // De quien es lo guardado (ADR-139). Si cambia la cuenta queda en null hasta derivar la nueva, y
+  // mientras tanto no hay contactos, permisos ni envios: nada de una persona pasa a la otra.
+  const { data: sesion } = useSession();
+  const idCuenta = sesion?.user?.id ?? null;
+  const [derivada, setDerivada] = useState<{ id: string; direccion: string } | null>(null);
+  useEffect(() => {
+    if (idCuenta === null) return;
+    let vigente = true;
+    void derivarIdentidadDeCuenta(idCuenta, 0).then(({ direccion }) => {
+      if (vigente) setDerivada({ id: idCuenta, direccion });
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [idCuenta]);
+  let dueno: string | null = googleDisponible ? null : DUENO_SIN_LOGIN;
+  if (cuenta !== null) dueno = derivada?.id === idCuenta ? derivada.direccion : null;
+  const duenoRef = useRef(dueno);
+  duenoRef.current = dueno;
+
   const [contactos, setContactos] = useState<ContactoCirculo[]>([]);
   const [avisos, setAvisos] = useState<AvisoCercania[]>([]);
   const [permiso, setPermiso] = useState<PermisoNotificacion>("default");
   const [listo, setListo] = useState(false);
   const [otorgamientos, setOtorgamientos] = useState<OtorgamientoCirculo[]>([]);
+  const [permisosSinCuenta, setPermisosSinCuenta] = useState(false);
+  const [contactosSinCuenta, setContactosSinCuenta] = useState<ContactosSinCuenta>(null);
   const [envios, setEnvios] = useState<Record<string, EnvioAlCirculo>>({});
+  const [sinEnviarDesde, setSinEnviarDesde] = useState<number | null>(null);
   const [cortesPendientes, setCortesPendientes] = useState<readonly CortePendiente[]>([]);
   const ultimaRevision = useRef(0);
 
@@ -199,15 +258,19 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
 
   // Arranque: contactos guardados o los sembrados de demo. Solo con sesion iniciada.
   useEffect(() => {
-    if (!habilitado) {
+    if (dueno === null) {
       setContactos([]);
       setAvisos([]);
+      setOtorgamientos([]);
+      setEnvios({});
+      setPermisosSinCuenta(false);
+      setContactosSinCuenta(null);
       setListo(false);
       return;
     }
 
     const ahora = Date.now();
-    const guardados = cargarContactos();
+    const guardados = cargarContactos(dueno);
     // Sin datos de demo (ADR-040) el circulo arranca vacio: los contactos los agrega
     // la persona. En una prueba real, contactos inventados solo confunden los avisos.
     // Los contactos de demo que quedaron persistidos de una version anterior se
@@ -224,36 +287,40 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       if (!bases.current.has(c.id) && c.coordenada) registrarBase(c.id, c.coordenada);
     }
 
-    avisados.current = cargarAvisados();
+    avisados.current = cargarAvisados(dueno);
     setContactos(iniciales);
-    setOtorgamientos(cargarOtorgamientos());
+    setOtorgamientos(cargarOtorgamientos(dueno));
+    setPermisosSinCuenta(permisosSinCuentaActivos(ahora).length > 0);
+    setContactosSinCuenta(preguntaPorContactos(dueno));
     setPermiso(permisoNotificaciones());
     setListo(true);
-    if (!guardados) guardarContactos(iniciales);
-    else if (depurados && depurados.length !== guardados.length) guardarContactos(depurados);
-  }, [habilitado, registrarBase]);
+    // Sin nada que guardar no se escribe: una lista vacia podria tapar algo que no se pudo leer.
+    if (!guardados ? iniciales.length > 0 : iniciales.length !== guardados.length) {
+      guardarContactos(dueno, iniciales);
+    }
+  }, [dueno, registrarBase]);
 
   // Latido simulado: SOLO mueve a los contactos de demo (ADR-046). A una persona real
   // no se le inventa movimiento — su posicion llega cifrada por el canal o no llega.
   useEffect(() => {
-    if (!listo || !habilitado) return;
+    if (!listo || dueno === null) return;
 
     const latir = () => {
       setContactos((previos) => {
         const demo = previos.filter((c) => c.origen === "demo");
         if (demo.length === 0) return previos;
-        if (contactosBorrados()) return [];
+        if (contactosBorrados(dueno)) return [];
         const movidos = moverContactos(demo, bases.current, Date.now());
         const porId = new Map(movidos.map((c) => [c.id, c]));
         const siguientes = previos.map((c) => porId.get(c.id) ?? c);
-        guardarContactos(siguientes);
+        guardarContactos(dueno, siguientes);
         return siguientes;
       });
     };
 
     const id = window.setInterval(latir, INTERVALO_SIMULACION_MS);
     return () => window.clearInterval(id);
-  }, [habilitado, listo]);
+  }, [dueno, listo]);
 
   /*
    * Los dos latidos de red (observar y publicar) leen el estado desde refs y sus efectos
@@ -265,20 +332,17 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
    *     en una consulta continua limitada solo por la latencia.
    *  2. Tormenta de publicaciones: cada tick del GPS (watchPosition puede emitir por
    *     segundo) reiniciaba el efecto publicador con publicacion inmediata, quemando el
-   *     limite de 12 escrituras/minuto del canal con 429.
+   *     limite de escrituras por minuto del canal con 429.
    */
   const contactosRef = useRef<ContactoCirculo[]>([]);
   const otorgamientosRef = useRef<OtorgamientoCirculo[]>([]);
-  const posicionRef = useRef<{ coordenada: Coordenada | null; precisionM: number | null }>({
-    coordenada: null,
-    precisionM: null,
-  });
+  const ubicacionRef = useRef(ubicacion);
   const aliasRef = useRef("vecino");
   const recargarReportesRef = useRef(recargarReportes);
 
   contactosRef.current = contactos;
   otorgamientosRef.current = otorgamientos;
-  posicionRef.current = { coordenada: miPosicion, precisionM };
+  ubicacionRef.current = ubicacion;
   aliasRef.current = identidad?.seudonimo ?? "vecino";
   recargarReportesRef.current = recargarReportes;
 
@@ -289,7 +353,10 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       cortar: cortarEnElCanal,
       aceptadoDeNuevo: (o) =>
         // Tambien lo guardado: pudo aceptarlo en otra pestaña, y este corte apagaria ese permiso.
-        [...otorgamientosRef.current, ...cargarOtorgamientos()].some(
+        [
+          ...otorgamientosRef.current,
+          ...(duenoRef.current === null ? [] : cargarOtorgamientos(duenoRef.current)),
+        ].some(
           (x) => x.vinculoId === o.vinculoId && x.revocadoEn === null && x.otorgadoEn > o.otorgadoEn,
         ),
       alCambiar: setCortesPendientes,
@@ -299,25 +366,36 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
   // Lo que se corta o se acepta en otra pestaña vale aqui tambien. Sin esto, esta seguiria mostrando la
   // lista vieja y, al guardar, devolveria como activo un permiso ya cortado.
   useEffect(() => {
-    if (!listo || !habilitado) return;
-    return alCambiarEnOtraPestana(() => {
-      otorgamientosRef.current = cargarOtorgamientos();
+    if (!listo || dueno === null) return;
+    return alCambiarEnOtraPestana(dueno, () => {
+      otorgamientosRef.current = cargarOtorgamientos(dueno);
       setOtorgamientos(otorgamientosRef.current);
     });
-  }, [habilitado, listo]);
+  }, [dueno, listo]);
 
   // Otra ventana vacio el Circulo o borro lo de este telefono: aqui se suelta tambien de la memoria,
   // con sus avisos. Los permisos van en el efecto de arriba. Solo se borra; las listas no se mezclan.
   useEffect(() => {
-    if (!listo || !habilitado) return;
-    return alBorrarContactosEnOtraVentana(() => {
-      avisados.current = cargarAvisados();
+    if (!listo || dueno === null) return;
+    return alBorrarContactosEnOtraVentana(dueno, () => {
+      avisados.current = cargarAvisados(dueno);
       bases.current = new Map();
-      contactosRef.current = cargarContactos() ?? [];
+      contactosRef.current = cargarContactos(dueno) ?? [];
       setContactos(contactosRef.current);
       setAvisos([]);
     });
-  }, [habilitado, listo]);
+  }, [dueno, listo]);
+
+  // Otra ventana de esta cuenta dijo que los contactos de antes son suyos: aqui se leen tambien.
+  useEffect(() => {
+    if (!listo || dueno === null || dueno === DUENO_SIN_LOGIN) return;
+    return alUnirContactosEnOtraVentana(() => {
+      avisados.current = cargarAvisados(dueno);
+      contactosRef.current = cargarContactos(dueno) ?? [];
+      setContactos(contactosRef.current);
+      setContactosSinCuenta(preguntaPorContactos(dueno));
+    });
+  }, [dueno, listo]);
 
   const hayVinculados = contactos.some((c) => c.origen === "vinculo" && c.vinculoId && c.clave);
   const hayOtorgamientosActivos = otorgamientos.some(
@@ -329,7 +407,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
   // Con la app oculta no se pregunta, salvo que haya de quien avisar y permiso para notificar: ahi
   // se leen tambien los reportes, que estan en pausa, para no comparar con una lista vieja (ADR-134).
   useEffect(() => {
-    if (!listo || !habilitado || !hayVinculados) return;
+    if (!listo || dueno === null || !hayVinculados) return;
     let vigente = true;
 
     const consultar = async () => {
@@ -373,11 +451,11 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       if (!vigente || cambios.size === 0) return;
       setContactos((previos) => {
         // Otra ventana los borro mientras esta lectura venia en camino: no se devuelven.
-        if (contactosBorrados()) return [];
+        if (contactosBorrados(dueno)) return [];
         const siguientes = previos.map((c) =>
           cambios.has(c.id) ? { ...c, ...cambios.get(c.id) } : c,
         );
-        guardarContactos(siguientes);
+        guardarContactos(dueno, siguientes);
         return siguientes;
       });
     };
@@ -395,22 +473,22 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       vigente = false;
       parar();
     };
-  }, [habilitado, hayVinculados, listo]);
+  }, [dueno, hayVinculados, listo]);
 
-  // Publicar mi posicion (ADR-046): un sobre cifrado por cada otorgamiento activo.
-  // La vigencia se verifica en cada publicacion, con la lista que se lee del ref al llamar:
-  // una revocacion corta desde la publicacion siguiente, sin closure viejo de por medio.
-  const publicar = useCallback(
-    async (destinatarios: readonly OtorgamientoCirculo[]) => {
-      const { coordenada, precisionM: precision } = posicionRef.current;
-      if (!coordenada) return;
-
-      const ahora = Date.now();
-      const enviar = async (otorgamiento: OtorgamientoCirculo) => {
+  // Publicar mi posicion (ADR-046): un sobre cifrado por cada otorgamiento activo. Cuando sale y cuando
+  // no lo decide `crearPublicador`, que lee todo al llamarlo: una revocacion corta desde la publicacion
+  // siguiente, sin closure viejo de por medio.
+  const [publicador] = useState(() =>
+    crearPublicador({
+      ubicacion: () => ubicacionRef.current,
+      visible: () => document.visibilityState === "visible",
+      dueno: () => duenoRef.current,
+      permisos: () => otorgamientosRef.current,
+      cortadoEnOtraPestana,
+      enviar: async (otorgamiento, punto, ahora) => {
         try {
           const contenido: PosicionCompartida = {
-            coordenada,
-            precisionM: precision,
+            ...punto,
             timestamp: ahora,
             alias: aliasRef.current,
             expiraEn: otorgamiento.expiraEn,
@@ -425,35 +503,24 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
           // No se pudo ni cifrar: para quien comparte es lo mismo que no haber enviado.
           return "fallo";
         }
-      };
-
+      },
       // Lo que pasó con cada envío se muestra, no se adivina.
-      await Promise.all(
-        destinatarios
-          .filter((o) => vigenciaDe(o, ahora) === "activo" && !cortadoEnOtraPestana(o.vinculoId))
-          .map(async (o) => {
-            const resultado = await enviar(o);
-            // Cada uno se anota al terminar: uno colgado no esconde lo que paso con los demas.
-            setEnvios((previos) => anotarEnvio(previos, o.vinculoId, { resultado, en: ahora }));
-            // Si se corto mientras este envio iba en camino, pudo llegar despues del corte: se repite.
-            const sigueVigente =
-              !cortadoEnOtraPestana(o.vinculoId) &&
-              otorgamientosRef.current.some(
-                (x) => x.vinculoId === o.vinculoId && x.revocadoEn === null,
-              );
-            if (!sigueVigente) void pedirCorte(o, resultado === "fallo");
-          }),
-      );
-    },
-    [pedirCorte],
+      anotar: (vinculoId, envio) => setEnvios((previos) => anotarEnvio(previos, vinculoId, envio)),
+      alPausar: (desde) => {
+        setSinEnviarDesde(desde);
+        // Al retomar se vera «Enviando…» y no una falla de conexion que no hubo.
+        if (desde !== null) setEnvios(sinEnviosBuenos);
+      },
+      cortar: (o, dudoso) => void pedirCorte(o, dudoso),
+    }),
   );
 
   // La primera posicion sale en cuanto hay GPS y permiso, sin esperar al latido. Depende de un
   // booleano y de la lista de permisos, no de la coordenada: moverse no vuelve a publicar aqui.
   const primerosEnvios = useRef<Set<string>>(new Set());
-  const hayPosicion = miPosicion !== null;
+  const hayPosicion = puntoVigente(ubicacion, Date.now());
   useEffect(() => {
-    if (!listo || !habilitado) {
+    if (!listo || dueno === null) {
       primerosEnvios.current.clear();
       return;
     }
@@ -465,29 +532,44 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     );
     if (pendientes.length === 0) return;
     for (const o of pendientes) primerosEnvios.current.add(claveDePrimerEnvio(o));
-    void publicar(pendientes);
-  }, [habilitado, hayPosicion, listo, otorgamientos, publicar]);
+    void publicador.publicar(pendientes);
+  }, [dueno, hayPosicion, listo, otorgamientos, publicador]);
 
-  // Este latido NO se pausa con la app oculta: quien comparte sigue contando con que lo vean.
+  // Este latido sigue con la app oculta, pero ahi solo sale lo que el GPS acaba de leer (ADR-138). Al
+  // volver a la pantalla se pide otra lectura y sale en cuanto llega.
   useEffect(() => {
-    if (!listo || !habilitado || !hayOtorgamientosActivos) return;
+    if (!listo || dueno === null || !hayOtorgamientosActivos) return;
     const id = window.setInterval(
-      () => void publicar(otorgamientosRef.current),
+      () => void publicador.publicar(otorgamientosRef.current),
       INTERVALO_SIMULACION_MS,
     );
-    return () => window.clearInterval(id);
-  }, [habilitado, hayOtorgamientosActivos, listo, publicar]);
+    const alCambiar = () => {
+      if (document.visibilityState === "visible") publicador.alVolver();
+    };
+    document.addEventListener("visibilitychange", alCambiar);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", alCambiar);
+      publicador.detener();
+    };
+  }, [dueno, hayOtorgamientosActivos, listo, publicador]);
+
+  useEffect(() => {
+    if (listo && dueno !== null) void publicador.alLeer();
+  }, [dueno, listo, publicador, ubicacion.actualizadoEn]);
 
   // Evaluacion de cercania: corre con cada latido y con cada reporte nuevo.
   useEffect(() => {
     // Sin contactos guardados no hay de quien avisar, aunque esta ventana aun no se haya enterado.
-    if (!listo || !habilitado || contactos.length === 0 || contactosBorrados()) return;
+    if (!listo || dueno === null || contactos.length === 0 || contactosBorrados(dueno)) {
+      return;
+    }
 
     const nuevos = evaluarAvisos(contactos, reportes, Date.now(), avisados.current);
     if (nuevos.length === 0) return;
 
     for (const aviso of nuevos) avisados.current.add(aviso.clave);
-    guardarAvisados(avisados.current);
+    guardarAvisados(dueno, avisados.current);
     setAvisos((previos) => [...nuevos, ...previos].slice(0, 20));
 
     // Por service worker en el celular, directo donde sirve; si no se puede mostrar, el aviso
@@ -502,12 +584,16 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
         data: { url: "/circulo" },
       });
     }
-  }, [contactos, habilitado, listo, reportes]);
+  }, [contactos, dueno, listo, reportes]);
 
-  const persistir = useCallback((siguiente: ContactoCirculo[]) => {
-    setContactos(siguiente);
-    guardarContactos(siguiente);
-  }, []);
+  const persistir = useCallback(
+    (siguiente: ContactoCirculo[]) => {
+      if (dueno === null) return;
+      setContactos(siguiente);
+      guardarContactos(dueno, siguiente);
+    },
+    [dueno],
+  );
 
   const agregarContacto = useCallback<EstadoCirculo["agregarContacto"]>(
     (datos) => {
@@ -589,20 +675,56 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     [envios],
   );
 
+  /** Los permisos sin cuenta tambien se cortan en el canal: el ultimo punto puede seguir ahi. */
+  const quitarPermisosSinCuenta = useCallback(() => {
+    const activos = permisosSinCuentaActivos(Date.now());
+    // Primero en el telefono: una ventana de la version anterior los lee antes de enviar.
+    olvidarPermisosSinCuenta();
+    setPermisosSinCuenta(false);
+    for (const o of activos) void pedirCorte(o);
+  }, [pedirCorte]);
+
+  const responderContactosSinCuenta = useCallback(
+    (sonMios: boolean): boolean => {
+      if (dueno === null) return false;
+      if (!sonMios) {
+        dejarContactosSinCuenta(dueno);
+        setContactosSinCuenta("ajenos");
+        return true;
+      }
+      const union = unirContactosSinCuenta(dueno, contactosRef.current);
+      if (union === null) return false;
+      avisados.current = cargarAvisados(dueno);
+      contactosRef.current = union;
+      setContactos(union);
+      setContactosSinCuenta(null);
+      return true;
+    },
+    [dueno],
+  );
+
+  const revisarContactos = useCallback(() => {
+    if (dueno === null) return;
+    revisarContactosSinCuenta(dueno);
+    setContactosSinCuenta(preguntaPorContactos(dueno));
+  }, [dueno]);
+
   const reiniciarCirculo = useCallback(() => {
+    if (dueno === null) return;
     const ahora = Date.now();
+    quitarPermisosSinCuenta();
     // Vaciar tambien deja de compartir: sin el corte, el ultimo punto seguiria viendose.
     const activos = otorgamientosRef.current.filter((o) => vigenciaDe(o, ahora) === "activo");
     otorgamientosRef.current = [];
     for (const o of activos) void pedirCorte(o, envioPerdido(o));
-    limpiarCirculo();
+    limpiarCirculo(dueno);
     avisados.current = new Set();
     bases.current = new Map(BASES_DEMO.map(({ id, base }) => [id, base]));
     setAvisos([]);
     setOtorgamientos([]);
     // Sin datos de demo (ADR-040), reiniciar es simplemente vaciar el circulo.
     persistir(CONFIG.datosDemo ? contactosSembrados(ahora) : []);
-  }, [envioPerdido, pedirCorte, persistir]);
+  }, [dueno, envioPerdido, pedirCorte, persistir, quitarPermisosSinCuenta]);
 
   const vaciarCirculo = useCallback(() => {
     avisados.current = new Set();
@@ -613,13 +735,17 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     setContactos([]);
     setAvisos([]);
     setOtorgamientos([]);
-    limpiarCirculo();
-  }, []);
+    if (dueno !== null) limpiarCirculo(dueno);
+  }, [dueno]);
 
-  const persistirOtorgamientos = useCallback((siguientes: OtorgamientoCirculo[]) => {
-    setOtorgamientos(siguientes);
-    guardarOtorgamientos(siguientes);
-  }, []);
+  const persistirOtorgamientos = useCallback(
+    (siguientes: OtorgamientoCirculo[]) => {
+      if (dueno === null) return;
+      setOtorgamientos(siguientes);
+      guardarOtorgamientos(dueno, siguientes);
+    },
+    [dueno],
+  );
 
   const crearInvitacion = useCallback<EstadoCirculo["crearInvitacion"]>(
     async (datos) => {
@@ -634,6 +760,8 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       // Quien observa registra el plazo: sin eso el canal no admite la primera escritura.
       const canal = await registrarInvitacion(invitacion.id, invitacion.expiraEn);
       if (canal === "fallo" || canal === "sin_vinculo") return { canal: "fallo" };
+      // Mientras respondia entro otra cuenta: el contacto no es suyo.
+      if (dueno === null || duenoRef.current !== dueno) return { canal: "fallo" };
 
       const contacto: ContactoCirculo = {
         id: `v-${invitacion.id}`,
@@ -659,7 +787,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
         vinculoId: invitacion.id,
       };
     },
-    [identidad, persistir],
+    [dueno, identidad, persistir],
   );
 
   const aceptarInvitacion = useCallback<EstadoCirculo["aceptarInvitacion"]>(
@@ -706,14 +834,17 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
   const revocarTodo = useCallback(async () => {
     const ahora = Date.now();
     const activos = otorgamientosRef.current.filter((o) => vigenciaDe(o, ahora) === "activo");
-    if (activos.length === 0) return;
+    const sinCuenta = permisosSinCuentaActivos(ahora);
+    if (activos.length + sinCuenta.length === 0) return;
+    olvidarPermisosSinCuenta();
+    setPermisosSinCuenta(false);
     const siguientes = otorgamientosRef.current.map((o) =>
       activos.includes(o) ? { ...o, revocadoEn: ahora } : o,
     );
     // El ref también: un latido en curso lo lee antes de que React vuelva a pintar.
     otorgamientosRef.current = siguientes;
     persistirOtorgamientos(siguientes);
-    await Promise.all(activos.map((o) => revocarSobre(o.vinculoId, o.clave)));
+    await Promise.all([...activos, ...sinCuenta].map((o) => revocarSobre(o.vinculoId, o.clave)));
   }, [persistirOtorgamientos]);
 
   const valor = useMemo<EstadoCirculo>(
@@ -724,7 +855,13 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       permiso,
       listo,
       otorgamientos,
+      permisosSinCuenta,
+      olvidarPermisosSinCuenta: quitarPermisosSinCuenta,
+      contactosSinCuenta,
+      responderContactosSinCuenta,
+      revisarContactos,
       envios,
+      sinEnviarDesde,
       cortesPendientes,
       agregarContacto,
       eliminarContacto,
@@ -755,9 +892,15 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       listo,
       otorgamientos,
       permiso,
+      permisosSinCuenta,
+      quitarPermisosSinCuenta,
+      contactosSinCuenta,
+      responderContactosSinCuenta,
+      revisarContactos,
       reiniciarCirculo,
       revocarOtorgamiento,
       revocarTodo,
+      sinEnviarDesde,
       solicitarPermiso,
       vaciarCirculo,
     ],

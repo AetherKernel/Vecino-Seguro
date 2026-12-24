@@ -2,9 +2,10 @@
 
 /* eslint-disable @next/next/no-img-element */
 
-import { signIn, signOut } from "next-auth/react";
+import { signIn } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
+import { useCerrarSesion } from "@/components/cuenta/useCerrarSesion";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { Boton } from "@/components/ui/Boton";
 import { Icono } from "@/components/ui/Icono";
@@ -42,6 +43,7 @@ export function AccesoGoogle() {
   const { cuenta } = useApp();
   const disponible = useGoogleDisponible();
   const [ocupado, setOcupado] = useState(false);
+  const { cerrando, problema, cerrar } = useCerrarSesion();
   const [errorAcceso, setErrorAcceso] = useState<string | null>(null);
 
   useEffect(() => {
@@ -117,19 +119,16 @@ export function AccesoGoogle() {
             </p>
           </div>
 
-          <Boton
-            cargando={ocupado}
-            onClick={() => {
-              setOcupado(true);
-              // A la home, no a /cuenta: desde ADR-043 la cuenta es ruta protegida, y
-              // volver ahi recien deslogueado te plantaba en el acceso otra vez (ADR-045).
-              void signOut({ redirectTo: "/" });
-            }}
-            variante="secundario"
-            className="mt-3 w-full"
-          >
-            {ocupado ? "Cerrando…" : "Cerrar sesión"}
+          <Boton cargando={cerrando} onClick={cerrar} variante="secundario" className="mt-3 w-full">
+            {cerrando ? "Cerrando…" : "Cerrar sesión"}
           </Boton>
+          {problema ? (
+            <div role="alert" className="mt-2">
+              <Aviso tono="alerta" icono="alerta">
+                {problema}
+              </Aviso>
+            </div>
+          ) : null}
           <p className="mt-2 text-xs leading-relaxed text-tenue">
             Al cerrar sesión vuelves a tu nombre de usuario local.{" "}
             {CONFIG.modoRegistro === "api"

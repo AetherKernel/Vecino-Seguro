@@ -142,7 +142,7 @@ describe("dejar de compartir", () => {
     );
     // Solo cuenta un permiso NUEVO: que la lista quede vacía no es volver a aceptar.
     expect(proveedor).toMatch(/x\.revocadoEn === null && x\.otorgadoEn > o\.otorgadoEn/);
-    expect(proveedor).toMatch(/if \(!sigueVigente\) void pedirCorte\(o, resultado === "fallo"\)/);
+    expect(proveedor).toContain("cortar: (o, dudoso) => void pedirCorte(o, dudoso),");
     expect(proveedor).toMatch(/if \(objetivo\) void pedirCorte\(objetivo, envioPerdido\(objetivo\)\)/);
   });
 

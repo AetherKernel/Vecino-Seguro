@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**92 decisiones registradas · 47 esperan validacion humana**
+**95 decisiones registradas · 50 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -55,6 +55,9 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-132 | Vercel le dice al backend la IP real, y el backend solo la cree con un secreto compartido | Decide cómo se trata la IP, que es dato personal, y agrega un secreto entre Vercel y el backend. Confirmar que se prefiere a la opción «solo DNS», y comprobar en el despliegue real que las IP que ve Vercel en el dominio propio son de Cloudflare. |
 | ADR-133 | Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform | Toca credenciales y la forma de entrar a la base de producción. Confirmar que el usuario se crea a mano con gcloud (y no en Terraform) y que el webhook de la autoridad queda apagado. Confirmar el orden de PROXY_SECRET: Vercel primero, Secret Manager después. |
 | ADR-134 | Con la app oculta, el Círculo solo sigue consultando si puede avisar de un reporte cerca de un contacto | José: confirmar los 60 s con la app oculta y que se acepta el límite: si el teléfono congela la página, el aviso no sale hasta volver a abrirla. |
+| ADR-138 | Con el GPS apagado, sin permiso o con la app oculta y sin lecturas, el Círculo deja de enviar el último punto | José: confirmar el minuto de espera antes de dejar de enviar cuando el GPS solo da errores, y el mismo minuto para dar por vieja una lectura con la app oculta. |
+| ADR-139 | El Círculo se guarda por cuenta: quien entra después no comparte con los contactos de la persona anterior | José: confirmar que los permisos sin cuenta se vuelvan a aceptar y que por los contactos sin cuenta se pregunte «¿Son tuyos?» a cada cuenta que entre. |
+| ADR-140 | Solo se publica o confirma con un punto leído hace poco, y confirmar exige un margen de 150 m como mucho | José: confirmar los 3 minutos y los 150 m de margen para confirmar. |
 | ADR-135 | La app toma del núcleo los bordes, los espacios y los títulos, y una prueba la compara con sus tokens | José: mirar en Ensayo si te gustan las esquinas más cerradas y los títulos más gruesos, y que «Rectos», «Suaves» y «Redondos» se distingan en Crear mi estilo. |
 | ADR-136 | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | José: mirar en Ensayo, en un teléfono Android y en un iPhone, si te gustan los títulos con Archivo y si se nota el cambio de letra al abrir la app por primera vez. |
 
@@ -151,6 +154,9 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-132](#adr-132) | Vercel le dice al backend la IP real, y el backend solo la cree con un secreto compartido | IA+Humano | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-133](#adr-133) | Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform | IA+Humano | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-134](#adr-134) | Con la app oculta, el Círculo solo sigue consultando si puede avisar de un reporte cerca de un contacto | IA | propuesta | alta | Producto y UX |
+| [ADR-138](#adr-138) | Con el GPS apagado, sin permiso o con la app oculta y sin lecturas, el Círculo deja de enviar el último punto | IA | propuesta | alta | Producto y UX |
+| [ADR-139](#adr-139) | El Círculo se guarda por cuenta: quien entra después no comparte con los contactos de la persona anterior | IA | propuesta | media | Producto y UX |
+| [ADR-140](#adr-140) | Solo se publica o confirma con un punto leído hace poco, y confirmar exige un margen de 150 m como mucho | IA | propuesta | alta | Producto y UX |
 | [ADR-135](#adr-135) | La app toma del núcleo los bordes, los espacios y los títulos, y una prueba la compara con sus tokens | IA+Humano | propuesta | alta | Producto y UX |
 | [ADR-136](#adr-136) | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | IA+Humano | propuesta | alta | Producto y UX |
 | [ADR-137](#adr-137) | Al cambiar de pantalla el contenido entra con un fundido corto, puesto por una plantilla de Next | IA+Humano | propuesta | alta | Producto y UX |
@@ -2991,7 +2997,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Seguir igual con la app oculta, cada 20 s* — Consulta también cuando no hay de quién avisar o falta el permiso, y los navegadores frenan esos temporizadores a uno por minuto.
 - *Notificaciones enviadas por el servidor (Web Push)* — Es lo único que avisaría con la app cerrada, pero el servidor no puede saber qué reporte está cerca: las posiciones le llegan cifradas. Pide un diseño propio.
 
-**Decision.** Con la app oculta se pausan sismos, contactos y reportes, y al volver se consulta en el momento. Hay una excepción: si las notificaciones están permitidas y al menos un contacto comparte su ubicación por un vínculo cuyo plazo no venció, o tiene una invitación vigente que puede aceptar en cualquier momento, el Círculo lee contactos y reportes cada 60 s, y la notificación sale. Las dos condiciones se revisan en cada turno. Enviar la posición propia no se pausa nunca. Está en src/lib/sondeo.ts.
+**Decision.** Con la app oculta se pausan sismos, contactos y reportes, y al volver se consulta en el momento. Hay una excepción: si las notificaciones están permitidas y al menos un contacto comparte su ubicación por un vínculo cuyo plazo no venció, o tiene una invitación vigente que puede aceptar en cualquier momento, el Círculo lee contactos y reportes cada 60 s, y la notificación sale. Las dos condiciones se revisan en cada turno. Enviar la posición propia no se pausa por estar oculta, pero solo sale lo que el GPS leyó hace menos de un minuto (ADR-138). Está en src/lib/sondeo.ts.
 
 **Consecuencias.**
 
@@ -3007,6 +3013,108 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/sondeo.ts`, `src/lib/sondeo.test.ts`, `src/components/proveedores/CirculoProvider.tsx`
 
 > **Necesita decision humana:** José: confirmar los 60 s con la app oculta y que se acepta el límite: si el teléfono congela la página, el aviso no sale hasta volver a abrirla.
+
+---
+
+## ADR-138
+
+### Con el GPS apagado, sin permiso o con la app oculta y sin lecturas, el Círculo deja de enviar el último punto
+
+`2026-12-24` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** El teléfono conserva la última coordenada para el mapa y el Círculo la reenviaba cada 20 s con la hora del momento, también con el permiso quitado, el GPS en error o la app oculta sin lecturas nuevas. La familia veía «en línea» a la persona en un lugar donde quizá ya no estaba, y quien compartía leía que su ubicación se había enviado.
+
+**Alternativas descartadas.**
+
+- *Enviar el punto con la hora de su última lectura* — El GPS puede no dar lecturas nuevas mientras la persona está quieta: a los 15 minutos la familia la vería «Sin señal» aunque todo funcione.
+- *No enviar nada con la app oculta* — Si el navegador sigue dando lecturas con la app oculta, el punto es verdadero: cortarlo le quita a la familia algo que sí funciona.
+- *Cortar con el primer error* — Un tiempo agotado suelto es común dentro de una casa y se recupera solo: la pantalla alarmaría y dejaría de enviar a quien sí tiene señal.
+- *Avisar a la familia de que el GPS está apagado* — Pide cambiar lo que viaja en el sobre y las dos pantallas. Hoy ve hace cuánto es el último punto y, a los 15 minutos, «Sin señal».
+
+**Decision.** Sin permiso se deja de enviar en el momento, también si se restablece a «preguntar»; cuando vuelve, se sigue la ubicación otra vez. Con errores, se deja de enviar si pasa un minuto desde el primero sin ninguna lectura nueva. Con la app en pantalla, si el GPS lleva más de un minuto callado se pide una lectura suelta en cada turno de 20 s: a quien está quieto le llega, y con el GPS apagado falla y corre ese minuto. Con la app oculta solo sale lo leído hace menos de un minuto, y al volver se pide una lectura y se envía cuando llega. La lectura suelta no acepta una guardada ni abre la ventana del permiso. Al recuperarse se envía enseguida y la pantalla dice «Enviando…». Las reglas están en src/lib/circulo-publicador.ts y src/lib/seguidor-ubicacion.ts.
+
+**Consecuencias.**
+
+- La familia deja de ver «en línea» un punto viejo: ve hace cuánto es y a los 15 minutos «Sin señal». También a quien comparte con la app oculta en un teléfono que calla el GPS.
+- Si el navegador sigue dando lecturas con la app oculta, la ubicación se sigue enviando. El texto que se acepta lo dice: si cambias de app, puede seguir viéndose un rato.
+- Durante el primer minuto de errores, o de GPS callado, todavía puede salir el último punto con la hora actual.
+- Límite conocido: qué navegadores callan el GPS con la app oculta, o no avisan al restablecer el permiso, solo se sabe probando en teléfonos.
+- Mientras el GPS falla o calla, quien comparte gasta algo más de batería por las lecturas sueltas.
+
+**Costo de revertir.** Bajo: una condición antes de enviar y una constante.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `src/lib/circulo-compartir.ts`, `src/lib/circulo-compartir.test.ts`, `src/lib/circulo-publicador.ts`, `src/lib/circulo-publicador.test.ts`, `src/lib/seguidor-ubicacion.ts`, `src/lib/seguidor-ubicacion.test.ts`, `src/components/proveedores/UbicacionProvider.tsx`, `src/components/proveedores/CirculoProvider.tsx`
+
+> **Necesita decision humana:** José: confirmar el minuto de espera antes de dejar de enviar cuando el GPS solo da errores, y el mismo minuto para dar por vieja una lectura con la app oculta.
+
+---
+
+## ADR-139
+
+### El Círculo se guarda por cuenta: quien entra después no comparte con los contactos de la persona anterior
+
+`2026-12-24` · autor: **IA** · estado: **propuesta** · reversibilidad: **media**
+
+**Contexto.** Los permisos para compartir la ubicación y los contactos se guardaban en el teléfono sin decir de qué cuenta eran, y cerrar sesión no los tocaba. Si otra persona entraba con su cuenta de Google, el teléfono enviaba su ubicación exacta a quienes había aceptado la anterior, sin que lo hubiera decidido, y le mostraba los nombres y teléfonos de esa familia.
+
+**Alternativas descartadas.**
+
+- *Borrar el Círculo al cerrar sesión* — Los contactos solo existen en el teléfono: quien sale y vuelve a entrar los perdería sin haberlo pedido.
+- *Una sola lista con la cuenta anotada en cada permiso* — Cada escritura tendría que conservar lo de las demás cuentas, también con varias ventanas abiertas. Un olvido mezcla los datos, que es la falla que se corrige.
+- *Pasar los contactos antiguos a la primera cuenta que entre, sin preguntar* — En un teléfono compartido, si otra persona entra primero, la dueña pierde los nombres y teléfonos de su familia, que no tienen otra copia.
+- *Dar los permisos antiguos a la primera cuenta que entre* — No se sabe quién los aceptó. Si entra otra persona, se enviaría su ubicación sin su consentimiento.
+
+**Decision.** Contactos, permisos y avisos ya vistos se guardan con la dirección seudónima derivada de la cuenta en la clave de `localStorage`; solo se lee lo de la cuenta que entró. Al cambiar de cuenta se suelta la memoria antes de cargar lo nuevo. Con los permisos guardados sin cuenta no se envía nada: Círculo e Inicio lo avisan, y «Entendido», «Vaciar mi círculo» o borrar la cuenta los quitan y los cortan en el canal. Inicio avisa también si hay contactos por responder. Por los contactos sin cuenta se pregunta «¿Son tuyos?», sin nombres ni teléfonos: «Sí» los suma por id a esa cuenta y «No» los deja para la siguiente; quien dijo «No» puede volver a revisarlos mientras sigan ahí. Si no caben, siguen donde estaban. Sin login configurado, los contactos y avisos se guardan sin cuenta, y los permisos aparte. Está en src/lib/circulo-repositorio.ts.
+
+**Consecuencias.**
+
+- Quien compartía su ubicación antes de este cambio tiene que aceptar un código nuevo.
+- En un teléfono compartido, otra persona puede responder «Sí» y quedarse con contactos ajenos, con sus nombres, teléfonos y las claves de sus vínculos: antes de este cambio los veía sin preguntar.
+- «Entendido» quita los permisos sin cuenta para todas las cuentas del teléfono: si lo toca otra persona, quien compartía ya no ve el aviso. Se prefiere a dejarlos, porque una versión anterior volvería a enviar con ellos.
+- Lo de cada cuenta sigue guardado en el teléfono, sin cifrar: esto separa lo que muestra y envía la app, no protege de quien revise el almacenamiento del navegador.
+- Si se vuelve a una versión anterior de la app, esta no ve los contactos ni los permisos nuevos. No se borran: reaparecen al actualizar, y por los contactos que se agregaron en ese rato se pregunta otra vez.
+
+**Costo de revertir.** Medio: habría que decidir de qué cuenta son los datos al volver a una sola lista.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `src/lib/circulo-repositorio.ts`, `src/lib/circulo-repositorio.test.ts`, `src/components/circulo/AvisosDeAntes.tsx`, `src/components/proveedores/CirculoProvider.tsx`
+
+> **Necesita decision humana:** José: confirmar que los permisos sin cuenta se vuelvan a aceptar y que por los contactos sin cuenta se pregunte «¿Son tuyos?» a cada cuenta que entre.
+
+---
+
+## ADR-140
+
+### Solo se publica o confirma con un punto leído hace poco, y confirmar exige un margen de 150 m como mucho
+
+`2026-12-24` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** El teléfono guarda el último punto aunque la persona se mueva, y un aviso queda fijo en el mapa. Se podía publicar con un punto de 10 o 15 minutos sin saberlo. Además, bajo techo el GPS preciso suele tardar o fallar, y la ubicación por wifi o antenas llega con más margen de error, mientras que confirmar un aviso ajeno exige estar a menos de 300 m.
+
+**Alternativas descartadas.**
+
+- *Dejar pasar cualquier punto y mostrar su edad* — Quien reporta apurado no lee la edad, y el aviso saldría donde ya no está.
+- *Exigir siempre el GPS preciso* — Dentro de casa la persona quedaría repitiendo la misma lectura sin poder publicar ni confirmar.
+- *Aceptar al confirmar un margen de hasta 300 m, igual que la regla* — Con ese margen la persona podría estar a 600 m del hecho: «estuve ahí» dejaría de significar algo.
+
+**Decision.** Un punto vale 3 minutos para publicar y para confirmar. Si venció, la app usa el que sigue leyendo, si está al día y su margen no es peor, o lee otro: primero con el GPS preciso y, si falla por tiempo o por señal, una vez sin alta precisión. Publicar muestra el margen y no lo limita, pero una lectura de más de 200 m no reemplaza un punto vigente y más preciso. Confirmar rechaza un margen mayor de 150 m, la mitad del radio de la regla, y lo dice. Está en src/lib/punto-para-reportar.ts.
+
+**Consecuencias.**
+
+- Quien usa una computadora sin GPS puede publicar, pero a menudo no podrá confirmar avisos ajenos.
+- El margen lo revisa solo la app: el servidor recibe el punto sin su margen y aplica los 300 m como antes.
+- Leer otra vez puede tomar hasta 20 segundos si fallan los dos intentos.
+
+**Costo de revertir.** Bajo: son dos constantes en un archivo.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `src/lib/punto-para-reportar.ts`, `src/lib/punto-para-reportar.test.ts`, `src/components/reportar/FlujoReporte.tsx`
+
+> **Necesita decision humana:** José: confirmar los 3 minutos y los 150 m de margen para confirmar.
 
 ---
 

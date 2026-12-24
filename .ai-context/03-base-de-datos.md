@@ -39,6 +39,6 @@ Borrar un reporte o una cuenta elimina filas y sales y anexa una sola entrada `s
 
 | Dónde | Qué guarda |
 |---|---|
-| `localStorage` | vínculos y claves del círculo, preferencias (estilo elegido y estilos propios: `vecino-seguro:estilo:v1`, `vecino-seguro:estilos-propios:v1`); en modo `simulado`, también los reportes (`vecino-seguro:registro-local:v2`; la versión anterior usaba `vecino-seguro:reportes:v1`, y `src/lib/registro/local.ts` une a v2 lo que encuentre ahí, por si un Instant Rollback a esa versión publicó algo) |
+| `localStorage` | vínculos y claves del círculo, por cuenta (`vecino-seguro:circulo:v1:<dirección>`, `…circulo-otorgados:v1:<dirección>`, `…circulo-avisados:v1:<dirección>`; sin dirección son de antes de ADR-139 o, los contactos y avisos, de cuando no hay login; `…circulo-ajenos:v1:<dirección>` guarda los ids de los contactos sin cuenta que esa cuenta dijo que no son suyos), preferencias (estilo elegido y estilos propios: `vecino-seguro:estilo:v1`, `vecino-seguro:estilos-propios:v1`); en modo `simulado`, también los reportes (`vecino-seguro:registro-local:v2`; la versión anterior usaba `vecino-seguro:reportes:v1`, y `src/lib/registro/local.ts` une a v2 lo que encuentre ahí, por si un Instant Rollback a esa versión publicó algo) |
 | Cookie de Auth.js | sesión de Google (cifrada) |
 | IPFS | evidencia sin metadatos (hoy simulado) |
