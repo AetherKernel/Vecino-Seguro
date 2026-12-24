@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { RespuestaMisDatos } from "./api/contrato";
-import { archivoDeMisDatos, CIRCULO_EN_MIS_DATOS } from "./mis-datos";
+import { archivoDeMisDatos, avisosQueQuedaronAqui, CIRCULO_EN_MIS_DATOS } from "./mis-datos";
+import { soloLoPropio, type EstadoLocal, type ReporteLocal } from "./registro/local";
 
 const AHORA = Date.UTC(2026, 11, 16, 15, 30);
 
@@ -66,6 +67,49 @@ describe("archivo de mis datos", () => {
     expect(circulo.noIncluido).toMatch(/otras personas/);
     expect(circulo.noIncluido).toMatch(/teléfono de esta descarga: si se compartió desde otro, no aparecen/);
     expect(CIRCULO_EN_MIS_DATOS).toContain("desde este teléfono, si las hay");
+  });
+
+  it("los avisos que quedaron en el teléfono van aparte, con su foto y sin direcciones de nadie", () => {
+    const local = (id: string, autorDireccion: string, esSemilla = false) =>
+      ({
+        id,
+        autorDireccion,
+        esSemilla,
+        categoria: "infraestructura",
+        descripcion: "Poste caído",
+        coordenada: { lat: -12.04, lng: -77.04 },
+        zonaNombre: "Cercado de Lima",
+        creadoEn: AHORA,
+        contentHash: "0x1",
+        evidencia: { miniatura: "data:image/jpeg;base64,AAAA" },
+        corroboradores: ["0xvecina"],
+      }) as unknown as ReporteLocal;
+    const estado = {
+      reportes: [local("mio", "0xAAA"), local("alias", "0xccc"), local("madre", "0xbbb"), local("demo", "0xaaa", true)],
+    } as unknown as EstadoLocal;
+    // En un teléfono compartido, lo de la otra cuenta ni se cuenta ni se descarga.
+    const mios = soloLoPropio(estado, ["0xaaa", "0xCCC", undefined]);
+    expect(mios.map((r) => r.id)).toEqual(["mio", "alias"]);
+    expect(soloLoPropio(null, ["0xaaa"])).toEqual([]);
+
+    const { contenido } = archivoDeMisDatos(datos, AHORA, undefined, mios);
+    const { avisosSoloEnEsteTelefono: van } = JSON.parse(contenido) as {
+      avisosSoloEnEsteTelefono: Array<Record<string, unknown>>;
+    };
+    expect(van).toHaveLength(2);
+    expect(van[0]).toMatchObject({ id: "mio", descripcion: "Poste caído", foto: "data:image/jpeg;base64,AAAA" });
+    expect(contenido).not.toMatch(/0xaaa|0xccc|0xvecina/i);
+    expect(archivoDeMisDatos(datos, AHORA).contenido).not.toContain("avisosSoloEnEsteTelefono");
+  });
+
+  it("no promete que nadie los ve: los firmados dejaron su zona en una red pública", () => {
+    expect(avisosQueQuedaronAqui(1)).toBe(
+      "Tienes 1 aviso de antes que no pasó a la red de vecinos: sigue guardado en este teléfono.",
+    );
+    expect(avisosQueQuedaronAqui(3)).toBe(
+      "Tienes 3 avisos de antes que no pasaron a la red de vecinos: siguen guardados en este teléfono.",
+    );
+    expect(avisosQueQuedaronAqui(3)).not.toMatch(/no los ven|nadie|solo en/);
   });
 
   it("no incluye el indicador ok de la respuesta HTTP", () => {

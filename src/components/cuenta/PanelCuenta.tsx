@@ -17,7 +17,9 @@ import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { describirPolitica } from "@/lib/antisybil";
 import { CONFIG } from "@/lib/config";
-import { archivoDeMisDatos, CIRCULO_EN_MIS_DATOS } from "@/lib/mis-datos";
+import { cargarIdentidadExistente } from "@/lib/identidad";
+import { archivoDeMisDatos, avisosQueQuedaronAqui, CIRCULO_EN_MIS_DATOS } from "@/lib/mis-datos";
+import { crearAlmacenNavegador, soloLoPropio, type ReporteLocal } from "@/lib/registro/local";
 import type { Reporte } from "@/lib/tipos";
 
 /**
@@ -65,6 +67,15 @@ function ContenidoCuenta() {
     window.addEventListener("hashchange", leer);
     return () => window.removeEventListener("hashchange", leer);
   }, []);
+  /** Con el servidor encendido, los avisos guardados antes en el teléfono ya no salen en la lista. */
+  const [delTelefono, setDelTelefono] = useState<ReporteLocal[]>([]);
+  const direccion = identidad?.direccion;
+  useEffect(() => {
+    if (registro.simulado || !direccion) return;
+    setDelTelefono(
+      soloLoPropio(crearAlmacenNavegador().cargar(), [direccion, cargarIdentidadExistente()?.direccion]),
+    );
+  }, [direccion, registro.simulado]);
   const [reiniciando, setReiniciando] = useState(false);
   const [descargando, setDescargando] = useState(false);
   /** Resultado de la ultima accion sobre los datos, para decirlo en pantalla. */
@@ -90,6 +101,7 @@ function ContenidoCuenta() {
       resultado.datos,
       Date.now(),
       circuloListo ? otorgamientos : undefined,
+      delTelefono,
     );
     const url = URL.createObjectURL(new Blob([archivo.contenido], { type: archivo.tipo }));
     const enlace = document.createElement("a");
@@ -172,6 +184,14 @@ function ContenidoCuenta() {
               ))}
             </div>
           )}
+          {delTelefono.length > 0 ? (
+            <div className="mt-3">
+              <Aviso tono="info" icono="candado">
+                {avisosQueQuedaronAqui(delTelefono.length)} En la parte «Datos» puedes descargarlos;
+                «Borrar mi cuenta» también los borra.
+              </Aviso>
+            </div>
+          ) : null}
         </section>
 
         <section>
@@ -207,6 +227,12 @@ function ContenidoCuenta() {
 
             {circuloListo ? (
               <p className="text-xs leading-relaxed text-suave">{CIRCULO_EN_MIS_DATOS}</p>
+            ) : null}
+
+            {delTelefono.length > 0 ? (
+              <p className="text-xs leading-relaxed text-suave">
+                {avisosQueQuedaronAqui(delTelefono.length)} También van en el archivo.
+              </p>
             ) : null}
 
             <Boton

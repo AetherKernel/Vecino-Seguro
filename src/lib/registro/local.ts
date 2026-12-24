@@ -153,6 +153,18 @@ export function soloLoAjeno(
   };
 }
 
+/**
+ * Lo contrario: los reportes de quien pregunta. Con el modo `api` nadie los lee ya, así que la
+ * pantalla de Cuenta tiene que decir que siguen en el teléfono.
+ */
+export function soloLoPropio(
+  estado: EstadoLocal | null,
+  propias: readonly (string | null | undefined)[],
+): ReporteLocal[] {
+  const mias = new Set(propias.flatMap((d) => (d ? [d.toLowerCase()] : [])));
+  return (estado?.reportes ?? []).filter((r) => !r.esSemilla && mias.has(r.autorDireccion.toLowerCase()));
+}
+
 /** Almacen real: localStorage. Si no hay (modo privado, servidor), la sesion sigue en memoria. */
 export function crearAlmacenNavegador(): AlmacenLocal {
   return {
