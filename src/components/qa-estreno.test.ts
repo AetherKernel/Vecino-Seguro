@@ -499,6 +499,15 @@ describe("QA sobre la integración del 24 de diciembre", () => {
     expect(leer("../app/globals.css")).toMatch(/^\.recuadro-mapa:has\(\[data-fallo-mapa\]\) \{[^}]*height: auto;/m);
   });
 
+  it("el chip de ubicación sube solo en pantallas angostas, no con letra grande (V2-060)", () => {
+    expect(leer("../app/globals.css")).toMatch(
+      /@media \(max-width: 359px\) \{\s*\.recuadro-mapa \.chip-ubicacion \{\s*bottom: 96px;/,
+    );
+    expect(leer("../app/globals.css")).toMatch(
+      /@media \(max-width: 10\.9375rem\) \{\s*\.recuadro-mapa \.chip-ubicacion \{\s*display: none;/,
+    );
+  });
+
   it("si tras borrar no se pudo cerrar la sesión, se vuelve a preguntar por los Términos (V2-049)", () => {
     const f = leer("./proveedores/AppProvider.tsx");
     expect(f).toMatch(/setAceptado\(null\);[^;]*consentimientoDe\.current = null;\s*await recargar\(\);/);
