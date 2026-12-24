@@ -54,7 +54,7 @@ describe("canal del circulo", () => {
 
   it("y al revocar", async () => {
     const llamada = conRespuesta({ ok: true });
-    expect(await revocarSobre("v1", CLAVE)).toBe(true);
+    expect(await revocarSobre("v1", CLAVE)).toBe("ok");
     expect(llamada().init.method).toBe("DELETE");
     expect(new Headers(llamada().init.headers).get(CIRCULO_API.cabeceraEscritura)).toBe(TOKEN);
   });
@@ -74,6 +74,18 @@ describe("canal del circulo", () => {
     expect(await registrarInvitacion("v1", AHORA)).toBe("no_disponible");
     conRespuesta({}, 401);
     expect(await publicarSobre("v1", CLAVE, sobre, 300)).toBe("fallo");
+  });
+
+  it("distingue «no hay backend» de «el servidor no conoce ese vínculo»", async () => {
+    const error = { ok: false, codigo: "no_encontrado", mensaje: "x", proximoPermitidoEn: null };
+    conRespuesta(error, 404);
+    expect(await publicarSobre("v1", CLAVE, sobre, 300)).toBe("sin_vinculo");
+    conRespuesta(error, 404);
+    expect(await revocarSobre("v1", CLAVE)).toBe("sin_vinculo");
+    for (const cuerpo of [null, "<html>404</html>"]) {
+      vi.stubGlobal("fetch", async () => new Response(cuerpo, { status: 404 }));
+      expect(await publicarSobre("v1", CLAVE, sobre, 300)).toBe("no_disponible");
+    }
   });
 
   it("lee el sobre y si el vinculo fue revocado", async () => {

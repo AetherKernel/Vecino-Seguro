@@ -92,6 +92,23 @@ export function aplicarLectura(
   };
 }
 
+/**
+ * Vinculo creado en la version anterior: el servidor nunca registro su invitacion, asi que no puede
+ * recibir nada. Los de ahora guardan siempre hasta cuando se podia aceptar el codigo (ADR-107).
+ */
+export const esVinculoAnterior = (contacto: ContactoCirculo): boolean =>
+  contacto.origen === "vinculo" && contacto.invitacionExpiraEn === undefined;
+
+/** ¿Alguien te comparte su ubicación por un vínculo que sirve? Si no, no hay de quién avisar. */
+export const hayQuienComparte = (contactos: readonly ContactoCirculo[]): boolean =>
+  contactos.some(
+    (c) =>
+      c.origen === "vinculo" && c.compartiendo && !c.dejoDeCompartir && !esVinculoAnterior(c),
+  );
+
+export const TEXTO_CONTACTO_ANTERIOR =
+  "Este vínculo es de la versión anterior y ya no recibe su ubicación. Elimínalo y vuelve a vincularte con un código nuevo.";
+
 export type EstadoContacto = "sin_compartir" | "sin_senal" | "en_linea";
 
 export interface AvisoCercania {
@@ -113,6 +130,19 @@ export function estadoDeContacto(contacto: ContactoCirculo, ahora: number): Esta
   if (ahora - contacto.actualizadoEn > FRESCURA_UBICACION_MS) return "sin_senal";
   return "en_linea";
 }
+
+/**
+ * ¿Algún contacto dejó de estar en línea entre los dos momentos? Nada cambia en sus datos, así que
+ * hay que avisar a las pantallas: si no, el mapa abierto seguiría mostrando el punto.
+ */
+export const perdioFrescura = (
+  contactos: readonly ContactoCirculo[],
+  antes: number,
+  ahora: number,
+): boolean =>
+  contactos.some(
+    (c) => estadoDeContacto(c, antes) === "en_linea" && estadoDeContacto(c, ahora) !== "en_linea",
+  );
 
 export const claveAviso = (contactoId: string, reporteId: string) => `${contactoId}:${reporteId}`;
 
