@@ -3,6 +3,10 @@ import Link from "next/link";
 import { Icono } from "@/components/ui/Icono";
 import { TituloSeccion } from "@/components/ui/primitivos";
 import { EnlacesLegales } from "@/components/legal/EnlacesLegales";
+import { CONFIG } from "@/lib/config";
+
+/** Con backend los avisos van al servidor y los vecinos los ven; sin él se quedan en el teléfono. */
+const MODO_API = CONFIG.modoRegistro === "api";
 
 /**
  * Landing: la dirección que se comparte con alguien que nunca oyó hablar del proyecto.
@@ -29,12 +33,16 @@ const PASOS = [
   {
     icono: "reloj" as const,
     t: "Queda guardado",
-    d: "Tu aviso queda con fecha y hora en tu teléfono.",
+    d: MODO_API
+      ? "Tu aviso queda con fecha y hora, con tu alias y sin tu nombre."
+      : "Tu aviso queda con fecha y hora en tu teléfono.",
   },
   {
     icono: "personas" as const,
     t: "Tu cuadra se entera",
-    d: "Cuando la red compartida esté activa, tus vecinos verán tu aviso.",
+    d: MODO_API
+      ? "Tus vecinos verán tu aviso en el mapa."
+      : "Cuando la red compartida esté activa, tus vecinos verán tu aviso.",
   },
   {
     icono: "telefono" as const,
@@ -54,7 +62,9 @@ const PREGUNTAS = [
   },
   {
     p: "¿Dónde se guarda mi aviso?",
-    r: "En tu teléfono. Cuando la red compartida esté activa, tus vecinos podrán verlo. Puedes borrar todo lo guardado cuando quieras.",
+    r: MODO_API
+      ? "En nuestro servidor, con tu alias y sin tu nombre. Tus vecinos pueden verlo en el mapa. Puedes borrar todo desde «Borrar mi cuenta»."
+      : "En tu teléfono. Cuando la red compartida esté activa, tus vecinos podrán verlo. Puedes borrar todo lo guardado cuando quieras.",
   },
   {
     p: "¿Me avisa si estoy con la app cerrada?",

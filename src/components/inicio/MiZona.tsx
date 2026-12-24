@@ -150,8 +150,10 @@ export function MiZona() {
 
       {resumen && resumen.total === 0 && !cargando ? (
         <p className="text-xs leading-relaxed text-suave">
-          Hoy solo vemos los avisos guardados en tu teléfono. Que no haya avisos no significa que
-          no pase nada. El primero puede ser el tuyo.
+          {CONFIG.modoRegistro === "api"
+            ? "No hay avisos de vecinos en tu zona en los últimos 7 días."
+            : "Hoy solo vemos los avisos guardados en tu teléfono."}{" "}
+          Que no haya avisos no significa que no pase nada. El primero puede ser el tuyo.
         </p>
       ) : null}
 

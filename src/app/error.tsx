@@ -30,7 +30,7 @@ export default function ErrorApp({
       </span>
       <h1 className="mt-4 text-lg font-semibold text-texto">Algo se rompió en esta pantalla</h1>
       <p className="mt-1.5 max-w-xs text-sm leading-relaxed text-suave">
-        Tus reportes siguen guardados en este dispositivo. Puedes reintentar sin perder nada.
+        Tus reportes siguen guardados. Puedes reintentar sin perder nada.
       </p>
       {error.digest ? (
         <p className="mt-3 font-mono text-[11px] text-tenue">ref: {error.digest}</p>

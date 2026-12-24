@@ -10,6 +10,7 @@ import { AlarmaSismo } from "@/components/sismos/AlarmaSismo";
 import { Icono } from "@/components/ui/Icono";
 import { TituloSeccion } from "@/components/ui/primitivos";
 import { EnlacesLegales } from "@/components/legal/EnlacesLegales";
+import { CONFIG } from "@/lib/config";
 
 /**
  * Inicio: qué puedo hacer hoy y hacerlo sin que me pidan nada.
@@ -33,7 +34,11 @@ const COMO_FUNCIONA = [
   {
     titulo: "Tu cuadra puede enterarse",
     detalle:
-      "Con la red compartida activa, sale en el mapa de tus vecinos. En lo urgente, llama al 105, 116 o 106; el aviso a la autoridad está en preparación.",
+      `${
+        CONFIG.modoRegistro === "api"
+          ? "Sale en el mapa de tus vecinos."
+          : "Con la red compartida activa, sale en el mapa de tus vecinos."
+      } En lo urgente, llama al 105, 116 o 106: la app todavía no avisa a ninguna autoridad por ti.`,
   },
 ] as const;
 
