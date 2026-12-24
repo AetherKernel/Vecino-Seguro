@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { FilaBotones } from "@/components/ui/Boton";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Icono } from "@/components/ui/Icono";
-import { TituloSeccion } from "@/components/ui/primitivos";
+import { Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { EnlacesLegales } from "@/components/legal/EnlacesLegales";
 import { CONFIG } from "@/lib/config";
 
@@ -110,7 +110,7 @@ export default function PaginaLanding() {
         <TituloSeccion>Cómo funciona</TituloSeccion>
         <ol className="space-y-2">
           {PASOS.map((paso, i) => (
-            <li key={paso.t} className="tarjeta flex gap-3 p-3.5">
+            <Tarjeta como="li" key={paso.t} relleno="chico" className="flex gap-3">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-superficie-alta text-marca">
                 <Icono nombre={paso.icono} className="h-4 w-4" />
               </span>
@@ -121,7 +121,7 @@ export default function PaginaLanding() {
                 </p>
                 <p className="mt-0.5 text-xs leading-relaxed text-suave">{paso.d}</p>
               </div>
-            </li>
+            </Tarjeta>
           ))}
         </ol>
       </section>
@@ -130,7 +130,7 @@ export default function PaginaLanding() {
         <TituloSeccion>Preguntas frecuentes</TituloSeccion>
         <div className="space-y-2">
           {PREGUNTAS.map((q) => (
-            <details key={q.p} className="tarjeta group p-0">
+            <Tarjeta como="details" key={q.p} relleno="ninguno" className="group">
               <summary className="toque flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-texto">
                 {q.p}
                 <Icono
@@ -139,7 +139,7 @@ export default function PaginaLanding() {
                 />
               </summary>
               <p className="px-4 pb-3.5 text-xs leading-relaxed text-suave">{q.r}</p>
-            </details>
+            </Tarjeta>
           ))}
         </div>
       </section>

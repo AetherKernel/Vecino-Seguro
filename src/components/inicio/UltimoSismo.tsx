@@ -2,6 +2,7 @@
 
 import { useSismosOficiales } from "@/components/sismos/useSismosOficiales";
 import { Icono } from "@/components/ui/Icono";
+import { Tarjeta } from "@/components/ui/primitivos";
 import { tiempoRelativo } from "@/lib/formato";
 import { textoSinSismos } from "@/lib/sismos-oficiales";
 
@@ -14,7 +15,7 @@ export function UltimoSismo() {
   const ultimo = sismos[0]?.sismo;
 
   return (
-    <div className="tarjeta flex items-start gap-3 p-4">
+    <Tarjeta como="div" className="flex items-start gap-3">
       <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-superficie-alta text-info">
         <Icono nombre="sismo" className="h-4 w-4" />
       </span>
@@ -34,6 +35,6 @@ export function UltimoSismo() {
           </p>
         )}
       </div>
-    </div>
+    </Tarjeta>
   );
 }

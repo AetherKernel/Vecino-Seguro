@@ -10,7 +10,7 @@ import { UltimoSismo } from "@/components/inicio/UltimoSismo";
 import { AlarmaSismo } from "@/components/sismos/AlarmaSismo";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Icono } from "@/components/ui/Icono";
-import { TituloSeccion } from "@/components/ui/primitivos";
+import { Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { EnlacesLegales } from "@/components/legal/EnlacesLegales";
 import { CONFIG } from "@/lib/config";
 
@@ -133,7 +133,7 @@ export default function PaginaInicio() {
           </section>
 
           <section className="px-4">
-            <div className="tarjeta p-4">
+            <Tarjeta como="div">
               <h2 className="text-sm font-semibold text-texto">Cuida a tu familia</h2>
               <p className="mt-1 text-xs leading-relaxed text-suave">
                 Comparte tu ubicación solo con quien tú elijas, por 15 minutos, 1 hora u 8 horas.
@@ -148,7 +148,7 @@ export default function PaginaInicio() {
                 Crear mi Círculo
               </BotonEnlace>
               <NotaAcceso />
-            </div>
+            </Tarjeta>
           </section>
 
           <section className="px-4 empty:hidden">
@@ -161,7 +161,7 @@ export default function PaginaInicio() {
         <TituloSeccion>Cómo funciona</TituloSeccion>
         <ol className="space-y-2 lg:grid lg:grid-cols-3 lg:gap-4 lg:space-y-0">
           {COMO_FUNCIONA.map((paso, i) => (
-            <li key={paso.titulo} className="tarjeta flex gap-3 p-3.5">
+            <Tarjeta como="li" key={paso.titulo} relleno="chico" className="flex gap-3">
               <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-superficie-alta text-sm font-semibold tabular-nums text-marca">
                 {i + 1}
               </span>
@@ -169,7 +169,7 @@ export default function PaginaInicio() {
                 <p className="text-sm font-medium text-texto">{paso.titulo}</p>
                 <p className="mt-0.5 text-xs leading-relaxed text-suave">{paso.detalle}</p>
               </div>
-            </li>
+            </Tarjeta>
           ))}
         </ol>
       </section>

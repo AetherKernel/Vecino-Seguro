@@ -190,7 +190,6 @@ describe("colores sueltos en los componentes", () => {
     "src/app/layout.tsx": "theme-color inicial (Noche); el script lo sigue al estilo",
     "src/app/manifest.ts": "colores del manifiesto de instalación (Noche)",
     "src/app/opengraph-image.tsx": "imagen para compartir: no pasa por estilos",
-    "src/components/cuenta/PreferenciasAvisos.tsx": "perilla del interruptor",
   };
 
   it("fuera de la lista permitida, ningún componente usa hex, rgb(), text-white, bg-white ni text-[#…]", () => {
@@ -237,6 +236,7 @@ describe("controles sobre el mapa", () => {
   it("ningún control sobre el mapa usa un fondo translúcido: el mapa no es un fondo del estilo", () => {
     const archivos = [
       "src/components/mapa/MapaReportes.tsx",
+      "src/components/ui/GrupoChips.tsx",
       "src/components/mapa/MapaMapLibre.tsx",
       "src/components/mapa/mapcn/mapa.tsx",
     ];

@@ -3137,6 +3137,50 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "Las duraciones son criterio de diseño: confirmarlas en un teléfono real de gama baja, con y sin «Reducir movimiento»."
+    },
+    {
+      "id": "ADR-123",
+      "titulo": "Controles compartidos: los chips, el interruptor y el diálogo usan Base UI de entrada; los campos siguen siendo nativos",
+      "fecha": "2026-12-24",
+      "autor": "IA+Humano",
+      "estado": "propuesta",
+      "contexto": "Los filtros del mapa, la intensidad de un sismo, los interruptores y los formularios se hacían a mano en cada pantalla, con aspecto y teclado distintos; el interruptor de Círculo no tenía nombre para lectores de pantalla. ADR-120 limitó Base UI a tres piezas que se descargan al usarse, y estas se ven apenas se abre la pantalla.",
+      "opciones": [
+        {
+          "nombre": "Chips e interruptor a mano, con botones o radios nativos",
+          "descartada_porque": "Casi no pesa, pero hay que mantener aquí el foco con flechas y los estados. Es la alternativa si se prefiere una pantalla más ligera: los componentes no cambiarían por fuera."
+        },
+        {
+          "nombre": "Field, Input y Select de Base UI para los formularios",
+          "descartada_porque": "Suman peso y la lista nativa abre el selector del propio teléfono."
+        },
+        {
+          "nombre": "Descargar también los chips y el interruptor al usarse",
+          "descartada_porque": "Se ven al abrir la pantalla: aparecerían tarde y moverían lo que hay debajo."
+        }
+      ],
+      "decision": "Amplía ADR-120. Hay un componente por control en src/components/ui: GrupoChips (ToggleGroup: una sola opción, flechas dentro del grupo, tocar la activa no la quita salvo que la pantalla lo pida), Interruptor (Switch: toda la fila es el botón y el texto su nombre), Dialogo (Dialog: informar o confirmar) y Campo (input, select y textarea nativos con etiqueta, ayuda y error conectados). GrupoChips e Interruptor viajan con la pantalla que los usa. La hoja de detalle sigue descargándose al abrir un aviso; ahora se desliza al abrir y al cerrar, y el foco vuelve al último aviso abierto.",
+      "consecuencias": [
+        "La primera carga sube de 152 a 167 kB en /mapa, de 152 a 165 en /circulo y de 187 a 193 en /cuenta (salida de next build; incluye los demás cambios de la misma entrega). El informe de diseño estimaba unos 5 kB en total porque los medía sobre las piezas de Base UI que se descargan después.",
+        "Un control nuevo de estos tipos sale de src/components/ui; no se hace otro a mano en la pantalla.",
+        "Dialogo todavía no lo usa ninguna pantalla, así que no suma peso."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: se reescribe por dentro GrupoChips o Interruptor con elementos nativos, sin tocar las pantallas.",
+      "criterios_rubrica": [
+        "ux",
+        "tecnica"
+      ],
+      "evidencia": [
+        "src/components/ui/GrupoChips.tsx",
+        "src/components/ui/Interruptor.tsx",
+        "src/components/ui/Campo.tsx",
+        "src/components/ui/Dialogo.tsx",
+        "src/components/reportes/HojaDetalle.tsx",
+        "src/components/ui/controles.test.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Decidir si los 13 a 15 kB de más en Mapa y Círculo valen la pena en teléfonos modestos o si se hacen a mano los chips y el interruptor. Falta probar en un teléfono real y con un lector de pantalla."
     }
   ]
 }

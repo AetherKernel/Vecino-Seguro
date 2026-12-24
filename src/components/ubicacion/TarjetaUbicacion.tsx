@@ -2,6 +2,7 @@
 
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { Icono } from "@/components/ui/Icono";
+import { Tarjeta } from "@/components/ui/primitivos";
 import { tiempoRelativo } from "@/lib/formato";
 import { formatearCoordenada } from "@/lib/geo";
 import { describirZona } from "@/lib/zonas";
@@ -23,7 +24,7 @@ export function TarjetaUbicacion() {
     const precisionPobre = precisionM !== null && precisionM > 200;
 
     return (
-      <div className="tarjeta flex items-start gap-3 p-3.5">
+      <Tarjeta como="div" relleno="chico" className="flex items-start gap-3">
         <span
           className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-superficie-alta ${
             precisionPobre ? "text-ambar" : "text-info"
@@ -48,13 +49,13 @@ export function TarjetaUbicacion() {
             </p>
           ) : null}
         </div>
-      </div>
+      </Tarjeta>
     );
   }
 
   if (estado === "denegada") {
     return (
-      <div className="tarjeta p-3.5">
+      <Tarjeta como="div" relleno="chico">
         <div className="flex items-start gap-3">
           <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-superficie-alta text-ambar">
             <Icono nombre="ubicacion" className="h-4 w-4" />
@@ -67,7 +68,7 @@ export function TarjetaUbicacion() {
             </p>
           </div>
         </div>
-      </div>
+      </Tarjeta>
     );
   }
 

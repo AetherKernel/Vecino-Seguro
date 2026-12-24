@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
+import { Tarjeta } from "@/components/ui/primitivos";
 import {
   anexoDe,
   descripcionParaVecino,
@@ -28,7 +29,7 @@ export function HospitalesCercanos() {
   );
 
   return (
-    <div className="tarjeta space-y-3 p-4">
+    <Tarjeta como="div" className="space-y-3">
       <div>
         <h3 className="text-sm font-semibold text-texto">Hospitales y clínicas cerca</h3>
         <p className="mt-0.5 text-xs leading-relaxed text-suave">
@@ -76,7 +77,7 @@ export function HospitalesCercanos() {
           </li>
         ))}
       </ul>
-    </div>
+    </Tarjeta>
   );
 }
 

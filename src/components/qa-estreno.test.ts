@@ -414,8 +414,10 @@ describe("QA de la integración a006af1 (V2-040 a V2-044)", () => {
 
   it("los chips de categoría dicen cuál está activo, también «Todo» (V2-041)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
-    expect(f).toContain("aria-pressed={filtro === null}");
-    expect(f).toContain("aria-pressed={activo}");
+    // `aria-pressed` lo pone GrupoChips en cada opción (`ui/controles.test.ts` lo comprueba al dibujarlo).
+    expect(f).toMatch(/\{ valor: "todo", texto: `Todo \(/);
+    expect(f).toContain('valor={filtro ?? "todo"}');
+    expect(f).toContain("alQuitar={() => setFiltro(null)}");
   });
 
   it("con letra al 200 % los datos bajan de renglón y los botones tienen relleno (V2-042)", () => {

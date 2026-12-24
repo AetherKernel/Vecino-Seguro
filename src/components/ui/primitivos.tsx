@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { Etiqueta } from "./Etiqueta";
 import { Icono, type NombreIcono } from "./Icono";
 
@@ -32,26 +32,43 @@ export function EtiquetaEstado({ estado }: { estado: keyof typeof ESTADOS }) {
   return <Etiqueta tono={tono}>{texto}</Etiqueta>;
 }
 
+const RELLENOS = { normal: "p-4", chico: "p-3.5", ninguno: "" } as const;
+
+/** Recuadro con el fondo y el borde del estilo. El relleno va aparte para que no choque con otro. */
 export function Tarjeta({
-  children,
+  como: Elemento = "section",
+  relleno = "normal",
   className = "",
-}: {
-  children: ReactNode;
-  className?: string;
+  ...resto
+}: HTMLAttributes<HTMLElement> & {
+  como?: "section" | "div" | "ul" | "li" | "details";
+  relleno?: keyof typeof RELLENOS;
 }) {
-  return <section className={`tarjeta p-4 ${className}`}>{children}</section>;
+  return (
+    <Elemento
+      {...resto}
+      className={["tarjeta", RELLENOS[relleno], className].filter(Boolean).join(" ")}
+    />
+  );
 }
 
 export function TituloSeccion({
   children,
   accion,
+  nivel = 2,
+  id,
 }: {
   children: ReactNode;
   accion?: ReactNode;
+  nivel?: 2 | 3;
+  id?: string;
 }) {
+  const Titulo = nivel === 2 ? "h2" : "h3";
   return (
-    <div className="mb-2 flex items-center justify-between gap-3">
-      <h2 className="etiqueta-seccion">{children}</h2>
+    <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <Titulo id={id} className="etiqueta-seccion">
+        {children}
+      </Titulo>
       {accion}
     </div>
   );

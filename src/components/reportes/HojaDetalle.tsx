@@ -3,14 +3,14 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { Drawer } from "@base-ui/react/drawer";
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { EstadoDelAviso } from "@/components/emergencia/EstadoDelAviso";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { ReportarAviso } from "@/components/reportes/ReportarAviso";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { Icono } from "@/components/ui/Icono";
-import { Aviso, Dato, EtiquetaSimulado } from "@/components/ui/primitivos";
+import { Aviso, Dato, EtiquetaSimulado, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { LIMITES_ANTISYBIL } from "@/lib/antisybil";
 import { obtenerCategoria, tinte } from "@/lib/categorias";
 import { abreviarHash, formatearBytes, tiempoRelativo } from "@/lib/formato";
@@ -25,6 +25,71 @@ import type { Reporte } from "@/lib/tipos";
  */
 
 export function HojaDetalle({
+  reporte,
+  abierta,
+  onCerrar,
+  alCerrarse,
+}: {
+  reporte: Reporte;
+  abierta: boolean;
+  /** Pide cerrar: la hoja empieza a bajar. */
+  onCerrar: () => void;
+  /** La hoja ya terminó de bajar. */
+  alCerrarse: () => void;
+}) {
+  // Nace cerrada y se abre enseguida: montada ya abierta, Base UI no anima la entrada.
+  const [montada, setMontada] = useState(false);
+  useEffect(() => setMontada(true), []);
+  const popup = useRef<HTMLDivElement | null>(null);
+  // Si se abre otro aviso mientras baja, es la misma hoja: que empiece por arriba.
+  // Con llaves: en Chrome `scrollTo` devuelve una promesa y React la tomaría por la limpieza del efecto.
+  useEffect(() => {
+    popup.current?.scrollTo(0, 0);
+  }, [reporte.id]);
+  // Al cerrar, el foco vuelve al aviso que se abrió. Se guarda aquí porque, si se abre otro mientras la
+  // hoja baja, Base UI sigue recordando el primero.
+  const origen = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (!abierta) return;
+    const activo = document.activeElement;
+    const sirve =
+      activo instanceof HTMLElement && activo !== document.body && !popup.current?.contains(activo);
+    origen.current = sirve ? activo : null;
+  }, [abierta, reporte.id]);
+
+  return (
+    // Base UI (ADR-120): foco atrapado, Escape, fondo que no se desplaza y la hoja se arrastra
+    // hacia abajo para cerrarla. El contenido y las acciones son los de siempre.
+    <Drawer.Root
+      open={abierta && montada}
+      onOpenChange={(abrir) => {
+        if (!abrir) onCerrar();
+      }}
+      onOpenChangeComplete={(quedoAbierta) => {
+        if (!quedoAbierta && montada && !abierta) alCerrarse();
+      }}
+    >
+      <Drawer.Portal>
+        <Drawer.Backdrop className="hoja-fondo" />
+        <Drawer.Viewport className="fixed inset-0 z-[60] flex items-end justify-center">
+          <Drawer.Popup
+            ref={popup}
+            finalFocus={() => (origen.current?.isConnected ? origen.current : true)}
+            aria-label="Detalle del reporte"
+            className="hoja-popup max-h-[85dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border-t border-borde bg-superficie pb-8 outline-none"
+          >
+            <Drawer.Content>
+              <Contenido key={reporte.id} reporte={reporte} onCerrar={onCerrar} />
+            </Drawer.Content>
+          </Drawer.Popup>
+        </Drawer.Viewport>
+      </Drawer.Portal>
+    </Drawer.Root>
+  );
+}
+
+/** Lo de dentro de la hoja. Con otro aviso empieza de cero: ni preguntas ni errores del anterior. */
+function Contenido({
   reporte: reporteInicial,
   onCerrar,
 }: {
@@ -65,220 +130,201 @@ export function HojaDetalle({
   };
 
   return (
-    // Base UI (ADR-120): foco atrapado, Escape, fondo que no se desplaza y la hoja se arrastra
-    // hacia abajo para cerrarla. El contenido y las acciones son los de siempre.
-    <Drawer.Root
-      open
-      onOpenChange={(abierta) => {
-        if (!abierta) onCerrar();
-      }}
-    >
-      <Drawer.Portal>
-        <Drawer.Backdrop className="hoja-fondo" />
-        <Drawer.Viewport className="fixed inset-0 z-[60] flex items-end justify-center">
-          <Drawer.Popup
-            aria-label="Detalle del reporte"
-            className="hoja-popup max-h-[85dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border-t border-borde bg-superficie pb-8 outline-none"
+    <>
+      <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 rounded-full bg-borde" />
+      <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-borde bg-superficie px-4 pb-3 pt-3">
+        <div className="flex min-w-0 items-start gap-2.5">
+          <span
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg"
+            style={{ backgroundColor: tinte(categoria.color, 12), color: categoria.color }}
           >
-            <Drawer.Content>
-              <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 rounded-full bg-borde" />
-              <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-borde bg-superficie px-4 pb-3 pt-3">
-                <div className="flex min-w-0 items-start gap-2.5">
-                  <span
-                    className="grid h-9 w-9 shrink-0 place-items-center rounded-lg"
-                    style={{ backgroundColor: tinte(categoria.color, 12), color: categoria.color }}
-                  >
-                    <Icono nombre={categoria.icono} className="h-5 w-5" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="break-words text-sm font-semibold text-texto">{categoria.nombre}</p>
-                    <p className="break-words text-xs text-tenue">
-                      {reporte.zonaNombre} · {tiempoRelativo(reporte.creadoEn)}
-                    </p>
-                  </div>
-                </div>
-                <Boton
-                  onClick={onCerrar}
-                  aria-label="Cerrar"
-                  variante="icono"
-                  className="-mr-2 -mt-1"
-                >
-                  <Icono nombre="cerrar" className="h-5 w-5" />
-                </Boton>
-              </div>
+            <Icono nombre={categoria.icono} className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <p className="break-words text-sm font-semibold text-texto">{categoria.nombre}</p>
+            <p className="break-words text-xs text-tenue">
+              {reporte.zonaNombre} · {tiempoRelativo(reporte.creadoEn)}
+            </p>
+          </div>
+        </div>
+        <Boton
+          onClick={onCerrar}
+          aria-label="Cerrar"
+          variante="icono"
+          className="-mr-2 -mt-1"
+        >
+          <Icono nombre="cerrar" className="h-5 w-5" />
+        </Boton>
+      </div>
 
-              <div className="space-y-5 px-4 pt-4">
-                {reporte.oculto ? (
-                  <Aviso tono="alerta" icono="alerta">
-                    En revisión: otros vecinos reportaron este aviso y nadie más lo ve mientras el
-                    equipo lo revisa.
+      <div className="space-y-5 px-4 pt-4">
+        {reporte.oculto ? (
+          <Aviso tono="alerta" icono="alerta">
+            En revisión: otros vecinos reportaron este aviso y nadie más lo ve mientras el
+            equipo lo revisa.
+          </Aviso>
+        ) : null}
+
+        {reporte.descripcion ? (
+          <p className="text-sm leading-relaxed text-texto">{reporte.descripcion}</p>
+        ) : null}
+
+        {reporte.evidencia?.miniatura ? (
+          <img
+            src={reporte.evidencia.miniatura}
+            alt="Evidencia del reporte"
+            className="w-full rounded-xl border border-borde object-cover"
+          />
+        ) : null}
+
+        <section>
+          {/* Los números del registro son para quien audita; el vecino no los necesita a la vista. */}
+          <Tarjeta como="details" relleno="ninguno">
+            <summary className="toque flex cursor-pointer flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-1 text-sm font-semibold text-texto">
+              <span>Datos del registro</span>
+              {reporte.registro.simulado ? (
+                <EtiquetaSimulado titulo="Se guardó solo en este teléfono: aún no se comparte con otros vecinos" />
+              ) : null}
+            </summary>
+            <div className="divide-y divide-borde border-t border-borde px-4 py-1">
+              <Dato etiqueta="Registro" valor={`n.° ${reporte.registro.secuencia}`} />
+              <Dato
+                etiqueta="Código del reporte"
+                valor={abreviarHash(reporte.contentHash)}
+                mono
+              />
+              <Dato
+                etiqueta="Ubicación aproximada"
+                valor={formatearCoordenada(reporte.coordenada)}
+                mono
+              />
+              {reporte.evidencia ? (
+                <Dato
+                  etiqueta="Foto"
+                  valor={
+                    reporte.evidencia.bytes > 0
+                      ? `Adjunta · ${formatearBytes(reporte.evidencia.bytes)}`
+                      : "Adjunta"
+                  }
+                />
+              ) : null}
+            </div>
+          </Tarjeta>
+        </section>
+
+        <section>
+          <TituloSeccion nivel={3}>
+            {reporte.corroboraciones === 0
+              ? "Sin confirmar todavía"
+              : reporte.corroboraciones === 1
+                ? "1 vecino lo confirmó"
+                : `${reporte.corroboraciones} vecinos lo confirmaron`}
+          </TituloSeccion>
+          {esMio ? (
+            <p className="text-xs text-tenue">
+              Es tu reporte. La confirmación tiene que venir de otro vecino.
+            </p>
+          ) : yaCorrobore ? (
+            <Aviso tono="exito" icono="check">
+              Ya confirmaste este reporte.
+            </Aviso>
+          ) : (
+            <>
+              <Boton
+                cargando={corroborando}
+                onClick={() => void manejarCorroborar()}
+                className="w-full"
+              >
+                <Icono nombre="check" className="h-4 w-4" />
+                {corroborando ? "Confirmando…" : "Yo también lo vi"}
+              </Boton>
+
+              {rechazoCorroboracion ? (
+                <div className="mt-2">
+                  <Aviso tono="alerta" icono="ubicacion">
+                    {rechazoCorroboracion}
                   </Aviso>
-                ) : null}
+                </div>
+              ) : (
+                <p className="mt-2 text-xs leading-relaxed text-tenue">
+                  Solo puede confirmar quien esté a menos de{" "}
+                  {LIMITES_ANTISYBIL.radioCorroboracionM} m del hecho. Así se sabe que de
+                  verdad estuviste ahí.
+                </p>
+              )}
+            </>
+          )}
+        </section>
 
-                {reporte.descripcion ? (
-                  <p className="text-sm leading-relaxed text-texto">{reporte.descripcion}</p>
-                ) : null}
+        <section>
+          <TituloSeccion nivel={3}>Si es urgente, llama</TituloSeccion>
+          <div className="mb-2">
+            <LlamarEmergencia />
+          </div>
+          <p className="text-xs leading-relaxed text-tenue">
+            La app todavía no avisa a la policía ni al serenazgo por ti.
+          </p>
+          {/* Un aviso enviado antes de ADR-116 conserva su estado en el detalle. */}
+          {reporte.escalamiento ? (
+            <div className="mt-2">
+              <EstadoDelAviso
+                folio={reporte.escalamiento.folio}
+                simulado={reporte.escalamiento.simulado}
+                aceptado={reporte.escalamiento.aceptado}
+                motivo={
+                  reporte.escalamiento.simulado ? undefined : reporte.escalamiento.mensaje
+                }
+              />
+            </div>
+          ) : null}
+        </section>
 
-                {reporte.evidencia?.miniatura ? (
-                  <img
-                    src={reporte.evidencia.miniatura}
-                    alt="Evidencia del reporte"
-                    className="w-full rounded-xl border border-borde object-cover"
-                  />
-                ) : null}
-
-                <section>
-                  {/* Los números del registro son para quien audita; el vecino no los necesita a la vista. */}
-                  <details className="tarjeta">
-                    <summary className="toque flex cursor-pointer flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-1 text-sm font-semibold text-texto">
-                      <span>Datos del registro</span>
-                      {reporte.registro.simulado ? (
-                        <EtiquetaSimulado titulo="Se guardó solo en este teléfono: aún no se comparte con otros vecinos" />
-                      ) : null}
-                    </summary>
-                    <div className="divide-y divide-borde border-t border-borde px-4 py-1">
-                      <Dato etiqueta="Registro" valor={`n.° ${reporte.registro.secuencia}`} />
-                      <Dato
-                        etiqueta="Código del reporte"
-                        valor={abreviarHash(reporte.contentHash)}
-                        mono
-                      />
-                      <Dato
-                        etiqueta="Ubicación aproximada"
-                        valor={formatearCoordenada(reporte.coordenada)}
-                        mono
-                      />
-                      {reporte.evidencia ? (
-                        <Dato
-                          etiqueta="Foto"
-                          valor={
-                            reporte.evidencia.bytes > 0
-                              ? `Adjunta · ${formatearBytes(reporte.evidencia.bytes)}`
-                              : "Adjunta"
-                          }
-                        />
-                      ) : null}
-                    </div>
-                  </details>
-                </section>
-
-                <section>
-                  <h3 className="etiqueta-seccion mb-2">
-                    {reporte.corroboraciones === 0
-                      ? "Sin confirmar todavía"
-                      : reporte.corroboraciones === 1
-                        ? "1 vecino lo confirmó"
-                        : `${reporte.corroboraciones} vecinos lo confirmaron`}
-                  </h3>
-                  {esMio ? (
-                    <p className="text-xs text-tenue">
-                      Es tu reporte. La confirmación tiene que venir de otro vecino.
-                    </p>
-                  ) : yaCorrobore ? (
-                    <Aviso tono="exito" icono="check">
-                      Ya confirmaste este reporte.
+        {esMio ? (
+          <section>
+            <TituloSeccion nivel={3}>Tu reporte</TituloSeccion>
+            {confirmando ? (
+              <div className="space-y-3">
+                <Aviso tono="alerta" icono="alerta">
+                  Vas a borrar este reporte. Desaparece de verdad y no se puede deshacer.
+                </Aviso>
+                <FilaBotones>
+                  <Boton
+                    disabled={borrando}
+                    onClick={() => setConfirmando(false)}
+                    variante="secundario"
+                  >
+                    Cancelar
+                  </Boton>
+                  <Boton
+                    cargando={borrando}
+                    onClick={() => void manejarBorrar()}
+                    variante="peligro"
+                  >
+                    {borrando ? "Borrando…" : "Sí, borrar"}
+                  </Boton>
+                </FilaBotones>
+                {errorBorrado ? (
+                  <div role="alert">
+                    <Aviso tono="alerta" icono="alerta">
+                      {errorBorrado}
                     </Aviso>
-                  ) : (
-                    <>
-                      <Boton
-                        cargando={corroborando}
-                        onClick={() => void manejarCorroborar()}
-                        className="w-full"
-                      >
-                        <Icono nombre="check" className="h-4 w-4" />
-                        {corroborando ? "Confirmando…" : "Yo también lo vi"}
-                      </Boton>
-
-                      {rechazoCorroboracion ? (
-                        <div className="mt-2">
-                          <Aviso tono="alerta" icono="ubicacion">
-                            {rechazoCorroboracion}
-                          </Aviso>
-                        </div>
-                      ) : (
-                        <p className="mt-2 text-xs leading-relaxed text-tenue">
-                          Solo puede confirmar quien esté a menos de{" "}
-                          {LIMITES_ANTISYBIL.radioCorroboracionM} m del hecho. Así se sabe que de
-                          verdad estuviste ahí.
-                        </p>
-                      )}
-                    </>
-                  )}
-                </section>
-
-                <section>
-                  <h3 className="etiqueta-seccion mb-2">Si es urgente, llama</h3>
-                  <div className="mb-2">
-                    <LlamarEmergencia />
                   </div>
-                  <p className="text-xs leading-relaxed text-tenue">
-                    La app todavía no avisa a la policía ni al serenazgo por ti.
-                  </p>
-                  {/* Un aviso enviado antes de ADR-116 conserva su estado en el detalle. */}
-                  {reporte.escalamiento ? (
-                    <div className="mt-2">
-                      <EstadoDelAviso
-                        folio={reporte.escalamiento.folio}
-                        simulado={reporte.escalamiento.simulado}
-                        aceptado={reporte.escalamiento.aceptado}
-                        motivo={
-                          reporte.escalamiento.simulado ? undefined : reporte.escalamiento.mensaje
-                        }
-                      />
-                    </div>
-                  ) : null}
-                </section>
-
-                {esMio ? (
-                  <section>
-                    <h3 className="etiqueta-seccion mb-2">Tu reporte</h3>
-                    {confirmando ? (
-                      <div className="space-y-3">
-                        <Aviso tono="alerta" icono="alerta">
-                          Vas a borrar este reporte. Desaparece de verdad y no se puede deshacer.
-                        </Aviso>
-                        <FilaBotones>
-                          <Boton
-                            disabled={borrando}
-                            onClick={() => setConfirmando(false)}
-                            variante="secundario"
-                          >
-                            Cancelar
-                          </Boton>
-                          <Boton
-                            cargando={borrando}
-                            onClick={() => void manejarBorrar()}
-                            variante="peligro"
-                          >
-                            {borrando ? "Borrando…" : "Sí, borrar"}
-                          </Boton>
-                        </FilaBotones>
-                        {errorBorrado ? (
-                          <div role="alert">
-                            <Aviso tono="alerta" icono="alerta">
-                              {errorBorrado}
-                            </Aviso>
-                          </div>
-                        ) : null}
-                      </div>
-                    ) : (
-                      <Boton
-                        onClick={() => setConfirmando(true)}
-                        variante="secundario"
-                        className="w-full"
-                      >
-                        Borrar mi reporte
-                      </Boton>
-                    )}
-                  </section>
-                ) : (
-                  <ReportarAviso key={reporte.id} idReporte={reporte.id} />
-                )}
+                ) : null}
               </div>
-            </Drawer.Content>
-          </Drawer.Popup>
-        </Drawer.Viewport>
-      </Drawer.Portal>
-    </Drawer.Root>
+            ) : (
+              <Boton
+                onClick={() => setConfirmando(true)}
+                variante="secundario"
+                className="w-full"
+              >
+                Borrar mi reporte
+              </Boton>
+            )}
+          </section>
+        ) : (
+          <ReportarAviso key={reporte.id} idReporte={reporte.id} />
+        )}
+      </div>
+    </>
   );
 }

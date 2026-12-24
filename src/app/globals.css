@@ -492,7 +492,19 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 .hoja-popup[data-swiping] {
   transition-duration: 0s;
 }
+/* Diálogo centrado: aparece creciendo apenas, y se va igual. */
+.dialogo-popup {
+  transition:
+    opacity var(--dur-media) var(--curva),
+    scale var(--dur-media) var(--curva);
+}
+.dialogo-popup[data-starting-style],
+.dialogo-popup[data-ending-style] {
+  opacity: 0;
+  scale: 0.96;
+}
 @media (prefers-reduced-motion: reduce) {
+  .dialogo-popup,
   .aviso-breve,
   .hoja-fondo,
   .hoja-popup {

@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**77 decisiones registradas · 33 esperan validacion humana**
+**78 decisiones registradas · 34 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -43,6 +43,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-120 | Base UI para la hoja de detalle, el buscador de distritos y los avisos breves: se descarga solo al usarse | Confirmar la dependencia nueva (@base-ui/react, MIT). Probado en Chrome de escritorio con emulación móvil; falta probar el gesto de arrastre y el buscador con un lector de pantalla y en un teléfono real. |
 | ADR-121 | Editor de estilos propios: se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería | Confirmar el límite de 5 estilos y que la galería de terceros queda sin construir. El editor se probó en Chrome (romper un color, aceptar la sugerencia, guardar, recargar, borrar); falta probar con un lector de pantalla y en un teléfono real. |
 | ADR-122 | Movimiento de la interfaz solo con CSS: pocas duraciones con nombre, sin librería, y apagado si el vecino pidió menos movimiento | Las duraciones son criterio de diseño: confirmarlas en un teléfono real de gama baja, con y sin «Reducir movimiento». |
+| ADR-123 | Controles compartidos: los chips, el interruptor y el diálogo usan Base UI de entrada; los campos siguen siendo nativos | Decidir si los 13 a 15 kB de más en Mapa y Círculo valen la pena en teléfonos modestos o si se hacen a mano los chips y el interruptor. Falta probar en un teléfono real y con un lector de pantalla. |
 
 ## Indice
 
@@ -125,6 +126,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-120](#adr-120) | Base UI para la hoja de detalle, el buscador de distritos y los avisos breves: se descarga solo al usarse | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-121](#adr-121) | Editor de estilos propios: se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-122](#adr-122) | Movimiento de la interfaz solo con CSS: pocas duraciones con nombre, sin librería, y apagado si el vecino pidió menos movimiento | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
+| [ADR-123](#adr-123) | Controles compartidos: los chips, el interruptor y el diálogo usan Base UI de entrada; los campos siguen siendo nativos | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 
 ---
 
@@ -2557,3 +2559,35 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/app/globals.css`, `src/components/movimiento-y-peligro.test.ts`, `src/components/emergencia/LlamarEmergencia.tsx`, `src/components/reportar/FlujoReporte.tsx`
 
 > **Necesita decision humana:** Las duraciones son criterio de diseño: confirmarlas en un teléfono real de gama baja, con y sin «Reducir movimiento».
+
+---
+
+## ADR-123
+
+### Controles compartidos: los chips, el interruptor y el diálogo usan Base UI de entrada; los campos siguen siendo nativos
+
+`2026-12-24` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Los filtros del mapa, la intensidad de un sismo, los interruptores y los formularios se hacían a mano en cada pantalla, con aspecto y teclado distintos; el interruptor de Círculo no tenía nombre para lectores de pantalla. ADR-120 limitó Base UI a tres piezas que se descargan al usarse, y estas se ven apenas se abre la pantalla.
+
+**Alternativas descartadas.**
+
+- *Chips e interruptor a mano, con botones o radios nativos* — Casi no pesa, pero hay que mantener aquí el foco con flechas y los estados. Es la alternativa si se prefiere una pantalla más ligera: los componentes no cambiarían por fuera.
+- *Field, Input y Select de Base UI para los formularios* — Suman peso y la lista nativa abre el selector del propio teléfono.
+- *Descargar también los chips y el interruptor al usarse* — Se ven al abrir la pantalla: aparecerían tarde y moverían lo que hay debajo.
+
+**Decision.** Amplía ADR-120. Hay un componente por control en src/components/ui: GrupoChips (ToggleGroup: una sola opción, flechas dentro del grupo, tocar la activa no la quita salvo que la pantalla lo pida), Interruptor (Switch: toda la fila es el botón y el texto su nombre), Dialogo (Dialog: informar o confirmar) y Campo (input, select y textarea nativos con etiqueta, ayuda y error conectados). GrupoChips e Interruptor viajan con la pantalla que los usa. La hoja de detalle sigue descargándose al abrir un aviso; ahora se desliza al abrir y al cerrar, y el foco vuelve al último aviso abierto.
+
+**Consecuencias.**
+
+- La primera carga sube de 152 a 167 kB en /mapa, de 152 a 165 en /circulo y de 187 a 193 en /cuenta (salida de next build; incluye los demás cambios de la misma entrega). El informe de diseño estimaba unos 5 kB en total porque los medía sobre las piezas de Base UI que se descargan después.
+- Un control nuevo de estos tipos sale de src/components/ui; no se hace otro a mano en la pantalla.
+- Dialogo todavía no lo usa ninguna pantalla, así que no suma peso.
+
+**Costo de revertir.** Bajo: se reescribe por dentro GrupoChips o Interruptor con elementos nativos, sin tocar las pantallas.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/components/ui/GrupoChips.tsx`, `src/components/ui/Interruptor.tsx`, `src/components/ui/Campo.tsx`, `src/components/ui/Dialogo.tsx`, `src/components/reportes/HojaDetalle.tsx`, `src/components/ui/controles.test.ts`
+
+> **Necesita decision humana:** Decidir si los 13 a 15 kB de más en Mapa y Círculo valen la pena en teléfonos modestos o si se hacen a mano los chips y el interruptor. Falta probar en un teléfono real y con un lector de pantalla.

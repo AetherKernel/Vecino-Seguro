@@ -144,7 +144,7 @@ describe("movimiento (ADR-122)", () => {
     const sueltas = [...fuera.matchAll(/([^{}]+)\{[^{}]*\b(?:animation|transition):(?! none)[^{}]*\}/g)].map(
       (m) => m[1]!.replace(/\/\*[\s\S]*?\*\//g, "").trim(),
     );
-    expect(sueltas.sort()).toEqual([".aviso-breve", ".hoja-fondo", ".hoja-popup", ".marcador-contacto-alerta"]);
+    expect(sueltas.sort()).toEqual([".aviso-breve", ".dialogo-popup", ".hoja-fondo", ".hoja-popup", ".marcador-contacto-alerta"]);
     for (const selector of sueltas) expect(REDUCIDO).toContain(selector);
   });
 
@@ -168,14 +168,15 @@ describe("movimiento reducido", () => {
     expect(malas).toEqual([]);
   });
 
-  it.each([
-    ["src/components/circulo/PanelCirculo.tsx", "contacto.compartiendo"],
-    ["src/components/cuenta/PreferenciasAvisos.tsx", "activo"],
-  ])("%s: el interruptor se desplaza con transform", (rel, estado) => {
-    const texto = leer(rel);
+  it("el interruptor se desplaza con transform, y los dos que hay son el mismo", () => {
+    const texto = leer("src/components/ui/Interruptor.tsx");
     expect(texto).not.toMatch(/transition-all|justify-end/);
     expect(texto).toContain("motion-safe:transition-transform duration-(--dur-media)");
-    expect(texto).toContain(`${estado} ? "translate-x-5" : "translate-x-0"`);
+    expect(texto).toMatch(/activo \? "translate-x-5[^"]*" : "translate-x-0/);
+    for (const rel of ["src/components/circulo/PanelCirculo.tsx", "src/components/cuenta/PreferenciasAvisos.tsx"])
+      expect(leer(rel), rel).toContain("<Interruptor");
+    // Y nadie hace otro a mano.
+    expect(FUENTES.filter((f) => /role="switch"/.test(f.texto)).map((f) => f.rel)).toEqual([]);
   });
 });
 

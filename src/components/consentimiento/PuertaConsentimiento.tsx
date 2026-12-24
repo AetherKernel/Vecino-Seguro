@@ -8,7 +8,7 @@ import { useApp } from "@/components/proveedores/AppProvider";
 import { Boton } from "@/components/ui/Boton";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Icono } from "@/components/ui/Icono";
-import { Aviso } from "@/components/ui/primitivos";
+import { Aviso, Tarjeta } from "@/components/ui/primitivos";
 import { rutaExigeConsentimiento } from "@/lib/acceso";
 import {
   PROVEEDORES,
@@ -67,7 +67,7 @@ function Formulario({ oculto }: { oculto: boolean }) {
       </h1>
       <p className="mt-2 text-xs font-medium text-ambar">Borrador en revisión legal</p>
 
-      <div className="tarjeta mt-4 divide-y divide-borde px-4">
+      <Tarjeta como="div" relleno="ninguno" className="mt-4 divide-y divide-borde px-4">
         <Casilla id="acepta-terminos" marcada={acepta} onCambio={setAcepta}>
           {TEXTO_ACEPTACION.antes}
           <Link href="/terminos" className="font-medium text-marca underline">
@@ -87,7 +87,7 @@ function Formulario({ oculto }: { oculto: boolean }) {
           <span className="block text-[11px] uppercase tracking-wide text-tenue">Opcional</span>
           {TEXTO_CORREO}
         </Casilla>
-      </div>
+      </Tarjeta>
 
       <div className="mt-4">
         <p className="text-xs leading-relaxed text-suave">{TEXTO_PROVEEDORES}</p>
@@ -99,13 +99,13 @@ function Formulario({ oculto }: { oculto: boolean }) {
         >
           {verProveedores ? "Ocultar" : "Ver cuáles"}
         </Boton>
-        <ul id="lista-proveedores" hidden={!verProveedores} className="desplegado tarjeta space-y-2 p-3">
+        <Tarjeta como="ul" id="lista-proveedores" hidden={!verProveedores} relleno="ninguno" className="desplegado space-y-2 p-3">
           {PROVEEDORES.map((p) => (
             <li key={p.nombre} className="text-xs leading-relaxed text-suave">
               <span className="font-medium text-texto">{p.nombre}</span> · {p.uso} · {p.pais}
             </li>
           ))}
-        </ul>
+        </Tarjeta>
       </div>
 
       {error ? (

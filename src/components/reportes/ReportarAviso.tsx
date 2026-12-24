@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
-import { Aviso } from "@/components/ui/primitivos";
+import { CampoArea } from "@/components/ui/Campo";
+import { Aviso, Tarjeta } from "@/components/ui/primitivos";
 import { MODERACION_API, MOTIVOS_DENUNCIA, type MotivoDenuncia } from "@/lib/api/contrato";
 
 const ETIQUETAS: Record<MotivoDenuncia, string> = {
@@ -36,7 +37,7 @@ export function ReportarAviso({ idReporte }: { idReporte: string }) {
   return (
     <div className="space-y-3">
       {abierto ? (
-        <div className="tarjeta space-y-3 p-4">
+        <Tarjeta como="div" className="space-y-3">
           <fieldset>
             <legend className="text-sm font-medium text-texto">¿Qué pasa con este aviso?</legend>
             {MOTIVOS_DENUNCIA.map((m) => (
@@ -53,19 +54,14 @@ export function ReportarAviso({ idReporte }: { idReporte: string }) {
               </label>
             ))}
           </fieldset>
-          <label className="block text-xs text-suave">
-            Detalle (opcional)
-            <textarea
-              value={detalle}
-              onChange={(e) => setDetalle(e.target.value)}
-              maxLength={MODERACION_API.detalleMax}
-              rows={3}
-              className="mt-1 w-full rounded-xl border border-borde bg-superficie-alta p-3 text-sm text-texto"
-            />
-            <span className="block text-right text-[11px] text-tenue">
-              {detalle.length}/{MODERACION_API.detalleMax}
-            </span>
-          </label>
+          <CampoArea
+            etiqueta="Detalle (opcional)"
+            value={detalle}
+            onChange={(e) => setDetalle(e.target.value)}
+            maxLength={MODERACION_API.detalleMax}
+            rows={3}
+            ayuda={`${detalle.length} de ${MODERACION_API.detalleMax} letras`}
+          />
           <FilaBotones>
             <Boton
               onClick={() => setAbierto(false)}
@@ -83,7 +79,7 @@ export function ReportarAviso({ idReporte }: { idReporte: string }) {
               {enviando ? "Enviando…" : "Enviar"}
             </Boton>
           </FilaBotones>
-        </div>
+        </Tarjeta>
       ) : respuesta?.ok ? null : (
         <Boton
           onClick={() => setAbierto(true)}

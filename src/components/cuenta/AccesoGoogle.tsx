@@ -9,7 +9,7 @@ import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { Boton } from "@/components/ui/Boton";
 import { Icono } from "@/components/ui/Icono";
 import { LogoGoogle } from "@/components/ui/LogoGoogle";
-import { Aviso, EtiquetaSimulado } from "@/components/ui/primitivos";
+import { Aviso, EtiquetaSimulado, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { CONFIG } from "@/lib/config";
 
 /**
@@ -68,10 +68,13 @@ export function AccesoGoogle() {
   if (!disponible && !cuenta) {
     return (
       <section>
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="etiqueta-seccion">Acceso</h2>
-          <EtiquetaSimulado titulo="Por ahora no se pide entrar con Google" />
-        </div>
+        <TituloSeccion
+          accion={
+            <EtiquetaSimulado titulo="Por ahora no se pide entrar con Google" />
+          }
+        >
+          Acceso
+        </TituloSeccion>
         {avisoError}
         <Aviso tono="info" icono="candado">
           Por ahora puedes usar la app sin entrar con Google: tu nombre de usuario inventado se
@@ -84,8 +87,8 @@ export function AccesoGoogle() {
   if (cuenta) {
     return (
       <section>
-        <h2 className="etiqueta-seccion mb-2">Cuenta vinculada</h2>
-        <div className="tarjeta p-4">
+        <TituloSeccion>Cuenta vinculada</TituloSeccion>
+        <Tarjeta como="div">
           <div className="flex items-center gap-3">
             {cuenta.imagen ? (
               <img
@@ -133,16 +136,16 @@ export function AccesoGoogle() {
               ? "Tus reportes siguen en nuestro servidor con tu alias y reaparecen cuando vuelvas a entrar."
               : "Tus reportes se guardan en este teléfono: siguen aquí cuando vuelvas a entrar."}
           </p>
-        </div>
+        </Tarjeta>
       </section>
     );
   }
 
   return (
     <section>
-      <h2 className="etiqueta-seccion mb-2">Acceso</h2>
+      <TituloSeccion>Acceso</TituloSeccion>
       {avisoError}
-      <div className="tarjeta p-4">
+      <Tarjeta como="div">
         <p className="text-xs leading-relaxed text-suave">
           No hay sesión iniciada. Entrar te devuelve tu mismo alias y tus reportes; no te
           identifica ante la red vecinal, que sigue viendo solo el alias.
@@ -164,7 +167,7 @@ export function AccesoGoogle() {
         <p className="mt-3 text-xs leading-relaxed text-tenue">
           Tu correo no se publica ni se comparte. La red solo ve tu alias.
         </p>
-      </div>
+      </Tarjeta>
     </section>
   );
 }

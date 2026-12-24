@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { useAvisoBreve } from "@/components/ui/AvisosBreves";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
+import { CampoLista, CampoTexto } from "@/components/ui/Campo";
+import { Tarjeta } from "@/components/ui/primitivos";
 import { estiloPorDefecto } from "@/lib/estilos/catalogo";
 import {
   MAXIMO_ESTILOS_PROPIOS,
@@ -53,6 +55,11 @@ const NOMBRE_CONTRASTE: Record<NivelContraste, string> = {
   normal: "Normal",
   alto: "Alto (más fácil de leer)",
 };
+/** Con letra grande, menos columnas en vez de textos encimados. */
+const OPCIONES = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.5rem),1fr))] gap-2";
+/** El radio va oculto: su foco se dibuja en la etiqueta. */
+const OPCION =
+  "toque flex cursor-pointer items-center justify-center rounded-xl border border-borde bg-superficie px-2 text-sm text-texto has-[:checked]:border-marca has-[:checked]:font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-marca";
 const NOMBRE_ESQUEMA: Record<Esquema, string> = { oscuro: "Oscuro", claro: "Claro" };
 
 function Editando({
@@ -124,40 +131,28 @@ function Editando({
   ];
 
   return (
-    <div className="tarjeta space-y-4 p-3">
+    <Tarjeta como="div" relleno="ninguno" className="space-y-4 p-3">
       <h3 ref={titulo} tabIndex={-1} className="text-sm font-semibold text-texto outline-none">
         {nuevo ? "Crear mi estilo" : "Editar mi estilo"}
       </h3>
       <VistaPrevia estilo={borrador} />
 
-      <div>
-        <label htmlFor="nombre-estilo" className="mb-1 block text-xs font-semibold text-texto">
-          Nombre de tu estilo
-        </label>
-        <input
-          id="nombre-estilo"
-          value={borrador.nombre}
-          maxLength={24}
-          autoComplete="off"
-          onChange={(e) => setBorrador((b) => ({ ...b, nombre: e.target.value }))}
-          aria-invalid={problemaNombre ? true : undefined}
-          aria-describedby={problemaNombre ? "error-nombre-estilo" : undefined}
-          className="toque w-full rounded-xl border border-borde bg-superficie px-3 text-sm text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-marca"
-        />
-        {problemaNombre ? (
-          <p id="error-nombre-estilo" className="mt-1 text-xs text-alerta">
-            El nombre {problemaNombre}.
-          </p>
-        ) : null}
-      </div>
+      <CampoTexto
+        etiqueta="Nombre de tu estilo"
+        value={borrador.nombre}
+        maxLength={24}
+        autoComplete="off"
+        onChange={(e) => setBorrador((b) => ({ ...b, nombre: e.target.value }))}
+        error={problemaNombre ? `El nombre ${problemaNombre}.` : null}
+      />
 
       <fieldset>
         <legend className="mb-1 text-xs font-semibold text-texto">¿Claro u oscuro?</legend>
-        <div className="grid grid-cols-2 gap-2">
+        <div className={OPCIONES}>
           {ESQUEMAS_EDITOR.map((e) => (
             <label
               key={e}
-              className="toque flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-borde bg-superficie text-sm text-texto has-[:checked]:border-marca has-[:checked]:font-semibold"
+              className={OPCION}
             >
               <input
                 type="radio"
@@ -193,11 +188,11 @@ function Editando({
 
       <fieldset>
         <legend className="mb-1 text-xs font-semibold text-texto">Bordes</legend>
-        <div className="grid grid-cols-3 gap-2">
+        <div className={OPCIONES}>
           {RADIOS.map((r) => (
             <label
               key={r}
-              className="toque flex cursor-pointer items-center justify-center rounded-xl border border-borde bg-superficie text-sm text-texto has-[:checked]:border-marca has-[:checked]:font-semibold"
+              className={OPCION}
             >
               <input
                 type="radio"
@@ -262,47 +257,30 @@ function Editando({
           </fieldset>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor="mapa-estilo" className="mb-1 block text-xs font-semibold text-texto">
-                Mapa de fondo
-              </label>
-              <select
-                id="mapa-estilo"
-                value={borrador.mapaBase}
-                onChange={(e) =>
-                  setBorrador((b) => ({ ...b, mapaBase: e.target.value as MapaBase }))
-                }
-                className="toque w-full rounded-xl border border-borde bg-superficie px-3 text-sm text-texto"
-              >
-                {MAPAS_BASE.map((m) => (
-                  <option key={m} value={m}>
-                    {NOMBRE_MAPA[m]}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label
-                htmlFor="contraste-estilo"
-                className="mb-1 block text-xs font-semibold text-texto"
-              >
-                Contraste
-              </label>
-              <select
-                id="contraste-estilo"
-                value={borrador.contraste}
-                onChange={(e) =>
-                  setBorrador((b) => ({ ...b, contraste: e.target.value as NivelContraste }))
-                }
-                className="toque w-full rounded-xl border border-borde bg-superficie px-3 text-sm text-texto"
-              >
-                {(["normal", "alto"] as const).map((n) => (
-                  <option key={n} value={n}>
-                    {NOMBRE_CONTRASTE[n]}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <CampoLista
+              etiqueta="Mapa de fondo"
+              value={borrador.mapaBase}
+              onChange={(e) => setBorrador((b) => ({ ...b, mapaBase: e.target.value as MapaBase }))}
+            >
+              {MAPAS_BASE.map((m) => (
+                <option key={m} value={m}>
+                  {NOMBRE_MAPA[m]}
+                </option>
+              ))}
+            </CampoLista>
+            <CampoLista
+              etiqueta="Contraste"
+              value={borrador.contraste}
+              onChange={(e) =>
+                setBorrador((b) => ({ ...b, contraste: e.target.value as NivelContraste }))
+              }
+            >
+              {(["normal", "alto"] as const).map((n) => (
+                <option key={n} value={n}>
+                  {NOMBRE_CONTRASTE[n]}
+                </option>
+              ))}
+            </CampoLista>
           </div>
 
           {conNumeros.length > 0 ? (
@@ -349,7 +327,7 @@ function Editando({
           Cancelar
         </Boton>
       </FilaBotones>
-    </div>
+    </Tarjeta>
   );
 }
 
@@ -406,7 +384,7 @@ export function EditorEstilo() {
       ) : (
         <ul className="space-y-2">
           {propios.map((p) => (
-            <li key={p.id} className="tarjeta flex flex-wrap items-center gap-2 p-2">
+            <Tarjeta como="li" key={p.id} relleno="ninguno" className="flex flex-wrap items-center gap-2 p-2">
               <span className="min-w-[min(100%,8rem)] flex-1 truncate text-sm font-semibold text-texto">
                 {p.nombre}
               </span>
@@ -429,7 +407,7 @@ export function EditorEstilo() {
               >
                 Borrar
               </Boton>
-            </li>
+            </Tarjeta>
           ))}
         </ul>
       )}

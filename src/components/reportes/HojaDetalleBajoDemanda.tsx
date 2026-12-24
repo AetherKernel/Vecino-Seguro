@@ -1,18 +1,26 @@
 "use client";
 
+import { useCallback, useState } from "react";
 import { bajoDemanda } from "@/components/ui/bajoDemanda";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonReintento } from "@/components/ui/BotonReintento";
 import type { Reporte } from "@/lib/tipos";
 
+interface PropsHoja {
+  reporte: Reporte;
+  abierta: boolean;
+  onCerrar: () => void;
+  alCerrarse: () => void;
+}
+
 /**
  * La hoja de detalle (Base UI) no viaja con la pantalla: se descarga al abrir el primer aviso. Si
  * esa descarga falla, el mapa y la lista siguen ahí y se dice qué pasó.
  */
-export const HojaDetalle = bajoDemanda<{ reporte: Reporte; onCerrar: () => void }>(
+const HojaCargada = bajoDemanda<PropsHoja>(
   () => import("@/components/reportes/HojaDetalle").then((m) => m.HojaDetalle),
   {
-    fallo: ({ onCerrar }, { reintentar, fallos }) => (
+    fallo: ({ onCerrar, alCerrarse }, { reintentar, fallos }) => (
       <div
         role="alert"
         className="tarjeta fixed inset-x-4 bottom-24 z-[60] mx-auto max-w-md space-y-3 p-4 shadow-lg"
@@ -25,7 +33,10 @@ export const HojaDetalle = bajoDemanda<{ reporte: Reporte; onCerrar: () => void 
         </p>
         <FilaBotones>
           <Boton
-            onClick={onCerrar}
+            onClick={() => {
+              onCerrar();
+              alCerrarse();
+            }}
             variante="secundario"
           >
             Cerrar
@@ -36,3 +47,24 @@ export const HojaDetalle = bajoDemanda<{ reporte: Reporte; onCerrar: () => void 
     ),
   },
 );
+
+/**
+ * Se deja siempre montada y se abre con un `reporte`. Al cerrar, la pantalla ya queda libre
+ * (`reporte` es null) y aquí se guarda el último solo hasta que la hoja termina de deslizarse: tocar
+ * otro aviso mientras tanto la vuelve a subir con el nuevo.
+ */
+export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte | null; onCerrar: () => void }) {
+  const [ultimo, setUltimo] = useState(reporte);
+  if (reporte && reporte !== ultimo) setUltimo(reporte);
+  const alCerrarse = useCallback(() => setUltimo(null), []);
+  const visible = reporte ?? ultimo;
+  if (!visible) return null;
+  return (
+    <HojaCargada
+      reporte={visible}
+      abierta={reporte !== null}
+      onCerrar={onCerrar}
+      alCerrarse={alCerrarse}
+    />
+  );
+}

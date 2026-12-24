@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AccesoBorrarCuenta } from "@/components/cuenta/AccesoBorrarCuenta";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Encabezado } from "@/components/ui/Encabezado";
-import { Aviso } from "@/components/ui/primitivos";
+import { Aviso, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { CONFIG } from "@/lib/config";
 import { loQueNoSeBorra } from "@/lib/privacidad-datos";
 
@@ -50,15 +50,15 @@ export default async function PaginaBorrarCuenta({
             </p>
             <AccesoBorrarCuenta />
             <section className="space-y-2">
-              <h2 className="etiqueta-seccion">Lo que no se borra desde aquí</h2>
-              <ul className="tarjeta space-y-2 p-4">
+              <TituloSeccion>Lo que no se borra desde aquí</TituloSeccion>
+              <Tarjeta como="ul" className="space-y-2">
                 {loQueNoSeBorra(modoApi).map((linea) => (
                   <li key={linea} className="flex gap-2 text-xs leading-relaxed text-suave">
                     <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-tenue" />
                     {linea}
                   </li>
                 ))}
-              </ul>
+              </Tarjeta>
             </section>
           </>
         )}
