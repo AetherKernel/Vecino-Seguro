@@ -203,7 +203,7 @@ export default function MapaLeaflet({
             className: contacto.enRiesgo
               ? "radio-contacto radio-contacto-alerta"
               : "radio-contacto",
-            color: contacto.enRiesgo ? "#ff6b6b" : "#2fe6a8",
+            color: contacto.enRiesgo ? "#f97c7c" : "#f0a73a",
             weight: 1,
             opacity: 0.45,
             fillOpacity: 0.06,
@@ -233,7 +233,7 @@ export default function MapaLeaflet({
           radius={precisionUsuarioM}
           pathOptions={{
             className: "radio-precision",
-            color: "#62a8ff",
+            color: "#66a9fa",
             weight: 1,
             opacity: 0.4,
             fillOpacity: 0.08,

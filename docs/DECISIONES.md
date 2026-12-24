@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**79 decisiones registradas · 35 esperan validacion humana**
+**80 decisiones registradas · 36 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -45,6 +45,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-122 | Movimiento de la interfaz solo con CSS: pocas duraciones con nombre, sin librería, y apagado si el vecino pidió menos movimiento | Las duraciones son criterio de diseño: confirmarlas en un teléfono real de gama baja, con y sin «Reducir movimiento». |
 | ADR-123 | Controles compartidos: chips, interruptor y campos con elementos nativos; el diálogo, con Base UI para descargarse al usarse | Confirmar que los controles que se ven al abrir la pantalla vayan con elementos nativos y que Base UI quede solo para lo que se descarga al usarse. Probado en Chrome de escritorio a 360 px, con letra al 100 % y al 200 %; falta un teléfono real y un lector de pantalla. |
 | ADR-125 | Un verde fijo para «hecho», aparte del color de marca | Confirmar que lo hecho sea verde en los cinco estilos aunque la marca sea otra, y si el editor debe rechazar un estilo propio en el que ese verde no se lea. |
+| ADR-126 | Asfalto pasa a ser el estilo de fábrica y la marca pasa de verde menta a ámbar | Confirmar Asfalto como estilo de fábrica y ver en pantalla Noche y Día en ámbar, los parques del mapa en pardo y el parecido entre la marca, los avisos e Infraestructura. Confirmar también que quien tocó Noche sin cambiar antes de estilo pase a Asfalto. |
 
 ## Indice
 
@@ -129,6 +130,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-122](#adr-122) | Movimiento de la interfaz solo con CSS: pocas duraciones con nombre, sin librería, y apagado si el vecino pidió menos movimiento | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-123](#adr-123) | Controles compartidos: chips, interruptor y campos con elementos nativos; el diálogo, con Base UI para descargarse al usarse | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-125](#adr-125) | Un verde fijo para «hecho», aparte del color de marca | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
+| [ADR-126](#adr-126) | Asfalto pasa a ser el estilo de fábrica y la marca pasa de verde menta a ámbar | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 
 ---
 
@@ -2627,3 +2629,39 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/estilos/fijos.ts`, `src/lib/estilos/variables.ts`, `src/lib/estilos/validar.test.ts`, `src/app/globals.css`, `src/components/exito.test.ts`
 
 > **Necesita decision humana:** Confirmar que lo hecho sea verde en los cinco estilos aunque la marca sea otra, y si el editor debe rechazar un estilo propio en el que ese verde no se lea.
+
+---
+
+## ADR-126
+
+### Asfalto pasa a ser el estilo de fábrica y la marca pasa de verde menta a ámbar
+
+`2026-12-24` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** El núcleo del Design System define la marca en ámbar sobre azul marino, y los iconos PNG de la app ya son así. La app, en cambio, abre en Noche: negro con verde menta, con los iconos SVG y la imagen para compartir en verde. ADR-118 fijó Noche como estilo por defecto y dijo que el logo no cambia con el estilo, pero dentro de la app el escudo tomaba el color de marca de cada uno.
+
+**Alternativas descartadas.**
+
+- *Dejar Noche de fábrica y cambiarle solo el acento a ámbar* — El fondo de la app seguiría sin ser el azul marino del núcleo ni el de los iconos.
+- *Hacer que Noche sea igual al núcleo* — Quedaría idéntica a Asfalto y quien prefiere el fondo negro lo perdería.
+- *Guardar una marca para distinguir a quien tocó Noche a propósito* — Noche venía marcada y tocarla no guardaba nada: lo ya ocurrido no se puede reconstruir, y volver a elegirla es un toque.
+
+**Decision.** El estilo que se usa sin nada guardado, o si lo guardado no vale, es Asfalto (ID_ESTILO_POR_DEFECTO y @theme de globals.css). Noche conserva su fondo negro y pasa a ámbar (#f0a73a); Día, la cara clara, pasa a un ámbar oscuro (#884e09); Asfalto ajusta ocho tonos al núcleo. Alto contraste y Barrio no cambian. El logo usa siempre ámbar #f0a73a sobre azul marino #0f1729, en los iconos SVG y dentro de la app (--color-logo y --color-logo-fondo), sin tocar ningún dibujo. El color de la barra del navegador, el manifiesto, la app de Android, la imagen para compartir y la pantalla de error del layout usan los colores de Asfalto. Cambia de ADR-118 el estilo por defecto y los tonos de esos tres estilos; el formato, el validador y los valores fijos de emergencia, categoría y éxito siguen igual.
+
+**Consecuencias.**
+
+- Quien nunca cambió de estilo ve Asfalto. También quien tocó Noche sin haber cambiado antes de estilo: como ya venía marcada, no quedó nada guardado, y para recuperar el fondo negro tiene que elegirla en Cuenta → Estilos.
+- Quien tiene guardado Noche, Día o Asfalto conserva su elección con los colores nuevos; los anteriores se ven como mucho en la primera carga. Los estilos propios no cambian.
+- Los cinco estilos pasan los 31 pares y la revisión del mapa. El par más bajo queda más justo: 4.50 en Día (antes 4.57) y 4.54 en Asfalto (antes 4.90).
+- El ámbar de marca queda cerca del de Infraestructura (diferencia CIEDE2000 de 7.3 en Asfalto y Noche, 3.7 en Día) y del de aviso (8.8, 4.2 y 0: en Día son el mismo color). Hoy los puntos del mapa solo se distinguen por su color, y el filtro activo de Infraestructura va relleno como un botón.
+- Las áreas verdes del mapa se tiñen con la marca: en Noche y Día pasan de verdosas a pardas.
+- Lo que ADR-125 decía de Noche, que el verde de «hecho» y el de la marca se parecen, deja de ocurrir en los estilos incluidos.
+- Los teléfonos con la app instalada y los enlaces ya compartidos pueden mostrar el icono o la imagen anterior un tiempo.
+
+**Costo de revertir.** Bajo: devolver los valores de estilos.json y @theme y el id por defecto; las selecciones guardadas se ponen al día solas.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/data/estilos.json`, `src/app/globals.css`, `src/lib/estilos/tipos.ts`, `src/lib/estilos/validar.test.ts`, `src/lib/mapa/paleta.test.ts`, `src/app/icon.svg`
+
+> **Necesita decision humana:** Confirmar Asfalto como estilo de fábrica y ver en pantalla Noche y Día en ámbar, los parques del mapa en pardo y el parecido entre la marca, los avisos e Infraestructura. Confirmar también que quien tocó Noche sin cambiar antes de estilo pase a Asfalto.

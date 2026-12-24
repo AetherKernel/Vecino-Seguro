@@ -16,9 +16,9 @@ export function estiloPorId(id: string | null | undefined): EstiloApp | undefine
   return ESTILOS_INCLUIDOS.find((e) => e.id === id);
 }
 
-/** Noche. Si por un error de datos faltara, se cae al primero que haya. */
+/** El de fábrica. Si por un error de datos faltara, se cae al primero que haya. */
 export function estiloPorDefecto(): EstiloApp {
-  const noche = estiloPorId(ID_ESTILO_POR_DEFECTO) ?? ESTILOS_INCLUIDOS[0];
-  if (!noche) throw new Error("No hay ningún estilo válido: revisa src/data/estilos.json");
-  return noche;
+  const deFabrica = estiloPorId(ID_ESTILO_POR_DEFECTO) ?? ESTILOS_INCLUIDOS[0];
+  if (!deFabrica) throw new Error("No hay ningún estilo válido: revisa src/data/estilos.json");
+  return deFabrica;
 }

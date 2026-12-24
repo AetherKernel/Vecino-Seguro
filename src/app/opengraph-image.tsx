@@ -22,7 +22,7 @@ export default function ImagenOpenGraph() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "#0a0c0f",
+          background: "#0f1729",
           padding: 72,
           fontFamily: "sans-serif",
         }}
@@ -33,28 +33,28 @@ export default function ImagenOpenGraph() {
               width: 64,
               height: 64,
               borderRadius: 18,
-              background: "#0f5c44",
+              background: "#3a2c14",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               fontSize: 34,
-              color: "#2fe6a8",
+              color: "#f0a73a",
             }}
           >
             VS
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <span style={{ fontSize: 34, color: "#e9eef4", fontWeight: 600 }}>Vecino Seguro</span>
-            <span style={{ fontSize: 20, color: "#5d6875" }}>Lima y Callao</span>
+            <span style={{ fontSize: 34, color: "#e6eaf2", fontWeight: 600 }}>Vecino Seguro</span>
+            <span style={{ fontSize: 20, color: "#97a3bc" }}>Lima y Callao</span>
           </div>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          <span style={{ fontSize: 60, color: "#e9eef4", lineHeight: 1.15, fontWeight: 600 }}>
+          <span style={{ fontSize: 60, color: "#e6eaf2", lineHeight: 1.15, fontWeight: 600 }}>
             Reporta tu cuadra en tres toques.
           </span>
-          <span style={{ fontSize: 34, color: "#2fe6a8", lineHeight: 1.3 }}>
-            Foto como evidencia. Identidad pseudonima.
+          <span style={{ fontSize: 34, color: "#f0a73a", lineHeight: 1.3 }}>
+            Foto como evidencia. Identidad pseudónima.
           </span>
         </div>
 
@@ -63,11 +63,11 @@ export default function ImagenOpenGraph() {
             <span
               key={t}
               style={{
-                border: "1px solid #272e38",
+                border: "1px solid #2a3753",
                 borderRadius: 999,
                 padding: "10px 22px",
                 fontSize: 22,
-                color: "#96a1b0",
+                color: "#c8d2e3",
               }}
             >
               {t}

@@ -26,7 +26,7 @@
 - El mapa base lo sirve un tercero que ve la zona que se mira y la IP; los avisos nunca viajan a ese servidor. Si falla, los avisos siguen en la lista (ADR-119).
 - Un estilo de la app es solo datos validados (hex estricto, contraste 4.5:1, 7:1 en Alto contraste, lista cerrada de
   mapas base); nunca CSS, HTML ni scripts. Los botones 105/116/106, los colores de las categorías, el verde de «hecho»
-  (`exito`, siempre con icono o texto; ADR-125), los textos legales y el logo los fija el sistema y ningún estilo los cambia. Un estilo que no valida no se carga y se usa Noche (ADR-118,
+  (`exito`, siempre con icono o texto; ADR-125), los textos legales y el logo los fija el sistema y ningún estilo los cambia. Un estilo que no valida no se carga y se usa el de fábrica, Asfalto (ADR-118, ADR-126,
   `src/lib/estilos/`).
 - La app no ofrece avisar a Serenazgo, Policía o Ambulancia: solo los números 105, 116 y 106. El interruptor
   `AVISO_A_AUTORIDAD_ACTIVO` del backend está en `false` y `/api/escalamiento` responde 410 (ADR-116).
@@ -50,7 +50,7 @@
 - `src/app/layout.tsx` no usa `next/link` ni componentes de servidor que lo usen: Next buscaría ese enlace en los trozos de otra página y, sin red, caería el layout entero en `global-error.tsx`. El pie va en `PieLegal`, que es de cliente.
 - «Borrar mi cuenta» corta antes los vínculos con los que se comparte la ubicación (5 s como máximo; si falla, el borrado sigue) y al final hace que el registro local suelte su memoria (`olvidarMemoria`): si no, repetir el borrado devolvía al teléfono lo ya borrado.
 - Los sismos del IGP llegan por el backend: los textos solo los prometen con `CONFIG.haySismos`. La respuesta a «¿Cómo lo sentiste?» se guarda solo en el teléfono y así se dice.
-- Un estilo guardado que la app no reconoce se borra y se vuelve a Noche; `public/aplicar-estilo.js` exige lo mismo que `leerSeleccion` (`id` y `esquema`). Si cambia la paleta de un estilo incluido, la elección guardada se pone al día al hidratar (`ponerAlDiaSeleccion`): los colores viejos se ven como mucho en una carga. Los estilos propios no se tocan.
+- Un estilo guardado que la app no reconoce se borra y se vuelve al de fábrica (Asfalto); `public/aplicar-estilo.js` exige lo mismo que `leerSeleccion` (`id` y `esquema`). Si cambia la paleta de un estilo incluido, la elección guardada se pone al día al hidratar (`ponerAlDiaSeleccion`): los colores viejos se ven como mucho en una carga. Los estilos propios no se tocan.
 - Las pruebas de textos comparten un extractor (`src/textos-visibles.test.util.ts`) que lee el árbol de TypeScript, también el texto pegado a `{…}`; además impiden nombrar un ADR fuera de `/arquitectura`.
 - Mapa: la tarjeta «No pudimos cargar el mapa» se quita sola si el mapa termina de dibujar y deja libres los botones +/−; el enlace de tráfico sigue al distrito buscado en el propio mapa. En el mapa ligero (Leaflet) los avisos y los enlaces de atribución tienen 44 px de área de toque.
 - Círculo sin canal: al abrir «Mostrar mi código» se consulta `/api/salud`; si no hay backend (404) el aviso informativo va arriba y «Generar código» queda desactivado con su motivo, para no dejar contactos «Esperando» sin fin. Mapa: enlace «Ir a la lista de avisos» (visible al enfocar) y región nombrada, porque los avisos del canvas no son enfocables y la lista es la alternativa completa; en pantallas bajas (≤500 px de alto) los dos renglones de filtros van lado a lado; los textos de MapLibre (`locale`), la atribución («Datos de») y el botón oculto de Base UI están en español.

@@ -63,8 +63,8 @@ describe("los cinco estilos incluidos", () => {
     const peor = (id: string) =>
       Math.min(...evaluarContraste(estiloPorId(id)!.colores, "normal").map((r) => r.razon));
     expect(peor("noche")).toBeGreaterThanOrEqual(4.74);
-    expect(peor("dia")).toBeGreaterThanOrEqual(4.57);
-    expect(peor("asfalto")).toBeGreaterThanOrEqual(4.9);
+    expect(peor("dia")).toBeGreaterThanOrEqual(4.5);
+    expect(peor("asfalto")).toBeGreaterThanOrEqual(4.53);
     expect(peor("barrio")).toBeGreaterThanOrEqual(4.86);
     expect(peor("alto-contraste")).toBeGreaterThanOrEqual(7.69);
   });
@@ -74,8 +74,8 @@ describe("los cinco estilos incluidos", () => {
     expect(estiloPorId("noche")?.contraste).toBe("normal");
   });
 
-  it("Noche es el estilo por defecto", () => {
-    expect(estiloPorDefecto().id).toBe("noche");
+  it("Asfalto es el estilo por defecto", () => {
+    expect(estiloPorDefecto().id).toBe("asfalto");
   });
 
   it("el borde es visible contra el fondo en cada estilo (el borde no es texto, pero separa tarjetas)", () => {
@@ -324,13 +324,49 @@ describe("lo que ningún estilo puede cambiar", () => {
     }
   });
 
-  it("Noche es exactamente lo que dice @theme en globals.css", () => {
+  it("Asfalto es exactamente lo que dice @theme en globals.css", () => {
     const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
-    const n = estiloPorId("noche")!;
+    const n = estiloPorId("asfalto")!;
     const vars = variablesCompletas(n);
     for (const [nombre, valor] of Object.entries(vars)) {
       if (!nombre.startsWith("--color-")) continue;
       expect(new RegExp(`${nombre}:\\s*${valor}`, "i").test(css), nombre).toBe(true);
+    }
+  });
+
+  it("lo que se pinta antes de cargar nada usa el fondo del estilo de fábrica", () => {
+    const { fondo } = estiloPorDefecto().colores;
+    const leer = (ruta: string) => readFileSync(join(process.cwd(), ruta), "utf8");
+    expect(leer("src/app/layout.tsx")).toContain(`themeColor: "${fondo}"`);
+    expect(leer("src/app/manifest.ts")).toContain(`background_color: "${fondo}"`);
+    expect(leer("src/app/manifest.ts")).toContain(`theme_color: "${fondo}"`);
+    expect(leer("src/app/global-error.tsx")).toContain(`background: "${fondo}"`);
+    const twa = JSON.parse(leer("android/twa-manifest.json")) as Record<string, unknown>;
+    const colores = Object.entries(twa).filter(([clave]) => /color/i.test(clave));
+    expect(colores).toHaveLength(7);
+    for (const [clave, valor] of colores) expect(valor, clave).toBe(fondo);
+  });
+
+  it("el logo lleva los mismos dos colores en los iconos y en la app, y ningún estilo los cambia", () => {
+    const leer = (ruta: string) => readFileSync(join(process.cwd(), ruta), "utf8");
+    const css = leer("src/app/globals.css");
+    expect(css.match(/--color-logo:\s*[^;]+;/g)).toEqual(["--color-logo: #f0a73a;"]);
+    expect(css.match(/--color-logo-fondo:\s*[^;]+;/g)).toEqual(["--color-logo-fondo: #0f1729;"]);
+    for (const ruta of ["src/app/icon.svg", "public/icono.svg"]) {
+      const usados = new Set(leer(ruta).match(/#[0-9a-f]{6}/gi));
+      expect([...usados].sort(), ruta).toEqual(["#0f1729", "#f0a73a"]);
+    }
+    for (const e of ESTILOS_INCLUIDOS) {
+      expect(Object.keys(variablesCompletas(e)).filter((v) => v.includes("logo"))).toEqual([]);
+    }
+    // Donde la app dibuja su escudo, con los colores del logo y no con los del estilo.
+    for (const ruta of [
+      "src/app/page.tsx",
+      "src/app/landing/page.tsx",
+      "src/components/navegacion/BarraPestanas.tsx",
+      "src/components/acceso/PuertaAcceso.tsx",
+    ]) {
+      expect(leer(ruta), ruta).toMatch(/bg-logo-fondo text-logo">\s*<Icono nombre="escudo"/);
     }
   });
 });

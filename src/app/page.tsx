@@ -51,7 +51,7 @@ export default function PaginaInicio() {
       <header className="px-4 pt-5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-marca/15 text-marca">
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-logo-fondo text-logo">
               <Icono nombre="escudo" className="h-5 w-5" />
             </span>
             <p className="text-base font-semibold tracking-tight">Vecino Seguro</p>

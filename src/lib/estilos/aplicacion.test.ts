@@ -143,7 +143,7 @@ describe("un registro que la app no reconoce", () => {
     for (const malo of malos) expect(correrGuion(malo).propiedades, malo).toEqual({});
   });
 
-  it("se detecta para borrarlo y volver a Noche", () => {
+  it("se detecta para borrarlo y volver al de fábrica", () => {
     for (const malo of [...malos, "no es json"]) {
       expect(seleccionIlegible(almacenFalso({ [CLAVE_ESTILO]: malo })), malo).toBe(true);
     }
@@ -244,8 +244,8 @@ describe("colores sueltos en los componentes", () => {
     "src/components/mapa/MapaLeaflet.tsx":
       "atributo stroke de Leaflet: respaldo; manda la clase CSS",
     "src/app/global-error.tsx": "falla el layout raíz: no hay CSS ni estilo que aplicar",
-    "src/app/layout.tsx": "theme-color inicial (Noche); el script lo sigue al estilo",
-    "src/app/manifest.ts": "colores del manifiesto de instalación (Noche)",
+    "src/app/layout.tsx": "theme-color inicial (el de fábrica); el script lo sigue al estilo",
+    "src/app/manifest.ts": "colores del manifiesto de instalación (el de fábrica)",
     "src/app/opengraph-image.tsx": "imagen para compartir: no pasa por estilos",
   };
 

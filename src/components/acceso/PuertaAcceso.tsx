@@ -55,7 +55,7 @@ function mensajeDeError(codigo: string): string {
 function Cargando() {
   return (
     <div className="grid min-h-dvh place-items-center bg-fondo" aria-busy="true">
-      <span className="grid h-14 w-14 motion-safe:animate-pulse place-items-center rounded-2xl bg-marca/15 text-marca">
+      <span className="grid h-14 w-14 motion-safe:animate-pulse place-items-center rounded-2xl bg-logo-fondo text-logo">
         <Icono nombre="escudo" className="h-8 w-8" />
       </span>
       <span className="sr-only">Cargando</span>

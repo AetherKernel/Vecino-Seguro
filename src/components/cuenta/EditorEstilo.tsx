@@ -365,7 +365,7 @@ export function EditorEstilo() {
   }
 
   const empezar = () => {
-    // Se empieza por Noche con su color principal: lo primero que se ve ya es un estilo válido.
+    // Se empieza por el esquema oscuro con el color principal del estilo de fábrica: lo primero que se ve ya es un estilo válido.
     const marca = estiloPorDefecto().colores.marca;
     setEditando(
       estiloSencillo({ esquema: "oscuro", marca, radio: "suave" }, idPropioNuevo(), "Mi estilo")

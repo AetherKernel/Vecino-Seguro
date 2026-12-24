@@ -9,23 +9,27 @@
  */
 
 @theme {
-  --color-fondo: #0a0c0f;
-  --color-superficie: #14181e;
-  --color-superficie-alta: #1c222a;
-  --color-borde: #272e38;
-  --color-texto: #e9eef4;
-  --color-suave: #96a1b0;
-  /* #8995a4 y no #5d6875: el anterior daba 3.14:1 sobre superficie, por debajo de AA.
-     Con este, todos los pares de Noche pasan 4.5:1 (src/lib/estilos/validar.test.ts). */
-  --color-tenue: #8995a4;
+  /* Asfalto, el estilo de fábrica (ADR-126): los mismos valores que src/data/estilos.json.
+     Todos sus pares pasan 4.5:1; una prueba compara los dos (src/lib/estilos/validar.test.ts). */
+  --color-fondo: #0f1729;
+  --color-superficie: #16213a;
+  --color-superficie-alta: #1c2945;
+  --color-borde: #2a3753;
+  --color-texto: #e6eaf2;
+  --color-suave: #c8d2e3;
+  --color-tenue: #97a3bc;
 
-  --color-marca: #2fe6a8;
-  --color-marca-oscura: #0f5c44;
+  --color-marca: #f0a73a;
+  --color-marca-oscura: #3a2c14;
   /* Texto y iconos sobre un fondo de marca (botones de accion). */
-  --color-sobre-marca: #0a0c0f;
-  --color-alerta: #ff6b6b;
-  --color-ambar: #f5b544;
-  --color-info: #62a8ff;
+  --color-sobre-marca: #0f1729;
+  --color-alerta: #f97c7c;
+  --color-ambar: #fbbf24;
+  --color-info: #66a9fa;
+
+  /* El logo no sigue al estilo: estos dos colores son iguales en los cinco (ADR-118, ADR-126). */
+  --color-logo: #f0a73a;
+  --color-logo-fondo: #0f1729;
 
   /*
    * Lo que ningun estilo puede cambiar (ADR-118, ADR-125): botones 105 / 116 / 106, colores de
@@ -56,7 +60,7 @@
 /*
  * El estilo elegido se aplica sobre <html> (public/aplicar-estilo.js antes de pintar y
  * EstiloProvider al hidratar): variables de color y de radio, mas data-esquema. Sin nada
- * guardado, el estilo es Noche: los valores de @theme de arriba.
+ * guardado, el estilo es Asfalto, el de fábrica: los valores de @theme de arriba.
  */
 :root {
   color-scheme: dark;

@@ -66,7 +66,7 @@ export function BarraPestanas() {
     >
       {/* Solo en escritorio: la barra lateral tiene sitio para la marca. */}
       <div className="hidden items-center gap-2 px-5 pb-2 pt-6 md:flex">
-        <span className="grid h-8 w-8 place-items-center rounded-lg bg-marca/15 text-marca">
+        <span className="grid h-8 w-8 place-items-center rounded-lg bg-logo-fondo text-logo">
           <Icono nombre="escudo" className="h-5 w-5" />
         </span>
         <span className="text-sm font-semibold tracking-tight text-texto">Vecino Seguro</span>

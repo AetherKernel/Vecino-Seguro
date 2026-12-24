@@ -403,7 +403,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // Tambien se va lo que este telefono recordaba de esa persona.
     limpiarEscalamientos();
     setEscalamientos({});
-    // Y el estilo elegido (ADR-118): vuelve a Noche.
+    // Y el estilo elegido (ADR-118): vuelve al de fábrica.
     restablecerEstilo();
     // Sin esto las casillas volverian a salir justo antes de cerrar la sesion.
     setAceptado(null);

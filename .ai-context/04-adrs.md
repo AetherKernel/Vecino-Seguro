@@ -61,3 +61,6 @@ Controles compartidos: chips, interruptor y campos nativos; `Dialogo` con Base U
 
 ## ADR-125
 Un verde fijo para «hecho», aparte del color de marca (propuesta). Amplía lo que ADR-118 no deja cambiar a ningún estilo.
+
+## ADR-126
+Asfalto pasa a ser el estilo de fábrica y la marca pasa de verde menta a ámbar (propuesta). Cambia de ADR-118 el estilo por defecto y los tonos de Noche, Día y Asfalto; el logo lleva siempre los mismos dos colores.

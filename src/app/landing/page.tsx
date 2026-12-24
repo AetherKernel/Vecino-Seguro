@@ -79,7 +79,7 @@ export default function PaginaLanding() {
   return (
     <div className="space-y-8 pb-4">
       <header className="px-4 pt-8">
-        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-marca/15 text-marca">
+        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-logo-fondo text-logo">
           <Icono nombre="escudo" className="h-7 w-7" />
         </span>
 
