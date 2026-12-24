@@ -2992,6 +2992,6 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Sirve a.** Producto y UX
 
-**Evidencia en el codigo.** `docs/design-system/DESIGN.md`, `docs/design-system/tokens/tokens.json`, `src/lib/estilos/variables.ts`, `src/app/globals.css`
+**Evidencia en el codigo.** `docs/design-system/DESIGN.md`, `docs/design-system/tokens/tokens.json`, `src/lib/estilos/variables.ts`, `src/lib/estilos/nucleo.test.ts`, `src/app/globals.css`
 
 > **Necesita decision humana:** José: mirar en Ensayo si te gustan las esquinas más cerradas y los títulos más gruesos, y que «Rectos», «Suaves» y «Redondos» se distingan en Crear mi estilo.

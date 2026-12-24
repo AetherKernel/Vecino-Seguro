@@ -3694,6 +3694,7 @@
         "docs/design-system/DESIGN.md",
         "docs/design-system/tokens/tokens.json",
         "src/lib/estilos/variables.ts",
+        "src/lib/estilos/nucleo.test.ts",
         "src/app/globals.css"
       ],
       "requiere_validacion_humana": true,
