@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Icono } from "@/components/ui/Icono";
-import { Tarjeta } from "@/components/ui/primitivos";
 import { tiempoRelativo } from "@/lib/formato";
 import { NIVELES_INTENSIDAD, type MapaIntensidad } from "@/lib/sismos-oficiales";
 import type { SismoConContexto } from "./useSismosOficiales";
@@ -52,17 +51,17 @@ function BarraIntensidad({ mapa }: { mapa: MapaIntensidad }) {
         Tu respuesta, guardada en este teléfono
       </p>
       {mapa.zonas.map((z) => (
-        <div key={z.zonaId} className="flex items-center gap-2.5">
-          <span className="w-28 shrink-0 truncate text-xs text-suave" title={z.zonaNombre}>
+        <div key={z.zonaId} className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <span className="w-28 max-w-full shrink-0 truncate text-xs text-suave" title={z.zonaNombre}>
             {z.zonaNombre}
           </span>
-          <span className="h-2 flex-1 overflow-hidden rounded-full bg-superficie-alta">
+          <span className="h-2 min-w-8 flex-1 overflow-hidden rounded-full bg-superficie-alta">
             <span
               className="block h-full rounded-full bg-ambar"
               style={{ width: `${(z.gradoPromedio / maximo) * 100}%` }}
             />
           </span>
-          <span className="w-16 shrink-0 text-right text-xs tabular-nums text-tenue">
+          <span className="ml-auto w-16 shrink-0 text-right text-xs tabular-nums text-tenue">
             {z.gradoPromedio} de {maximo}
           </span>
         </div>
@@ -89,14 +88,15 @@ export function TarjetaSismo({
   const [verMapa, setVerMapa] = useState(false);
 
   return (
-    <Tarjeta className="overflow-hidden p-0">
+    // Sin `Tarjeta`: trae su propio relleno y la franja de color va de borde a borde (V2-050).
+    <section className="tarjeta overflow-hidden">
       {/* Franja de color: la magnitud se lee antes que el texto. */}
       <span className={`block h-1 w-full ${color.barra}`} aria-hidden />
 
       <div className="p-4">
         <p className="text-sm font-medium leading-snug text-texto">{sismo.referencia}</p>
 
-        <div className="mt-2.5 flex items-baseline gap-2">
+        <div className="mt-2.5 flex flex-wrap items-baseline gap-x-2">
           <span className={`font-mono text-3xl font-semibold ${color.texto}`}>
             {sismo.magnitud.toFixed(1)}
           </span>
@@ -194,6 +194,6 @@ export function TarjetaSismo({
           ) : null}
         </div>
       </div>
-    </Tarjeta>
+    </section>
   );
 }

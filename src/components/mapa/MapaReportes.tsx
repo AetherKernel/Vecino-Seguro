@@ -65,12 +65,17 @@ const CargandoMapa = () => {
   );
 };
 
-/** «No pudimos cargar el mapa»: la lista de abajo no depende de él. */
+/**
+ * «No pudimos cargar el mapa»: la lista de abajo no depende de él. No flota: su margen de arriba es
+ * lo que ocupan los filtros (dos filas de 44 px más sus espacios; una en pantallas bajas) y el
+ * recuadro del mapa crece con ella (`data-fallo-mapa`), así cabe entera con letra grande (V2-047).
+ */
 function TarjetaFalloMapa({ fallos, onReintentar }: { fallos: number; onReintentar: () => void }) {
   return (
     <div
       role="alert"
-      className="tarjeta absolute left-3 right-16 top-1/2 z-[1100] -translate-y-1/2 space-y-2 p-3 text-center"
+      data-fallo-mapa=""
+      className="tarjeta relative z-[1100] mb-2 ml-3 mr-16 mt-[calc(88px+1.875rem)] space-y-2 self-center p-3 text-center [@media(max-height:500px)]:mt-[calc(44px+1rem)]"
     >
       <p className="text-sm font-semibold text-texto">No pudimos cargar el mapa</p>
       <p className="text-xs leading-relaxed text-suave">
@@ -288,7 +293,7 @@ export function MapaReportes() {
       <div
         role="region"
         aria-label="Mapa de avisos. Los avisos también están en la lista debajo del mapa."
-        className="relative isolate h-[50dvh] min-h-[200px] w-full overflow-hidden border-b border-borde md:h-[58dvh]"
+        className="recuadro-mapa relative isolate h-[50dvh] min-h-[200px] w-full overflow-hidden border-b border-borde md:h-[58dvh]"
       >
         {motor === null ? (
           <CargandoMapa />
