@@ -3,16 +3,22 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   alBorrarContactosEnOtraVentana,
   alCambiarEnOtraPestana,
+  alUnirContactosEnOtraVentana,
   cargarContactos,
   cargarOtorgamientos,
   contactosBorrados,
   cortadoEnOtraPestana,
+  dejarContactosSinCuenta,
+  DUENO_SIN_LOGIN,
   guardarContactos,
   guardarOtorgamientos,
-  hayPermisosSinCuenta,
-  heredarContactosSinCuenta,
+  hayContactosAjenos,
+  hayContactosSinCuenta,
   limpiarCirculo,
   olvidarPermisosSinCuenta,
+  permisosSinCuentaActivos,
+  revisarContactosSinCuenta,
+  unirContactosSinCuenta,
 } from "./circulo-repositorio";
 import type { ContactoCirculo } from "./circulo";
 import type { OtorgamientoCirculo } from "./circulo-vinculos";
@@ -142,13 +148,12 @@ describe("dos pestañas con el mismo Círculo", () => {
     expect(avisar).toHaveBeenCalledTimes(2);
   });
 
-  it("el envío, su final y el reintento del corte miran lo guardado", () => {
+  it("el envío y el reintento del corte miran lo guardado", () => {
     const proveedor = readFileSync(
       new URL("../components/proveedores/CirculoProvider.tsx", import.meta.url),
       "utf8",
     );
-    expect(proveedor).toContain('"activo" && !cortadoEnOtraPestana(deQuien, o.vinculoId)');
-    expect(proveedor).toMatch(/const sigueVigente =\s*!cortadoEnOtraPestana\(deQuien, o\.vinculoId\) &&/);
+    expect(proveedor).toMatch(/crearPublicador\(\{[\s\S]*?\n {6}cortadoEnOtraPestana,\n/);
     expect(proveedor).toContain("duenoRef.current === null ? [] : cargarOtorgamientos(duenoRef.current)");
   });
 });
@@ -228,6 +233,7 @@ describe("contactos borrados desde otra ventana", () => {
 
 describe("dos cuentas en el mismo teléfono (ADR-139)", () => {
   const LUIS = { id: "c2", nombre: "Luis", telefono: "+51 987 654 322" } as ContactoCirculo;
+  const ANA = { id: "c3", nombre: "Ana", telefono: "+51 987 654 323" } as ContactoCirculo;
 
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -260,41 +266,181 @@ describe("dos cuentas en el mismo teléfono (ADR-139)", () => {
     const guardar = (o: OtorgamientoCirculo) =>
       ventana.localStorage.setItem("vecino-seguro:circulo-otorgados:v1", JSON.stringify([o]));
     guardar({ ...ROSA, expiraEn: 100 });
-    expect(hayPermisosSinCuenta(100)).toBe(false);
+    expect(permisosSinCuentaActivos(100)).toEqual([]);
     guardar({ ...ROSA, revocadoEn: 2 });
-    expect(hayPermisosSinCuenta(99)).toBe(false);
+    expect(permisosSinCuentaActivos(99)).toEqual([]);
     guardar(ROSA);
-    expect(hayPermisosSinCuenta(99)).toBe(true);
-    heredarContactosSinCuenta(YO);
+    expect(permisosSinCuentaActivos(99)).toEqual([ROSA]);
     expect(cargarOtorgamientos(YO)).toEqual([]);
     olvidarPermisosSinCuenta();
-    expect(hayPermisosSinCuenta(99)).toBe(false);
+    expect(permisosSinCuentaActivos(99)).toEqual([]);
   });
 
-  it("los contactos sin cuenta pasan a la primera que entra, y a ninguna más", () => {
+  it("vaciar, «Entendido» y borrar la cuenta quitan esos permisos y los cortan en el canal", () => {
+    const proveedor = readFileSync(
+      new URL("../components/proveedores/CirculoProvider.tsx", import.meta.url),
+      "utf8",
+    );
+    const cuerpo = (nombre: string) =>
+      new RegExp(`const ${nombre} = useCallback\\([\\s\\S]*?\\n  \\}, \\[`).exec(proveedor)?.[0];
+    const quitar = cuerpo("quitarPermisosSinCuenta");
+    expect(quitar).toMatch(/olvidarPermisosSinCuenta\(\);[\s\S]*for \(const o of activos\) void pedirCorte\(o\);/);
+    expect(cuerpo("reiniciarCirculo")).toContain("quitarPermisosSinCuenta();");
+    expect(cuerpo("revocarTodo")).toMatch(
+      /olvidarPermisosSinCuenta\(\);[\s\S]*\[\.\.\.activos, \.\.\.sinCuenta\]\.map\(\(o\) => revocarSobre/,
+    );
+  });
+
+  const VIEJOS = "vecino-seguro:circulo:v1";
+
+  it("los contactos sin cuenta no pasan solos: con «Sí» se suman a los suyos, y ya no se pregunta", () => {
     const ventana = abrir();
-    ventana.localStorage.setItem("vecino-seguro:circulo:v1", JSON.stringify([LUIS]));
-    heredarContactosSinCuenta(YO);
-    heredarContactosSinCuenta(OTRA);
-    expect(cargarContactos(YO)).toEqual([LUIS]);
-    expect(cargarContactos(OTRA)).toBeNull();
-    // Quien ya tiene su lista, aunque esté vacía, no la cambia por una vieja.
-    guardarContactos(YO, []);
-    ventana.localStorage.setItem("vecino-seguro:circulo:v1", JSON.stringify([LUIS]));
-    heredarContactosSinCuenta(YO);
-    expect(cargarContactos(YO)).toEqual([]);
+    ventana.localStorage.setItem(VIEJOS, JSON.stringify([LUIS, ANA]));
+    expect(hayContactosSinCuenta(YO)).toBe(true);
+    expect(cargarContactos(YO)).toBeNull();
+    const suya = { ...ANA, nombre: "Ana (tía)" };
+    guardarContactos(YO, [suya]);
+    expect(unirContactosSinCuenta(YO, [suya])).toEqual([suya, LUIS]);
+    expect(cargarContactos(YO)).toEqual([suya, LUIS]);
+    expect(hayContactosSinCuenta(YO)).toBe(false);
+    expect(hayContactosSinCuenta(OTRA)).toBe(false);
   });
 
-  it("al cambiar de cuenta se suelta todo y un envío en camino no corta el permiso de la otra", () => {
+  it("con «No» se quedan para la siguiente, y a esta no se le insiste", () => {
+    const ventana = abrir();
+    ventana.localStorage.setItem(VIEJOS, JSON.stringify([LUIS]));
+    dejarContactosSinCuenta(OTRA);
+    expect(hayContactosSinCuenta(OTRA)).toBe(false);
+    expect(cargarContactos(OTRA)).toBeNull();
+    expect(hayContactosSinCuenta(YO)).toBe(true);
+    expect(unirContactosSinCuenta(YO, [])).toEqual([LUIS]);
+  });
+
+  it("un «No» por error se puede volver a revisar mientras sigan ahí", () => {
+    const ventana = abrir();
+    ventana.localStorage.setItem(VIEJOS, JSON.stringify([LUIS]));
+    expect(hayContactosAjenos(YO)).toBe(false);
+    dejarContactosSinCuenta(YO);
+    expect(hayContactosAjenos(YO)).toBe(true);
+    revisarContactosSinCuenta(YO);
+    expect(hayContactosAjenos(YO)).toBe(false);
+    expect(hayContactosSinCuenta(YO)).toBe(true);
+    expect(unirContactosSinCuenta(YO, [])).toEqual([LUIS]);
+    expect(hayContactosAjenos(YO)).toBe(false);
+  });
+
+  it("«Sí» conserva a quien se vinculó en otra ventana, que esta no tiene en memoria", () => {
+    const ventana = abrir();
+    ventana.localStorage.setItem(VIEJOS, JSON.stringify([LUIS]));
+    guardarContactos(YO, [ANA]);
+    expect(unirContactosSinCuenta(YO, [])).toEqual([ANA, LUIS]);
+    expect(cargarContactos(YO)).toEqual([ANA, LUIS]);
+  });
+
+  it("si esta ventana no pudo guardar los suyos, «Sí» parte de los que tiene en memoria", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const ventana = abrir();
+    ventana.localStorage.setItem(VIEJOS, JSON.stringify([LUIS]));
+    lleno = true;
+    guardarContactos(YO, [ANA]);
+    lleno = false;
+    expect(unirContactosSinCuenta(YO, [ANA])).toEqual([ANA, LUIS]);
+  });
+
+  it("si la clave vieja reaparece tras volver a una versión anterior, se pregunta otra vez", () => {
+    const ventana = abrir();
+    ventana.localStorage.setItem(VIEJOS, JSON.stringify([LUIS]));
+    unirContactosSinCuenta(YO, []);
+    dejarContactosSinCuenta(OTRA);
+    ventana.localStorage.setItem(VIEJOS, JSON.stringify([ANA]));
+    expect(hayContactosSinCuenta(YO)).toBe(true);
+    expect(hayContactosSinCuenta(OTRA)).toBe(true);
+    expect(unirContactosSinCuenta(YO, cargarContactos(YO) ?? [])).toEqual([LUIS, ANA]);
+  });
+
+  it("por los de demostración no se pregunta", () => {
+    const ventana = abrir();
+    ventana.localStorage.setItem(VIEJOS, JSON.stringify([{ ...LUIS, origen: "demo" }]));
+    expect(hayContactosSinCuenta(YO)).toBe(false);
+  });
+
+  it("sin login usa la misma clave, así que la cuenta que entre después los encuentra", () => {
+    const ventana = abrir();
+    ventana.localStorage.setItem(VIEJOS, JSON.stringify([LUIS]));
+    expect(cargarContactos(DUENO_SIN_LOGIN)).toEqual([LUIS]);
+    expect(hayContactosSinCuenta(DUENO_SIN_LOGIN)).toBe(false);
+    guardarContactos(DUENO_SIN_LOGIN, [LUIS, ANA]);
+    guardarOtorgamientos(DUENO_SIN_LOGIN, [ROSA]);
+    expect(unirContactosSinCuenta(YO, [])).toEqual([LUIS, ANA]);
+    // Los permisos no: por ellos sale la ubicación.
+    expect(cargarOtorgamientos(YO)).toEqual([]);
+    expect(permisosSinCuentaActivos(99)).toEqual([]);
+  });
+
+  /** Un teléfono con sitio para `libre` letras en total. */
+  const casiLleno = (libre: number) => {
+    const guardado = new Map<string, string>();
+    const total = () => [...guardado.values()].reduce((n, v) => n + v.length, 0);
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (k: string) => guardado.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          if (total() - (guardado.get(k)?.length ?? 0) + v.length > libre) throw new Error("lleno");
+          guardado.set(k, v);
+        },
+        removeItem: (k: string) => void guardado.delete(k),
+      },
+    });
+    return guardado;
+  };
+
+  it("con el teléfono casi lleno entran aunque no quepan las dos copias a la vez", () => {
+    const lista = JSON.stringify([LUIS]);
+    const guardado = casiLleno(lista.length + 10);
+    guardado.set(VIEJOS, lista);
+    expect(unirContactosSinCuenta(YO, [])).toEqual([LUIS]);
+    expect(cargarContactos(YO)).toEqual([LUIS]);
+    expect(guardado.has(VIEJOS)).toBe(false);
+  });
+
+  it("si ni así entran, el original y los suyos quedan como estaban", () => {
+    const viejo = JSON.stringify([LUIS]);
+    const suyo = JSON.stringify([ANA]);
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const guardado = casiLleno(viejo.length + suyo.length);
+    guardado.set(VIEJOS, viejo);
+    guardado.set(`${VIEJOS}:${YO}`, suyo);
+    // En memoria tiene a alguien más, que tampoco se pudo guardar.
+    guardarContactos(YO, [ANA, { ...ANA, id: "c4" }]);
+    expect(unirContactosSinCuenta(YO, [ANA, { ...ANA, id: "c4" }])).toBeNull();
+    expect(guardado.get(VIEJOS)).toBe(viejo);
+    expect(guardado.get(`${VIEJOS}:${YO}`)).toBe(suyo);
+    expect(hayContactosSinCuenta(YO)).toBe(true);
+    // Que el fallo al guardar no quede anotado para la prueba siguiente.
+    guardarContactos(YO, []);
+  });
+
+  it("otra ventana de la misma cuenta se entera, para no guardar encima su lista vieja", () => {
+    const ventana = abrir();
+    const avisar = vi.fn();
+    const parar = alUnirContactosEnOtraVentana(avisar);
+    const llega = (key: string | null, newValue: string | null) =>
+      ventana.dispatchEvent(Object.assign(new Event("storage"), { key, newValue }));
+    llega(`${VIEJOS}:${YO}`, "[]");
+    llega(VIEJOS, "[]");
+    expect(avisar).not.toHaveBeenCalled();
+    llega(VIEJOS, null);
+    expect(avisar).toHaveBeenCalledTimes(1);
+    parar();
+  });
+
+  it("al cambiar de cuenta se suelta todo", () => {
     const proveedor = readFileSync(
       new URL("../components/proveedores/CirculoProvider.tsx", import.meta.url),
       "utf8",
     );
     expect(proveedor).toContain("derivada?.id === idCuenta ? derivada.direccion : null;");
     expect(proveedor).toMatch(/if \(dueno === null\) \{\s*setContactos\(\[\]\);\s*setAvisos\(\[\]\);\s*setOtorgamientos\(\[\]\);/);
-    expect(proveedor.indexOf("if (duenoRef.current !== deQuien) return;")).toBeLessThan(
-      proveedor.indexOf("const sigueVigente ="),
-    );
     expect(proveedor).not.toContain("!listo || !habilitado");
   });
 });

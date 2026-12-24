@@ -6,6 +6,7 @@ import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
+import { PreguntaContactosDeAntes } from "@/components/circulo/AvisosDeAntes";
 import { VincularCirculo } from "@/components/circulo/VincularCirculo";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
@@ -420,6 +421,7 @@ export function PanelCirculo() {
           Mi círculo ({contactos.length})
         </TituloSeccion>
 
+        {listo ? <PreguntaContactosDeAntes /> : null}
         {!listo ? (
           <p className="py-6 text-center text-sm text-tenue">Cargando…</p>
         ) : contactos.length === 0 ? (

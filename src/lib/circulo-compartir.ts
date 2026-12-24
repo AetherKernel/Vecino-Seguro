@@ -30,12 +30,21 @@ export const puntoVigente = (
   ubicacion.coordenada !== null &&
   (ubicacion.sinLecturaDesde === null || ahora - ubicacion.sinLecturaDesde < GRACIA_SIN_GPS_MS);
 
-/** `hayPosicion` es `puntoVigente`: tener guardado el último punto no alcanza. */
+/**
+ * `hayPosicion` es `puntoVigente`: tener guardado el último punto no alcanza. `sinEnviarDesde` es desde
+ * cuándo se espera una lectura nueva: al minuto ya no se puede decir que se está enviando.
+ */
 export function estadoDeCompartir(
   estado: EstadoDeLaUbicacion,
   hayPosicion: boolean,
+  sinEnviarDesde: number | null,
+  ahora: number,
 ): EstadoDeCompartir {
-  if (hayPosicion) return "compartiendo";
+  if (hayPosicion) {
+    return sinEnviarDesde !== null && ahora - sinEnviarDesde >= GRACIA_SIN_GPS_MS
+      ? "no_disponible"
+      : "compartiendo";
+  }
   switch (estado) {
     case "denegada":
       return "bloqueada";
@@ -110,6 +119,17 @@ export function anotarEnvio(
 }
 
 /**
+ * Al dejar de enviar a propósito se olvidan los envíos buenos: si no, al retomar se leería como una
+ * falla de conexión lo que solo es viejo. Los demás resultados siguen diciendo algo.
+ */
+export const sinEnviosBuenos = (
+  previos: Record<string, EnvioAlCirculo>,
+): Record<string, EnvioAlCirculo> =>
+  Object.values(previos).some((e) => e.resultado === "ok")
+    ? Object.fromEntries(Object.entries(previos).filter(([, e]) => e.resultado !== "ok"))
+    : previos;
+
+/**
  * El servidor no conoce el vínculo. Desde aquí no se sabe si es de la versión anterior o si lo olvidó
  * tras 30 días sin envíos, así que no se afirma la causa. `alias` es null cuando ningún otro vínculo
  * activo recibe la ubicación.
@@ -121,13 +141,33 @@ export const textoVinculoInservible = (alias: string | null): string =>
 export const TEXTO_PERMISOS_SIN_CUENTA =
   "En este teléfono hay permisos del Círculo de una versión anterior y no sabemos de qué cuenta son, así que con ellos ya no se envía tu ubicación. Para compartirla, pide un código nuevo y acéptalo con tu cuenta.";
 
+/** Lo mismo en Inicio, con enlace al Círculo: quien no abre esa pestaña creería que sigue compartiendo. */
+export const TEXTO_PERMISOS_SIN_CUENTA_CORTO =
+  "Los permisos del Círculo de una versión anterior ya no envían tu ubicación. Si la compartías con tu familia, tienes que aceptar un código nuevo.";
+
+/** Contactos guardados sin cuenta (ADR-139). Sin nombres ni teléfonos: pueden ser de otra persona. */
+export const TEXTO_CONTACTOS_SIN_CUENTA =
+  "En este teléfono hay contactos guardados de antes. ¿Son tuyos?";
+
+/** Lo mismo en Inicio. No promete que volverán los avisos: los vínculos viejos piden un código nuevo. */
+export const TEXTO_CONTACTOS_SIN_CUENTA_CORTO =
+  "En este teléfono hay contactos guardados de antes. Dinos en tu Círculo si son tuyos.";
+
+export const TEXTO_CONTACTOS_UNIDOS = "Listo: ya están en tu círculo.";
+
+export const TEXTO_CONTACTOS_AJENOS =
+  "No los agregamos. Quedan guardados en este teléfono para cuando entre su dueño.";
+
+export const TEXTO_CONTACTOS_SIN_ESPACIO =
+  "No pudimos pasarlos a tu cuenta porque a este teléfono casi no le queda espacio. Siguen guardados: libera un poco y vuelve a intentarlo.";
+
 /**
  * Lo que lee quien va a compartir, después del alias de la otra persona y antes de aceptar. Los
  * avisos se redondean a ~110 m; el Círculo no. Los 15 minutos son `FRESCURA_UBICACION_MS`: quien ya
  * recibió un punto lo conserva ese rato. «Dejar de compartir» sí lo borra.
  */
 export const TEXTO_UBICACION_EXACTA =
-  "verá tu ubicación exacta, no una zona aproximada, mientras tengas la app abierta y en pantalla. Si la cierras, bloqueas el teléfono o se acaba el tiempo, tu último punto puede seguir viéndose unos 15 minutos más.";
+  "verá tu ubicación exacta, no una zona aproximada, mientras tengas la app abierta. Si cambias de app, puede seguir viéndose un rato; si la cierras, bloqueas el teléfono o se acaba el tiempo, tu último punto puede seguir viéndose unos 15 minutos más.";
 
 /**
  * Lo que se pregunta antes de cortar. Que la otra persona se entera se afirma solo si la ubicación le

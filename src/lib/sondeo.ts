@@ -18,8 +18,8 @@ export const INTERVALO_OCULTO_MS = 60_000;
 /**
  * Consulta al empezar y luego cada `intervaloMs`, pero solo con la app a la vista: oculta no se
  * pregunta nada, salvo lo que diga `oculto`, y al volver se consulta en el momento, sin esperar el
- * intervalo. Es solo para LEER. Enviar la posición propia al Círculo no pasa por aquí: tiene que
- * seguir con la app oculta.
+ * intervalo. Es solo para LEER. Enviar la posición propia al Círculo no pasa por aquí: con la app
+ * oculta sigue saliendo lo que el GPS acaba de leer (`crearPublicador`).
  *
  * Devuelve la función que lo detiene.
  */

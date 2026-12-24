@@ -2,15 +2,17 @@
 
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
-import type { Coordenada } from "@/lib/tipos";
+import {
+  UBICACION_INICIAL,
+  crearSeguidorDeUbicacion,
+  type UbicacionDelTelefono,
+} from "@/lib/seguidor-ubicacion";
 
 /**
  * Ubicacion actual del vecino (ADR-023).
@@ -30,21 +32,8 @@ import type { Coordenada } from "@/lib/tipos";
  * empieza a seguir la posicion. Si no, se espera a que la persona lo pida.
  */
 
-export type EstadoUbicacion =
-  "inactiva" | "buscando" | "lista" | "denegada" | "no_soportada" | "error";
-
-interface EstadoUbicacionApp {
-  coordenada: Coordenada | null;
-  /** Radio de incertidumbre en metros que reporta el navegador. */
-  precisionM: number | null;
-  estado: EstadoUbicacion;
-  actualizadoEn: number | null;
-  /**
-   * Desde cuando el GPS falla sin dar otra lectura; null si no falla, 0 si se quito el permiso.
-   * `coordenada` se conserva para el mapa, asi que por si sola no dice donde esta el telefono ahora.
-   */
-  sinLecturaDesde: number | null;
-  /** Con el GPS fallando, pide una lectura suelta: si llega, se recupera. No abre ninguna ventana. */
+interface EstadoUbicacionApp extends UbicacionDelTelefono {
+  /** Pide una lectura suelta para saber si el GPS sigue vivo. No abre ninguna ventana. */
   comprobar: () => void;
   /** Pide el permiso y empieza a seguir la posicion. Requiere gesto del usuario. */
   solicitar: () => void;
@@ -52,82 +41,27 @@ interface EstadoUbicacionApp {
 
 const Contexto = createContext<EstadoUbicacionApp | null>(null);
 
-const OPCIONES: PositionOptions = {
-  enableHighAccuracy: true,
-  timeout: 12_000,
-  maximumAge: 15_000,
-};
+const gpsDelNavegador = () =>
+  typeof navigator !== "undefined" && "geolocation" in navigator ? navigator.geolocation : null;
 
 export function UbicacionProvider({ children }: { children: ReactNode }) {
-  const [coordenada, setCoordenada] = useState<Coordenada | null>(null);
-  const [precisionM, setPrecisionM] = useState<number | null>(null);
-  const [actualizadoEn, setActualizadoEn] = useState<number | null>(null);
-  const [estado, setEstado] = useState<EstadoUbicacion>("inactiva");
-  const [sinLecturaDesde, setSinLecturaDesde] = useState<number | null>(null);
-
-  const vigilancia = useRef<number | null>(null);
-
-  const alRecibir = useCallback((pos: GeolocationPosition) => {
-    setCoordenada({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-    setPrecisionM(Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null);
-    setActualizadoEn(Date.now());
-    setSinLecturaDesde(null);
-    setEstado("lista");
-  }, []);
-
-  const bloquear = useCallback(() => {
-    // Se suelta la vigilancia: si la persona activa el permiso y vuelve a tocar, `seguir`
-    // tiene que poder empezar otra (V1-002, V1-009). Con ella viva se quedaba sin hacer nada.
-    if (vigilancia.current !== null) {
-      navigator.geolocation.clearWatch(vigilancia.current);
-      vigilancia.current = null;
-    }
-    setSinLecturaDesde(0);
-    setEstado("denegada");
-  }, []);
-
-  const alFallar = useCallback((error: GeolocationPositionError) => {
-    if (error.code === error.PERMISSION_DENIED) {
-      bloquear();
-      return;
-    }
-    // Cuenta desde el primer fallo: los siguientes no renuevan el plazo.
-    setSinLecturaDesde((previo) => previo ?? Date.now());
-    setEstado("error");
-  }, [bloquear]);
-
-  const seguir = useCallback(() => {
-    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
-      setEstado("no_soportada");
-      return;
-    }
-    if (vigilancia.current !== null) return;
-
-    setEstado((previo) => (previo === "lista" ? previo : "buscando"));
-    // watchPosition en vez de getCurrentPosition: la posicion se mantiene al dia
-    // mientras la persona camina, que es lo que se espera de "mi ubicacion actual".
-    vigilancia.current = navigator.geolocation.watchPosition(alRecibir, alFallar, OPCIONES);
-  }, [alFallar, alRecibir]);
-
-  const comprobar = useCallback(() => {
-    // Sin vigilancia no hay permiso o nadie pidio la ubicacion: preguntar abriria la ventana.
-    if (vigilancia.current === null) return;
-    navigator.geolocation.getCurrentPosition(alRecibir, alFallar, OPCIONES);
-  }, [alFallar, alRecibir]);
+  const [ubicacion, setUbicacion] = useState<UbicacionDelTelefono>(UBICACION_INICIAL);
+  const [seguidor] = useState(() =>
+    crearSeguidorDeUbicacion({ gps: gpsDelNavegador, alCambiar: setUbicacion }),
+  );
 
   // Al montar: si el permiso YA estaba concedido, se sigue la posicion sin preguntar nada.
   // Consultar el estado del permiso no abre ninguna ventana.
   useEffect(() => {
     let vigente = true;
     let permiso: PermissionStatus | null = null;
-    // No todos los navegadores avisan a la vigilancia cuando se quita el permiso con la app abierta.
     const alCambiar = () => {
-      if (permiso?.state === "denied") bloquear();
+      if (permiso) seguidor.permisoCambio(permiso.state);
     };
 
     const revisar = async () => {
-      if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
-        setEstado("no_soportada");
+      if (!gpsDelNavegador()) {
+        seguidor.seguir();
         return;
       }
       if (!("permissions" in navigator)) return;
@@ -136,8 +70,7 @@ export function UbicacionProvider({ children }: { children: ReactNode }) {
         permiso = await navigator.permissions.query({ name: "geolocation" });
         if (!vigente) return;
         permiso.addEventListener("change", alCambiar);
-        if (permiso.state === "granted") seguir();
-        if (permiso.state === "denied") setEstado("denegada");
+        seguidor.permisoAlAbrir(permiso.state);
       } catch {
         // Navegador sin Permissions API: se queda inactiva hasta que la persona lo pida.
       }
@@ -147,29 +80,13 @@ export function UbicacionProvider({ children }: { children: ReactNode }) {
     return () => {
       vigente = false;
       permiso?.removeEventListener("change", alCambiar);
+      seguidor.detener();
     };
-  }, [bloquear, seguir]);
-
-  useEffect(() => {
-    return () => {
-      if (vigilancia.current !== null && typeof navigator !== "undefined") {
-        navigator.geolocation.clearWatch(vigilancia.current);
-        vigilancia.current = null;
-      }
-    };
-  }, []);
+  }, [seguidor]);
 
   const valor = useMemo<EstadoUbicacionApp>(
-    () => ({
-      coordenada,
-      precisionM,
-      estado,
-      actualizadoEn,
-      sinLecturaDesde,
-      comprobar,
-      solicitar: seguir,
-    }),
-    [actualizadoEn, comprobar, coordenada, estado, precisionM, seguir, sinLecturaDesde],
+    () => ({ ...ubicacion, comprobar: seguidor.comprobar, solicitar: seguidor.seguir }),
+    [seguidor, ubicacion],
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

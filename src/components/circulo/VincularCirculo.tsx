@@ -543,6 +543,7 @@ export function VincularCirculo() {
     otorgamientos,
     revocarOtorgamiento,
     envios,
+    sinEnviarDesde,
     cortesPendientes,
     permisosSinCuenta,
     olvidarPermisosSinCuenta,
@@ -556,6 +557,7 @@ export function VincularCirculo() {
   /** A quiénes se acaba de cortar, para que no se sienta que no pasó nada (V1-039). */
   const [cortados, setCortados] = useState<readonly OtorgamientoCirculo[]>([]);
   const [enlaceRoto, setEnlaceRoto] = useState(false);
+  const seccion = useRef<HTMLElement>(null);
 
   // Si la persona llego con un enlace de invitacion (#v=...), se abre el consentimiento
   // directo: es el gesto de "el otro lo lee" hecho por WhatsApp en vez de camara.
@@ -602,7 +604,12 @@ export function VincularCirculo() {
   }, []);
 
   const activos = otorgamientos.filter((o) => vigenciaDe(o, ahora) === "activo");
-  const compartir = estadoDeCompartir(ubicacion.estado, puntoVigente(ubicacion, Date.now()));
+  const compartir = estadoDeCompartir(
+    ubicacion.estado,
+    puntoVigente(ubicacion, Date.now()),
+    sinEnviarDesde,
+    Date.now(),
+  );
   const envioDe = (o: OtorgamientoCirculo) => estadoDeEnvio(envios[o.vinculoId], o.otorgadoEn, Date.now());
   /** Los alias que están en ese estado, o "" si no hay ninguno. */
   const aliasEn = (estado: EstadoDeEnvio) =>
@@ -623,7 +630,7 @@ export function VincularCirculo() {
   const todoSale = compartir === "compartiendo" && activos.every((o) => envioDe(o) === "enviada");
 
   return (
-    <section className="space-y-2">
+    <section ref={seccion} tabIndex={-1} className="space-y-2 outline-none">
       <TituloSeccion>Vincular por QR o enlace</TituloSeccion>
 
       {aviso ? (
@@ -638,7 +645,15 @@ export function VincularCirculo() {
           <Aviso tono="info" icono="ubicacion">
             {TEXTO_PERMISOS_SIN_CUENTA}
           </Aviso>
-          <Boton onClick={olvidarPermisosSinCuenta} variante="secundario" className="mt-2 w-full">
+          <Boton
+            onClick={() => {
+              olvidarPermisosSinCuenta();
+              // El botón desaparece: el foco pasa a donde se acepta el código nuevo.
+              seccion.current?.focus({ preventScroll: true });
+            }}
+            variante="secundario"
+            className="mt-2 w-full"
+          >
             Entendido
           </Boton>
         </div>
@@ -725,6 +740,9 @@ export function VincularCirculo() {
             No se está compartiendo nada: la ubicación de este teléfono está bloqueada.{" "}
             {PASOS_PARA_ACTIVAR_UBICACION}
           </Aviso>
+          <Boton onClick={solicitar} variante="secundario" className="mt-2 w-full">
+            Volver a intentar
+          </Boton>
         </div>
       ) : null}
       {activos.length > 0 && compartir === "no_disponible" ? (

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AvisosDeAntesEnInicio } from "@/components/circulo/AvisosDeAntes";
 import { HospitalesCercanos } from "@/components/emergencia/HospitalesCercanos";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { AccesoRapido } from "@/components/inicio/AccesoRapido";
@@ -64,6 +65,9 @@ export default function PaginaInicio() {
       {/* Alarma desde el IGP (ADR-042): solo aparece si hay un sismo reciente y cercano. */}
       <section className="px-4 empty:hidden">
         <AlarmaSismo />
+      </section>
+      <section className="px-4 empty:hidden">
+        <AvisosDeAntesEnInicio />
       </section>
 
       <div className="space-y-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-6 lg:space-y-0">

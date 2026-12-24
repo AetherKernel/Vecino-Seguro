@@ -20,7 +20,7 @@ describe("Círculo: aceptar pide la ubicación en el mismo toque (V1-009)", () =
   });
 
   it("solo dice «Compartes tu ubicación» cuando ya salió una posición", () => {
-    expect(fuente).toContain("estadoDeCompartir(ubicacion.estado, puntoVigente(ubicacion, Date.now()))");
+    expect(fuente).toMatch(/estadoDeCompartir\(\s*ubicacion\.estado,\s*puntoVigente\(ubicacion, Date\.now\(\)\),\s*sinEnviarDesde,/);
     expect(fuente).toContain('compartir === "compartiendo"');
     expect(fuente).toContain("Aceptaste compartir tu ubicación con");
     expect(fuente).toContain("PASOS_PARA_ACTIVAR_UBICACION");
@@ -227,7 +227,7 @@ describe("Tanda 1 de la segunda vuelta de QA (v2)", () => {
   it("al borrar la cuenta se vacía el Círculo en memoria: si no, un latido lo volvía a guardar", () => {
     expect(leer("./cuenta/BorrarCuenta.tsx")).toMatch(/terminarBorrado\(\{\s*revocarVinculos: revocarTodo,\s*vaciarCirculo,/);
     const vaciar = leer("./proveedores/CirculoProvider.tsx").match(
-      /const vaciarCirculo = useCallback\([\s\S]*?\n {2}\}, \[\]\);/,
+      /const vaciarCirculo = useCallback\([\s\S]*?\n {2}\}, \[dueno\]\);/,
     )?.[0];
     for (const parte of ["setContactos([])", "setOtorgamientos([])", "otorgamientosRef.current = []"]) {
       expect(vaciar).toContain(parte);

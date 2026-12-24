@@ -74,7 +74,8 @@ export const LIMITES_TASA = {
   misDatos: { sesion: 10, ip: 30 },
   consentimiento: { sesion: 30, ip: 120 },
   denunciar: { sesion: 10, ip: 30 },
-  circuloEscribir: { sesion: 12, ip: 60 },
+  // Cada persona con quien se comparte gasta 3 por minuto, más una ronda cada vez que se vuelve a la app.
+  circuloEscribir: { sesion: 30, ip: 60 },
   circuloLeer: { sesion: 60, ip: 120 },
   escalamiento: { ip: 10 },
 } as const;
