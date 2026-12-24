@@ -14,11 +14,11 @@ Concept: **"Serenazgo at night."** Lima's streets after dark: deep navy asphalt,
 | `--vs-ink` | `#152036` | `#E6EAF2` | primary text |
 | `--vs-muted` | `#56637F` | `#97A3BC` | secondary text |
 | `--vs-line` | `#D3DAE5` | `#2A3753` | rules, borders |
-| `--vs-sodium` | `#A9620C` | `#F0A73A` | **accent**: primary action, active tab, focus |
+| `--vs-sodium` | `#9E5B0B` | `#F0A73A` | **accent**: primary action, active tab, focus |
 | `--vs-sodium-soft` | `#FBEBD2` | `#3A2C14` | accent backgrounds |
-| `--vs-verified` | `#1B7F66` | `#46C29D` | semantic: verified / pass / confirmed |
-| `--vs-incident` | `#B8362D` | `#F06A5E` | semantic: incident / fail / critical |
-| `--vs-pending` | `#5B5FC7` | `#9A9DF5` | semantic: proposed / pending |
+| `--vs-verified` | `#1B7F66` | `#34D399` | semantic: verified / pass / confirmed |
+| `--vs-incident` | `#B8362D` | `#F87171` | semantic: incident / fail / critical |
+| `--vs-pending` | `#5B5FC7` | `#60A5FA` | semantic: proposed / pending |
 | `--vs-hex` | `#9FB0CC` | `#3C4E73` | H3 hexagon grid strokes |
 
 Semantic colors are never used as decoration. Incident categories use `--vs-incident` in shape (pin, stripe) as well as color.
