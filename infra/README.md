@@ -27,7 +27,7 @@ facturación, y ejecutar `terraform apply` sin ella falla o, con ella, empieza a
 Mientras rija el ADR-124, Ensayo atiende `/api/...` dentro de Vercel ([DESPLIEGUE.md](../docs/DESPLIEGUE.md#ensayo-la-api-dentro-de-vercel-adr-124)):
 `staging.tfvars` no hace falta aplicarlo. La guía paso a paso para producción es [docs/DIA-26.md](../docs/DIA-26.md).
 
-## Conexión con Cloud SQL (ADR-128)
+## Conexión con Cloud SQL (ADR-133)
 
 Con `crear_cloud_sql = true`, el servicio y el job montan el socket de Cloud SQL en `/cloudsql` y la cuenta
 `vecino-api` tiene `roles/cloudsql.client`. La instancia es edición Enterprise (sin ella, PostgreSQL 16 nace

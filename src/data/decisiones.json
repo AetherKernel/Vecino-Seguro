@@ -3195,7 +3195,7 @@
       "nota_para_humano": "Probar en un Android y un iPhone reales: abrir la app con red, activar el modo avión, tocar una pestaña, llamar desde la página y volver con «Reintentar». Confirmar también que entrar con Google sigue igual."
     },
     {
-      "id": "ADR-128",
+      "id": "ADR-133",
       "titulo": "Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform",
       "fecha": "2026-12-24",
       "autor": "IA+Humano",

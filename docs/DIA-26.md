@@ -45,7 +45,7 @@ a una hora de poco uso. Total sin el paso 11: unas 2 horas.
 ## Requisitos de código antes de empezar
 
 José aplica Terraform desde un checkout de `staging` al día. Las condiciones 1, 2 y 4 se cumplen en
-`infra/terraform` (ADR-128) y las revisa el CI; la 3 **todavía no se cumple** y tiene que estar en `staging` antes del
+`infra/terraform` (ADR-133) y las revisa el CI; la 3 **todavía no se cumple** y tiene que estar en `staging` antes del
 paso 10, que es cuando el tráfico de producción empieza a pasar por el backend.
 
 1. **Cloud Run conectado a Cloud SQL — cumplida.** El servicio y el job montan el socket de Cloud SQL en
