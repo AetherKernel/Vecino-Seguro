@@ -19,6 +19,7 @@ import { CONFIG } from "@/lib/config";
 import { estadoDeContacto, reporteMasCercano } from "@/lib/circulo";
 import { conexionLenta } from "@/lib/mapa/conexion";
 import { encuadreInicial, fijarEncuadre, SIN_DATOS_ENCUADRE } from "@/lib/mapa/encuadre";
+import { filtrarAvisos, RANGOS_FECHA, type IdRango } from "@/lib/mapa/filtros";
 import { paletaMapa } from "@/lib/mapa/paleta";
 import { urlEstiloMapa } from "@/lib/mapa/estilo";
 import { cargarMapLibre } from "@/lib/mapa/biblioteca";
@@ -32,19 +33,6 @@ import type { ContactoEnMapa, PropsMapa } from "./tipos";
 import { PASOS_PARA_ACTIVAR_UBICACION } from "@/lib/circulo-compartir";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 import { textoSinSismos } from "@/lib/sismos-oficiales";
-
-/**
- * Filtro de fechas del mapa (ADR-043). "Siempre" muestra todo lo que la red todavia
- * conserva: la historia reciente de la zona es parte del valor.
- */
-const RANGOS_FECHA = [
-  { id: "24h", etiqueta: "Hoy", ms: 24 * 3_600_000 },
-  { id: "7d", etiqueta: "7 días", ms: 7 * 24 * 3_600_000 },
-  { id: "30d", etiqueta: "30 días", ms: 30 * 24 * 3_600_000 },
-  { id: "todo", etiqueta: "Siempre", ms: null },
-] as const;
-
-type IdRango = (typeof RANGOS_FECHA)[number]["id"];
 
 /**
  * Pantalla de mapa (ADR-119). El mapa principal es MapLibre con un mapa base de OpenFreeMap;
@@ -190,13 +178,10 @@ export function MapaReportes() {
     solicitar,
   } = useUbicacion();
 
-  const visibles = useMemo(() => {
-    const ms = RANGOS_FECHA.find((r) => r.id === rango)?.ms ?? null;
-    const desde = ms === null ? null : Date.now() - ms;
-    return reportes.filter(
-      (r) => (filtro === null || r.categoria === filtro) && (desde === null || r.creadoEn >= desde),
-    );
-  }, [filtro, rango, reportes]);
+  const { visibles, totales } = useMemo(
+    () => filtrarAvisos(reportes, { categoria: filtro, rango }, Date.now()),
+    [filtro, rango, reportes],
+  );
 
   const detalle: Reporte | null = useMemo(
     () => reportes.find((r) => r.id === seleccionado) ?? null,
@@ -342,7 +327,7 @@ export function MapaReportes() {
           {/* Fila 2 (ADR-043): el rango de fechas, debajo del tipo de hallazgo. */}
           <GrupoChips
             etiqueta="Desde cuándo"
-            opciones={RANGOS_FECHA.map((r) => ({ valor: r.id, texto: r.etiqueta }))}
+            opciones={RANGOS_FECHA.map((r) => ({ valor: r.id, texto: r.etiqueta, nombre: r.nombre }))}
             valor={rango}
             onCambio={setRango}
             tono="info"
@@ -353,9 +338,9 @@ export function MapaReportes() {
           <GrupoChips<IdCategoria | "todo">
             etiqueta="Qué se muestra"
             opciones={[
-              { valor: "todo", texto: `Todo (${reportes.length})` },
+              { valor: "todo", texto: `Todo (${totales.todo})` },
               ...CATEGORIAS.map((c) => {
-                const total = reportes.filter((r) => r.categoria === c.id).length;
+                const total = totales[c.id];
                 return {
                   valor: c.id,
                   texto: `${c.id === "sismo_sentido" ? "Sentido" : c.nombre.split(" ")[0]} (${total})`,
