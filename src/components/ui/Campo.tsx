@@ -12,8 +12,9 @@ interface Comun {
   error?: ReactNode;
 }
 
+/** Letra de 16 px: con menos, el iPhone agranda la página al enfocar el campo. */
 const CAJA =
-  "toque w-full rounded-xl border bg-superficie-alta px-3 text-sm text-texto placeholder:text-tenue disabled:opacity-50";
+  "toque w-full rounded-xl border bg-superficie-alta px-3 text-base text-texto placeholder:text-tenue disabled:opacity-50";
 
 function useCampo({ etiqueta, etiquetaOculta, ayuda, error }: Comun, idPropio?: string) {
   const idAuto = useId();
@@ -24,7 +25,7 @@ function useCampo({ etiqueta, etiquetaOculta, ayuda, error }: Comun, idPropio?: 
       id,
       "aria-invalid": error ? true : undefined,
       "aria-describedby": describe || undefined,
-      className: `${CAJA} ${error ? "border-alerta" : "border-borde"}`,
+      className: `${CAJA} ${error ? "border-alerta" : "border-tenue"}`,
     } as const,
     envolver: (control: ReactNode) => (
       <div>

@@ -3473,6 +3473,46 @@
       "nota_para_humano": "José: mirar el logo en Ensayo, en un teléfono y con la app instalada. La regla de logo del núcleo sigue marcada como borrador. Kiara mantiene el Design System y tiene que enterarse de que su copia del repo se actualizó."
     },
     {
+      "id": "ADR-130",
+      "titulo": "Cuenta se ve en cuatro partes y el mapa se abre en el distrito elegido",
+      "fecha": "2026-12-24",
+      "autor": "IA+Humano",
+      "estado": "propuesta",
+      "contexto": "QA midió Ensayo el 2026-12-24. Cuenta tenía diez secciones seguidas y los datos personales quedaban a 2.7 pantallas en un celular. El mapa abría encuadrando todos los avisos aunque la persona ya hubiera elegido su distrito en Inicio.",
+      "opciones": [
+        {
+          "nombre": "Agregar pestañas a la barra (Estilos, Mis datos)",
+          "descartada_porque": "Las seis pestañas son una regla de producto. Estas son partes de una sola pantalla."
+        },
+        {
+          "nombre": "Un índice con enlaces a cada sección",
+          "descartada_porque": "Deja todo a un toque, pero la pantalla sigue igual de larga y mezclada."
+        },
+        {
+          "nombre": "Abrir el mapa en la ubicación de la persona cuando se conoce",
+          "descartada_porque": "El distrito es algo que la persona eligió a propósito. Su ubicación sigue a un toque, en el botón redondo."
+        }
+      ],
+      "decision": "Cuenta muestra una parte a la vez con los mismos botones de los filtros: Cuenta, Estilos, Reportes y Datos. Las otras se ocultan sin desmontarse, para no perder un estilo a medio crear, y #datos en la dirección abre la suya. Si la persona eligió su distrito en Inicio, el mapa se abre en el centro de ese distrito, a zoom 13; si no, sigue el encuadre de siempre.",
+      "consecuencias": [
+        "Quien eligió un distrito lejos de donde está abre el mapa en ese distrito, no donde está.",
+        "Los avisos fuera del distrito elegido no se ven al abrir el mapa: hay que alejarlo o mirar la lista, que sigue siendo de toda la red.",
+        "Buscar texto con el navegador no encuentra lo que está en una parte oculta de Cuenta."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: quitar los contenedores de Cuenta y la vista inicial del mapa. No cambia datos guardados.",
+      "criterios_rubrica": [
+        "ux"
+      ],
+      "evidencia": [
+        "src/components/cuenta/PanelCuenta.tsx",
+        "src/components/mapa/MapaReportes.tsx",
+        "src/lib/zona-elegida.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "José: confirmar que el mapa debe abrirse en el distrito elegido aunque la persona esté en otro sitio."
+    },
+    {
       "id": "ADR-133",
       "titulo": "Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform",
       "fecha": "2026-12-24",

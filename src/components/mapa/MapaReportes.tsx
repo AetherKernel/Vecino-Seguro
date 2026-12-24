@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { AccesoRapido } from "@/components/inicio/AccesoRapido";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { TarjetaReporte } from "@/components/reportes/TarjetaReporte";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
+import { useSinConexion } from "@/components/ui/useSinConexion";
 import { TarjetaSismo } from "@/components/sismos/ListaSismos";
 import { useSismosOficiales } from "@/components/sismos/useSismosOficiales";
 import { Boton } from "@/components/ui/Boton";
@@ -13,38 +15,30 @@ import { GrupoChips } from "@/components/ui/GrupoChips";
 import { Icono } from "@/components/ui/Icono";
 import { bajoDemanda, type FalloDeCarga } from "@/components/ui/bajoDemanda";
 import { BotonReintento } from "@/components/ui/BotonReintento";
-import { Aviso, TituloSeccion } from "@/components/ui/primitivos";
+import { Aviso } from "@/components/ui/primitivos";
 import { CATEGORIAS } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import { estadoDeContacto, reporteMasCercano } from "@/lib/circulo";
 import { conexionLenta } from "@/lib/mapa/conexion";
 import { encuadreInicial, fijarEncuadre, SIN_DATOS_ENCUADRE } from "@/lib/mapa/encuadre";
+import { filtrarAvisos, RANGOS_FECHA, type IdRango } from "@/lib/mapa/filtros";
 import { paletaMapa } from "@/lib/mapa/paleta";
+import { AVISOS_POR_PARTE, SISMOS_POR_PARTE } from "@/lib/mapa/partes";
 import { urlEstiloMapa } from "@/lib/mapa/estilo";
 import { cargarMapLibre } from "@/lib/mapa/biblioteca";
 import { precalentarEstilo } from "@/lib/mapa/precarga";
-import { textoSinAvisos } from "@/lib/mapa/textos";
+import { textoFalloMapa, textoSinAvisos } from "@/lib/mapa/textos";
 import { soportaWebGL2 } from "@/lib/mapa/webgl";
 import { HojaDetalle } from "@/components/reportes/HojaDetalleBajoDemanda";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { BotonTrafico } from "./BotonTrafico";
+import { ListaPorPartes } from "./ListaPorPartes";
 import type { ContactoEnMapa, PropsMapa } from "./tipos";
 import { PASOS_PARA_ACTIVAR_UBICACION } from "@/lib/circulo-compartir";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 import { textoSinSismos } from "@/lib/sismos-oficiales";
-
-/**
- * Filtro de fechas del mapa (ADR-043). "Siempre" muestra todo lo que la red todavia
- * conserva: la historia reciente de la zona es parte del valor.
- */
-const RANGOS_FECHA = [
-  { id: "24h", etiqueta: "Hoy", ms: 24 * 3_600_000 },
-  { id: "7d", etiqueta: "7 días", ms: 7 * 24 * 3_600_000 },
-  { id: "30d", etiqueta: "30 días", ms: 30 * 24 * 3_600_000 },
-  { id: "todo", etiqueta: "Siempre", ms: null },
-] as const;
-
-type IdRango = (typeof RANGOS_FECHA)[number]["id"];
+import { leerZonaElegida } from "@/lib/zona-elegida";
+import { coordenadaDeDistrito } from "@/lib/zonas";
 
 /**
  * Pantalla de mapa (ADR-119). El mapa principal es MapLibre con un mapa base de OpenFreeMap;
@@ -71,8 +65,10 @@ const CargandoMapa = () => {
  * «No pudimos cargar el mapa»: la lista de abajo no depende de él. No flota: su margen de arriba es
  * lo que ocupan los filtros (dos filas de 44 px más sus espacios; una en pantallas bajas) y el
  * recuadro del mapa crece con ella (`data-fallo-mapa`), así cabe entera con letra grande (V2-047).
+ * Lleva el 105, 116 y 106: sin mapa y sin red, llamar sigue funcionando.
  */
 function TarjetaFalloMapa({ fallos, onReintentar }: { fallos: number; onReintentar: () => void }) {
+  const sinConexion = useSinConexion();
   return (
     <div
       role="alert"
@@ -81,11 +77,11 @@ function TarjetaFalloMapa({ fallos, onReintentar }: { fallos: number; onReintent
     >
       <p className="text-sm font-semibold text-texto">No pudimos cargar el mapa</p>
       <p className="text-xs leading-relaxed text-suave">
-        {fallos > 1
-          ? "Sigue sin cargar. Tus avisos están aquí abajo, en la lista. Si tienes conexión, recarga la página."
-          : "Tus avisos siguen aquí abajo, en la lista. Revisa tu conexión y vuelve a intentar."}
+        {textoFalloMapa({ fallos, sinConexion })}
       </p>
       <BotonReintento fallos={fallos} reintentar={onReintentar} className="mx-auto" />
+      <p className="text-xs text-suave">Si estás en peligro, llama ahora.</p>
+      <LlamarEmergencia />
     </div>
   );
 }
@@ -131,6 +127,8 @@ export function MapaReportes() {
   const [filtro, setFiltro] = useState<IdCategoria | null>(null);
   const [rango, setRango] = useState<IdRango>("todo");
   const [seleccionado, setSeleccionado] = useState<string | null>(null);
+  /** Qué hay debajo del mapa. Los sismos tienen su vista: debajo de los avisos no se llegaba (V2-056). */
+  const [lista, setLista] = useState<"avisos" | "sismos">("avisos");
   // Sismos oficiales del IGP (ADR-042): visibles sin cuenta, con su mapa de intensidad.
   const sismos = useSismosOficiales();
   /** Ultimo encuadre que dejo el usuario. Se respeta al cerrar la hoja o cambiar filtro. */
@@ -156,6 +154,10 @@ export function MapaReportes() {
     const lenta = conWebGL && conexionLenta();
     setLigeroPorRed(lenta);
     setMotor(conWebGL && !lenta ? "maplibre" : "leaflet");
+    // Quien ya eligió su distrito en Inicio abre el mapa ahí; el botón redondo lleva a su ubicación.
+    const distrito = leerZonaElegida();
+    const centroDistrito = distrito ? coordenadaDeDistrito(distrito) : null;
+    if (centroDistrito) setVista({ centro: centroDistrito, zoom: 13 });
     // Mientras baja la biblioteca del mapa, ya se pide el estilo (ADR-119).
     if (conWebGL && !lenta) {
       precalentarEstilo(urlEstiloMapa(estilo.mapaBase));
@@ -190,13 +192,10 @@ export function MapaReportes() {
     solicitar,
   } = useUbicacion();
 
-  const visibles = useMemo(() => {
-    const ms = RANGOS_FECHA.find((r) => r.id === rango)?.ms ?? null;
-    const desde = ms === null ? null : Date.now() - ms;
-    return reportes.filter(
-      (r) => (filtro === null || r.categoria === filtro) && (desde === null || r.creadoEn >= desde),
-    );
-  }, [filtro, rango, reportes]);
+  const { visibles, totales } = useMemo(
+    () => filtrarAvisos(reportes, { categoria: filtro, rango }, Date.now()),
+    [filtro, rango, reportes],
+  );
 
   const detalle: Reporte | null = useMemo(
     () => reportes.find((r) => r.id === seleccionado) ?? null,
@@ -283,6 +282,7 @@ export function MapaReportes() {
         href="#lista-avisos"
         onClick={(e) => {
           e.preventDefault();
+          setLista("avisos");
           document.getElementById("lista-avisos")?.focus();
         }}
         className="sr-only focus:not-sr-only focus:mx-4 focus:mb-2 focus:flex focus:min-h-11 focus:items-center focus:rounded-xl focus:bg-superficie-alta focus:px-4 focus:text-sm focus:font-semibold focus:text-texto"
@@ -342,7 +342,7 @@ export function MapaReportes() {
           {/* Fila 2 (ADR-043): el rango de fechas, debajo del tipo de hallazgo. */}
           <GrupoChips
             etiqueta="Desde cuándo"
-            opciones={RANGOS_FECHA.map((r) => ({ valor: r.id, texto: r.etiqueta }))}
+            opciones={RANGOS_FECHA.map((r) => ({ valor: r.id, texto: r.etiqueta, nombre: r.nombre }))}
             valor={rango}
             onCambio={setRango}
             tono="info"
@@ -353,9 +353,9 @@ export function MapaReportes() {
           <GrupoChips<IdCategoria | "todo">
             etiqueta="Qué se muestra"
             opciones={[
-              { valor: "todo", texto: `Todo (${reportes.length})` },
+              { valor: "todo", texto: `Todo (${totales.todo})` },
               ...CATEGORIAS.map((c) => {
-                const total = reportes.filter((r) => r.categoria === c.id).length;
+                const total = totales[c.id];
                 return {
                   valor: c.id,
                   texto: `${c.id === "sismo_sentido" ? "Sentido" : c.nombre.split(" ")[0]} (${total})`,
@@ -421,11 +421,6 @@ export function MapaReportes() {
         </div>
       ) : null}
 
-      {/* El tráfico va debajo del mapa: arriba le quitaba al mapa casi la mitad de la pantalla del celular. */}
-      <div className="px-4 pt-3">
-        <BotonTrafico centroBuscado={centroBuscado} />
-      </div>
-
       {ayudaBloqueo && estadoUbicacion === "denegada" && !posicionUsuario ? (
         <div className="px-4 pt-3" role="status">
           <Aviso tono="info" icono="ubicacion">
@@ -434,86 +429,109 @@ export function MapaReportes() {
         </div>
       ) : null}
 
+      <GrupoChips
+        etiqueta="Qué lista ver"
+        opciones={[
+          { valor: "avisos", texto: `Avisos (${visibles.length})` },
+          {
+            valor: "sismos",
+            texto: sismos.sismos.length > 0 ? `Sismos (${sismos.sismos.length})` : "Sismos",
+            nombre: sismos.sismos.length > 0 ? `Sismos del IGP (${sismos.sismos.length})` : "Sismos del IGP",
+          },
+        ]}
+        valor={lista}
+        onCambio={setLista}
+        className="px-4 pt-3 *:flex-1"
+      />
+
+      {/* El destino de «Ir a la lista de avisos» no se desmonta al cambiar de vista. */}
       <div id="lista-avisos" tabIndex={-1} className="space-y-2 p-4 outline-none">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="etiqueta-seccion">
-            {visibles.length} reporte{visibles.length === 1 ? "" : "s"}
-            {rango !== "todo" ? ` · ${RANGOS_FECHA.find((r) => r.id === rango)?.etiqueta}` : ""}
-          </h2>
-          <div className="flex items-center gap-2">
-            {reportes.some((r) => r.esSemilla) ? (
-              <span className="text-xs text-tenue">Incluye datos sembrados de demo</span>
+        {lista === "avisos" ? (
+          <>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="etiqueta-seccion">
+                {visibles.length} reporte{visibles.length === 1 ? "" : "s"}
+                {rango !== "todo" ? ` · ${RANGOS_FECHA.find((r) => r.id === rango)?.etiqueta}` : ""}
+              </h2>
+              <div className="flex items-center gap-2">
+                {reportes.some((r) => r.esSemilla) ? (
+                  <span className="text-xs text-tenue">Incluye datos sembrados de demo</span>
+                ) : null}
+                {/* Mirar el mapa no pide cuenta (ADR-043); entrar queda a un toque. */}
+                <AccesoRapido />
+              </div>
+            </div>
+
+            {errorRed ? (
+              <div role="alert">
+                <Aviso tono="alerta" icono="alerta">
+                  {errorRed}
+                </Aviso>
+              </div>
             ) : null}
-            {/* Mirar el mapa no pide cuenta (ADR-043); entrar queda a un toque. */}
-            <AccesoRapido />
-          </div>
-        </div>
 
-        {errorRed ? (
-          <div role="alert">
-            <Aviso tono="alerta" icono="alerta">
-              {errorRed}
-            </Aviso>
-          </div>
-        ) : null}
-
-        {cargando ? (
-          <p className="py-8 text-center text-sm text-tenue">Cargando la red…</p>
-        ) : visibles.length === 0 ? (
-          errorRed ? null : (
-            <p className="py-8 text-center text-sm leading-relaxed text-tenue">
-              {textoSinAvisos({
-                hayAvisos: reportes.length > 0,
-                conCategoria: filtro !== null,
-                conPeriodo: rango !== "todo",
-                modoApi: CONFIG.modoRegistro === "api",
-                sinSismos: sismos.noDisponible,
-              })}
-            </p>
-          )
+            {cargando ? (
+              <p className="py-8 text-center text-sm text-tenue">Cargando la red…</p>
+            ) : visibles.length === 0 ? (
+              errorRed ? null : (
+                <p className="py-8 text-center text-sm leading-relaxed text-tenue">
+                  {textoSinAvisos({
+                    hayAvisos: reportes.length > 0,
+                    conCategoria: filtro !== null,
+                    conPeriodo: rango !== "todo",
+                    modoApi: CONFIG.modoRegistro === "api",
+                    sinSismos: sismos.noDisponible,
+                  })}
+                </p>
+              )
+            ) : (
+              <ListaPorPartes
+                key={`${filtro}-${rango}`}
+                elementos={visibles}
+                porParte={AVISOS_POR_PARTE}
+                dibujar={(reporte) => (
+                  <TarjetaReporte
+                    reporte={reporte}
+                    activo={reporte.id === seleccionado}
+                    onClick={() => setSeleccionado(reporte.id)}
+                  />
+                )}
+              />
+            )}
+          </>
         ) : (
-          visibles.map((reporte) => (
-            <TarjetaReporte
-              key={reporte.id}
-              reporte={reporte}
-              activo={reporte.id === seleccionado}
-              onClick={() => setSeleccionado(reporte.id)}
-            />
-          ))
+          <>
+            {/* --- Sismos oficiales (ADR-042) --- */}
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <h2 className="etiqueta-seccion">Sismos recientes · IGP</h2>
+              {sismos.degradado && !sismos.noDisponible ? (
+                <span className="text-xs text-ambar">El IGP no responde ahora</span>
+              ) : null}
+            </div>
+            {sismos.cargando ? (
+              <p className="py-8 text-center text-sm text-tenue">Consultando al IGP…</p>
+            ) : sismos.sismos.length === 0 ? (
+              <p className="py-8 text-center text-sm leading-relaxed text-tenue">{textoSinSismos(sismos)}</p>
+            ) : (
+              <ListaPorPartes
+                elementos={sismos.sismos.map((entrada) => ({ id: entrada.sismo.id, entrada }))}
+                porParte={SISMOS_POR_PARTE}
+                dibujar={({ id, entrada }) => (
+                  <TarjetaSismo
+                    entrada={entrada}
+                    mapa={sismos.mapaDe(id)}
+                    onResponder={(intensidad) => sismos.responder(id, intensidad)}
+                  />
+                )}
+              />
+            )}
+          </>
         )}
       </div>
 
-      {/* --- Sismos oficiales (ADR-042) ------------------------------------ */}
-      <section className="space-y-2 px-4 pb-4">
-        <TituloSeccion
-          accion={
-            sismos.degradado && !sismos.noDisponible ? (
-              <span className="text-xs text-ambar">El IGP no responde ahora</span>
-            ) : null
-          }
-        >
-          Sismos recientes · IGP
-        </TituloSeccion>
-
-        {sismos.cargando ? (
-          <p className="py-4 text-center text-sm text-tenue">Consultando al IGP…</p>
-        ) : sismos.sismos.length === 0 ? (
-          <p className="py-4 text-center text-sm text-tenue">
-            {textoSinSismos(sismos)}
-          </p>
-        ) : (
-          sismos.sismos
-            .slice(0, 3)
-            .map((entrada) => (
-              <TarjetaSismo
-                key={entrada.sismo.id}
-                entrada={entrada}
-                mapa={sismos.mapaDe(entrada.sismo.id)}
-                onResponder={(intensidad) => sismos.responder(entrada.sismo.id, intensidad)}
-              />
-            ))
-        )}
-      </section>
+      <div className="px-4 pb-4">
+        <BotonTrafico centroBuscado={centroBuscado} />
+      </div>
 
       <HojaDetalle reporte={detalle} onCerrar={() => setSeleccionado(null)} />
     </div>

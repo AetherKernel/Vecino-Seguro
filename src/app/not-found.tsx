@@ -6,7 +6,7 @@ export const metadata = { title: "Esta página no existe" };
 
 export default function NoEncontrado() {
   return (
-    <div className="flex min-h-[70dvh] flex-col items-center justify-center px-4 text-center">
+    <div className="flex min-h-[70dvh] flex-col items-center justify-center px-4 py-8 text-center">
       <span className="grid h-14 w-14 place-items-center rounded-2xl bg-superficie-alta text-tenue">
         <Icono nombre="mapa" className="h-7 w-7" />
       </span>

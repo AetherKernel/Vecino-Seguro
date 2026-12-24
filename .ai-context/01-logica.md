@@ -9,7 +9,7 @@
 - La identidad real nunca se muestra a la red: el alias público se deriva de la cuenta (`src/lib/identidad.ts`).
 - El autor, la hora, la zona y el hash de un reporte los fija el servidor desde la sesión; el cliente no los elige.
 - La API nunca devuelve direcciones seudónimas: entrega alias, conteos, `esMio` y `corroboradoPorMi`.
-- Las coordenadas se redondean a 3 decimales (~110 m) antes de salir del dispositivo y el servidor las vuelve a redondear al entrar (la del aviso y la de quien confirma); la base lo exige con un CHECK (migración 0006) y el repositorio en memoria igual (ADR-115) (`src/lib/geo.ts`, `estaRedondeada`).
+- Las coordenadas de un aviso (no las del Círculo, que viajan exactas y cifradas; quien comparte lo lee antes de aceptar) se redondean a 3 decimales (~110 m) antes de salir del dispositivo y el servidor las vuelve a redondear al entrar (la del aviso y la de quien confirma); la base lo exige con un CHECK (migración 0006) y el repositorio en memoria igual (ADR-115) (`src/lib/geo.ts`, `estaRedondeada`).
 - La evidencia pierde sus metadatos y se comprime en el dispositivo antes de subir (ADR-056, `src/lib/imagen.ts`).
 - Lo que se escala a la autoridad no lleva identidad: hash, categoría, zona y coordenada truncada.
 - Solo un envío real y aceptado se presenta como aviso a la autoridad; si no, la pantalla lo niega y ofrece llamar (ADR-111).
@@ -20,7 +20,7 @@
 - Cada sobre de posición del círculo lleva atado su vínculo (AAD de AES-GCM): fuera de su vínculo no se abre (ADR-117).
 - El registro por hashes es de solo anexar y no lleva datos personales; borrar un reporte elimina su sal (ADR-105).
 - El servidor del círculo solo ve sobres cifrados; la clave viaja en el fragmento del enlace.
-- Aceptar compartir la ubicación pide el permiso del navegador en ese mismo toque; la pantalla solo dice «Compartes tu ubicación» si ya salió una posición (`estadoDeCompartir`, `src/lib/circulo-compartir.ts`), y si está bloqueada explica cómo activarla. Un teléfono del Círculo solo se guarda si sirve para llamar (`validarTelefono`).
+- Aceptar compartir la ubicación pide el permiso del navegador en ese mismo toque; la pantalla solo dice «Compartes tu ubicación» si ya salió una posición (`estadoDeCompartir`, `src/lib/circulo-compartir.ts`; la primera se envía en cuanto hay GPS y las demás cada 20 s), y si está bloqueada explica cómo activarla. Un teléfono del Círculo solo se guarda si sirve para llamar (`validarTelefono`).
 - «Borrar mis datos» no crea alias ni clave nuevos mientras esa pantalla está abierta (`debeCrearIdentidad`).
 - Lo simulado se etiqueta dentro del producto.
 - Una categoría lleva siempre su icono, también dentro del punto del mapa, y nunca va rellena en un control: el relleno ámbar es para actuar (ADR-128). Los dibujos del mapa (`src/lib/mapa/marcas.ts`) repiten los de `Icono`: se cambian juntos.
@@ -46,6 +46,7 @@
 - El mapa solo se da por caído si falla el estilo, no llega ninguna tesela o el primer dibujo tarda más de 15 s (`src/lib/mapa/vigilante.ts`); perder una tesela suelta no cuenta. El encuadre inicial usa la primera ubicación y los primeros avisos, y no sigue al GPS (`fijarEncuadre`).
 - «Borrar mi cuenta» vacía el Círculo en memoria, borra lo guardado y después cierra la sesión (`src/lib/borrado-cuenta.ts`): en otro orden, una consulta en curso volvía a guardar los contactos. Si no se puede cerrar la sesión, lo dice. Con sesión, los reportes de otras cuentas del mismo teléfono se conservan (`soloLoAjeno`): en modo local es su única copia.
 - La identidad no depende de la ruta: `AppProvider` depende del booleano `debeCrearIdentidad(...)` y conserva el objeto si es la misma persona (`conservarIdentidad`); si no, cada cambio de pantalla volvía a pedir todos los avisos.
+- Controles: los campos (`Campo.tsx`) y el botón secundario (`Boton.tsx`) llevan el borde en `tenue`, que pasa 3:1 en todos los estilos (`borde` no); los campos van a 16 px para que el iPhone no agrande la página al enfocarlos; ningún botón lleva sombra (`controles.test.ts`, `boton.test.ts`).
 - En el mapa, el toque se escucha en todo el lienzo: primero el grupo que está justo debajo, luego el aviso más cercano hasta 8 px alrededor del punto (44 px en total) (`src/lib/mapa/toque.ts`). Si MapLibre no consigue WebGL2, se abre el mapa ligero.
 - Si una pantalla o una parte no se descarga (corte de red), no basta con `reset()`: React recuerda el fallo. Las partes van con `bajoDemanda` y las pantallas con `src/app/error.tsx`, que recarga solo cuando el servidor responde en 6 s (`src/lib/fallo-descarga.ts`). Ninguna pantalla llama a `location.reload()` por su cuenta: usa `useRecargaSegura` o `BotonReintento`, que ofrece recargar desde el segundo fallo.
 - `src/app/layout.tsx` no usa `next/link` ni componentes de servidor que lo usen: Next buscaría ese enlace en los trozos de otra página y, sin red, caería el layout entero en `global-error.tsx`. El pie va en `PieLegal`, que es de cliente.
