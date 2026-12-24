@@ -11,7 +11,7 @@ export function resumenDePrivacidad(modoApi: boolean): readonly string[] {
     modoApi
       ? "Tus avisos se guardan en nuestro servidor con tu alias; puedes borrarlos cuando quieras."
       : "Tus avisos se guardan en tu teléfono; puedes borrarlos cuando quieras.",
-    "La foto se comprime y pierde sus datos ocultos (como el GPS) antes de guardarse.",
+    "La foto se comprime y pierde sus datos ocultos (como el GPS) antes de guardarse. Aun así puede mostrar caras, placas y fachadas: cuida lo que fotografías.",
     "Con tu Círculo compartes tu ubicación exacta, en sobres cifrados que el servidor no puede abrir y que caducan en minutos.",
     "Los hospitales cercanos se calculan en tu teléfono. El mapa base lo sirve un tercero (OpenFreeMap; en navegadores sin WebGL2, OpenStreetMap), que ve la zona que miras y tu dirección IP; no recibe tus avisos.",
     "Puedes descargar tus datos y borrarlos desde Cuenta.",

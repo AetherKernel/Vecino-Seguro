@@ -13,6 +13,7 @@ import {
   loQueNoSeBorra,
   quienInterviene,
 } from "./privacidad-datos";
+import { resumenDePrivacidad } from "./privacidad-resumen";
 
 const leer = (ruta: string) => readFileSync(new URL(ruta, import.meta.url), "utf8");
 const MODOS = [false, true] as const;
@@ -69,6 +70,14 @@ describe("privacidad-datos: hechos según el modo de registro", () => {
     );
     // Sin sesión el servidor respondería 401: solo se toca el teléfono.
     expect(leer("../components/cuenta/BorrarSoloTelefono.tsx")).not.toContain("borrarMisDatos");
+  });
+
+  it("la foto puede mostrar caras, placas y fachadas, y se dice en /privacidad y en /acerca", () => {
+    for (const modo of [true, false]) {
+      for (const lista of [hechosDePrivacidad(modo), resumenDePrivacidad(modo)]) {
+        expect(lista.find((l) => l.startsWith("La foto"))).toContain("caras, placas y fachadas");
+      }
+    }
   });
 
   it("/borrar-cuenta no repite el aviso del modo: lo dice un solo párrafo (V2-031)", () => {
