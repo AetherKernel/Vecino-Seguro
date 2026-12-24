@@ -45,8 +45,8 @@ en un solo momento (8f: un clic de José que se deshace con otro), a una hora de
 ## Requisitos de código antes de empezar
 
 José aplica Terraform desde un checkout de `staging` al día. Las condiciones 1, 2 y 4 se cumplen en
-`infra/terraform` (ADR-133) y las revisa el CI; la 3 **todavía no se cumple** y tiene que estar en `staging` antes del
-merge del paso 8 (8c): desde la publicación de 8f, el tráfico de producción pasa por el backend.
+`infra/terraform` (ADR-133) y las revisa el CI; la 3 está escrita pero **todavía no está en `staging`**, y tiene que
+estar ahí antes del merge del paso 8 (8c): desde la publicación de 8f, el tráfico de producción pasa por el backend.
 
 1. **Cloud Run conectado a Cloud SQL — cumplida.** El servicio y el job montan el socket de Cloud SQL en
    `/cloudsql/<proyecto>:<región>:<instancia>` y la cuenta `vecino-api` tiene `roles/cloudsql.client`. Una prueba
@@ -57,8 +57,9 @@ merge del paso 8 (8c): desde la publicación de 8f, el tráfico de producción p
    máquinas de núcleo compartido: el `apply` fallaría con `Invalid Tier (db-g1-small) for (ENTERPRISE_PLUS) Edition`
    ([ediciones de Cloud SQL](https://docs.cloud.google.com/sql/docs/postgres/editions-intro) y la documentación del
    recurso `google_sql_database_instance` del proveedor de Terraform, revisadas el 24 de diciembre de 2026).
-3. **IP real detrás de Cloudflare — no se cumple** (sección más abajo). Sin esto, el límite por IP agrupa a muchos
-   vecinos en un mismo cupo y les responde 429.
+3. **IP real detrás de Cloudflare — escrita, todavía no en `staging`.** El código está en `feat/vs-14-ip-real`
+   (ADR-132), aprobado con dos ajustes en curso (sección más abajo). Sin esto, el límite por IP agrupa a muchos vecinos
+   en un mismo cupo y les responde 429. Con esto, el backend y Vercel comparten el secreto `PROXY_SECRET` (pasos 3 y 5).
 4. **Orden de creación y webhook — cumplida.** Las cuentas de servicio esperan a que las APIs estén habilitadas. El
    webhook de la autoridad es un secreto opcional (`usar_webhook_autoridad`, apagado por defecto): sin él, el aviso a
    la autoridad sigue simulado y la app lo sigue diciendo.
@@ -109,6 +110,9 @@ gcloud services enable cloudresourcemanager.googleapis.com serviceusage.googleap
 Descomentar `cuenta_facturacion` con el id real. Ese id no es un secreto, pero tampoco hace falta subirlo: el archivo
 puede quedar modificado solo en el equipo de José.
 
+Si el código de la IP real (requisito 3) ya está en `staging`, descomentar también `usar_proxy_secret = true`: así el
+paso 4 crea el secreto `PROXY_SECRET` y el paso 6 se lo pasa al servicio. Si no está, se deja comentado.
+
 ### 4. Crear APIs, secretos y la instancia de Cloud SQL · José · 15 min (Cloud SQL tarda)
 
 ```powershell
@@ -124,7 +128,7 @@ terraform apply -var-file=prod.tfvars `
 Se hace por partes porque el servicio y el job leen la versión `latest` de cada secreto, y un secreto recién creado no
 tiene ninguna: un `apply` completo fallaría al crear la revisión.
 
-- **Comprobar:** `gcloud secrets list` muestra `AUTH_SECRET` y `DATABASE_URL`; `gcloud sql instances describe
+- **Comprobar:** `gcloud secrets list` muestra `AUTH_SECRET` y `DATABASE_URL` (y `PROXY_SECRET`, si se encendió); `gcloud sql instances describe
   vecino-seguro-prod --format "value(state,databaseVersion,settings.edition)"` dice `RUNNABLE POSTGRES_16 ENTERPRISE`.
 - **Volver atrás:** la instancia tiene `deletion_protection`. Para borrarla: quitar la protección
   (`gcloud sql instances patch vecino-seguro-prod --no-deletion-protection`) y `gcloud sql instances delete`.
@@ -155,7 +159,36 @@ marcada como Sensitive: si nadie guardó el valor, se genera uno nuevo (`npx aut
 Cambiarlo cierra todas las sesiones de producción; cada vecino vuelve a entrar con Google y recupera el mismo alias.
 Se carga igual que el anterior (archivo temporal, `gcloud secrets versions add AUTH_SECRET --data-file=...`, borrar).
 
-- **Comprobar:** `gcloud secrets versions list DATABASE_URL` y `... AUTH_SECRET` muestran una versión `enabled`. No
+**`PROXY_SECRET`, solo con `usar_proxy_secret = true`.** El mismo valor va en Vercel y en Secret Manager, y **el orden
+importa: primero Vercel, después Secret Manager.** Si lo tiene el backend y no la app de Vercel, ninguna petición trae
+el secreto y el backend pone a todos los vecinos en un solo cupo: todos reciben 429 a la vez. Al revés no se rompe nada:
+sin el secreto, el backend sigue contando por el primer salto de `x-forwarded-for`.
+
+```powershell
+$b = New-Object byte[] 32
+[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
+$proxy = -join ($b | ForEach-Object { $_.ToString("x2") })
+Set-Clipboard -Value $proxy
+```
+
+1. Vercel → Settings → Environment Variables → agregar `PROXY_SECRET`, pegar el valor, marcar solo **Production** y
+   **Sensitive**, y guardar. No hace falta Redeploy: el `main` de hoy no la lee y el despliegue de 8c la toma al
+   construirse.
+2. Recién después, en la misma ventana de PowerShell:
+
+```powershell
+$tmp = New-TemporaryFile
+[IO.File]::WriteAllText($tmp, $proxy)
+gcloud secrets versions add PROXY_SECRET --data-file=$tmp
+Remove-Item $tmp
+Set-Clipboard -Value " "
+Remove-Variable proxy, b
+```
+
+Si el historial del portapapeles de Windows está activo, borrar también esa entrada (Win+V).
+
+- **Comprobar:** `gcloud secrets versions list DATABASE_URL` y `... AUTH_SECRET` (y `... PROXY_SECRET`) muestran una
+  versión `enabled`; en Vercel, `PROXY_SECRET` aparece solo con Production marcado. No
   usar `versions access`: imprime el valor en la pantalla.
 - **Volver atrás:** `gcloud secrets versions disable <SECRETO> --version=<n>`; `gcloud sql users delete vecino`.
 
@@ -169,7 +202,8 @@ terraform apply -var-file=prod.tfvars
 terraform output
 ```
 
-Crea Artifact Registry, las dos cuentas de servicio, el servicio `vecino-api` (con una imagen de ejemplo de Google),
+Con `usar_proxy_secret = true`, el servicio recibe también `PROXY_SECRET`. Crea Artifact Registry, las dos cuentas de
+servicio, el servicio `vecino-api` (con una imagen de ejemplo de Google),
 el job `vecino-migrar`, el proveedor WIF y el presupuesto con alertas al 50, 75 y 90 %.
 
 - **Comprobar:** `terraform output url_servicio` da una URL `https://vecino-api-...run.app`, y abrirla responde la
@@ -247,6 +281,10 @@ URLs piden la cuenta de Vercel.
   responde 404 (esa ruta no existe en el `main` viejo) y `https://www.vecinoseguro.tech/api/sismos` responde 200 con
   datos. Repetir las dos en `https://vecino-seguro.vercel.app`: si esa dirección ya se movió en 8c, ahora da lo mismo
   que la URL del despliegue Staged.
+- **Con `PROXY_SECRET`, debe ver además** que el backend no se queja de Vercel: después de abrir la URL Staged,
+  `gcloud logging read "resource.labels.service_name=vecino-api AND proxy_no_verificado" --freshness 30m --limit 5`
+  no devuelve nada. Si aparece, Vercel y Secret Manager no tienen el mismo valor: no publicar; cargar un valor nuevo en
+  los dos (Vercel primero), volver a construir el despliegue Staged (⋯ → **Redeploy**) y repetir 8e.
 - **Si algo sale mal:** no publicar. Los vecinos siguen con la versión vieja, que funciona. Si el fallo es del backend,
   arreglar y repetir 8d; si es de la app, arreglar en `staging`, fusionar de nuevo y revisar el despliegue Staged
   nuevo. Mientras tanto, la publicación automática sigue apagada.
@@ -314,14 +352,16 @@ implementar la salida que se elija.
 Además, la URL `run.app` es pública (la llama Vercel), y quien la llame directo puede escribir cualquier
 `x-forwarded-for` y saltarse el límite por IP. El límite por sesión sí se mantiene.
 
-Dos salidas; elegir una es una decisión (ADR) y la valida José:
+Dos salidas. ADR-132 elige la B; su código está en `feat/vs-14-ip-real`, aprobado con dos ajustes en curso, y todavía
+no está en `staging`:
 
 - **A. Pasar el dominio a «solo DNS» en Cloudflare** (nube gris). Vercel vuelve a ver la IP real sin tocar código. Se
   pierden las funciones del proxy que describe el ADR-053 (modo de lucha contra bots, supervisión de scripts).
 - **B. Mantener el proxy y confiar en `CF-Connecting-IP` solo cuando la petición viene de Cloudflare.** Un
   `middleware` de Next.js compara la IP que vio Vercel con los rangos publicados por Cloudflare
   (<https://www.cloudflare.com/ips/>); si coincide, toma `CF-Connecting-IP`. Reenvía al backend esa IP junto con una
-  cabecera secreta compartida (un secreto más en Vercel y en Secret Manager), y el backend solo cree en esa IP si la
+  cabecera secreta compartida (`PROXY_SECRET`, en Vercel y en Secret Manager; en Terraform, `usar_proxy_secret`, y el
+  orden de carga en el paso 5), y el backend solo cree en esa IP si la
   cabecera secreta es correcta. Esto cierra también el atajo de la URL `run.app`. Es código en los dos lados, con
   pruebas.
 

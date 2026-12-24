@@ -15,7 +15,13 @@ locals {
     "billingbudgets.googleapis.com",
   ]
   # El webhook de la autoridad es opcional y queda apagado: sin el, el aviso es simulado y la app lo dice.
-  secretos = concat(["AUTH_SECRET", "DATABASE_URL"], var.usar_webhook_autoridad ? ["ESCALATION_WEBHOOK_URL"] : [])
+  # PROXY_SECRET (ADR-132) tambien: Terraform administra todas las variables del servicio, y una puesta a mano en
+  # Cloud Run desapareceria en el siguiente apply.
+  secretos = concat(
+    ["AUTH_SECRET", "DATABASE_URL"],
+    var.usar_webhook_autoridad ? ["ESCALATION_WEBHOOK_URL"] : [],
+    var.usar_proxy_secret ? ["PROXY_SECRET"] : []
+  )
 }
 
 data "google_project" "actual" {}

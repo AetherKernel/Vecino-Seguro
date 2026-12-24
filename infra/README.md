@@ -12,7 +12,7 @@ facturación, y ejecutar `terraform apply` sin ella falla o, con ella, empieza a
 | Artifact Registry `vecino-seguro` | Imágenes del backend; conserva las 10 más recientes |
 | Cuenta `vecino-api` | Identidad del servicio: lee sus secretos y, en prod, se conecta a Cloud SQL |
 | Cuenta `github-despliegue` | Identidad del workflow; publica imágenes y actualiza el servicio y el job |
-| Secretos `AUTH_SECRET`, `DATABASE_URL` (y `ESCALATION_WEBHOOK_URL` si se pide) | Vacíos: el valor se carga a mano con `gcloud secrets versions add` |
+| Secretos `AUTH_SECRET`, `DATABASE_URL` (y `ESCALATION_WEBHOOK_URL` o `PROXY_SECRET` si se piden) | Vacíos: el valor se carga a mano con `gcloud secrets versions add` |
 | Servicio Cloud Run `vecino-api` | 1 CPU, 512 MiB, `max_instancias` como tope de gasto, sonda en `/api/salud` |
 | Job Cloud Run `vecino-migrar` | Misma imagen, corre `node dist/migrar.js` antes de cada despliegue |
 | Pool y proveedor WIF `github` | Solo `AetherKernel/Vecino-Seguro` y la rama del entorno; sin llaves JSON |
@@ -36,7 +36,10 @@ crea Terraform: su contraseña quedaría en el estado. Lo crea una persona con `
 `DATABASE_URL` queda `postgresql://<usuario>:<clave>@/vecino?host=/cloudsql/<conexion_cloud_sql>`.
 
 `usar_webhook_autoridad` (apagado por defecto) crea el secreto `ESCALATION_WEBHOOK_URL` y lo pasa al servicio. Sin él,
-el aviso a la autoridad es simulado.
+el aviso a la autoridad es simulado. `usar_proxy_secret` (apagado por defecto) hace lo mismo con `PROXY_SECRET`
+(ADR-132), que deja al backend reconocer la IP real que le manda Vercel. Su valor va primero en Vercel (Production) y
+después en Secret Manager: si solo lo tiene el backend, todas las peticiones comparten un mismo cupo. Cualquier
+variable que se ponga a mano en Cloud Run la borra el siguiente `apply`; por eso estas dos pasan por Terraform.
 
 Lo que falta antes de que producción use el backend está en
 [docs/DIA-26.md](../docs/DIA-26.md#requisitos-de-código-antes-de-empezar).
