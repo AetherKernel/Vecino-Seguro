@@ -54,8 +54,14 @@ describe("accesibilidad", () => {
     expect(Number(tam?.[1])).toBeGreaterThanOrEqual(24);
   });
 
-  it("la barra de pestanas y los pies de pagina usan 12 px como minimo", () => {
-    expect(leer("src/components/navegacion/BarraPestanas.tsx")).not.toMatch(/text-\[1[01]px\]/);
-    expect(leer("src/app/layout.tsx")).not.toMatch(/text-\[1[01]px\]/);
+  it.each([
+    "src/components/navegacion/BarraPestanas.tsx",
+    "src/app/layout.tsx",
+    "src/app/error.tsx",
+    "src/components/consentimiento/PuertaConsentimiento.tsx",
+    "src/components/cuenta/PreferenciasAvisos.tsx",
+    "src/components/arquitectura/PanelArquitectura.tsx",
+  ])("%s usa 12 px como mínimo", (ruta) => {
+    expect(leer(ruta)).not.toMatch(/text-\[(\d|1[01])px\]/);
   });
 });

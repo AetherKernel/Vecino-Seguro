@@ -48,7 +48,7 @@ export function PreferenciasAvisos() {
           onCambio={(v) => void cambiar({ notificaciones, correoNovedades: v })}
         />
       </Tarjeta>
-      <p className="mt-2 text-[11px] leading-relaxed text-tenue">
+      <p className="mt-2 text-xs leading-relaxed text-tenue">
         Todavía no enviamos notificaciones ni correos: aquí queda lo que elegiste para cuando
         empecemos.
       </p>

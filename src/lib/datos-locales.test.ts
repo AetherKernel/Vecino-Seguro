@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   borrarClavesDeLaApp,
   borrarDatosLocales,
@@ -47,6 +47,20 @@ describe("datos locales", () => {
       removeItem: () => undefined,
     };
     expect(borrarDatosLocales([bloqueado])).toBe(false);
+  });
+});
+
+describe("con el almacenamiento bloqueado por el navegador", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("ni mirar ni borrar lanzan: la pantalla de borrado no se cae y puede decirlo", () => {
+    vi.stubGlobal("window", {
+      get localStorage(): Storage {
+        throw new DOMException("The operation is insecure.", "SecurityError");
+      },
+    });
+    expect(hayDatosLocales()).toBeNull();
+    expect(borrarDatosLocales()).toBe(false);
   });
 });
 

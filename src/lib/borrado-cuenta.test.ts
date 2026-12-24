@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { borrarDelTelefono, terminarBorrado } from "./borrado-cuenta";
+import { borrarDelTelefono, haySesionAbierta, TELEFONO_SIN_BORRAR, terminarBorrado } from "./borrado-cuenta";
 import { CABEZA_INICIAL } from "./registro/cadena-local";
 import type { EstadoLocal, ReporteLocal } from "./registro/local";
 import { crearAdaptadorSimulado } from "./registro/simulado";
@@ -8,6 +9,7 @@ import type { Identidad } from "./tipos";
 function pasos(
   cerrarSesion: (() => Promise<unknown>) | null,
   revocar: () => Promise<unknown> = () => Promise.resolve(),
+  sePuedeBorrar = true,
 ) {
   const orden: string[] = [];
   return {
@@ -18,7 +20,10 @@ function pasos(
         return revocar();
       },
       vaciarCirculo: () => void orden.push("circulo"),
-      borrarLocales: () => void orden.push("locales"),
+      borrarLocales: () => {
+        orden.push("locales");
+        return sePuedeBorrar;
+      },
       cerrarSesion: cerrarSesion
         ? () => {
             orden.push("sesion");
@@ -48,6 +53,16 @@ describe("terminarBorrado", () => {
     expect(await terminarBorrado(p)).toBe("sesion_abierta");
     expect(orden).toEqual(["revocar", "circulo", "locales", "sesion"]);
   });
+
+  it.each([
+    ["con sesión", () => Promise.resolve()],
+    ["sin sesión", null],
+  ])("si el navegador no deja borrar, %s no cierra nada ni llega a «Listo»", async (_caso, cerrar) => {
+    const { orden, pasos: p } = pasos(cerrar, undefined, false);
+    expect(await terminarBorrado(p)).toBe("sin_borrar");
+    expect(orden).toEqual(["revocar", "circulo", "locales"]);
+    expect(TELEFONO_SIN_BORRAR).toContain("no nos dejó borrar");
+  });
 });
 
 describe("terminarBorrado: cortar los vínculos no impide borrar", () => {
@@ -70,6 +85,36 @@ describe("terminarBorrado: cortar los vínculos no impide borrar", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("haySesionAbierta: preguntar otra vez antes de borrar sin entrar", () => {
+  it("solo dice que sí con una sesión; sin ella o si falla la red, se puede seguir", async () => {
+    expect(await haySesionAbierta(async () => ({ user: {} }))).toBe(true);
+    expect(await haySesionAbierta(async () => null)).toBe(false);
+    expect(await haySesionAbierta(() => Promise.reject(new TypeError("Failed to fetch")))).toBe(false);
+  });
+
+  it("si nadie responde, no deja a la persona esperando", async () => {
+    vi.useFakeTimers();
+    try {
+      const respuesta = haySesionAbierta(() => new Promise(() => undefined));
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(await respuesta).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("con sesión se recarga sin borrar, y un error no deja la pantalla en «Borrando…»", () => {
+    const f = readFileSync(
+      new URL("../components/cuenta/BorrarSoloTelefono.tsx", import.meta.url),
+      "utf8",
+    ).replaceAll("\r\n", "\n");
+    expect(f).toMatch(
+      /if \(await haySesionAbierta\(getSession\)\) \{[^}]*recargar\(\);\s*return;\s*\}\s*const fin = await terminarBorrado/,
+    );
+    expect(f).toMatch(/\} catch \{\s*setProblema\([^)]*\);\s*\}\s*setBorrando\(false\);/);
   });
 });
 
@@ -149,6 +194,13 @@ describe("borrarDelTelefono", () => {
     expect(t.leer()?.reportes.map((r) => r.id)).toEqual(["madre"]);
     expect(t.leer()?.reportes[0]?.corroboradores).toEqual(["0xddd"]);
     expect(Object.keys(t.leer()?.consentimientos ?? {})).toEqual(["0xbbb"]);
+  });
+
+  it("dice si el navegador dejó borrar; si no, no repone nada encima", () => {
+    const t = telefono([reporte("madre", MADRE), reporte("hijo", HIJO)]);
+    expect(t.borrar(true, false)).toBe(false);
+    expect(t.leer()?.reportes.map((r) => r.id)).toEqual(["madre", "hijo"]);
+    expect(t.borrar(true)).toBe(true);
   });
 
   it("si no hay nada de nadie más, no queda nada (V2-001)", () => {

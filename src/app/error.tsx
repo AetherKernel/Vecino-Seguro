@@ -53,7 +53,7 @@ export default function ErrorApp({
         {estado === "sin_red" ? "Todavía no hay conexión." : null}
       </p>
       {error.digest ? (
-        <p className="mt-3 font-mono text-[11px] text-tenue">ref: {error.digest}</p>
+        <p className="mt-3 font-mono text-xs text-tenue">ref: {error.digest}</p>
       ) : null}
 
       <FilaBotones className="mt-6 w-full max-w-xs">

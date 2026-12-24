@@ -27,7 +27,7 @@ export function hechosDePrivacidad(modoApi: boolean): readonly string[] {
       ? "Tus avisos, tus confirmaciones y las denuncias que hagas se guardan en nuestro servidor con tu alias, sin tu nombre ni tu correo. Puedes borrarlos desde «Borrar mi cuenta». También guardamos qué versión de los términos aceptaste y tus dos casillas opcionales (notificaciones y novedades por correo)."
       : "Tus reportes y tu alias se guardan en este teléfono; no llegan a un servidor nuestro. Puedes borrarlos cuando quieras.",
     "La app redondea la ubicación de un aviso a unos 100 m antes de guardarla: se ve tu manzana, no tu casa. Los avisos guardados antes de esta versión pueden tener la ubicación a unos 11 m; puedes borrarlos.",
-    "La foto se comprime y pierde sus datos ocultos (como el GPS) antes de guardarse.",
+    "La foto se comprime y pierde sus datos ocultos (como el GPS) antes de guardarse. Aun así puede mostrar caras, placas y fachadas: cuida lo que fotografías.",
     "Tu lista del Círculo y sus teléfonos se guardan solo en este teléfono. Si compartes tu ubicación exacta con tu Círculo (ahí no se redondea, a diferencia de los avisos), un mensaje cifrado pasa por nuestro servidor: nosotros no podemos leerlo, en menos de 15 minutos deja de entregarse y se elimina en la siguiente limpieza del servidor. El registro del vínculo (un código, sin nombres ni ubicación) se elimina del mismo modo tras 30 días sin actividad.",
     "La ubicación para los hospitales cercanos se calcula en tu teléfono y no se envía. El mapa base lo sirve un tercero (OpenFreeMap; en navegadores sin WebGL2, OpenStreetMap), que ve la zona que miras y tu dirección IP; no recibe tus avisos.",
     "Entrar con Google nos da tu nombre, tu correo y tu foto. Se guardan cifrados en una cookie de tu dispositivo y no se publican.",
@@ -59,6 +59,18 @@ export function textoConfirmarBorrado(modoApi: boolean): string {
   return modoApi
     ? "Se borran tus avisos, tus confirmaciones, los reportes que hiciste sobre avisos ajenos y lo que aceptaste; y de este teléfono, tu Círculo y tu alias. No se pueden recuperar. Tu cuenta de Google no se toca."
     : "Se borran tus reportes, tus confirmaciones, tu Círculo, tu alias y lo que la app recuerda en este teléfono. No se pueden recuperar. Tu cuenta de Google no se toca.";
+}
+
+/**
+ * Lo que dice la confirmación de «Borrar solo lo de este teléfono», sin sesión: no se sabe de quién
+ * es cada cosa, así que también se va lo de otras personas que lo usaron.
+ */
+export function textoConfirmarBorradoTelefono(modoApi: boolean): string {
+  return `Se borra todo lo que la app guardó en este teléfono, también si lo usó otra persona: los reportes guardados aquí, el Círculo, el alias y lo que recuerda. No se puede recuperar.${
+    modoApi
+      ? " Los avisos que están en nuestro servidor siguen ahí: para borrarlos, entra con Google."
+      : ""
+  }`;
 }
 
 /** Lo que «Borrar mi cuenta» no alcanza. Fuente: `datos-locales.ts`, `backend/migrations`. */
