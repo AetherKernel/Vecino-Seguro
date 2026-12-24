@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  CORREGIDOS,
   EXCLUIDOS,
   NO_ATIENDE_URGENCIAS,
-  PUNTOS_CORREGIDOS,
 } from "../../scripts/correcciones-hospitales.mjs";
 import {
   anexoDe,
@@ -97,7 +97,7 @@ describe("numeroMarcable", () => {
       .map((h) => h.telefono)
       .sort();
     expect(sinBoton).toEqual(
-      ["+511 01 2831689", "01-", "01-52271664", "01-6196000 - 3149", "051", "051-2016500", "ACTUALIZAR"].sort(),
+      ["+511 01 2831689", "01-", "01-52271664", "01-6196000 - 3149", "051", "ACTUALIZAR"].sort(),
     );
   });
 });
@@ -181,10 +181,33 @@ describe("correcciones revisadas a mano", () => {
     ).toEqual([]);
   });
 
-  it("los puntos corregidos son los de los datos", () => {
-    for (const [id, punto] of Object.entries(PUNTOS_CORREGIDOS)) {
-      expect(todos.find((h) => h.id === id), id).toMatchObject(punto);
+  it("los datos corregidos son los del archivo", () => {
+    for (const [id, campos] of Object.entries(CORREGIDOS)) {
+      expect(todos.find((h) => h.id === id), id).toMatchObject(campos);
     }
+  });
+
+  it.each([
+    ["Dos de Mayo", "+5113280028"],
+    ["Daniel A. Carrión", "+5116147474"],
+    ["Edgardo Rebagliati", null],
+    ["Guillermo Almenara", "+5113242983"],
+    ["Alberto Sabogal", null],
+    ["Sergio E. Bernales", "+5115580186"],
+    ["Arzobispo Loayza", null],
+    ["Cayetano Heredia", null],
+    ["Hipólito Unanue", null],
+    ["Instituto Nacional de Enfermedades Neoplásicas", "+5112016500"],
+    ["Instituto Nacional de Salud del Niño", "+5113300066"],
+  ])("%s tiene telefono para llamar, distrito y horario", (nombre, numero) => {
+    const fichas = todos.filter((h) => h.nombre.includes(nombre));
+    expect(fichas.length, nombre).toBeGreaterThan(0);
+    const [ficha] = fichas;
+    const marcable = numeroMarcable(ficha!.telefono);
+    expect(marcable).toMatch(/^\+51/);
+    if (numero) expect(marcable).toBe(numero);
+    expect(ficha!.distrito).toBeTruthy();
+    expect(ficha!.horario).toBeTruthy();
   });
 
   it("el Hospital Augusto B. Leguia sale una sola vez, con los datos de RENIPRESS", () => {

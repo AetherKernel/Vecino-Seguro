@@ -7,7 +7,8 @@
  *   1. RENIPRESS (SUSALUD) en datosabiertos.gob.pe: el conjunto "Registro Nacional de
  *      Entidades Prestadoras de Servicios de Salud - RENIPRESS" (licencia ODC-By), un CSV por
  *      mes. Se usan los establecimientos con estado ACTIVO, con internamiento o categoria
- *      I-4 o superior, y con coordenadas. NO se copia nada que no se muestre.
+ *      I-4 o superior. Si no traen coordenadas, el punto lo pone OpenStreetMap cuando el nombre
+ *      coincide (`ubicarConOsm`); si no, no entran. NO se copia nada que no se muestre.
  *   2. OpenStreetMap (Overpass): amenity=hospital, healthcare=hospital y amenity=clinic con
  *      emergency=yes. Datos de ODbL: (c) colaboradores de OpenStreetMap.
  *
@@ -30,7 +31,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { corregirHospitales } from "./correcciones-hospitales.mjs";
+import { corregirHospitales, ubicarConOsm } from "./correcciones-hospitales.mjs";
 import { restaurarTildes } from "./tildes-hospitales.mjs";
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -140,7 +141,7 @@ const INSTITUCIONES = {
   PRIVADO: "Privado",
   "GOBIERNO REGIONAL": "Gobierno Regional",
   "SANIDAD DE LA POLICIA NACIONAL DEL PERU": "Sanidad PNP",
-  "SANIDAD DEL EJERCITO DEL PERU": "Sanidad del Ejercito",
+  "SANIDAD DEL EJERCITO DEL PERU": "Sanidad del Ejército",
   "SANIDAD DE LA MARINA DE GUERRA DEL PERU": "Sanidad de la Marina",
   "SANIDAD DE LA FUERZA AEREA DEL PERU": "Sanidad de la FAP",
 };
@@ -188,7 +189,7 @@ function leerRenipress(ruta) {
     if (/^(II|III)-E$/.test(categoria) && !es24Horas(limpiar(f[c.horario]))) continue;
     const lat = numero(f[c.lat]);
     const lon = numero(f[c.lon]);
-    if (lat === null || lon === null || !dentroDeLima(lat, lon)) continue;
+    const conPunto = lat !== null && lon !== null && dentroDeLima(lat, lon);
     salida.push({
       id: `renipress-${limpiar(f[c.codigo])}`,
       nombre: conTipo(titulo(f[c.nombre]), f[c.clasificacion]),
@@ -199,8 +200,8 @@ function leerRenipress(ruta) {
       direccion: sinRepetidas(titulo(f[c.direccion])),
       telefono: limpiar(f[c.telefono]) || null,
       horario: limpiar(f[c.horario]) || null,
-      lat: Math.round(lat * 1e6) / 1e6,
-      lon: Math.round(lon * 1e6) / 1e6,
+      lat: conPunto ? Math.round(lat * 1e6) / 1e6 : null,
+      lon: conPunto ? Math.round(lon * 1e6) / 1e6 : null,
       fuentes: ["renipress"],
     });
   }
@@ -263,8 +264,11 @@ function combinar(renipress, osm) {
   return resultado;
 }
 
-const renipress = corregirHospitales(leerRenipress(resolve(argumento("renipress"))));
 const osm = corregirHospitales(leerOsm(resolve(argumento("osm"))));
+const renipress = ubicarConOsm(
+  corregirHospitales(leerRenipress(resolve(argumento("renipress")))),
+  osm,
+);
 const lista = combinar(renipress, osm)
   .map((h) => ({
     ...h,
