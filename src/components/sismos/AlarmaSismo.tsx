@@ -43,16 +43,17 @@ function marcarAlarmado(sismoId: string): void {
 
 export function AlarmaSismo() {
   const { alertaActiva, responder } = useSismosOficiales();
-  const vibrado = useRef(false);
+  /** El último sismo por el que vibró, y no un sí o no: una réplica fuerte también tiene que avisar. */
+  const vibrado = useRef<string | null>(null);
 
   // Vibracion al aparecer la alerta, una vez por sismo. Nunca es la unica senal:
   // iOS Safari no la soporta, y por eso la tarjeta ocupa la parte alta de la pantalla.
   useEffect(() => {
-    if (!alertaActiva || vibrado.current) return;
+    if (!alertaActiva || vibrado.current === alertaActiva.sismo.id) return;
     if (yaAlarmado(alertaActiva.sismo.id)) return;
 
     marcarAlarmado(alertaActiva.sismo.id);
-    vibrado.current = true;
+    vibrado.current = alertaActiva.sismo.id;
     if ("vibrate" in navigator) navigator.vibrate([260, 120, 260]);
   }, [alertaActiva]);
 
