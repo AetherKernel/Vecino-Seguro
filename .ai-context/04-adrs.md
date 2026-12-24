@@ -66,10 +66,13 @@ El backend de Ensayo corre en Vercel, dentro del mismo proyecto de Next.js; Clou
 Un verde fijo para «hecho», aparte del color de marca (propuesta). Amplía lo que ADR-118 no deja cambiar a ningún estilo.
 
 ## ADR-126
-Asfalto pasa a ser el estilo de fábrica y la marca pasa de verde menta a ámbar (propuesta). Cambia de ADR-118 el estilo por defecto y los tonos de Noche, Día y Asfalto; el logo lleva siempre los mismos dos colores.
+Asfalto pasa a ser el estilo de fábrica y la marca pasa de verde menta a ámbar (propuesta). Cambia de ADR-118 el estilo por defecto y los tonos de Noche, Día y Asfalto.
 
 ## ADR-127
 Si falla una navegación, el service worker muestra una página propia con el 105, el 116 y el 106 (propuesta). Amplía el ADR-112.
 
 ## ADR-128
 Las categorías se reconocen por su icono (puntos del mapa y filtros) y el ámbar relleno queda para actuar; los contactos del Círculo van con el color del texto y «Simulado» y «Solo en tu teléfono», en gris (propuesta).
+
+## ADR-129
+El logo de la app es el Hexágono Farola del núcleo de marca, con sus SVG tal cual; el escudo deja de usarse. Reemplaza lo que ADR-126 decía del logo.

@@ -3423,6 +3423,54 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "Confirmar en pantalla el tamaño de los puntos con icono y que «Simulado» en gris siga notándose lo suficiente."
+    },
+    {
+      "id": "ADR-129",
+      "titulo": "El logo de la app es el Hexágono Farola del núcleo de marca y el escudo deja de usarse",
+      "fecha": "2026-12-24",
+      "autor": "IA+Humano",
+      "estado": "aceptada",
+      "contexto": "El núcleo de marca pasó a su regla de logo 1.3.0: el Hexágono Farola, con ocho SVG, y prohíbe los escudos porque recuerdan a la Policía. La app mostraba un escudo en la portada, la landing, la barra lateral, la espera de acceso y los iconos, y la imagen para compartir dibujaba unas letras «VS» que no son la marca. José vio Ensayo el 2026-12-24 y pidió que la app siga el Design System, logo incluido, para que cuadre con las publicaciones.",
+      "opciones": [
+        {
+          "nombre": "Cambiar solo el color del escudo a ámbar",
+          "descartada_porque": "Es lo que hizo ADR-126. El dibujo seguía siendo un escudo, que el núcleo prohíbe, y no coincide con las publicaciones."
+        },
+        {
+          "nombre": "Dibujar el hexágono como un icono más, con el color del estilo elegido",
+          "descartada_porque": "El núcleo no permite redibujarlo, y tomaría los colores de cada estilo."
+        },
+        {
+          "nombre": "Usar los SVG del logotipo con el nombre",
+          "descartada_porque": "El nombre va como texto en Archivo y no como trazos: cargado como imagen sale con otra letra. Además, el nombre ya está escrito al lado en todos los sitios."
+        },
+        {
+          "nombre": "Usar la versión de una tinta en Alto contraste",
+          "descartada_porque": "No hace falta: el ámbar da 7.8:1 sobre el hexágono, y el borde 3.4:1 sobre el fondo negro."
+        }
+      ],
+      "decision": "Reemplaza lo que ADR-126 decía del logo. src/components/ui/SimboloMarca.tsx muestra el isotipo con los SVG del núcleo, copiados sin cambios en public/marca: simbolo-negativo sobre los estilos oscuros y simbolo-positivo sobre los claros, elegido en globals.css con data-esquema, antes de pintar. Mide 28 px o más, deja libre la mitad de su altura y lleva el nombre escrito al lado. icon.svg e icono.svg son simbolo-negativo; favicon.ico, los PNG de 192 y 512, el de iPhone (apple-icon.png) y uno aparte para el recorte de Android (icono-maskable-512.png) salen del mismo SVG sobre #0f1729. La imagen para compartir usa el isotipo en lugar de «VS». El icono de escudo se quita de Icono.tsx. Una prueba compara los SVG de la app con los del núcleo.",
+      "consecuencias": [
+        "El logo no cambia con el estilo, tampoco con uno propio.",
+        "Cambiar el logo es cambiar los SVG del núcleo, copiarlos y volver a generar los PNG y el favicon; si solo se hace una parte de los SVG, falla una prueba. Los PNG no los vigila ninguna.",
+        "En Asfalto, el borde del hexágono da 2.9:1 contra el fondo, algo menos de 3:1. Se deja así: es el dibujo oficial, lo que se reconoce es la V ámbar (7.8:1) y el nombre está escrito al lado.",
+        "Los teléfonos con la app instalada pueden mostrar el icono anterior un tiempo.",
+        "La app de Android toma el icono nuevo solo cuando esta versión esté en la dirección pública."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: volver a poner los archivos y el icono anteriores.",
+      "criterios_rubrica": [
+        "ux"
+      ],
+      "evidencia": [
+        "docs/design-system/marca/03-logo.md",
+        "public/marca/simbolo-negativo.svg",
+        "src/components/ui/SimboloMarca.tsx",
+        "src/components/ui/marca.test.ts",
+        "src/app/opengraph-image.tsx"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "José: mirar el logo en Ensayo, en un teléfono y con la app instalada. La regla de logo del núcleo sigue marcada como borrador. Kiara mantiene el Design System y tiene que enterarse de que su copia del repo se actualizó."
     }
   ]
 }

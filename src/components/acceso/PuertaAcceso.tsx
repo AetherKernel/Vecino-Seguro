@@ -7,6 +7,7 @@ import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Icono } from "@/components/ui/Icono";
+import { SimboloMarca } from "@/components/ui/SimboloMarca";
 import { LogoGoogle } from "@/components/ui/LogoGoogle";
 import { rutaRequiereSesion } from "@/lib/acceso";
 
@@ -55,9 +56,7 @@ function mensajeDeError(codigo: string): string {
 function Cargando() {
   return (
     <div className="grid min-h-dvh place-items-center bg-fondo" aria-busy="true">
-      <span className="grid h-14 w-14 motion-safe:animate-pulse place-items-center rounded-2xl bg-logo-fondo text-logo">
-        <Icono nombre="escudo" className="h-8 w-8" />
-      </span>
+      <SimboloMarca className="h-14 w-14 motion-safe:animate-pulse" />
       <span className="sr-only">Cargando</span>
     </div>
   );

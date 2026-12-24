@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { FilaBotones } from "@/components/ui/Boton";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Icono } from "@/components/ui/Icono";
+import { SimboloMarca } from "@/components/ui/SimboloMarca";
 import { Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { EnlacesLegales } from "@/components/legal/EnlacesLegales";
 import { CONFIG } from "@/lib/config";
@@ -79,9 +80,11 @@ export default function PaginaLanding() {
   return (
     <div className="space-y-8 pb-4">
       <header className="px-4 pt-8">
-        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-logo-fondo text-logo">
-          <Icono nombre="escudo" className="h-7 w-7" />
-        </span>
+        {/* Desde `md` la marca ya está en la barra lateral. */}
+        <div className="flex items-center gap-4 md:hidden">
+          <SimboloMarca className="h-8 w-8" />
+          <p className="text-lg font-semibold tracking-tight text-texto">Vecino Seguro</p>
+        </div>
 
         <h1 className="mt-4 text-3xl font-semibold leading-tight tracking-tight text-texto">
           Tu cuadra, más atenta. Sin dar tu nombre.

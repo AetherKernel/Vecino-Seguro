@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { cargarMapLibre } from "@/lib/mapa/biblioteca";
 import { puedePrecargar } from "@/lib/mapa/conexion";
@@ -19,6 +19,9 @@ import { soportaWebGL2 } from "@/lib/mapa/webgl";
  */
 export function PrecargaMapa() {
   const { estilo } = useEstilo();
+  // El estilo guardado llega después del primer dibujo: se lee al descargar, no al montar.
+  const mapaBase = useRef(estilo.mapaBase);
+  mapaBase.current = estilo.mapaBase;
   useEffect(() => {
     if (!puedePrecargar() || !soportaWebGL2()) return;
     let cancelado = false;
@@ -27,7 +30,7 @@ export function PrecargaMapa() {
     let id: number | undefined;
     const trabajo = () => {
       if (cancelado) return;
-      precalentarEstilo(urlEstiloMapa(estilo.mapaBase));
+      precalentarEstilo(urlEstiloMapa(mapaBase.current));
       // Lo mismo que importa la pantalla del mapa: así sus archivos ya están en la caché.
       void import("./MapaMapLibre").catch(() => undefined);
       void cargarMapLibre().catch(() => undefined);
@@ -48,7 +51,6 @@ export function PrecargaMapa() {
       }
     };
     // Una sola vez por visita a Inicio.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return null;
 }

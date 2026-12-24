@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**83 decisiones registradas · 39 esperan validacion humana**
+**84 decisiones registradas · 40 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -49,6 +49,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-126 | Asfalto pasa a ser el estilo de fábrica y la marca pasa de verde menta a ámbar | Confirmar Asfalto como estilo de fábrica y ver en pantalla Noche y Día en ámbar, los parques del mapa en pardo y el parecido entre la marca, los avisos e Infraestructura. Confirmar también que quien tocó Noche sin cambiar antes de estilo pase a Asfalto. |
 | ADR-127 | Si falla una navegación, el service worker muestra una página propia con el 105, el 116 y el 106 | Probar en un Android y un iPhone reales: abrir la app con red, activar el modo avión, tocar una pestaña, llamar desde la página y volver con «Reintentar». Confirmar también que entrar con Google sigue igual. |
 | ADR-128 | Las categorías se reconocen por su icono, y el ámbar relleno queda para actuar | Confirmar en pantalla el tamaño de los puntos con icono y que «Simulado» en gris siga notándose lo suficiente. |
+| ADR-129 | El logo de la app es el Hexágono Farola del núcleo de marca y el escudo deja de usarse | José: mirar el logo en Ensayo, en un teléfono y con la app instalada. La regla de logo del núcleo sigue marcada como borrador. Kiara mantiene el Design System y tiene que enterarse de que su copia del repo se actualizó. |
 
 ## Indice
 
@@ -137,6 +138,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-126](#adr-126) | Asfalto pasa a ser el estilo de fábrica y la marca pasa de verde menta a ámbar | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-127](#adr-127) | Si falla una navegación, el service worker muestra una página propia con el 105, el 116 y el 106 | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-128](#adr-128) | Las categorías se reconocen por su icono, y el ámbar relleno queda para actuar | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
+| [ADR-129](#adr-129) | El logo de la app es el Hexágono Farola del núcleo de marca y el escudo deja de usarse | IA+Humano | aceptada | alta | Producto y UX |
 
 ---
 
@@ -2778,3 +2780,38 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/mapa/marcas.ts`, `src/lib/mapa/marcas.test.ts`, `src/components/mapa/mapcn/mapa.tsx`, `src/components/mapa/MapaLeaflet.tsx`, `src/components/ui/GrupoChips.tsx`, `src/components/ui/Etiqueta.tsx`
 
 > **Necesita decision humana:** Confirmar en pantalla el tamaño de los puntos con icono y que «Simulado» en gris siga notándose lo suficiente.
+
+---
+
+## ADR-129
+
+### El logo de la app es el Hexágono Farola del núcleo de marca y el escudo deja de usarse
+
+`2026-12-24` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** El núcleo de marca pasó a su regla de logo 1.3.0: el Hexágono Farola, con ocho SVG, y prohíbe los escudos porque recuerdan a la Policía. La app mostraba un escudo en la portada, la landing, la barra lateral, la espera de acceso y los iconos, y la imagen para compartir dibujaba unas letras «VS» que no son la marca. José vio Ensayo el 2026-12-24 y pidió que la app siga el Design System, logo incluido, para que cuadre con las publicaciones.
+
+**Alternativas descartadas.**
+
+- *Cambiar solo el color del escudo a ámbar* — Es lo que hizo ADR-126. El dibujo seguía siendo un escudo, que el núcleo prohíbe, y no coincide con las publicaciones.
+- *Dibujar el hexágono como un icono más, con el color del estilo elegido* — El núcleo no permite redibujarlo, y tomaría los colores de cada estilo.
+- *Usar los SVG del logotipo con el nombre* — El nombre va como texto en Archivo y no como trazos: cargado como imagen sale con otra letra. Además, el nombre ya está escrito al lado en todos los sitios.
+- *Usar la versión de una tinta en Alto contraste* — No hace falta: el ámbar da 7.8:1 sobre el hexágono, y el borde 3.4:1 sobre el fondo negro.
+
+**Decision.** Reemplaza lo que ADR-126 decía del logo. src/components/ui/SimboloMarca.tsx muestra el isotipo con los SVG del núcleo, copiados sin cambios en public/marca: simbolo-negativo sobre los estilos oscuros y simbolo-positivo sobre los claros, elegido en globals.css con data-esquema, antes de pintar. Mide 28 px o más, deja libre la mitad de su altura y lleva el nombre escrito al lado. icon.svg e icono.svg son simbolo-negativo; favicon.ico, los PNG de 192 y 512, el de iPhone (apple-icon.png) y uno aparte para el recorte de Android (icono-maskable-512.png) salen del mismo SVG sobre #0f1729. La imagen para compartir usa el isotipo en lugar de «VS». El icono de escudo se quita de Icono.tsx. Una prueba compara los SVG de la app con los del núcleo.
+
+**Consecuencias.**
+
+- El logo no cambia con el estilo, tampoco con uno propio.
+- Cambiar el logo es cambiar los SVG del núcleo, copiarlos y volver a generar los PNG y el favicon; si solo se hace una parte de los SVG, falla una prueba. Los PNG no los vigila ninguna.
+- En Asfalto, el borde del hexágono da 2.9:1 contra el fondo, algo menos de 3:1. Se deja así: es el dibujo oficial, lo que se reconoce es la V ámbar (7.8:1) y el nombre está escrito al lado.
+- Los teléfonos con la app instalada pueden mostrar el icono anterior un tiempo.
+- La app de Android toma el icono nuevo solo cuando esta versión esté en la dirección pública.
+
+**Costo de revertir.** Bajo: volver a poner los archivos y el icono anteriores.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `docs/design-system/marca/03-logo.md`, `public/marca/simbolo-negativo.svg`, `src/components/ui/SimboloMarca.tsx`, `src/components/ui/marca.test.ts`, `src/app/opengraph-image.tsx`
+
+> **Necesita decision humana:** José: mirar el logo en Ensayo, en un teléfono y con la app instalada. La regla de logo del núcleo sigue marcada como borrador. Kiara mantiene el Design System y tiene que enterarse de que su copia del repo se actualizó.
