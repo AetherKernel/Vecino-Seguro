@@ -445,7 +445,7 @@ describe("QA de la integración a006af1 (V2-040 a V2-044)", () => {
   it("los chips de categoría dicen cuál está activo, también «Todo» (V2-041)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
     // `aria-pressed` lo pone GrupoChips en cada opción (`ui/controles.test.ts` lo comprueba al dibujarlo).
-    expect(f).toMatch(/\{ valor: "todo", texto: `Todo \(/);
+    expect(f).toMatch(/\{ valor: "todo", texto: conMarca\(filtro === null, `Todo \(/);
     expect(f).toContain('valor={filtro ?? "todo"}');
     expect(f).toContain("alQuitar={() => setFiltro(null)}");
   });
@@ -499,6 +499,15 @@ describe("QA sobre la integración del 24 de diciembre", () => {
     expect(leer("../app/globals.css")).toMatch(/^\.recuadro-mapa:has\(\[data-fallo-mapa\]\) \{[^}]*height: auto;/m);
   });
 
+  it("el chip de ubicación sube solo en pantallas angostas, no con letra grande (V2-060)", () => {
+    expect(leer("../app/globals.css")).toMatch(
+      /@media \(max-width: 359px\) \{\s*\.recuadro-mapa \.chip-ubicacion \{\s*bottom: 96px;/,
+    );
+    expect(leer("../app/globals.css")).toMatch(
+      /@media \(max-width: 10\.9375rem\) \{\s*\.recuadro-mapa \.chip-ubicacion \{\s*display: none;/,
+    );
+  });
+
   it("si tras borrar no se pudo cerrar la sesión, se vuelve a preguntar por los Términos (V2-049)", () => {
     const f = leer("./proveedores/AppProvider.tsx");
     expect(f).toMatch(/setAceptado\(null\);[^;]*consentimientoDe\.current = null;\s*await recargar\(\);/);
@@ -520,6 +529,33 @@ describe("QA sobre la integración del 24 de diciembre", () => {
   it("textos: «donde está» sin tilde y sin prometer sismos donde no hay (V2-052, V2-044)", () => {
     expect(leer("./circulo/PanelCirculo.tsx")).toContain("cerca de donde está.");
     expect(leer("../app/page.tsx")).toContain('CONFIG.haySismos ? "Avisos y sismos cerca" : "Avisos cerca"');
+  });
+
+  it("un celular en horizontal conserva la barra de abajo, y todo lo que depende de ella cambia a la vez (V2-062)", () => {
+    expect(leer("../app/globals.css")).toContain(
+      "@custom-variant lateral (@media (min-width: 48rem) and (min-height: 30rem), @media (min-width: 64rem));",
+    );
+    expect(leer("./navegacion/BarraPestanas.tsx")).not.toMatch(/\bmd:/);
+    expect(leer("../app/layout.tsx")).toContain('className="lateral:pl-60"');
+    expect(leer("../app/layout.tsx")).not.toMatch(/\bmd:(pl|pb|mt)-/);
+    for (const p of ["../app/page.tsx", "../app/landing/page.tsx"]) expect(leer(p), p).toContain(" lateral:hidden");
+    expect(leer("./ui/AvisosBreves.tsx")).toContain("lateral:left-64");
+  });
+
+  it("el filtro elegido lleva un visto y no va en azul: «info» queda para lo pendiente (C9, ADR-128)", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f).not.toContain('tono="info"\n              desplaza');
+    expect(f.match(/texto: conMarca\(/g)).toHaveLength(3);
+    expect(f).toMatch(/const conMarca = [\s\S]{0,120}nombre="check"/);
+    expect(leer("./inicio/UltimoSismo.tsx")).not.toContain("text-info");
+    expect(leer("./circulo/PanelCirculo.tsx")).not.toContain("border-info/40");
+    expect(leer("./arquitectura/PanelArquitectura.tsx").match(/text-info/g)).toHaveLength(1);
+  });
+
+  it("girar la tablet a mitad de «Reportar este aviso» no borra lo escrito", () => {
+    const f = leer("./reportes/ReportarAviso.tsx");
+    expect(f).toContain("useState(previo?.detalle ?? \"\")");
+    expect(f).toContain("borrador = { idReporte, motivo, detalle }");
   });
 
   it("en 192 px Inicio no se desborda y las cinco pestañas caben (V2-063)", () => {

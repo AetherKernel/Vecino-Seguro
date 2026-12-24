@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { CampoArea } from "@/components/ui/Campo";
@@ -15,12 +15,24 @@ const ETIQUETAS: Record<MotivoDenuncia, string> = {
   otro: "Otro motivo",
 };
 
+/**
+ * Lo que se está escribiendo. Fuera del componente porque, al girar una tablet, el detalle pasa de la
+ * hoja al panel del mapa y se monta de nuevo. Solo vive en memoria: no se guarda en el teléfono.
+ */
+let borrador: { idReporte: string; motivo: MotivoDenuncia | null; detalle: string } | null = null;
+
 /** "Reportar este aviso" en el aviso de otro vecino (ADR-108). */
 export function ReportarAviso({ idReporte }: { idReporte: string }) {
   const { denunciar } = useApp();
-  const [abierto, setAbierto] = useState(false);
-  const [motivo, setMotivo] = useState<MotivoDenuncia | null>(null);
-  const [detalle, setDetalle] = useState("");
+  const [previo] = useState(() => (borrador?.idReporte === idReporte ? borrador : null));
+  const [abierto, setAbierto] = useState(previo !== null);
+  const [motivo, setMotivo] = useState<MotivoDenuncia | null>(previo?.motivo ?? null);
+  const [detalle, setDetalle] = useState(previo?.detalle ?? "");
+  useEffect(() => {
+    if (abierto) borrador = { idReporte, motivo, detalle };
+    // Enviado o cancelado: no vuelve a salir. El de otro aviso no se toca.
+    else if (borrador?.idReporte === idReporte) borrador = null;
+  }, [abierto, detalle, idReporte, motivo]);
   const [enviando, setEnviando] = useState(false);
   const [respuesta, setRespuesta] = useState<{ ok: boolean; mensaje: string } | null>(null);
 

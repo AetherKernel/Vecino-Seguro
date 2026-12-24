@@ -81,7 +81,7 @@ export default function PaginaLanding() {
     <div className="space-y-8 pb-4">
       <header className="px-4 pt-8">
         {/* Desde `md` la marca ya está en la barra lateral. */}
-        <div className="flex items-center gap-4 md:hidden">
+        <div className="flex items-center gap-4 lateral:hidden">
           <SimboloMarca className="h-8 w-8" />
           <p className="text-lg font-semibold tracking-tight text-texto">Vecino Seguro</p>
         </div>

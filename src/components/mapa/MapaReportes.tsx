@@ -34,6 +34,7 @@ import { soportaWebGL2 } from "@/lib/mapa/webgl";
 import { DetalleEnPanel, HojaDetalle } from "@/components/reportes/HojaDetalleBajoDemanda";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { BotonTrafico } from "./BotonTrafico";
+import { EstadoVacio } from "./EstadoVacio";
 import { ListaPorPartes } from "./ListaPorPartes";
 import type { ContactoEnMapa, PropsMapa } from "./tipos";
 import { useEscritorio } from "./useEscritorio";
@@ -123,6 +124,17 @@ const MapaLeaflet = bajoDemanda<PropsMapa>(
   () => import("./MapaLeaflet").then((m) => m.default),
   opcionesMapa,
 );
+
+/** El filtro elegido lleva un visto además del color, igual en las fechas y en las categorías. */
+const conMarca = (elegido: boolean, texto: string): ReactNode =>
+  elegido ? (
+    <>
+      <Icono nombre="check" className="mr-1 h-3.5 w-3.5 shrink-0" />
+      {texto}
+    </>
+  ) : (
+    texto
+  );
 
 /**
  * En el teléfono va una cosa debajo de otra. Desde 1024 px, el mapa a la izquierda a todo el alto y a
@@ -382,10 +394,13 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             {/* Fila 2 (ADR-043): el rango de fechas, debajo del tipo de hallazgo. */}
             <GrupoChips
               etiqueta="Desde cuándo"
-              opciones={RANGOS_FECHA.map((r) => ({ valor: r.id, texto: r.etiqueta, nombre: r.nombre }))}
+              opciones={RANGOS_FECHA.map((r) => ({
+                valor: r.id,
+                texto: conMarca(r.id === rango, r.etiqueta),
+                nombre: r.nombre,
+              }))}
               valor={rango}
               onCambio={setRango}
-              tono="info"
               desplaza
               className="pointer-events-auto order-2 [@media(max-height:500px)]:flex-1"
             />
@@ -393,12 +408,15 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             <GrupoChips<IdCategoria | "todo">
               etiqueta="Qué se muestra"
               opciones={[
-                { valor: "todo", texto: `Todo (${totales.todo})` },
+                { valor: "todo", texto: conMarca(filtro === null, `Todo (${totales.todo})`) },
                 ...CATEGORIAS.map((c) => {
                   const total = totales[c.id];
                   return {
                     valor: c.id,
-                    texto: `${c.id === "sismo_sentido" ? "Sentido" : c.nombre.split(" ")[0]} (${total})`,
+                    texto: conMarca(
+                      filtro === c.id,
+                      `${c.id === "sismo_sentido" ? "Sentido" : c.nombre.split(" ")[0]} (${total})`,
+                    ),
                     nombre:
                       c.id === "sismo_sentido" ? `Sismos sentidos por vecinos (${total})` : undefined,
                     categoria: { color: c.color, icono: c.icono },
@@ -521,7 +539,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                   <p className="py-8 text-center text-sm text-tenue">Cargando la red…</p>
                 ) : visibles.length === 0 ? (
                   errorRed ? null : (
-                    <p className="py-8 text-center text-sm leading-relaxed text-tenue">
+                    <EstadoVacio icono="mapa">
                       {textoSinAvisos({
                         hayAvisos: reportes.length > 0,
                         conCategoria: filtro !== null,
@@ -529,7 +547,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                         modoApi: CONFIG.modoRegistro === "api",
                         sinSismos: sismos.noDisponible,
                       })}
-                    </p>
+                    </EstadoVacio>
                   )
                 ) : (
                   <ListaPorPartes
@@ -558,7 +576,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                 {sismos.cargando ? (
                   <p className="py-8 text-center text-sm text-tenue">Consultando al IGP…</p>
                 ) : sismos.sismos.length === 0 ? (
-                  <p className="py-8 text-center text-sm leading-relaxed text-tenue">{textoSinSismos(sismos)}</p>
+                  <EstadoVacio icono="sismo">{textoSinSismos(sismos)}</EstadoVacio>
                 ) : (
                   <ListaPorPartes
                     elementos={sismos.sismos.map((entrada) => ({ id: entrada.sismo.id, entrada }))}

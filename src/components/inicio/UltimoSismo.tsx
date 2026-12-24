@@ -16,7 +16,7 @@ export function UltimoSismo() {
 
   return (
     <Tarjeta como="div" className="flex items-start gap-3">
-      <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-superficie-alta text-info">
+      <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-superficie-alta text-suave">
         <Icono nombre="sismo" className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1">
