@@ -135,7 +135,7 @@ describe("Restos de la segunda vuelta de QA (grupo F)", () => {
   it("las tarjetas de categoría pasan el texto debajo del icono antes de partir palabras (V1-038)", () => {
     const f = leer("./reportar/FlujoReporte.tsx");
     expect(f).toContain("flex w-full flex-wrap items-start");
-    expect(f).not.toContain("[overflow-wrap:break-word]");
+    expect(f).not.toContain("[overflow-wrap:anywhere]");
   });
 
   it("tras confirmar o cancelar, el foco no se pierde (V1-039)", () => {
