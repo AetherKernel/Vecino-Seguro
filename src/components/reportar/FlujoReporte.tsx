@@ -217,7 +217,7 @@ export function FlujoReporte() {
               setCategoria(c.id);
               setPaso("detalle");
             }}
-            className="tarjeta flex w-full flex-wrap items-start gap-3.5 p-4 text-left transition active:scale-[0.99]"
+            className="tarjeta border-borde-control flex w-full flex-wrap items-start gap-3.5 p-4 text-left transition active:scale-[0.99]"
           >
             <span
               className="grid h-11 w-11 shrink-0 place-items-center rounded-xl"
@@ -291,7 +291,7 @@ export function FlujoReporte() {
                   type="button"
                   onClick={() => setDescripcion(activa ? "" : s)}
                   aria-pressed={activa}
-                  className="toque flex items-center rounded-full border border-borde px-3.5 text-left text-xs leading-tight transition"
+                  className="toque flex items-center rounded-full border border-borde-control px-3.5 text-left text-xs leading-tight transition"
                   style={
                     activa
                       ? {
@@ -314,7 +314,7 @@ export function FlujoReporte() {
             onChange={(e) => setDescripcion(e.target.value.slice(0, 280))}
             rows={3}
             placeholder={EJEMPLO_DE_TEXTO[cat.id] ?? "Cuenta con pocas palabras qué pasó…"}
-            className="w-full resize-none rounded-xl border border-borde bg-superficie px-3.5 py-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
+            className="w-full resize-none rounded-xl border border-borde-control bg-superficie px-3.5 py-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
           />
           <p className="mt-1 text-right text-xs text-tenue">{descripcion.length}/280</p>
         </div>
@@ -368,7 +368,7 @@ export function FlujoReporte() {
               type="button"
               disabled={procesandoFoto}
               onClick={() => inputArchivo.current?.click()}
-              className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-borde bg-superficie py-5 text-sm text-suave transition active:scale-[0.99] disabled:opacity-60"
+              className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-borde-control bg-superficie py-5 text-sm text-suave transition active:scale-[0.99] disabled:opacity-60"
             >
               <Icono nombre="camara" className="h-5 w-5" />
               {procesandoFoto ? "Procesando la foto…" : "Tomar o elegir una foto"}
@@ -403,7 +403,7 @@ export function FlujoReporte() {
                     <div className="flex items-center gap-2">
                       <Icono
                         nombre="ubicacion"
-                        className={`h-4 w-4 ${zona.confiable && !precisionPobre ? "text-marca" : "text-ambar"}`}
+                        className={`h-4 w-4 ${zona.confiable && !precisionPobre ? "text-exito" : "text-ambar"}`}
                       />
                       <span className="text-sm text-texto">{etiqueta}</span>
                       {zonaManual ? (
@@ -442,7 +442,7 @@ export function FlujoReporte() {
                       id="distrito"
                       value={zonaManual ?? zona.distrito ?? ""}
                       onChange={(e) => setZonaManual(e.target.value || null)}
-                      className="toque mt-1 w-full rounded-lg border border-borde bg-superficie-alta px-3 text-sm text-texto focus:border-marca/60 focus:outline-none"
+                      className="toque mt-1 w-full rounded-lg border border-borde-control bg-superficie-alta px-3 text-sm text-texto focus:border-marca/60 focus:outline-none"
                     >
                       <option value="">Sin especificar</option>
                       {listaDistritos().map((d) => (
@@ -476,7 +476,7 @@ export function FlujoReporte() {
                   <button
                     type="button"
                     onClick={pedirUbicacion}
-                    className="toque rounded-lg border border-borde bg-superficie-alta px-3 py-2 text-xs font-medium text-texto"
+                    className="toque rounded-lg border border-borde-control bg-superficie-alta px-3 py-2 text-xs font-medium text-texto"
                   >
                     Reintentar GPS
                   </button>
@@ -487,7 +487,7 @@ export function FlujoReporte() {
                         setCoordenada(UBICACION_DEMO);
                         setEstadoGps("listo");
                       }}
-                      className="toque inline-flex items-center gap-1.5 rounded-lg border border-ambar/40 bg-ambar/10 px-3 py-2 text-xs font-medium text-ambar"
+                      className="toque inline-flex items-center gap-1.5 rounded-lg border border-ambar/70 bg-ambar/10 px-3 py-2 text-xs font-medium text-ambar"
                     >
                       Usar ubicación de demo
                     </button>
@@ -550,7 +550,7 @@ export function FlujoReporte() {
                 <span
                   className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-xs ${
                     hecha
-                      ? "border-marca bg-marca text-fondo"
+                      ? "border-exito bg-exito text-fondo"
                       : activa
                         ? "border-marca text-marca"
                         : "border-borde text-tenue"
@@ -631,7 +631,7 @@ export function FlujoReporte() {
           <button
             type="button"
             onClick={reiniciar}
-            className="toque w-full rounded-xl border border-borde py-3 text-sm font-medium text-suave"
+            className="toque w-full rounded-xl border border-borde-control py-3 text-sm font-medium text-suave"
           >
             Empezar un reporte nuevo
           </button>
@@ -709,7 +709,7 @@ export function FlujoReporte() {
           <button
             type="button"
             onClick={reiniciar}
-            className="toque flex-1 rounded-xl border border-borde py-3 text-sm font-medium text-suave"
+            className="toque flex-1 rounded-xl border border-borde-control py-3 text-sm font-medium text-suave"
           >
             Otro reporte
           </button>

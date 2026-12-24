@@ -168,8 +168,8 @@ export function MapaReportes() {
                 aria-pressed={rango === r.id}
                 className={`toque flex shrink-0 items-center rounded-full border px-3 text-xs font-medium backdrop-blur transition ${
                   rango === r.id
-                    ? "border-info/50 bg-info/20 text-info"
-                    : "border-borde bg-superficie/90 text-suave"
+                    ? "border-info bg-[color-mix(in_srgb,var(--color-info)_15%,var(--color-superficie))] text-info"
+                    : "border-borde-control bg-superficie/90 text-suave"
                 }`}
               >
                 {r.etiqueta}
@@ -183,8 +183,8 @@ export function MapaReportes() {
               onClick={() => setFiltro(null)}
               className={`toque flex shrink-0 items-center rounded-full border px-3.5 text-xs font-medium backdrop-blur transition ${
                 filtro === null
-                  ? "border-marca/50 bg-marca/20 text-marca"
-                  : "border-borde bg-superficie/90 text-suave"
+                  ? "border-marca bg-[color-mix(in_srgb,var(--color-marca)_15%,var(--color-superficie))] text-marca"
+                  : "border-borde-control bg-superficie/90 text-suave"
               }`}
             >
               Todo ({reportes.length})
@@ -198,11 +198,11 @@ export function MapaReportes() {
                   type="button"
                   onClick={() => setFiltro(activo ? null : c.id)}
                   className={`toque flex shrink-0 items-center rounded-full border px-3.5 text-xs font-medium backdrop-blur transition ${
-                    activo ? "text-fondo" : "border-borde bg-superficie/90 text-suave"
+                    activo ? "text-fondo" : "border-borde-control bg-superficie/90 text-suave"
                   }`}
                   style={
                     activo
-                      ? { backgroundColor: c.color, borderColor: c.color, color: "#0a0c0f" }
+                      ? { backgroundColor: c.color, borderColor: c.color, color: "#0f1729" }
                       : undefined
                   }
                   aria-label={c.id === "sismo_sentido" ? `Sismos sentidos por vecinos (${total})` : undefined}
@@ -221,8 +221,8 @@ export function MapaReportes() {
           aria-label={posicionUsuario ? "Centrar en mi ubicación" : "Mostrar mi ubicación"}
           className={`toque absolute bottom-3 right-3 z-[1100] grid place-items-center rounded-full border shadow-lg backdrop-blur transition ${
             posicionUsuario
-              ? "border-info/50 bg-info/20 text-info"
-              : "border-borde bg-superficie/95 text-suave"
+              ? "border-info bg-[color-mix(in_srgb,var(--color-info)_15%,var(--color-superficie))] text-info"
+              : "border-borde-control bg-superficie/95 text-suave"
           } ${estadoUbicacion === "buscando" ? "animate-pulse" : ""}`}
         >
           <Icono nombre="ubicacion" className="h-5 w-5" />
@@ -232,7 +232,7 @@ export function MapaReportes() {
           <button
             type="button"
             onClick={ubicarme}
-            className="toque absolute bottom-3 left-3 z-[1100] flex max-w-[calc(100%-4.75rem)] items-center gap-2 rounded-full border border-borde bg-superficie/95 px-3.5 py-1.5 text-left text-xs font-medium leading-tight text-suave shadow-lg backdrop-blur"
+            className="toque absolute bottom-3 left-3 z-[1100] flex max-w-[calc(100%-4.75rem)] items-center gap-2 rounded-full border border-borde-control bg-superficie/95 px-3.5 py-1.5 text-left text-xs font-medium leading-tight text-suave shadow-lg backdrop-blur"
           >
             {estadoUbicacion === "denegada"
               ? "Ubicación bloqueada"

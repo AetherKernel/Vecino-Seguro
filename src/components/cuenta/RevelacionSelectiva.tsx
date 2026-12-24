@@ -76,7 +76,7 @@ export function RevelacionSelectiva() {
                   onClick={() => alternar(g.id)}
                   aria-pressed={firmado}
                   className={`toque flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${
-                    firmado ? "border-marca/50 bg-marca/8" : "border-borde bg-superficie-alta"
+                    firmado ? "border-marca/70 bg-marca/8" : "border-borde-control bg-superficie-alta"
                   }`}
                 >
                   <span

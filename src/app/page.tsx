@@ -81,7 +81,7 @@ export default function PaginaInicio() {
             <div className="mt-4 grid grid-cols-2 gap-2">
               <Link
                 href="/mapa"
-                className="toque flex flex-col items-center justify-center gap-1 rounded-xl border border-borde bg-superficie px-2 py-3 text-center transition active:scale-[0.98]"
+                className="toque flex flex-col items-center justify-center gap-1 rounded-xl border border-borde-control bg-superficie px-2 py-3 text-center transition active:scale-[0.98]"
               >
                 <span className="flex items-center gap-1.5 text-sm font-semibold text-texto">
                   <Icono nombre="mapa" className="h-4 w-4" />
@@ -91,7 +91,7 @@ export default function PaginaInicio() {
               </Link>
               <Link
                 href="/circulo"
-                className="toque flex flex-col items-center justify-center gap-1 rounded-xl border border-borde bg-superficie px-2 py-3 text-center transition active:scale-[0.98]"
+                className="toque flex flex-col items-center justify-center gap-1 rounded-xl border border-borde-control bg-superficie px-2 py-3 text-center transition active:scale-[0.98]"
               >
                 <span className="flex items-center gap-1.5 text-sm font-semibold text-texto">
                   <Icono nombre="circulo" className="h-4 w-4" />

@@ -74,7 +74,7 @@ export function MiZona() {
               setDistrito(valor);
               setCambiando(false);
             }}
-            className="toque w-full rounded-xl border border-borde bg-superficie-alta px-3 text-sm text-texto"
+            className="toque w-full rounded-xl border border-borde-control bg-superficie-alta px-3 text-sm text-texto"
           >
             <option value="">Elige tu distrito</option>
             {distritos.map((d) => (
@@ -91,7 +91,7 @@ export function MiZona() {
             solicitar();
           }}
           disabled={estado === "buscando" || estado === "no_soportada"}
-          className="toque w-full rounded-xl border border-borde text-sm font-medium text-suave disabled:opacity-60"
+          className="toque w-full rounded-xl border border-borde-control text-sm font-medium text-suave disabled:opacity-60"
         >
           {estado === "buscando" && quiereGps ? "Buscando tu ubicación…" : "Usar mi ubicación"}
         </button>

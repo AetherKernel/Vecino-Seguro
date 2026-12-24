@@ -74,7 +74,7 @@ function TarjetaFirma() {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-sm font-medium text-texto">
-            <span className="h-2 w-2 rounded-full bg-marca" />
+            <span className="h-2 w-2 rounded-full bg-exito" />
             Firma activa
           </p>
           <p className="mt-1 text-xs leading-relaxed text-suave">
@@ -93,7 +93,7 @@ function TarjetaFirma() {
         <button
           type="button"
           onClick={() => void logout()}
-          className="toque shrink-0 rounded-xl border border-borde px-3 text-xs font-medium text-suave"
+          className="toque shrink-0 rounded-xl border border-borde-control px-3 text-xs font-medium text-suave"
         >
           Desactivar
         </button>

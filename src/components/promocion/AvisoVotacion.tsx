@@ -93,7 +93,7 @@ export function AvisoVotacion() {
           <button
             type="button"
             onClick={cerrar}
-            className="toque w-full rounded-xl border border-borde py-2.5 text-sm font-medium text-suave"
+            className="toque w-full rounded-xl border border-borde-control py-2.5 text-sm font-medium text-suave"
           >
             Ahora no
           </button>

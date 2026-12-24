@@ -26,8 +26,8 @@ export default function ErrorGlobal({
           minHeight: "100dvh",
           display: "grid",
           placeItems: "center",
-          background: "#0a0c0f",
-          color: "#e9eef4",
+          background: "#0f1729",
+          color: "#e6eaf2",
           fontFamily: "ui-sans-serif, system-ui, sans-serif",
           padding: "1rem",
           textAlign: "center",
@@ -77,11 +77,11 @@ export default function ErrorGlobal({
               </a>
             ))}
           </div>
-          <p style={{ color: "#96a1b0", fontSize: "0.875rem", marginTop: "1rem" }}>
+          <p style={{ color: "#c8d2e3", fontSize: "0.875rem", marginTop: "1rem" }}>
             Recarga la página. Si sigue igual, cierra y vuelve a abrir el navegador.
           </p>
           {error.digest ? (
-            <p style={{ color: "#5d6875", fontSize: "0.6875rem", marginTop: "0.75rem" }}>
+            <p style={{ color: "#97a3bc", fontSize: "0.6875rem", marginTop: "0.75rem" }}>
               ref: {error.digest}
             </p>
           ) : null}
@@ -94,8 +94,8 @@ export default function ErrorGlobal({
               padding: "0 1.5rem",
               borderRadius: "0.75rem",
               border: "none",
-              background: "#1c222a",
-              color: "#e9eef4",
+              background: "#1c2945",
+              color: "#e6eaf2",
               fontSize: "0.875rem",
               fontWeight: 500,
             }}

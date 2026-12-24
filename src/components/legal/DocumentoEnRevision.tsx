@@ -50,7 +50,7 @@ export function DocumentoEnRevision({
         ))}
         <Link
           href="/borrar-cuenta"
-          className="toque flex items-center justify-center rounded-xl border border-borde text-sm font-medium text-suave"
+          className="toque flex items-center justify-center rounded-xl border border-borde-control text-sm font-medium text-suave"
         >
           Borrar mis datos
         </Link>

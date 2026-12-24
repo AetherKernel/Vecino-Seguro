@@ -125,7 +125,7 @@ export function ProveedorPrivy({ children }: { children: ReactNode }) {
         supportedChains: [arbitrumSepolia, arbitrum],
         appearance: {
           theme: "dark",
-          accentColor: "#2fe6a8",
+          accentColor: "#f0a73a",
         },
       }}
     >

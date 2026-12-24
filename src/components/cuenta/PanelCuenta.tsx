@@ -95,7 +95,7 @@ export function PanelCuenta() {
             type="button"
             onClick={() => void manejarReinicio()}
             disabled={reiniciando}
-            className="toque w-full rounded-xl border border-borde bg-superficie-alta py-3 text-sm font-medium text-suave disabled:opacity-50"
+            className="toque w-full rounded-xl border border-borde-control bg-superficie-alta py-3 text-sm font-medium text-suave disabled:opacity-50"
           >
             {reiniciando ? "Reiniciando…" : "Reiniciar datos de demostración"}
           </button>

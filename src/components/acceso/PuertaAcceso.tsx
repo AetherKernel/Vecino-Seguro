@@ -208,7 +208,7 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
 
         <Link
           href="/"
-          className="toque flex w-full items-center justify-center rounded-xl border border-borde text-sm font-medium text-suave"
+          className="toque flex w-full items-center justify-center rounded-xl border border-borde-control text-sm font-medium text-suave"
         >
           Volver al inicio
         </Link>

@@ -88,7 +88,7 @@ export default function PaginaLanding() {
           </Link>
           <Link
             href="/mapa"
-            className="toque inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-borde bg-superficie px-4 py-3 text-sm font-semibold text-texto transition active:scale-[0.99]"
+            className="toque inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-borde-control bg-superficie px-4 py-3 text-sm font-semibold text-texto transition active:scale-[0.99]"
           >
             <Icono nombre="mapa" className="h-4 w-4" />
             Ver el mapa

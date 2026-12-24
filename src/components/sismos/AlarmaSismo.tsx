@@ -86,7 +86,7 @@ export function AlarmaSismo() {
           </p>
 
           {miIntensidad ? (
-            <p className="mt-2.5 flex items-center gap-1.5 text-xs text-marca">
+            <p className="mt-2.5 flex items-center gap-1.5 text-xs text-exito">
               <Icono nombre="check" className="h-3.5 w-3.5" />
               Gracias. Tu respuesta quedó guardada en este teléfono.
             </p>
@@ -100,7 +100,7 @@ export function AlarmaSismo() {
                     type="button"
                     onClick={() => responder(sismo.id, nivel.id)}
                     title={nivel.detalle}
-                    className="toque rounded-lg border border-borde bg-superficie px-2.5 py-2 text-xs font-medium text-suave transition active:scale-[0.98]"
+                    className="toque rounded-lg border border-borde-control bg-superficie px-2.5 py-2 text-xs font-medium text-suave transition active:scale-[0.98]"
                   >
                     {nivel.etiqueta}
                   </button>

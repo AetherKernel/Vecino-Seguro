@@ -48,7 +48,7 @@ export function ResumenRed() {
       {ultimo ? (
         <Link
           href="/mapa"
-          className="tarjeta flex items-center gap-3 px-4 py-3 transition active:scale-[0.99]"
+          className="tarjeta flex items-center gap-3 border-borde-control px-4 py-3 transition active:scale-[0.99]"
         >
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-superficie-alta text-suave">
             <Icono nombre="ubicacion" className="h-4 w-4" />

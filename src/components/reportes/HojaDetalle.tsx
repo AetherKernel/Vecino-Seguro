@@ -197,7 +197,7 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte; onCerrar:
                     // rama de "ya confirmaste" toma el relevo sola.
                     setRechazoCorroboracion(veredicto.permitido ? null : veredicto.mensaje);
                   }}
-                  className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-marca/40 bg-marca/10 py-3 text-sm font-semibold text-marca transition active:scale-[0.99]"
+                  className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-marca/70 bg-marca/10 py-3 text-sm font-semibold text-marca transition active:scale-[0.99]"
                 >
                   <Icono nombre="check" className="h-4 w-4" />
                   Yo también lo vi
