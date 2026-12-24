@@ -2,6 +2,7 @@
 
 import { bajoDemanda } from "@/components/ui/bajoDemanda";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
+import { BotonReintento } from "@/components/ui/BotonReintento";
 import type { Reporte } from "@/lib/tipos";
 
 /**
@@ -29,11 +30,7 @@ export const HojaDetalle = bajoDemanda<{ reporte: Reporte; onCerrar: () => void 
           >
             Cerrar
           </Boton>
-          <Boton
-            onClick={fallos > 1 ? () => window.location.reload() : reintentar}
-          >
-            {fallos > 1 ? "Recargar" : "Reintentar"}
-          </Boton>
+          <BotonReintento fallos={fallos} reintentar={reintentar} />
         </FilaBotones>
       </div>
     ),

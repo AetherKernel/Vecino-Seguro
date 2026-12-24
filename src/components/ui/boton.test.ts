@@ -80,10 +80,11 @@ describe("Boton", () => {
     let usos = 0;
     for (const ruta of fuentes(join(process.cwd(), "src"))) {
       const texto = readFileSync(ruta, "utf8");
-      for (const m of texto.matchAll(/<Boton(?:Enlace)?(?=\s)/g)) {
+      for (const m of texto.matchAll(/<Boton(?:Enlace|Reintento)?(?=\s)/g)) {
         usos++;
-        const clases = /\sclassName=(?:"([^"]*)"|(\{))/.exec(aperturaDesde(texto, m.index));
-        // Uno calculado no se puede revisar aquí, así que tampoco se admite.
+        const clases = /\sclassName=(?:"([^"]*)"|(\{)(?!className\}))/.exec(aperturaDesde(texto, m.index));
+        // Uno calculado no se puede revisar aquí, así que no se admite; reenviar el recibido, sí:
+        // quien lo escribió se revisa donde lo escribió.
         if (clases?.[2]) malas.push(`${ruta}: className calculado`);
         for (const c of clases?.[1]?.split(" ") ?? []) {
           if (!/^(w-full|shrink-0|flex-1|-?m[xytblr]?-[\w.]+)$/.test(c)) malas.push(`${ruta}: ${c}`);

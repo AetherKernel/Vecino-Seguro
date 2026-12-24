@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Icono } from "@/components/ui/Icono";
-import { esFalloDeDescarga, recargarSiHayRed } from "@/lib/fallo-descarga";
+import { useRecargaSegura } from "@/components/ui/useRecargaSegura";
+import { esFalloDeDescarga } from "@/lib/fallo-descarga";
 
 /**
  * Frontera de error de la app.
@@ -21,20 +22,11 @@ export default function ErrorApp({
   reset: () => void;
 }) {
   const sinDescargar = esFalloDeDescarga(error);
-  const [estado, setEstado] = useState<"quieto" | "probando" | "sin_red">("quieto");
+  const { estado, recargar } = useRecargaSegura();
 
   const reintentar = () => {
-    if (!sinDescargar) {
-      reset();
-      return;
-    }
-    setEstado("probando");
-    void recargarSiHayRed(
-      () => fetch("/icon.svg", { cache: "no-store" }),
-      () => window.location.reload(),
-    ).then((r) => {
-      if (r === "sin_red") setEstado("sin_red");
-    });
+    if (sinDescargar) recargar();
+    else reset();
   };
 
   useEffect(() => {
@@ -71,6 +63,12 @@ export default function ErrorApp({
         <BotonEnlace
           href="/"
           variante="secundario"
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+            // Sin red, el enlace puede acabar en la página de error del navegador, sin los teléfonos.
+            e.preventDefault();
+            recargar("/");
+          }}
         >
           Ir al inicio
         </BotonEnlace>

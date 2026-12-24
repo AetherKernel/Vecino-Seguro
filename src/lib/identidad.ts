@@ -116,7 +116,6 @@ export function cargarOCrearIdentidad(): Identidad {
   return nueva;
 }
 
-/** Version corta de la direccion para mostrar: 0x1234…abcd */
 /**
  * Si la identidad es la misma, se conserva el objeto que ya estaba: uno nuevo haría que la app
  * volviera a pedir todos los avisos.
@@ -127,6 +126,7 @@ export function conservarIdentidad(previa: Identidad | null, nueva: Identidad): 
     : nueva;
 }
 
+/** Version corta de la direccion para mostrar: 0x1234…abcd */
 export function abreviarDireccion(direccion: string): string {
   if (direccion.length <= 12) return direccion;
   return `${direccion.slice(0, 6)}…${direccion.slice(-4)}`;

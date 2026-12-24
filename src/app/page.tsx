@@ -73,7 +73,7 @@ export default function PaginaInicio() {
               Tu cuadra, más atenta. Sin dar tu nombre.
             </h1>
             <p className="mt-3 text-base leading-relaxed text-suave">
-              {CONFIG.modoRegistro === "api"
+              {CONFIG.haySismos
                 ? "Mira los sismos del IGP, encuentra hospitales cerca y cuida a tu familia."
                 : "Encuentra hospitales cerca y cuida a tu familia."}
             </p>

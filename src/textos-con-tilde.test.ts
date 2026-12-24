@@ -74,7 +74,10 @@ describe("jerga del equipo", () => {
     expect(leer("components/reportar/FlujoReporte.tsx")).toContain("EJEMPLO_DE_TEXTO[cat.id]");
     for (const ruta of ["components/sismos/ListaSismos.tsx", "components/sismos/AlarmaSismo.tsx"]) {
       const textos = textosDelArchivo(join(RAIZ, ruta)).map((t) => t.texto).join(" ");
-      expect(textos).toMatch(/lo que sintieron los vecinos/i);
+      // Las respuestas no salen del teléfono: no se habla de lo que sintieron otros.
+      expect(textos).toMatch(/tu respuesta/i);
+      expect(textos).toMatch(/en este teléfono/i);
+      expect(textos).not.toMatch(/sintieron los vecinos/i);
       expect(textos).not.toMatch(/mapa de intensidad/i);
     }
   });

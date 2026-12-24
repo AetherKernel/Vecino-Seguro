@@ -58,7 +58,11 @@ const PALABRAS: [RegExp, string][] = [
     /\b(seguiria|podria|deberia|tendria|haria|llegaria|abriria|quedaria)\b/i,
     "condicional con tilde",
   ],
-  [/\b(no|ya|próximo|todavía|aún) esta (a|en|\w+(ando|iendo))\b/i, "está"],
+  [/\b(no|ya|próximo|todavía|aún) esta (a|en|disponible|\w+(ando|iendo))\b/i, "está"],
+  [/\brespondio\b/i, "respondió"],
+  [/\bborralo\b/i, "bórralo"],
+  [/\bcosto (caminar|mucho|trabajo)\b/i, "costó"],
+  [/\bcomo lo (sentiste|sintio|sintió)\b/i, "cómo"],
   [/\bdetras\b/i, "detrás"],
   [/\bhabias\b/i, "habías"],
   [/\bte vera\b/i, "te verá"],
@@ -107,6 +111,10 @@ describe("tildes en los textos visibles", () => {
       "Tu navegador te ubico con un margen",
       "para saber a que distancia quedó",
       "Tu reporte se borro.",
+      "Esto ya no esta disponible.",
+      "La red de vecinos respondio algo",
+      "Si quieres, borralo.",
+      "Se cayeron cosas, costo caminar.",
     ];
     // Por el extractor, no solo por la lista: suelto y pegado a una expresión de JSX.
     for (const caso of casos) {

@@ -35,7 +35,11 @@ function leerDatosDemo(): boolean {
   return process.env.NEXT_PUBLIC_DATOS_DEMO === "1";
 }
 
+/** Los sismos del IGP llegan por el backend (/api/sismos): sin él, ningún texto los promete. */
+const hayBackend = leerModoRegistro() === "api";
+
 export const CONFIG = {
+  haySismos: hayBackend,
   version: "0.1.0-beta.2",
   modoRegistro: leerModoRegistro(),
   datosDemo: leerDatosDemo(),

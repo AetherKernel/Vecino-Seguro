@@ -102,7 +102,8 @@ export function MiZona() {
         ) : null}
         {fueraDeLima ? (
           <p className="text-xs leading-relaxed text-tenue">
-            Todavía no cubrimos tu ciudad. Los sismos y los teléfonos de emergencia sí funcionan.
+            Todavía no cubrimos tu ciudad. {CONFIG.haySismos ? "Los sismos y los" : "Los"} teléfonos de
+            emergencia sí funcionan.
           </p>
         ) : null}
         {distrito !== null ? (

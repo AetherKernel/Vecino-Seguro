@@ -127,6 +127,8 @@ interface EstadoCirculo {
   reiniciarCirculo: () => void;
   /** Olvida el Círculo de este teléfono sin volver a sembrar nada: lo usa el borrado de la cuenta. */
   vaciarCirculo: () => void;
+  /** Corta todo lo que se comparte ahora, para que quien mira vea que se dejó de compartir. */
+  revocarTodo: () => Promise<void>;
   /**
    * Crea el vinculo del lado de quien quiere VER (ADR-046): genera id y clave, registra el
    * plazo en el canal (ADR-107), agrega el contacto en estado "esperando" y devuelve el
@@ -580,6 +582,19 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     [otorgamientos, persistirOtorgamientos],
   );
 
+  const revocarTodo = useCallback(async () => {
+    const ahora = Date.now();
+    const activos = otorgamientosRef.current.filter((o) => vigenciaDe(o, ahora) === "activo");
+    if (activos.length === 0) return;
+    const siguientes = otorgamientosRef.current.map((o) =>
+      activos.includes(o) ? { ...o, revocadoEn: ahora } : o,
+    );
+    // El ref también: un latido en curso lo lee antes de que React vuelva a pintar.
+    otorgamientosRef.current = siguientes;
+    persistirOtorgamientos(siguientes);
+    await Promise.all(activos.map((o) => revocarSobre(o.vinculoId, o.clave)));
+  }, [persistirOtorgamientos]);
+
   const valor = useMemo<EstadoCirculo>(
     () => ({
       habilitado,
@@ -600,6 +615,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       crearInvitacion,
       aceptarInvitacion,
       revocarOtorgamiento,
+      revocarTodo,
     }),
     [
       aceptarInvitacion,
@@ -618,6 +634,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       permiso,
       reiniciarCirculo,
       revocarOtorgamiento,
+      revocarTodo,
       solicitarPermiso,
       vaciarCirculo,
     ],

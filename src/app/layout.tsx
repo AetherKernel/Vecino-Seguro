@@ -5,6 +5,7 @@ import { PuertaAcceso } from "@/components/acceso/PuertaAcceso";
 import { PuertaConsentimiento } from "@/components/consentimiento/PuertaConsentimiento";
 import { AdelantarMapa } from "@/components/mapa/AdelantarMapa";
 import { BarraPestanas } from "@/components/navegacion/BarraPestanas";
+import { PieLegal } from "@/components/navegacion/PieLegal";
 import { AvisoVotacion } from "@/components/promocion/AvisoVotacion";
 import { RedesSociales } from "@/components/promocion/RedesSociales";
 import { AppProvider } from "@/components/proveedores/AppProvider";
@@ -12,18 +13,12 @@ import { ProveedorEstilo } from "@/components/proveedores/EstiloProvider";
 import { CirculoProvider } from "@/components/proveedores/CirculoProvider";
 import { SesionProvider } from "@/components/proveedores/SesionProvider";
 import { UbicacionProvider } from "@/components/proveedores/UbicacionProvider";
-import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { googleConfigurado } from "@/lib/auth/config";
+import { CONFIG } from "@/lib/config";
 import { urlBase } from "@/lib/url-base";
 
 const DESCRIPCION =
-  "Reporta lo que pasa en tu cuadra en tres toques, sin dar tu nombre. Mira los sismos del IGP, encuentra hospitales cerca, cuida a tu familia y llama al 105, 116 o 106 en una emergencia.";
-
-const ENLACES_LEGALES = [
-  { href: "/terminos", texto: "Términos" },
-  { href: "/privacidad", texto: "Privacidad" },
-  { href: "/borrar-cuenta", texto: "Borrar mi cuenta" },
-] as const;
+  `Reporta lo que pasa en tu cuadra en tres toques, sin dar tu nombre. ${CONFIG.haySismos ? "Mira los sismos del IGP, encuentra" : "Encuentra"} hospitales cerca, cuida a tu familia y llama al 105, 116 o 106 en una emergencia.`;
 
 export const metadata: Metadata = {
   // Sin metadataBase, Next resuelve la imagen de Open Graph contra localhost y el
@@ -112,20 +107,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                         */}
                           <footer className="espacio-barra -mt-10 px-4 md:mt-0 md:pb-8">
                             <RedesSociales conTitulo />
-                            <nav
-                              aria-label="Legal"
-                              className="mt-2 flex flex-wrap justify-center gap-x-4"
-                            >
-                              {ENLACES_LEGALES.map((e) => (
-                                <BotonEnlace
-                                  key={e.href}
-                                  href={e.href}
-                                  variante="texto"
-                                >
-                                  {e.texto}
-                                </BotonEnlace>
-                              ))}
-                            </nav>
+                            <PieLegal />
                           </footer>
                         </div>
                       </div>

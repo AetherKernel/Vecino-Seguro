@@ -11,8 +11,8 @@ import type { SismoConContexto } from "./useSismosOficiales";
  * Lista de sismos oficiales del IGP (ADR-042).
  *
  * Cada tarjeta responde, en este orden, las preguntas que uno se hace tras un remezon:
- * donde fue, que tan fuerte, cuando, y a que distancia estoy. Debajo va la capa
- * comunitaria: cuanta gente respondio como lo sintio.
+ * donde fue, que tan fuerte, cuando, y a que distancia estoy. Debajo va como lo sintio
+ * quien usa este telefono: esa respuesta no se envia a ningun servidor.
  *
  * La magnitud manda el color. No es decoracion: es la primera lectura de la tarjeta.
  */
@@ -39,7 +39,7 @@ function BarraIntensidad({ mapa }: { mapa: MapaIntensidad }) {
   if (mapa.totalRespuestas === 0) {
     return (
       <p className="text-xs leading-relaxed text-tenue">
-        Nadie ha respondido todavía como lo sintió en su zona.
+        Todavía no respondiste cómo lo sentiste.
       </p>
     );
   }
@@ -49,8 +49,7 @@ function BarraIntensidad({ mapa }: { mapa: MapaIntensidad }) {
   return (
     <div className="space-y-1.5">
       <p className="etiqueta-seccion">
-        Lo que sintieron los vecinos · {mapa.totalRespuestas}{" "}
-        {mapa.totalRespuestas === 1 ? "respuesta" : "respuestas"}
+        Tu respuesta, guardada en este teléfono
       </p>
       {mapa.zonas.map((z) => (
         <div key={z.zonaId} className="flex items-center gap-2.5">
@@ -64,12 +63,13 @@ function BarraIntensidad({ mapa }: { mapa: MapaIntensidad }) {
             />
           </span>
           <span className="w-16 shrink-0 text-right text-xs tabular-nums text-tenue">
-            {z.gradoPromedio} · {z.respuestas}
+            {z.gradoPromedio} de {maximo}
           </span>
         </div>
       ))}
       <p className="text-xs leading-relaxed text-tenue">
-        Promedio de 1 (no se sintió) a 5 (muy fuerte). Cuenta personas, no mide el suelo.
+        De 1 (no se sintió) a 5 (muy fuerte). Es lo que sentiste tú, no mide el suelo, y no se
+        comparte con otros vecinos.
       </p>
     </div>
   );
@@ -141,7 +141,7 @@ export function TarjetaSismo({
 
         <p className="mt-2.5 text-right text-xs text-tenue">Fuente: {sismo.fuente}</p>
 
-        {/* --- Capa comunitaria ------------------------------------------- */}
+        {/* --- Tu respuesta (solo en este teléfono) ------------------------ */}
         <div className="mt-3 border-t border-borde pt-3">
           {miIntensidad ? (
             <div className="flex items-center gap-2">
@@ -184,8 +184,7 @@ export function TarjetaSismo({
             className="toque mt-2.5 flex w-full items-center justify-center gap-2 rounded-xl border border-borde py-2.5 text-xs font-semibold text-suave transition motion-safe:active:scale-[0.99]"
           >
             <Icono nombre="mapa" className="h-3.5 w-3.5" />
-            {verMapa ? "Ocultar" : "Ver"} lo que sintieron los vecinos
-            {mapa.totalRespuestas > 0 ? ` (${mapa.totalRespuestas})` : ""}
+            {verMapa ? "Ocultar" : "Ver"} tu respuesta
           </button>
 
           {verMapa ? (

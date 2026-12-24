@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
+import { CONFIG } from "@/lib/config";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Vecino Seguro",
     short_name: "Vecino Seguro",
     description:
-      "Red vecinal de Lima y Callao: avisa lo que ves, mira los sismos del IGP, encuentra hospitales cerca y cuida a tu familia, sin dar tu nombre.",
+      `Red vecinal de Lima y Callao: avisa lo que ves, ${CONFIG.haySismos ? "mira los sismos del IGP, " : ""}encuentra hospitales cerca y cuida a tu familia, sin dar tu nombre.`,
     lang: "es-PE",
     // `id` estable: si cambia, Android trata la PWA como una app distinta y se duplica.
     id: "/",

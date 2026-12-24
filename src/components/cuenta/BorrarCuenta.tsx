@@ -11,6 +11,7 @@ import { CONFIG } from "@/lib/config";
 import { borrarDatosLocales } from "@/lib/datos-locales";
 import { cargarIdentidadExistente } from "@/lib/identidad";
 import { textoConfirmarBorrado } from "@/lib/privacidad-datos";
+import { obtenerAdaptadorDeRegistro } from "@/lib/registro";
 import { crearAlmacenNavegador } from "@/lib/registro/local";
 
 /**
@@ -19,7 +20,7 @@ import { crearAlmacenNavegador } from "@/lib/registro/local";
  */
 export function BorrarCuenta({ deshabilitado = false }: { deshabilitado?: boolean }) {
   const { borrarMisDatos, cuenta, identidad } = useApp();
-  const { vaciarCirculo } = useCirculo();
+  const { revocarTodo, vaciarCirculo } = useCirculo();
   const [confirmando, setConfirmando] = useState(false);
   const [borrando, setBorrando] = useState(false);
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
@@ -46,6 +47,7 @@ export function BorrarCuenta({ deshabilitado = false }: { deshabilitado?: boolea
       const resultado = await borrarMisDatos();
       if (resultado.ok) {
         const fin = await terminarBorrado({
+          revocarVinculos: revocarTodo,
           vaciarCirculo,
           // Se va todo lo que la app guardó en este teléfono: alias, clave, Círculo y estilo (V2-001).
           // Con sesión, los reportes de las otras cuentas del mismo teléfono se quedan.
@@ -55,6 +57,7 @@ export function BorrarCuenta({ deshabilitado = false }: { deshabilitado?: boolea
               conSesion: cuenta !== null,
               propias: [identidad?.direccion, cargarIdentidadExistente()?.direccion],
               borrarTodo: () => borrarDatosLocales(),
+              olvidarMemoria: () => obtenerAdaptadorDeRegistro().olvidarMemoria?.(),
             }),
           cerrarSesion: cuenta ? () => signOut({ redirectTo: "/borrar-cuenta?listo=1" }) : null,
           // Recarga completa: así ninguna pantalla vuelve a escribir lo recién borrado.

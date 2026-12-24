@@ -256,7 +256,7 @@ export function crearAdaptadorSimulado(opciones: OpcionesAdaptadorSimulado): Ada
     async corroborar(idReporte, ubicacion, identidad) {
       const actual = await cargar();
       const reporte = actual.reportes.find((r) => r.id === idReporte);
-      if (!reporte) return fallo("no_encontrado", "Ese reporte ya no esta disponible.");
+      if (!reporte) return fallo("no_encontrado", "Ese reporte ya no está disponible.");
 
       const veredicto = evaluarCorroboracion({
         corroborador: identidad.direccion,
@@ -287,7 +287,7 @@ export function crearAdaptadorSimulado(opciones: OpcionesAdaptadorSimulado): Ada
     async borrarReporte(idReporte, identidad) {
       const actual = await cargar();
       const reporte = actual.reportes.find((r) => r.id === idReporte);
-      if (!reporte) return fallo("no_encontrado", "Ese reporte ya no esta disponible.");
+      if (!reporte) return fallo("no_encontrado", "Ese reporte ya no está disponible.");
       if (!mismaDireccion(reporte.autorDireccion, identidad.direccion)) {
         return fallo("prohibido", "Solo quien publicó un reporte puede borrarlo.");
       }
@@ -303,7 +303,7 @@ export function crearAdaptadorSimulado(opciones: OpcionesAdaptadorSimulado): Ada
     async denunciar(idReporte, solicitud, identidad) {
       const actual = await cargar();
       const reporte = actual.reportes.find((r) => r.id === idReporte);
-      if (!reporte) return fallo("no_encontrado", "Ese reporte ya no esta disponible.");
+      if (!reporte) return fallo("no_encontrado", "Ese reporte ya no está disponible.");
 
       const detalle = solicitud.detalle?.trim() || null;
       if (
@@ -316,7 +316,7 @@ export function crearAdaptadorSimulado(opciones: OpcionesAdaptadorSimulado): Ada
         );
       }
       if (mismaDireccion(reporte.autorDireccion, identidad.direccion)) {
-        return fallo("denuncia_repetida", "No puedes reportar tu propio aviso. Si quieres, borralo.");
+        return fallo("denuncia_repetida", "No puedes reportar tu propio aviso. Si quieres, bórralo.");
       }
       const denuncias = reporte.denuncias ?? [];
       if (denuncias.some((d) => mismaDireccion(d.direccion, identidad.direccion))) {
@@ -426,6 +426,10 @@ export function crearAdaptadorSimulado(opciones: OpcionesAdaptadorSimulado): Ada
       delete consentimientos[identidad.direccion.toLowerCase()];
       guardar(quedan, cabeza, consentimientos);
       return { ok: true, reportesBorrados, corroboracionesBorradas };
+    },
+
+    olvidarMemoria() {
+      estado = null;
     },
 
     async reiniciarDemo() {
