@@ -4,7 +4,7 @@ import { signOut } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { Aviso } from "@/components/ui/primitivos";
-import { borrarDatosLocales, hayDatosLocales } from "@/lib/datos-locales";
+import { borrarDatosLocales } from "@/lib/datos-locales";
 
 /**
  * "Borrar mis datos de este teléfono": quita reportes, Círculo, alias y avisos guardados
@@ -18,8 +18,6 @@ export function BorrarDatosLocales() {
   const [borrando, setBorrando] = useState(false);
   const [fallo, setFallo] = useState(false);
   const [sesionAbierta, setSesionAbierta] = useState(false);
-  // `null` hasta mirar (o si el navegador no deja): ahí el botón queda disponible, sin afirmar nada.
-  const [hayDatos, setHayDatos] = useState<boolean | null>(null);
   const botonOrigen = useRef<HTMLButtonElement | null>(null);
   const botonCancelar = useRef<HTMLButtonElement | null>(null);
   const huboPregunta = useRef(false);
@@ -34,12 +32,6 @@ export function BorrarDatosLocales() {
       botonOrigen.current?.focus();
     }
   }, [confirmando]);
-
-  // Al cargar la pantalla de una vez (recarga, enlace compartido) se mira qué hay en el teléfono sin
-  // crear nada: si no hay nada, se dice, en vez de ofrecer un botón que no haría nada (V2-030).
-  useEffect(() => {
-    setHayDatos(hayDatosLocales());
-  }, []);
 
   const borrar = async () => {
     setBorrando(true);
@@ -61,17 +53,6 @@ export function BorrarDatosLocales() {
     }
     window.location.assign("/borrar-cuenta?listo=1");
   };
-
-  if (hayDatos === false && !cuenta && !confirmando) {
-    return (
-      <div role="status">
-        <Aviso tono="info" icono="check">
-          No hay nada guardado por la app en este teléfono: no tienes reportes, Círculo ni nombre de
-          usuario inventado que borrar. Si vuelves a usar la app, se crearán de nuevo.
-        </Aviso>
-      </div>
-    );
-  }
 
   if (!confirmando) {
     return (

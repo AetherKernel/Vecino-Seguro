@@ -27,33 +27,6 @@ export function borrarClavesDeLaApp(almacen: AlmacenBorrable): number {
   return claves.length;
 }
 
-const VALORES_VACIOS: ReadonlySet<string> = new Set(["", "[]", "{}", "null"]);
-
-/**
- * ¿Hay algo de la app guardado en el teléfono? `null` si el navegador no deja mirarlo: ahí la
- * pantalla de borrado no afirma nada y deja el botón disponible. Sirve para decir «no hay nada
- * que borrar» en vez de dejar un botón que no hace nada (V2-030).
- */
-export function hayDatosLocales(
-  almacenes: readonly (Pick<AlmacenBorrable, "length" | "key"> & {
-    getItem?(clave: string): string | null;
-  })[] = tomarAlmacenes(),
-): boolean | null {
-  try {
-    for (const almacen of almacenes) {
-      for (let i = 0; i < almacen.length; i += 1) {
-        const clave = almacen.key(i);
-        if (!clave?.startsWith(PREFIJO_DATOS_LOCALES)) continue;
-        // La app escribe listas vacías al abrirse (`[]`): eso no es nada que borrar.
-        if (!VALORES_VACIOS.has(almacen.getItem?.(clave) ?? "?")) return true;
-      }
-    }
-    return false;
-  } catch {
-    return null;
-  }
-}
-
 /** Borra los datos de la app del teléfono. Devuelve false si el navegador no deja tocarlos. */
 export function borrarDatosLocales(
   almacenes: readonly AlmacenBorrable[] = tomarAlmacenes(),
