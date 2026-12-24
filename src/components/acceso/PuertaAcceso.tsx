@@ -55,7 +55,7 @@ function mensajeDeError(codigo: string): string {
 function Cargando() {
   return (
     <div className="grid min-h-dvh place-items-center bg-fondo" aria-busy="true">
-      <span className="grid h-14 w-14 animate-pulse place-items-center rounded-2xl bg-marca/15 text-marca">
+      <span className="grid h-14 w-14 motion-safe:animate-pulse place-items-center rounded-2xl bg-marca/15 text-marca">
         <Icono nombre="escudo" className="h-8 w-8" />
       </span>
       <span className="sr-only">Cargando</span>
@@ -181,7 +181,7 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
             // De vuelta a la MISMA ruta que lo pidio: quien toco Reportar va a reportar.
             void signIn("google", { redirectTo: pathname });
           }}
-          className="toque flex w-full items-center justify-center gap-2.5 rounded-xl bg-white text-sm font-semibold text-[#1f1f1f] transition active:scale-[0.99] disabled:opacity-60"
+          className="toque flex w-full items-center justify-center gap-2.5 rounded-xl bg-white text-sm font-semibold text-[#1f1f1f] transition motion-safe:active:scale-[0.99] disabled:opacity-60"
         >
           <LogoGoogle />
           {abriendo ? "Abriendo Google…" : "Continuar con Google"}

@@ -152,7 +152,7 @@ export function AccesoGoogle() {
             setOcupado(true);
             void signIn("google", { redirectTo: "/cuenta" });
           }}
-          className="toque mt-3 flex w-full items-center justify-center gap-2.5 rounded-xl bg-white text-sm font-semibold text-[#1f1f1f] transition active:scale-[0.99] disabled:opacity-60"
+          className="toque mt-3 flex w-full items-center justify-center gap-2.5 rounded-xl bg-white text-sm font-semibold text-[#1f1f1f] transition motion-safe:active:scale-[0.99] disabled:opacity-60"
         >
           <LogoGoogle />
           {ocupado ? "Abriendo Google…" : "Continuar con Google"}

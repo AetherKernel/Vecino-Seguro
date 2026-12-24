@@ -163,7 +163,7 @@ export function TarjetaSismo({
                 onClick={() => onResponder(nivel.id)}
                 title={nivel.detalle}
                 aria-pressed={miIntensidad === nivel.id}
-                className={`toque rounded-lg border px-2.5 py-2 text-xs font-medium transition active:scale-[0.98] ${
+                className={`toque rounded-lg border px-2.5 py-2 text-xs font-medium transition motion-safe:active:scale-[0.98] ${
                   miIntensidad === nivel.id
                     ? "border-marca bg-marca/15 text-marca"
                     : "border-borde bg-superficie-alta text-suave"
@@ -178,7 +178,7 @@ export function TarjetaSismo({
             type="button"
             onClick={() => setVerMapa((v) => !v)}
             aria-expanded={verMapa}
-            className="toque mt-2.5 flex w-full items-center justify-center gap-2 rounded-xl border border-borde py-2.5 text-xs font-semibold text-suave transition active:scale-[0.99]"
+            className="toque mt-2.5 flex w-full items-center justify-center gap-2 rounded-xl border border-borde py-2.5 text-xs font-semibold text-suave transition motion-safe:active:scale-[0.99]"
           >
             <Icono nombre="mapa" className="h-3.5 w-3.5" />
             {verMapa ? "Ocultar" : "Ver"} mapa de intensidad

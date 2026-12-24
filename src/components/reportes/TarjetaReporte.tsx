@@ -21,7 +21,7 @@ export function TarjetaReporte({
     <button
       type="button"
       onClick={onClick}
-      className={`tarjeta w-full p-3.5 text-left transition active:scale-[0.99] ${
+      className={`tarjeta w-full p-3.5 text-left transition motion-safe:active:scale-[0.99] ${
         activo ? "border-marca/50" : ""
       }`}
     >

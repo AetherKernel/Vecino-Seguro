@@ -360,7 +360,7 @@ export function MapaReportes() {
             posicionUsuario
               ? "chip-info border-info/50 text-info"
               : "border-borde bg-superficie text-suave"
-          } ${estadoUbicacion === "buscando" ? "animate-pulse" : ""}`}
+          } ${estadoUbicacion === "buscando" ? "motion-safe:animate-pulse" : ""}`}
         >
           <Icono nombre="ubicacion" className="h-5 w-5" />
         </button>

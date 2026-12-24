@@ -75,7 +75,7 @@ export function BorrarCuenta({ deshabilitado = false }: { deshabilitado?: boolea
               type="button"
               onClick={() => void borrar()}
               disabled={borrando}
-              className="toque rounded-xl bg-emergencia py-3 text-sm font-semibold text-sobre-emergencia disabled:opacity-50"
+              className="toque rounded-xl border border-alerta py-3 text-sm font-semibold text-alerta disabled:opacity-50"
             >
               {borrando ? "Borrando…" : "Sí, borrar mi cuenta"}
             </button>

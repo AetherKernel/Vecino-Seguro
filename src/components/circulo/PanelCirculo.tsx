@@ -32,7 +32,7 @@ function BotonLlamar({ telefono, ancho = false }: { telefono: string; ancho?: bo
   return (
     <a
       href={`tel:${telefonoParaLlamar(telefono)}`}
-      className={`toque flex items-center justify-center gap-2 rounded-xl bg-marca px-4 text-sm font-semibold text-sobre-marca transition active:scale-[0.98] ${
+      className={`toque flex items-center justify-center gap-2 rounded-xl bg-marca px-4 text-sm font-semibold text-sobre-marca transition motion-safe:active:scale-[0.98] ${
         ancho ? "w-full" : ""
       }`}
     >
@@ -152,8 +152,8 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
                 }`}
               >
                 <span
-                  className={`absolute top-0.5 h-5 w-5 rounded-full bg-fondo transition-all ${
-                    contacto.compartiendo ? "left-[1.375rem]" : "left-0.5"
+                  className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-fondo motion-safe:transition-transform ${
+                    contacto.compartiendo ? "translate-x-5" : "translate-x-0"
                   }`}
                 />
               </button>
@@ -339,7 +339,7 @@ function AccesoRequerido() {
               setOcupado(true);
               void signIn("google", { redirectTo: "/circulo" });
             }}
-            className="toque mt-5 flex w-full items-center justify-center rounded-xl bg-white text-sm font-semibold text-[#1f1f1f] transition active:scale-[0.99] disabled:opacity-60"
+            className="toque mt-5 flex w-full items-center justify-center rounded-xl bg-white text-sm font-semibold text-[#1f1f1f] transition motion-safe:active:scale-[0.99] disabled:opacity-60"
           >
             {ocupado ? "Abriendo Google…" : "Continuar con Google"}
           </button>

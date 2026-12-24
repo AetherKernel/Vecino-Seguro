@@ -81,7 +81,7 @@ function textosVisibles(fuente: string): { texto: string; linea: number }[] {
     // Lo que va dentro de ${...} es código, no texto.
     const texto = crudo.replace(/\$\{[^}]*\}/g, " ");
     if (/=>|;|&&|===|\|\|/.test(texto)) return;
-    if (!/[A-Za-zÁÉÍÓÚáéíóúñÑ]+\s+[A-Za-zÁÉÍÓÚáéíóúñÑ¿¡]+/.test(texto)) return;
+    if (!/[A-Za-zÁÉÍÓÚáéíóúñÑ]+,?\s+[A-Za-zÁÉÍÓÚáéíóúñÑ¿¡]+/.test(texto)) return;
     // Clases de Tailwind y rutas: sin letras mayúsculas ni signos, con guiones o barras.
     if (/^[\w\-:/[\]().,%#!\s]+$/.test(texto) && /[-:/[\]]/.test(texto)) return;
     salida.push({ texto, linea: sinComentarios.slice(0, indice).split("\n").length });

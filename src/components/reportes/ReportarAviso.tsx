@@ -78,7 +78,7 @@ export function ReportarAviso({ idReporte }: { idReporte: string }) {
               type="button"
               onClick={() => void enviar()}
               disabled={!motivo || enviando}
-              className="toque rounded-xl bg-emergencia py-3 text-sm font-semibold text-sobre-emergencia disabled:opacity-50"
+              className="toque rounded-xl border border-alerta py-3 text-sm font-semibold text-alerta disabled:opacity-50"
             >
               {enviando ? "Enviando…" : "Enviar"}
             </button>

@@ -183,7 +183,7 @@ export function HojaDetalle({
                         type="button"
                         disabled={corroborando}
                         onClick={() => void manejarCorroborar()}
-                        className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-marca/40 bg-marca/10 py-3 text-sm font-semibold text-marca transition active:scale-[0.99] disabled:opacity-50"
+                        className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-marca/40 bg-marca/10 py-3 text-sm font-semibold text-marca transition motion-safe:active:scale-[0.99] disabled:opacity-50"
                       >
                         <Icono nombre="check" className="h-4 w-4" />
                         {corroborando ? "Confirmando…" : "Yo también lo vi"}
@@ -250,9 +250,9 @@ export function HojaDetalle({
                             type="button"
                             disabled={borrando}
                             onClick={() => void manejarBorrar()}
-                            className="toque rounded-xl bg-emergencia py-3 text-sm font-semibold text-sobre-emergencia disabled:opacity-50"
+                            className="toque rounded-xl border border-alerta py-3 text-sm font-semibold text-alerta disabled:opacity-50"
                           >
-                            {borrando ? "Borrando…" : "Si, borrar"}
+                            {borrando ? "Borrando…" : "Sí, borrar"}
                           </button>
                         </div>
                         {errorBorrado ? (

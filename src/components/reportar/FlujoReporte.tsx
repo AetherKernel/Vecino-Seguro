@@ -207,7 +207,7 @@ export function FlujoReporte() {
               setCategoria(c.id);
               setPaso("detalle");
             }}
-            className="tarjeta flex w-full flex-wrap items-start gap-3.5 p-4 text-left transition active:scale-[0.99]"
+            className="tarjeta flex w-full flex-wrap items-start gap-3.5 p-4 text-left transition motion-safe:active:scale-[0.99]"
           >
             <span
               className="grid h-11 w-11 shrink-0 place-items-center rounded-xl"
@@ -358,7 +358,7 @@ export function FlujoReporte() {
               type="button"
               disabled={procesandoFoto}
               onClick={() => inputArchivo.current?.click()}
-              className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-borde bg-superficie py-5 text-sm text-suave transition active:scale-[0.99] disabled:opacity-60"
+              className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-borde bg-superficie py-5 text-sm text-suave transition motion-safe:active:scale-[0.99] disabled:opacity-60"
             >
               <Icono nombre="camara" className="h-5 w-5" />
               {procesandoFoto ? "Procesando la foto…" : "Tomar o elegir una foto"}
@@ -504,7 +504,7 @@ export function FlujoReporte() {
             type="button"
             disabled={!listoParaEnviar}
             onClick={() => void enviar()}
-            className="toque flex w-full items-center justify-center gap-2 rounded-2xl bg-marca py-4 text-base font-semibold text-sobre-marca shadow-lg shadow-marca/20 transition active:scale-[0.98] disabled:bg-superficie-alta disabled:text-tenue disabled:shadow-none"
+            className="toque flex w-full items-center justify-center gap-2 rounded-2xl bg-marca py-4 text-base font-semibold text-sobre-marca shadow-lg shadow-marca/20 transition motion-safe:active:scale-[0.98] disabled:bg-superficie-alta disabled:text-tenue disabled:shadow-none"
           >
             <Icono nombre="reportar" className="h-5 w-5" />
             {/* El boton explica por que esta apagado, en vez de quedarse gris y mudo. */}
@@ -616,7 +616,7 @@ export function FlujoReporte() {
               setPaso("detalle");
               if (esFalloTecnico) void enviar();
             }}
-            className="toque w-full rounded-xl bg-marca text-sm font-semibold text-sobre-marca transition active:scale-[0.99]"
+            className="toque w-full rounded-xl bg-marca text-sm font-semibold text-sobre-marca transition motion-safe:active:scale-[0.99]"
           >
             {esFalloTecnico ? "Reintentar" : "Volver a mi reporte"}
           </button>

@@ -54,7 +54,7 @@ const PASOS = [
 const PREGUNTAS = [
   {
     p: "¿Mi nombre aparece en los avisos?",
-    r: "No. La red ve un alias, tipo vecino-1234. Entrar con Google sirve para evitar avisos falsos; tu nombre y tu correo no se publican.",
+    r: "No. La red ve un alias, tipo vecino-1234-5678. Entrar con Google sirve para evitar avisos falsos; tu nombre y tu correo no se publican.",
   },
   {
     p: "¿Esto reemplaza al serenazgo o a la policía?",
@@ -91,14 +91,14 @@ export default function PaginaLanding() {
         <div className="mt-5 flex flex-wrap gap-2">
           <Link
             href="/reportar"
-            className="toque inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-marca px-4 py-3 text-sm font-semibold text-sobre-marca transition active:scale-[0.99]"
+            className="toque inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-marca px-4 py-3 text-sm font-semibold text-sobre-marca transition motion-safe:active:scale-[0.99]"
           >
             <Icono nombre="reportar" className="h-4 w-4" />
             Reportar un aviso
           </Link>
           <Link
             href="/mapa"
-            className="toque inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-borde bg-superficie px-4 py-3 text-sm font-semibold text-texto transition active:scale-[0.99]"
+            className="toque inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-borde bg-superficie px-4 py-3 text-sm font-semibold text-texto transition motion-safe:active:scale-[0.99]"
           >
             <Icono nombre="mapa" className="h-4 w-4" />
             Ver el mapa

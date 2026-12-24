@@ -76,7 +76,7 @@ export default function PaginaInicio() {
 
             <Link
               href="/reportar"
-              className="toque mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-marca px-4 py-4 text-base font-semibold text-sobre-marca shadow-lg shadow-marca/20 transition active:scale-[0.98]"
+              className="toque mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-marca px-4 py-4 text-base font-semibold text-sobre-marca shadow-lg shadow-marca/20 transition motion-safe:active:scale-[0.98]"
             >
               <Icono nombre="reportar" className="h-5 w-5" />
               Reportar un aviso
@@ -88,7 +88,7 @@ export default function PaginaInicio() {
             <div className="mt-4 grid grid-cols-2 gap-2">
               <Link
                 href="/mapa"
-                className="toque flex flex-col items-center justify-center gap-1 rounded-xl border border-borde bg-superficie px-2 py-3 text-center transition active:scale-[0.98]"
+                className="toque flex flex-col items-center justify-center gap-1 rounded-xl border border-borde bg-superficie px-2 py-3 text-center transition motion-safe:active:scale-[0.98]"
               >
                 <span className="flex items-center gap-1.5 text-sm font-semibold text-texto">
                   <Icono nombre="mapa" className="h-4 w-4" />
@@ -98,7 +98,7 @@ export default function PaginaInicio() {
               </Link>
               <Link
                 href="/circulo"
-                className="toque flex flex-col items-center justify-center gap-1 rounded-xl border border-borde bg-superficie px-2 py-3 text-center transition active:scale-[0.98]"
+                className="toque flex flex-col items-center justify-center gap-1 rounded-xl border border-borde bg-superficie px-2 py-3 text-center transition motion-safe:active:scale-[0.98]"
               >
                 <span className="flex items-center gap-1.5 text-sm font-semibold text-texto">
                   <Icono nombre="circulo" className="h-4 w-4" />
