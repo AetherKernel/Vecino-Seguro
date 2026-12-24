@@ -191,6 +191,8 @@ export default function MapaLeaflet({
           position={[posicion.lat, posicion.lng]}
           icon={icono}
           title={`${obtenerCategoria(reporte.categoria).nombre} en ${reporte.zonaNombre}`}
+          // El elegido, por encima de sus vecinos y por debajo de los contactos.
+          zIndexOffset={reporte.id === seleccionado ? 250 : 0}
           eventHandlers={{ click: () => onSeleccionar(reporte.id) }}
         />
       ))}

@@ -24,11 +24,20 @@ describe("mapa y lista lado a lado desde 1024 px (V2-057, B11)", () => {
     expect(mapa).toMatch(/escritorio \? \(\s*<DetalleEnPanel/);
     expect(mapa.match(/inert=\{tapado\}/g)).toHaveLength(2);
     const detalle = leer("../reportes/HojaDetalleBajoDemanda.tsx");
-    expect(detalle).toContain('e.key === "Escape"');
+    // En el documento: también cuando el foco se perdió, y sin pisar a quien ya usó la tecla.
+    expect(detalle).toContain('e.key === "Escape" && !e.defaultPrevented');
+    expect(detalle).toContain('document.addEventListener("keydown", alTeclear)');
     expect(detalle).toContain("focoAlCerrar(origen.current, contenido)");
   });
 
   it("ningún texto dice que la lista está debajo: en escritorio está al lado", () => {
-    expect(mapa).not.toMatch(/aquí abajo|debajo del mapa\./);
+    for (const f of [mapa, leer("../../lib/mapa/textos.ts")]) {
+      expect(f).not.toMatch(/aquí abajo|debajo del mapa\./);
+    }
+  });
+
+  it("los textos solo para lector de pantalla no alargan la página", () => {
+    expect(mapa).toContain('className="lg:relative lg:min-h-0 lg:flex-1 lg:overflow-y-auto');
+    expect(leer("../reportes/HojaDetalleBajoDemanda.tsx")).toContain("`relative overflow-y-auto");
   });
 });

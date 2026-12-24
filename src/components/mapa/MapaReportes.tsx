@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AccesoRapido } from "@/components/inicio/AccesoRapido";
 import { PieLegal } from "@/components/navegacion/PieLegal";
 import { RedesSociales } from "@/components/promocion/RedesSociales";
@@ -163,7 +163,9 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     setLigeroPorRed(lenta);
     setMotor(conWebGL && !lenta ? "maplibre" : "leaflet");
     // Quien ya eligió su distrito en Inicio abre el mapa ahí; el botón redondo lleva a su ubicación.
-    const distrito = leerZonaElegida();
+    // Salvo tras publicar («Ver en el mapa»): el aviso nuevo puede estar en otro distrito.
+    const verLaRed = new URLSearchParams(window.location.search).get("vista") === "red";
+    const distrito = verLaRed ? null : leerZonaElegida();
     const centroDistrito = distrito ? coordenadaDeDistrito(distrito) : null;
     if (centroDistrito) setVista({ centro: centroDistrito, zoom: 13 });
     // Mientras baja la biblioteca del mapa, ya se pide el estilo (ADR-119).
@@ -251,23 +253,40 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
 
   const zoom = detalle ? 16 : (vista?.zoom ?? inicial.zoom);
 
+  /** Pidió ver su ubicación y todavía no se conoce: el mapa va a ella en cuanto llegue. */
+  const pendiente = useRef(false);
   const ubicarme = () => {
     // Si ya se conoce la posicion, centrar. Si no, pedir el permiso — que exige
     // este gesto del usuario para que el navegador no lo bloquee de entrada.
     setIntento((n) => n + 1);
+    setSeleccionado(null);
     if (posicionUsuario) {
-      setSeleccionado(null);
       setVista({ centro: posicionUsuario, zoom: 15 });
       return;
     }
+    pendiente.current = true;
     solicitar();
     setAyudaBloqueo(true);
+  };
+  useEffect(() => {
+    if (estadoUbicacion === "denegada") pendiente.current = false;
+    if (!posicionUsuario || !pendiente.current) return;
+    pendiente.current = false;
+    setSeleccionado(null);
+    setIntento((n) => n + 1);
+    setVista({ centro: posicionUsuario, zoom: 15 });
+  }, [estadoUbicacion, posicionUsuario]);
+  /** Abrir un aviso, buscar un distrito o mover el mapa a mano deja atrás ese pedido. */
+  const abrirAviso = (id: string) => {
+    pendiente.current = false;
+    setSeleccionado(id);
   };
 
   /** El buscador lleva el mapa al distrito elegido, con el mismo vuelo que «Mi ubicación». */
   /** El distrito que se buscó aquí: el enlace de tráfico va a ese centro, no al de Lima (V2-012). */
   const [centroBuscado, setCentroBuscado] = useState<Coordenada | null>(null);
   const irADistrito = (_distrito: string, centroDistrito: Coordenada) => {
+    pendiente.current = false;
     setCentroBuscado(centroDistrito);
     setIntento((n) => n + 1);
     setSeleccionado(null);
@@ -329,8 +348,10 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                 onMover: (c: Coordenada, z: number, porUsuario?: boolean) => {
                   // Un vuelo o salto de la propia pantalla no cuenta como «la persona movió el mapa».
                   if (porUsuario !== false) setVista({ centro: c, zoom: z });
+                  // Leaflet no dice quién lo movió: ahí un vuelo propio no cancela el pedido.
+                  if (porUsuario === true) pendiente.current = false;
                 },
-                onSeleccionar: setSeleccionado,
+                onSeleccionar: abrirAviso,
               };
               return motor === "maplibre" ? (
                 <MapaMapLibre key={reintentos} {...propiedades} onFallo={alFallarMapa} onListo={alListoMapa} />
@@ -465,10 +486,21 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           className="px-4 pt-3 lg:border-b lg:border-borde lg:pb-3 *:flex-1"
         />
 
-        {/* En escritorio la lista se desplaza sola y el mapa se queda quieto. */}
-        <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain">
+        {/*
+          En escritorio la lista se desplaza sola y el mapa se queda quieto. Es `relative` porque los
+          textos `sr-only` son absolutos: sin eso se miden contra la página y la alargan en blanco.
+        */}
+        <div className="lg:relative lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain">
           {/* El destino de «Ir a la lista de avisos» no se desmonta al cambiar de vista. */}
           <div id="lista-avisos" tabIndex={-1} className="space-y-2 p-4 outline-none">
+            {/* Fuera de las dos listas: también se dice a quien está mirando los sismos. */}
+            {errorRed ? (
+              <div role="alert">
+                <Aviso tono="alerta" icono="alerta">
+                  {errorRed}
+                </Aviso>
+              </div>
+            ) : null}
             {lista === "avisos" ? (
               <>
                 <div className="flex items-center justify-between gap-3">
@@ -484,14 +516,6 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                     <AccesoRapido />
                   </div>
                 </div>
-
-                {errorRed ? (
-                  <div role="alert">
-                    <Aviso tono="alerta" icono="alerta">
-                      {errorRed}
-                    </Aviso>
-                  </div>
-                ) : null}
 
                 {cargando ? (
                   <p className="py-8 text-center text-sm text-tenue">Cargando la red…</p>
@@ -516,7 +540,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                       <TarjetaReporte
                         reporte={reporte}
                         activo={reporte.id === seleccionado}
-                        onClick={() => setSeleccionado(reporte.id)}
+                        onClick={() => abrirAviso(reporte.id)}
                       />
                     )}
                   />

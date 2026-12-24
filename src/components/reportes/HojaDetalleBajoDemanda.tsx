@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { bajoDemanda } from "@/components/ui/bajoDemanda";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonReintento } from "@/components/ui/BotonReintento";
@@ -146,16 +146,23 @@ export function DetalleEnPanel({
     else if (destino) contenido?.focus({ preventScroll: true });
   }, [id]);
 
+  // En `document` y no en el panel: si el foco se perdió (el botón tocado ya no está), igual cierra.
+  useEffect(() => {
+    if (id === null) return;
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) onCerrar();
+    };
+    document.addEventListener("keydown", alTeclear);
+    return () => document.removeEventListener("keydown", alTeclear);
+  }, [id, onCerrar]);
+
   if (!reporte) return null;
   return (
     <section
       ref={panel}
       tabIndex={-1}
       aria-label="Detalle del reporte"
-      onKeyDown={(e) => {
-        if (e.key === "Escape") onCerrar();
-      }}
-      className={`overflow-y-auto overscroll-contain bg-superficie pb-8 outline-none! ${className}`}
+      className={`relative overflow-y-auto overscroll-contain bg-superficie pb-8 outline-none! ${className}`}
     >
       <ContenidoCargado key={reporte.id} reporte={reporte} onCerrar={onCerrar} enPanel />
     </section>
