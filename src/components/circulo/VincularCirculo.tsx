@@ -191,9 +191,11 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
             inputMode="tel"
           />
           {error ? (
-            <Aviso tono="alerta" icono="alerta">
-              {error}
-            </Aviso>
+            <div role="alert">
+              <Aviso tono="alerta" icono="alerta">
+                {error}
+              </Aviso>
+            </div>
           ) : null}
           <FilaBotones>
             <Boton onClick={onCerrar} variante="secundario">
@@ -413,9 +415,11 @@ function LeerCodigo({
       </div>
 
       {error ? (
-        <Aviso tono="alerta" icono="alerta">
-          {error}
-        </Aviso>
+        <div role="alert">
+          <Aviso tono="alerta" icono="alerta">
+            {error}
+          </Aviso>
+        </div>
       ) : null}
 
       <Boton
@@ -473,9 +477,11 @@ function Consentimiento({
       </div>
 
       {error ? (
-        <Aviso tono="alerta" icono="alerta">
-          {error}
-        </Aviso>
+        <div role="alert">
+          <Aviso tono="alerta" icono="alerta">
+            {error}
+          </Aviso>
+        </div>
       ) : null}
 
       <FilaBotones>
@@ -572,9 +578,11 @@ export function VincularCirculo() {
       <TituloSeccion>Vincular por QR o enlace</TituloSeccion>
 
       {aviso ? (
-        <Aviso tono="alerta" icono="alerta">
-          {aviso}
-        </Aviso>
+        <div role="alert">
+          <Aviso tono="alerta" icono="alerta">
+            {aviso}
+          </Aviso>
+        </div>
       ) : null}
       {corte ? (
         <div role="status">
@@ -672,8 +680,9 @@ export function VincularCirculo() {
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-marca/15 text-marca">
                 <Icono nombre="ubicacion" className="h-4 w-4" />
               </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-mono text-xs text-texto">{o.aliasObservador}</p>
+              {/* Quien recibe tu ubicación se lee entero: el alias baja de renglón y, si no cabe, el botón. */}
+              <div className="min-w-[min(100%,5.5rem)] flex-1">
+                <p className="font-mono text-xs text-texto [overflow-wrap:anywhere]">{o.aliasObservador}</p>
                 <p className="text-xs text-tenue">{restanteLegible(o.expiraEn, ahora)}</p>
               </div>
               <BotonConfirmar

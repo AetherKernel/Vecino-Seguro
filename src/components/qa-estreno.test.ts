@@ -162,7 +162,26 @@ describe("Restos de la segunda vuelta de QA (grupo F)", () => {
 
   it("sin GPS, Reportar dice cómo activarlo (V1-034)", () => {
     const f = leer("./reportar/FlujoReporte.tsx");
-    expect(f).toContain("PASOS_PARA_ACTIVAR_UBICACION} No publicamos avisos en un punto aproximado");
+    expect(f).toContain("${PASOS_PARA_ACTIVAR_UBICACION} También puedes activarla en los ajustes del navegador");
+    // Una sola vez: con la demo apagada salía arriba y abajo de «Reintentar GPS».
+    expect(f.match(/No publicamos avisos en un punto aproximado/g)).toHaveLength(1);
+    expect(f.match(/ajustes del navegador y tocar? «Reintentar GPS»/g)).toHaveLength(2);
+    expect(f).toMatch(/estadoGps === "error"\s+\? `\$\{PASOS[^`]*`\s+: "Activa la ubicación/);
+  });
+
+  it("los errores de vincular y el enlace caducado se anuncian una sola vez", () => {
+    const f = leer("./circulo/VincularCirculo.tsx");
+    const avisos = [...f.matchAll(/(<div role="alert">\s*)?<Aviso[^>]*>\s*\{(error|aviso)\}/g)];
+    expect(avisos.map((m) => m[2])).toEqual(["error", "error", "error", "aviso"]);
+    for (const m of avisos) expect(m[1]).toBeDefined();
+    // Si `Aviso` llevara su propio rol, se leerían dos veces.
+    expect(leer("./ui/primitivos.tsx")).not.toMatch(/role="(alert|status)"/);
+  });
+
+  it("el alias de quien recibe tu ubicación no se corta", () => {
+    const linea = leer("./circulo/VincularCirculo.tsx").split("\n").find((l) => l.includes("{o.aliasObservador}</p>"));
+    expect(linea).toContain("[overflow-wrap:anywhere]");
+    expect(linea).not.toMatch(/truncate|line-clamp|whitespace-nowrap/);
   });
 });
 

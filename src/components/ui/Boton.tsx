@@ -24,7 +24,7 @@ const VARIANTES: Record<VarianteBoton, string> = {
 };
 
 const TAMANOS: Record<TamanoBoton, string> = {
-  chico: "rounded-xl px-3 text-xs",
+  chico: "rounded-xl px-3 py-1.5 text-xs",
   normal: "rounded-xl px-3 py-2.5 text-sm",
   grande: "rounded-2xl px-4 py-4 text-base shadow-lg shadow-marca/20",
 };

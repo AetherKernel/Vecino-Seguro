@@ -450,9 +450,12 @@ export function FlujoReporte() {
                     ? "No se pudo obtener el GPS (permiso denegado o navegador sin ubicación)."
                     : "Hace falta la ubicación para publicar el reporte."}
                 </p>
-                {estadoGps === "error" ? (
+                {estadoGps === "error" || !CONFIG.datosDemo ? (
                   <p className="text-xs leading-relaxed text-tenue">
-                    {PASOS_PARA_ACTIVAR_UBICACION} No publicamos avisos en un punto aproximado.
+                    {estadoGps === "error"
+                      ? `${PASOS_PARA_ACTIVAR_UBICACION} También puedes activarla en los ajustes del navegador y tocar «Reintentar GPS».`
+                      : "Activa la ubicación de este sitio en los ajustes del navegador y toca «Reintentar GPS»."}{" "}
+                    No publicamos avisos en un punto aproximado.
                   </p>
                 ) : null}
                 <FilaBotones>
@@ -471,12 +474,6 @@ export function FlujoReporte() {
                     </Boton>
                   ) : null}
                 </FilaBotones>
-                {CONFIG.datosDemo ? null : (
-                  <p className="text-xs leading-relaxed text-tenue">
-                    Activa la ubicación de este sitio en los ajustes del navegador y toca
-                    «Reintentar GPS». No publicamos avisos en un punto aproximado.
-                  </p>
-                )}
               </div>
             )}
           </Tarjeta>
