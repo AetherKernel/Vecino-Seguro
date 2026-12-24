@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**84 decisiones registradas · 40 esperan validacion humana**
+**85 decisiones registradas · 41 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -50,6 +50,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-127 | Si falla una navegación, el service worker muestra una página propia con el 105, el 116 y el 106 | Probar en un Android y un iPhone reales: abrir la app con red, activar el modo avión, tocar una pestaña, llamar desde la página y volver con «Reintentar». Confirmar también que entrar con Google sigue igual. |
 | ADR-128 | Las categorías se reconocen por su icono, y el ámbar relleno queda para actuar | Confirmar en pantalla el tamaño de los puntos con icono y que «Simulado» en gris siga notándose lo suficiente. |
 | ADR-129 | El logo de la app es el Hexágono Farola del núcleo de marca y el escudo deja de usarse | José: mirar el logo en Ensayo, en un teléfono y con la app instalada. La regla de logo del núcleo sigue marcada como borrador. Kiara mantiene el Design System y tiene que enterarse de que su copia del repo se actualizó. |
+| ADR-130 | Cuenta se ve en cuatro partes y el mapa se abre en el distrito elegido | José: confirmar que el mapa debe abrirse en el distrito elegido aunque la persona esté en otro sitio. |
 
 ## Indice
 
@@ -139,6 +140,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-127](#adr-127) | Si falla una navegación, el service worker muestra una página propia con el 105, el 116 y el 106 | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-128](#adr-128) | Las categorías se reconocen por su icono, y el ámbar relleno queda para actuar | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-129](#adr-129) | El logo de la app es el Hexágono Farola del núcleo de marca y el escudo deja de usarse | IA+Humano | aceptada | alta | Producto y UX |
+| [ADR-130](#adr-130) | Cuenta se ve en cuatro partes y el mapa se abre en el distrito elegido | IA+Humano | aceptada | alta | Producto y UX |
 
 ---
 
@@ -2815,3 +2817,35 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `docs/design-system/marca/03-logo.md`, `public/marca/simbolo-negativo.svg`, `src/components/ui/SimboloMarca.tsx`, `src/components/ui/marca.test.ts`, `src/app/opengraph-image.tsx`
 
 > **Necesita decision humana:** José: mirar el logo en Ensayo, en un teléfono y con la app instalada. La regla de logo del núcleo sigue marcada como borrador. Kiara mantiene el Design System y tiene que enterarse de que su copia del repo se actualizó.
+
+---
+
+## ADR-130
+
+### Cuenta se ve en cuatro partes y el mapa se abre en el distrito elegido
+
+`2026-12-24` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** QA midió Ensayo el 2026-12-24. Cuenta tenía diez secciones seguidas y los datos personales quedaban a 2.7 pantallas en un celular. El mapa abría encuadrando todos los avisos aunque la persona ya hubiera elegido su distrito en Inicio.
+
+**Alternativas descartadas.**
+
+- *Agregar pestañas a la barra (Estilos, Mis datos)* — Las seis pestañas son una regla de producto. Estas son partes de una sola pantalla.
+- *Un índice con enlaces a cada sección* — Deja todo a un toque, pero la pantalla sigue igual de larga y mezclada.
+- *Abrir el mapa en la ubicación de la persona cuando se conoce* — El distrito es algo que la persona eligió a propósito. Su ubicación sigue a un toque, en el botón redondo.
+
+**Decision.** Cuenta muestra una parte a la vez con los mismos botones de los filtros: Cuenta, Estilos, Reportes y Datos. Las otras se ocultan sin desmontarse, para no perder un estilo a medio crear, y #datos en la dirección abre la suya. Si la persona eligió su distrito en Inicio, el mapa se abre en el centro de ese distrito, a zoom 13; si no, sigue el encuadre de siempre.
+
+**Consecuencias.**
+
+- Quien eligió un distrito lejos de donde está abre el mapa en ese distrito, no donde está.
+- Los avisos fuera del distrito elegido no se ven al abrir el mapa: hay que alejarlo o mirar la lista, que sigue siendo de toda la red.
+- Buscar texto con el navegador no encuentra lo que está en una parte oculta de Cuenta.
+
+**Costo de revertir.** Bajo: quitar los contenedores de Cuenta y la vista inicial del mapa. No cambia datos guardados.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `src/components/cuenta/PanelCuenta.tsx`, `src/components/mapa/MapaReportes.tsx`, `src/lib/zona-elegida.ts`
+
+> **Necesita decision humana:** José: confirmar que el mapa debe abrirse en el distrito elegido aunque la persona esté en otro sitio.

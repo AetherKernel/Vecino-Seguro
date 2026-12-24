@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { textoSinAvisos } from "./textos";
+import { textoFalloMapa, textoSinAvisos } from "./textos";
 
 const vacio = {
   hayAvisos: false,
@@ -8,6 +8,16 @@ const vacio = {
   modoApi: false,
   sinSismos: false,
 };
+
+describe("textoFalloMapa", () => {
+  it("si el teléfono no tiene red dice que es eso; si no, invita a revisar o a recargar", () => {
+    for (const fallos of [1, 3]) {
+      expect(textoFalloMapa({ fallos, sinConexion: true })).toContain("Parece que no hay conexión");
+    }
+    expect(textoFalloMapa({ fallos: 1, sinConexion: false })).toContain("Revisa tu conexión");
+    expect(textoFalloMapa({ fallos: 2, sinConexion: false })).toContain("recarga la página");
+  });
+});
 
 describe("textoSinAvisos", () => {
   it("con backend no dice que los avisos viven en el teléfono ni que la red falta", () => {

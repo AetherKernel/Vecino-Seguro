@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { AccesoRapido } from "@/components/inicio/AccesoRapido";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { TarjetaReporte } from "@/components/reportes/TarjetaReporte";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
+import { useSinConexion } from "@/components/ui/useSinConexion";
 import { TarjetaSismo } from "@/components/sismos/ListaSismos";
 import { useSismosOficiales } from "@/components/sismos/useSismosOficiales";
 import { Boton } from "@/components/ui/Boton";
@@ -25,7 +27,7 @@ import { AVISOS_POR_PARTE, SISMOS_POR_PARTE } from "@/lib/mapa/partes";
 import { urlEstiloMapa } from "@/lib/mapa/estilo";
 import { cargarMapLibre } from "@/lib/mapa/biblioteca";
 import { precalentarEstilo } from "@/lib/mapa/precarga";
-import { textoSinAvisos } from "@/lib/mapa/textos";
+import { textoFalloMapa, textoSinAvisos } from "@/lib/mapa/textos";
 import { soportaWebGL2 } from "@/lib/mapa/webgl";
 import { HojaDetalle } from "@/components/reportes/HojaDetalleBajoDemanda";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
@@ -35,6 +37,8 @@ import type { ContactoEnMapa, PropsMapa } from "./tipos";
 import { PASOS_PARA_ACTIVAR_UBICACION } from "@/lib/circulo-compartir";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 import { textoSinSismos } from "@/lib/sismos-oficiales";
+import { leerZonaElegida } from "@/lib/zona-elegida";
+import { coordenadaDeDistrito } from "@/lib/zonas";
 
 /**
  * Pantalla de mapa (ADR-119). El mapa principal es MapLibre con un mapa base de OpenFreeMap;
@@ -61,8 +65,10 @@ const CargandoMapa = () => {
  * «No pudimos cargar el mapa»: la lista de abajo no depende de él. No flota: su margen de arriba es
  * lo que ocupan los filtros (dos filas de 44 px más sus espacios; una en pantallas bajas) y el
  * recuadro del mapa crece con ella (`data-fallo-mapa`), así cabe entera con letra grande (V2-047).
+ * Lleva el 105, 116 y 106: sin mapa y sin red, llamar sigue funcionando.
  */
 function TarjetaFalloMapa({ fallos, onReintentar }: { fallos: number; onReintentar: () => void }) {
+  const sinConexion = useSinConexion();
   return (
     <div
       role="alert"
@@ -71,11 +77,11 @@ function TarjetaFalloMapa({ fallos, onReintentar }: { fallos: number; onReintent
     >
       <p className="text-sm font-semibold text-texto">No pudimos cargar el mapa</p>
       <p className="text-xs leading-relaxed text-suave">
-        {fallos > 1
-          ? "Sigue sin cargar. Tus avisos están aquí abajo, en la lista. Si tienes conexión, recarga la página."
-          : "Tus avisos siguen aquí abajo, en la lista. Revisa tu conexión y vuelve a intentar."}
+        {textoFalloMapa({ fallos, sinConexion })}
       </p>
       <BotonReintento fallos={fallos} reintentar={onReintentar} className="mx-auto" />
+      <p className="text-xs text-suave">Si estás en peligro, llama ahora.</p>
+      <LlamarEmergencia />
     </div>
   );
 }
@@ -148,6 +154,10 @@ export function MapaReportes() {
     const lenta = conWebGL && conexionLenta();
     setLigeroPorRed(lenta);
     setMotor(conWebGL && !lenta ? "maplibre" : "leaflet");
+    // Quien ya eligió su distrito en Inicio abre el mapa ahí; el botón redondo lleva a su ubicación.
+    const distrito = leerZonaElegida();
+    const centroDistrito = distrito ? coordenadaDeDistrito(distrito) : null;
+    if (centroDistrito) setVista({ centro: centroDistrito, zoom: 13 });
     // Mientras baja la biblioteca del mapa, ya se pide el estilo (ADR-119).
     if (conWebGL && !lenta) {
       precalentarEstilo(urlEstiloMapa(estilo.mapaBase));
