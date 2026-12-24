@@ -27,7 +27,7 @@ export function DocumentoEnRevision({
         </p>
         <p className="text-sm leading-relaxed text-suave">
           El texto definitivo se publicará en esta misma dirección cuando lo apruebe la
-          revision legal. Versión actual: <span className="font-mono">{VERSION_TERMINOS}</span>.
+          revisión legal. Versión actual: <span className="font-mono">{VERSION_TERMINOS}</span>.
         </p>
         <p className="text-sm leading-relaxed text-suave">
           Puedes descargar tus datos desde Cuenta y borrarlos cuando quieras.

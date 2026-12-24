@@ -54,6 +54,8 @@ export interface Decision {
   evidencia: string[];
   requiere_validacion_humana: boolean;
   nota_para_humano?: string;
+  /** Si el estado es «reemplazada»: la decisión que la reemplaza. */
+  reemplazada_por?: string;
 }
 
 interface Arquitectura {
@@ -81,7 +83,10 @@ export const ARQUITECTURA = datosArquitectura as Arquitectura;
 
 export const DECISIONES = (datosDecisiones as { decisiones: Decision[] }).decisiones;
 
-export const DECISIONES_PENDIENTES = DECISIONES.filter((d) => d.requiere_validacion_humana);
+/** Una decisión reemplazada ya no rige: no hay nada que validar, aunque lo pidiera antes. */
+export const DECISIONES_PENDIENTES = DECISIONES.filter(
+  (d) => d.requiere_validacion_humana && d.estado !== "reemplazada",
+);
 
 export const NOMBRE_CRITERIO: Record<string, string> = {
   problema: "Problema e impacto",

@@ -335,9 +335,19 @@ export function ControlesMapa({ className = "" }: { className?: string }) {
     medir();
     const observador = new ResizeObserver(medir);
     observador.observe(contenedor);
+    // Cambiar el tamaño de letra del navegador con el mapa ya abierto no dispara `resize` y no
+    // siempre cambia el alto del mapa: una sonda de 1 rem de ancho, fuera de la vista, sí cambia
+    // de tamaño y vuelve a medir.
+    const sonda = document.createElement("div");
+    sonda.setAttribute("aria-hidden", "true");
+    sonda.style.cssText =
+      "position:fixed;left:-9999px;top:0;width:1rem;height:0;visibility:hidden;pointer-events:none";
+    document.body.appendChild(sonda);
+    observador.observe(sonda);
     window.addEventListener("resize", medir);
     return () => {
       observador.disconnect();
+      sonda.remove();
       window.removeEventListener("resize", medir);
     };
   }, [mapa]);

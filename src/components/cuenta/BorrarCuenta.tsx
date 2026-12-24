@@ -4,7 +4,9 @@ import { signOut } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { Aviso } from "@/components/ui/primitivos";
+import { CONFIG } from "@/lib/config";
 import { borrarDatosLocales } from "@/lib/datos-locales";
+import { textoConfirmarBorrado } from "@/lib/privacidad-datos";
 
 /**
  * "Borrar mi cuenta" (ADR-108): el mismo boton en Cuenta y en /borrar-cuenta. Pide
@@ -56,8 +58,7 @@ export function BorrarCuenta({ deshabilitado = false }: { deshabilitado?: boolea
         <>
           <div role="alert">
             <Aviso tono="alerta" icono="alerta">
-              Se borran tus avisos, tus confirmaciones, los reportes que hiciste sobre avisos
-              ajenos y lo que aceptaste. No se pueden recuperar. Tu cuenta de Google no se toca.
+              {textoConfirmarBorrado(CONFIG.modoRegistro === "api")}
             </Aviso>
           </div>
           <div className="grid grid-cols-2 gap-2">

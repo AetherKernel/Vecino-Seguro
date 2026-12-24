@@ -31,7 +31,11 @@ import {
   type ResultadoFlujo,
   type SolicitudReporte,
 } from "@/lib/flujo-reporte";
-import { cargarOCrearIdentidad, derivarIdentidadDeCuenta } from "@/lib/identidad";
+import {
+  cargarIdentidadExistente,
+  cargarOCrearIdentidad,
+  derivarIdentidadDeCuenta,
+} from "@/lib/identidad";
 import { obtenerAdaptadorDeRegistro, type AdaptadorRegistro } from "@/lib/registro";
 import { obtenerAdaptadorDeEvidencia } from "@/lib/storage";
 import type { Identidad, Reporte } from "@/lib/tipos";
@@ -145,8 +149,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Entrar desde otro telefono devuelve el mismo alias y los mismos reportes propios.
   useEffect(() => {
     if (status === "loading") return;
-    // Con «Borrar mi cuenta» recién terminado no se crea otra identidad al instante (V1-025).
-    if (!debeCrearIdentidad(pathname, idCuenta)) return;
+    // En «Borrar mi cuenta» no se crea ninguna identidad (lo recién borrado no reaparece, V1-025),
+    // pero si ya hay una en el teléfono se carga: la pantalla necesita saber de quién son los datos
+    // aunque se haya abierto de una vez (recarga, enlace) y no desde Cuenta (V2-030).
+    if (!debeCrearIdentidad(pathname, idCuenta)) {
+      const existente = cargarIdentidadExistente();
+      if (existente) setIdentidad(existente);
+      return;
+    }
     let vigente = true;
 
     const resolver = async () => {

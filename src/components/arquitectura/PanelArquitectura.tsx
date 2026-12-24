@@ -359,7 +359,13 @@ function FichaDecision({
             <span>{decision.autor}</span>
             <span aria-hidden>·</span>
             <span>revertir: {decision.reversibilidad}</span>
-            {decision.requiere_validacion_humana ? (
+            {decision.estado === "reemplazada" ? (
+              <span className="rounded-full bg-superficie-alta px-1.5 py-0.5 font-semibold text-suave">
+                {decision.reemplazada_por
+                  ? `reemplazada por ${decision.reemplazada_por}`
+                  : "reemplazada"}
+              </span>
+            ) : decision.requiere_validacion_humana ? (
               <span className="rounded-full bg-ambar/15 px-1.5 py-0.5 font-semibold text-ambar">
                 requiere humano
               </span>

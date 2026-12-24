@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
  * «solo», «quien»…) las revisa una persona. Una palabra nueva mal escrita se agrega aquí.
  */
 const SIN_TILDE = [
-  "ubicacion", "posicion", "aproximacion", "tambien", "aqui",
+  "revision", "ubicacion", "posicion", "aproximacion", "tambien", "aqui",
   "camion", "pestana", "pestanas", "lamparas", "dificil", "panico", "senti", "ningun",
   "todavia", "corrigelo", "revisalo", "muestraselo", "mandale", "muestrale", "numero",
   "numeros", "telefono", "telefonos", "codigo", "codigos", "invalida", "invalido", "relacion",

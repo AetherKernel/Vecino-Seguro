@@ -16,7 +16,7 @@ import { HOSPITALES } from "@/lib/hospitales";
  */
 export const LO_ANTERIOR_A_ESTA_VERSION = [
   "Antes de esta versión, quien activó su firma digital o usó una billetera enviaba a una red pública de pruebas (Arbitrum Sepolia) la huella de su aviso, su categoría, la zona y la ubicación redondeada. Ya no lo hacemos, pero lo que se envió sigue ahí y no se puede borrar.",
-  "Antes de esta versión, los botones Serenazgo, Policía y Ambulancia enviaban a nuestro servidor la huella del aviso, su categoría, la zona y la ubicación, sin tu nombre. Ya no existen; lo enviado antes quedó en los registros del servidor y, si había un canal con una autoridad, en su poder.",
+  "Antes de esta versión, los botones Serenazgo, Policía y Ambulancia enviaban a nuestro servidor la huella del aviso, su categoría, la zona, la ubicación y, si había foto, su código, sin tu nombre. Ya no existen; lo enviado antes quedó en los registros del servidor y, si había un servicio externo conectado, también ahí.",
 ] as const;
 
 /** Que guarda la app y donde. Fuente: `src/lib/storage`, `src/lib/geo.ts`, `backend/migrations`. */
@@ -48,6 +48,17 @@ export function quienInterviene(modoApi: boolean): readonly string[] {
         ]
       : []),
   ];
+}
+
+/**
+ * Lo que dice la confirmación de «Borrar mi cuenta» antes del último toque. Según el modo: sin
+ * backend no hay nada en un servidor, y en los dos nombra el Círculo y el alias, que se borran
+ * del teléfono (V2-031).
+ */
+export function textoConfirmarBorrado(modoApi: boolean): string {
+  return modoApi
+    ? "Se borran tus avisos, tus confirmaciones, los reportes que hiciste sobre avisos ajenos y lo que aceptaste; y de este teléfono, tu Círculo y tu alias. No se pueden recuperar. Tu cuenta de Google no se toca."
+    : "Se borran tus reportes, tus confirmaciones, tu Círculo, tu alias y lo que la app recuerda en este teléfono. No se pueden recuperar. Tu cuenta de Google no se toca.";
 }
 
 /** Lo que «Borrar mi cuenta» no alcanza. Fuente: `datos-locales.ts`, `backend/migrations`. */

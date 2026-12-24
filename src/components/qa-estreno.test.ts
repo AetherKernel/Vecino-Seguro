@@ -338,4 +338,28 @@ describe("Controles del mapa con poco alto (V2-022)", () => {
     expect(leer("./mapa/MapaMapLibre.tsx")).toContain('<ControlesMapa className="right-3" />');
     expect(f).not.toContain("max-height:500px");
   });
+
+  it("si la letra cambia con el mapa abierto, los controles se recolocan: una sonda de 1 rem avisa", () => {
+    const f = leer("./mapa/mapcn/mapa.tsx");
+    expect(f).toContain("width:1rem");
+    expect(f).toContain("observador.observe(sonda)");
+    // La sonda se quita al desmontar, para no dejar elementos sueltos en la página.
+    expect(f).toContain("sonda.remove()");
+  });
+});
+
+describe("Letra al 200 % en el mapa y el detalle (V2-028, V2-029)", () => {
+  it("la cabecera del detalle deja bajar el nombre de la categoría y la zona en vez de cortarlos", () => {
+    const f = leer("./reportes/HojaDetalle.tsx");
+    expect(f).toContain(
+      '<p className="break-words text-sm font-semibold text-texto">{categoria.nombre}</p>',
+    );
+    expect(f).not.toMatch(/truncate[^"]*text-(sm|xs)[^"]*">\s*\{(categoria\.nombre|reporte\.zonaNombre)/);
+  });
+
+  it("el chip de ubicación no llega al botón de ubicación: tiene ancho máximo y puede bajar de renglón", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f).toContain("max-w-[calc(100%-4.75rem)]");
+    expect(f).toContain("leading-tight");
+  });
 });

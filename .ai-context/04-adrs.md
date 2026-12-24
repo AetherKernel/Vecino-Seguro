@@ -1,10 +1,12 @@
 # 04 · ADRs
 
-> Actualizado: 2026-12-23
+> Actualizado: 2026-12-24
 
 Las decisiones viven en [src/data/decisiones.json](../src/data/decisiones.json), validadas por
 `scripts/validate-data.mjs` y publicadas en [docs/DECISIONES.md](../docs/DECISIONES.md) (generado). Esta pestaña no las
 copia, para que no diverjan: el formato y cuándo registrar una decisión están en [CLAUDE.md](../CLAUDE.md).
+
+Una decisión reemplazada lleva `reemplazada_por` con la que la reemplaza (el validador comprueba que exista y que no sea ella misma); `/arquitectura` y `docs/DECISIONES.md` la muestran así y no la cuentan entre las que esperan una validación humana. Su texto no se reescribe. Las que ADR-104 retiró (012, 030, 031, 033, 034, 038, 049, 050 y 051) apuntan a ella; ADR-002 y ADR-003 siguen vigentes (`src/lib/antisybil.ts` y `src/lib/hash.ts` las cumplen y el backend las importa) aunque su nota hable de un equipo de contratos que ya no existe.
 
 Estas son las que definen la arquitectura actual, con su título tal como está en el registro. Al registrar una nueva que
 cambie la arquitectura, se agrega aquí su encabezado `ADR-NNN` (el sync del workspace comprueba que no falten números).

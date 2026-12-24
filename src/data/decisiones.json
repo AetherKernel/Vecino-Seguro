@@ -373,6 +373,7 @@
       "fecha": "2026-08-06",
       "autor": "IA",
       "estado": "reemplazada",
+      "reemplazada_por": "ADR-104",
       "contexto": "El criterio 'Uso del ecosistema Arbitrum' pesa 20% y exige que la tecnología sea parte esencial, no decorativa. Esa integración la ejecuta el equipo de contratos.",
       "opciones": [
         {
@@ -1204,6 +1205,7 @@
       "fecha": "2026-08-07",
       "autor": "IA",
       "estado": "reemplazada",
+      "reemplazada_por": "ADR-104",
       "contexto": "docs/SIGUIENTES-PASOS-ARBITRUM.md asignaba `ArbitrumChainAdapter` al equipo de contratos porque dependia de que ellos definieran el patron de firma. Pero la interfaz `AdaptadorCadena` ya estaba cerrada (ADR-001) y esperar bloquea la activacion el dia que entreguen las direcciones: ese dia deberia ser solo cargar variables de entorno.",
       "opciones": [
         {
@@ -1241,6 +1243,7 @@
       "fecha": "2026-08-07",
       "autor": "IA",
       "estado": "reemplazada",
+      "reemplazada_por": "ADR-104",
       "contexto": "docs/SIGUIENTES-PASOS-ARBITRUM.md §6 pide 'resolver el CID de cada reporte contra el gateway de IPFS' al leer el indice compartido desde eventos, pero el ABI esperado en src/lib/chain/abis.ts (y la interfaz EntradaAnclaje que ya recibe `cid`) nunca lo enviaba a `submitReport` ni lo emitia en `ReportSubmitted`. Sin ese campo, un reporte de otro dispositivo no puede mostrar su evidencia: no hay ningun otro lugar on-chain de donde leerlo.",
       "opciones": [
         {
@@ -1315,6 +1318,7 @@
       "fecha": "2026-08-07",
       "autor": "IA",
       "estado": "reemplazada",
+      "reemplazada_por": "ADR-104",
       "contexto": "Verificado: cero archivos .sol existian en el repo. Las tres interfaces (ABIs, constantes de antisybil.ts, indices de categoria) ya estaban cerradas, asi que no hacia falta esperar a nadie mas para escribirlas. `npm install` de Hardhat resolvio a la version 3, que es ESM puro y no puede compartir el package.json de la raiz (CommonJS, usado por Next.js).",
       "opciones": [
         {
@@ -1361,6 +1365,7 @@
       "fecha": "2026-08-07",
       "autor": "IA",
       "estado": "reemplazada",
+      "reemplazada_por": "ADR-104",
       "contexto": "src/lib/antisybil.ts dice literalmente 'ESTE ARCHIVO ES LA ESPECIFICACION DE TokenReward.sol', pero TokenReward no tiene ninguna funcion que se llame al momento de reportar — submitReport vive en ReportRegistry. Si el limite de 3 reportes/hora y 15 min/zona no se aplica en algun punto de la cadena, la frase 'el cliente valida antes de gastar gas; la cadena revalida y tiene la ultima palabra' (comentario del propio antisybil.ts) seria falsa: cualquiera podria llamar submitReport sin pasar por el frontend. Ademas, el ABI de corroborate(reportId) (src/lib/chain/abis.ts) no recibe coordenadas del corroborador, asi que el contrato no puede repetir el chequeo de radio de 300 m que si hace buscarCorroboraciones() en el cliente.",
       "opciones": [
         {
@@ -1536,6 +1541,7 @@
       "fecha": "2026-08-07",
       "autor": "IA+Humano",
       "estado": "reemplazada",
+      "reemplazada_por": "ADR-104",
       "contexto": "contracts/ignition/deployments/chain-421614/deployed_addresses.json contiene tres direcciones y el nombre de la carpeta es el chainId de Arbitrum Sepolia, lo que se lee como que los contratos ya estan en la testnet. No lo estan. Verificado contra el RPC publico de Arbitrum Sepolia (eth_chainId devuelve 0x66eee): eth_getCode de las tres direcciones devuelve 0x, y las tres transacciones del journal devuelven null por hash. La cuenta firmante es 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266, la Account #0 publica de Hardhat, y las direcciones son las deterministas de un nodo recien arrancado. La causa esta documentada en el propio hardhat.config.ts: la red `arbitrumLocal` es un `hardhat node --chain-id 421614`, asi que Ignition archivo el despliegue bajo ese chainId aunque apuntara a 127.0.0.1:8545.",
       "opciones": [
         {
@@ -1998,6 +2004,7 @@
       "fecha": "2026-08-09",
       "autor": "IA+Humano",
       "estado": "reemplazada",
+      "reemplazada_por": "ADR-104",
       "contexto": "Los tres contratos ya estan desplegados y verificados en Arbitrum Sepolia (merge de feature/arbitrum-imp, direcciones cargadas en Vercel). Pero ArbitrumChainAdapter firma con wallet inyectada, y la identidad de la app no tiene clave privada (SIGUIENTES-PASOS §8.1): en cuanto NEXT_PUBLIC_CHAIN_MODE=arbitrum llegara a produccion, cada usuario de solo-Google — casi todos en la prueba — veria morir el boton de publicar con 'instala MetaMask'. El hueco de firma estaba documentado; este es el parche minimo para que la activacion no rompa la prueba.",
       "opciones": [
         {
@@ -2041,6 +2048,7 @@
       "fecha": "2026-08-09",
       "autor": "IA+Humano",
       "estado": "reemplazada",
+      "reemplazada_por": "ADR-104",
       "contexto": "El hueco de firma (SIGUIENTES-PASOS §8.1-8.2) era el ultimo bloqueante real del producto: contratos desplegados y verificados en Sepolia, lecturas funcionando, pero ningun usuario de solo-Google podia firmar submitReport — sus reportes caian al comprobante simulado del ADR-049 y no se compartian entre telefonos. El equipo creo la app de Privy (App ID publico cmsjnlr3900eq0cl9g9jcxw5s) y CLAUDE.md siempre tuvo la wallet abstraction como decision pendiente entre Privy y Web3Auth.",
       "opciones": [
         {
@@ -2092,6 +2100,7 @@
       "fecha": "2026-08-09",
       "autor": "IA+Humano",
       "estado": "reemplazada",
+      "reemplazada_por": "ADR-104",
       "contexto": "La primera prueba real del anclaje con wallet embebida murio dos veces: primero por la CSP (proxy RPC de Privy) y despues porque la wallet nace con 0 ETH. El flujo exigia que el equipo goteara gas a mano a cada probador — el paso cripto manual que la wallet embebida existe para eliminar. El equipo lo dijo con claridad: el gas debe llegar solo, apenas te logeas, sin pasos adicionales.",
       "opciones": [
         {

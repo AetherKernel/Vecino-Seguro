@@ -8,6 +8,7 @@ import {
   hechosDePrivacidad,
   hechosTerminos,
   LO_ANTERIOR_A_ESTA_VERSION,
+  textoConfirmarBorrado,
   loQueNoSeBorra,
   quienInterviene,
 } from "./privacidad-datos";
@@ -29,6 +30,34 @@ describe("privacidad-datos: hechos según el modo de registro", () => {
         expect(loQueNoSeBorra(modoApi)).toContain(linea);
       }
     }
+  });
+
+  it("lo que viajaba a /api/escalamiento incluye el código de la foto y el reenvío iba a un servicio externo (V2-033)", () => {
+    const anterior = LO_ANTERIOR_A_ESTA_VERSION.join(" ");
+    expect(anterior).toMatch(/si había foto, su código/);
+    expect(anterior).toMatch(/servicio externo conectado/);
+    expect(anterior).not.toMatch(/en su poder|canal con una autoridad/);
+  });
+
+  it("la confirmación de borrar cambia con el modo y en los dos nombra el Círculo y el alias (V2-031)", () => {
+    const sinBackend = textoConfirmarBorrado(false);
+    const conBackend = textoConfirmarBorrado(true);
+    expect(sinBackend).not.toBe(conBackend);
+    for (const texto of [sinBackend, conBackend]) {
+      expect(texto).toMatch(/Círculo/);
+      expect(texto).toMatch(/alias/);
+      expect(texto).toMatch(/No se pueden recuperar/);
+      expect(texto).toMatch(/cuenta de Google no se toca/);
+    }
+    // Sin backend no hay nada en un servidor que borrar.
+    expect(sinBackend).not.toMatch(/servidor|avisos ajenos/);
+    expect(conBackend).toMatch(/avisos ajenos/);
+  });
+
+  it("/borrar-cuenta no repite el aviso del modo: lo dice un solo párrafo (V2-031)", () => {
+    const acceso = leer("../components/cuenta/AccesoBorrarCuenta.tsx");
+    expect(acceso).not.toMatch(/En esta versión tus avisos viven solo en este teléfono/);
+    expect(leer("../app/borrar-cuenta/page.tsx")).toMatch(/En esta versión tus avisos viven solo/);
   });
 
   it("sin backend dice que todo queda en el teléfono; con backend dice que va al servidor", () => {
