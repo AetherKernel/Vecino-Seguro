@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import {
   anexoDe,
+  descripcionDeFicha,
   formatearDistancia,
   HOSPITALES,
   hospitalesCercanos,
@@ -91,9 +92,7 @@ export function ListaCercanos({ cercanos }: { cercanos: Cercano[] }) {
                 {formatearDistancia(distanciaM)}
               </span>
             </div>
-            <p className="text-xs leading-relaxed text-tenue">
-              {[e.clasificacion, e.institucion, e.categoria, e.distrito].filter(Boolean).join(" · ")}
-            </p>
+            <p className="text-xs leading-relaxed text-tenue">{descripcionDeFicha(e)}</p>
             <p className="text-xs leading-relaxed text-suave">{textoHorario(e)}</p>
             {anexo ? (
               <p className="text-xs leading-relaxed text-suave">Al llamar, marca el anexo {anexo}.</p>

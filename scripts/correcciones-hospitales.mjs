@@ -34,6 +34,9 @@ export const CORREGIDOS = {
   // INEN: el registro dice «051-2016500». La central es (01) 201-6500, según
   // https://www.gob.pe/institucion/inen/contacto-y-numeros-de-emergencias (2026-12-24).
   "renipress-00006210": { telefono: "01-2016500" },
+  // Almenara: el registro dice «8.00 - 18.00», un horario parcial que no puede ser el de la
+  // emergencia de un hospital nacional (III-2). Se guarda sin horario hasta confirmarlo.
+  "renipress-00009251": { horario: null },
 };
 
 const sinTildes = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");

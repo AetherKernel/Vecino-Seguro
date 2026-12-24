@@ -100,11 +100,36 @@ export function numeroMarcable(telefono: string | null): string | null {
   return null;
 }
 
-/** Texto de horario para mostrar, sin prometer mas de lo que dice el registro. */
-export function textoHorario(e: Pick<Establecimiento, "horario" | "horario24h">): string {
+/**
+ * Texto de horario para mostrar, sin prometer mas de lo que dice el registro.
+ *
+ * En los hospitales y clinicas de categoria II y III, un horario parcial suele ser el de
+ * consultorios o uno mal cargado ("8:00 - 8:00"): mostrarlo haria creer que la emergencia esta
+ * cerrada. Se dice que falta confirmarlo, sin afirmar tampoco que atienden las 24 horas.
+ */
+export function textoHorario(
+  e: Pick<Establecimiento, "horario" | "horario24h" | "categoria">,
+): string {
   if (e.horario24h) return "Atiende las 24 horas (según el registro)";
+  if (/^I{2,3}-/.test(e.categoria ?? "")) {
+    return "Horario por confirmar. En una emergencia, llama al 106.";
+  }
   if (e.horario) return `Horario según el registro: ${e.horario}`;
   return "Horario no registrado: llama antes de ir";
+}
+
+/**
+ * La linea que describe un establecimiento. EsSalud registra a sus hospitales nacionales
+ * (Rebagliati, Almenara) como «Institutos de Salud Especializados»: un vecino busca un hospital.
+ */
+export function descripcionDeFicha(
+  e: Pick<Establecimiento, "clasificacion" | "institucion" | "categoria" | "distrito">,
+): string {
+  const partes =
+    e.institucion === "EsSalud" && /^institutos/i.test(e.clasificacion)
+      ? ["Hospital de EsSalud", e.distrito]
+      : [e.clasificacion, e.institucion, e.categoria, e.distrito];
+  return partes.filter(Boolean).join(" · ");
 }
 
 /** Enlace de Google Maps para llegar: solo viaja el destino; el origen lo pone Google en su pagina. */

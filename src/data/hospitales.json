@@ -3207,14 +3207,14 @@
       "distrito": "La Victoria",
       "direccion": "Av. Grau Nº 800",
       "telefono": "1-3242983",
-      "horario": "8.00 - 18.00",
+      "horario": null,
       "lat": -12.058273,
       "lon": -77.022538,
       "fuentes": [
         "renipress",
         "osm"
       ],
-      "horario24h": false
+      "horario24h": null
     },
     {
       "id": "renipress-00005946",

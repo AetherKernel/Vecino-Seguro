@@ -28,6 +28,11 @@ const nodo = (type: string, id: number, name: string, lat: number, lon: number) 
   type, id, lat, lon, tags: { name, amenity: "hospital", emergency: "yes" },
 });
 
+const conHorario = (n: ReturnType<typeof nodo>, opening_hours: string) => ({
+  ...n,
+  tags: { ...n.tags, opening_hours },
+});
+
 function generar(): ArchivoHospitales {
   const csv = join(carpeta, "renipress.csv");
   const osm = join(carpeta, "osm.json");
@@ -46,6 +51,8 @@ function generar(): ArchivoHospitales {
       fila("00000003", "HOSPITAL REPETIDO", "ATE", "", ""),
       fila("00000004", "HOSPITAL QUE NO ESTA EN OSM", "ATE", "", ""),
       fila("00006206", "HOSPITAL NACIONAL DOS DE MAYO", "LIMA", "", ""),
+      fila("00009251", "HOSPITAL NACIONAL ALMENARA", "LA VICTORIA", -12.0585, -77.0232)
+        .replace("24 HORAS", "8.00 - 18.00"),
     ].join("\n"),
   );
   writeFileSync(
@@ -56,6 +63,7 @@ function generar(): ArchivoHospitales {
         nodo("way", 391950856, "Hospital Augusto B. Leguía", -12.035178, -77.033827),
         nodo("way", 122554771, "Hospital Nacional Dos de Mayo", -12.055883, -77.015414),
         nodo("node", 1, "Hospital San Martín", -12.03, -76.95),
+        conHorario(nodo("way", 9, "Hospital Almenara", -12.0585, -77.0232), "Mo-Fr 08:00-18:00"),
         nodo("node", 2, "Hospital Repetido", -12.01, -76.9),
         nodo("node", 3, "Hospital Repetido", -12.02, -76.89),
       ],
@@ -99,6 +107,15 @@ describe("generar-hospitales.mjs", () => {
     const dosDeMayo = establecimientos.filter((h) => /dos de mayo/i.test(h.nombre));
     expect(dosDeMayo).toHaveLength(1);
     expect(dosDeMayo[0]).toMatchObject({ id: "renipress-00006206", telefono: "2074700" });
+  });
+
+  it("Almenara queda sin horario aunque RENIPRESS y OpenStreetMap traigan uno parcial", () => {
+    expect(establecimientos.find((h) => h.id === "renipress-00009251")).toMatchObject({
+      horario: null,
+      horario24h: null,
+      telefono: "2074700",
+      fuentes: ["renipress", "osm"],
+    });
   });
 
   it("si el nombre se repite o no esta en OpenStreetMap, no adivina el punto", () => {
