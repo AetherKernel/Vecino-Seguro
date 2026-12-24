@@ -1,3 +1,4 @@
+import { dejarSoloContactosAjenos } from "./circulo-repositorio";
 import { esCirculoAjeno } from "./datos-locales";
 import { conPlazo } from "./plazo";
 import { soloLoAjeno, type AlmacenLocal } from "./registro/local";
@@ -21,9 +22,13 @@ export function borrarDelTelefono(opciones: {
   olvidarMemoria: () => void;
 }): boolean {
   const ajeno = opciones.conSesion ? soloLoAjeno(opciones.registro.cargar(), opciones.propias) : null;
-  const borrado = opciones.borrarTodo(
-    opciones.conSesion ? esCirculoAjeno(opciones.propias) : undefined,
-  );
+  let conservar: ((clave: string) => boolean) | undefined;
+  if (opciones.conSesion) {
+    const esAjeno = esCirculoAjeno(opciones.propias);
+    const sinCuenta = dejarSoloContactosAjenos(opciones.propias);
+    conservar = (clave) => clave === sinCuenta || esAjeno(clave);
+  }
+  const borrado = opciones.borrarTodo(conservar);
   if (borrado && ajeno) opciones.registro.guardar(ajeno);
   opciones.olvidarMemoria();
   return borrado;

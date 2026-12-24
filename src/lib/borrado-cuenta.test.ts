@@ -4,6 +4,7 @@ import { borrarDelTelefono, haySesionAbierta, TELEFONO_SIN_BORRAR, terminarBorra
 import {
   cargarContactos,
   cargarOtorgamientos,
+  dejarContactosSinCuenta,
   guardarAvisados,
   guardarContactos,
   guardarOtorgamientos,
@@ -280,6 +281,43 @@ describe("borrarDelTelefono: el Círculo de cada cuenta en un teléfono comparti
       `vecino-seguro:circulo-otorgados:v1:${MADRE}`,
       `vecino-seguro:circulo:v1:${MADRE}`,
     ]);
+  });
+
+  describe("los contactos de antes, guardados sin cuenta", () => {
+    const SIN_CUENTA = "vecino-seguro:circulo:v1";
+    const contacto = (id: string) => ({ id, nombre: id, telefono: "+51 999 999 999" });
+    const guardarSinCuenta = (...ids: string[]) =>
+      window.localStorage.setItem(SIN_CUENTA, JSON.stringify(ids.map(contacto)));
+    const quedan = () =>
+      (JSON.parse(window.localStorage.getItem(SIN_CUENTA) ?? "[]") as { id: string }[]).map((c) => c.id);
+
+    it("quien dijo que no eran suyos no se los lleva, tampoco si repite el borrado", () => {
+      guardarSinCuenta("tía", "vecina");
+      dejarContactosSinCuenta(HIJA);
+      // Uno agregado después no entra en la promesa: nadie dijo que fuera de otra persona.
+      guardarSinCuenta("tía", "vecina", "nuevo");
+      expect(borrar(true, [HIJA, undefined])).toBe(true);
+      expect(quedan()).toEqual(["tía", "vecina"]);
+      // El «No» se fue con la cuenta; si no se pudo cerrar la sesión, el botón se toca otra vez.
+      expect(claves()).not.toContain(`vecino-seguro:circulo-ajenos:v1:${HIJA}`);
+      expect(borrar(true, [HIJA, undefined])).toBe(true);
+      expect(quedan()).toEqual(["tía", "vecina"]);
+    });
+
+    it("sin ese «No» se van con lo demás; y el de otra cuenta no los guarda", () => {
+      guardarSinCuenta("primo");
+      dejarContactosSinCuenta(MADRE);
+      expect(borrar(true, [HIJA, undefined])).toBe(true);
+      expect(claves()).not.toContain(SIN_CUENTA);
+      expect(claves()).toContain(`vecino-seguro:circulo-ajenos:v1:${MADRE}`);
+    });
+
+    it("«Borrar solo lo de este teléfono» se lleva todo", () => {
+      guardarSinCuenta("abuela");
+      dejarContactosSinCuenta(HIJA);
+      expect(borrar(false, [])).toBe(true);
+      expect(claves()).toEqual([]);
+    });
   });
 
   it("sin sesión, o sin saber quién borra, no queda nada de nadie", () => {

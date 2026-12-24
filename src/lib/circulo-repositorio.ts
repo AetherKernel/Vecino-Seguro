@@ -151,6 +151,33 @@ export function dejarContactosSinCuenta(dueno: string): void {
 }
 
 /**
+ * Los ids que dejó un borrado en esta carga. El «No» se borra con lo demás de la cuenta; si no se pudo
+ * cerrar la sesión y la persona repite el borrado, la segunda vuelta se los llevaría.
+ */
+const prometidos = new Set<string>();
+
+/**
+ * Al borrar una cuenta que dijo «No»: en la lista sin cuenta quedan solo esos contactos, que la app
+ * prometió guardar para su dueño. Devuelve la clave que hay que conservar, o null si no queda ninguno.
+ */
+export function dejarSoloContactosAjenos(
+  propias: readonly (string | null | undefined)[],
+): string | null {
+  for (const d of propias) {
+    if (!d) continue;
+    for (const id of leerTextos(deCuenta(CLAVE_AJENOS, d.toLowerCase()))) prometidos.add(id);
+  }
+  const quedan = contactosSinCuenta().filter((c) => prometidos.has(c.id));
+  if (quedan.length === 0) return null;
+  try {
+    window.localStorage.setItem(CLAVE_CONTACTOS, JSON.stringify(quedan));
+    return CLAVE_CONTACTOS;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * «Sí»: se suman a los de esa cuenta, sin repetir los que ya tiene. Devuelve la lista completa, o null si
  * no cupo: entonces no cambia nada y los de antes siguen donde estaban.
  *
