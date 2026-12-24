@@ -602,6 +602,10 @@ export function VincularCirculo() {
   const nadieRecibe = activos.every((o) =>
     ["sin_vinculo", "no_disponible"].includes(envioDe(o)),
   );
+  // Con el vínculo otra vez activo, «ya no le envía tu ubicación» sería falso.
+  const sinConfirmar = cortesPendientes.filter(
+    (c) => !activos.some((o) => o.vinculoId === c.vinculoId),
+  );
   const recienCortados = cortados
     .filter((c) => !activos.some((o) => o.vinculoId === c.vinculoId))
     .map((c) => c.aliasObservador)
@@ -619,7 +623,7 @@ export function VincularCirculo() {
           </Aviso>
         </div>
       ) : null}
-      {cortesPendientes.map(({ vinculoId, alias }) => (
+      {sinConfirmar.map(({ vinculoId, alias }) => (
         <div role="alert" key={vinculoId}>
           <Aviso tono="alerta" icono="alerta">
             {textoCorteSinConfirmar(alias)}

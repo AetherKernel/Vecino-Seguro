@@ -39,10 +39,12 @@ import {
 } from "@/lib/circulo-cifrado";
 import {
   BASES_DEMO,
+  alCambiarEnOtraPestana,
   cargarAvisados,
   cargarContactos,
   cargarOtorgamientos,
   contactosSembrados,
+  cortadoEnOtraPestana,
   guardarAvisados,
   guardarContactos,
   guardarOtorgamientos,
@@ -283,12 +285,23 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     crearCortes({
       cortar: cortarEnElCanal,
       aceptadoDeNuevo: (o) =>
-        otorgamientosRef.current.some(
+        // Tambien lo guardado: pudo aceptarlo en otra pestaña, y este corte apagaria ese permiso.
+        [...otorgamientosRef.current, ...cargarOtorgamientos()].some(
           (x) => x.vinculoId === o.vinculoId && x.revocadoEn === null && x.otorgadoEn > o.otorgadoEn,
         ),
       alCambiar: setCortesPendientes,
     }),
   );
+
+  // Lo que se corta o se acepta en otra pestaña vale aqui tambien. Sin esto, esta seguiria mostrando la
+  // lista vieja y, al guardar, devolveria como activo un permiso ya cortado.
+  useEffect(() => {
+    if (!listo || !habilitado) return;
+    return alCambiarEnOtraPestana(() => {
+      otorgamientosRef.current = cargarOtorgamientos();
+      setOtorgamientos(otorgamientosRef.current);
+    });
+  }, [habilitado, listo]);
 
   const hayVinculados = contactos.some((c) => c.origen === "vinculo" && c.vinculoId && c.clave);
   const hayOtorgamientosActivos = otorgamientos.some(
@@ -399,15 +412,17 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       // Lo que pasó con cada envío se muestra, no se adivina.
       await Promise.all(
         destinatarios
-          .filter((o) => vigenciaDe(o, ahora) === "activo")
+          .filter((o) => vigenciaDe(o, ahora) === "activo" && !cortadoEnOtraPestana(o.vinculoId))
           .map(async (o) => {
             const resultado = await enviar(o);
             // Cada uno se anota al terminar: uno colgado no esconde lo que paso con los demas.
             setEnvios((previos) => anotarEnvio(previos, o.vinculoId, { resultado, en: ahora }));
             // Si se corto mientras este envio iba en camino, pudo llegar despues del corte: se repite.
-            const sigueVigente = otorgamientosRef.current.some(
-              (x) => x.vinculoId === o.vinculoId && x.revocadoEn === null,
-            );
+            const sigueVigente =
+              !cortadoEnOtraPestana(o.vinculoId) &&
+              otorgamientosRef.current.some(
+                (x) => x.vinculoId === o.vinculoId && x.revocadoEn === null,
+              );
             if (!sigueVigente) void pedirCorte(o, resultado === "fallo");
           }),
       );
@@ -549,12 +564,18 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     setPermiso(await pedirPermisoNotificaciones());
   }, []);
 
+  /** El ultimo envio no tuvo respuesta: pudo quedar en camino y llegar despues del corte. */
+  const envioPerdido = useCallback(
+    (o: OtorgamientoCirculo) => envios[o.vinculoId]?.resultado === "fallo",
+    [envios],
+  );
+
   const reiniciarCirculo = useCallback(() => {
     const ahora = Date.now();
     // Vaciar tambien deja de compartir: sin el corte, el ultimo punto seguiria viendose.
     const activos = otorgamientosRef.current.filter((o) => vigenciaDe(o, ahora) === "activo");
     otorgamientosRef.current = [];
-    for (const o of activos) void pedirCorte(o);
+    for (const o of activos) void pedirCorte(o, envioPerdido(o));
     limpiarCirculo();
     avisados.current = new Set();
     bases.current = new Map(BASES_DEMO.map(({ id, base }) => [id, base]));
@@ -562,7 +583,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     setOtorgamientos([]);
     // Sin datos de demo (ADR-040), reiniciar es simplemente vaciar el circulo.
     persistir(CONFIG.datosDemo ? contactosSembrados(ahora) : []);
-  }, [pedirCorte, persistir]);
+  }, [envioPerdido, pedirCorte, persistir]);
 
   const vaciarCirculo = useCallback(() => {
     avisados.current = new Set();
@@ -657,9 +678,9 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       persistirOtorgamientos(
         otorgamientos.map((o) => (o.vinculoId === vinculoId ? { ...o, revocadoEn: ahora } : o)),
       );
-      if (objetivo) void pedirCorte(objetivo);
+      if (objetivo) void pedirCorte(objetivo, envioPerdido(objetivo));
     },
-    [otorgamientos, pedirCorte, persistirOtorgamientos],
+    [envioPerdido, otorgamientos, pedirCorte, persistirOtorgamientos],
   );
 
   const revocarTodo = useCallback(async () => {
