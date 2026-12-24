@@ -1,29 +1,33 @@
 import { describe, expect, it, vi } from "vitest";
-import { focoLibre, llevarAlAviso, soltarFoco } from "./foco-aviso";
+import { focoLibre, fueUnToque, llevarA, soltarFoco } from "./foco-aviso";
 
 const nodo = () => ({ focus: vi.fn(), scrollIntoView: vi.fn() }) as unknown as HTMLElement;
 
 function pagina() {
   const contenido = nodo();
+  const miCirculo = nodo();
   const body = nodo();
   const doc = {
     activeElement: body as Element | null,
     body,
-    getElementById: (id: string) => (id === "contenido" ? contenido : null),
+    getElementById: (id: string) => ({ contenido, "mi-circulo": miCirculo })[id] ?? null,
   };
-  return { doc, contenido };
+  return { doc, contenido, miCirculo };
 }
 
 describe("el aviso que aparece fuera de la pantalla (V2-070)", () => {
   it("trae la vista a su inicio, sin animación, y luego el foco sin otro salto", () => {
     const aviso = nodo();
-    llevarAlAviso(aviso);
+    llevarA(aviso);
     expect(aviso.scrollIntoView).toHaveBeenCalledWith({ block: "start", behavior: "auto" });
     expect(aviso.focus).toHaveBeenCalledWith({ preventScroll: true });
   });
 
   it("solo si nadie está usando otro control", () => {
-    const { doc, contenido } = pagina();
+    const { doc, contenido, miCirculo } = pagina();
+    expect(focoLibre(doc)).toBe(true);
+    // Donde queda al vaciar.
+    doc.activeElement = miCirculo;
     expect(focoLibre(doc)).toBe(true);
     // Donde lo deja `BotonConfirmar` al confirmar.
     doc.activeElement = contenido;
@@ -33,11 +37,17 @@ describe("el aviso que aparece fuera de la pantalla (V2-070)", () => {
     expect(focoLibre(doc)).toBe(false);
   });
 
+  it("solo responde a un toque reciente: cabe un corte lento, no abrir la página ni otra ventana", () => {
+    expect(fueUnToque(null, 1_000_000)).toBe(false);
+    expect(fueUnToque(1_000_000, 1_010_500)).toBe(true);
+    expect(fueUnToque(1_000_000, 1_020_000)).toBe(false);
+  });
+
   it("si salen dos avisos juntos, la vista se queda en el primero", () => {
     const { doc } = pagina();
     const [primero, segundo] = [nodo(), nodo()];
     vi.mocked(primero.focus).mockImplementation(() => void (doc.activeElement = primero));
-    for (const aviso of [primero, segundo]) if (focoLibre(doc)) llevarAlAviso(aviso);
+    for (const aviso of [primero, segundo]) if (focoLibre(doc)) llevarA(aviso);
     expect(primero.scrollIntoView).toHaveBeenCalledTimes(1);
     expect(segundo.scrollIntoView).not.toHaveBeenCalled();
   });

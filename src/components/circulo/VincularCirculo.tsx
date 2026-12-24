@@ -7,7 +7,7 @@ import QRCode from "qrcode";
 import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
-import { AvisosDeCorte } from "@/components/circulo/AvisosDeCorte";
+import { AvisosDeCorte, type Tocado } from "@/components/circulo/AvisosDeCorte";
 import { Boton, clasesDeBoton, FilaBotones } from "@/components/ui/Boton";
 import { CampoTexto } from "@/components/ui/Campo";
 import { GrupoChips } from "@/components/ui/GrupoChips";
@@ -538,7 +538,7 @@ const ETIQUETA_ENVIO: Record<EstadoDeEnvio, string> = {
   falla: "No se está enviando",
 };
 
-export function VincularCirculo() {
+export function VincularCirculo({ tocadoEn }: { tocadoEn: Tocado }) {
   const {
     otorgamientos,
     revocarOtorgamiento,
@@ -653,7 +653,7 @@ export function VincularCirculo() {
           </Boton>
         </div>
       ) : null}
-      <AvisosDeCorte />
+      <AvisosDeCorte tocadoEn={tocadoEn} />
       {recienCortados !== "" ? (
         <div role="status">
           <Aviso tono="info" icono="check">
@@ -769,6 +769,7 @@ export function VincularCirculo() {
                 etiquetaConfirmar="Sí, dejar"
                 onConfirmar={() => {
                   setAviso(null);
+                  tocadoEn.current = Date.now();
                   revocarOtorgamiento(o.vinculoId);
                   setCortados((previos) => [...previos.filter((c) => c.vinculoId !== o.vinculoId), o]);
                 }}

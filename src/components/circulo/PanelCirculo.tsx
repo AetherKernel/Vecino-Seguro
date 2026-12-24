@@ -8,6 +8,7 @@ import { useApp } from "@/components/proveedores/AppProvider";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { PreguntaContactosDeAntes } from "@/components/circulo/AvisosDeAntes";
 import { VincularCirculo } from "@/components/circulo/VincularCirculo";
+import { focoLibre, ID_MI_CIRCULO, llevarA } from "@/lib/foco-aviso";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { CampoLista, CampoTexto } from "@/components/ui/Campo";
@@ -335,6 +336,20 @@ export function PanelCirculo() {
     solicitarPermiso,
     reiniciarCirculo,
   } = useCirculo();
+  const tocadoEn = useRef<number | null>(null);
+  const miCirculo = useRef<HTMLElement>(null);
+
+  const vaciar = () => {
+    tocadoEn.current = Date.now();
+    reiniciarCirculo();
+    // El botón desaparece y la página se acorta: se va a donde se ve el resultado (V2-070). Primero termina
+    // este toque, porque `BotonConfirmar` también programa mover el foco.
+    queueMicrotask(() =>
+      window.setTimeout(() => {
+        if (miCirculo.current && focoLibre(document)) llevarA(miCirculo.current);
+      }, 0),
+    );
+  };
 
   if (!habilitado) return <AccesoRequerido />;
 
@@ -408,9 +423,15 @@ export function PanelCirculo() {
       ) : null}
 
       {/* Hasta saber de qué cuenta es lo guardado no se acepta ni se crea nada. */}
-      {listo ? <VincularCirculo /> : null}
+      {listo ? <VincularCirculo tocadoEn={tocadoEn} /> : null}
 
-      <section>
+      <section
+        ref={miCirculo}
+        id={ID_MI_CIRCULO}
+        tabIndex={-1}
+        aria-label="Mi círculo"
+        className="scroll-mt-4 outline-none"
+      >
         <TituloSeccion
           accion={
             contactos.some((c) => c.origen === "demo") ? (
@@ -464,7 +485,7 @@ export function PanelCirculo() {
             etiqueta="Vaciar mi círculo"
             pregunta="¿Quitar a todas las personas de tu círculo? También dejas de compartir tu ubicación. No se puede deshacer."
             etiquetaConfirmar="Sí, vaciar"
-            onConfirmar={reiniciarCirculo}
+            onConfirmar={vaciar}
             className="toque w-full rounded-xl border border-borde bg-superficie-alta text-sm font-medium text-suave"
           />
         </section>
