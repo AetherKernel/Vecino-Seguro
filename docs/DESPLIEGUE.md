@@ -153,8 +153,8 @@ de cada variable.
 
 El webhook de la autoridad (`ESCALATION_WEBHOOK_URL`) y `DATABASE_URL` son variables del **backend**: van en el
 contenedor y no en Vercel, salvo `DATABASE_URL` en Ensayo. `AUTH_SECRET` debe ser el mismo en Vercel (ámbito
-Production) y en el contenedor. El Terraform de hoy no define `ESCALATION_WEBHOOK_URL`: en Cloud Run el aviso a la
-autoridad queda simulado hasta que se agregue.
+Production) y en el contenedor. En Cloud Run, Terraform solo crea `ESCALATION_WEBHOOK_URL` con
+`usar_webhook_autoridad = true`; sin ella el aviso a la autoridad queda simulado.
 
 **Quitar del panel si siguen ahí:** `NEXT_PUBLIC_CHAIN_MODE`, `NEXT_PUBLIC_CHAIN_ID`, las `NEXT_PUBLIC_*_ADDRESS`,
 `NEXT_PUBLIC_REPORT_REGISTRY_DEPLOY_BLOCK`, `NEXT_PUBLIC_PRIVY_APP_ID`, `GAS_DRIP_PRIVATE_KEY`,
@@ -266,7 +266,7 @@ no aparece y todos usan su seudónimo local.
 ### Cargar en Vercel
 
 ```bash
-npx auth secret   # genera AUTH_SECRET
+openssl rand -hex 32   # genera AUTH_SECRET (Git Bash)
 ```
 
 En **Settings > Environment Variables**:

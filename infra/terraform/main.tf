@@ -15,7 +15,13 @@ locals {
     "billingbudgets.googleapis.com",
   ]
   # El webhook de la autoridad es opcional y queda apagado: sin el, el aviso es simulado y la app lo dice.
-  secretos = concat(["AUTH_SECRET", "DATABASE_URL"], var.usar_webhook_autoridad ? ["ESCALATION_WEBHOOK_URL"] : [])
+  # PROXY_SECRET (ADR-132) tambien: Terraform administra todas las variables del servicio, y una puesta a mano en
+  # Cloud Run desapareceria en el siguiente apply.
+  secretos = concat(
+    ["AUTH_SECRET", "DATABASE_URL"],
+    var.usar_webhook_autoridad ? ["ESCALATION_WEBHOOK_URL"] : [],
+    var.usar_proxy_secret ? ["PROXY_SECRET"] : []
+  )
 }
 
 data "google_project" "actual" {}
@@ -283,4 +289,9 @@ resource "google_sql_database" "vecino" {
   count    = var.crear_cloud_sql ? 1 : 0
   name     = "vecino"
   instance = google_sql_database_instance.principal[0].name
+
+  # La instancia tiene deletion_protection, pero la base no: un destroy la borraria primero.
+  lifecycle {
+    prevent_destroy = true
+  }
 }
