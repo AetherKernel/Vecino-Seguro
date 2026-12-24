@@ -3,6 +3,7 @@ import {
   CORREGIDOS,
   EXCLUIDOS,
   NO_ATIENDE_URGENCIAS,
+  PUNTOS_REVISADOS,
 } from "../../scripts/correcciones-hospitales.mjs";
 import { TELEFONOS } from "../../scripts/telefonos-hospitales.mjs";
 import {
@@ -232,6 +233,26 @@ describe("hospitales.json", () => {
     for (const h of todos) {
       for (const clave of Object.keys(h)) expect(permitidos.has(clave)).toBe(true);
     }
+  });
+
+  it("los ocho puntos movidos a su entrada (24/12) están en los datos, sin fichas de más ni repetidas", () => {
+    expect(todos).toHaveLength(227);
+    expect(Object.keys(PUNTOS_REVISADOS)).toHaveLength(8);
+    for (const [id, punto] of Object.entries(PUNTOS_REVISADOS)) {
+      expect(todos.find((h) => h.id === id)).toMatchObject(punto);
+    }
+    // Dos de Mayo y Carrión siguen siendo una sola ficha, unida a la de OpenStreetMap.
+    for (const [patron, id] of [
+      [/dos de mayo/i, "renipress-00006206"],
+      // Hay un centro materno y una clínica con «Carrión» en el nombre: son otros establecimientos.
+      [/hospital.*carri[oó]n/i, "renipress-00006218"],
+    ] as const) {
+      const fichas = todos.filter((h) => patron.test(h.nombre));
+      expect(fichas.map((h) => h.id)).toEqual([id]);
+      expect(fichas[0]!.fuentes).toEqual(["renipress", "osm"]);
+    }
+    // Ningún dato dice que el punto sea la puerta de emergencia.
+    expect(JSON.stringify(todos)).not.toMatch(/puerta|ingreso de emergencia/i);
   });
 
   it("desde el centro de Lima siempre hay hospitales a menos de 5 km", () => {
