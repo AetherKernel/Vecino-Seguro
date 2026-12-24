@@ -504,7 +504,7 @@ describe("QA sobre la integración del 24 de diciembre", () => {
       /@media \(max-width: 359px\) \{\s*\.recuadro-mapa \.chip-ubicacion \{\s*bottom: 96px;/,
     );
     expect(leer("../app/globals.css")).toMatch(
-      /@media \(max-width: 10\.9375rem\) \{\s*\.recuadro-mapa \.chip-ubicacion \{\s*display: none;/,
+      /@media \(max-width: 319px\), \(max-width: 10\.9375rem\) \{\s*\.recuadro-mapa \.chip-ubicacion \{\s*display: none;/,
     );
   });
 
@@ -575,6 +575,12 @@ describe("QA sobre la integración del 24 de diciembre", () => {
   it("si un borrado termina con otro aviso abierto, no lo cierra", () => {
     expect(leer("./mapa/MapaReportes.tsx")).toContain("actual === detalle?.id ? null : actual");
     expect(leer("./cuenta/PanelCuenta.tsx")).toContain("actual?.id === detalle?.id ? null : actual");
+  });
+
+  it("sin la etiqueta, el botón redondo sigue diciendo que la ubicación está bloqueada (V2-065)", () => {
+    expect(leer("./mapa/MapaReportes.tsx")).toMatch(
+      /estadoUbicacion === "denegada"\s*\? "Mostrar mi ubicación\. Está bloqueada"/,
+    );
   });
 
   it("en 192 px Inicio no se desborda y las cinco pestañas caben (V2-063)", () => {
