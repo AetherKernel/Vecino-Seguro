@@ -32,7 +32,8 @@ export function EtiquetaEstado({ estado }: { estado: keyof typeof ESTADOS }) {
   return <Etiqueta tono={tono}>{texto}</Etiqueta>;
 }
 
-const RELLENOS = { normal: "p-4", chico: "p-3.5", ninguno: "" } as const;
+/** Los dos miden 16 px; «chico» no crece con la letra grande, para las tarjetas con mucho texto. */
+const RELLENOS = { normal: "p-4", chico: "p-[16px]", ninguno: "" } as const;
 
 /** Recuadro con el fondo y el borde del estilo. El relleno va aparte para que no choque con otro. */
 export function Tarjeta({
@@ -65,7 +66,7 @@ export function TituloSeccion({
 }) {
   const Titulo = nivel === 2 ? "h2" : "h3";
   return (
-    <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+    <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <Titulo id={id} className="etiqueta-seccion">
         {children}
       </Titulo>
@@ -84,7 +85,7 @@ export function Dato({
   mono?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 py-2">
       <span className="text-xs text-tenue">{etiqueta}</span>
       {/* Baja de renglón solo si su palabra más larga no cabe al lado: letra al 200 % (V2-042). */}
       <span className={`min-w-0 grow basis-[min-content] break-words text-right text-sm text-texto ${mono ? "font-mono text-xs" : ""}`}>
@@ -112,7 +113,7 @@ export function Aviso({
   return (
     // Con letra grande el texto baja debajo del icono en vez de salirse del recuadro.
     <div
-      className={`flex flex-wrap items-start gap-2.5 rounded-tarjeta border p-3 text-sm ${clases[tono]}`}
+      className={`flex flex-wrap items-start gap-2 rounded-tarjeta border p-[16px] text-sm ${clases[tono]}`}
     >
       {icono ? <Icono nombre={icono} className="mt-0.5 h-4 w-4 shrink-0" /> : null}
       <div className="min-w-[min(100%,9rem)] flex-1 text-texto/90 [overflow-wrap:break-word]">

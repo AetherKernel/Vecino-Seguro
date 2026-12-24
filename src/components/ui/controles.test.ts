@@ -181,7 +181,7 @@ describe("Tarjeta y TituloSeccion", () => {
   it("cada tarjeta lleva un solo relleno, para que no gane el que no se pidió", () => {
     const clase = (p: object) => /class="([^"]*)"/.exec(renderToStaticMarkup(createElement(Tarjeta, p)))?.[1];
     expect(clase({})).toBe("tarjeta p-4");
-    expect(clase({ relleno: "chico" })).toBe("tarjeta p-3.5");
+    expect(clase({ relleno: "chico" })).toBe("tarjeta p-[16px]");
     expect(clase({ relleno: "ninguno", className: "overflow-hidden" })).toBe("tarjeta overflow-hidden");
     expect(renderToStaticMarkup(createElement(Tarjeta, { como: "ul", id: "l", hidden: true }))).toMatch(
       /^<ul id="l" hidden=""/,
@@ -268,6 +268,10 @@ describe("medidas del núcleo (ADR-135)", () => {
     for (const t of ["chico", "normal", "grande"] as const) expect(clasesDeBoton("primario", t), t).toContain("rounded-xl");
     expect(leer("src/components/ui/primitivos.tsx")).toMatch(/rounded-tarjeta border p-/);
     expect(chips("a", "marca")[0]).toContain("rounded-[22px]");
+  });
+
+  it("al 200 % el relleno de «Reintentar» no baja de 0,75rem: da el ancho a los tres botones rojos", () => {
+    expect(clasesDeBoton("primario")).toContain("px-[max(16px,0.75rem)]");
   });
 
   it("recibir el foco no cambia la forma de una píldora", () => {

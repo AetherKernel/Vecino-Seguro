@@ -20,14 +20,19 @@ const VARIANTES: Record<VarianteBoton, string> = {
   secundario: "flex gap-2 border border-tenue bg-superficie-alta font-medium text-texto",
   // Lo que borra o denuncia: borde y texto en alerta, sin relleno. El rojo relleno es de emergencia.
   peligro: "flex gap-2 border border-alerta font-semibold text-alerta",
-  texto: "inline-flex gap-1.5 text-xs font-medium text-tenue underline",
+  texto: "inline-flex gap-2 text-xs font-medium text-tenue underline",
   icono: "grid shrink-0 rounded-full text-tenue",
 };
 
+/**
+ * El relleno de los lados casi no crece con la letra grande, para dejarle el lugar al texto. El de
+ * «normal» sí llega a 0,75rem: «Reintentar» da el ancho a la tarjeta de fallo del mapa y a sus tres
+ * botones rojos, que al 200 % no pueden encogerse.
+ */
 const TAMANOS: Record<TamanoBoton, string> = {
-  chico: "rounded-xl px-3 py-1.5 text-xs",
-  normal: "rounded-xl px-3 py-2.5 text-sm",
-  grande: "rounded-xl px-4 py-4 text-base",
+  chico: "rounded-xl px-[8px] py-2 text-xs",
+  normal: "rounded-xl px-[max(16px,0.75rem)] py-2 text-sm",
+  grande: "rounded-xl p-4 text-base",
 };
 
 export function clasesDeBoton(
