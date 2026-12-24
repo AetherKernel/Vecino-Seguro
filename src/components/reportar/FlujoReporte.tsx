@@ -540,9 +540,19 @@ export function FlujoReporte() {
             </Aviso>
           </div>
           {!esFalloTecnico ? (
-            <p className="text-xs leading-relaxed text-tenue">
-              Este límite evita que una sola cuenta inunde la red con avisos falsos.
-            </p>
+            <>
+              <p className="text-xs leading-relaxed text-tenue">
+                Este límite evita que una sola cuenta inunde la red con avisos falsos.
+              </p>
+              {/* La espera no aplica a una llamada: quien está en peligro ve cómo pedir ayuda. */}
+              <section className="space-y-2" aria-label="Si es urgente, llama">
+                <h2 className="etiqueta-seccion">Si es urgente, llama ahora</h2>
+                <LlamarEmergencia />
+                <p className="text-xs leading-relaxed text-tenue">
+                  La espera es solo para publicar avisos en la app. Una llamada no tiene espera.
+                </p>
+              </section>
+            </>
           ) : null}
 
           <button
@@ -556,9 +566,15 @@ export function FlujoReporte() {
           >
             {esFalloTecnico ? "Reintentar" : "Volver a mi reporte"}
           </button>
-          <p className="text-center text-xs leading-relaxed text-tenue">
-            Tu foto y lo que escribiste siguen guardados.
-          </p>
+          {archivo !== null || descripcion.trim() !== "" ? (
+            <p className="text-center text-xs leading-relaxed text-tenue">
+              {archivo !== null && descripcion.trim() !== ""
+                ? "Tu foto y lo que escribiste siguen guardados."
+                : archivo !== null
+                  ? "Tu foto sigue guardada."
+                  : "Lo que escribiste sigue guardado."}
+            </p>
+          ) : null}
 
           <button
             type="button"

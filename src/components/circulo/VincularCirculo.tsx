@@ -5,8 +5,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
+import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso } from "@/components/ui/primitivos";
+import { validarTelefono } from "@/lib/circulo";
+import { PASOS_PARA_ACTIVAR_UBICACION, estadoDeCompartir } from "@/lib/circulo-compartir";
 import {
   DURACIONES_COMPARTIR,
   decodificarInvitacion,
@@ -55,9 +58,20 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
   const [qr, setQr] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
   const [ocupado, setOcupado] = useState(false);
+  const [errorTelefono, setErrorTelefono] = useState<string | null>(null);
+  const [copiaManual, setCopiaManual] = useState(false);
 
   const generar = async () => {
     if (nombre.trim() === "" || ocupado) return;
+    // El teléfono es opcional, pero si se escribe tiene que servir para llamar (V1-008).
+    if (telefono.trim() !== "") {
+      const r = validarTelefono(telefono);
+      if (!r.ok) {
+        setErrorTelefono(r.mensaje);
+        return;
+      }
+    }
+    setErrorTelefono(null);
     setOcupado(true);
     try {
       const { enlace: nuevoEnlace } = await crearInvitacion({
@@ -95,9 +109,14 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
         // Cancelado o sin soporte: cae a copiar.
       }
     }
-    await navigator.clipboard.writeText(enlace);
-    setCopiado(true);
-    setTimeout(() => setCopiado(false), 2000);
+    try {
+      await navigator.clipboard.writeText(enlace);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2000);
+    } catch {
+      // Sin permiso para copiar: el enlace queda a la vista para copiarlo a mano (V1-011).
+      setCopiaManual(true);
+    }
   };
 
   return (
@@ -106,8 +125,8 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
         <>
           <p className="text-sm font-medium text-texto">¿A quien quieres cuidar?</p>
           <p className="text-xs leading-relaxed text-suave">
-            Genera un código y muestraselo (o mandale el enlace). Cuando lo acepte, esa
-            persona decide por cuanto tiempo te comparte su ubicación.
+            Genera un código y muestraselo (o mandale el enlace). Cuando lo acepte, esa persona
+            decide por cuanto tiempo te comparte su ubicación.
           </p>
           <label className="block">
             <span className="text-xs text-texto">Nombre (solo lo ves tu)</span>
@@ -119,15 +138,27 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
             />
           </label>
           <label className="block">
-            <span className="text-xs text-texto">Teléfono (opcional, para llamarla a un toque)</span>
+            <span className="text-xs text-texto">
+              Teléfono (opcional, para llamarla a un toque)
+            </span>
             <input
               value={telefono}
-              onChange={(e) => setTelefono(e.target.value)}
+              onChange={(e) => {
+                setTelefono(e.target.value);
+                setErrorTelefono(null);
+              }}
               placeholder="+51 987 654 321"
               inputMode="tel"
+              aria-invalid={errorTelefono !== null}
+              aria-describedby={errorTelefono ? "error-telefono-vinculo" : undefined}
               className="toque mt-1 w-full rounded-lg border border-borde bg-superficie-alta px-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
             />
           </label>
+          {errorTelefono ? (
+            <p id="error-telefono-vinculo" role="alert" className="text-xs text-alerta">
+              {errorTelefono}
+            </p>
+          ) : null}
           <div className="flex gap-2">
             <button
               type="button"
@@ -148,9 +179,7 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
         </>
       ) : (
         <>
-          <p className="text-sm font-medium text-texto">
-            Muestrale este código a {nombre.trim()}
-          </p>
+          <p className="text-sm font-medium text-texto">Muestrale este código a {nombre.trim()}</p>
           {qr ? (
             <img
               src={qr}
@@ -159,9 +188,22 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
             />
           ) : null}
           <p className="text-center text-xs leading-relaxed text-tenue">
-            La clave del cifrado viaja dentro del código, nunca por nuestro servidor.
-            Quien lo escanee elige por cuanto tiempo comparte — y puede cortar cuando quiera.
+            La clave del cifrado viaja dentro del código, nunca por nuestro servidor. Quien lo
+            escanee elige por cuanto tiempo comparte — y puede cortar cuando quiera.
           </p>
+          {copiaManual ? (
+            <label className="block">
+              <span className="text-xs text-texto">
+                No pudimos copiarlo solos. Mantén apretado el enlace para copiarlo:
+              </span>
+              <input
+                readOnly
+                value={enlace}
+                onFocus={(e) => e.currentTarget.select()}
+                className="toque mt-1 w-full rounded-lg border border-borde bg-superficie-alta px-3 font-mono text-xs text-texto"
+              />
+            </label>
+          ) : null}
           <div className="flex gap-2">
             <button
               type="button"
@@ -365,6 +407,7 @@ function Consentimiento({
   onCerrar: () => void;
 }) {
   const { aceptarInvitacion } = useCirculo();
+  const { solicitar } = useUbicacion();
   const [duracion, setDuracion] = useState("1h");
 
   return (
@@ -373,9 +416,9 @@ function Consentimiento({
         <span className="font-mono text-marca">{invitacion.alias}</span> quiere ver tu ubicación
       </p>
       <p className="text-xs leading-relaxed text-suave">
-        Si aceptas, tu posicion viajara cifrada y solo esa persona podra abrirla. Tú eliges
-        por cuanto tiempo, y puedes cortar cuando quieras con &ldquo;Dejar de
-        compartir&rdquo; — sin avisar ni esperar el plazo.
+        Si aceptas, tu posicion viajara cifrada y solo esa persona podra abrirla. Tú eliges por
+        cuanto tiempo, y puedes cortar cuando quieras con &ldquo;Dejar de compartir&rdquo; — sin
+        avisar ni esperar el plazo.
       </p>
 
       <fieldset>
@@ -410,6 +453,9 @@ function Consentimiento({
         <button
           type="button"
           onClick={() => {
+            // El permiso de ubicación se pide en este mismo toque: sin él, el navegador no
+            // entrega ninguna posición y no se compartiría nada (V1-009).
+            solicitar();
             aceptarInvitacion(invitacion, duracion);
             onCerrar();
           }}
@@ -428,8 +474,11 @@ type Vista = "cerrado" | "mostrar" | "leer";
 
 export function VincularCirculo() {
   const { otorgamientos, revocarOtorgamiento, estadoCanal } = useCirculo();
+  const { coordenada, estado: estadoUbicacion, solicitar } = useUbicacion();
   const [vista, setVista] = useState<Vista>("cerrado");
   const [pendiente, setPendiente] = useState<InvitacionCirculo | null>(null);
+  /** El enlace con el que se abrió la pantalla estaba cortado o dañado (V1-010). */
+  const [enlaceRoto, setEnlaceRoto] = useState(false);
   const [ahora, setAhora] = useState(() => Date.now());
 
   // Si la persona llego con un enlace de invitacion (#v=...), se abre el consentimiento
@@ -449,6 +498,10 @@ export function VincularCirculo() {
     }
 
     const invitacion = decodificarInvitacion(crudo);
+    if (!invitacion && crudo.startsWith("#v=")) {
+      setEnlaceRoto(true);
+      window.history.replaceState({}, "", window.location.pathname);
+    }
     if (guardada) {
       try {
         window.sessionStorage.removeItem("vecino-seguro:invitacion-pendiente");
@@ -469,12 +522,25 @@ export function VincularCirculo() {
   }, []);
 
   const activos = otorgamientos.filter((o) => vigenciaDe(o, ahora) === "activo");
+  // «Compartes» solo si ya salió una posición del teléfono (V1-009).
+  const compartir = estadoDeCompartir(estadoUbicacion, coordenada !== null);
 
   return (
     <section className="space-y-2">
       <h2 className="etiqueta-seccion">Vincular por QR o enlace</h2>
 
-      {pendiente ? <Consentimiento invitacion={pendiente} onCerrar={() => setPendiente(null)} /> : null}
+      {enlaceRoto ? (
+        <div role="alert">
+          <Aviso tono="alerta" icono="alerta">
+            Este enlace no sirve: está cortado o dañado. Pídele a tu familiar que genere otro código
+            y te lo mande de nuevo.
+          </Aviso>
+        </div>
+      ) : null}
+
+      {pendiente ? (
+        <Consentimiento invitacion={pendiente} onCerrar={() => setPendiente(null)} />
+      ) : null}
 
       {vista === "cerrado" && !pendiente ? (
         <div className="flex gap-2">
@@ -512,20 +578,55 @@ export function VincularCirculo() {
           nada llega seria repetir la mentira que este rediseno vino a matar. */}
       {activos.length > 0 && estadoCanal === "fallando" ? (
         <Aviso tono="alerta" icono="alerta">
-          Tus posiciones no están llegando al canal. Revisa tu conexión; tu contacto te vera
-          como &ldquo;sin señal&rdquo; mientras tanto.
+          Tus posiciones no están llegando al canal. Revisa tu conexión; tu contacto te vera como
+          &ldquo;sin señal&rdquo; mientras tanto.
         </Aviso>
       ) : null}
       {activos.length > 0 && estadoCanal === "efimero" ? (
         <Aviso tono="info" icono="alerta">
-          El canal está en modo de un solo servidor: entre teléfonos distintos puede no
-          funcionar. Si esto es un despliegue en Vercel, falta configurar el KV (ADR-046).
+          El canal está en modo de un solo servidor: entre teléfonos distintos puede no funcionar.
+          Si esto es un despliegue en Vercel, falta configurar el KV (ADR-046).
         </Aviso>
+      ) : null}
+
+      {activos.length > 0 && compartir === "esperando_permiso" ? (
+        <div role="status">
+          <Aviso tono="info" icono="ubicacion">
+            Todavía no compartes nada: falta que permitas la ubicación de este teléfono.
+          </Aviso>
+          <button
+            type="button"
+            onClick={solicitar}
+            className="toque mt-2 w-full rounded-xl bg-marca text-sm font-semibold text-fondo"
+          >
+            Permitir la ubicación
+          </button>
+        </div>
+      ) : null}
+      {activos.length > 0 && compartir === "bloqueada" ? (
+        <div role="alert">
+          <Aviso tono="alerta" icono="alerta">
+            No se está compartiendo nada: la ubicación de este teléfono está bloqueada.{" "}
+            {PASOS_PARA_ACTIVAR_UBICACION}
+          </Aviso>
+        </div>
+      ) : null}
+      {activos.length > 0 && compartir === "no_disponible" ? (
+        <div role="alert">
+          <Aviso tono="alerta" icono="alerta">
+            No pudimos saber dónde estás, así que no se comparte nada por ahora. Revisa que el GPS
+            esté encendido.
+          </Aviso>
+        </div>
       ) : null}
 
       {activos.length > 0 ? (
         <div className="tarjeta divide-y divide-borde p-0">
-          <p className="px-4 pt-3 text-xs font-medium text-texto">Compartes tu ubicación con</p>
+          <p className="px-4 pt-3 text-xs font-medium text-texto">
+            {compartir === "compartiendo"
+              ? "Compartes tu ubicación con"
+              : "Aceptaste compartir tu ubicación con"}
+          </p>
           {activos.map((o) => (
             <div key={o.vinculoId} className="flex items-center gap-3 px-4 py-3">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-marca/15 text-marca">
@@ -533,7 +634,10 @@ export function VincularCirculo() {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-mono text-xs text-texto">{o.aliasObservador}</p>
-                <p className="text-xs text-tenue">{restanteLegible(o.expiraEn, ahora)}</p>
+                <p className="text-xs text-tenue">
+                  {compartir === "compartiendo" ? "" : "Todavía no se comparte · "}
+                  {restanteLegible(o.expiraEn, ahora)}
+                </p>
               </div>
               <button
                 type="button"

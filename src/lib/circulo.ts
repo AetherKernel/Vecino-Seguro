@@ -151,6 +151,30 @@ export function reporteMasCercano(
   return mejor;
 }
 
+export type ResultadoTelefono = { ok: true; numero: string } | { ok: false; mensaje: string };
+
+/**
+ * Revisa lo que escribió la persona antes de guardar un teléfono (V1-008). Acepta espacios,
+ * guiones, puntos, paréntesis y un + al inicio (celulares y fijos, con o sin código de país);
+ * rechaza letras y números demasiado cortos o largos, para que «Llamar» nunca marque otra cosa
+ * que lo que se ve en la tarjeta.
+ */
+export function validarTelefono(texto: string): ResultadoTelefono {
+  const limpio = texto.trim();
+  if (!/^\+?[\d\s().-]+$/.test(limpio)) {
+    return {
+      ok: false,
+      mensaje: "Escribe solo números. Puedes usar espacios, guiones y un + al inicio.",
+    };
+  }
+  const numero = telefonoParaLlamar(limpio);
+  const digitos = numero.replace(/\D/g, "").length;
+  if (digitos < 6 || digitos > 15) {
+    return { ok: false, mensaje: "Revisa el número: debe tener entre 6 y 15 dígitos." };
+  }
+  return { ok: true, numero };
+}
+
 /** Normaliza el telefono para el enlace tel:, conservando el + inicial. */
 export function telefonoParaLlamar(telefono: string): string {
   const limpio = telefono.replace(/[^\d+]/g, "");

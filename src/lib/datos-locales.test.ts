@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { borrarClavesDeLaApp, borrarDatosLocales, type AlmacenBorrable } from "./datos-locales";
+import {
+  borrarClavesDeLaApp,
+  borrarDatosLocales,
+  debeCrearIdentidad,
+  type AlmacenBorrable,
+} from "./datos-locales";
 
 function almacenDe(inicial: Record<string, string>): AlmacenBorrable & { claves: () => string[] } {
   const datos = new Map(Object.entries(inicial));
@@ -40,5 +45,21 @@ describe("datos locales", () => {
       removeItem: () => undefined,
     };
     expect(borrarDatosLocales([bloqueado])).toBe(false);
+  });
+});
+
+describe("identidad tras borrar los datos (V1-025)", () => {
+  it("no se crea mientras está abierta la pantalla de borrar", () => {
+    expect(debeCrearIdentidad("/borrar-cuenta", null)).toBe(false);
+  });
+
+  it("se crea en cualquier otra pantalla", () => {
+    expect(debeCrearIdentidad("/", null)).toBe(true);
+    expect(debeCrearIdentidad("/mapa", null)).toBe(true);
+    expect(debeCrearIdentidad(null, null)).toBe(true);
+  });
+
+  it("con cuenta se deriva siempre de ella", () => {
+    expect(debeCrearIdentidad("/borrar-cuenta", "u-1")).toBe(true);
   });
 });

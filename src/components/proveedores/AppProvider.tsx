@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import {
@@ -21,6 +22,7 @@ import { obtenerAdaptadorDeCadena } from "@/lib/chain";
 import { fusionarConCadena, leerReportesDesdeCadena } from "@/lib/chain/eventos";
 import { CONFIG } from "@/lib/config";
 import { distanciaMetros } from "@/lib/geo";
+import { debeCrearIdentidad } from "@/lib/datos-locales";
 import { cargarOCrearIdentidad, derivarIdentidadDeCuenta } from "@/lib/identidad";
 import {
   crearReporte,
@@ -108,6 +110,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [cargando, setCargando] = useState(true);
 
   const idCuenta = sesion?.user?.id ?? null;
+  const pathname = usePathname();
 
   // Carga de reportes: independiente de la sesion.
   useEffect(() => {
@@ -155,6 +158,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Entrar desde otro telefono devuelve el mismo alias y los mismos reportes propios.
   useEffect(() => {
     if (status === "loading") return;
+    // Tras «Borrar mis datos» no se crea ninguna identidad nueva hasta que la persona vuelva a
+    // usar la app: la pantalla dice que se borró todo (V1-025).
+    if (!debeCrearIdentidad(pathname, idCuenta)) return;
     let vigente = true;
 
     const resolver = async () => {
@@ -168,7 +174,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => {
       vigente = false;
     };
-  }, [idCuenta, status]);
+  }, [idCuenta, pathname, status]);
 
   const persistir = useCallback((siguiente: Reporte[]) => {
     setReportes(siguiente);

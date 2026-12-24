@@ -6,6 +6,7 @@ import {
   evaluarAvisos,
   reporteMasCercano,
   telefonoParaLlamar,
+  validarTelefono,
   type ContactoCirculo,
 } from "./circulo";
 import type { Reporte } from "./tipos";
@@ -118,7 +119,12 @@ describe("avisos por cercania al contacto", () => {
   });
 
   it("no avisa por un contacto que dejo de compartir", () => {
-    const avisos = evaluarAvisos([contacto({ compartiendo: false })], [reporte()], AHORA, new Set());
+    const avisos = evaluarAvisos(
+      [contacto({ compartiendo: false })],
+      [reporte()],
+      AHORA,
+      new Set(),
+    );
     expect(avisos).toEqual([]);
   });
 
@@ -179,4 +185,26 @@ describe("telefono para llamar", () => {
   it("no deja un + en medio del numero", () => {
     expect(telefonoParaLlamar("51 9+87")).toBe("51987");
   });
+});
+
+describe("validar teléfono (V1-008)", () => {
+  it.each(["+51 987 654 321", "987-654-321", "(01) 421 5555", "+51.987.654.321", "4215555"])(
+    "acepta %s",
+    (texto) => {
+      expect(validarTelefono(texto).ok).toBe(true);
+    },
+  );
+
+  it("devuelve el número listo para marcar", () => {
+    expect(validarTelefono("+51 987 654 321")).toEqual({ ok: true, numero: "+51987654321" });
+  });
+
+  it.each(["abc123", "12", "tía Lucía", "987 654 32a", "+++51987654321", "1234567890123456"])(
+    "rechaza %s con un mensaje simple",
+    (texto) => {
+      const r = validarTelefono(texto);
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.mensaje).not.toMatch(/regex|formato|inválid/i);
+    },
+  );
 });

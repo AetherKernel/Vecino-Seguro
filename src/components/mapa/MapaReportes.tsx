@@ -11,8 +11,10 @@ import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { TarjetaSismo } from "@/components/sismos/ListaSismos";
 import { useSismosOficiales } from "@/components/sismos/useSismosOficiales";
 import { Icono } from "@/components/ui/Icono";
+import { Aviso } from "@/components/ui/primitivos";
 import { CATEGORIAS } from "@/lib/categorias";
 import { estadoDeContacto, reporteMasCercano } from "@/lib/circulo";
+import { PASOS_PARA_ACTIVAR_UBICACION } from "@/lib/circulo-compartir";
 import type { ContactoEnMapa } from "./MapaLeaflet";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 
@@ -57,10 +59,16 @@ export function MapaReportes() {
   const [vista, setVista] = useState<{ centro: Coordenada; zoom: number } | null>(null);
   /** Se incrementa en cada toque para poder repetir el vuelo al mismo punto. */
   const [intento, setIntento] = useState(0);
+  /** Se muestra cómo activar la ubicación cuando el navegador la tiene bloqueada (V1-002). */
+  const [ayudaBloqueo, setAyudaBloqueo] = useState(false);
   // La ubicacion viene del proveedor compartido: se mantiene al cambiar de pestana y
   // no depende de estar logueado (ADR-023).
-  const { coordenada: posicionUsuario, precisionM, estado: estadoUbicacion, solicitar } =
-    useUbicacion();
+  const {
+    coordenada: posicionUsuario,
+    precisionM,
+    estado: estadoUbicacion,
+    solicitar,
+  } = useUbicacion();
 
   const visibles = useMemo(() => {
     const ms = RANGOS_FECHA.find((r) => r.id === rango)?.ms ?? null;
@@ -114,6 +122,7 @@ export function MapaReportes() {
       return;
     }
     solicitar();
+    if (estadoUbicacion === "denegada") setAyudaBloqueo(true);
   };
 
   return (
@@ -233,6 +242,14 @@ export function MapaReportes() {
         ) : null}
       </div>
 
+      {ayudaBloqueo && estadoUbicacion === "denegada" && !posicionUsuario ? (
+        <div className="px-4 pt-3" role="status">
+          <Aviso tono="info" icono="ubicacion">
+            La ubicación está bloqueada para este sitio. {PASOS_PARA_ACTIVAR_UBICACION}
+          </Aviso>
+        </div>
+      ) : null}
+
       <div className="space-y-2 p-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="etiqueta-seccion">
@@ -284,14 +301,16 @@ export function MapaReportes() {
               : "Sin sismos registrados recientemente."}
           </p>
         ) : (
-          sismos.sismos.slice(0, 3).map((entrada) => (
-            <TarjetaSismo
-              key={entrada.sismo.id}
-              entrada={entrada}
-              mapa={sismos.mapaDe(entrada.sismo.id)}
-              onResponder={(intensidad) => sismos.responder(entrada.sismo.id, intensidad)}
-            />
-          ))
+          sismos.sismos
+            .slice(0, 3)
+            .map((entrada) => (
+              <TarjetaSismo
+                key={entrada.sismo.id}
+                entrada={entrada}
+                mapa={sismos.mapaDe(entrada.sismo.id)}
+                onResponder={(intensidad) => sismos.responder(entrada.sismo.id, intensidad)}
+              />
+            ))
         )}
       </section>
 

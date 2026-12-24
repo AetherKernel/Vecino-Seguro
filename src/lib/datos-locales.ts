@@ -43,3 +43,13 @@ function tomarAlmacenes(): AlmacenBorrable[] {
   if (typeof window === "undefined") return [];
   return [window.localStorage, window.sessionStorage];
 }
+
+/**
+ * Si hay que crear el alias y la clave locales en esta pantalla. Con la pantalla de
+ * «Borrar mis datos» abierta no: lo recién borrado no debe reaparecer al instante (V1-025).
+ * En cuanto la persona va a otra pantalla, se crean como siempre.
+ */
+export function debeCrearIdentidad(pathname: string | null, idCuenta: string | null): boolean {
+  if (idCuenta) return true;
+  return pathname !== "/borrar-cuenta";
+}
