@@ -3,6 +3,10 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { avisosDeBackend, backendEnVercelActivo } from "../../scripts/reglas-env.mjs";
 import configNext from "../../next.config";
+// Cargar el backend en frío (Hono, pg, Auth) tarda segundos con la máquina ocupada. Aquí no corre el
+// límite de 5 s de cada prueba; `ruta()` solo lo vuelve a evaluar.
+import "../app/api/[...ruta]/route";
+import "../../backend/src/serverless";
 
 const ENSAYO = { BACKEND_EN_VERCEL: "1", VERCEL: "1", VERCEL_ENV: "preview" };
 const VARIABLES = [
