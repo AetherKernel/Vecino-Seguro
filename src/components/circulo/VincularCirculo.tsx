@@ -572,6 +572,10 @@ export function VincularCirculo() {
     compartir === "compartiendo"
       ? activos.filter((o) => envioDe(o) === estado).map((o) => o.aliasObservador).join(", ")
       : "";
+  // Con el vínculo otra vez activo, «ya no le envía tu ubicación» sería falso.
+  const sinConfirmar = cortesPendientes.filter(
+    (c) => !activos.some((o) => o.vinculoId === c.vinculoId),
+  );
   const recienCortados = cortados
     .filter((c) => !activos.some((o) => o.vinculoId === c.vinculoId))
     .map((c) => c.aliasObservador)
@@ -582,7 +586,7 @@ export function VincularCirculo() {
     <section className="space-y-2">
       <h2 className="etiqueta-seccion">Vincular por QR o enlace</h2>
 
-      {cortesPendientes.map(({ vinculoId, alias }) => (
+      {sinConfirmar.map(({ vinculoId, alias }) => (
         <div role="alert" key={vinculoId}>
           <Aviso tono="alerta" icono="alerta">
             {textoCorteSinConfirmar(alias)}

@@ -33,10 +33,12 @@ import { anotarEnvio, type EnvioAlCirculo } from "@/lib/circulo-compartir";
 import { crearCortes, type CortePendiente } from "@/lib/circulo-corte";
 import {
   BASES_DEMO,
+  alCambiarEnOtraPestana,
   cargarAvisados,
   cargarContactos,
   cargarOtorgamientos,
   contactosSembrados,
+  cortadoEnOtraPestana,
   guardarAvisados,
   guardarContactos,
   guardarOtorgamientos,
@@ -232,7 +234,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
    *     en una consulta continua limitada solo por la latencia.
    *  2. Tormenta de publicaciones: cada tick del GPS (watchPosition puede emitir por
    *     segundo) reiniciaba el efecto publicador con publicacion inmediata, quemando el
-   *     limite de 12 escrituras/minuto del canal con 429.
+   *     limite de escrituras por minuto del canal con 429.
    */
   const contactosRef = useRef<ContactoCirculo[]>([]);
   const otorgamientosRef = useRef<OtorgamientoCirculo[]>([]);
@@ -252,12 +254,23 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     crearCortes({
       cortar: publicarCorte,
       aceptadoDeNuevo: (o) =>
-        otorgamientosRef.current.some(
+        // Tambien lo guardado: pudo aceptarlo en otra pestaña, y este corte apagaria ese permiso.
+        [...otorgamientosRef.current, ...cargarOtorgamientos()].some(
           (x) => x.vinculoId === o.vinculoId && x.revocadoEn === null && x.otorgadoEn > o.otorgadoEn,
         ),
       alCambiar: setCortesPendientes,
     }),
   );
+
+  // Lo que se corta o se acepta en otra pestaña vale aqui tambien. Sin esto, esta seguiria mostrando la
+  // lista vieja y, al guardar, devolveria como activo un permiso ya cortado.
+  useEffect(() => {
+    if (!listo || !habilitado) return;
+    return alCambiarEnOtraPestana(() => {
+      otorgamientosRef.current = cargarOtorgamientos();
+      setOtorgamientos(otorgamientosRef.current);
+    });
+  }, [habilitado, listo]);
 
   const hayVinculados = contactos.some((c) => c.origen === "vinculo" && c.vinculoId && c.clave);
   const hayOtorgamientosActivos = otorgamientos.some(
@@ -366,15 +379,17 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       // Lo que pasó con cada envío se muestra, no se adivina.
       await Promise.all(
         otorgamientosRef.current
-          .filter((o) => vigenciaDe(o, ahora) === "activo")
+          .filter((o) => vigenciaDe(o, ahora) === "activo" && !cortadoEnOtraPestana(o.vinculoId))
           .map(async (o) => {
             const resultado = await enviar(o);
             // Cada uno se anota al terminar: uno colgado no esconde lo que paso con los demas.
             setEnvios((previos) => anotarEnvio(previos, o.vinculoId, { resultado, en: ahora }));
             // Si se corto mientras este envio iba en camino, pudo llegar despues del corte: se repite.
-            const sigueVigente = otorgamientosRef.current.some(
-              (x) => x.vinculoId === o.vinculoId && x.revocadoEn === null,
-            );
+            const sigueVigente =
+              !cortadoEnOtraPestana(o.vinculoId) &&
+              otorgamientosRef.current.some(
+                (x) => x.vinculoId === o.vinculoId && x.revocadoEn === null,
+              );
             if (!sigueVigente) void pedirCorte(o, resultado === "fallo");
           }),
       );

@@ -109,8 +109,19 @@ describe("dejar de compartir", () => {
     expect(m.alias()).toEqual([]);
   });
 
-  it("el aviso dice a quién, el plazo, y que ya no se envía", () => {
-    expect(textoCorteSinConfirmar("vecina-1")).toMatch(/ya no le envía tu ubicación a vecina-1.*unos 15 minutos/);
+  it("el aviso dice a quién, el plazo, y no afirma que le llegó un punto", () => {
+    expect(textoCorteSinConfirmar("vecina-1")).toMatch(
+      /ya no le envía tu ubicación a vecina-1.*si ya le había llegado tu ubicación.*unos 15 minutos/,
+    );
+  });
+
+  it("el aviso no sale si el vínculo volvió a estar activo", () => {
+    const pantalla = readFileSync(
+      new URL("../components/circulo/VincularCirculo.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(pantalla).toMatch(/cortesPendientes\.filter\(\s*\(c\) => !activos\.some/);
+    expect(pantalla).toContain("{sinConfirmar.map(");
   });
 
   it("todo lo que corta pasa por aquí, y vaciar el Círculo no lo cancela", () => {

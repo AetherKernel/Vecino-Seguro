@@ -17,7 +17,7 @@ export interface CortePendiente {
 export const REINTENTO_DE_CORTE = { esperaMs: 20_000, duracionMs: 15 * 60_000 } as const;
 
 export const textoCorteSinConfirmar = (alias: string): string =>
-  `Tu teléfono ya no le envía tu ubicación a ${alias}, pero no pudimos confirmar que se borró tu último punto: puede seguir viéndolo unos 15 minutos. Seguimos intentando borrarlo mientras tengas la app abierta.`;
+  `Tu teléfono ya no le envía tu ubicación a ${alias}, pero no pudimos confirmar el corte: si ya le había llegado tu ubicación, puede seguir viendo el último punto unos 15 minutos. Lo seguimos intentando mientras tengas la app abierta.`;
 
 interface Dependencias {
   /**
