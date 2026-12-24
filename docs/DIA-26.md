@@ -75,6 +75,19 @@ Terraform. Lo crea José con `gcloud` en el paso 5.
   `gcloud` ya está instalado.
 - Revisar que los requisitos de código están fusionados en `staging` y que el CI, incluido el job «Terraform», está en
   verde.
+- Comprobar que `staging` entra en `main` sin conflictos. El 24 de diciembre no entraba (108 archivos en conflicto);
+  lo prepara Implementaciones con un merge de `main` dentro de `staging`. Desde un checkout del repositorio:
+
+  ```powershell
+  git fetch origin
+  git merge-tree --write-tree --name-only origin/main origin/staging; $LASTEXITCODE
+  ```
+
+  Debe mostrar una sola línea con un id y, debajo, `0`. Si lista archivos y termina en `1`, hay conflictos y 8c no se
+  hace. En GitHub, el PR `staging` → `main` tiene que decir «Able to merge».
+- En PowerShell, los argumentos con `=` y un punto (`'-var-file=prod.tfvars'`, `'-target=a.b'`) van entre comillas
+  simples en todos los comandos de esta guía: sin ellas PowerShell 5.1 los parte en el punto y Terraform no los
+  entiende.
 
 ## Pasos del día 26
 
@@ -83,17 +96,29 @@ Tiempos aproximados. Costos en la sección «Costo mensual estimado».
 ### 1. Crear el proyecto y vincular la facturación · José · 10 min
 
 ```powershell
+gcloud auth login
+gcloud auth list
+gcloud billing accounts list
+```
+
+Antes de seguir: en `gcloud auth list`, la cuenta con `*` tiene que ser la elegida para Vecino Seguro, y
+`gcloud billing accounts list` muestra el id de la cuenta de facturación. Si la cuenta no es esa, `gcloud config set
+account <correo>`.
+
+```powershell
 gcloud projects create vecino-seguro-prod --name "Vecino Seguro"
 gcloud billing projects link vecino-seguro-prod --billing-account <ID-DE-LA-CUENTA>
 ```
 
-Si el id está tomado, elegir otro y cambiar `proyecto_id` en `infra/terraform/prod.tfvars`.
+Si el id del proyecto está tomado, elegir otro y cambiar `proyecto_id` en `infra/terraform/prod.tfvars`.
 
 - **Comprobar:** `gcloud billing projects describe vecino-seguro-prod` dice `billingEnabled: true`.
 - **Volver atrás:** `gcloud billing projects unlink vecino-seguro-prod` corta todo gasto; `gcloud projects delete`
   borra el proyecto (se puede recuperar durante 30 días).
 
 ### 2. Preparar el proyecto para Terraform · José · 3 min
+
+`application-default login` abre el navegador: elegir la misma cuenta del paso 1.
 
 ```powershell
 gcloud config set project vecino-seguro-prod
@@ -111,25 +136,28 @@ Descomentar `cuenta_facturacion` con el id real. Ese id no es un secreto, pero t
 puede quedar modificado solo en el equipo de José.
 
 Si el código de la IP real (requisito 3) ya está en `staging`, descomentar también `usar_proxy_secret = true`: así el
-paso 4 crea el secreto `PROXY_SECRET` y el paso 6 se lo pasa al servicio. Si no está, se deja comentado.
+paso 4 crea el secreto `PROXY_SECRET` y el paso 6 se lo pasa al servicio. Si no está, se deja comentado y se enciende
+más tarde, antes de 8c (ver «Alto antes de 8c»).
 
 ### 4. Crear APIs, secretos y la instancia de Cloud SQL · José · 15 min (Cloud SQL tarda)
 
 ```powershell
 cd infra/terraform
 terraform init
-terraform apply -var-file=prod.tfvars `
-  -target=google_project_service.apis `
-  -target=google_secret_manager_secret.secretos `
-  -target=google_sql_database_instance.principal `
-  -target=google_sql_database.vecino
+terraform apply '-var-file=prod.tfvars' `
+  '-target=google_project_service.apis' `
+  '-target=google_secret_manager_secret.secretos' `
+  '-target=google_sql_database_instance.principal' `
+  '-target=google_sql_database.vecino'
 ```
+
+Las comillas son necesarias: sin ellas PowerShell parte cada argumento en el punto.
 
 Se hace por partes porque el servicio y el job leen la versión `latest` de cada secreto, y un secreto recién creado no
 tiene ninguna: un `apply` completo fallaría al crear la revisión.
 
-- **Comprobar:** `gcloud secrets list` muestra `AUTH_SECRET` y `DATABASE_URL` (y `PROXY_SECRET`, si se encendió); `gcloud sql instances describe
-  vecino-seguro-prod --format "value(state,databaseVersion,settings.edition)"` dice `RUNNABLE POSTGRES_16 ENTERPRISE`.
+- **Comprobar:** `gcloud secrets list` muestra `AUTH_SECRET` y `DATABASE_URL` (y `PROXY_SECRET`, si se encendió);
+  `gcloud sql instances describe vecino-seguro-prod --format "value(state,databaseVersion,settings.edition)"` dice `RUNNABLE POSTGRES_16 ENTERPRISE`.
 - **Volver atrás:** la instancia tiene `deletion_protection`. Para borrarla: quitar la protección
   (`gcloud sql instances patch vecino-seguro-prod --no-deletion-protection`) y `gcloud sql instances delete`.
 
@@ -154,10 +182,34 @@ Remove-Item $tmp
 Remove-Variable clave, b
 ```
 
-`AUTH_SECRET` tiene que ser **el mismo** que usa Vercel en el ámbito **Production**. Vercel no deja leer una variable
-marcada como Sensitive: si nadie guardó el valor, se genera uno nuevo (`npx auth secret`) y se pone en los dos lados.
-Cambiarlo cierra todas las sesiones de producción; cada vecino vuelve a entrar con Google y recupera el mismo alias.
-Se carga igual que el anterior (archivo temporal, `gcloud secrets versions add AUTH_SECRET --data-file=...`, borrar).
+**`AUTH_SECRET`** tiene que ser **el mismo** en Vercel (ámbito **Production**) y en Secret Manager. Si no coinciden, la
+API arranca igual pero toda ruta con sesión responde 401. Vercel no deja leer una variable marcada como Sensitive:
+
+- Si José tiene guardado el valor actual, lo copia al portapapeles, escribe `$auth = (Get-Clipboard).Trim()` y pasa
+  directo al segundo bloque.
+- Si no, genera uno nuevo y lo pone en los dos lados, **primero Vercel**. Al publicar (8f) se cierran todas las
+  sesiones de producción; cada vecino vuelve a entrar con Google y recupera el mismo alias.
+
+```powershell
+$b = New-Object byte[] 32
+[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
+$auth = -join ($b | ForEach-Object { $_.ToString("x2") })
+Set-Clipboard -Value $auth
+Remove-Variable b
+```
+
+1. Vercel → Settings → Environment Variables → `AUTH_SECRET` (editarla o agregarla), pegar el valor, solo
+   **Production** y **Sensitive**, y guardar. No hace falta Redeploy: lo toma el despliegue de 8c.
+2. Recién después, en la misma ventana de PowerShell:
+
+```powershell
+$tmp = New-TemporaryFile
+[IO.File]::WriteAllText($tmp, $auth)
+gcloud secrets versions add AUTH_SECRET --data-file=$tmp
+Remove-Item $tmp
+Set-Clipboard -Value " "
+Remove-Variable auth
+```
 
 **`PROXY_SECRET`, solo con `usar_proxy_secret = true`.** El mismo valor va en Vercel y en Secret Manager, y **el orden
 importa: primero Vercel, después Secret Manager.** Si lo tiene el backend y no la app de Vercel, ninguna petición trae
@@ -190,7 +242,10 @@ Si el historial del portapapeles de Windows está activo, borrar también esa en
 - **Comprobar:** `gcloud secrets versions list DATABASE_URL` y `... AUTH_SECRET` (y `... PROXY_SECRET`) muestran una
   versión `enabled`; en Vercel, `PROXY_SECRET` aparece solo con Production marcado. No
   usar `versions access`: imprime el valor en la pantalla.
-- **Volver atrás:** `gcloud secrets versions disable <SECRETO> --version=<n>`; `gcloud sql users delete vecino`.
+- **Volver atrás:** `gcloud secrets versions disable <SECRETO> --version=<n>`; `gcloud sql users delete vecino`. Solo
+  antes del paso 6: con el servicio ya creado, deshabilitar la versión más reciente impide que Cloud Run arranque
+  instancias nuevas. Desde entonces, `PROXY_SECRET` se apaga con `usar_proxy_secret = false` en `prod.tfvars` y
+  `terraform apply '-var-file=prod.tfvars'`.
 
 ### 6. `apply` completo · José · 5 min
 
@@ -198,7 +253,7 @@ El webhook de la autoridad queda apagado (`usar_webhook_autoridad = false`): el 
 una decisión aparte y, como los otros secretos, exige cargar su valor antes del `apply`.
 
 ```powershell
-terraform apply -var-file=prod.tfvars
+terraform apply '-var-file=prod.tfvars'
 terraform output
 ```
 
@@ -208,7 +263,12 @@ el job `vecino-migrar`, el proveedor WIF y el presupuesto con alertas al 50, 75 
 
 - **Comprobar:** `terraform output url_servicio` da una URL `https://vecino-api-...run.app`, y abrirla responde la
   página de ejemplo. `gcloud billing budgets list --billing-account <ID>` muestra `vecino-seguro-prod`.
-- **Volver atrás:** `terraform destroy -var-file=prod.tfvars` borra todo menos Cloud SQL (protegida) y las APIs.
+- **Si algo sale mal:** si solo falla `google_billing_budget`, el resto quedó creado: se puede seguir, y crear la
+  alerta a mano en la consola de Google Cloud → Facturación → Presupuestos y alertas (50, 75 y 90 %).
+- **Volver atrás:** no usar `terraform destroy`: intentaría borrar la base `vecino` (Terraform se detiene antes, por
+  `prevent_destroy`) y quitaría el acceso público a la API. El servicio con la imagen de ejemplo puede quedarse. Para
+  dejar de gastar antes de que haya datos: `gcloud billing projects unlink vecino-seguro-prod` (paso 1). Después del
+  paso 8 no se destruye nada.
 
 ### 7. Variables del workflow en GitHub · José · 5 min
 
@@ -247,7 +307,25 @@ avisos siguen guardándose en el teléfono.
 - **Debe ver:** `BACKEND_URL` en la lista, solo con Production marcado.
 - **Si algo sale mal:** borrar la variable deja todo como estaba; nada cambió para los vecinos.
 
-**8c. Fusionar `staging` → `main` · José y una revisión · 10 min.** PR con CI en verde y una revisión. Vercel construye
+**Alto antes de 8c · José · 2 min.** El merge no se hace si falta una de estas tres cosas:
+
+1. `git merge-tree` sin conflictos (ver «Antes del 26») y el PR `staging` → `main` dice «Able to merge».
+2. El código de la IP real (`feat/vs-14-ip-real`, ADR-132) está en `staging`. Si no está, hay dos salidas: esperar
+   (los pasos 1 a 7 quedan hechos y la app pública sigue igual), o que José decida pasar `www` a «solo DNS» en
+   Cloudflare (salida A, sección «IP real detrás de Cloudflare») antes de 8f y seguir sin `PROXY_SECRET`.
+3. Salvo con la salida A, `PROXY_SECRET` está encendido: aparece en Vercel (solo Production) y
+   `gcloud run services describe vecino-api --region southamerica-east1 --format yaml | Select-String PROXY_SECRET`
+   muestra una línea. Si en el paso 3 quedó comentado, se enciende ahora, desde `infra/terraform` en un checkout de
+   `staging` al día:
+   1. Descomentar `usar_proxy_secret = true` en `prod.tfvars`.
+   2. `terraform apply '-var-file=prod.tfvars' '-target=google_secret_manager_secret.secretos'`
+   3. Cargar el valor como en el paso 5: primero Vercel, después Secret Manager.
+   4. `terraform apply '-var-file=prod.tfvars'` y repetir la comprobación.
+
+- **Si algo sale mal:** nada cambió para los vecinos. No seguir con 8c hasta resolverlo.
+
+**8c. Fusionar `staging` → `main` · José y una revisión · 10 min.** PR con CI en verde y una revisión, fusionado con
+**Create a merge commit**, nunca con squash: con squash los conflictos vuelven en el merge siguiente. Vercel construye
 `main` solo.
 
 - **Debe ver:** en Deployments, el despliegue nuevo de `main` con la etiqueta **Staged**, y el anterior todavía como
@@ -263,12 +341,16 @@ avisos siguen guardándose en el teléfono.
 entorno `prod`. El workflow construye la imagen, la sube, corre el job `vecino-migrar` (aplica las migraciones que
 falten, dentro de una transacción) y recién entonces despliega el servicio y consulta `/api/salud`.
 
-- **Debe ver:** el workflow en verde; `curl https://<url_servicio>/api/salud` responde `"baseDeDatos": true`;
+- **Debe ver:** el workflow en verde; desde `infra/terraform`,
+  `Invoke-RestMethod "$(terraform output -raw url_servicio)/api/salud"` muestra `baseDeDatos : True` (o abrir esa
+  dirección en el navegador);
   `gcloud run jobs executions list --job vecino-migrar --region southamerica-east1` muestra la ejecución `Succeeded`.
 - **Si algo sale mal:** los vecinos no lo notan, porque el despliegue de 8c sigue sin publicar. Si falla la
   migración, el servicio no se toca (el workflow se detiene antes). Si falla el servicio:
   `gcloud run services update-traffic vecino-api --to-revisions <revisión-anterior>=100 --region southamerica-east1`.
-  Las migraciones solo avanzan: deshacer una es una migración nueva. No pasar a 8f hasta que esto quede en verde.
+  Eso deja el tráfico fijado en esa revisión: después de repetir 8d con el arreglo, correr
+  `gcloud run services update-traffic vecino-api --to-latest --region southamerica-east1` y volver a comprobar
+  `/api/salud`. Las migraciones solo avanzan: deshacer una es una migración nueva. No pasar a 8f hasta que esto quede en verde.
 
 **8e. Revisar la versión nueva antes de publicarla · José · 5 min.** Abrir el despliegue **Staged** en Deployments y
 copiar su URL propia (`vecino-seguro-<algo>.vercel.app`). Abrirla en el navegador donde José ya entró a Vercel: esas
@@ -281,10 +363,18 @@ URLs piden la cuenta de Vercel.
   responde 404 (esa ruta no existe en el `main` viejo) y `https://www.vecinoseguro.tech/api/sismos` responde 200 con
   datos. Repetir las dos en `https://vecino-seguro.vercel.app`: si esa dirección ya se movió en 8c, ahora da lo mismo
   que la URL del despliegue Staged.
-- **Con `PROXY_SECRET`, debe ver además** que el backend no se queja de Vercel: después de abrir la URL Staged,
-  `gcloud logging read "resource.labels.service_name=vecino-api AND proxy_no_verificado" --freshness 30m --limit 5`
-  no devuelve nada. Si aparece, Vercel y Secret Manager no tienen el mismo valor: no publicar; cargar un valor nuevo en
-  los dos (Vercel primero), volver a construir el despliegue Staged (⋯ → **Redeploy**) y repetir 8e.
+- **Con `PROXY_SECRET`, debe ver además** que el backend acepta a Vercel. Después de abrir `/api/sismos` y
+  `/api/circulo/x` en la URL Staged, mirar los avisos de la revisión vigente:
+
+  ```powershell
+  $rev = gcloud run services describe vecino-api --region southamerica-east1 --format "value(status.latestReadyRevisionName)"
+  gcloud logging read "resource.labels.revision_name=$rev AND proxy_no_verificado" --freshness 1d --limit 5
+  ```
+
+  No debe devolver nada. Si aparece `proxy_no_verificado`, Vercel y Secret Manager no tienen el mismo valor: no
+  publicar. Cargar un valor nuevo en los dos (Vercel primero), volver a construir el despliegue Staged (⋯ →
+  **Redeploy**), **repetir 8d** (Cloud Run lee los secretos solo al arrancar: sin una revisión nueva sigue con el valor
+  viejo) y repetir esta comprobación; `$rev` tiene que haber cambiado de nombre.
 - **Si algo sale mal:** no publicar. Los vecinos siguen con la versión vieja, que funciona. Si el fallo es del backend,
   arreglar y repetir 8d; si es de la app, arreglar en `staging`, fusionar de nuevo y revisar el despliegue Staged
   nuevo. Mientras tanto, la publicación automática sigue apagada.
@@ -295,7 +385,9 @@ URLs piden la cuenta de Vercel.
 
 - **Debe ver:** ese despliegue pasa a **Current**. `https://www.vecinoseguro.tech/api/salud` responde
   `"baseDeDatos": true` y `https://www.vecinoseguro.tech/api/sismos` sigue respondiendo 200 con datos. Lo mismo en
-  `https://vecino-seguro.vercel.app`. Con la app recargada, el Círculo abre y los sismos se ven.
+  `https://vecino-seguro.vercel.app`. Con la app recargada, el Círculo abre y los sismos se ven. Entrar con Google y
+  abrir `https://www.vecinoseguro.tech/api/consentimiento`: debe responder `"ok": true`. Si da 401 con la sesión
+  abierta, `AUTH_SECRET` no coincide entre Vercel y Secret Manager: **Instant Rollback**.
 - **Si algo sale mal:** Deployments → ⋯ en el despliegue anterior → **Instant Rollback**. Vuelve en segundos a las
   rutas de Next.js que tenía `main`; el backend queda desplegado y sin tráfico. Tras un rollback, Vercel deja apagada
   la publicación automática: no volver a encenderla hasta que `main` tenga el arreglo y su despliegue Staged pase 8e.
@@ -312,13 +404,13 @@ URLs piden la cuenta de Vercel.
 
 Producción corre con `min_instancias = 1`: siempre hay una instancia lista y el primer vecino de la mañana no espera.
 El costo de esa instancia ociosa está en la tabla de costos. Si se quiere ahorrarlo, `min_instancias = 0` en
-`prod.tfvars` y `terraform apply`: la primera petición tras un rato sin uso tarda unos segundos más (arranque de Node,
+`prod.tfvars` y, desde `infra/terraform`, `terraform apply '-var-file=prod.tfvars'`: la primera petición tras un rato sin uso tarda unos segundos más (arranque de Node,
 conexión a Cloud SQL). La sonda de arranque (`/api/salud`, cada 5 s, hasta 6 intentos) evita que Cloud Run mande
 tráfico a una instancia que todavía no llega a la base.
 
 - **Comprobar:** `gcloud run services describe vecino-api --region southamerica-east1 --format yaml | Select-String minScale`
   muestra `'1'`.
-- **Si algo sale mal:** si muestra otra cosa, revisar `min_instancias` en `prod.tfvars` y repetir `terraform apply`;
+- **Si algo sale mal:** si muestra otra cosa, revisar `min_instancias` en `prod.tfvars` y repetir `terraform apply '-var-file=prod.tfvars'`;
   mientras tanto la app funciona, solo que la primera petición tras un rato sin uso tarda unos segundos más.
 
 ### 10. Encender los avisos compartidos · solo cuando José lo decida
@@ -400,7 +492,7 @@ creado. Para moverlo a Cloud Storage, después del paso 6 y sin prisa:
    --uniform-bucket-level-access --public-access-prevention` y activar versiones:
    `gcloud storage buckets update gs://<id-del-proyecto>-tfstate --versioning`.
 2. Descomentar el bloque `backend "gcs"` de `infra/terraform/versions.tf` con ese nombre de bucket.
-3. `terraform init -migrate-state` y confirmar. Comprobar con `terraform plan -var-file=prod.tfvars`: no debe proponer
+3. `terraform init -migrate-state` y confirmar. Comprobar con `terraform plan '-var-file=prod.tfvars'`: no debe proponer
    cambios.
 4. Guardar una copia del `terraform.tfstate` local hasta ver que el remoto funciona; después borrarlo.
 

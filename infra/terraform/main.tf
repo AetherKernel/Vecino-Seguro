@@ -289,4 +289,9 @@ resource "google_sql_database" "vecino" {
   count    = var.crear_cloud_sql ? 1 : 0
   name     = "vecino"
   instance = google_sql_database_instance.principal[0].name
+
+  # La instancia tiene deletion_protection, pero la base no: un destroy la borraria primero.
+  lifecycle {
+    prevent_destroy = true
+  }
 }

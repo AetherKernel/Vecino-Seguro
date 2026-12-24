@@ -23,4 +23,9 @@ terraform {
 provider "google" {
   project = var.proyecto_id
   region  = var.region
+
+  # El presupuesto (google_billing_budget) responde 403 con credenciales de usuario sin estas dos lineas: la cuota
+  # se cobra al propio proyecto y no al proyecto de Google asociado a gcloud.
+  billing_project       = var.proyecto_id
+  user_project_override = true
 }

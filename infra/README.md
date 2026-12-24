@@ -57,8 +57,8 @@ Lo hace una persona del equipo con su cuenta, nunca un agente.
 3. Completar `cuenta_facturacion` en el `.tfvars` y, desde `infra/terraform`, `terraform init`.
 4. Crear primero solo las APIs y los secretos. El servicio y el job leen la versión `latest` de cada secreto, y un
    secreto recién creado no tiene ninguna: un `apply` completo falla al crear la revisión.
-   `terraform apply -var-file=prod.tfvars -target=google_project_service.apis -target=google_secret_manager_secret.secretos`
-   En producción se agregan `-target=google_sql_database_instance.principal -target=google_sql_database.vecino`: el
+   `terraform apply '-var-file=prod.tfvars' '-target=google_project_service.apis' '-target=google_secret_manager_secret.secretos'`
+   En producción se agregan `'-target=google_sql_database_instance.principal' '-target=google_sql_database.vecino'`: el
    usuario de la base y su `DATABASE_URL` necesitan que la instancia exista.
 5. Crear el usuario de la base con `gcloud sql users create` (fuera de Terraform, para que la contraseña no quede en el
    estado) y cargar los secretos con `gcloud secrets versions add <NOMBRE> --data-file=<archivo>`, desde un archivo
@@ -66,7 +66,8 @@ Lo hace una persona del equipo con su cuenta, nunca un agente.
    `AUTH_SECRET`: el mismo valor que tiene Vercel en el ámbito **Production** (el de Ensayo es otro). `DATABASE_URL`:
    la conexión **directa** a la base; el job de migraciones usa el mismo secreto y se niega a migrar por una dirección
    agrupada de Neon (`-pooler`). Los comandos exactos, en [docs/DIA-26.md](../docs/DIA-26.md#5-usuario-de-la-base-y-secretos--josé--10-min).
-6. `terraform apply -var-file=prod.tfvars` completo.
+6. `terraform apply '-var-file=prod.tfvars'` completo. Las comillas son necesarias en PowerShell: sin ellas parte el
+   argumento en el punto.
 7. En GitHub, crear las variables del workflow con los outputs (`proveedor_wif`, `cuenta_despliegue`, el id del
    proyecto) y, al final, `DESPLIEGUE_ACTIVO=true`.
 8. Ejecutar el workflow a mano desde `main`. En producción el merge `staging` → `main` y la variable `BACKEND_URL`

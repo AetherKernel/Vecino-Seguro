@@ -2869,7 +2869,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Crear el usuario con google_sql_user y la contraseña generada por Terraform* — La contraseña quedaría en texto plano en el estado de Terraform, que hoy vive en el equipo de quien aplica.
 - *Autenticación IAM de base de datos, sin contraseña* — El socket que monta Cloud Run no hace el inicio de sesión IAM automático; exigiría el conector en el código.
 
-**Decision.** El servicio y el job montan el socket de Cloud SQL en /cloudsql (volumen cloud_sql_instance) solo cuando crear_cloud_sql es true, y la cuenta vecino-api recibe roles/cloudsql.client. La instancia fija edition = ENTERPRISE y deja IP pública sin redes autorizadas, de modo que solo se entra por el conector (socket de Cloud Run o Cloud SQL Auth Proxy). El usuario de la base lo crea una persona con gcloud y DATABASE_URL queda postgresql://<usuario>:<clave>@/vecino?host=/cloudsql/<conexion>, cargada en Secret Manager. El webhook de la autoridad pasa a ser un secreto opcional (usar_webhook_autoridad, apagado): sin él el aviso sigue simulado. PROXY_SECRET (ADR-132) también es opcional (usar_proxy_secret, apagado): Terraform administra todas las variables del servicio, y una puesta a mano en Cloud Run desaparecería en el siguiente apply. Un job de CI corre terraform fmt -check, init -backend=false y validate, sin credenciales.
+**Decision.** El servicio y el job montan el socket de Cloud SQL en /cloudsql (volumen cloud_sql_instance) solo cuando crear_cloud_sql es true, y la cuenta vecino-api recibe roles/cloudsql.client. La instancia fija edition = ENTERPRISE y deja IP pública sin redes autorizadas, de modo que solo se entra por el conector (socket de Cloud Run o Cloud SQL Auth Proxy). El usuario de la base lo crea una persona con gcloud y DATABASE_URL queda postgresql://<usuario>:<clave>@/vecino?host=/cloudsql/<conexion>, cargada en Secret Manager. El webhook de la autoridad pasa a ser un secreto opcional (usar_webhook_autoridad, apagado): sin él el aviso sigue simulado. PROXY_SECRET (ADR-132) también es opcional (usar_proxy_secret, apagado): Terraform administra todas las variables del servicio, y una puesta a mano en Cloud Run desaparecería en el siguiente apply. La base vecino lleva prevent_destroy (la instancia ya tenía deletion_protection, la base no). El proveedor fija billing_project y user_project_override, que la documentación de google_billing_budget exige con credenciales de usuario para no recibir 403. El workflow de despliegue mueve el tráfico a la revisión nueva (--to-latest) y solo da por bueno /api/salud con la base conectada. Un job de CI corre terraform fmt -check, init -backend=false y validate, sin credenciales.
 
 **Consecuencias.**
 
@@ -2879,11 +2879,14 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - Cada PR valida infra/terraform; un error de formato o de esquema del proveedor se ve antes del día del despliegue.
 - Activar el webhook exige cargar una versión del secreto antes del apply, igual que con los otros dos.
 - PROXY_SECRET se carga primero en Vercel (Production) y después en Secret Manager, antes del apply completo: si solo lo tiene el backend, ninguna petición trae el secreto y todas comparten un cupo.
+- terraform destroy se detiene en el plan mientras exista la base; dar de baja producción es desvincular la facturación o borrar el proyecto a mano.
+- Con user_project_override, Terraform cobra la cuota al propio proyecto: quien aplica necesita serviceusage.services.use en él (lo tiene el propietario).
+- Una vuelta atrás con update-traffic --to-revisions ya no deja los despliegues siguientes sin tráfico, y la imagen de ejemplo de Google ya no pasa la comprobación de salud.
 
 **Costo de revertir.** Bajo: nada de esto está aplicado en Google Cloud. Antes del primer apply se cambia el Terraform; después, otro apply.
 
 **Sirve a.** Implementacion tecnica, Problema e impacto
 
-**Evidencia en el codigo.** `infra/terraform/main.tf`, `infra/terraform/variables.tf`, `infra/terraform/outputs.tf`, `backend/src/db/conexion-directa.test.ts`, `.github/workflows/ci.yml`, `docs/DIA-26.md`
+**Evidencia en el codigo.** `infra/terraform/main.tf`, `infra/terraform/variables.tf`, `infra/terraform/outputs.tf`, `infra/terraform/versions.tf`, `.github/workflows/desplegar-backend.yml`, `backend/src/db/conexion-directa.test.ts`, `.github/workflows/ci.yml`, `docs/DIA-26.md`
 
 > **Necesita decision humana:** Toca credenciales y la forma de entrar a la base de producción. Confirmar que el usuario se crea a mano con gcloud (y no en Terraform) y que el webhook de la autoridad queda apagado. Confirmar el orden de PROXY_SECRET: Vercel primero, Secret Manager después.

@@ -266,7 +266,7 @@ no aparece y todos usan su seudónimo local.
 ### Cargar en Vercel
 
 ```bash
-npx auth secret   # genera AUTH_SECRET
+openssl rand -hex 32   # genera AUTH_SECRET (Git Bash)
 ```
 
 En **Settings > Environment Variables**:
