@@ -359,7 +359,10 @@ describe("Letra al 200 % en el mapa y el detalle (V2-028, V2-029)", () => {
 
   it("el chip de ubicación no llega al botón de ubicación: tiene ancho máximo y puede bajar de renglón", () => {
     const f = leer("./mapa/MapaReportes.tsx");
-    expect(f).toContain("max-w-[calc(100%-4.75rem)]");
+    // Con el mapa bajo los controles van en fila encima del botón de ubicación: el chip termina antes
+    // de esa fila (márgenes de 0,75 rem a cada lado, ancho de los tres botones y su hueco) y no tapa el «+» (V2-037).
+    expect(f).toContain("max-w-[calc(100%-2.5rem-136px)]");
+    expect(f).not.toContain("max-w-[calc(100%-4.75rem)]");
     expect(f).toContain("leading-tight");
   });
 });

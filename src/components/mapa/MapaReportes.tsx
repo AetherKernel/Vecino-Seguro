@@ -369,7 +369,7 @@ export function MapaReportes() {
           <button
             type="button"
             onClick={ubicarme}
-            className="toque absolute bottom-9 left-3 z-[1100] flex max-w-[calc(100%-4.75rem)] items-center gap-2 rounded-full border border-borde bg-superficie px-3.5 py-1.5 text-left text-xs font-medium leading-tight text-suave shadow-lg backdrop-blur"
+            className="toque absolute bottom-9 left-3 z-[1100] flex max-w-[calc(100%-2.5rem-136px)] items-center gap-2 rounded-full border border-borde bg-superficie px-3.5 py-1.5 text-left text-xs font-medium leading-tight text-suave shadow-lg backdrop-blur"
           >
             {estadoUbicacion === "denegada"
               ? "Ubicación bloqueada"
