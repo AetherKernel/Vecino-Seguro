@@ -1,3 +1,5 @@
+/* eslint-disable @next/next/no-img-element */
+
 import { EnlacesLegales } from "@/components/legal/EnlacesLegales";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -66,9 +68,8 @@ export default function PaginaLanding() {
   return (
     <div className="space-y-8 pb-4">
       <header className="px-4 pt-8">
-        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-marca/15 text-marca">
-          <Icono nombre="escudo" className="h-7 w-7" />
-        </span>
+        {/* 32 px: con el margen de la página conserva su resguardo de 0,5× por los cuatro lados. */}
+        <img src="/marca/simbolo-negativo.svg" alt="Vecino Seguro" width={32} height={32} />
 
         <h1 className="mt-4 text-3xl font-semibold leading-tight tracking-tight text-texto">
           Tu cuadra, más atenta. Sin dar tu nombre.

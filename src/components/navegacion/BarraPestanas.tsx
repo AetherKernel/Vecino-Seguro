@@ -1,5 +1,7 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element */
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useApp } from "@/components/proveedores/AppProvider";
@@ -64,11 +66,9 @@ export function BarraPestanas() {
        */
       className="fixed inset-x-0 bottom-0 z-50 border-t border-borde bg-superficie/95 backdrop-blur safe-abajo md:inset-y-0 md:right-auto md:w-60 md:border-r md:border-t-0 md:pb-0"
     >
-      {/* Solo en escritorio: la barra lateral tiene sitio para la marca. */}
-      <div className="hidden items-center gap-2 px-5 pb-2 pt-6 md:flex">
-        <span className="grid h-8 w-8 place-items-center rounded-lg bg-marca/15 text-marca">
-          <Icono nombre="escudo" className="h-5 w-5" />
-        </span>
+      {/* Solo en escritorio: la barra lateral tiene sitio para la marca, con su resguardo de 0,5×. */}
+      <div className="hidden items-center gap-4 px-5 pb-2 pt-6 md:flex">
+        <img src="/marca/simbolo-negativo.svg" alt="" width={32} height={32} className="shrink-0" />
         <span className="text-sm font-semibold tracking-tight text-texto">Vecino Seguro</span>
       </div>
 

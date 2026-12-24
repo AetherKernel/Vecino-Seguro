@@ -1,3 +1,5 @@
+/* eslint-disable @next/next/no-img-element */
+
 import { EnlacesLegales } from "@/components/legal/EnlacesLegales";
 import Link from "next/link";
 import { HospitalesCercanos } from "@/components/emergencia/HospitalesCercanos";
@@ -41,10 +43,9 @@ export default function PaginaInicio() {
     <div className="space-y-6 pb-2 lg:relative lg:left-1/2 lg:w-[min(60rem,calc(100vw_-_17rem))] lg:-translate-x-1/2">
       <header className="px-4 pt-5">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-marca/15 text-marca">
-              <Icono nombre="escudo" className="h-5 w-5" />
-            </span>
+          {/* gap-4: el resguardo del isotipo es la mitad de su altura (32 px). */}
+          <div className="flex items-center gap-4">
+            <img src="/marca/simbolo-negativo.svg" alt="" width={32} height={32} className="shrink-0" />
             <p className="text-base font-semibold tracking-tight">Vecino Seguro</p>
           </div>
           {/* Entrada permanente al acceso: la bienvenida solo sale una vez (ADR-026). */}
