@@ -43,7 +43,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-120 | Base UI para la hoja de detalle, el buscador de distritos y los avisos breves: se descarga solo al usarse | Confirmar la dependencia nueva (@base-ui/react, MIT). Probado en Chrome de escritorio con emulación móvil; falta probar el gesto de arrastre y el buscador con un lector de pantalla y en un teléfono real. |
 | ADR-121 | Editor de estilos propios: se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería | Confirmar el límite de 5 estilos y que la galería de terceros queda sin construir. El editor se probó en Chrome (romper un color, aceptar la sugerencia, guardar, recargar, borrar); falta probar con un lector de pantalla y en un teléfono real. |
 | ADR-122 | Movimiento de la interfaz solo con CSS: pocas duraciones con nombre, sin librería, y apagado si el vecino pidió menos movimiento | Las duraciones son criterio de diseño: confirmarlas en un teléfono real de gama baja, con y sin «Reducir movimiento». |
-| ADR-123 | Controles compartidos: los chips, el interruptor y el diálogo usan Base UI de entrada; los campos siguen siendo nativos | Decidir si los 13 a 15 kB de más en Mapa y Círculo valen la pena en teléfonos modestos o si se hacen a mano los chips y el interruptor. Falta probar en un teléfono real y con un lector de pantalla. |
+| ADR-123 | Controles compartidos: chips, interruptor y campos con elementos nativos; el diálogo, con Base UI para descargarse al usarse | Confirmar que los controles que se ven al abrir la pantalla vayan con elementos nativos y que Base UI quede solo para lo que se descarga al usarse. Probado en Chrome de escritorio a 360 px, con letra al 100 % y al 200 %; falta un teléfono real y un lector de pantalla. |
 
 ## Indice
 
@@ -126,7 +126,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-120](#adr-120) | Base UI para la hoja de detalle, el buscador de distritos y los avisos breves: se descarga solo al usarse | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-121](#adr-121) | Editor de estilos propios: se guardan solo en el teléfono, pasan el mismo validador y la paleta del mapa, y no hay galería | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-122](#adr-122) | Movimiento de la interfaz solo con CSS: pocas duraciones con nombre, sin librería, y apagado si el vecino pidió menos movimiento | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
-| [ADR-123](#adr-123) | Controles compartidos: los chips, el interruptor y el diálogo usan Base UI de entrada; los campos siguen siendo nativos | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
+| [ADR-123](#adr-123) | Controles compartidos: chips, interruptor y campos con elementos nativos; el diálogo, con Base UI para descargarse al usarse | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 
 ---
 
@@ -2564,7 +2564,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ## ADR-123
 
-### Controles compartidos: los chips, el interruptor y el diálogo usan Base UI de entrada; los campos siguen siendo nativos
+### Controles compartidos: chips, interruptor y campos con elementos nativos; el diálogo, con Base UI para descargarse al usarse
 
 `2026-12-24` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
 
@@ -2572,22 +2572,23 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Alternativas descartadas.**
 
-- *Chips e interruptor a mano, con botones o radios nativos* — Casi no pesa, pero hay que mantener aquí el foco con flechas y los estados. Es la alternativa si se prefiere una pantalla más ligera: los componentes no cambiarían por fuera.
+- *ToggleGroup y Switch de Base UI, cargados con la pantalla* — Medido con next build: la primera carga subía a 167 kB en /mapa, 165 en /circulo y 193 en /cuenta, desde 152, 152 y 187. Es mucho para dos controles que el navegador ya resuelve, y ADR-120 reservó Base UI para lo que se descarga al usarse. El informe de diseño estimaba unos 5 kB porque los medía sobre las piezas que se descargan después.
+- *Descargar los chips y el interruptor al usarse* — Se ven al abrir la pantalla: aparecerían tarde y moverían lo que hay debajo.
 - *Field, Input y Select de Base UI para los formularios* — Suman peso y la lista nativa abre el selector del propio teléfono.
-- *Descargar también los chips y el interruptor al usarse* — Se ven al abrir la pantalla: aparecerían tarde y moverían lo que hay debajo.
 
-**Decision.** Amplía ADR-120. Hay un componente por control en src/components/ui: GrupoChips (ToggleGroup: una sola opción, flechas dentro del grupo, tocar la activa no la quita salvo que la pantalla lo pida), Interruptor (Switch: toda la fila es el botón y el texto su nombre), Dialogo (Dialog: informar o confirmar) y Campo (input, select y textarea nativos con etiqueta, ayuda y error conectados). GrupoChips e Interruptor viajan con la pantalla que los usa. La hoja de detalle sigue descargándose al abrir un aviso; ahora se desliza al abrir y al cerrar, y el foco vuelve al último aviso abierto.
+**Decision.** Hay un componente por control en src/components/ui. GrupoChips es un grupo de botones con aria-pressed: una sola opción, cada una se alcanza con Tab y tocar la activa no la quita salvo que la pantalla diga qué hacer. Interruptor es un botón con role=switch: toda la fila se toca y el texto es su nombre. Campo es un input, select o textarea con etiqueta, ayuda y error conectados. Dialogo (informar o confirmar) es la cuarta pieza con Base UI, después de las tres de ADR-120; la pantalla que lo necesite lo carga con bajoDemanda. La hoja de detalle se desliza al abrir y al cerrar; el foco vuelve al último aviso abierto y, si ese aviso se borró, al contenido de la página.
 
 **Consecuencias.**
 
-- La primera carga sube de 152 a 167 kB en /mapa, de 152 a 165 en /circulo y de 187 a 193 en /cuenta (salida de next build; incluye los demás cambios de la misma entrega). El informe de diseño estimaba unos 5 kB en total porque los medía sobre las piezas de Base UI que se descargan después.
-- Un control nuevo de estos tipos sale de src/components/ui; no se hace otro a mano en la pantalla.
+- La primera carga queda en 153 kB en /mapa, 156 en /circulo y 189 en /cuenta (salida de next build).
+- Los chips no se recorren con flechas: con teclado se pasa por cada uno con Tab.
+- Un control nuevo de estos tipos sale de src/components/ui; no se hace otro a mano en la pantalla. src/components/baseui.test.ts falla si Base UI aparece en otra pieza o si una pantalla importa Dialogo de forma directa.
 - Dialogo todavía no lo usa ninguna pantalla, así que no suma peso.
 
-**Costo de revertir.** Bajo: se reescribe por dentro GrupoChips o Interruptor con elementos nativos, sin tocar las pantallas.
+**Costo de revertir.** Bajo: GrupoChips e Interruptor se pueden reescribir por dentro sin tocar las pantallas.
 
 **Sirve a.** Producto y UX, Implementacion tecnica
 
-**Evidencia en el codigo.** `src/components/ui/GrupoChips.tsx`, `src/components/ui/Interruptor.tsx`, `src/components/ui/Campo.tsx`, `src/components/ui/Dialogo.tsx`, `src/components/reportes/HojaDetalle.tsx`, `src/components/ui/controles.test.ts`
+**Evidencia en el codigo.** `src/components/ui/GrupoChips.tsx`, `src/components/ui/Interruptor.tsx`, `src/components/ui/Campo.tsx`, `src/components/ui/Dialogo.tsx`, `src/components/reportes/HojaDetalle.tsx`, `src/components/reportes/foco-al-cerrar.ts`, `src/components/ui/controles.test.ts`, `src/components/baseui.test.ts`
 
-> **Necesita decision humana:** Decidir si los 13 a 15 kB de más en Mapa y Círculo valen la pena en teléfonos modestos o si se hacen a mano los chips y el interruptor. Falta probar en un teléfono real y con un lector de pantalla.
+> **Necesita decision humana:** Confirmar que los controles que se ven al abrir la pantalla vayan con elementos nativos y que Base UI quede solo para lo que se descarga al usarse. Probado en Chrome de escritorio a 360 px, con letra al 100 % y al 200 %; falta un teléfono real y un lector de pantalla.

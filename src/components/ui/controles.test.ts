@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createElement } from "react";
+import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { focoAlCerrar } from "@/components/reportes/foco-al-cerrar";
 import { archivos } from "@/textos-visibles.test.util";
 import { CampoArea, CampoLista, CampoTexto } from "./Campo";
 import { GrupoChips } from "./GrupoChips";
@@ -41,6 +42,35 @@ describe("GrupoChips", () => {
     }
     expect(etiquetas(dibujar("a"), "button")[1]).toContain("background-color:#123456");
     expect(etiquetas(dibujar("todo"), "button")[1]).not.toContain("background-color");
+  });
+});
+
+describe("GrupoChips al tocar", () => {
+  type Boton = ReactElement<{ onClick: () => void }>;
+  const tocar = (indice: number, alQuitar?: () => void) => {
+    const onCambio = vi.fn();
+    // No usa hooks: se puede llamar y tocar sus botones sin navegador.
+    const grupo = GrupoChips({
+      etiqueta: "Desde cuándo",
+      opciones: [
+        { valor: "hoy", texto: "Hoy" },
+        { valor: "todo", texto: "Siempre" },
+      ],
+      valor: "hoy",
+      onCambio,
+      alQuitar,
+    }) as ReactElement<{ children: Boton[] }>;
+    grupo.props.children[indice]!.props.onClick();
+    return onCambio;
+  };
+
+  it("otra opción la elige; la activa se quita solo si la pantalla dice cómo", () => {
+    const alQuitar = vi.fn();
+    expect(tocar(1, alQuitar)).toHaveBeenCalledExactlyOnceWith("todo");
+    expect(alQuitar).not.toHaveBeenCalled();
+    expect(tocar(0, alQuitar)).not.toHaveBeenCalled();
+    expect(alQuitar).toHaveBeenCalledOnce();
+    expect(tocar(0)).not.toHaveBeenCalled();
   });
 });
 
@@ -121,7 +151,24 @@ describe("Hoja de detalle: abrir, cerrar y cambiar de aviso", () => {
   it("el foco vuelve al último aviso abierto, también si se abrió mientras la hoja bajaba (V2-029)", () => {
     const hoja = leer("src/components/reportes/HojaDetalle.tsx");
     expect(hoja).toContain("}, [abierta, reporte.id]);");
-    expect(hoja).toContain("finalFocus={() => (origen.current?.isConnected ? origen.current : true)}");
+    expect(hoja).toContain('finalFocus={() => focoAlCerrar(origen.current, document.getElementById("contenido"))}');
+  });
+
+  it("si lo que la abrió ya no está (se borró), el foco va al contenido y no a body", async () => {
+    const enfocado = vi.fn();
+    const contenido = { focus: enfocado } as unknown as HTMLElement;
+    const elemento = (isConnected: boolean) => ({ isConnected }) as HTMLElement;
+    const vivo = elemento(true);
+    expect(focoAlCerrar(vivo, contenido)).toBe(vivo);
+    // Sin origen (se tocó el mapa) decide Base UI, como siempre.
+    expect(focoAlCerrar(null, contenido)).toBe(true);
+    await Promise.resolve();
+    expect(enfocado).not.toHaveBeenCalled();
+    // `false`: Base UI no lo mueve después.
+    expect(focoAlCerrar(elemento(false), contenido)).toBe(false);
+    await Promise.resolve();
+    expect(enfocado).toHaveBeenCalledOnce();
+    expect(leer("src/app/layout.tsx")).toContain('id="contenido" tabIndex={-1}');
   });
 
   it("ningún efecto devuelve lo que devuelva `scroll…`: en Chrome es una promesa y React falla al limpiar", () => {

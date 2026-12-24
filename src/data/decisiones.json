@@ -3140,33 +3140,34 @@
     },
     {
       "id": "ADR-123",
-      "titulo": "Controles compartidos: los chips, el interruptor y el diálogo usan Base UI de entrada; los campos siguen siendo nativos",
+      "titulo": "Controles compartidos: chips, interruptor y campos con elementos nativos; el diálogo, con Base UI para descargarse al usarse",
       "fecha": "2026-12-24",
       "autor": "IA+Humano",
       "estado": "propuesta",
       "contexto": "Los filtros del mapa, la intensidad de un sismo, los interruptores y los formularios se hacían a mano en cada pantalla, con aspecto y teclado distintos; el interruptor de Círculo no tenía nombre para lectores de pantalla. ADR-120 limitó Base UI a tres piezas que se descargan al usarse, y estas se ven apenas se abre la pantalla.",
       "opciones": [
         {
-          "nombre": "Chips e interruptor a mano, con botones o radios nativos",
-          "descartada_porque": "Casi no pesa, pero hay que mantener aquí el foco con flechas y los estados. Es la alternativa si se prefiere una pantalla más ligera: los componentes no cambiarían por fuera."
+          "nombre": "ToggleGroup y Switch de Base UI, cargados con la pantalla",
+          "descartada_porque": "Medido con next build: la primera carga subía a 167 kB en /mapa, 165 en /circulo y 193 en /cuenta, desde 152, 152 y 187. Es mucho para dos controles que el navegador ya resuelve, y ADR-120 reservó Base UI para lo que se descarga al usarse. El informe de diseño estimaba unos 5 kB porque los medía sobre las piezas que se descargan después."
+        },
+        {
+          "nombre": "Descargar los chips y el interruptor al usarse",
+          "descartada_porque": "Se ven al abrir la pantalla: aparecerían tarde y moverían lo que hay debajo."
         },
         {
           "nombre": "Field, Input y Select de Base UI para los formularios",
           "descartada_porque": "Suman peso y la lista nativa abre el selector del propio teléfono."
-        },
-        {
-          "nombre": "Descargar también los chips y el interruptor al usarse",
-          "descartada_porque": "Se ven al abrir la pantalla: aparecerían tarde y moverían lo que hay debajo."
         }
       ],
-      "decision": "Amplía ADR-120. Hay un componente por control en src/components/ui: GrupoChips (ToggleGroup: una sola opción, flechas dentro del grupo, tocar la activa no la quita salvo que la pantalla lo pida), Interruptor (Switch: toda la fila es el botón y el texto su nombre), Dialogo (Dialog: informar o confirmar) y Campo (input, select y textarea nativos con etiqueta, ayuda y error conectados). GrupoChips e Interruptor viajan con la pantalla que los usa. La hoja de detalle sigue descargándose al abrir un aviso; ahora se desliza al abrir y al cerrar, y el foco vuelve al último aviso abierto.",
+      "decision": "Hay un componente por control en src/components/ui. GrupoChips es un grupo de botones con aria-pressed: una sola opción, cada una se alcanza con Tab y tocar la activa no la quita salvo que la pantalla diga qué hacer. Interruptor es un botón con role=switch: toda la fila se toca y el texto es su nombre. Campo es un input, select o textarea con etiqueta, ayuda y error conectados. Dialogo (informar o confirmar) es la cuarta pieza con Base UI, después de las tres de ADR-120; la pantalla que lo necesite lo carga con bajoDemanda. La hoja de detalle se desliza al abrir y al cerrar; el foco vuelve al último aviso abierto y, si ese aviso se borró, al contenido de la página.",
       "consecuencias": [
-        "La primera carga sube de 152 a 167 kB en /mapa, de 152 a 165 en /circulo y de 187 a 193 en /cuenta (salida de next build; incluye los demás cambios de la misma entrega). El informe de diseño estimaba unos 5 kB en total porque los medía sobre las piezas de Base UI que se descargan después.",
-        "Un control nuevo de estos tipos sale de src/components/ui; no se hace otro a mano en la pantalla.",
+        "La primera carga queda en 153 kB en /mapa, 156 en /circulo y 189 en /cuenta (salida de next build).",
+        "Los chips no se recorren con flechas: con teclado se pasa por cada uno con Tab.",
+        "Un control nuevo de estos tipos sale de src/components/ui; no se hace otro a mano en la pantalla. src/components/baseui.test.ts falla si Base UI aparece en otra pieza o si una pantalla importa Dialogo de forma directa.",
         "Dialogo todavía no lo usa ninguna pantalla, así que no suma peso."
       ],
       "reversibilidad": "alta",
-      "costo_de_revertir": "Bajo: se reescribe por dentro GrupoChips o Interruptor con elementos nativos, sin tocar las pantallas.",
+      "costo_de_revertir": "Bajo: GrupoChips e Interruptor se pueden reescribir por dentro sin tocar las pantallas.",
       "criterios_rubrica": [
         "ux",
         "tecnica"
@@ -3177,10 +3178,12 @@
         "src/components/ui/Campo.tsx",
         "src/components/ui/Dialogo.tsx",
         "src/components/reportes/HojaDetalle.tsx",
-        "src/components/ui/controles.test.ts"
+        "src/components/reportes/foco-al-cerrar.ts",
+        "src/components/ui/controles.test.ts",
+        "src/components/baseui.test.ts"
       ],
       "requiere_validacion_humana": true,
-      "nota_para_humano": "Decidir si los 13 a 15 kB de más en Mapa y Círculo valen la pena en teléfonos modestos o si se hacen a mano los chips y el interruptor. Falta probar en un teléfono real y con un lector de pantalla."
+      "nota_para_humano": "Confirmar que los controles que se ven al abrir la pantalla vayan con elementos nativos y que Base UI quede solo para lo que se descarga al usarse. Probado en Chrome de escritorio a 360 px, con letra al 100 % y al 200 %; falta un teléfono real y un lector de pantalla."
     }
   ]
 }

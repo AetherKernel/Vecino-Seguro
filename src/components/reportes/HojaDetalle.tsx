@@ -8,6 +8,7 @@ import { EstadoDelAviso } from "@/components/emergencia/EstadoDelAviso";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { ReportarAviso } from "@/components/reportes/ReportarAviso";
+import { focoAlCerrar } from "./foco-al-cerrar";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato, EtiquetaSimulado, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
@@ -46,8 +47,8 @@ export function HojaDetalle({
   useEffect(() => {
     popup.current?.scrollTo(0, 0);
   }, [reporte.id]);
-  // Al cerrar, el foco vuelve al aviso que se abrió. Se guarda aquí porque, si se abre otro mientras la
-  // hoja baja, Base UI sigue recordando el primero.
+  // Al cerrar, el foco vuelve al aviso que se abrió (`focoAlCerrar`). Se guarda aquí porque, si se
+  // abre otro mientras la hoja baja, Base UI sigue recordando el primero.
   const origen = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
     if (!abierta) return;
@@ -74,7 +75,7 @@ export function HojaDetalle({
         <Drawer.Viewport className="fixed inset-0 z-[60] flex items-end justify-center">
           <Drawer.Popup
             ref={popup}
-            finalFocus={() => (origen.current?.isConnected ? origen.current : true)}
+            finalFocus={() => focoAlCerrar(origen.current, document.getElementById("contenido"))}
             aria-label="Detalle del reporte"
             className="hoja-popup max-h-[85dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border-t border-borde bg-superficie pb-8 outline-none"
           >

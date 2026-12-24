@@ -57,4 +57,4 @@ Editor de estilos propios: tres decisiones y el resto se calcula, se guardan sol
 Movimiento de la interfaz solo con CSS: pocas duraciones con nombre, sin librería, y apagado si el vecino pidió menos movimiento.
 
 ## ADR-123
-Controles compartidos: chips, interruptor y diálogo con Base UI de entrada; los campos, nativos. Propuesta: sube 13 a 15 kB Mapa y Círculo.
+Controles compartidos: chips, interruptor y campos nativos; `Dialogo` con Base UI, para descargarse al usarse.

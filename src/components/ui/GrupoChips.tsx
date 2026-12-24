@@ -1,7 +1,3 @@
-"use client";
-
-import { Toggle } from "@base-ui/react/toggle";
-import { ToggleGroup } from "@base-ui/react/toggle-group";
 import type { ReactNode } from "react";
 
 export interface OpcionChip<V extends string> {
@@ -16,9 +12,9 @@ export interface OpcionChip<V extends string> {
 }
 
 /**
- * Elegir una sola opción entre pocas (Base UI). Con Tab se entra al grupo y con las flechas se
- * recorre. Tocar la que ya está activa no la quita, para que nunca quede vacío por accidente, salvo
- * que se diga qué hacer con `alQuitar`.
+ * Elegir una sola opción entre pocas con botones nativos (ADR-123): a cada una se llega con Tab.
+ * Tocar la que ya está activa no la quita, para que nunca quede vacío por accidente, salvo que se
+ * diga qué hacer con `alQuitar`.
  *
  * Los activos llevan `chip-*`: ponen la superficie opaca debajo del tinte, así se leen sobre el mapa.
  */
@@ -47,21 +43,19 @@ export function GrupoChips<V extends string>({
     info: "chip-info border-info/50 text-info",
   }[tono];
   return (
-    <ToggleGroup
+    <div
+      role="group"
       aria-label={etiqueta}
-      value={valor === null ? [] : [valor]}
-      onValueChange={([nuevo]) => {
-        if (nuevo !== undefined) onCambio(nuevo);
-        else alQuitar?.();
-      }}
       className={`flex gap-1.5 ${desplaza ? "sin-barra-scroll min-w-0 max-w-full overflow-x-auto" : "flex-wrap"} ${className}`}
     >
       {opciones.map((o) => {
         const esActiva = o.valor === valor;
         return (
-          <Toggle
+          <button
             key={o.valor}
-            value={o.valor}
+            type="button"
+            aria-pressed={esActiva}
+            onClick={() => (esActiva ? alQuitar?.() : onCambio(o.valor))}
             aria-label={o.nombre}
             title={o.titulo}
             // Media altura mínima (44 px): píldora con un renglón y, con dos, sin curva que pise las letras.
@@ -75,9 +69,9 @@ export function GrupoChips<V extends string>({
             }
           >
             {o.texto}
-          </Toggle>
+          </button>
         );
       })}
-    </ToggleGroup>
+    </div>
   );
 }

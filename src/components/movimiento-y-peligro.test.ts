@@ -175,8 +175,10 @@ describe("movimiento reducido", () => {
     expect(texto).toMatch(/activo \? "translate-x-5[^"]*" : "translate-x-0/);
     for (const rel of ["src/components/circulo/PanelCirculo.tsx", "src/components/cuenta/PreferenciasAvisos.tsx"])
       expect(leer(rel), rel).toContain("<Interruptor");
-    // Y nadie hace otro a mano.
-    expect(FUENTES.filter((f) => /role="switch"/.test(f.texto)).map((f) => f.rel)).toEqual([]);
+    // Y ninguna pantalla hace otro a mano.
+    expect(FUENTES.filter((f) => /role="switch"/.test(f.texto)).map((f) => f.rel)).toEqual([
+      "src/components/ui/Interruptor.tsx",
+    ]);
   });
 });
 
