@@ -7,7 +7,7 @@
 ## Invariantes
 
 - La identidad real nunca se muestra a la red: el alias público se deriva de la cuenta (`src/lib/identidad.ts`).
-- Las coordenadas se redondean a 3 decimales (~110 m) antes de guardarse, mostrarse o enviarse (`src/lib/geo.ts`, ADR-115); el mapa reparte en ~20 m los avisos que comparten celda solo para dibujarlos.
+- Las coordenadas de un aviso (no las del Círculo, que viajan exactas y cifradas; quien comparte lo lee antes de aceptar) se redondean a 3 decimales (~110 m) antes de guardarse, mostrarse o enviarse (`src/lib/geo.ts`, ADR-115); el mapa reparte en ~20 m los avisos que comparten celda solo para dibujarlos.
 - La evidencia pierde sus metadatos y se comprime en el dispositivo antes de subir (ADR-056, `src/lib/imagen.ts`).
 - `main` no ancla en la cadena pública (ADR-114: `CONFIG.modoCadena` es siempre «simulado», NEXT_PUBLIC_CHAIN_MODE no se lee) y no envía avisos a ninguna autoridad (ADR-116: `/api/escalamiento` responde 410). Un test recorre `src/components` y `src/lib` y falla si algo vuelve a llamarla.
 - Solo un envío real y aceptado se presenta como aviso a la autoridad; si no, la pantalla lo niega y ofrece llamar (ADR-111).

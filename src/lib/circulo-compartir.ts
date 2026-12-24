@@ -29,6 +29,13 @@ export function estadoDeCompartir(
   }
 }
 
+/**
+ * Lo que lee quien va a compartir, después del alias de la otra persona y antes de aceptar. Los
+ * avisos se redondean a ~110 m; el Círculo no.
+ */
+export const TEXTO_UBICACION_EXACTA =
+  "verá tu ubicación exacta, no una zona aproximada, mientras tengas la app abierta.";
+
 /** Cómo volver a activar la ubicación cuando el navegador ya la bloqueó. */
 export const PASOS_PARA_ACTIVAR_UBICACION =
   "Toca el candado de la barra de direcciones, entra a «Permisos», pon «Ubicación» en «Permitir» y vuelve a abrir esta página.";

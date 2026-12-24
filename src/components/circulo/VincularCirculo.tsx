@@ -10,7 +10,11 @@ import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso } from "@/components/ui/primitivos";
 import { validarTelefono } from "@/lib/circulo";
-import { PASOS_PARA_ACTIVAR_UBICACION, estadoDeCompartir } from "@/lib/circulo-compartir";
+import {
+  PASOS_PARA_ACTIVAR_UBICACION,
+  TEXTO_UBICACION_EXACTA,
+  estadoDeCompartir,
+} from "@/lib/circulo-compartir";
 import {
   DURACIONES_COMPARTIR,
   decodificarInvitacion,
@@ -436,6 +440,9 @@ function Consentimiento({
     <div className="tarjeta space-y-3 border-marca/30 p-4">
       <p className="text-sm font-medium text-texto">
         <span className="font-mono text-marca">{invitacion.alias}</span> quiere ver tu ubicación
+      </p>
+      <p className="text-sm leading-relaxed text-texto">
+        <span className="font-mono text-marca">{invitacion.alias}</span> {TEXTO_UBICACION_EXACTA}
       </p>
       <p className="text-xs leading-relaxed text-suave">
         Si aceptas, tu posición viajará cifrada y solo esa persona podrá abrirla. Tú eliges por
