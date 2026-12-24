@@ -8,8 +8,7 @@ import { PreferenciasAvisos } from "@/components/cuenta/PreferenciasAvisos";
 import { RevelacionSelectiva } from "@/components/cuenta/RevelacionSelectiva";
 import { AvisosBreves } from "@/components/ui/AvisosBreves";
 import { SelectorEstilos } from "@/components/cuenta/SelectorEstilos";
-import dynamic from "next/dynamic";
-import type { HojaDetalle as TipoHojaDetalle } from "@/components/reportes/HojaDetalle";
+import { HojaDetalle } from "@/components/reportes/HojaDetalleBajoDemanda";
 import { TarjetaReporte } from "@/components/reportes/TarjetaReporte";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato } from "@/components/ui/primitivos";
@@ -28,12 +27,6 @@ import type { Reporte } from "@/lib/tipos";
  * componentes siguen en el repositorio y se encienden cambiando esta constante.
  */
 const VER_PARA_JURADO = false;
-
-// La hoja de detalle (Base UI) se descarga al abrir un reporte.
-const HojaDetalle = dynamic(
-  () => import("@/components/reportes/HojaDetalle").then((m) => m.HojaDetalle),
-  { ssr: false },
-) as typeof TipoHojaDetalle;
 
 /** Los avisos breves (Base UI) solo existen en Cuenta: el resto de la app no los descarga. */
 export function PanelCuenta() {

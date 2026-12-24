@@ -8,6 +8,27 @@ export interface Encuadre {
   zoom: number;
 }
 
+/** Con qué se calcula el encuadre inicial. */
+export interface DatosEncuadre {
+  usuario: Coordenada | null;
+  avisos: readonly { coordenada: Coordenada }[];
+}
+
+export const SIN_DATOS_ENCUADRE: DatosEncuadre = { usuario: null, avisos: [] };
+
+/**
+ * El encuadre inicial usa la primera ubicación y los primeros avisos que llegan, y ahí se queda:
+ * si siguiera cada lectura del GPS o cada recarga de la lista, el mapa se movería solo. Devuelve
+ * el mismo objeto cuando no hay nada nuevo que fijar.
+ */
+export function fijarEncuadre(previo: DatosEncuadre, nuevo: DatosEncuadre): DatosEncuadre {
+  const usuario = previo.usuario ?? nuevo.usuario;
+  const avisos = previo.avisos.length > 0 ? previo.avisos : nuevo.avisos;
+  const igual =
+    usuario === previo.usuario && (avisos === previo.avisos || avisos.length === previo.avisos.length);
+  return igual ? previo : { usuario, avisos };
+}
+
 /** Tamaño del mapa con el que se calcula el encuadre: el de un teléfono chico, para que en pantallas grandes sobre espacio y no falte. */
 const ANCHO_PX = 320;
 const ALTO_PX = 300;

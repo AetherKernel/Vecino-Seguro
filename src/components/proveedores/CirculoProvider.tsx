@@ -125,6 +125,8 @@ interface EstadoCirculo {
   descartarAviso: (clave: string) => void;
   solicitarPermiso: () => Promise<void>;
   reiniciarCirculo: () => void;
+  /** Olvida el Círculo de este teléfono sin volver a sembrar nada: lo usa el borrado de la cuenta. */
+  vaciarCirculo: () => void;
   /**
    * Crea el vinculo del lado de quien quiere VER (ADR-046): genera id y clave, registra el
    * plazo en el canal (ADR-107), agrega el contacto en estado "esperando" y devuelve el
@@ -480,6 +482,18 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     persistir(CONFIG.datosDemo ? contactosSembrados(ahora) : []);
   }, [persistir]);
 
+  const vaciarCirculo = useCallback(() => {
+    avisados.current = new Set();
+    bases.current = new Map();
+    // Los refs también: un latido en curso los lee antes de que React vuelva a pintar.
+    contactosRef.current = [];
+    otorgamientosRef.current = [];
+    setContactos([]);
+    setAvisos([]);
+    setOtorgamientos([]);
+    limpiarCirculo();
+  }, []);
+
   const persistirOtorgamientos = useCallback((siguientes: OtorgamientoCirculo[]) => {
     setOtorgamientos(siguientes);
     guardarOtorgamientos(siguientes);
@@ -582,6 +596,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       descartarAviso,
       solicitarPermiso,
       reiniciarCirculo,
+      vaciarCirculo,
       crearInvitacion,
       aceptarInvitacion,
       revocarOtorgamiento,
@@ -604,6 +619,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       reiniciarCirculo,
       revocarOtorgamiento,
       solicitarPermiso,
+      vaciarCirculo,
     ],
   );
 

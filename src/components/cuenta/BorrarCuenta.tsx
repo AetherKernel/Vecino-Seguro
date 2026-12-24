@@ -3,7 +3,9 @@
 import { signOut } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
+import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { Aviso } from "@/components/ui/primitivos";
+import { terminarBorrado } from "@/lib/borrado-cuenta";
 import { CONFIG } from "@/lib/config";
 import { borrarDatosLocales } from "@/lib/datos-locales";
 import { textoConfirmarBorrado } from "@/lib/privacidad-datos";
@@ -14,6 +16,7 @@ import { textoConfirmarBorrado } from "@/lib/privacidad-datos";
  */
 export function BorrarCuenta({ deshabilitado = false }: { deshabilitado?: boolean }) {
   const { borrarMisDatos, cuenta, identidad } = useApp();
+  const { vaciarCirculo } = useCirculo();
   const [confirmando, setConfirmando] = useState(false);
   const [borrando, setBorrando] = useState(false);
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
@@ -35,21 +38,30 @@ export function BorrarCuenta({ deshabilitado = false }: { deshabilitado?: boolea
   const borrar = async () => {
     setBorrando(true);
     setAviso(null);
-    const resultado = await borrarMisDatos();
-    if (resultado.ok) {
-      // Todo lo que la app guardó en este teléfono se va: alias, clave, Círculo y estilo (V2-001).
-      borrarDatosLocales();
-      if (cuenta) {
-        await signOut({ redirectTo: "/borrar-cuenta?listo=1" });
+    let problema: string;
+    try {
+      const resultado = await borrarMisDatos();
+      if (resultado.ok) {
+        const fin = await terminarBorrado({
+          vaciarCirculo,
+          // Todo lo que la app guardó en este teléfono se va: alias, clave, Círculo y estilo (V2-001).
+          borrarLocales: () => void borrarDatosLocales(),
+          cerrarSesion: cuenta ? () => signOut({ redirectTo: "/borrar-cuenta?listo=1" }) : null,
+          // Recarga completa: así ninguna pantalla vuelve a escribir lo recién borrado.
+          irAListo: () => window.location.assign("/borrar-cuenta?listo=1"),
+        });
+        if (fin === "listo") return;
+        problema =
+          "Borramos tus datos, pero no pudimos cerrar tu sesión. Revisa tu conexión y ciérrala desde Cuenta.";
       } else {
-        // Recarga completa: así ninguna pantalla vuelve a escribir lo recién borrado.
-        window.location.assign("/borrar-cuenta?listo=1");
+        problema = resultado.mensaje;
       }
-      return;
+    } catch {
+      problema = "No pudimos terminar de borrar tu cuenta. Revisa tu conexión y vuelve a intentar.";
     }
     setBorrando(false);
     setConfirmando(false);
-    setAviso({ ok: resultado.ok, texto: resultado.mensaje });
+    setAviso({ ok: false, texto: problema });
   };
 
   return (

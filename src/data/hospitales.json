@@ -263,7 +263,7 @@
       "id": "renipress-00013914",
       "nombre": "Centro de Salud Militar Rímac",
       "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "Sanidad del Ejercito",
+      "institucion": "Sanidad del Ejército",
       "categoria": "I-4",
       "distrito": "Rímac",
       "direccion": "Av. Elespuru S/n Fuerte Rafael Hoyos Rubio - Rímac",
@@ -2971,7 +2971,7 @@
       "id": "renipress-00010098",
       "nombre": "Hospital Militar Geriátrico",
       "clasificacion": "Hospitales o Clínicas de Atención Especializada",
-      "institucion": "Sanidad del Ejercito",
+      "institucion": "Sanidad del Ejército",
       "categoria": "II-E",
       "distrito": "Chorrillos",
       "direccion": "Av. Escuela Militar S/n",
@@ -2989,7 +2989,7 @@
       "id": "renipress-00017024",
       "nombre": "Hospital Militar Luis Arias Schereiber",
       "clasificacion": "Hospitales o Clínicas de Atención Especializada",
-      "institucion": "Sanidad del Ejercito",
+      "institucion": "Sanidad del Ejército",
       "categoria": "III-1",
       "distrito": "Jesús María",
       "direccion": "Av Faustino Sánchez Carrión S/n (ex. Av Pershin S/n)",
@@ -3073,6 +3073,24 @@
       "horario24h": null
     },
     {
+      "id": "renipress-00006218",
+      "nombre": "Hospital Nac. Daniel A. Carrión",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Gobierno Regional",
+      "categoria": "III-1",
+      "distrito": "Bellavista",
+      "direccion": "Av. Guardia Chalaca Nº 2176",
+      "telefono": "6147474",
+      "horario": "24 HORAS",
+      "lat": -12.063268,
+      "lon": -77.124118,
+      "fuentes": [
+        "renipress",
+        "osm"
+      ],
+      "horario24h": true
+    },
+    {
       "id": "renipress-00008265",
       "nombre": "Hospital Nacional Alberto Sabogal Sologuren de la Red Asistencial Sabogal",
       "clasificacion": "Hospitales o Clínicas de Atención General",
@@ -3127,23 +3145,6 @@
       "horario24h": true
     },
     {
-      "id": "osm-way-777346012",
-      "nombre": "Hospital Nacional Daniel Alcides Carrión",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida Guardia Chalaca 2176",
-      "telefono": "+51 1 6147474",
-      "horario": null,
-      "lat": -12.063268,
-      "lon": -77.124118,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
-    },
-    {
       "id": "renipress-00006215",
       "nombre": "Hospital Nacional Docente Madre Niño San Bartolomé",
       "clasificacion": "Hospitales o Clínicas de Atención Especializada",
@@ -3162,21 +3163,22 @@
       "horario24h": true
     },
     {
-      "id": "osm-way-122554771",
+      "id": "renipress-00006206",
       "nombre": "Hospital Nacional Dos de Mayo",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida Almirante Miguel Grau",
-      "telefono": null,
-      "horario": null,
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "MINSA",
+      "categoria": "III-1",
+      "distrito": "Lima",
+      "direccion": "Parque Historia de la Medicina Peruana S/n Altura Cuadra 13 Av Grau",
+      "telefono": "3280028 / 3280035",
+      "horario": "24 HORAS",
       "lat": -12.055883,
       "lon": -77.015414,
       "fuentes": [
+        "renipress",
         "osm"
       ],
-      "horario24h": null
+      "horario24h": true
     },
     {
       "id": "renipress-00008720",
@@ -3462,23 +3464,6 @@
       "horario24h": null
     },
     {
-      "id": "osm-way-780628452",
-      "nombre": "Instituto de Salud Oral FAP",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Calle Las Tiendas 290",
-      "telefono": null,
-      "horario": null,
-      "lat": -12.103202,
-      "lon": -77.020556,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
-    },
-    {
       "id": "renipress-00014361",
       "nombre": "Instituto del Cerebro y la Columna Vertebral",
       "clasificacion": "Hospitales o Clínicas de Atención Especializada",
@@ -3538,7 +3523,7 @@
       "categoria": "III-2",
       "distrito": "Surquillo",
       "direccion": "Av. Angamos Este Nº 2520, Urb. Calera de la Merced",
-      "telefono": "051-2016500",
+      "telefono": "01-2016500",
       "horario": "LUNES A DOMINGO 24 HORAS ATENCIÓN DE EMERGENCIAS",
       "lat": -12.111791,
       "lon": -76.999149,
@@ -3582,23 +3567,6 @@
         "osm"
       ],
       "horario24h": true
-    },
-    {
-      "id": "osm-way-442795790",
-      "nombre": "Instituto Nacional de Salud",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida Defensores del Morro 2268",
-      "telefono": "+51 1 7480000",
-      "horario": "Mo-Fr 08:00-16:15",
-      "lat": -12.182453,
-      "lon": -77.016556,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": false
     },
     {
       "id": "renipress-00006216",
@@ -3830,7 +3798,7 @@
       "id": "renipress-00018171",
       "nombre": "Policlínico Militar Chorrillos",
       "clasificacion": "Centros de Salud Con Camas de Internamiento",
-      "institucion": "Sanidad del Ejercito",
+      "institucion": "Sanidad del Ejército",
       "categoria": "I-4",
       "distrito": "Chorrillos",
       "direccion": "Av: Escuela Militar S/n Villa Militar Oeste",

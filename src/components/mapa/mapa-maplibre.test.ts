@@ -20,7 +20,7 @@ describe("mapa MapLibre", () => {
     expect(biblioteca).not.toMatch(/^import [^t].*from "maplibre-gl"/m);
     // Solo la pantalla del mapa carga los dos mapas, y lo hace con import dinámico.
     const pantalla = leer("src/components/mapa/MapaReportes.tsx");
-    expect(pantalla).toMatch(/dynamic\(\(\) => import\("\.\/MapaMapLibre"\)/);
+    expect(pantalla).toMatch(/bajoDemanda<PropsMapa>\(\s*\(\) => import\("\.\/MapaMapLibre"\)/);
     for (const ruta of [
       "src/app/page.tsx",
       "src/components/inicio/PortalMapa.tsx",
@@ -121,5 +121,20 @@ describe("mapa MapLibre", () => {
     expect(p).not.toMatch(/primero\.current/);
     expect(p).toContain("mapa.jumpTo");
     expect(p).toContain("mapa.flyTo");
+  });
+
+  it("quien decide si el mapa falló es el vigilante, no una tesela suelta", () => {
+    const m = leer("src/components/mapa/mapcn/mapa.tsx");
+    expect(m).toContain("vigilarMapa({");
+    expect(m).toContain("v.error(");
+    expect(m).toContain("v.teselaCargada()");
+    expect(m).not.toContain("m.isStyleLoaded()");
+  });
+
+  it("tocar un grupo cuenta como movimiento de la persona: el GPS no devuelve el mapa atrás", () => {
+    expect(leer("src/components/mapa/mapcn/mapa.tsx")).toMatch(
+      /easeTo\(\{[^}]*\}, \{ porUsuario: true \}\)/,
+    );
+    expect(leer("src/components/mapa/MapaReportes.tsx")).toContain("fijarEncuadre(previo,");
   });
 });

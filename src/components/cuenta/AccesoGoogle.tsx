@@ -9,6 +9,7 @@ import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { Icono } from "@/components/ui/Icono";
 import { LogoGoogle } from "@/components/ui/LogoGoogle";
 import { Aviso, EtiquetaSimulado } from "@/components/ui/primitivos";
+import { CONFIG } from "@/lib/config";
 
 /**
  * Acceso con Google (ADR-021).
@@ -127,8 +128,10 @@ export function AccesoGoogle() {
             {ocupado ? "Cerrando…" : "Cerrar sesión"}
           </button>
           <p className="mt-2 text-xs leading-relaxed text-tenue">
-            Al cerrar sesión vuelves a tu nombre de usuario local. Tus reportes se guardan en este
-            teléfono: siguen aquí cuando vuelvas a entrar.
+            Al cerrar sesión vuelves a tu nombre de usuario local.{" "}
+            {CONFIG.modoRegistro === "api"
+              ? "Tus reportes siguen en nuestro servidor con tu alias y reaparecen cuando vuelvas a entrar."
+              : "Tus reportes se guardan en este teléfono: siguen aquí cuando vuelvas a entrar."}
           </p>
         </div>
       </section>

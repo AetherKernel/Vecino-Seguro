@@ -41,6 +41,7 @@ import {
   ZOOM_DISTRITOS_DEL_MAPA,
   type Json,
 } from "@/lib/mapa/recolorear";
+import { vigilarMapa, type VigilanteMapa } from "@/lib/mapa/vigilante";
 
 interface ContextoMapa {
   mapa: MapLibreGL.Map | null;
@@ -106,6 +107,7 @@ export function Mapa({
   alFallo.current = onFallo;
   const alListo = useRef(onListo);
   alListo.current = onListo;
+  const vigilante = useRef<VigilanteMapa | null>(null);
   const alMover = useRef(onMoverFin);
   alMover.current = onMoverFin;
 
@@ -114,13 +116,20 @@ export function Mapa({
     let instancia: MapLibreGL.Map | undefined;
     let temporizador: ReturnType<typeof setTimeout> | undefined;
     let dejarDeTraducir: (() => void) | undefined;
-    let fallado = false;
-    const fallar = (motivo: string) => {
-      if (fallado || cancelado) return;
-      fallado = true;
-      setFallido(true);
-      alFallo.current?.(motivo);
-    };
+    const v = vigilarMapa({
+      fallo: (motivo) => {
+        if (cancelado) return;
+        setFallido(true);
+        alFallo.current?.(motivo);
+      },
+      listo: () => {
+        if (cancelado) return;
+        setFallido(false);
+        alListo.current?.();
+      },
+    });
+    vigilante.current = v;
+    const fallar = (motivo: string) => v.error(motivo, false);
 
     // La biblioteca y el estilo se piden a la vez (el estilo suele estar ya precalentado).
     Promise.all([cargarMapLibre(), estiloPrecargado(inicial.current.estilo)])
@@ -163,20 +172,25 @@ export function Mapa({
         instancia = m;
         // Si la precarga falló, MapLibre pide el TileJSON por su cuenta y la atribución llega en inglés.
         dejarDeTraducir = observarAtribucion(contenedor.current);
-        temporizador = setTimeout(() => fallar("tiempo"), ESPERA_MAXIMA_MS);
+        temporizador = setTimeout(v.tiempoAgotado, ESPERA_MAXIMA_MS);
         m.on("load", () => {
           clearTimeout(temporizador);
-          setFallido(false);
           setCargado(true);
-          alListo.current?.();
+          v.dibujado();
         });
         m.on("style.load", () => {
           if (!estiloRecoloreado.current) recolorearEnVivo(m, paletaActual.current);
           setEstiloListo(true);
+          v.estiloListo(true);
         });
         m.on("error", (ev) => {
-          // Un error de teselas sueltas no tumba el mapa; solo cuenta si el estilo no cargó.
-          if (!m.isStyleLoaded() && !m.loaded()) fallar(String(ev.error?.message ?? "estilo"));
+          const deTesela = (ev as { tile?: unknown }).tile !== undefined;
+          v.error(String(ev.error?.message ?? "estilo"), deTesela);
+        });
+        m.on("sourcedata", (ev) => {
+          // Solo las teselas del mapa base: las capas de la app (GeoJSON) no vienen de la red.
+          const { tile, source } = ev as { tile?: { state?: string }; source?: { type?: string } };
+          if (tile?.state === "loaded" && source?.type !== "geojson") v.teselaCargada();
         });
         m.on("moveend", (ev) => {
           const cc = m.getCenter();
@@ -211,6 +225,7 @@ export function Mapa({
     estiloActual.current = estilo;
     paletaAplicada.current = clavePaleta;
     setEstiloListo(false);
+    vigilante.current?.estiloListo(false);
     void estiloPrecargado(estilo).then((e) => {
       if (estiloActual.current !== estilo || paletaAplicada.current !== clavePaleta) return;
       estiloRecoloreado.current = typeof e !== "string";
@@ -470,7 +485,8 @@ export function CapaAgrupada({ datos, seleccionado, colores, onAvisoClick }: Pro
       const fuente = mapa.getSource(FUENTE) as MapLibreGL.GeoJSONSource;
       const centro = (f?.geometry as GeoJSON.Point).coordinates as [number, number];
       void fuente.getClusterExpansionZoom(grupoId).then((z) => {
-        mapa.easeTo({ center: centro, zoom: z + 0.01, duration: 400 });
+        // Lo pidió la persona: sin esta marca, la siguiente lectura del GPS devolvía el mapa atrás.
+        mapa.easeTo({ center: centro, zoom: z + 0.01, duration: 400 }, { porUsuario: true });
       });
     };
     const alTocarPunto = (e: MapLibreGL.MapMouseEvent) => {
