@@ -18,7 +18,14 @@ import { crearAlmacenNavegador } from "@/lib/registro/local";
  * "Borrar mi cuenta" (ADR-108): el mismo boton en Cuenta y en /borrar-cuenta. Pide
  * confirmacion, llama a DELETE /api/mis-datos y cierra la sesion.
  */
-export function BorrarCuenta({ deshabilitado = false }: { deshabilitado?: boolean }) {
+export function BorrarCuenta({
+  deshabilitado = false,
+  alFallar,
+}: {
+  deshabilitado?: boolean;
+  /** No terminó, pero algo pudo borrarse ya: quien muestra lo del teléfono tiene que volver a leerlo. */
+  alFallar?: () => void;
+}) {
   const { borrarMisDatos, cuenta, identidad } = useApp();
   const { revocarTodo, vaciarCirculo } = useCirculo();
   const [confirmando, setConfirmando] = useState(false);
@@ -77,6 +84,7 @@ export function BorrarCuenta({ deshabilitado = false }: { deshabilitado?: boolea
     setBorrando(false);
     setConfirmando(false);
     setAviso({ ok: false, texto: problema });
+    alFallar?.();
   };
 
   return (

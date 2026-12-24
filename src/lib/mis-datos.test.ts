@@ -102,14 +102,14 @@ describe("archivo de mis datos", () => {
     expect(archivoDeMisDatos(datos, AHORA).contenido).not.toContain("avisosSoloEnEsteTelefono");
   });
 
-  it("no promete que nadie los ve: los firmados dejaron su zona en una red pública", () => {
+  it("no promete que nadie los ve ni dice que son de quien entró", () => {
     expect(avisosQueQuedaronAqui(1)).toBe(
-      "Tienes 1 aviso de antes que no pasó a la red de vecinos: sigue guardado en este teléfono.",
+      "En este teléfono hay 1 aviso de antes, hecho con tu cuenta o sin entrar con Google, que no pasó a la red de vecinos.",
     );
     expect(avisosQueQuedaronAqui(3)).toBe(
-      "Tienes 3 avisos de antes que no pasaron a la red de vecinos: siguen guardados en este teléfono.",
+      "En este teléfono hay 3 avisos de antes, hechos con tu cuenta o sin entrar con Google, que no pasaron a la red de vecinos.",
     );
-    expect(avisosQueQuedaronAqui(3)).not.toMatch(/no los ven|nadie|solo en/);
+    expect(avisosQueQuedaronAqui(3)).not.toMatch(/no los ven|nadie|solo en|tienes|tus avisos/i);
   });
 
   it("no incluye el indicador ok de la respuesta HTTP", () => {

@@ -4,14 +4,13 @@ import type { ReporteLocal } from "./registro/local";
 
 /**
  * Avisos que quedaron en el teléfono al pasar al servidor. No dice que los demás no los ven: los de
- * quien usó la firma digital dejaron su huella y su zona en una red pública (ADR-104).
+ * quien usó la firma digital dejaron su huella y su zona en una red pública (ADR-104). Tampoco que son
+ * de quien entró: los hechos sin cuenta pudo escribirlos otra persona del mismo teléfono.
  */
 export const avisosQueQuedaronAqui = (cuantos: number): string =>
-  `${
-    cuantos === 1
-      ? "Tienes 1 aviso de antes que no pasó"
-      : `Tienes ${cuantos} avisos de antes que no pasaron`
-  } a la red de vecinos: ${cuantos === 1 ? "sigue guardado" : "siguen guardados"} en este teléfono.`;
+  cuantos === 1
+    ? "En este teléfono hay 1 aviso de antes, hecho con tu cuenta o sin entrar con Google, que no pasó a la red de vecinos."
+    : `En este teléfono hay ${cuantos} avisos de antes, hechos con tu cuenta o sin entrar con Google, que no pasaron a la red de vecinos.`;
 
 /** Para la pantalla que ofrece la descarga: qué va del Círculo y qué no. */
 export const CIRCULO_EN_MIS_DATOS =
