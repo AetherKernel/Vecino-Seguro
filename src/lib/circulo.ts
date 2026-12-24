@@ -79,6 +79,19 @@ export function estadoDeContacto(contacto: ContactoCirculo, ahora: number): Esta
   return "en_linea";
 }
 
+/**
+ * ¿Algún contacto dejó de estar en línea entre los dos momentos? Nada cambia en sus datos, así que
+ * hay que avisar a las pantallas: si no, el mapa abierto seguiría mostrando el punto.
+ */
+export const perdioFrescura = (
+  contactos: readonly ContactoCirculo[],
+  antes: number,
+  ahora: number,
+): boolean =>
+  contactos.some(
+    (c) => estadoDeContacto(c, antes) === "en_linea" && estadoDeContacto(c, ahora) !== "en_linea",
+  );
+
 export const claveAviso = (contactoId: string, reporteId: string) => `${contactoId}:${reporteId}`;
 
 /**

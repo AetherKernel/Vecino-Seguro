@@ -12,6 +12,7 @@ import {
   type InvitacionCirculo,
   type PosicionCompartida,
 } from "./circulo-vinculos";
+import { aBase64url } from "./codificacion";
 
 const AHORA = 1_754_500_000_000;
 
@@ -52,6 +53,16 @@ describe("invitacion — codificar y decodificar", () => {
     expect(decodificarInvitacion(codificarInvitacion(v2))).toBeNull();
     const corto = invitacion({ id: "abc" });
     expect(decodificarInvitacion(codificarInvitacion(corto))).toBeNull();
+  });
+
+  it("rechaza una clave que no mide 16 bytes: con ella no saldría ninguna posición", async () => {
+    const deLargo = (n: number) => aBase64url(new Uint8Array(n).fill(7));
+    for (const k of ["", "A", deLargo(8), deLargo(15), deLargo(17), deLargo(24), deLargo(32), "no-es=base64"]) {
+      expect(decodificarInvitacion(codificarInvitacion(invitacion({ k }))), k).toBeNull();
+    }
+    for (const k of [deLargo(16), await generarClave()]) {
+      expect(decodificarInvitacion(codificarInvitacion(invitacion({ k })))?.k).toBe(k);
+    }
   });
 
   it("rechaza textos absurdamente largos sin intentar parsearlos", () => {

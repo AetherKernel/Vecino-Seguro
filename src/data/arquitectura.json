@@ -276,7 +276,7 @@
     {
       "n": 3,
       "titulo": "Se captura la ubicación",
-      "detalle": "GPS del navegador. Las coordenadas se redondean a ~110 m antes de salir del dispositivo (ADR-115): suficiente para ubicar la manzana, insuficiente para señalar una casa. Se muestra el margen de precisión y el distrito estimado, que el vecino puede corregir a mano.",
+      "detalle": "GPS del navegador. Las coordenadas de un aviso se redondean a ~110 m antes de salir del dispositivo (ADR-115): suficiente para ubicar la manzana, insuficiente para señalar una casa. El redondeo es solo de los avisos: con el Círculo se comparte la posición exacta, cifrada. Se muestra el margen de precisión y el distrito estimado, que el vecino puede corregir a mano.",
       "capa": "dominio",
       "onchain": false
     },

@@ -1,5 +1,6 @@
 import type { ContactoCirculo } from "./circulo";
 import { RADIO_AVISO_POR_DEFECTO_M } from "./circulo";
+import { esClaveDeCirculo } from "./circulo-cifrado";
 import type { OtorgamientoCirculo } from "./circulo-vinculos";
 import type { Coordenada } from "./tipos";
 
@@ -136,6 +137,8 @@ function esOtorgamiento(valor: unknown): valor is OtorgamientoCirculo {
   return (
     typeof v.vinculoId === "string" &&
     typeof v.clave === "string" &&
+    // Con otra clave nunca salio nada: no se puede seguir diciendo que se comparte.
+    esClaveDeCirculo(v.clave) &&
     typeof v.otorgadoEn === "number" &&
     (v.expiraEn === null || typeof v.expiraEn === "number") &&
     (v.revocadoEn === null || typeof v.revocadoEn === "number")
@@ -154,12 +157,44 @@ export function cargarOtorgamientos(): OtorgamientoCirculo[] {
   }
 }
 
+/** false si no se pudo guardar (modo privado, sin espacio): lo guardado ya no dice que vale ahora. */
+let loGuardadoVale = true;
+
+/**
+ * ¿Otra pestaña cortó este permiso, o vació el Círculo? Cada pestaña tiene su copia en memoria, así que
+ * antes de enviar manda lo guardado. Que falte cuenta como cortado; sin almacenamiento no se sabe, y no
+ * se calla a quien comparte.
+ */
+export function cortadoEnOtraPestana(vinculoId: string): boolean {
+  return (
+    loGuardadoVale &&
+    !cargarOtorgamientos().some((o) => o.vinculoId === vinculoId && o.revocadoEn === null)
+  );
+}
+
+/**
+ * Avisa cuando otra pestaña cambia los permisos; el navegador no avisa a la que los escribió. Si esta no
+ * pudo guardar los suyos se calla: leer lo guardado los borraría.
+ */
+export function alCambiarEnOtraPestana(avisar: () => void): () => void {
+  const oir = (e: StorageEvent) => {
+    if (loGuardadoVale && (e.key === null || e.key === CLAVE_OTORGADOS)) avisar();
+  };
+  window.addEventListener("storage", oir);
+  return () => window.removeEventListener("storage", oir);
+}
+
 export function guardarOtorgamientos(otorgamientos: readonly OtorgamientoCirculo[]): void {
   if (typeof window === "undefined") return;
   try {
     // Los revocados y expirados viejos no hacen falta para siempre: se conservan pocos.
-    window.localStorage.setItem(CLAVE_OTORGADOS, JSON.stringify(otorgamientos.slice(0, 30)));
+    // Los que siguen en pie van primero: si uno se cayera de la lista, dejaria de enviarse.
+    const enPie = otorgamientos.filter((o) => o.revocadoEn === null);
+    const cortados = otorgamientos.filter((o) => o.revocadoEn !== null);
+    window.localStorage.setItem(CLAVE_OTORGADOS, JSON.stringify([...enPie, ...cortados].slice(0, 30)));
+    loGuardadoVale = true;
   } catch {
+    loGuardadoVale = false;
     console.warn("[vecino-seguro] no se pudieron guardar los otorgamientos del Círculo");
   }
 }
