@@ -2,7 +2,7 @@ import type { IdCategoria } from "@/lib/tipos";
 import type { Esquema } from "./tipos";
 
 /**
- * Lo que NINGÚN estilo puede cambiar (ADR-118). Lo define el sistema y solo depende del
+ * Lo que NINGÚN estilo puede cambiar (ADR-118, ADR-125). Lo define el sistema y solo depende del
  * esquema (claro u oscuro), para que lo importante se reconozca igual en todos los estilos.
  */
 
@@ -15,6 +15,12 @@ export const EMERGENCIA = {
   /** Borde sobre esquemas claros: rojo muy oscuro. */
   bordeSobreClaro: "#6b100b",
 } as const;
+
+/** «Hecho»: siempre el mismo verde, con icono o texto al lado (ADR-125). La marca queda para elegir y actuar. */
+export const EXITO: Record<Esquema, { color: string; sobre: string }> = {
+  oscuro: { color: "#34d399", sobre: "#0a0c0f" },
+  claro: { color: "#166854", sobre: "#ffffff" },
+};
 
 /** Un color por categoría y por esquema. Formas y colores de las categorías son del sistema. */
 export const COLORES_CATEGORIA: Record<Esquema, Record<IdCategoria, string>> = {

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Icono } from "@/components/ui/Icono";
-import { Aviso, EtiquetaSimulado } from "@/components/ui/primitivos";
+import { Aviso, EtiquetaSimulado, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 
 /**
  * Demostracion del mecanismo de revelacion selectiva.
@@ -56,12 +56,15 @@ export function RevelacionSelectiva() {
 
   return (
     <section>
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="etiqueta-seccion">Revelación selectiva</h2>
-        <EtiquetaSimulado titulo="Demostración de una idea: todavía no existe ni tiene integración legal real" />
-      </div>
+      <TituloSeccion
+        accion={
+          <EtiquetaSimulado titulo="Demostración de una idea: todavía no existe ni tiene integración legal real" />
+        }
+      >
+        Revelación selectiva
+      </TituloSeccion>
 
-      <div className="tarjeta space-y-3 p-4">
+      <Tarjeta como="div" className="space-y-3">
         <p className="text-xs leading-relaxed text-suave">
           Tu nombre y tu correo no se muestran a la red. La idea es que solo pudieran abrirse con{" "}
           {UMBRAL_REVELACION.requeridas} de {UMBRAL_REVELACION.totales} firmas. Toca las firmas
@@ -112,7 +115,7 @@ export function RevelacionSelectiva() {
             seguiría cerrado para todos, incluida la plataforma.
           </p>
         )}
-      </div>
+      </Tarjeta>
     </section>
   );
 }

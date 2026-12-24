@@ -2,13 +2,17 @@
 
 import { signIn } from "next-auth/react";
 import { useState } from "react";
+import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { VincularCirculo } from "@/components/circulo/VincularCirculo";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
+import { BotonEnlace } from "@/components/ui/BotonEnlace";
+import { CampoLista, CampoTexto } from "@/components/ui/Campo";
 import { Icono } from "@/components/ui/Icono";
-import { Aviso, EtiquetaSimulado } from "@/components/ui/primitivos";
+import { Interruptor } from "@/components/ui/Interruptor";
+import { Aviso, EtiquetaSimulado, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { obtenerCategoria } from "@/lib/categorias";
 import {
   RADIOS_DISPONIBLES_M,
@@ -28,17 +32,12 @@ import { tiempoRelativo } from "@/lib/formato";
  * ubicacion — la geometria, los avisos y la deduplicacion son reales y estan testeados.
  */
 
-function BotonLlamar({ telefono, ancho = false }: { telefono: string; ancho?: boolean }) {
+function BotonLlamar({ telefono }: { telefono: string }) {
   return (
-    <a
-      href={`tel:${telefonoParaLlamar(telefono)}`}
-      className={`toque flex items-center justify-center gap-2 rounded-xl bg-marca px-4 text-sm font-semibold text-sobre-marca transition active:scale-[0.98] ${
-        ancho ? "w-full" : ""
-      }`}
-    >
-      <Icono nombre="telefono" className="h-4 w-4" />
+    <BotonEnlace href={`tel:${telefonoParaLlamar(telefono)}`}>
+      <Icono nombre="telefono" className="h-4 w-4 shrink-0" />
       Llamar
-    </a>
+    </BotonEnlace>
   );
 }
 
@@ -69,25 +68,28 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
           }[estado];
 
   const colorEstado = {
-    en_linea: "text-marca",
+    en_linea: "text-exito",
     sin_senal: "text-ambar",
     sin_compartir: "text-tenue",
   }[estado];
 
   return (
-    <div className={`tarjeta p-4 ${enRiesgo ? "border-alerta/50" : ""}`}>
-      <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-superficie-alta text-sm font-semibold text-suave">
-          {contacto.nombre.slice(0, 1).toUpperCase()}
-        </span>
+    <Tarjeta como="div" className={enRiesgo ? "border-alerta/50" : ""}>
+      {/* Con letra grande, «Llamar» baja de renglón y el nombre se lee entero. */}
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="flex min-w-[min(100%,9rem)] flex-1 items-start gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-superficie-alta text-sm font-semibold text-suave">
+            {contacto.nombre.slice(0, 1).toUpperCase()}
+          </span>
 
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-texto">{contacto.nombre}</p>
-          <p className="text-xs text-tenue">{contacto.relacion}</p>
-          <p className={`mt-1 flex items-center gap-1.5 text-xs ${colorEstado}`}>
-            <span className="h-1.5 w-1.5 rounded-full bg-current" />
-            {textoEstado}
-          </p>
+          <div className="min-w-0 flex-1">
+            <p className="break-words text-sm font-medium text-texto">{contacto.nombre}</p>
+            <p className="text-xs text-tenue">{contacto.relacion}</p>
+            <p className={`mt-1 flex items-center gap-1.5 text-xs ${colorEstado}`}>
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+              {textoEstado}
+            </p>
+          </div>
         </div>
 
         {contacto.telefono !== "" ? <BotonLlamar telefono={contacto.telefono} /> : null}
@@ -117,66 +119,44 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
         type="button"
         onClick={() => setAbierto(!abierto)}
         aria-expanded={abierto}
-        className="toque mt-2 flex w-full items-center justify-between text-xs text-tenue"
+        className="toque mt-2 flex w-full items-center justify-between gap-2 text-left text-xs text-tenue"
       >
         Ajustes del contacto
-        <Icono nombre="flecha" className={`h-3.5 w-3.5 transition ${abierto ? "rotate-90" : ""}`} />
+        <Icono nombre="flecha" className={`h-3.5 w-3.5 shrink-0 transition ${abierto ? "rotate-90" : ""}`} />
       </button>
 
       {abierto ? (
-        <div className="mt-2 space-y-3 border-t border-borde pt-3">
+        <div className="desplegado mt-2 space-y-3 border-t border-borde pt-3">
           {contacto.origen === "vinculo" ? (
             <p className="text-xs leading-relaxed text-tenue">
               Su posición llega cifrada desde su teléfono. Compartir, por cuánto tiempo y cortar es
               SU decisión: aquí no hay interruptor.
             </p>
           ) : (
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="flex items-center gap-2 text-xs text-texto">
+            <Interruptor
+              texto={
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   Comparte su ubicación{" "}
                   <EtiquetaSimulado titulo="Esta posición es inventada para probar la pantalla" />
-                </p>
-                <p className="text-xs leading-relaxed text-tenue">
-                  Es una prueba: la posición es inventada. Para ver la ubicación real de alguien,
-                  invítalo con su enlace o QR; allí decide él desde su teléfono.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => alternarCompartir(contacto.id)}
-                role="switch"
-                aria-checked={contacto.compartiendo}
-                className={`relative h-6 w-11 shrink-0 rounded-full transition before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-[""] ${
-                  contacto.compartiendo ? "bg-marca" : "bg-superficie-alta"
-                }`}
-              >
-                <span
-                  className={`absolute top-0.5 h-5 w-5 rounded-full bg-fondo transition-all ${
-                    contacto.compartiendo ? "left-[1.375rem]" : "left-0.5"
-                  }`}
-                />
-              </button>
-            </div>
+                </span>
+              }
+              detalle="Es una prueba: la posición es inventada. Para ver la ubicación real de alguien, invítalo con su enlace o QR; allí decide él desde su teléfono."
+              activo={contacto.compartiendo}
+              onCambio={() => alternarCompartir(contacto.id)}
+            />
           )}
 
-          <div>
-            <label htmlFor={`radio-${contacto.id}`} className="block text-xs text-texto">
-              Avisarme si hay un reporte a menos de
-            </label>
-            <select
-              id={`radio-${contacto.id}`}
-              value={contacto.radioAvisoM}
-              onChange={(e) => cambiarRadio(contacto.id, Number(e.target.value))}
-              className="toque mt-1 w-full rounded-lg border border-borde bg-superficie-alta px-3 text-sm text-texto focus:border-marca/60 focus:outline-none"
-            >
-              {RADIOS_DISPONIBLES_M.map((r) => (
-                <option key={r} value={r}>
-                  {r >= 1000 ? `${r / 1000} km` : `${r} m`}
-                </option>
-              ))}
-            </select>
-          </div>
+          <CampoLista
+            etiqueta="Avisarme si hay un reporte a menos de"
+            value={contacto.radioAvisoM}
+            onChange={(e) => cambiarRadio(contacto.id, Number(e.target.value))}
+          >
+            {RADIOS_DISPONIBLES_M.map((r) => (
+              <option key={r} value={r}>
+                {r >= 1000 ? `${r / 1000} km` : `${r} m`}
+              </option>
+            ))}
+          </CampoLista>
 
           <BotonConfirmar
             etiqueta="Quitar del círculo"
@@ -187,7 +167,7 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
           />
         </div>
       ) : null}
-    </div>
+    </Tarjeta>
   );
 }
 
@@ -215,67 +195,39 @@ function FormularioContacto() {
   }
 
   return (
-    <div className="tarjeta space-y-3 p-4">
-      <div>
-        <label htmlFor="nombre-contacto" className="etiqueta-seccion mb-1 block">
-          Nombre
-        </label>
-        <input
-          id="nombre-contacto"
-          value={nombre}
-          onChange={(e) => setNombre(e.target.value.slice(0, 40))}
-          placeholder="Rosa (mamá)"
-          className="toque w-full rounded-lg border border-borde bg-superficie-alta px-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
-        />
-      </div>
-
-      <div>
-        <label htmlFor="telefono-contacto" className="etiqueta-seccion mb-1 block">
-          Teléfono
-        </label>
-        <input
-          id="telefono-contacto"
-          type="tel"
-          inputMode="tel"
-          value={telefono}
-          onChange={(e) => {
-            setTelefono(e.target.value.slice(0, 20));
-            setErrorTelefono(null);
-          }}
-          placeholder="+51 987 654 321"
-          aria-invalid={errorTelefono !== null}
-          aria-describedby={errorTelefono ? "error-telefono-contacto" : undefined}
-          className="toque w-full rounded-lg border border-borde bg-superficie-alta px-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
-        />
-      </div>
-
-      {errorTelefono ? (
-        <p id="error-telefono-contacto" role="alert" className="-mt-1 text-xs text-alerta">
-          {errorTelefono}
-        </p>
-      ) : null}
-
-      <div>
-        <label htmlFor="relacion-contacto" className="etiqueta-seccion mb-1 block">
-          Relación (opcional)
-        </label>
-        <input
-          id="relacion-contacto"
-          value={relacion}
-          onChange={(e) => setRelacion(e.target.value.slice(0, 24))}
-          placeholder="Madre, hijo, vecina…"
-          className="toque w-full rounded-lg border border-borde bg-superficie-alta px-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
-        />
-      </div>
+    <Tarjeta como="div" className="space-y-3">
+      <CampoTexto
+        etiqueta="Nombre"
+        value={nombre}
+        onChange={(e) => setNombre(e.target.value.slice(0, 40))}
+        placeholder="Rosa (mamá)"
+      />
+      <CampoTexto
+        etiqueta="Teléfono"
+        type="tel"
+        inputMode="tel"
+        value={telefono}
+        onChange={(e) => {
+          setTelefono(e.target.value.slice(0, 20));
+          setErrorTelefono(null);
+        }}
+        placeholder="+51 987 654 321"
+        error={errorTelefono}
+      />
+      <CampoTexto
+        etiqueta="Relación (opcional)"
+        value={relacion}
+        onChange={(e) => setRelacion(e.target.value.slice(0, 24))}
+        placeholder="Madre, hijo, vecina…"
+      />
 
       <p className="text-xs leading-relaxed text-tenue">
         El teléfono se guarda solo en este dispositivo. No viaja en ningún reporte ni sale hacia
         ningún servidor.
       </p>
 
-      <div className="flex gap-2">
-        <button
-          type="button"
+      <FilaBotones>
+        <Boton
           disabled={!valido}
           onClick={() => {
             // Solo se guarda un número que sirva para llamar (V1-008).
@@ -290,19 +242,17 @@ function FormularioContacto() {
             setRelacion("");
             setAbierto(false);
           }}
-          className="toque flex-1 rounded-xl bg-marca text-sm font-semibold text-sobre-marca disabled:opacity-40"
         >
           Agregar
-        </button>
-        <button
-          type="button"
+        </Boton>
+        <Boton
           onClick={() => setAbierto(false)}
-          className="toque flex-1 rounded-xl border border-borde text-sm font-medium text-suave"
+          variante="secundario"
         >
           Cancelar
-        </button>
-      </div>
-    </div>
+        </Boton>
+      </FilaBotones>
+    </Tarjeta>
   );
 }
 
@@ -317,7 +267,7 @@ function AccesoRequerido() {
 
   return (
     <div className="px-4">
-      <div className="tarjeta p-5 text-center">
+      <Tarjeta como="div" relleno="ninguno" className="p-5 text-center">
         <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-superficie-alta text-marca">
           <Icono nombre="candado" className="h-6 w-6" />
         </span>
@@ -339,7 +289,7 @@ function AccesoRequerido() {
               setOcupado(true);
               void signIn("google", { redirectTo: "/circulo" });
             }}
-            className="toque mt-5 flex w-full items-center justify-center rounded-xl bg-white text-sm font-semibold text-[#1f1f1f] transition active:scale-[0.99] disabled:opacity-60"
+            className="toque mt-5 flex w-full items-center justify-center rounded-xl bg-white text-sm font-semibold text-[#1f1f1f] transition motion-safe:active:scale-[0.99] disabled:opacity-60"
           >
             {ocupado ? "Abriendo Google…" : "Continuar con Google"}
           </button>
@@ -349,7 +299,7 @@ function AccesoRequerido() {
             todavía.
           </p>
         )}
-      </div>
+      </Tarjeta>
     </div>
   );
 }
@@ -372,7 +322,7 @@ export function PanelCirculo() {
     <div className="space-y-6 px-4">
       {avisos.length > 0 ? (
         <section>
-          <h2 className="etiqueta-seccion mb-2">Avisos ({avisos.length})</h2>
+          <TituloSeccion>Avisos ({avisos.length})</TituloSeccion>
           <div className="space-y-2">
             {avisos.map((aviso) => (
               <div
@@ -396,7 +346,7 @@ export function PanelCirculo() {
                       <p className="mt-1 text-xs leading-relaxed text-tenue">{aviso.descripcion}</p>
                     ) : null}
 
-                    <div className="mt-3 flex gap-2">
+                    <FilaBotones className="mt-3">
                       {aviso.contactoTelefono !== "" ? (
                         <BotonLlamar telefono={aviso.contactoTelefono} />
                       ) : (
@@ -404,14 +354,13 @@ export function PanelCirculo() {
                           Sin teléfono de {aviso.contactoNombre}: avísale por otro medio.
                         </p>
                       )}
-                      <button
-                        type="button"
+                      <Boton
                         onClick={() => descartarAviso(aviso.clave)}
-                        className="toque flex-1 rounded-xl border border-borde text-sm font-medium text-suave"
+                        variante="secundario"
                       >
                         Descartar
-                      </button>
-                    </div>
+                      </Boton>
+                    </FilaBotones>
                   </div>
                 </div>
               </div>
@@ -441,12 +390,15 @@ export function PanelCirculo() {
       <VincularCirculo />
 
       <section>
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="etiqueta-seccion">Mi círculo ({contactos.length})</h2>
-          {contactos.some((c) => c.origen === "demo") ? (
-            <EtiquetaSimulado titulo="Los contactos de demostración se mueven con una simulación local. Los vinculados por QR o enlace llegan cifrados de verdad." />
-          ) : null}
-        </div>
+        <TituloSeccion
+          accion={
+            contactos.some((c) => c.origen === "demo") ? (
+              <EtiquetaSimulado titulo="Los contactos de demostración se mueven con una simulación local. Los vinculados por QR o enlace llegan cifrados de verdad." />
+            ) : null
+          }
+        >
+          Mi círculo ({contactos.length})
+        </TituloSeccion>
 
         {!listo ? (
           <p className="py-6 text-center text-sm text-tenue">Cargando…</p>
@@ -466,8 +418,8 @@ export function PanelCirculo() {
       <FormularioContacto />
 
       <section>
-        <h2 className="etiqueta-seccion mb-2">Cómo funciona</h2>
-        <ul className="tarjeta space-y-2 p-4">
+        <TituloSeccion>Cómo funciona</TituloSeccion>
+        <Tarjeta como="ul" className="space-y-2">
           {[
             "Alguien de tu círculo comparte su ubicación contigo. Es su decisión, no la tuya.",
             "Si aparece un reporte dentro del radio que elegiste alrededor de esa persona, te avisamos.",
@@ -481,7 +433,7 @@ export function PanelCirculo() {
               {linea}
             </li>
           ))}
-        </ul>
+        </Tarjeta>
       </section>
 
       {contactos.length > 0 ? (

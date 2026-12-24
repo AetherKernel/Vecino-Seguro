@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Icono } from "@/components/ui/Icono";
-import { EtiquetaEstado, Tarjeta } from "@/components/ui/primitivos";
+import { EtiquetaEstado, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import {
   ARQUITECTURA,
   DECISIONES,
@@ -75,34 +75,34 @@ export function PanelArquitectura() {
 
           <div className="grid grid-cols-3 gap-2">
             {[
-              { n: conteo.listo, t: "listas", clase: "text-marca" },
-              { n: conteo.simulado, t: "simuladas", clase: "text-ambar" },
+              { n: conteo.listo, t: "listas", clase: "text-exito" },
+              { n: conteo.simulado, t: "simuladas", clase: "text-suave" },
               { n: conteo.pendiente, t: "pendientes", clase: "text-info" },
             ].map((x) => (
-              <div key={x.t} className="tarjeta px-2 py-3 text-center">
+              <Tarjeta como="div" key={x.t} relleno="ninguno" className="px-2 py-3 text-center">
                 <p className={`text-2xl font-semibold tabular-nums ${x.clase}`}>{x.n}</p>
                 <p className="mt-0.5 text-xs text-tenue">{x.t}</p>
-              </div>
+              </Tarjeta>
             ))}
           </div>
 
           <section>
-            <h2 className="etiqueta-seccion mb-2">Principios</h2>
-            <ul className="tarjeta space-y-2 p-4">
+            <TituloSeccion>Principios</TituloSeccion>
+            <Tarjeta como="ul" className="space-y-2">
               {principios.map((p) => (
                 <li key={p} className="flex gap-2 text-xs leading-relaxed text-suave">
                   <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-marca" />
                   {p}
                 </li>
               ))}
-            </ul>
+            </Tarjeta>
           </section>
 
           <section>
-            <h2 className="etiqueta-seccion mb-2">Capas del sistema</h2>
+            <TituloSeccion>Capas del sistema</TituloSeccion>
             <div className="space-y-2">
               {capas.map((capa) => (
-                <Tarjeta key={capa.id} className="p-3.5">
+                <Tarjeta key={capa.id} relleno="chico">
                   {/* flex-wrap: sin el, la pildora de estado se sale de la tarjeta a 360 px. */}
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <h3 className="text-sm font-semibold text-texto">{capa.nombre}</h3>
@@ -132,10 +132,10 @@ export function PanelArquitectura() {
       {seccion === "flujo" ? (
         <div className="space-y-5">
           <section>
-            <h2 className="etiqueta-seccion mb-2">De la calle al registro</h2>
+            <TituloSeccion>De la calle al registro</TituloSeccion>
             <ol className="space-y-1.5">
               {flujo.map((paso) => (
-                <li key={paso.n} className="tarjeta flex gap-3 p-3.5">
+                <Tarjeta como="li" key={paso.n} relleno="chico" className="flex gap-3">
                   <span
                     className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-semibold ${
                       paso.enRegistro ? "bg-marca text-sobre-marca" : "bg-superficie-alta text-suave"
@@ -156,16 +156,16 @@ export function PanelArquitectura() {
                     <p className="mt-1 text-xs leading-relaxed text-suave">{paso.detalle}</p>
                     <p className="mt-1 font-mono text-xs text-tenue">capa: {paso.capa}</p>
                   </div>
-                </li>
+                </Tarjeta>
               ))}
             </ol>
           </section>
 
           <section>
-            <h2 className="etiqueta-seccion mb-2">Backend</h2>
+            <TituloSeccion>Backend</TituloSeccion>
             <div className="space-y-2">
               {backend.map((c) => (
-                <Tarjeta key={c.nombre} className="p-3.5">
+                <Tarjeta key={c.nombre} relleno="chico">
                   {/* flex-wrap: sin el, la pildora de estado se sale de la tarjeta a 360 px. */}
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <h3 className="text-sm font-semibold text-texto">{c.nombre}</h3>
@@ -197,12 +197,12 @@ export function PanelArquitectura() {
       {seccion === "entrega" ? (
         <div className="space-y-5">
           <section>
-            <h2 className="etiqueta-seccion mb-2">Límites honestos de esta beta</h2>
+            <TituloSeccion>Límites honestos de esta beta</TituloSeccion>
             <div className="space-y-2">
               {limites.map((l) => (
-                <Tarjeta key={l.tema} className="p-3.5">
+                <Tarjeta key={l.tema} relleno="chico">
                   <h3 className="text-sm font-medium text-texto">{l.tema}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-marca/90">
+                  <p className="mt-1.5 text-xs leading-relaxed text-exito/90">
                     Hoy: {l.queHacemos}
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-ambar/90">
@@ -214,8 +214,8 @@ export function PanelArquitectura() {
           </section>
 
           <section>
-            <h2 className="etiqueta-seccion mb-2">Seguimiento</h2>
-            <Tarjeta className="p-3.5">
+            <TituloSeccion>Seguimiento</TituloSeccion>
+            <Tarjeta relleno="chico">
               <p className="text-xs leading-relaxed text-suave">{seguimiento.texto}</p>
               <a
                 href={seguimiento.enlace}
@@ -230,10 +230,10 @@ export function PanelArquitectura() {
           </section>
 
           <section>
-            <h2 className="etiqueta-seccion mb-2">Como responde a la rubrica</h2>
+            <TituloSeccion>Como responde a la rubrica</TituloSeccion>
             <div className="space-y-2">
               {rubrica.map((c) => (
-                <Tarjeta key={c.criterio} className="p-3.5">
+                <Tarjeta key={c.criterio} relleno="chico">
                   <div className="flex items-baseline justify-between gap-2">
                     <h3 className="text-sm font-medium text-texto">{c.criterio}</h3>
                     <span className="text-sm font-semibold tabular-nums text-marca">{c.peso}%</span>
@@ -241,7 +241,7 @@ export function PanelArquitectura() {
                   <ul className="mt-2 space-y-1.5">
                     {c.evidencia.map((e) => (
                       <li key={e} className="flex gap-2 text-xs leading-relaxed text-suave">
-                        <Icono nombre="check" className="mt-0.5 h-3 w-3 shrink-0 text-marca" />
+                        <Icono nombre="check" className="mt-0.5 h-3 w-3 shrink-0 text-exito" />
                         {e}
                       </li>
                     ))}
@@ -266,10 +266,10 @@ function SeccionRegistro({ datos }: { datos: (typeof ARQUITECTURA)["registro"] }
       </Tarjeta>
 
       <section>
-        <h2 className="etiqueta-seccion mb-2">Que da y que no</h2>
+        <TituloSeccion>Que da y que no</TituloSeccion>
         <div className="space-y-2">
           {datos.usos.map((u) => (
-            <Tarjeta key={u.titulo} className="p-3.5">
+            <Tarjeta key={u.titulo} relleno="chico">
               <h3 className="text-sm font-medium text-texto">{u.titulo}</h3>
               <p className="mt-1 text-xs leading-relaxed text-suave">{u.detalle}</p>
             </Tarjeta>
@@ -302,7 +302,7 @@ function SeccionDecisiones() {
 
       {DECISIONES_PENDIENTES.length > 0 ? (
         <section>
-          <h2 className="etiqueta-seccion mb-2">Esperan decisión humana</h2>
+          <TituloSeccion>Esperan decisión humana</TituloSeccion>
           <div className="space-y-2">
             {DECISIONES_PENDIENTES.map((d) => (
               <div key={d.id} className="rounded-xl border border-ambar/35 bg-ambar/8 p-3.5">
@@ -317,7 +317,7 @@ function SeccionDecisiones() {
       ) : null}
 
       <section>
-        <h2 className="etiqueta-seccion mb-2">Bitacora completa</h2>
+        <TituloSeccion>Bitacora completa</TituloSeccion>
         <div className="space-y-2">
           {DECISIONES.map((d) => (
             <FichaDecision
@@ -343,7 +343,7 @@ function FichaDecision({
   onAlternar: () => void;
 }) {
   return (
-    <div className="tarjeta overflow-hidden">
+    <Tarjeta como="div" relleno="ninguno" className="overflow-hidden">
       <button
         type="button"
         onClick={onAlternar}
@@ -379,7 +379,7 @@ function FichaDecision({
       </button>
 
       {abierta ? (
-        <div className="space-y-3 border-t border-borde px-3.5 py-3.5 text-xs leading-relaxed">
+        <div className="desplegado space-y-3 border-t border-borde px-3.5 py-3.5 text-xs leading-relaxed">
           <Bloque titulo="Contexto">{decision.contexto}</Bloque>
 
           <div>
@@ -425,7 +425,7 @@ function FichaDecision({
           </p>
         </div>
       ) : null}
-    </div>
+    </Tarjeta>
   );
 }
 

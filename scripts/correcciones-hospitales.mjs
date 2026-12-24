@@ -37,11 +37,15 @@ export const CORREGIDOS = {
   // Almenara: el registro dice «8.00 - 18.00», un horario parcial que no puede ser el de la
   // emergencia de un hospital nacional (III-2). Se guarda sin horario hasta confirmarlo.
   "renipress-00009251": { horario: null },
+  // Hospital de Ventanilla: el registro dice «ACTUALIZAR». Los números que publican el hospital y
+  // la DIRESA Callao no coinciden y ninguno es de emergencia: sin teléfono hasta confirmarlo.
+  "renipress-00007126": { telefono: null },
 };
 
 const sinTildes = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-/** Quita lo excluido y corrige los datos. No modifica la lista que recibe. */
+/** Quita lo excluido y corrige los datos. No modifica la lista que recibe. Se aplica también después
+ *  de unir las fuentes: si no, OpenStreetMap rellenaría un dato que aquí se dejó vacío. */
 export function corregirHospitales(lista) {
   return lista
     .filter((h) => !(h.id in EXCLUIDOS) && !NO_ATIENDE_URGENCIAS.test(sinTildes(h.nombre)))

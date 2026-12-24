@@ -7,6 +7,7 @@ import {
   borrarSeleccion,
   guardarSeleccion,
   leerSeleccion,
+  ponerAlDiaSeleccion,
   seleccionDe,
   seleccionIlegible,
 } from "./almacen";
@@ -78,6 +79,62 @@ describe("almacén del estilo elegido", () => {
   });
 });
 
+describe("la paleta de un estilo incluido cambia en una versión nueva", () => {
+  const noche = estiloPorId("noche")!;
+  const viejo = seleccionDe(noche);
+  viejo.variables = { ...viejo.variables, "--color-marca": "#123456" };
+
+  it("se vuelve a guardar una vez: el script de arranque ya pinta la nueva en la carga siguiente", () => {
+    const a = almacenFalso({ [CLAVE_ESTILO]: JSON.stringify(viejo) });
+    expect(correrGuion(a.getItem(CLAVE_ESTILO)).propiedades["--color-marca"]).toBe("#123456");
+    expect(ponerAlDiaSeleccion(noche, leerSeleccion(a)!, a)).toBe(true);
+    expect(leerSeleccion(a)?.id).toBe("noche");
+    expect(correrGuion(a.getItem(CLAVE_ESTILO)).propiedades["--color-marca"]).toBe(noche.colores.marca);
+    expect(ponerAlDiaSeleccion(noche, leerSeleccion(a)!, a)).toBe(false);
+  });
+
+  it("también si cambian los bordes, el tinte, el contraste o el esquema", () => {
+    const s = seleccionDe(noche);
+    const cambios = [
+      { ...s, variables: { ...s.variables, "--radius-xl": "0.1rem" } },
+      { ...s, variables: { ...s.variables, "--factor-tinte": "0.9" } },
+      { ...s, contraste: "alto" as const },
+      { ...s, esquema: "claro" as const },
+    ];
+    for (const c of cambios) expect(ponerAlDiaSeleccion(noche, c, almacenFalso())).toBe(true);
+  });
+
+  it("si ya está al día no escribe, aunque le falte un color fijo que el script no usa", () => {
+    for (const e of ESTILOS_INCLUIDOS) {
+      const s = seleccionDe(e);
+      delete s.variables["--color-exito"];
+      const a = almacenFalso();
+      expect(ponerAlDiaSeleccion(e, s, a), e.id).toBe(false);
+      expect(a.datos.size, e.id).toBe(0);
+    }
+  });
+
+  it("sin espacio para guardar, la app sigue y la elección no se pierde", () => {
+    const texto = JSON.stringify(viejo);
+    const lleno = {
+      ...almacenFalso({ [CLAVE_ESTILO]: texto }),
+      setItem: () => {
+        throw new Error("QuotaExceededError");
+      },
+    };
+    expect(() => ponerAlDiaSeleccion(noche, viejo, lleno)).not.toThrow();
+    expect(lleno.getItem(CLAVE_ESTILO)).toBe(texto);
+  });
+
+  it("el proveedor lo hace al hidratar, solo con los incluidos: un estilo propio no se toca", () => {
+    const f = readFileSync(join(process.cwd(), "src/components/proveedores/EstiloProvider.tsx"), "utf8");
+    expect(f.match(/ponerAlDiaSeleccion\(/g)).toHaveLength(1);
+    expect(f).toMatch(
+      /if \(guardado && incluido\) \{[^}]*aplicarEstiloAlDocumento\(incluido\);\s*ponerAlDiaSeleccion\(incluido, guardado\);\s*\}/,
+    );
+  });
+});
+
 describe("un registro que la app no reconoce", () => {
   const dia = seleccionDe(estiloPorId("dia")!);
   const malos = [{ ...dia, id: undefined }, { ...dia, esquema: "verde" }].map((m) => JSON.stringify(m));
@@ -86,7 +143,7 @@ describe("un registro que la app no reconoce", () => {
     for (const malo of malos) expect(correrGuion(malo).propiedades, malo).toEqual({});
   });
 
-  it("se detecta para borrarlo y volver a Noche", () => {
+  it("se detecta para borrarlo y volver al de fábrica", () => {
     for (const malo of [...malos, "no es json"]) {
       expect(seleccionIlegible(almacenFalso({ [CLAVE_ESTILO]: malo })), malo).toBe(true);
     }
@@ -187,10 +244,9 @@ describe("colores sueltos en los componentes", () => {
     "src/components/mapa/MapaLeaflet.tsx":
       "atributo stroke de Leaflet: respaldo; manda la clase CSS",
     "src/app/global-error.tsx": "falla el layout raíz: no hay CSS ni estilo que aplicar",
-    "src/app/layout.tsx": "theme-color inicial (Noche); el script lo sigue al estilo",
-    "src/app/manifest.ts": "colores del manifiesto de instalación (Noche)",
+    "src/app/layout.tsx": "theme-color inicial (el de fábrica); el script lo sigue al estilo",
+    "src/app/manifest.ts": "colores del manifiesto de instalación (el de fábrica)",
     "src/app/opengraph-image.tsx": "imagen para compartir: no pasa por estilos",
-    "src/components/cuenta/PreferenciasAvisos.tsx": "perilla del interruptor",
   };
 
   it("fuera de la lista permitida, ningún componente usa hex, rgb(), text-white, bg-white ni text-[#…]", () => {
@@ -224,7 +280,7 @@ describe("colores sueltos en los componentes", () => {
 
   it("los botones 105 / 116 / 106 llevan borde propio y colores de emergencia", () => {
     const f = readFileSync(
-      join(process.cwd(), "src/components/emergencia/LlamarEmergencia.tsx"),
+      join(process.cwd(), "src/components/ui/BotonEmergencia.tsx"),
       "utf8",
     );
     expect(f).toContain("bg-emergencia");
@@ -237,6 +293,7 @@ describe("controles sobre el mapa", () => {
   it("ningún control sobre el mapa usa un fondo translúcido: el mapa no es un fondo del estilo", () => {
     const archivos = [
       "src/components/mapa/MapaReportes.tsx",
+      "src/components/ui/GrupoChips.tsx",
       "src/components/mapa/MapaMapLibre.tsx",
       "src/components/mapa/mapcn/mapa.tsx",
     ];
@@ -252,7 +309,7 @@ describe("controles sobre el mapa", () => {
 
   it("los chips activos ponen la superficie opaca por debajo del tinte", () => {
     const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
-    for (const clase of ["chip-info", "chip-marca"]) {
+    for (const clase of ["chip-info", "chip-marca", "chip-tipo"]) {
       const bloque = new RegExp(`\\.${clase}\\s*\\{[^}]*var\\(--color-superficie\\)`).test(css);
       expect(bloque, clase).toBe(true);
     }

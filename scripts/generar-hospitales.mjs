@@ -31,7 +31,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CORREGIDOS, corregirHospitales, ubicarConOsm } from "./correcciones-hospitales.mjs";
+import { corregirHospitales, ubicarConOsm } from "./correcciones-hospitales.mjs";
 import { restaurarTildes } from "./tildes-hospitales.mjs";
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -269,9 +269,7 @@ const renipress = ubicarConOsm(
   corregirHospitales(leerRenipress(resolve(argumento("renipress")))),
   osm,
 );
-const lista = combinar(renipress, osm)
-  // Otra vez, porque al unir OpenStreetMap rellena los campos que la correccion dejo vacios.
-  .map((h) => ({ ...h, ...CORREGIDOS[h.id] }))
+const lista = corregirHospitales(combinar(renipress, osm))
   .map((h) => ({
     ...h,
     // El registro viene sin tildes: se restauran antes de guardar (lo que lee el vecino).

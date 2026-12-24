@@ -1,5 +1,6 @@
-import Link from "next/link";
+import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Encabezado } from "@/components/ui/Encabezado";
+import { Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { VERSION_TERMINOS } from "@/lib/api/contrato";
 
 /**
@@ -34,29 +35,29 @@ export function DocumentoEnRevision({
         </p>
         {secciones.map((s) => (
           <section key={s.titulo} className="space-y-2">
-            <h2 className="etiqueta-seccion">{s.titulo}</h2>
-            <ul className="tarjeta space-y-2 p-4">
+            <TituloSeccion>{s.titulo}</TituloSeccion>
+            <Tarjeta como="ul" className="space-y-2">
               {s.lineas.map((linea) => (
                 <li key={linea} className="flex gap-2 text-xs leading-relaxed text-suave">
                   <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-tenue" />
                   {linea}
                 </li>
               ))}
-            </ul>
+            </Tarjeta>
           </section>
         ))}
-        <Link
+        <BotonEnlace
           href="/borrar-cuenta"
-          className="toque flex items-center justify-center rounded-xl border border-borde text-sm font-medium text-suave"
+          variante="secundario"
         >
           Borrar mi cuenta
-        </Link>
-        <Link
+        </BotonEnlace>
+        <BotonEnlace
           href="/"
-          className="toque flex items-center justify-center rounded-xl bg-superficie-alta text-sm font-medium text-texto"
+          variante="secundario"
         >
           Volver al inicio
-        </Link>
+        </BotonEnlace>
       </div>
     </div>
   );

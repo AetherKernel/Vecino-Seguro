@@ -9,8 +9,8 @@ interface Props {
 /** Confirmacion del envio. En modo local no promete que alguien mas lo vea. */
 export function CabeceraResultado({ soloLocal, zonaNombre }: Props) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-marca/40 bg-marca/10 p-4">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-marca text-sobre-marca">
+    <div className="flex items-center gap-3 rounded-2xl border border-exito/40 bg-exito/10 p-4">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-exito text-sobre-exito">
         <Icono nombre="check" className="h-6 w-6" />
       </span>
       <div>

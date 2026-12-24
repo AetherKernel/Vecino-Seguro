@@ -5,6 +5,7 @@ import { useAvisoBreve } from "@/components/ui/AvisosBreves";
 import { Icono } from "@/components/ui/Icono";
 import { EditorEstilo } from "./EditorEstilo";
 import { VistaPrevia } from "./VistaPrevia";
+import { TituloSeccion } from "@/components/ui/primitivos";
 import { descripcionDeEstilo } from "@/lib/estilos/descripciones";
 
 /**
@@ -22,9 +23,9 @@ export function SelectorEstilos() {
 
   return (
     <section aria-labelledby="titulo-estilos">
-      <h2 id="titulo-estilos" className="etiqueta-seccion mb-2">
+      <TituloSeccion id="titulo-estilos">
         Estilos
-      </h2>
+      </TituloSeccion>
       <p className="mb-3 text-xs leading-relaxed text-suave">
         Cambian los colores, los bordes y el mapa. Los botones de emergencia, los colores de las
         categorías y los textos legales se ven igual en todos. Tu elección se guarda solo en este

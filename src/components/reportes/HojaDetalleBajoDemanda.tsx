@@ -1,17 +1,26 @@
 "use client";
 
+import { useCallback, useState } from "react";
 import { bajoDemanda } from "@/components/ui/bajoDemanda";
+import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonReintento } from "@/components/ui/BotonReintento";
 import type { Reporte } from "@/lib/tipos";
+
+interface PropsHoja {
+  reporte: Reporte;
+  abierta: boolean;
+  onCerrar: () => void;
+  alCerrarse: () => void;
+}
 
 /**
  * La hoja de detalle (Base UI) no viaja con la pantalla: se descarga al abrir el primer aviso. Si
  * esa descarga falla, el resto de la pantalla (Mapa o Cuenta) sigue ahí y se dice qué pasó.
  */
-export const HojaDetalle = bajoDemanda<{ reporte: Reporte; onCerrar: () => void }>(
+const HojaCargada = bajoDemanda<PropsHoja>(
   () => import("@/components/reportes/HojaDetalle").then((m) => m.HojaDetalle),
   {
-    fallo: ({ onCerrar }, { reintentar, fallos }) => (
+    fallo: ({ onCerrar, alCerrarse }, { reintentar, fallos }) => (
       <div
         role="alert"
         className="tarjeta fixed inset-x-4 bottom-24 z-[60] mx-auto max-w-md space-y-3 p-4 shadow-lg"
@@ -22,22 +31,40 @@ export const HojaDetalle = bajoDemanda<{ reporte: Reporte; onCerrar: () => void 
             ? "Sigue sin abrir. Si tienes conexión, puede haber una versión nueva de la app: recarga la página."
             : "Revisa tu conexión y vuelve a intentar. Lo demás de esta pantalla sigue aquí."}
         </p>
-        {/* `flex-auto` y no `flex-1`: con letra grande el que no cabe baja de renglón (V2-046). */}
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={onCerrar}
-            className="toque flex-auto rounded-xl border border-borde bg-superficie-alta px-3 text-sm font-medium text-suave"
+        <FilaBotones>
+          <Boton
+            onClick={() => {
+              onCerrar();
+              alCerrarse();
+            }}
+            variante="secundario"
           >
             Cerrar
-          </button>
-          <BotonReintento
-            fallos={fallos}
-            reintentar={reintentar}
-            className="toque flex-auto rounded-xl bg-marca px-3 text-sm font-semibold text-sobre-marca"
-          />
-        </div>
+          </Boton>
+          <BotonReintento fallos={fallos} reintentar={reintentar} />
+        </FilaBotones>
       </div>
     ),
   },
 );
+
+/**
+ * Se deja siempre montada y se abre con un `reporte`. Al cerrar, la pantalla ya queda libre
+ * (`reporte` es null) y aquí se guarda el último solo hasta que la hoja termina de deslizarse: tocar
+ * otro aviso mientras tanto la vuelve a subir con el nuevo.
+ */
+export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte | null; onCerrar: () => void }) {
+  const [ultimo, setUltimo] = useState(reporte);
+  if (reporte && reporte !== ultimo) setUltimo(reporte);
+  const alCerrarse = useCallback(() => setUltimo(null), []);
+  const visible = reporte ?? ultimo;
+  if (!visible) return null;
+  return (
+    <HojaCargada
+      reporte={visible}
+      abierta={reporte !== null}
+      onCerrar={onCerrar}
+      alCerrarse={alCerrarse}
+    />
+  );
+}

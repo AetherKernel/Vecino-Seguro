@@ -133,8 +133,8 @@ const paraComparar = (texto: string) =>
 function tipoParaVecino(e: DatosParaTipo): string {
   const clasif = paraComparar(e.clasificacion);
   const nombre = paraComparar(e.nombre);
-  // EsSalud registra asi a sus hospitales nacionales (Rebagliati, Almenara).
-  if (clasif.includes("instituto")) {
+  // El registro llama «instituto» a hospitales de EsSalud (Rebagliati, Almenara) y a alguna clínica.
+  if (clasif.includes("instituto") && !/\b(hospital|clinica)\b/.test(nombre)) {
     return e.institucion === "EsSalud" ? "Hospital" : "Instituto de salud";
   }
   if (clasif.includes("centros de salud")) return "Centro de salud";

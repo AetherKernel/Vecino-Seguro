@@ -47,6 +47,30 @@ export function guardarSeleccion(
   }
 }
 
+/**
+ * Vuelve a guardar la elección si su paleta en el catálogo cambió desde que se guardó. Sin esto, el
+ * script de arranque pintaría la vieja en cada carga y la app la corregiría al hidratar; así pasa
+ * una sola vez. Compara solo lo que ese script aplica. Es para los estilos incluidos: los propios
+ * no salen del catálogo.
+ */
+export function ponerAlDiaSeleccion(
+  incluido: EstiloApp,
+  guardada: SeleccionGuardada,
+  almacen: Almacen | null = almacenLocal(),
+): boolean {
+  const actual = seleccionDe(incluido);
+  if (
+    guardada.id === actual.id &&
+    guardada.esquema === actual.esquema &&
+    guardada.contraste === actual.contraste &&
+    NOMBRES_DE_VARIABLES.every((n) => guardada.variables[n] === actual.variables[n])
+  ) {
+    return false;
+  }
+  guardarSeleccion(incluido, almacen);
+  return true;
+}
+
 /** Solo devuelve algo con la forma esperada; lo demás se trata como «no hay nada guardado». */
 export function leerSeleccion(almacen: Almacen | null = almacenLocal()): SeleccionGuardada | null {
   try {

@@ -26,7 +26,7 @@ describe("ListaCercanos", () => {
 
   it("Ventanilla no tiene «Llamar» ni enseña «ACTUALIZAR» como teléfono", () => {
     const ventanilla = HOSPITALES.establecimientos.find((h) => h.id === "renipress-00007126")!;
-    expect(ventanilla.telefono).toBe("ACTUALIZAR");
+    expect(ventanilla.telefono).toBeNull();
     const ficha = renderToStaticMarkup(
       createElement(ListaCercanos, { cercanos: [{ establecimiento: ventanilla, distanciaM: 100 }] }),
     );

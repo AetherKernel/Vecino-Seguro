@@ -1,0 +1,224 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { createElement, type ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { focoAlCerrar } from "@/components/reportes/foco-al-cerrar";
+import { ESTILOS_INCLUIDOS } from "@/lib/estilos/catalogo";
+import { mezclar, razonContraste } from "@/lib/estilos/contraste";
+import { COLORES_CATEGORIA } from "@/lib/estilos/fijos";
+import { archivos } from "@/textos-visibles.test.util";
+import { CampoArea, CampoLista, CampoTexto } from "./Campo";
+import { GrupoChips } from "./GrupoChips";
+import { Interruptor } from "./Interruptor";
+import { Tarjeta, TituloSeccion } from "./primitivos";
+
+const nada = () => undefined;
+const leer = (ruta: string) => readFileSync(join(process.cwd(), ruta), "utf8");
+const etiquetas = (html: string, tag: string) => html.match(new RegExp(`<${tag}\\b[^>]*>`, "g")) ?? [];
+
+describe("GrupoChips", () => {
+  const opciones = [
+    { valor: "todo", texto: "Todo (3)" },
+    { valor: "a", texto: "Sentido (1)", nombre: "Sismos sentidos por vecinos (1)", categoria: { color: "#123456", icono: "sismo" } },
+  ] as const;
+  const dibujar = (valor: "todo" | "a" | null) =>
+    renderToStaticMarkup(
+      createElement(GrupoChips<"todo" | "a">, { etiqueta: "Qué se muestra", opciones, valor, onCambio: nada }),
+    );
+
+  it("tiene nombre de grupo y dice cuál está activa, y solo esa (V2-041)", () => {
+    const html = dibujar("todo");
+    expect(html).toMatch(/^<div[^>]*role="group"/);
+    expect(html).toContain('aria-label="Qué se muestra"');
+    const [todo, a] = etiquetas(html, "button");
+    expect(todo).toContain('aria-pressed="true"');
+    expect(a).toContain('aria-pressed="false"');
+    expect(a).toContain('aria-label="Sismos sentidos por vecinos (1)"');
+    expect(dibujar(null)).not.toContain('aria-pressed="true"');
+  });
+
+  it("en la tira que se desplaza, el contorno de foco va por dentro: por fuera se cortaba", () => {
+    const tira = renderToStaticMarkup(
+      createElement(GrupoChips<"todo" | "a">, { etiqueta: "x", opciones, valor: "a", onCambio: nada, desplaza: true }),
+    );
+    for (const b of etiquetas(tira, "button")) expect(b).toMatch(/focus-visible:-outline-offset-\d!/);
+    expect(dibujar("a")).not.toMatch(/outline-offset/);
+  });
+
+  it("miden 44 px, y la categoría activa lleva su color en el borde y el tinte, sin relleno (ADR-128)", () => {
+    for (const b of etiquetas(dibujar("a"), "button")) {
+      expect(b).toContain("toque");
+      expect(b).toContain('type="button"');
+    }
+    const activa = etiquetas(dibujar("a"), "button")[1];
+    expect(activa).toContain("chip-tipo text-texto");
+    expect(activa).toContain("--color-chip:#123456;border-color:#123456");
+    expect(activa).not.toContain("background-color");
+    expect(etiquetas(dibujar("todo"), "button")[1]).not.toContain("#123456");
+  });
+
+  it("una categoría lleva siempre su icono, elegida o no; las demás opciones, ninguno", () => {
+    for (const valor of ["todo", "a"] as const) {
+      const [todo, a] = dibujar(valor).split("</button>");
+      expect(todo).not.toContain("<svg");
+      expect(a).toMatch(/style="color:#123456"><svg[^>]*aria-hidden="true"/);
+    }
+  });
+
+  it("sobre el tinte de cada categoría se leen el texto, el icono y el contorno de foco", () => {
+    for (const e of ESTILOS_INCLUIDOS) {
+      for (const color of Object.values(COLORES_CATEGORIA[e.esquema])) {
+        const fondo = mezclar(color, e.colores.superficie, 0.2);
+        expect(razonContraste(e.colores.texto, fondo), e.id).toBeGreaterThanOrEqual(e.contraste === "alto" ? 7 : 4.5);
+        expect(razonContraste(color, fondo), e.id).toBeGreaterThanOrEqual(3);
+        expect(razonContraste(e.colores.marca, fondo), e.id).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+});
+
+describe("GrupoChips al tocar", () => {
+  type Boton = ReactElement<{ onClick: () => void }>;
+  const tocar = (indice: number, alQuitar?: () => void) => {
+    const onCambio = vi.fn();
+    // No usa hooks: se puede llamar y tocar sus botones sin navegador.
+    const grupo = GrupoChips({
+      etiqueta: "Desde cuándo",
+      opciones: [
+        { valor: "hoy", texto: "Hoy" },
+        { valor: "todo", texto: "Siempre" },
+      ],
+      valor: "hoy",
+      onCambio,
+      alQuitar,
+    }) as ReactElement<{ children: Boton[] }>;
+    grupo.props.children[indice]!.props.onClick();
+    return onCambio;
+  };
+
+  it("otra opción la elige; la activa se quita solo si la pantalla dice cómo", () => {
+    const alQuitar = vi.fn();
+    expect(tocar(1, alQuitar)).toHaveBeenCalledExactlyOnceWith("todo");
+    expect(alQuitar).not.toHaveBeenCalled();
+    expect(tocar(0, alQuitar)).not.toHaveBeenCalled();
+    expect(alQuitar).toHaveBeenCalledOnce();
+    expect(tocar(0)).not.toHaveBeenCalled();
+  });
+});
+
+describe("Interruptor", () => {
+  const dibujar = (p: Partial<Parameters<typeof Interruptor>[0]> = {}) =>
+    renderToStaticMarkup(createElement(Interruptor, { texto: "Avisarme", activo: false, onCambio: nada, ...p }));
+
+  it("la fila entera es el botón, con el texto como nombre y su estado", () => {
+    const [boton] = etiquetas(dibujar(), "button");
+    expect(boton).toContain('role="switch"');
+    expect(boton).toContain('aria-checked="false"');
+    expect(boton).toContain("toque");
+    expect(dibujar()).toMatch(/<button[^>]*><span[^>]*>Avisarme<\/span>/);
+    expect(etiquetas(dibujar({ activo: true }), "button")[0]).toContain('aria-checked="true"');
+    expect(etiquetas(dibujar({ deshabilitado: true }), "button")[0]).toMatch(/ disabled=/);
+  });
+
+  it("el detalle se lee como descripción", () => {
+    const html = dibujar({ detalle: "Es una prueba" });
+    const id = /aria-describedby="([^"]+)"/.exec(html)?.[1];
+    expect(id).toBeTruthy();
+    expect(html).toContain(`<p id="${id}"`);
+  });
+});
+
+describe("Campo", () => {
+  it.each([
+    ["texto", CampoTexto, "input"],
+    ["lista", CampoLista, "select"],
+    ["área", CampoArea, "textarea"],
+  ] as const)("%s: etiqueta, error y ayuda quedan conectados", (_n, Campo, tag) => {
+    const C = Campo as typeof CampoTexto;
+    const html = renderToStaticMarkup(
+      createElement(C, { id: "x", etiqueta: "Nombre", error: "Falta", ayuda: "Solo tú lo ves" }),
+    );
+    expect(html).toContain('<label for="x"');
+    const [control] = etiquetas(html, tag);
+    expect(control).toContain('aria-invalid="true"');
+    expect(control).toContain('aria-describedby="x-error x-ayuda"');
+    expect(control).toContain("border-alerta");
+    expect(html).toMatch(/<p id="x-error" role="alert"[^>]*>Falta/);
+    expect(html).toContain('id="x-ayuda"');
+    const sano = renderToStaticMarkup(createElement(C, { id: "x", etiqueta: "Nombre", etiquetaOculta: true }));
+    expect(sano).not.toMatch(/aria-invalid|aria-describedby|role="alert"/);
+    expect(sano).toContain('class="sr-only"');
+  });
+});
+
+describe("Tarjeta y TituloSeccion", () => {
+  it("cada tarjeta lleva un solo relleno, para que no gane el que no se pidió", () => {
+    const clase = (p: object) => /class="([^"]*)"/.exec(renderToStaticMarkup(createElement(Tarjeta, p)))?.[1];
+    expect(clase({})).toBe("tarjeta p-4");
+    expect(clase({ relleno: "chico" })).toBe("tarjeta p-3.5");
+    expect(clase({ relleno: "ninguno", className: "overflow-hidden" })).toBe("tarjeta overflow-hidden");
+    expect(renderToStaticMarkup(createElement(Tarjeta, { como: "ul", id: "l", hidden: true }))).toMatch(
+      /^<ul id="l" hidden=""/,
+    );
+  });
+
+  it("el título respeta su nivel y baja la acción de renglón si no cabe", () => {
+    const html = renderToStaticMarkup(createElement(TituloSeccion, { nivel: 3, id: "t" } as Parameters<typeof TituloSeccion>[0], "Tu reporte"));
+    expect(html).toContain('<h3 id="t" class="etiqueta-seccion">Tu reporte</h3>');
+    expect(html).toContain("flex-wrap");
+  });
+});
+
+describe("Hoja de detalle: abrir, cerrar y cambiar de aviso", () => {
+  it("se anima al abrir y al cerrar: nace cerrada y no se desmonta hasta terminar de bajar", () => {
+    const hoja = leer("src/components/reportes/HojaDetalle.tsx");
+    expect(hoja).toContain("open={abierta && montada}");
+    expect(hoja).toContain("if (!quedoAbierta && montada && !abierta) alCerrarse();");
+    // Otro aviso empieza sin preguntas ni errores del anterior.
+    expect(hoja).toContain("<Contenido key={reporte.id}");
+    for (const p of ["src/components/mapa/MapaReportes.tsx", "src/components/cuenta/PanelCuenta.tsx"])
+      expect(leer(p), p).toContain("<HojaDetalle reporte={detalle} onCerrar=");
+  });
+
+  it("el foco vuelve al último aviso abierto, también si se abrió mientras la hoja bajaba (V2-029)", () => {
+    const hoja = leer("src/components/reportes/HojaDetalle.tsx");
+    expect(hoja).toContain("}, [abierta, reporte.id]);");
+    expect(hoja).toContain('finalFocus={() => focoAlCerrar(origen.current, document.getElementById("contenido"))}');
+  });
+
+  it("si lo que la abrió ya no está (se borró), el foco va al contenido y no a body", async () => {
+    const enfocado = vi.fn();
+    const contenido = { focus: enfocado } as unknown as HTMLElement;
+    const elemento = (isConnected: boolean) => ({ isConnected }) as HTMLElement;
+    const vivo = elemento(true);
+    expect(focoAlCerrar(vivo, contenido)).toBe(vivo);
+    // Sin origen (se tocó el mapa) decide Base UI, como siempre.
+    expect(focoAlCerrar(null, contenido)).toBe(true);
+    await Promise.resolve();
+    expect(enfocado).not.toHaveBeenCalled();
+    // `false`: Base UI no lo mueve después.
+    expect(focoAlCerrar(elemento(false), contenido)).toBe(false);
+    await Promise.resolve();
+    expect(enfocado).toHaveBeenCalledOnce();
+    expect(leer("src/app/layout.tsx")).toContain('id="contenido" tabIndex={-1}');
+  });
+
+  it("ningún efecto devuelve lo que devuelva `scroll…`: en Chrome es una promesa y React falla al limpiar", () => {
+    const malas = [...archivos(join(process.cwd(), "src"))].filter((ruta) =>
+      /use(?:Layout)?Effect\(\(\) => [^{\n]*\.scroll/.test(readFileSync(ruta, "utf8")),
+    );
+    expect(malas).toEqual([]);
+  });
+
+  it("sin haber abierto ningún aviso no se dibuja ni se descarga nada", () => {
+    expect(leer("src/components/reportes/HojaDetalleBajoDemanda.tsx")).toContain("if (!visible) return null;");
+  });
+});
+
+it("Dialogo: confirmar no se cierra tocando fuera y siempre queda montado para animar el cierre", () => {
+  const d = leer("src/components/ui/Dialogo.tsx");
+  expect(d).toContain('disablePointerDismissal={tipo === "confirmar"}');
+  expect(d).toContain('"alertdialog"');
+  expect(d).toContain("open={abierto}");
+});

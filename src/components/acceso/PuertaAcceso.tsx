@@ -1,12 +1,13 @@
 "use client";
 
 import { signIn, useSession } from "next-auth/react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
+import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Icono } from "@/components/ui/Icono";
+import { SimboloMarca } from "@/components/ui/SimboloMarca";
 import { LogoGoogle } from "@/components/ui/LogoGoogle";
 import { rutaRequiereSesion } from "@/lib/acceso";
 
@@ -55,9 +56,7 @@ function mensajeDeError(codigo: string): string {
 function Cargando() {
   return (
     <div className="grid min-h-dvh place-items-center bg-fondo" aria-busy="true">
-      <span className="grid h-14 w-14 animate-pulse place-items-center rounded-2xl bg-marca/15 text-marca">
-        <Icono nombre="escudo" className="h-8 w-8" />
-      </span>
+      <SimboloMarca className="h-14 w-14 motion-safe:animate-pulse" />
       <span className="sr-only">Cargando</span>
     </div>
   );
@@ -181,18 +180,18 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
             // De vuelta a la MISMA ruta que lo pidio: quien toco Reportar va a reportar.
             void signIn("google", { redirectTo: pathname });
           }}
-          className="toque flex w-full items-center justify-center gap-2.5 rounded-xl bg-white text-sm font-semibold text-[#1f1f1f] transition active:scale-[0.99] disabled:opacity-60"
+          className="toque flex w-full items-center justify-center gap-2.5 rounded-xl bg-white text-sm font-semibold text-[#1f1f1f] transition motion-safe:active:scale-[0.99] disabled:opacity-60"
         >
           <LogoGoogle />
           {abriendo ? "Abriendo Google…" : "Continuar con Google"}
         </button>
 
-        <Link
+        <BotonEnlace
           href="/"
-          className="toque flex w-full items-center justify-center rounded-xl border border-borde text-sm font-medium text-suave"
+          variante="secundario"
         >
           Volver al inicio
-        </Link>
+        </BotonEnlace>
 
         <p className="text-center text-xs leading-relaxed text-tenue">
           Tu correo no se publica ni se comparte con la red. La red solo ve tu alias.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Boton, FilaBotones } from "./Boton";
 
 /**
  * Botón para una acción que no se deshace (quitar un contacto, dejar de compartir, vaciar):
@@ -50,9 +51,8 @@ export function BotonConfirmar({
   return (
     <div role="alert" className="w-full space-y-2">
       <p className="text-sm text-texto">{pregunta}</p>
-      <div className="flex gap-2">
-        <button
-          type="button"
+      <FilaBotones>
+        <Boton
           onClick={() => {
             huboPregunta.current = false;
             setPreguntando(false);
@@ -60,19 +60,18 @@ export function BotonConfirmar({
             // El botón de origen puede desaparecer: el foco va al contenido de la página.
             window.setTimeout(() => document.getElementById("contenido")?.focus({ preventScroll: true }), 0);
           }}
-          className="toque flex-1 rounded-xl border border-alerta bg-alerta/15 px-3 text-sm font-semibold text-alerta"
+          variante="peligro"
         >
           {etiquetaConfirmar}
-        </button>
-        <button
+        </Boton>
+        <Boton
           ref={botonVolver}
-          type="button"
           onClick={() => setPreguntando(false)}
-          className="toque flex-1 rounded-xl border border-borde bg-superficie-alta px-3 text-sm font-medium text-texto"
+          variante="secundario"
         >
           No, volver
-        </button>
-      </div>
+        </Boton>
+      </FilaBotones>
     </div>
   );
 }

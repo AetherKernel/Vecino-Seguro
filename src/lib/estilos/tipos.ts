@@ -59,4 +59,4 @@ export interface EstiloApp {
 }
 
 /** Id del estilo que se usa si no hay uno guardado o si el guardado no pasa la validación. */
-export const ID_ESTILO_POR_DEFECTO = "noche";
+export const ID_ESTILO_POR_DEFECTO = "asfalto";

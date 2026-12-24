@@ -66,7 +66,7 @@ export function AlarmaSismo() {
       className="aparecer rounded-2xl border border-alerta/45 bg-alerta/10 p-4"
     >
       <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 animate-pulse place-items-center rounded-xl bg-alerta/20 text-alerta">
+        <span className="grid h-10 w-10 shrink-0 motion-safe:animate-pulse place-items-center rounded-xl bg-alerta/20 text-alerta">
           <Icono nombre="sismo" className="h-5 w-5" />
         </span>
 
@@ -86,8 +86,8 @@ export function AlarmaSismo() {
           </p>
 
           {miIntensidad ? (
-            <p className="mt-2.5 flex items-center gap-1.5 text-xs text-marca">
-              <Icono nombre="check" className="h-3.5 w-3.5" />
+            <p className="mt-2.5 flex items-center gap-1.5 text-xs text-exito">
+              <Icono nombre="check" className="h-3.5 w-3.5 shrink-0" />
               Gracias. Tu respuesta quedó guardada en este teléfono.
             </p>
           ) : (
@@ -100,7 +100,7 @@ export function AlarmaSismo() {
                     type="button"
                     onClick={() => responder(sismo.id, nivel.id)}
                     title={nivel.detalle}
-                    className="toque rounded-lg border border-borde bg-superficie px-2.5 py-2 text-xs font-medium text-suave transition active:scale-[0.98]"
+                    className="toque rounded-lg border border-borde bg-superficie px-2.5 py-2 text-xs font-medium text-suave transition motion-safe:active:scale-[0.98]"
                   >
                     {nivel.etiqueta}
                   </button>

@@ -4,6 +4,7 @@ import type * as MapLibreGL from "maplibre-gl";
 import { useEffect, useMemo, useRef } from "react";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { obtenerCategoria } from "@/lib/categorias";
+import { COLORES_CATEGORIA } from "@/lib/estilos/fijos";
 import { avisosAGeoJSON, circulosAGeoJSON, type CirculoEnMapa } from "@/lib/mapa/geojson";
 import { ORIGEN_MAPA, urlEstiloMapa } from "@/lib/mapa/estilo";
 import { paletaMapa } from "@/lib/mapa/paleta";
@@ -72,7 +73,7 @@ function CapaCirculos({ circulos }: { circulos: CirculoEnMapa[] }) {
       type: "fill",
       source: FUENTE_CIRCULOS,
       paint: {
-        "fill-color": ["match", ["get", "tipo"], "alerta", c.alerta, "precision", c.info, c.marca],
+        "fill-color": ["match", ["get", "tipo"], "alerta", c.alerta, "precision", c.info, c.texto],
         "fill-opacity": 0.1,
       },
     });
@@ -81,7 +82,7 @@ function CapaCirculos({ circulos }: { circulos: CirculoEnMapa[] }) {
       type: "line",
       source: FUENTE_CIRCULOS,
       paint: {
-        "line-color": ["match", ["get", "tipo"], "alerta", c.alerta, "precision", c.info, c.marca],
+        "line-color": ["match", ["get", "tipo"], "alerta", c.alerta, "precision", c.info, c.texto],
         "line-width": 1.5,
         "line-opacity": 0.6,
       },
@@ -124,7 +125,7 @@ function Marcadores({
       el.className = `marcador-contacto${c.enRiesgo ? " marcador-contacto-alerta" : ""}`;
       el.style.setProperty(
         "--color-contacto",
-        c.enRiesgo ? "var(--color-alerta)" : "var(--color-marca)",
+        c.enRiesgo ? "var(--color-alerta)" : "var(--color-texto)",
       );
       el.textContent = c.nombre.slice(0, 1).toUpperCase();
       el.title = c.nombre;
@@ -177,8 +178,8 @@ export default function MapaMapLibre({
   const { estilo } = useEstilo();
 
   const datos = useMemo(
-    () => avisosAGeoJSON(reportes, estilo.esquema, (id) => obtenerCategoria(id).nombre),
-    [reportes, estilo.esquema],
+    () => avisosAGeoJSON(reportes, (id) => obtenerCategoria(id).nombre),
+    [reportes],
   );
 
   const circulos = useMemo<CirculoEnMapa[]>(() => {
@@ -198,8 +199,9 @@ export default function MapaMapLibre({
       contorno: estilo.colores.fondo,
       grupo: estilo.colores.superficieAlta,
       textoGrupo: estilo.colores.texto,
+      categorias: COLORES_CATEGORIA[estilo.esquema],
     }),
-    [estilo.colores],
+    [estilo.colores, estilo.esquema],
   );
 
   const paleta = useMemo(() => paletaMapa(estilo), [estilo]);

@@ -3,16 +3,17 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ESTILOS_INCLUIDOS, estiloPorDefecto, estiloPorId } from "./catalogo";
 import { mezclar, razonContraste } from "./contraste";
-import { COLORES_CATEGORIA, EMERGENCIA } from "./fijos";
+import { COLORES_CATEGORIA, EMERGENCIA, EXITO } from "./fijos";
 import { TOKENS_COLOR } from "./tipos";
 import {
+  MINIMO_CONTRASTE,
   PARES_CONTRASTE,
   coloresDelPar,
   evaluarContraste,
   problemaDeTexto,
   validarEstilo,
 } from "./validar";
-import { variablesCompletas, variablesFijas } from "./variables";
+import { NOMBRES_DE_VARIABLES, variablesCompletas, variablesFijas } from "./variables";
 
 const crudos = JSON.parse(
   readFileSync(join(process.cwd(), "src/data/estilos.json"), "utf8"),
@@ -62,8 +63,8 @@ describe("los cinco estilos incluidos", () => {
     const peor = (id: string) =>
       Math.min(...evaluarContraste(estiloPorId(id)!.colores, "normal").map((r) => r.razon));
     expect(peor("noche")).toBeGreaterThanOrEqual(4.74);
-    expect(peor("dia")).toBeGreaterThanOrEqual(4.57);
-    expect(peor("asfalto")).toBeGreaterThanOrEqual(4.9);
+    expect(peor("dia")).toBeGreaterThanOrEqual(4.5);
+    expect(peor("asfalto")).toBeGreaterThanOrEqual(4.53);
     expect(peor("barrio")).toBeGreaterThanOrEqual(4.86);
     expect(peor("alto-contraste")).toBeGreaterThanOrEqual(7.69);
   });
@@ -73,8 +74,8 @@ describe("los cinco estilos incluidos", () => {
     expect(estiloPorId("noche")?.contraste).toBe("normal");
   });
 
-  it("Noche es el estilo por defecto", () => {
-    expect(estiloPorDefecto().id).toBe("noche");
+  it("Asfalto es el estilo por defecto", () => {
+    expect(estiloPorDefecto().id).toBe("asfalto");
   });
 
   it("el borde es visible contra el fondo en cada estilo (el borde no es texto, pero separa tarjetas)", () => {
@@ -222,6 +223,39 @@ describe("lo que ningún estilo puede cambiar", () => {
     }
   });
 
+  it("el verde de «hecho» es fijo por esquema: un estilo propio no lo cambia (ADR-125)", () => {
+    expect(EXITO.oscuro.color).toBe("#34d399");
+    expect(EXITO.claro.color).toBe("#166854");
+    for (const e of ESTILOS_INCLUIDOS) {
+      const propio = { ...e, id: "propio-abc123", colores: { ...e.colores, marca: "#ff00ff", sobreMarca: "#000000" } };
+      const vars = variablesCompletas(propio);
+      expect(vars["--color-exito"]).toBe(EXITO[e.esquema].color);
+      expect(vars["--color-sobre-exito"]).toBe(EXITO[e.esquema].sobre);
+      // Tampoco lo acepta el script de arranque ni es un color que un estilo pueda traer.
+      expect(NOMBRES_DE_VARIABLES).not.toContain("--color-exito");
+      expect(validarEstilo({ ...e, colores: { ...e.colores, exito: "#ff00ff" } }).ok).toBe(false);
+    }
+  });
+
+  it("el verde de «hecho» se lee sobre cada fondo y sobre los tintes que usa la app", () => {
+    for (const e of ESTILOS_INCLUIDOS) {
+      const { color, sobre } = EXITO[e.esquema];
+      const minimo = MINIMO_CONTRASTE[e.contraste];
+      const lee = (texto: string, fondo: string, que: string) =>
+        expect(razonContraste(texto, fondo), `${e.id} ${que}`).toBeGreaterThanOrEqual(minimo);
+      for (const f of ["fondo", "superficie", "superficieAlta"] as const) {
+        const fondo = e.colores[f];
+        lee(color, fondo, f);
+        lee(mezclar(color, fondo, 0.9), fondo, `${f}, texto al 90 %`);
+        // 10 %: avisos, etiquetas y cabecera; 12 %: «corroboran».
+        for (const alfa of [0.1, 0.12]) lee(color, mezclar(color, fondo, alfa), `${f}, tinte ${alfa}`);
+      }
+      // «Gracias» va dentro de la alarma de sismo, que lleva el tinte de alerta.
+      lee(color, mezclar(e.colores.alerta, e.colores.fondo, 0.1), "sobre el tinte de alerta");
+      expect(razonContraste(sobre, color), `${e.id} icono sobre el verde`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it("los colores de categoría se leen en todos los fondos de su esquema, también con su tinte /12", () => {
     for (const e of ESTILOS_INCLUIDOS) {
       for (const color of Object.values(COLORES_CATEGORIA[e.esquema])) {
@@ -280,6 +314,8 @@ describe("lo que ningún estilo puede cambiar", () => {
     for (const [n, v] of Object.entries(oscuro)) expect(valorEn(theme, n), n).toBe(v);
     for (const n of [
       "--color-borde-emergencia",
+      "--color-exito",
+      "--color-sobre-exito",
       "--color-cat-actividad",
       "--color-cat-infraestructura",
       "--color-cat-sismo",
@@ -288,14 +324,27 @@ describe("lo que ningún estilo puede cambiar", () => {
     }
   });
 
-  it("Noche es exactamente lo que dice @theme en globals.css", () => {
+  it("Asfalto es exactamente lo que dice @theme en globals.css", () => {
     const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
-    const n = estiloPorId("noche")!;
+    const n = estiloPorId("asfalto")!;
     const vars = variablesCompletas(n);
     for (const [nombre, valor] of Object.entries(vars)) {
       if (!nombre.startsWith("--color-")) continue;
       expect(new RegExp(`${nombre}:\\s*${valor}`, "i").test(css), nombre).toBe(true);
     }
+  });
+
+  it("lo que se pinta antes de cargar nada usa el fondo del estilo de fábrica", () => {
+    const { fondo } = estiloPorDefecto().colores;
+    const leer = (ruta: string) => readFileSync(join(process.cwd(), ruta), "utf8");
+    expect(leer("src/app/layout.tsx")).toContain(`themeColor: "${fondo}"`);
+    expect(leer("src/app/manifest.ts")).toContain(`background_color: "${fondo}"`);
+    expect(leer("src/app/manifest.ts")).toContain(`theme_color: "${fondo}"`);
+    expect(leer("src/app/global-error.tsx")).toContain(`background: "${fondo}"`);
+    const twa = JSON.parse(leer("android/twa-manifest.json")) as Record<string, unknown>;
+    const colores = Object.entries(twa).filter(([clave]) => /color/i.test(clave));
+    expect(colores).toHaveLength(7);
+    for (const [clave, valor] of colores) expect(valor, clave).toBe(fondo);
   });
 });
 

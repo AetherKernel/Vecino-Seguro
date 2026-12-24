@@ -4,10 +4,10 @@ proyecto: Vecino-Seguro
 medio: nucleo
 nucleo: propio
 nombre: "Vecino Seguro"
-concepto: "Serenazgo de noche: asfalto navy, ámbar de farola de sodio y letra de señalética municipal. Calma y legible."
+concepto: "Serenazgo de Noche · Señalética Ciudadana Lima y Callao: asfalto navy, ámbar de farola y tipografía de señalética municipal."
 estado: aceptado
-version: 1.0.0
-actualizado: 2026-11-08
+version: 1.1.0
+actualizado: 2026-12-20
 dueno: José
 tokens: []
 prompt: no
@@ -31,6 +31,5 @@ Después de cambiar `tokens/tokens.json` o un `.md` de `marca/`, corre `py run.p
 `tokens.css`, `DESIGN.md` y los prompts. `py run.py ds-validar --proyecto "Vecino-Seguro"` revisa este núcleo (también lo
 hace el sync de contexto).
 
-Temas: claro (principal, `tokens/tokens.json`) y oscuro (`tokens/oscuro.json`, solo lo que cambia).
-[tokens.md](tokens.md) (en inglés) queda como estaba hasta que José confirme que este núcleo lo reemplaza; el validador
-comprueba que sus valores, y los de `src/agents/mcp/context-artifact/template.html`, sigan iguales a `tokens.json`.
+Temas: claro (`tokens/tokens.json`) y oscuro (`tokens/oscuro.json`, tema principal del hub).
+[tokens.md](tokens.md) (en inglés) queda como referencia histórica hasta que José confirme que este núcleo lo reemplaza; la referencia obsoleta a `src/agents/mcp/context-artifact/template.html` se retiró el 2026-12-20.

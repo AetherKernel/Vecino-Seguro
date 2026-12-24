@@ -98,8 +98,15 @@ describe("numeroMarcable", () => {
       .map((h) => h.telefono)
       .sort();
     expect(sinBoton).toEqual(
-      ["+511 01 2831689", "01-", "01-52271664", "01-6196000 - 3149", "051", "ACTUALIZAR"].sort(),
+      ["+511 01 2831689", "01-", "01-52271664", "01-6196000 - 3149", "051"].sort(),
     );
+  });
+
+  it("«ACTUALIZAR» no aparece como teléfono y Ventanilla sigue sin botón de llamar", () => {
+    const textos = HOSPITALES.establecimientos.flatMap((h) => [h.telefono, h.horario, h.direccion]);
+    expect(textos.filter((t) => /actualizar/i.test(t ?? ""))).toEqual([]);
+    const ventanilla = HOSPITALES.establecimientos.find((h) => h.id === "renipress-00007126")!;
+    expect(numeroMarcable(ventanilla.telefono)).toBeNull();
   });
 });
 
@@ -284,6 +291,11 @@ describe("descripcionParaVecino", () => {
     }
     const ninez = HOSPITALES.establecimientos.find((e) => e.id === "renipress-00006216")!;
     expect(descripcionParaVecino(ninez)).not.toMatch(/hospital/i);
+  });
+
+  it("una clínica que el registro clasifica como instituto se llama clínica", () => {
+    const inca = HOSPITALES.establecimientos.find((e) => /clínica del inca/i.test(e.nombre))!;
+    expect(descripcionParaVecino(inca)).toMatch(/^Clínica/);
   });
 
   it("sin institución ni distrito igual dice qué es", () => {
