@@ -50,6 +50,14 @@ describe("textos que dependen del modo de registro", () => {
     expect(fuente).toContain("Hoy solo vemos los avisos guardados en tu teléfono.");
   });
 
+  it("el mapa vacío y «Cerrar sesión» distinguen los dos modos", () => {
+    expect(leer("../components/mapa/MapaReportes.tsx")).toContain(
+      'modoApi: CONFIG.modoRegistro === "api"',
+    );
+    const acceso = leer("../components/cuenta/AccesoGoogle.tsx");
+    expect(acceso).toMatch(/CONFIG\.modoRegistro === "api"\s*\? "Tus reportes siguen en nuestro servidor/);
+  });
+
   it("la pantalla de error no afirma dónde están guardados los reportes", () => {
     expect(leer("./error.tsx")).not.toContain("en este dispositivo");
     expect(leer("./error.tsx")).toContain("Tus reportes siguen guardados.");

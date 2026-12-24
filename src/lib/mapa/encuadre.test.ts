@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CENTRO_LIMA, encuadreInicial } from "./encuadre";
+import { CENTRO_LIMA, encuadreInicial, fijarEncuadre, SIN_DATOS_ENCUADRE } from "./encuadre";
 
 const aviso = (lat: number, lng: number) => ({ coordenada: { lat, lng } });
 
@@ -42,5 +42,27 @@ describe("encuadreInicial", () => {
   it("el zoom queda entre 9 y 14", () => {
     const e = encuadreInicial(null, [aviso(-5, -80), aviso(-18, -70)]);
     expect(e.zoom).toBe(9);
+  });
+});
+
+describe("fijarEncuadre", () => {
+  const yo = { lat: -12.12, lng: -77.03 };
+  const avisos = [aviso(-12.1, -77.0)];
+
+  it("se queda con la primera ubicación: una lectura nueva del GPS no mueve el mapa", () => {
+    const primero = fijarEncuadre(SIN_DATOS_ENCUADRE, { usuario: yo, avisos });
+    expect(primero).toEqual({ usuario: yo, avisos });
+    const segundo = fijarEncuadre(primero, { usuario: { lat: -12.1201, lng: -77.0301 }, avisos });
+    expect(segundo).toBe(primero);
+  });
+
+  it("los avisos y la ubicación pueden llegar en cualquier orden, cada uno una vez", () => {
+    const conAvisos = fijarEncuadre(SIN_DATOS_ENCUADRE, { usuario: null, avisos });
+    const completo = fijarEncuadre(conAvisos, { usuario: yo, avisos: [...avisos, aviso(-11.9, -77)] });
+    expect(completo).toEqual({ usuario: yo, avisos });
+  });
+
+  it("sin nada nuevo devuelve el mismo objeto", () => {
+    expect(fijarEncuadre(SIN_DATOS_ENCUADRE, { usuario: null, avisos: [] })).toBe(SIN_DATOS_ENCUADRE);
   });
 });

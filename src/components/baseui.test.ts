@@ -36,9 +36,23 @@ describe("Base UI (ADR-120)", () => {
 
   it("Base UI se descarga al usarse: la hoja y el buscador son imports dinámicos", () => {
     const mapa = leer("src/components/mapa/MapaReportes.tsx");
-    expect(mapa).toMatch(/dynamic\(\s*\(\) => import\("@\/components\/reportes\/HojaDetalle"\)/);
-    expect(mapa).toMatch(/dynamic\(\(\) => import\("\.\/BuscarDistrito"\)/);
-    expect(mapa).not.toMatch(/^import \{ (HojaDetalle|BuscarDistrito) \}/m);
+    const hoja = leer("src/components/reportes/HojaDetalleBajoDemanda.tsx");
+    expect(hoja).toMatch(/bajoDemanda<.*>\(\s*\(\) => import\("@\/components\/reportes\/HojaDetalle"\)/);
+    expect(mapa).toMatch(/bajoDemanda\(\s*\(\) => import\("\.\/BuscarDistrito"\)/);
+    for (const ruta of [
+      "src/components/mapa/MapaReportes.tsx",
+      "src/components/cuenta/PanelCuenta.tsx",
+      "src/components/reportes/HojaDetalleBajoDemanda.tsx",
+    ]) {
+      expect(leer(ruta), ruta).not.toMatch(/^import .*(reportes\/HojaDetalle|\/BuscarDistrito)"/m);
+    }
+  });
+
+  it("ninguna pantalla usa next/dynamic: si falla una descarga, tumba la página y no reintenta", () => {
+    for (const ruta of ["src/components/mapa/MapaReportes.tsx", "src/components/cuenta/PanelCuenta.tsx"]) {
+      expect(leer(ruta), ruta).not.toContain("next/dynamic");
+      expect(leer(ruta), ruta).toContain('from "@/components/reportes/HojaDetalleBajoDemanda"');
+    }
   });
 
   it("los avisos breves solo existen en Cuenta y no cambian el comportamiento sin proveedor", () => {

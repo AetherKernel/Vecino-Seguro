@@ -94,8 +94,9 @@ describe("Accesibilidad, confirmaciones y honestidad (grupos C y D de QA)", () =
 
   it("el mapa vacío explica qué se ve y distingue «Todo» de una categoría (V1-033)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
-    expect(f).toContain("Todavía no hay avisos de vecinos");
-    expect(f).toContain("filtro === null");
+    expect(f).toContain("textoSinAvisos({");
+    expect(f).toContain("conCategoria: filtro !== null");
+    expect(leer("../lib/mapa/textos.ts")).toContain("Todavía no hay avisos de vecinos");
   });
 
   it("el contacto agregado a mano se etiqueta como simulado (V1-037)", () => {
@@ -165,6 +166,16 @@ describe("Tanda 1 de la segunda vuelta de QA (v2)", () => {
     const f = leer("./cuenta/BorrarCuenta.tsx");
     expect(f).toContain("borrarDatosLocales()");
     expect(leer("./proveedores/AppProvider.tsx")).toContain("debeCrearIdentidad(pathname, idCuenta)");
+  });
+
+  it("al borrar la cuenta se vacía el Círculo en memoria: si no, un latido lo volvía a guardar", () => {
+    expect(leer("./cuenta/BorrarCuenta.tsx")).toMatch(/terminarBorrado\(\{\s*vaciarCirculo,/);
+    const vaciar = leer("./proveedores/CirculoProvider.tsx").match(
+      /const vaciarCirculo = useCallback\([\s\S]*?\n {2}\}, \[\]\);/,
+    )?.[0];
+    for (const parte of ["setContactos([])", "setOtorgamientos([])", "otorgamientosRef.current = []"]) {
+      expect(vaciar).toContain(parte);
+    }
   });
 
   it("el reinicio de demostración solo sale con datos de demostración (V2-002)", () => {

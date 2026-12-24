@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { AccesoRapido } from "@/components/inicio/AccesoRapido";
 import { useApp } from "@/components/proveedores/AppProvider";
@@ -10,20 +9,23 @@ import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { TarjetaSismo } from "@/components/sismos/ListaSismos";
 import { useSismosOficiales } from "@/components/sismos/useSismosOficiales";
 import { Icono } from "@/components/ui/Icono";
+import { bajoDemanda } from "@/components/ui/bajoDemanda";
 import { Aviso } from "@/components/ui/primitivos";
 import { CATEGORIAS } from "@/lib/categorias";
+import { CONFIG } from "@/lib/config";
 import { estadoDeContacto, reporteMasCercano } from "@/lib/circulo";
 import { conexionLenta } from "@/lib/mapa/conexion";
-import { encuadreInicial } from "@/lib/mapa/encuadre";
+import { encuadreInicial, fijarEncuadre, SIN_DATOS_ENCUADRE } from "@/lib/mapa/encuadre";
 import { paletaMapa } from "@/lib/mapa/paleta";
 import { urlEstiloMapa } from "@/lib/mapa/estilo";
 import { cargarMapLibre } from "@/lib/mapa/biblioteca";
 import { precalentarEstilo } from "@/lib/mapa/precarga";
+import { textoSinAvisos } from "@/lib/mapa/textos";
 import { soportaWebGL2 } from "@/lib/mapa/webgl";
-import type { HojaDetalle as TipoHojaDetalle } from "@/components/reportes/HojaDetalle";
+import { HojaDetalle } from "@/components/reportes/HojaDetalleBajoDemanda";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { BotonTrafico } from "./BotonTrafico";
-import type { ContactoEnMapa } from "./tipos";
+import type { ContactoEnMapa, PropsMapa } from "./tipos";
 import { PASOS_PARA_ACTIVAR_UBICACION } from "@/lib/circulo-compartir";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 
@@ -60,20 +62,62 @@ const CargandoMapa = () => {
     </div>
   );
 };
-// La hoja de detalle y el buscador (Base UI) se descargan al usarse: no viajan con la pantalla.
-const HojaDetalle = dynamic(
-  () => import("@/components/reportes/HojaDetalle").then((m) => m.HojaDetalle),
-  { ssr: false },
-) as typeof TipoHojaDetalle;
 
-const BuscarDistrito = dynamic(() => import("./BuscarDistrito").then((m) => m.BuscarDistrito), {
-  ssr: false,
-  loading: () => (
-    <div aria-hidden="true" className="toque rounded-xl border border-borde bg-superficie" />
+/** «No pudimos cargar el mapa»: la lista de abajo no depende de él. */
+function TarjetaFalloMapa({ onReintentar }: { onReintentar: () => void }) {
+  return (
+    <div
+      role="alert"
+      className="tarjeta absolute left-3 right-16 top-1/2 z-[1100] -translate-y-1/2 space-y-2 p-3 text-center"
+    >
+      <p className="text-sm font-semibold text-texto">No pudimos cargar el mapa</p>
+      <p className="text-xs leading-relaxed text-suave">
+        Tus avisos siguen aquí abajo, en la lista. Revisa tu conexión y vuelve a intentar.
+      </p>
+      <button
+        type="button"
+        onClick={onReintentar}
+        className="toque mx-auto rounded-xl bg-marca px-4 text-sm font-semibold text-sobre-marca"
+      >
+        Reintentar
+      </button>
+    </div>
+  );
+}
+
+// El buscador (Base UI) y los dos mapas se descargan al usarse: no viajan con la pantalla. Si una
+// descarga falla se dice en su sitio y se puede reintentar; el resto de la pantalla sigue.
+const BuscarDistrito = bajoDemanda(
+  () => import("./BuscarDistrito").then((m) => m.BuscarDistrito),
+  {
+    cargando: () => (
+      <div aria-hidden="true" className="toque rounded-xl border border-borde bg-superficie" />
+    ),
+    fallo: (_props, { reintentar }) => (
+      <button
+        type="button"
+        onClick={reintentar}
+        className="toque w-full rounded-xl border border-borde bg-superficie px-3 text-left text-sm text-suave"
+      >
+        No pudimos cargar el buscador. Toca para reintentar.
+      </button>
+    ),
+  },
+);
+const opcionesMapa = {
+  cargando: CargandoMapa,
+  fallo: (_props: unknown, { reintentar }: { reintentar: () => void }) => (
+    <TarjetaFalloMapa onReintentar={reintentar} />
   ),
-});
-const MapaMapLibre = dynamic(() => import("./MapaMapLibre"), { ssr: false, loading: CargandoMapa });
-const MapaLeaflet = dynamic(() => import("./MapaLeaflet"), { ssr: false, loading: CargandoMapa });
+};
+const MapaMapLibre = bajoDemanda<PropsMapa>(
+  () => import("./MapaMapLibre").then((m) => m.default),
+  opcionesMapa,
+);
+const MapaLeaflet = bajoDemanda<PropsMapa>(
+  () => import("./MapaLeaflet").then((m) => m.default),
+  opcionesMapa,
+);
 
 export function MapaReportes() {
   const { reportes, cargando, errorRed } = useApp();
@@ -168,9 +212,13 @@ export function MapaReportes() {
 
   // Antes de que la persona mueva el mapa: lo que muestra a la vez los avisos de la red (todos,
   // no los filtrados: filtrar no debe cambiar de distrito) y su ubicación.
+  const [datosEncuadre, setDatosEncuadre] = useState(SIN_DATOS_ENCUADRE);
+  useEffect(() => {
+    setDatosEncuadre((previo) => fijarEncuadre(previo, { usuario: posicionUsuario, avisos: reportes }));
+  }, [posicionUsuario, reportes]);
   const inicial = useMemo(
-    () => encuadreInicial(posicionUsuario, reportes),
-    [posicionUsuario, reportes],
+    () => encuadreInicial(datosEncuadre.usuario, datosEncuadre.avisos),
+    [datosEncuadre],
   );
 
   const centro = useMemo<Coordenada>(() => {
@@ -263,25 +311,12 @@ export function MapaReportes() {
         )}
 
         {falloBase ? (
-          <div
-            role="alert"
-            className="tarjeta absolute left-3 right-16 top-1/2 z-[1100] -translate-y-1/2 space-y-2 p-3 text-center"
-          >
-            <p className="text-sm font-semibold text-texto">No pudimos cargar el mapa</p>
-            <p className="text-xs leading-relaxed text-suave">
-              Tus avisos siguen aquí abajo, en la lista. Revisa tu conexión y vuelve a intentar.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setFalloBase(false);
-                setReintentos((n) => n + 1);
-              }}
-              className="toque mx-auto rounded-xl bg-marca px-4 text-sm font-semibold text-sobre-marca"
-            >
-              Reintentar
-            </button>
-          </div>
+          <TarjetaFalloMapa
+            onReintentar={() => {
+              setFalloBase(false);
+              setReintentos((n) => n + 1);
+            }}
+          />
         ) : null}
 
         {/*
@@ -436,11 +471,13 @@ export function MapaReportes() {
         ) : visibles.length === 0 ? (
           errorRed ? null : (
             <p className="py-8 text-center text-sm leading-relaxed text-tenue">
-              {filtro === null
-                ? sismos.noDisponible
-                  ? "Todavía no hay avisos de vecinos. Por ahora ves los que guardaste en este teléfono; cuando la red compartida esté activa, los de tu zona aparecerán aquí."
-                  : "Todavía no hay avisos de vecinos. Por ahora ves los que guardaste en este teléfono y los sismos del IGP; cuando la red compartida esté activa, los de tu zona aparecerán aquí."
-                : "No hay avisos de esta categoría todavía."}
+              {textoSinAvisos({
+                hayAvisos: reportes.length > 0,
+                conCategoria: filtro !== null,
+                conPeriodo: rango !== "todo",
+                modoApi: CONFIG.modoRegistro === "api",
+                sinSismos: sismos.noDisponible,
+              })}
             </p>
           )
         ) : (
