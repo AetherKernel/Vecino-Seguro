@@ -10,6 +10,7 @@ import { Icono } from "@/components/ui/Icono";
 import { SimboloMarca } from "@/components/ui/SimboloMarca";
 import { LogoGoogle } from "@/components/ui/LogoGoogle";
 import { rutaRequiereSesion } from "@/lib/acceso";
+import { AVISO_COMPLEMENTA } from "@/lib/emergencias";
 
 /**
  * Puerta de acceso — aviso con boton, no porton ni redireccion muda (ADR-048).
@@ -132,7 +133,7 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
               className="flex items-start gap-2.5 rounded-xl border border-alerta/40 bg-alerta/10 p-3"
             >
               <Icono nombre="alerta" className="mt-0.5 h-4 w-4 shrink-0 text-alerta" />
-              <p className="text-xs leading-relaxed text-texto/90">{error}</p>
+              <p className="text-base leading-relaxed text-texto/90">{error}</p>
             </div>
           </div>
         ) : null}
@@ -157,9 +158,12 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
       </span>
 
       <h1 className="mt-4 text-xl font-semibold tracking-tight text-texto">{copy.titulo}</h1>
-      <p className="mt-2 text-sm leading-relaxed text-suave">{copy.bajada}</p>
+      {/* Los números van antes que la explicación: con letra grande quedaban muy abajo. */}
+      {pathname === "/reportar" ? <LlamadaUrgente className="mt-4" /> : null}
 
-      {pathname === "/reportar" ? <LlamadaUrgente className="mt-5" /> : null}
+      <p className={`${pathname === "/reportar" ? "mt-5" : "mt-2"} text-base leading-relaxed text-suave`}>
+        {copy.bajada}
+      </p>
 
       <div className="mt-5 space-y-3">
         {error ? (
@@ -168,7 +172,7 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
             className="flex items-start gap-2.5 rounded-xl border border-alerta/40 bg-alerta/10 p-3"
           >
             <Icono nombre="alerta" className="mt-0.5 h-4 w-4 shrink-0 text-alerta" />
-            <p className="text-xs leading-relaxed text-texto/90">{error}</p>
+            <p className="text-base leading-relaxed text-texto/90">{error}</p>
           </div>
         ) : null}
 
@@ -193,9 +197,10 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
           Volver al inicio
         </BotonEnlace>
 
-        <p className="text-center text-xs leading-relaxed text-tenue">
+        <p className="text-center text-base leading-relaxed text-tenue">
           Tu correo no se publica ni se comparte con la red. La red solo ve tu alias.
         </p>
+        <p className="text-center text-base leading-relaxed text-suave">{AVISO_COMPLEMENTA}</p>
       </div>
     </div>
   );

@@ -25,7 +25,8 @@ export function TarjetaReporte({
         activo ? "border-marca/50" : ""
       }`}
     >
-      <div className="flex items-start gap-3">
+      {/* Con letra grande el texto baja debajo del icono, y sus pastillas caben en la tarjeta (V2-078). */}
+      <div className="flex flex-wrap items-start gap-3">
         <span
           className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg"
           style={{ backgroundColor: tinte(categoria.color, 12), color: categoria.color }}
@@ -33,8 +34,8 @@ export function TarjetaReporte({
           <Icono nombre={categoria.icono} className="h-4 w-4" />
         </span>
 
-        <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 text-sm leading-snug text-texto">{reporte.descripcion || categoria.nombre}</p>
+        <div className="min-w-[min(100%,9rem)] flex-1">
+          <p className="line-clamp-2 text-base leading-snug text-texto">{reporte.descripcion || categoria.nombre}</p>
 
           <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-tenue">
             <span>{reporte.zonaNombre}</span>

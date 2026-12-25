@@ -1,6 +1,6 @@
 "use client";
 
-import { TELEFONOS_EMERGENCIA } from "@/lib/emergencias";
+import { AVISO_COMPLEMENTA, TELEFONOS_EMERGENCIA } from "@/lib/emergencias";
 
 /**
  * Ultima red de seguridad: se activa cuando falla el propio layout raiz.
@@ -82,7 +82,7 @@ export default function ErrorGlobal({
             Recarga la página. Si sigue igual, cierra y vuelve a abrir el navegador.
           </p>
           {error.digest ? (
-            <p style={{ color: "#97a3bc", fontSize: "0.6875rem", marginTop: "0.75rem" }}>
+            <p style={{ color: "#97a3bc", fontSize: "0.75rem", marginTop: "0.75rem" }}>
               ref: {error.digest}
             </p>
           ) : null}
@@ -103,6 +103,9 @@ export default function ErrorGlobal({
           >
             Reintentar
           </button>
+          <p style={{ color: "#c8d2e3", fontSize: "0.875rem", marginTop: "1rem" }}>
+            {AVISO_COMPLEMENTA}
+          </p>
         </div>
       </body>
     </html>

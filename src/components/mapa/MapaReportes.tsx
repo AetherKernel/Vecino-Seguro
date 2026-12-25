@@ -79,8 +79,8 @@ function TarjetaFalloMapa({ fallos, onReintentar }: { fallos: number; onReintent
       data-fallo-mapa=""
       className="tarjeta relative z-[1100] mb-2 ml-3 mr-16 mt-[calc(88px+1.875rem)] space-y-2 self-center p-3 text-center [@media(max-height:500px)]:mt-[calc(44px+1rem)]"
     >
-      <p className="text-sm font-semibold text-texto">No pudimos cargar el mapa</p>
-      <p className="text-xs leading-relaxed text-suave">
+      <p className="text-base font-semibold text-texto">No pudimos cargar el mapa</p>
+      <p className="text-base leading-relaxed text-suave">
         {textoFalloMapa({ fallos, sinConexion })}
       </p>
       <BotonReintento fallos={fallos} reintentar={onReintentar} className="mx-auto" />
@@ -478,7 +478,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
 
         {ligeroPorRed && motor === "leaflet" ? (
           <div className="flex items-center justify-between gap-3 border-b border-borde px-4 py-2 lg:border-b-0 lg:border-t">
-            <p className="text-xs leading-snug text-suave">
+            <p className="text-base leading-snug text-suave">
               Mapa ligero: tu conexión es lenta o tienes el ahorro de datos activado.
             </p>
             <Boton
@@ -534,12 +534,13 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             ) : null}
             {lista === "avisos" ? (
               <>
-                <div className="flex items-center justify-between gap-3">
+                {/* Con letra grande no caben al lado: «Cuenta» baja de línea en vez de ensanchar la página (V2-078). */}
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <h2 className="etiqueta-seccion">
                     {visibles.length} reporte{visibles.length === 1 ? "" : "s"}
                     {rango !== "todo" ? ` · ${RANGOS_FECHA.find((r) => r.id === rango)?.etiqueta}` : ""}
                   </h2>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {reportes.some((r) => r.esSemilla) ? (
                       <span className="text-xs text-tenue">Incluye datos sembrados de demo</span>
                     ) : null}

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import ErrorApp from "@/app/error";
 import ErrorGlobal from "@/app/global-error";
 import NoEncontrado from "@/app/not-found";
-import { TELEFONOS_EMERGENCIA } from "@/lib/emergencias";
+import { AVISO_COMPLEMENTA, TELEFONOS_EMERGENCIA } from "@/lib/emergencias";
 import { LlamadaUrgente } from "./LlamadaUrgente";
 
 /**
@@ -58,6 +58,9 @@ describe("105, 116 y 106 donde alguien en peligro puede quedarse sin salida", ()
     // Va antes del boton de Google y solo en /reportar.
     expect(puerta).toMatch(/pathname === "\/reportar" \? <LlamadaUrgente/);
     expect(puerta.indexOf("<LlamadaUrgente")).toBeLessThan(puerta.indexOf("Continuar con Google"));
+    // Justo tras el título y antes de la explicación, para verse antes con letra grande.
+    expect(puerta).toMatch(/\{copy\.titulo\}<\/h1>\s*(?:\{\/\*[^*]*\*\/\}\s*)?\{pathname === "\/reportar" \? <LlamadaUrgente/);
+    expect(puerta.indexOf("<LlamadaUrgente")).toBeLessThan(puerta.indexOf("{copy.bajada}"));
   });
 
   it("la puerta de Términos los muestra justo tras el título, sin depender de aceptar nada", () => {
@@ -116,5 +119,36 @@ describe("105, 116 y 106 con letra grande y en un celular (V2-024, 025, 027)", (
     const fuente = leer("../../app/not-found.tsx");
     expect(fuente).toContain("El enlace está roto o la pantalla se movió.");
     expect(fuente).not.toMatch(/esta roto|se movio/);
+  });
+});
+
+describe("aviso obligatorio del núcleo de diseño", () => {
+  it("dice lo mismo que docs/design-system/DESIGN.md, letra por letra", () => {
+    expect(leer("../../../docs/design-system/DESIGN.md")).toContain(`"${AVISO_COMPLEMENTA}"`);
+  });
+
+  it("está en Inicio, al pie de todas las páginas, en las dos puertas y en las pantallas sin app", () => {
+    for (const ruta of [
+      "../../app/page.tsx",
+      "../navegacion/PieLegal.tsx",
+      "../acceso/PuertaAcceso.tsx",
+      "../consentimiento/PuertaConsentimiento.tsx",
+      "../../app/global-error.tsx",
+    ])
+      expect(leer(ruta), ruta).toContain("{AVISO_COMPLEMENTA}");
+    expect(leer("../../../public/sin-conexion.html")).toContain(AVISO_COMPLEMENTA);
+  });
+
+  it("va después de los tres números y no los empuja", () => {
+    for (const [ruta, numeros] of [
+      ["../../app/page.tsx", "<LlamarEmergencia />"],
+      ["../acceso/PuertaAcceso.tsx", "<LlamadaUrgente"],
+      ["../consentimiento/PuertaConsentimiento.tsx", "<LlamadaUrgente"],
+    ] as const) {
+      const donde = leer(ruta).indexOf(numeros);
+      // Sin los números, `indexOf` da -1 y también sería «antes».
+      expect(donde, ruta).toBeGreaterThanOrEqual(0);
+      expect(donde, ruta).toBeLessThan(leer(ruta).indexOf("{AVISO_COMPLEMENTA}"));
+    }
   });
 });

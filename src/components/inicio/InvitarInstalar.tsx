@@ -107,8 +107,8 @@ export function InvitarInstalar() {
         <Icono nombre="inicio" className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1">
-        <h3 className="text-sm font-semibold text-texto">{titulo}</h3>
-        <p className="mt-0.5 text-xs leading-relaxed text-suave">{texto}</p>
+        <h3 className="text-base font-semibold text-texto">{titulo}</h3>
+        <p className="mt-0.5 text-base leading-relaxed text-suave">{texto}</p>
         <FilaBotones className="mt-3">
           <Boton
             onClick={cerrar}

@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Icono } from "@/components/ui/Icono";
 import { useRecargaSegura } from "@/components/ui/useRecargaSegura";
 import { esFalloDeDescarga } from "@/lib/fallo-descarga";
+
+/** Cuándo se pidió el último reintento: si la pantalla vuelve a fallar, esta se monta de nuevo sin memoria. */
+let ultimoIntento = 0;
 
 /**
  * Frontera de error de la app.
@@ -24,10 +27,22 @@ export default function ErrorApp({
   const sinDescargar = esFalloDeDescarga(error);
   const { estado, recargar } = useRecargaSegura();
 
+  const probando = estado === "probando";
+  const boton = useRef<HTMLButtonElement>(null);
+
+  // Quien usa teclado o lector de pantalla no pierde el lugar (V2-077): si el reintento sale bien,
+  // el foco queda en el contenido; si vuelve a fallar, regresa al botón.
   const reintentar = () => {
-    if (sinDescargar) recargar();
-    else reset();
+    if (probando) return;
+    if (sinDescargar) return recargar();
+    ultimoIntento = Date.now();
+    document.getElementById("contenido")?.focus({ preventScroll: true });
+    reset();
   };
+
+  useEffect(() => {
+    if (Date.now() - ultimoIntento < 2_000) boton.current?.focus({ preventScroll: true });
+  }, []);
 
   useEffect(() => {
     // En Vercel esto queda en los logs de runtime del deploy.
@@ -46,7 +61,7 @@ export default function ErrorApp({
       <LlamadaUrgente className="mt-4 w-full max-w-xs text-left" />
       <p className="mt-1.5 max-w-xs text-sm leading-relaxed text-suave">
         {sinDescargar
-          ? "Parece que falló la conexión. Tus reportes siguen guardados. Cuando tengas internet, toca «Reintentar»."
+          ? "Puede que la app se haya actualizado o que fallara la conexión. Toca «Reintentar» para recargarla. Tus reportes siguen guardados."
           : "Tus reportes siguen guardados. Puedes reintentar sin perder nada."}
       </p>
       <p role="status" className="mt-1.5 max-w-xs text-sm font-medium text-ambar">
@@ -57,8 +72,9 @@ export default function ErrorApp({
       ) : null}
 
       <FilaBotones className="mt-6 w-full max-w-xs">
-        <Boton variante="secundario" onClick={reintentar} cargando={estado === "probando"}>
-          {estado === "probando" ? "Probando…" : "Reintentar"}
+        {/* No se apaga mientras prueba: un botón `disabled` suelta el foco. */}
+        <Boton ref={boton} variante="secundario" onClick={reintentar} aria-disabled={probando}>
+          {probando ? "Probando…" : "Reintentar"}
         </Boton>
         <BotonEnlace
           href="/"

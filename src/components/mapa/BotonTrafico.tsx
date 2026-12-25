@@ -27,7 +27,7 @@ export function BotonTrafico({ centroBuscado = null }: { centroBuscado?: Coorden
         <Icono nombre="mapa" className="h-4 w-4" />
         Ver el tráfico en Google Maps
       </BotonEnlace>
-      <p className="mt-1.5 text-xs leading-relaxed text-tenue">
+      <p className="mt-1.5 text-base leading-relaxed text-tenue">
         Se abre en otra página de Google. Desde aquí solo va el centro de tu distrito, no tu
         ubicación exacta.
       </p>

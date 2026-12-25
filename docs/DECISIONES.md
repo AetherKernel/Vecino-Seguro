@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**96 decisiones registradas · 51 esperan validacion humana**
+**97 decisiones registradas · 52 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -61,6 +61,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-142 | Con poco alto para el tamaño de la letra, «Publicar» deja de ir pegado abajo y queda al final del paso | Confirmar en un teléfono, con la letra al máximo, que se entiende que hay que bajar para publicar. Cambia en parte ADR-029. |
 | ADR-135 | La app toma del núcleo los bordes, los espacios y los títulos, y una prueba la compara con sus tokens | José: mirar en Ensayo si te gustan las esquinas más cerradas y los títulos más gruesos, y que «Rectos», «Suaves» y «Redondos» se distingan en Crear mi estilo. |
 | ADR-136 | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | José: mirar en Ensayo, en un teléfono Android y en un iPhone, si te gustan los títulos con Archivo y si se nota el cambio de letra al abrir la app por primera vez. |
+| ADR-141 | El sismo reciente sale en Inicio como una franja con el lugar ya reservado, y la pregunta se abre al tocarla | José: confirmar que está bien que la pregunta «¿Cómo lo sentiste?» quede a un toque y que la franja reemplace la frase de presentación mientras dura la alerta (una hora). |
 
 ## Indice
 
@@ -162,6 +163,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-135](#adr-135) | La app toma del núcleo los bordes, los espacios y los títulos, y una prueba la compara con sus tokens | IA+Humano | propuesta | alta | Producto y UX |
 | [ADR-136](#adr-136) | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | IA+Humano | propuesta | alta | Producto y UX |
 | [ADR-137](#adr-137) | Al cambiar de pantalla el contenido entra con un fundido corto, puesto por una plantilla de Next | IA+Humano | propuesta | alta | Producto y UX |
+| [ADR-141](#adr-141) | El sismo reciente sale en Inicio como una franja con el lugar ya reservado, y la pregunta se abre al tocarla | IA+Humano | propuesta | alta | Producto y UX |
 
 ---
 
@@ -3252,3 +3254,38 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Sirve a.** Producto y UX
 
 **Evidencia en el codigo.** `src/app/template.tsx`, `src/app/globals.css`, `src/components/movimiento-y-peligro.test.ts`
+
+---
+
+## ADR-141
+
+### El sismo reciente sale en Inicio como una franja con el lugar ya reservado, y la pregunta se abre al tocarla
+
+`2026-12-24` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** La tarjeta del IGP (ADR-042) llega después de pintar Inicio y empujaba todo unos 270 px. En un teléfono de 320 px, quien iba a tocar «Reportar un aviso» marcaba «Moderado» en «¿Cómo lo sentiste?», y esa respuesta no se puede corregir ahí (V2-079).
+
+**Alternativas descartadas.**
+
+- *Reservar siempre el alto de la tarjeta completa* — Casi nunca hay un sismo reciente y cercano: serían unos 270 px vacíos antes de «Reportar» y de los números de emergencia.
+- *Ponerla más abajo, después de los números de emergencia* — Quedaría fuera de la primera pantalla y seguiría moviendo los hospitales y sus botones de llamar.
+- *Mostrarla flotando sobre la pantalla* — Taparía botones y recibiría justo los toques que se quieren evitar.
+- *No aceptar toques durante el primer segundo* — El contenido igual se movería y «Reportar» quedaría en otro sitio al volver a tocar.
+
+**Decision.** La franja ocupa el lugar de la presentación de Inicio, encima de «Reportar un aviso». HuecoDeLaAlarma guarda desde el primer dibujo el alto de la franja con sus textos más largos, así que al llegar el dato no se mueve nada. Dice magnitud, que el dato es del IGP, hace cuánto y a qué distancia; al tocarla se abren la referencia y los cinco niveles. Al responder, o si llega otro sismo con la franja abierta, guarda el alto que tenía hasta que se vuelva a tocar; el sismo nuevo sale cerrado. Sigue vibrando una vez por sismo y anunciándose al lector de pantalla.
+
+**Consecuencias.**
+
+- Responder cómo se sintió pide un toque más, y pueden llegar menos respuestas.
+- Mientras hay alerta no se lee la frase de presentación de Inicio.
+- Al abrirla sí empuja lo de abajo, pero porque la persona lo pidió.
+- Después de responder queda un espacio vacío en la franja hasta cerrarla.
+- Si cambian los textos de la franja hay que revisar los del hueco: comparten clases, no contenido.
+
+**Costo de revertir.** Bajo: volver a poner la tarjeta abierta en AlarmaSismo.tsx y su sección en page.tsx.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `src/components/sismos/AlarmaSismo.tsx`, `src/app/page.tsx`, `src/components/sismos/alarma-sismo.test.ts`
+
+> **Necesita decision humana:** José: confirmar que está bien que la pregunta «¿Cómo lo sentiste?» quede a un toque y que la franja reemplace la frase de presentación mientras dura la alerta (una hora).
