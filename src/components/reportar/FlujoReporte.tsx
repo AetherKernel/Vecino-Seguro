@@ -328,7 +328,7 @@ export function FlujoReporte() {
             </span>
             <span className="min-w-[min(100%,9rem)] flex-1 [overflow-wrap:break-word]">
               <span className="block text-base font-semibold text-texto">{c.nombre}</span>
-              <span className="mt-0.5 block text-base leading-relaxed text-suave">
+              <span className="mt-0.5 block text-sm leading-relaxed text-suave">
                 {c.descripcionCorta}
               </span>
               <span className="mt-1.5 block text-sm leading-relaxed text-tenue">{c.ejemplos}</span>

@@ -158,9 +158,12 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
       </span>
 
       <h1 className="mt-4 text-xl font-semibold tracking-tight text-texto">{copy.titulo}</h1>
-      <p className="mt-2 text-base leading-relaxed text-suave">{copy.bajada}</p>
+      {/* Los números van antes que la explicación: con letra grande quedaban muy abajo. */}
+      {pathname === "/reportar" ? <LlamadaUrgente className="mt-4" /> : null}
 
-      {pathname === "/reportar" ? <LlamadaUrgente className="mt-5" /> : null}
+      <p className={`${pathname === "/reportar" ? "mt-5" : "mt-2"} text-base leading-relaxed text-suave`}>
+        {copy.bajada}
+      </p>
 
       <div className="mt-5 space-y-3">
         {error ? (

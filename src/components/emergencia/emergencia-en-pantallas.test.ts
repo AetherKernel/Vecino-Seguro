@@ -58,6 +58,9 @@ describe("105, 116 y 106 donde alguien en peligro puede quedarse sin salida", ()
     // Va antes del boton de Google y solo en /reportar.
     expect(puerta).toMatch(/pathname === "\/reportar" \? <LlamadaUrgente/);
     expect(puerta.indexOf("<LlamadaUrgente")).toBeLessThan(puerta.indexOf("Continuar con Google"));
+    // Justo tras el título y antes de la explicación, para verse antes con letra grande.
+    expect(puerta).toMatch(/\{copy\.titulo\}<\/h1>\s*(?:\{\/\*[^*]*\*\/\}\s*)?\{pathname === "\/reportar" \? <LlamadaUrgente/);
+    expect(puerta.indexOf("<LlamadaUrgente")).toBeLessThan(puerta.indexOf("{copy.bajada}"));
   });
 
   it("la puerta de Términos los muestra justo tras el título, sin depender de aceptar nada", () => {
