@@ -1,19 +1,12 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
-import { focoLibre, fueUnToque } from "@/lib/foco-aviso";
+import type { ReactNode } from "react";
 import { Boton, type VarianteBoton } from "./Boton";
 import { useRecargaSegura } from "./useRecargaSegura";
-
-/** El último reintento y dónde quedó el foco: si la parte vuelve a fallar, el botón es uno nuevo, sin memoria. */
-let ultimo: { en: number; refugio: HTMLElement | null } | null = null;
 
 /**
  * «Reintentar» para una parte que no cargó. Si ya falló más de una vez suele ser una versión nueva
  * de la app, y entonces ofrece recargar la página, pero solo cuando hay red.
- *
- * Quien usa teclado o lector de pantalla no pierde el lugar (V2-077): mientras se vuelve a pedir, el
- * foco espera en el panel o en `#contenido`, y si falla otra vez regresa al botón.
  */
 export function BotonReintento({
   fallos,
@@ -33,29 +26,15 @@ export function BotonReintento({
   const { estado, recargar } = useRecargaSegura();
   const toca = fallos > 1;
   const probando = estado === "probando";
-  const boton = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    const previo = ultimo;
-    ultimo = null;
-    if (!previo || !fueUnToque(previo.en, Date.now())) return;
-    // Si la persona ya siguió con otra cosa, no se le quita el foco.
-    if (focoLibre(document) || document.activeElement === previo.refugio) boton.current?.focus({ preventScroll: true });
-  }, []);
-
   const tocar = () => {
     if (probando) return;
-    if (toca) return recargar();
-    const refugio = boton.current?.closest<HTMLElement>('[tabindex="-1"]') ?? null;
-    ultimo = { en: Date.now(), refugio };
-    refugio?.focus({ preventScroll: true });
-    reintentar();
+    if (toca) recargar();
+    else reintentar();
   };
-
   return (
     <>
-      {/* No se apaga mientras prueba: un botón `disabled` suelta el foco. */}
-      <Boton ref={boton} variante={variante} onClick={tocar} aria-disabled={probando} className={className}>
+      {/* No se apaga mientras prueba: un botón `disabled` suelta el foco (V2-077). */}
+      <Boton variante={variante} onClick={tocar} aria-disabled={probando} className={className}>
         {probando ? "Probando…" : toca ? textoRecargar : textoReintentar}
       </Boton>
       {toca ? (

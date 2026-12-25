@@ -29,7 +29,7 @@ export function EstadoVacio({ icono, children }: { icono: NombreIcono; children:
   return (
     <div className="flex flex-col items-center gap-4 px-4 py-8 text-center">
       <CeldaVacia icono={icono} />
-      <p className="text-sm leading-relaxed text-tenue">{children}</p>
+      <p className="text-base leading-relaxed text-tenue">{children}</p>
     </div>
   );
 }

@@ -31,8 +31,8 @@ export function HospitalesCercanos() {
   return (
     <Tarjeta como="div" className="space-y-3">
       <div>
-        <h3 className="text-sm font-semibold text-texto">Hospitales y clínicas cerca</h3>
-        <p className="mt-0.5 text-xs leading-relaxed text-suave">
+        <h3 className="text-base font-semibold text-texto">Hospitales y clínicas cerca</h3>
+        <p className="mt-0.5 text-base leading-relaxed text-suave">
           Calculado en tu teléfono: tu ubicación no se envía a nadie.
         </p>
       </div>
@@ -49,7 +49,7 @@ export function HospitalesCercanos() {
             {estado === "buscando" ? "Buscando tu ubicación…" : "Mostrar los más cercanos"}
           </Boton>
           {estado === "denegada" ? (
-            <p className="text-xs leading-relaxed text-tenue">
+            <p className="text-base leading-relaxed text-tenue">
               El permiso de ubicación está bloqueado en tu navegador. Puedes activarlo desde el
               candado de la barra de direcciones.
             </p>
@@ -59,7 +59,7 @@ export function HospitalesCercanos() {
         <ListaCercanos cercanos={cercanos} />
       )}
 
-      <p className="text-xs leading-relaxed text-tenue">
+      <p className="text-base leading-relaxed text-tenue">
         {HOSPITALES.aviso} El horario puede estar desactualizado o incompleto. Fuentes:
       </p>
       <ul className="text-xs text-tenue">
@@ -92,17 +92,17 @@ export function ListaCercanos({ cercanos }: { cercanos: Cercano[] }) {
         return (
           <li key={e.id} className="space-y-1.5 py-3 first:pt-0 last:pb-0">
             <div className="flex items-start justify-between gap-3">
-              <p className="min-w-0 text-sm font-medium leading-snug text-texto">{e.nombre}</p>
+              <p className="min-w-0 text-base font-medium leading-snug text-texto">{e.nombre}</p>
               <span className="shrink-0 text-xs font-semibold tabular-nums text-marca">
                 {formatearDistancia(distanciaM)}
               </span>
             </div>
-            <p className="text-xs leading-relaxed text-tenue">{descripcionParaVecino(e)}</p>
-            {horario ? <p className="text-xs leading-relaxed text-suave">{horario}</p> : null}
+            <p className="text-sm leading-relaxed text-tenue">{descripcionParaVecino(e)}</p>
+            {horario ? <p className="text-base leading-relaxed text-suave">{horario}</p> : null}
             {porConfirmar ? (
               <a
                 href="tel:106"
-                className="toque flex items-center text-xs leading-relaxed text-suave"
+                className="toque flex items-center text-base leading-relaxed text-suave"
               >
                 <span>
                   {porConfirmar} En una emergencia,{" "}
@@ -111,7 +111,7 @@ export function ListaCercanos({ cercanos }: { cercanos: Cercano[] }) {
               </a>
             ) : null}
             {anexo ? (
-              <p className="text-xs leading-relaxed text-suave">Al llamar, marca el anexo {anexo}.</p>
+              <p className="text-base leading-relaxed text-suave">Al llamar, marca el anexo {anexo}.</p>
             ) : null}
             <FilaBotones>
               {marcable ? (

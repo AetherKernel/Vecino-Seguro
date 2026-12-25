@@ -59,8 +59,8 @@ export function MiZona() {
     return (
       <Tarjeta como="div" className="space-y-3">
         <div>
-          <h3 className="text-sm font-semibold text-texto">¿En qué distrito vives?</h3>
-          <p className="mt-0.5 text-xs leading-relaxed text-suave">
+          <h3 className="text-base font-semibold text-texto">¿En qué distrito vives?</h3>
+          <p className="mt-0.5 text-base leading-relaxed text-suave">
             Así te mostramos los avisos de tu zona. Se guarda solo en tu teléfono.
           </p>
         </div>
@@ -95,12 +95,12 @@ export function MiZona() {
           {estado === "buscando" && quiereGps ? "Buscando tu ubicación…" : "Usar mi ubicación"}
         </button>
         {estado === "denegada" && quiereGps ? (
-          <p className="text-xs leading-relaxed text-tenue">
+          <p className="text-base leading-relaxed text-tenue">
             Tu navegador no nos dejó usar la ubicación. Elige tu distrito de la lista.
           </p>
         ) : null}
         {fueraDeLima ? (
-          <p className="text-xs leading-relaxed text-tenue">
+          <p className="text-base leading-relaxed text-tenue">
             Todavía no cubrimos tu ciudad. {CONFIG.haySismos ? "Los sismos y los" : "Los"} teléfonos de
             emergencia sí funcionan.
           </p>
@@ -124,7 +124,7 @@ export function MiZona() {
     <Tarjeta como="div" className="space-y-2">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-texto">Tu zona: {distrito}</h3>
+          <h3 className="text-base font-semibold text-texto">Tu zona: {distrito}</h3>
           <p className="text-xs text-tenue">
             Últimos 7 días ·{" "}
             {CONFIG.modoRegistro === "api" ? "avisos de la red de vecinos" : "datos de este teléfono"}
@@ -144,7 +144,7 @@ export function MiZona() {
       ) : (
         <div className="space-y-1">
           {frases.map((frase) => (
-            <p key={frase} className="text-sm leading-relaxed text-texto">
+            <p key={frase} className="text-base leading-relaxed text-texto">
               {frase}
             </p>
           ))}
@@ -152,7 +152,7 @@ export function MiZona() {
       )}
 
       {resumen && resumen.total === 0 && !cargando ? (
-        <p className="text-xs leading-relaxed text-suave">
+        <p className="text-base leading-relaxed text-suave">
           {CONFIG.modoRegistro === "api"
             ? "No hay avisos de vecinos en tu zona en los últimos 7 días."
             : "Hoy solo vemos los avisos guardados en tu teléfono."}{" "}
@@ -160,7 +160,7 @@ export function MiZona() {
         </p>
       ) : null}
 
-      <p className="text-xs leading-relaxed text-tenue">
+      <p className="text-base leading-relaxed text-tenue">
         Mostramos tu distrito. No sabemos en qué cuadra estás.
       </p>
 

@@ -200,7 +200,7 @@ describe("las pantallas no usan un punto viejo sin decirlo", () => {
 
   it("con un punto en pantalla siempre se ve su margen, también mientras busca otro (V2-073)", () => {
     // El «Buscando…» que reemplaza a la tarjeta sale solo si no hay ningún punto.
-    expect(flujo).toMatch(/\) : buscando \? \(\s*<p className="text-sm text-suave">Buscando tu ubicación…<\/p>/);
+    expect(flujo).toMatch(/\) : buscando \? \(\s*<p className="text-base text-suave">Buscando tu ubicación…<\/p>/);
     expect(flujo).toContain("const esperaPunto = coordenada !== null && esperaMejorPunto(buscando, precisionM);");
     expect(flujo).toMatch(/\{esperaPunto \? \([\s\S]{0,300}margen de ±\{Math\.round\(precisionM \?\? 0\)\} m[\s\S]{0,900}Usar este punto/);
     expect(flujo).toContain('"Buscando un punto más exacto…"');

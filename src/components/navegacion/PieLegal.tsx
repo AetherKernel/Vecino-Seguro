@@ -19,7 +19,7 @@ const ENLACES_LEGALES = [
 export function PieLegal() {
   return (
     <>
-      <p className="mt-4 text-center text-sm leading-relaxed text-suave">{AVISO_COMPLEMENTA}</p>
+      <p className="mt-4 text-center text-base leading-relaxed text-suave">{AVISO_COMPLEMENTA}</p>
       <nav aria-label="Legal" className="mt-2 flex flex-wrap justify-center gap-x-4">
         {ENLACES_LEGALES.map((e) => (
           <BotonEnlace key={e.href} href={e.href} variante="texto">

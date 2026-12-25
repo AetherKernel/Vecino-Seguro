@@ -184,8 +184,8 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
               </Aviso>
             </div>
           ) : null}
-          <p className="text-sm font-medium text-texto">¿A quién quieres cuidar?</p>
-          <p className="text-xs leading-relaxed text-suave">
+          <p className="text-base font-medium text-texto">¿A quién quieres cuidar?</p>
+          <p className="text-base leading-relaxed text-suave">
             Genera un código y muéstraselo (o mándale el enlace). Cuando lo acepte, esa
             persona decide por cuánto tiempo te comparte su ubicación.
           </p>
@@ -222,14 +222,14 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
             </Boton>
           </FilaBotones>
           {canalApagado ? (
-            <p id="motivo-sin-canal" className="text-xs leading-relaxed text-tenue">
+            <p id="motivo-sin-canal" className="text-base leading-relaxed text-tenue">
               «Generar código» está apagado porque el Círculo todavía no funciona en esta versión.
             </p>
           ) : null}
         </>
       ) : (
         <>
-          <p className="text-sm font-medium text-texto">
+          <p className="text-base font-medium text-texto">
             Muéstrale este código a {nombre.trim()}
           </p>
           {qr ? (
@@ -239,7 +239,7 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
               className="mx-auto w-56 rounded-xl bg-white p-2"
             />
           ) : null}
-          <p className="text-center text-xs leading-relaxed text-tenue">
+          <p className="text-center text-base leading-relaxed text-tenue">
             La clave del cifrado viaja dentro del código, nunca por nuestro servidor.
             Sirve durante 24 horas. Quien lo acepte elige por cuánto tiempo comparte — y puede
             cortar cuando quiera.
@@ -379,7 +379,7 @@ function LeerCodigo({
 
   return (
     <Tarjeta como="div" className="space-y-3">
-      <p className="text-sm font-medium text-texto">Leer el código de alguien</p>
+      <p className="text-base font-medium text-texto">Leer el código de alguien</p>
 
       {/* Siempre montado: el arreglo de la camara depende de que el ref exista ANTES
           de escanear. Oculto no ocupa sitio ni pide nada. */}
@@ -464,14 +464,14 @@ function Consentimiento({
 
   return (
     <Tarjeta como="div" className="space-y-3 border-marca/30">
-      <p className="text-sm font-medium text-texto">
+      <p className="text-base font-medium text-texto">
         <span className="font-mono text-marca">{invitacion.alias}</span> quiere ver tu ubicación
       </p>
-      <p className="text-sm leading-relaxed text-texto">
+      <p className="text-base leading-relaxed text-texto">
         <span className="font-mono text-marca">{invitacion.alias}</span> {TEXTO_UBICACION_EXACTA}
       </p>
-      <p className="text-sm leading-relaxed text-texto">{TEXTO_UBICACION_CIRCULO}</p>
-      <p className="text-xs leading-relaxed text-suave">
+      <p className="text-base leading-relaxed text-texto">{TEXTO_UBICACION_CIRCULO}</p>
+      <p className="text-base leading-relaxed text-suave">
         Si aceptas, tu posición viajará cifrada y solo esa persona podrá abrirla. Tú eliges
         por cuánto tiempo, y puedes cortar cuando quieras con &ldquo;Dejar de
         compartir&rdquo;, sin esperar el plazo: tu teléfono deja de enviar al momento. Esa
@@ -776,7 +776,7 @@ export function VincularCirculo({ tocadoEn }: { tocadoEn: Tocado }) {
                 className={clasesDeBoton("peligro", "chico")}
               />
               {compartir === "compartiendo" && envioDe(o) === "sin_vinculo" ? (
-                <p role="status" className="basis-full text-xs leading-relaxed text-ambar">
+                <p role="status" className="basis-full text-base leading-relaxed text-ambar">
                   {textoVinculoInservible(nadieRecibe ? null : o.aliasObservador)}
                 </p>
               ) : null}

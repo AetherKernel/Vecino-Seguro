@@ -684,6 +684,43 @@ describe("Mejoras de QA para Ensayo (V2-054, V2-059 a V2-063)", () => {
   });
 });
 
+describe("Lectura: párrafos a 16 px y códigos que se copian", () => {
+  const carpetas = ["inicio", "emergencia", "reportar", "circulo", "mapa", "reportes", "sismos", "ubicacion"];
+  const archivos = carpetas.flatMap((c) =>
+    readdirSync(new URL(`./${c}/`, import.meta.url))
+      .filter((f) => f.endsWith(".tsx"))
+      .map((f) => `./${c}/${f}`),
+  );
+
+  it("ningún párrafo de lectura baja de 16 px, salvo el motivo pegado a «Publicar»", () => {
+    const chicos = [...archivos, "../app/page.tsx"].flatMap((f) =>
+      [...leer(f).matchAll(/<(?:p|li)\b[^>]*?className="[^"]*\btext-(?:xs|sm) leading-relaxed[^"]*"[^>]*>\s*([^\n]{0,40})/g)].map(
+        (m) => `${f}: ${m[1]}`,
+      ),
+    );
+    // Uno va pegado al fondo: si crece tapa «Reintentar GPS» (V2-075). El otro es la ficha del hospital, un dato.
+    expect(chicos).toEqual([
+      "./emergencia/HospitalesCercanos.tsx: {descripcionParaVecino(e)}</p>",
+      "./reportar/FlujoReporte.tsx: {MOTIVO_PUNTO_VENCIDO}",
+    ]);
+  });
+
+  it("ningún texto baja de 12 px", () => {
+    for (const f of [...archivos, "../app/page.tsx"]) {
+      expect(leer(f), f).not.toMatch(/text-\[(?:\d|1[01])px\]/);
+    }
+    expect(leer("../app/global-error.tsx")).not.toContain("0.6875rem");
+  });
+
+  it("el código del reporte se copia entero y, si no se puede, queda a la vista", () => {
+    const f = leer("./reportes/CodigoCopiable.tsx");
+    expect(f).toContain("navigator.clipboard.writeText(codigo)");
+    expect(f).toContain('estado === "a_mano" ? codigo : abreviarHash(codigo)');
+    for (const p of ["./reportar/FlujoReporte.tsx", "./reportes/HojaDetalle.tsx"])
+      expect(leer(p), p).toContain("<CodigoCopiable codigo={reporte.contentHash}");
+  });
+});
+
 describe("QA sobre 1d62d91 (V2-077, V2-078, V2-081)", () => {
   it("con letra al 200 % las filas bajan de línea en vez de ensanchar la página (V2-078)", () => {
     expect(leer("./mapa/MapaReportes.tsx")).toMatch(

@@ -99,7 +99,7 @@ export default function PaginaInicio() {
               <Icono nombre="reportar" className="h-5 w-5" />
               Reportar un aviso
             </BotonEnlace>
-            <p className="mt-2 text-center text-xs text-tenue">
+            <p className="mt-2 text-center text-base text-tenue">
               Tres toques. Tu nombre no se muestra.
             </p>
 
@@ -133,8 +133,8 @@ export default function PaginaInicio() {
           <section className="space-y-2 px-4">
             <TituloSeccion>Si necesitas ayuda ahora, llama</TituloSeccion>
             <LlamarEmergencia />
-            <p className="text-sm font-semibold leading-relaxed text-texto">{AVISO_COMPLEMENTA}</p>
-            <p className="text-xs leading-relaxed text-suave">
+            <p className="text-base font-semibold leading-relaxed text-texto">{AVISO_COMPLEMENTA}</p>
+            <p className="text-base leading-relaxed text-suave">
               Esta app todavía no avisa a la policía ni al serenazgo por ti. Si es urgente, llama
               al 105, 116 o 106.
             </p>
@@ -151,8 +151,8 @@ export default function PaginaInicio() {
 
           <section className="px-4">
             <Tarjeta como="div">
-              <h2 className="text-sm font-semibold text-texto">Cuida a tu familia</h2>
-              <p className="mt-1 text-xs leading-relaxed text-suave">
+              <h2 className="text-base font-semibold text-texto">Cuida a tu familia</h2>
+              <p className="mt-1 text-base leading-relaxed text-suave">
                 Comparte tu ubicación solo con quien tú elijas, por 15 minutos, 1 hora u 8 horas.
                 Va cifrada y la puedes detener cuando quieras. Funciona mientras la app esté
                 abierta.
@@ -183,8 +183,8 @@ export default function PaginaInicio() {
                 {i + 1}
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-medium text-texto">{paso.titulo}</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-suave">{paso.detalle}</p>
+                <p className="text-base font-medium text-texto">{paso.titulo}</p>
+                <p className="mt-0.5 text-base leading-relaxed text-suave">{paso.detalle}</p>
               </div>
             </Tarjeta>
           ))}
@@ -192,7 +192,7 @@ export default function PaginaInicio() {
       </section>
 
       <footer className="space-y-2 px-4 pb-2 text-center">
-        <p className="text-xs leading-relaxed text-tenue">
+        <p className="text-base leading-relaxed text-tenue">
           Vecino Seguro no es una institución del Estado ni reemplaza a la policía o al
           serenazgo.
         </p>
