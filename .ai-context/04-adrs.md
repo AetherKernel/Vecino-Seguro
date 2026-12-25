@@ -11,6 +11,15 @@ Una decisión reemplazada lleva `reemplazada_por` con la que la reemplaza (el va
 Estas son las que definen la arquitectura actual, con su título tal como está en el registro. Al registrar una nueva que
 cambie la arquitectura, se agrega aquí su encabezado `ADR-NNN` (el sync del workspace comprueba que no falten números).
 
+## ADR-101
+Círculo de cuidado: aviso cuando pasa algo cerca de alguien de tu familia.
+
+## ADR-102
+El círculo es la única parte de la app que exige cuenta.
+
+## ADR-103
+El vinculo cifrado de identidad entra como funcion pura, sin conectarlo a la cadena ni a la pantalla.
+
 ## ADR-104
 Se retira Arbitrum Sepolia: los contratos, Privy, el grifo de gas y el anclaje en cadena salen de la app (VS-01).
 
@@ -40,6 +49,15 @@ Las notificaciones del Círculo salen por un service worker mínimo, con caída 
 
 ## ADR-113
 Hospitales cercanos desde un archivo estático y tráfico con un enlace a Google Maps.
+
+## ADR-115
+La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse.
+
+## ADR-116
+main no ofrece avisar a Serenazgo, Policía o Ambulancia desde la app y no envía nada a /api/escalamiento.
+
+## ADR-117
+Los sobres de posición del Círculo llevan atado su vínculo como dato autenticado (AAD).
 
 ## ADR-118
 Los estilos de la app son datos validados, nunca código: cinco incluidos, elegidos por el vecino y guardados solo en su teléfono.
@@ -83,8 +101,14 @@ Cuenta se ve en cuatro partes (Cuenta, Estilos, Reportes, Datos) y el mapa se ab
 ## ADR-131
 Desde 1024 px el mapa y su lista van lado a lado y el detalle se abre en el panel; reemplaza esa parte de ADR-028 (propuesta).
 
+## ADR-132
+Vercel le dice al backend la IP real, y el backend solo la cree con un secreto compartido (propuesta).
+
 ## ADR-133
 Cloud Run llega a Cloud SQL por el socket /cloudsql, con un usuario que no administra Terraform (propuesta).
+
+## ADR-134
+Con la app oculta, el Círculo solo sigue consultando si puede avisar de un reporte cerca de un contacto (propuesta).
 
 ## ADR-135
 Bordes de 6 px en controles y 10 px en paneles, espacios de 8 o 16 px y títulos iguales en toda la app, como pide el núcleo; una prueba compara los estilos con sus tokens (propuesta).
@@ -94,6 +118,15 @@ Archivo en títulos, Public Sans en el texto y JetBrains Mono en códigos, servi
 
 ## ADR-137
 Al cambiar de pantalla el contenido entra con un fundido de 200 ms, puesto por `src/app/template.tsx`; nunca en la primera carga ni en los números de emergencia o el mapa (propuesta).
+
+## ADR-138
+Con el GPS apagado, sin permiso o con la app oculta y sin lecturas, el Círculo deja de enviar el último punto (propuesta).
+
+## ADR-139
+El Círculo se guarda por cuenta: quien entra después no comparte con los contactos de la persona anterior (propuesta).
+
+## ADR-140
+Solo se publica o confirma con un punto leído hace poco, y confirmar exige un margen de 150 m como mucho (propuesta).
 
 ## ADR-141
 El sismo reciente sale en Inicio como una franja con el lugar ya reservado, para que nada se mueva al llegar el dato; la pregunta se abre al tocarla (propuesta).
