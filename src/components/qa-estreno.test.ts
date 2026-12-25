@@ -174,6 +174,12 @@ describe("Restos de la segunda vuelta de QA (grupo F)", () => {
     expect(f).toContain("aceptó: cuando esté compartiendo");
   });
 
+  it("si un aviso no se pudo confirmar, el lector de pantalla lo dice cada vez (V2-076)", () => {
+    const f = leer("./reportes/HojaDetalle.tsx");
+    expect(f).toMatch(/\{rechazoCorroboracion \? \(\s*<div role="alert"/);
+    expect(f).toMatch(/setRechazoCorroboracion\(null\);\s*const veredicto = await corroborar/);
+  });
+
   it("sin GPS, Reportar dice cómo activarlo (V1-034)", () => {
     const f = leer("./reportar/FlujoReporte.tsx");
     expect(f).toContain("${PASOS_PARA_ACTIVAR_UBICACION} También puedes activarla en los ajustes del navegador");

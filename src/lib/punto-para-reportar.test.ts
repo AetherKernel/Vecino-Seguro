@@ -191,6 +191,9 @@ describe("las pantallas no usan un punto viejo sin decirlo", () => {
     expect(flujo).toMatch(/ponerPunto\(relevo\);\s*desde = relevo\.coordenada;/);
     expect(flujo).toContain("coordenada: desde,");
     expect(flujo).toContain("No se publicó porque tu ubicación era de hace más de 3 minutos.");
+    // Si el GPS no contesta, el motivo va en la tarjeta y no pegado al fondo, donde tapaba «Reintentar GPS» (V2-075).
+    expect(flujo).toMatch(/\{estadoGps === "error" \? MOTIVO_PUNTO_VENCIDO : ""\} Lo que escribiste y tu foto/);
+    expect(flujo).toMatch(/\{puntoVencido && estadoGps !== "error" \? \(\s*<p role="alert"/);
     // «Reintentar» pasa por `enviar`; «Volver a mi reporte» suelta el punto vencido al volver.
     expect(flujo).toMatch(/if \(esFalloTecnico\) void enviar\(\);\s*else if \(!esReciente\([^)]*\(\)\)\) soltarPuntoVencido\(\);/);
   });

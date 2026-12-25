@@ -364,6 +364,12 @@ describe("el aviso y la consulta de login", () => {
     expect(leer("../../app/globals.css")).toMatch(/html:has\(\[data-aviso-sesion\]\) \{\s*scroll-padding-top: 8rem;/);
   });
 
+  it("con la letra muy grande en una pantalla baja no se queda pegado: taparía el 105 (V2-074)", () => {
+    expect(leer("./AvisoSesion.tsx")).toContain(
+      '"sticky top-[min(0px,calc((60dvh-14.5rem)*999))] min-[30rem]:top-0"',
+    );
+  });
+
   it("si la consulta de proveedores falla no se toma como «sin login»: los contactos cambiarían de dueño", () => {
     expect(leer("./SesionProvider.tsx")).toMatch(/if \(!r\.ok\) throw new Error/);
     expect(leer("./SesionProvider.tsx")).not.toContain("r.ok ? r.json() : null");

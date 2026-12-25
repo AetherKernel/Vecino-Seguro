@@ -74,6 +74,8 @@ const EJEMPLO_DE_TEXTO: Partial<Record<IdCategoria, string>> = {
   sismo_sentido: "Cuenta qué sentiste y dónde estabas…",
 };
 
+const MOTIVO_PUNTO_VENCIDO = "No se publicó porque tu ubicación era de hace más de 3 minutos.";
+
 /** navigator.vibrate no existe en iOS Safari; por eso nunca es la unica senal. */
 function vibrar(patron: number | number[]): void {
   if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
@@ -475,6 +477,13 @@ export function FlujoReporte() {
         <div>
           <TituloSeccion>Ubicación</TituloSeccion>
           <Tarjeta como="div" relleno="chico">
+            {/* Si el GPS no contesta, el motivo se lee aquí: pegado al fondo tapaba «Reintentar GPS» (V2-075). */}
+            {puntoVencido ? (
+              <p role="alert" className="mb-2 text-xs leading-relaxed text-ambar">
+                {estadoGps === "error" ? MOTIVO_PUNTO_VENCIDO : ""} Lo que escribiste y tu foto siguen aquí: cuando salga la ubicación nueva, vuelve a tocar
+                «Publicar reporte».
+              </p>
+            ) : null}
             {coordenada ? (
               <>
                 {buscando ? (
@@ -593,7 +602,8 @@ export function FlujoReporte() {
             ) : buscando ? (
               <p className="text-sm text-suave">Buscando tu ubicación…</p>
             ) : (
-              <div className="space-y-2.5">
+              // El margen evita que un botón, al recibir el foco, quede debajo de «Publicar».
+              <div className="space-y-2.5 [&_button]:scroll-mb-48">
                 <p className="text-sm text-suave">
                   {estadoGps === "error"
                     ? "No pudimos saber dónde estás: la ubicación está apagada, sin permiso o sin señal."
@@ -640,10 +650,9 @@ export function FlujoReporte() {
           alcance del pulgar. Se ancla por encima de la barra de pestanas.
         */}
         <div className="sticky bottom-[calc(var(--alto-barra)+env(safe-area-inset-bottom,0px)+0.5rem)] z-10 -mx-4 bg-fondo px-4 pb-2 pt-3">
-          {puntoVencido ? (
+          {puntoVencido && estadoGps !== "error" ? (
             <p role="alert" className="mb-2 text-xs leading-relaxed text-ambar">
-              No se publicó porque tu ubicación era de hace más de 3 minutos. Lo que escribiste y tu foto
-              siguen aquí: cuando salga la nueva, vuelve a tocar «Publicar reporte».
+              {MOTIVO_PUNTO_VENCIDO}
             </p>
           ) : null}
           <Boton
