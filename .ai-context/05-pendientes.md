@@ -1,6 +1,6 @@
 # 05 · Pendientes y riesgos
 
-> Actualizado: 2026-12-24
+> Actualizado: 2026-12-25
 
 ## Pendientes
 
@@ -40,5 +40,10 @@ Los pasos, próximos pasos y responsables están en el Project
 | R-38 | Si la sesión se cae y vuelve mientras se envía un aviso, Reportar vuelve a mostrarlo listo para publicar en vez de «Publicando…»; el límite de 15 minutos por zona frena el repetido (`src/components/reportar/FlujoReporte.tsx`) | Vigente |
 | R-39 | La foto recién tomada puede perderse si la sesión se cae antes de que el navegador la entregue: `PuertaAcceso` quita Reportar con su selector de archivo. El texto, la categoría y una foto ya elegida se conservan. Nadie lo reprodujo; falta probarlo en un teléfono | Verificar |
 | R-40 | Quien borra su cuenta sin haber respondido «¿Son tuyos?» se lleva los contactos guardados sin cuenta, aunque otra cuenta del mismo teléfono haya dicho que no eran suyos y la app le prometiera guardarlos para su dueño: `dejarSoloContactosAjenos` solo mira el «No» de quien borra (`src/lib/circulo-repositorio.ts`, ADR-139). Lo mismo si la sesión no se pudo cerrar y se recarga la página antes de repetir el borrado | Vigente |
+| R-42 | Con teclado, los filtros del Mapa reciben el foco cortados o fuera de la tira que se arrastra (`src/components/ui/GrupoChips.tsx`; V2-085, medido por QA el 2026-12-25) | Vigente |
+| R-43 | En la ficha de un aviso sin red, el primer «Reintentar» pierde el foco: `bajoDemanda` desmonta el botón mientras vuelve a pedirla (`src/components/ui/bajoDemanda.tsx`; V2-086, medido por QA el 2026-12-25) | Vigente |
+| R-44 | Con letra al 200 %, los filtros de tiempo del Mapa tapan «+», «−» y la brújula a 320×568 (V2-087, medido por QA el 2026-12-25) y con el teléfono echado a 640×360 (`src/components/mapa/MapaReportes.tsx`) | Vigente |
+| R-45 | Al girar una tablet que cruza 1024 px, la ficha del aviso que se acaba de ocultar pierde el mensaje y vuelve a ofrecer «Reportar este aviso»: la respuesta vive en el componente, que se monta de nuevo (`src/components/reportes/ReportarAviso.tsx`) | Vigente |
+| R-46 | En modo local, «Yo también lo vi» en la ficha de un aviso ya oculto guarda la confirmación sin mostrarlo (`src/lib/registro/simulado.ts`, `src/components/reportes/HojaDetalle.tsx`) | Vigente |
 
 Lo resuelto se borra de esta pestaña: su registro es el commit que lo resolvió (`git log`).

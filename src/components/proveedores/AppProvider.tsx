@@ -184,8 +184,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const direccion = identidad?.direccion ?? null;
 
   /** Lee los reportes del registro. Si falla, deja los que ya habia y dice por que. */
+  const lectura = useRef(0);
   const recargar = useCallback(async () => {
+    const esta = ++lectura.current;
     const resultado = await registro.listarReportes(identidad);
+    // Una lectura más vieja que llega tarde no pisa a la nueva: traería de vuelta un aviso recién ocultado.
+    if (esta !== lectura.current) return;
     if (resultado.ok) {
       setBase(resultado.reportes);
       setErrorRed(null);
@@ -357,7 +361,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
 
       // Se quita aquí, sin esperar otra lectura: la ficha sigue abierta para decir qué pasó (V2-082).
-      if (resultado.oculto) setBase((previos) => previos.filter((r) => r.id !== idReporte));
+      // Y se vuelve a leer, para que no cuente una lectura que ya estaba en camino.
+      if (resultado.oculto) {
+        setBase((previos) => previos.filter((r) => r.id !== idReporte));
+        void recargar();
+      }
       if (registro.simulado) {
         return {
           ok: true,
@@ -371,7 +379,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           : "Gracias. El equipo revisará este aviso.",
       };
     },
-    [identidad, pedirConsentimiento, registro],
+    [identidad, pedirConsentimiento, recargar, registro],
   );
 
   const borrarReporte = useCallback<EstadoApp["borrarReporte"]>(

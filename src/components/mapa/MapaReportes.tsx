@@ -461,7 +461,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             }
             className={`toque absolute bottom-9 right-3 z-[1100] grid place-items-center rounded-full border shadow-lg backdrop-blur transition ${
               posicionUsuario
-                ? "chip-info border-info/50 text-info"
+                ? "chip-info border-info text-info"
                 : "border-borde bg-superficie text-suave"
             }`}
           >

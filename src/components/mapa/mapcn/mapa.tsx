@@ -373,7 +373,7 @@ export function ControlesMapa({ className = "" }: { className?: string }) {
       style={enFila ? { bottom: "calc(2.25rem + 44px + 0.5rem)" } : undefined}
     >
       <div
-        className={`flex divide-borde overflow-hidden rounded-xl border border-borde bg-superficie shadow-lg backdrop-blur ${
+        className={`flex divide-borde overflow-hidden rounded-xl border border-tenue bg-superficie shadow-lg backdrop-blur ${
           enFila ? "flex-row divide-x" : "flex-col divide-y"
         }`}
       >
@@ -390,7 +390,7 @@ export function ControlesMapa({ className = "" }: { className?: string }) {
           <Icono nombre="menos" className="h-5 w-5" />
         </BotonControl>
       </div>
-      <div className="overflow-hidden rounded-xl border border-borde bg-superficie shadow-lg backdrop-blur">
+      <div className="overflow-hidden rounded-xl border border-tenue bg-superficie shadow-lg backdrop-blur">
         <Brujula onClick={() => mapa.resetNorthPitch({ duration: 250 }, { porUsuario: true })} />
       </div>
     </div>

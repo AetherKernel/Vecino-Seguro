@@ -37,12 +37,13 @@ export function ReportarAviso({ idReporte }: { idReporte: string }) {
   const [respuesta, setRespuesta] = useState<{ ok: boolean; mensaje: string } | null>(null);
 
   // El botón «Enviar» ya no está: sin esto el foco se iría de la ficha (V2-083). Si la persona ya está
-  // en otra parte, no se le quita.
+  // en otra parte, o escribiendo el detalle, no se le quita.
   const mensaje = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const caja = mensaje.current;
     if (!respuesta || !caja) return;
     const activo = document.activeElement;
+    if (activo?.matches("textarea")) return;
     if (!activo || activo.contains(caja) || caja.parentElement?.contains(activo)) caja.focus();
   }, [respuesta]);
 
