@@ -3855,6 +3855,46 @@
       "nota_para_humano": "José: confirmar los 3 minutos, los 150 m de margen para confirmar y que publicar con un margen mayor espere la búsqueda o pida aceptarlo."
     },
     {
+      "id": "ADR-142",
+      "titulo": "Con poco alto para el tamaño de la letra, «Publicar» deja de ir pegado abajo y queda al final del paso",
+      "fecha": "2026-12-24",
+      "autor": "IA+Humano",
+      "estado": "propuesta",
+      "contexto": "ADR-029 ancla «Publicar» al pulgar: va pegado sobre la barra de pestañas. Con la letra al 200 % en una pantalla de 360 × 640, ese bloque mide 296 px y, con la barra, deja unos 190 px para el resto del paso. Al avanzar con Tab, casi todos los controles de Reportar quedaban tapados, entre ellos «Usar este punto» y el distrito (V2-080, R-41).",
+      "opciones": [
+        {
+          "nombre": "Reservar más margen y dejar «Publicar» siempre pegado",
+          "descartada_porque": "Con 190 px libres, el campo de texto y varios botones no caben enteros: seguirían tapados."
+        },
+        {
+          "nombre": "Achicar la letra o el relleno de «Publicar» cuando la letra es grande",
+          "descartada_porque": "Va contra lo que pidió la persona al agrandar la letra, justo en el botón que más importa."
+        },
+        {
+          "nombre": "Que «Publicar» no vaya pegado nunca",
+          "descartada_porque": "Con letra normal volvería a quedar bajo el pliegue, que es lo que ADR-029 resolvió."
+        }
+      ],
+      "decision": "Con menos de 30rem de alto de pantalla (letra al 200 % en casi cualquier teléfono, o el teléfono echado) «Publicar» no se pega: queda al final del paso. Es el mismo criterio que ya usa el aviso de sesión (V2-074). En las demás pantallas sigue como dice ADR-029, y los controles del paso se detienen encima de él al recibir el foco. La regla vive en globals.css.",
+      "consecuencias": [
+        "Con letra muy grande o el teléfono echado hay que bajar hasta el final del paso para publicar.",
+        "Con letra normal y el teléfono de pie, desde 480 px de alto, «Publicar» se ve igual que antes.",
+        "La regla depende de que el paso conserve el id paso-reporte y de que el botón lleve accion-inmediata; una prueba lo comprueba."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: quitar una regla de globals.css; «Publicar» vuelve a ir siempre pegado.",
+      "criterios_rubrica": [
+        "ux"
+      ],
+      "evidencia": [
+        "src/app/globals.css",
+        "src/components/reportar/FlujoReporte.tsx",
+        "src/components/ui/controles.test.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Confirmar en un teléfono, con la letra al máximo, que se entiende que hay que bajar para publicar. Cambia en parte ADR-029."
+    },
+    {
       "id": "ADR-135",
       "titulo": "La app toma del núcleo los bordes, los espacios y los títulos, y una prueba la compara con sus tokens",
       "fecha": "2026-12-24",

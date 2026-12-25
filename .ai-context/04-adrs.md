@@ -94,3 +94,6 @@ Archivo en títulos, Public Sans en el texto y JetBrains Mono en códigos, servi
 
 ## ADR-137
 Al cambiar de pantalla el contenido entra con un fundido de 200 ms, puesto por `src/app/template.tsx`; nunca en la primera carga ni en los números de emergencia o el mapa (propuesta).
+
+## ADR-142
+Con menos de 30rem de alto (letra al 200 % o teléfono echado) «Publicar» deja de ir pegado abajo y queda al final del paso; cambia en parte ADR-029 (propuesta).

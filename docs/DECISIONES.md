@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**95 decisiones registradas · 50 esperan validacion humana**
+**96 decisiones registradas · 51 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -58,6 +58,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-138 | Con el GPS apagado, sin permiso o con la app oculta y sin lecturas, el Círculo deja de enviar el último punto | José: confirmar el minuto de espera antes de dejar de enviar cuando el GPS solo da errores, y el mismo minuto para dar por vieja una lectura con la app oculta. |
 | ADR-139 | El Círculo se guarda por cuenta: quien entra después no comparte con los contactos de la persona anterior | José: confirmar que los permisos sin cuenta se vuelvan a aceptar y que por los contactos sin cuenta se pregunte «¿Son tuyos?» a cada cuenta que entre. |
 | ADR-140 | Solo se publica o confirma con un punto leído hace poco, y confirmar exige un margen de 150 m como mucho | José: confirmar los 3 minutos, los 150 m de margen para confirmar y que publicar con un margen mayor espere la búsqueda o pida aceptarlo. |
+| ADR-142 | Con poco alto para el tamaño de la letra, «Publicar» deja de ir pegado abajo y queda al final del paso | Confirmar en un teléfono, con la letra al máximo, que se entiende que hay que bajar para publicar. Cambia en parte ADR-029. |
 | ADR-135 | La app toma del núcleo los bordes, los espacios y los títulos, y una prueba la compara con sus tokens | José: mirar en Ensayo si te gustan las esquinas más cerradas y los títulos más gruesos, y que «Rectos», «Suaves» y «Redondos» se distingan en Crear mi estilo. |
 | ADR-136 | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | José: mirar en Ensayo, en un teléfono Android y en un iPhone, si te gustan los títulos con Archivo y si se nota el cambio de letra al abrir la app por primera vez. |
 
@@ -157,6 +158,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-138](#adr-138) | Con el GPS apagado, sin permiso o con la app oculta y sin lecturas, el Círculo deja de enviar el último punto | IA | propuesta | alta | Producto y UX |
 | [ADR-139](#adr-139) | El Círculo se guarda por cuenta: quien entra después no comparte con los contactos de la persona anterior | IA | propuesta | media | Producto y UX |
 | [ADR-140](#adr-140) | Solo se publica o confirma con un punto leído hace poco, y confirmar exige un margen de 150 m como mucho | IA | propuesta | alta | Producto y UX |
+| [ADR-142](#adr-142) | Con poco alto para el tamaño de la letra, «Publicar» deja de ir pegado abajo y queda al final del paso | IA+Humano | propuesta | alta | Producto y UX |
 | [ADR-135](#adr-135) | La app toma del núcleo los bordes, los espacios y los títulos, y una prueba la compara con sus tokens | IA+Humano | propuesta | alta | Producto y UX |
 | [ADR-136](#adr-136) | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | IA+Humano | propuesta | alta | Producto y UX |
 | [ADR-137](#adr-137) | Al cambiar de pantalla el contenido entra con un fundido corto, puesto por una plantilla de Next | IA+Humano | propuesta | alta | Producto y UX |
@@ -3115,6 +3117,38 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/punto-para-reportar.ts`, `src/lib/punto-para-reportar.test.ts`, `src/components/reportar/FlujoReporte.tsx`
 
 > **Necesita decision humana:** José: confirmar los 3 minutos, los 150 m de margen para confirmar y que publicar con un margen mayor espere la búsqueda o pida aceptarlo.
+
+---
+
+## ADR-142
+
+### Con poco alto para el tamaño de la letra, «Publicar» deja de ir pegado abajo y queda al final del paso
+
+`2026-12-24` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** ADR-029 ancla «Publicar» al pulgar: va pegado sobre la barra de pestañas. Con la letra al 200 % en una pantalla de 360 × 640, ese bloque mide 296 px y, con la barra, deja unos 190 px para el resto del paso. Al avanzar con Tab, casi todos los controles de Reportar quedaban tapados, entre ellos «Usar este punto» y el distrito (V2-080, R-41).
+
+**Alternativas descartadas.**
+
+- *Reservar más margen y dejar «Publicar» siempre pegado* — Con 190 px libres, el campo de texto y varios botones no caben enteros: seguirían tapados.
+- *Achicar la letra o el relleno de «Publicar» cuando la letra es grande* — Va contra lo que pidió la persona al agrandar la letra, justo en el botón que más importa.
+- *Que «Publicar» no vaya pegado nunca* — Con letra normal volvería a quedar bajo el pliegue, que es lo que ADR-029 resolvió.
+
+**Decision.** Con menos de 30rem de alto de pantalla (letra al 200 % en casi cualquier teléfono, o el teléfono echado) «Publicar» no se pega: queda al final del paso. Es el mismo criterio que ya usa el aviso de sesión (V2-074). En las demás pantallas sigue como dice ADR-029, y los controles del paso se detienen encima de él al recibir el foco. La regla vive en globals.css.
+
+**Consecuencias.**
+
+- Con letra muy grande o el teléfono echado hay que bajar hasta el final del paso para publicar.
+- Con letra normal y el teléfono de pie, desde 480 px de alto, «Publicar» se ve igual que antes.
+- La regla depende de que el paso conserve el id paso-reporte y de que el botón lleve accion-inmediata; una prueba lo comprueba.
+
+**Costo de revertir.** Bajo: quitar una regla de globals.css; «Publicar» vuelve a ir siempre pegado.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `src/app/globals.css`, `src/components/reportar/FlujoReporte.tsx`, `src/components/ui/controles.test.ts`
+
+> **Necesita decision humana:** Confirmar en un teléfono, con la letra al máximo, que se entiende que hay que bajar para publicar. Cambia en parte ADR-029.
 
 ---
 
