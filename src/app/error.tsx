@@ -61,7 +61,7 @@ export default function ErrorApp({
       <LlamadaUrgente className="mt-4 w-full max-w-xs text-left" />
       <p className="mt-1.5 max-w-xs text-sm leading-relaxed text-suave">
         {sinDescargar
-          ? "Parece que falló la conexión. Tus reportes siguen guardados. Cuando tengas internet, toca «Reintentar»."
+          ? "Puede que la app se haya actualizado o que fallara la conexión. Toca «Reintentar» para recargarla. Tus reportes siguen guardados."
           : "Tus reportes siguen guardados. Puedes reintentar sin perder nada."}
       </p>
       <p role="status" className="mt-1.5 max-w-xs text-sm font-medium text-ambar">
