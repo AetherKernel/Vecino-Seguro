@@ -705,6 +705,14 @@ describe("Lectura: párrafos a 16 px y códigos que se copian", () => {
     ]);
   });
 
+  it("«Mapa ligero» baja de renglón y las viñetas del Círculo van a la altura de su primera línea", () => {
+    const franja = leer("./mapa/MapaReportes.tsx").match(/ligeroPorRed && motor === "leaflet" \? \([\s\S]*?Abrir mapa completo/)?.[0] ?? "";
+    expect(franja).toContain('<div className="flex flex-wrap ');
+    expect(franja).toContain("min-w-[min(100%,9rem)] flex-1");
+    expect(franja).not.toContain("shrink-0");
+    expect(leer("./circulo/PanelCirculo.tsx")).toContain("mt-[0.65rem] h-1 w-1 shrink-0 rounded-full");
+  });
+
   it("ningún texto baja de 12 px", () => {
     for (const f of [...archivos, "../app/page.tsx"]) {
       expect(leer(f), f).not.toMatch(/text-\[(?:\d|1[01])px\]/);

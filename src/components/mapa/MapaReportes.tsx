@@ -477,15 +477,14 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
         </div>
 
         {ligeroPorRed && motor === "leaflet" ? (
-          <div className="flex items-center justify-between gap-3 border-b border-borde px-4 py-2 lg:border-b-0 lg:border-t">
-            <p className="text-base leading-snug text-suave">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-borde px-4 py-2 lg:border-b-0 lg:border-t">
+            <p className="min-w-[min(100%,9rem)] flex-1 text-base leading-snug text-suave">
               Mapa ligero: tu conexión es lenta o tienes el ahorro de datos activado.
             </p>
             <Boton
               onClick={abrirMapaCompleto}
               variante="secundario"
               tamano="chico"
-              className="shrink-0"
             >
               Abrir mapa completo
             </Boton>

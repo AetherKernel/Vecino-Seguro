@@ -137,20 +137,26 @@ export function TarjetaSismo({
 
         {/* --- Tu respuesta (solo en este teléfono) ------------------------ */}
         <div className="mt-3 border-t border-borde pt-3">
-          {miIntensidad ? (
-            <div className="flex items-center gap-2">
-              <Icono nombre="check" className="h-4 w-4 shrink-0 text-exito" />
-              <p className="text-base text-suave">
-                Respondiste:{" "}
-                <strong className="font-medium text-texto">
-                  {NIVELES_INTENSIDAD.find((n) => n.id === miIntensidad)?.etiqueta}
-                </strong>
-                . Puedes cambiarlo abajo.
-              </p>
-            </div>
-          ) : (
-            <p className="text-base font-medium text-texto">¿Cómo lo sentiste tú?</p>
-          )}
+          {/*
+            La pregunta y las cinco respuestas ocupan el mismo sitio y se ve una: al responder, los
+            niveles no se mueven bajo el dedo y un doble toque no cambia la respuesta.
+          */}
+          <div className="grid *:col-start-1 *:row-start-1">
+            <p className={`text-base font-medium text-texto ${miIntensidad ? "invisible" : ""}`}>
+              ¿Cómo lo sentiste tú?
+            </p>
+            {NIVELES_INTENSIDAD.map((n) => (
+              <div
+                key={n.id}
+                className={`flex flex-wrap items-center gap-x-2 ${n.id === miIntensidad ? "" : "invisible"}`}
+              >
+                <Icono nombre="check" className="h-4 w-4 shrink-0 text-exito" />
+                <p className="text-base text-suave">
+                  Respondiste: <strong className="font-medium text-texto">{n.etiqueta}</strong>
+                </p>
+              </div>
+            ))}
+          </div>
 
           <GrupoChips
             etiqueta="Cómo lo sentiste"

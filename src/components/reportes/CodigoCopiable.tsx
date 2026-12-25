@@ -7,12 +7,14 @@ import { abreviarHash } from "@/lib/formato";
 /** Un código cortado al medio con su botón: se ve corto y se copia entero. */
 export function CodigoCopiable({ codigo, nombre }: { codigo: string; nombre: string }) {
   const [estado, setEstado] = useState<"quieto" | "copiado" | "a_mano">("quieto");
+  /** Cada toque escribe un mensaje nuevo: si copiar falla dos veces, el lector de pantalla lo repite. */
+  const [toques, setToques] = useState(0);
 
   useEffect(() => {
     if (estado !== "copiado") return;
     const reloj = setTimeout(() => setEstado("quieto"), 2_000);
     return () => clearTimeout(reloj);
-  }, [estado]);
+  }, [estado, toques]);
 
   const copiar = async () => {
     try {
@@ -22,6 +24,7 @@ export function CodigoCopiable({ codigo, nombre }: { codigo: string; nombre: str
       // Sin permiso para copiar: el código entero queda a la vista para copiarlo a mano.
       setEstado("a_mano");
     }
+    setToques((n) => n + 1);
   };
 
   return (
@@ -33,11 +36,13 @@ export function CodigoCopiable({ codigo, nombre }: { codigo: string; nombre: str
         {estado === "copiado" ? "Copiado" : "Copiar"}
       </Boton>
       <span role="status" className={estado === "a_mano" ? "w-full text-base" : "sr-only"}>
-        {estado === "copiado"
-          ? "Código copiado."
-          : estado === "a_mano"
-            ? "No se pudo copiar solo. Mantén presionado el código para copiarlo."
-            : null}
+        <span key={toques}>
+          {estado === "copiado"
+            ? "Código copiado."
+            : estado === "a_mano"
+              ? "No se pudo copiar solo. Mantén presionado el código para copiarlo."
+              : null}
+        </span>
       </span>
     </span>
   );
