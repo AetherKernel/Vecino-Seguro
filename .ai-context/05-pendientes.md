@@ -45,5 +45,6 @@ Los pasos, próximos pasos y responsables están en el Project
 | R-44 | Con letra al 200 %, los filtros de tiempo del Mapa tapan «+», «−» y la brújula a 320×568 (V2-087, medido por QA el 2026-12-25) y con el teléfono echado a 640×360 (`src/components/mapa/MapaReportes.tsx`). Arreglo sin fusionar solo para el primero: rama local `fix/vs-20-mapa-foco`, 93d224a | Vigente |
 | R-45 | Al girar una tablet que cruza 1024 px, la ficha del aviso que se acaba de ocultar pierde el mensaje y vuelve a ofrecer «Reportar este aviso»: la respuesta vive en el componente, que se monta de nuevo (`src/components/reportes/ReportarAviso.tsx`) | Vigente |
 | R-46 | En modo local, «Yo también lo vi» en la ficha de un aviso ya oculto guarda la confirmación sin mostrarlo (`src/lib/registro/simulado.ts`, `src/components/reportes/HojaDetalle.tsx`) | Vigente |
+| R-47 | No se comprobó en un iPhone real si el Círculo sigue enviando la ubicación con el teléfono quieto. Safari puede no responder a la lectura suelta de `src/lib/seguidor-ubicacion.ts`, y entonces la app deja de compartir y lo dice. Arreglo preparado, sin probar en teléfono: rama local `fix/vs-11-gps-reinicio`, dd06350 (ADR-138) | Vigente |
 
 Lo resuelto se borra de esta pestaña: su registro es el commit que lo resolvió (`git log`).
