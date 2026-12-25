@@ -272,6 +272,15 @@ body {
     min-width: 44px;
   }
 
+  /* Texto de lectura del núcleo: 16 px, interlineado 1,6 y unas 68 letras por renglón. */
+  .lectura {
+    max-width: 32.5rem;
+    font-size: 1rem;
+    line-height: 1.6;
+    /* Con letra grande una palabra larga se parte también dentro de una lista con viñetas. */
+    overflow-wrap: anywhere;
+  }
+
   /* Tiras horizontales de chips: se arrastran, pero sin barra de scroll a la vista. */
   .sin-barra-scroll {
     scrollbar-width: none;

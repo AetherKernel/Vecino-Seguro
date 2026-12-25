@@ -26,11 +26,11 @@ export function DocumentoEnRevision({
         <p className="inline-flex rounded-full border border-ambar/40 bg-ambar/10 px-3 py-1 text-xs font-semibold text-ambar">
           Borrador en revisión legal
         </p>
-        <p className="text-sm leading-relaxed text-suave">
+        <p className="lectura text-suave">
           El texto definitivo se publicará en esta misma dirección cuando lo apruebe la
           revisión legal. Versión actual: <span className="font-mono">{VERSION_TERMINOS}</span>.
         </p>
-        <p className="text-sm leading-relaxed text-suave">
+        <p className="lectura text-suave">
           Puedes descargar tus datos desde Cuenta y borrarlos cuando quieras.
         </p>
         {secciones.map((s) => (
@@ -38,8 +38,8 @@ export function DocumentoEnRevision({
             <TituloSeccion>{s.titulo}</TituloSeccion>
             <Tarjeta como="ul" className="space-y-2">
               {s.lineas.map((linea) => (
-                <li key={linea} className="flex gap-2 text-xs leading-relaxed text-suave">
-                  <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-tenue" />
+                <li key={linea} className="lectura flex gap-2 text-suave">
+                  <span className="mt-[0.65rem] h-1 w-1 shrink-0 rounded-full bg-tenue" />
                   {linea}
                 </li>
               ))}

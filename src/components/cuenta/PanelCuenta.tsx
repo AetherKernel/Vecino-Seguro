@@ -229,18 +229,18 @@ function ContenidoCuenta() {
         <section>
           <TituloSeccion>Tus datos</TituloSeccion>
           <Tarjeta como="div" className="space-y-3">
-            <p className="text-xs leading-relaxed text-suave">
+            <p className="lectura text-suave">
               Tienes derecho a saber qué guardamos de ti y a que lo borremos (Ley 29733): tu alias,
               tus reportes con la ubicación aproximada, tus confirmaciones, los avisos que reportaste
               y lo que aceptaste. {registro.explicacion}
             </p>
 
             {circuloListo ? (
-              <p className="text-xs leading-relaxed text-suave">{CIRCULO_EN_MIS_DATOS}</p>
+              <p className="lectura text-suave">{CIRCULO_EN_MIS_DATOS}</p>
             ) : null}
 
             {delTelefono.length > 0 ? (
-              <p className="text-xs leading-relaxed text-suave">
+              <p className="lectura text-suave">
                 {avisosQueQuedaronAqui(delTelefono.length)}{" "}
                 {delTelefono.length === 1 ? "También va" : "También van"} en el archivo.
               </p>
@@ -286,7 +286,7 @@ function ContenidoCuenta() {
             >
               {reiniciando ? "Reiniciando…" : "Reiniciar datos de demostración"}
             </Boton>
-            <p className="mt-2 text-xs leading-relaxed text-tenue">
+            <p className="lectura mt-2 text-tenue">
               Borra los reportes de este dispositivo y vuelve a sembrar la red de ejemplo. Útil antes
               de presentar.
             </p>

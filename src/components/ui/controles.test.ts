@@ -305,6 +305,13 @@ describe("medidas del núcleo (ADR-135)", () => {
     expect(flujo).toContain('id="paso-reporte"');
   });
 
+  it("el texto de lectura va a 16 px, 1,6 de interlineado y unas 68 letras por renglón", () => {
+    const regla = /\.lectura \{([^}]*)\}/.exec(css)?.[1];
+    for (const r of ["max-width: 32.5rem;", "font-size: 1rem;", "line-height: 1.6;"]) expect(regla).toContain(r);
+    for (const ruta of ["legal/DocumentoEnRevision", "arquitectura/PanelArquitectura", "cuenta/PanelCuenta"])
+      expect(leer(`src/components/${ruta}.tsx`), ruta).toMatch(/className="[^"]*\blectura\b/);
+  });
+
   it("recibir el foco no cambia la forma de una píldora", () => {
     const [antesDeCapas, base] = css.split("@layer base");
     expect(/:focus-visible \{([^}]*)\}/.exec(antesDeCapas!)?.[1]).not.toContain("border-radius");
