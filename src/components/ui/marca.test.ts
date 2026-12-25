@@ -58,6 +58,20 @@ describe("logo oficial (ADR-129)", () => {
     expect(leer("src/app/opengraph-image.tsx")).toContain("public/marca/simbolo-negativo.svg");
   });
 
+  it("ninguna pantalla carga como imagen el logotipo con texto: saldría con otra letra", () => {
+    const con = [...archivos(join(RAIZ, "src"))].filter((f) => /logo-(bn-)?(negativo|positivo)\.svg/.test(readFileSync(f, "utf8")));
+    expect(con).toEqual([]);
+  });
+
+  it("los iconos PNG del manifest existen y miden lo que dicen", () => {
+    const png = (manifest().icons ?? []).filter((i) => i.type === "image/png");
+    expect(png.length).toBeGreaterThanOrEqual(3);
+    for (const i of png) {
+      const b = readFileSync(join(RAIZ, `public${i.src}`));
+      expect(i.sizes, i.src).toBe(`${b.readUInt32BE(16)}x${b.readUInt32BE(20)}`);
+    }
+  });
+
   it("Android recorta un icono hecho para eso, no el normal", () => {
     const iconos = manifest().icons ?? [];
     const deRecorte = iconos.filter((i) => i.purpose === "maskable").map((i) => i.src);

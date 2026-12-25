@@ -49,7 +49,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-126 | Asfalto pasa a ser el estilo de fábrica y la marca pasa de verde menta a ámbar | Confirmar Asfalto como estilo de fábrica y ver en pantalla Noche y Día en ámbar, los parques del mapa en pardo y el parecido entre la marca, los avisos e Infraestructura. Confirmar también que quien tocó Noche sin cambiar antes de estilo pase a Asfalto. |
 | ADR-127 | Si falla una navegación, el service worker muestra una página propia con el 105, el 116 y el 106 | Probar en un Android y un iPhone reales: abrir la app con red, activar el modo avión, tocar una pestaña, llamar desde la página y volver con «Reintentar». Confirmar también que entrar con Google sigue igual. |
 | ADR-128 | Las categorías se reconocen por su icono, y el ámbar relleno queda para actuar | Confirmar en pantalla el tamaño de los puntos con icono y que «Simulado» en gris siga notándose lo suficiente. |
-| ADR-129 | El logo de la app es el Hexágono Farola del núcleo de marca y el escudo deja de usarse | José: mirar el logo en Ensayo, en un teléfono y con la app instalada. La regla de logo del núcleo sigue marcada como borrador. Kiara mantiene el Design System y tiene que enterarse de que su copia del repo se actualizó. |
+| ADR-129 | La app usa el logotipo del núcleo de marca, el Hexágono Farola, y ajusta dos tonos de su paleta | José: mirar el logo en Ensayo, en un teléfono y con la app instalada. La regla de logo del núcleo sigue marcada como borrador. Kiara mantiene el Design System y tiene que enterarse de que su copia del repo se actualizó. El amarillo #FDE047 no está en el núcleo: falta decidir si se agrega allí y si Alto contraste usa otro. |
 | ADR-130 | Cuenta se ve en cuatro partes y el mapa se abre en el distrito elegido | José: confirmar que el mapa debe abrirse en el distrito elegido aunque la persona esté en otro sitio. |
 | ADR-131 | En pantalla ancha, el mapa y su lista van lado a lado | Mirar en un portátil si 22rem de panel a 1024 px deja suficiente mapa, y si se prefiere que el detalle tape la lista o que se abra en una tercera columna en monitores grandes. |
 | ADR-132 | Vercel le dice al backend la IP real, y el backend solo la cree con un secreto compartido | Decide cómo se trata la IP, que es dato personal, y agrega un secreto entre Vercel y el backend. Confirmar que se prefiere a la opción «solo DNS», y comprobar en el despliegue real que las IP que ve Vercel en el dominio propio son de Cloudflare. |
@@ -150,7 +150,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-126](#adr-126) | Asfalto pasa a ser el estilo de fábrica y la marca pasa de verde menta a ámbar | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-127](#adr-127) | Si falla una navegación, el service worker muestra una página propia con el 105, el 116 y el 106 | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-128](#adr-128) | Las categorías se reconocen por su icono, y el ámbar relleno queda para actuar | IA+Humano | propuesta | alta | Producto y UX, Implementacion tecnica |
-| [ADR-129](#adr-129) | El logo de la app es el Hexágono Farola del núcleo de marca y el escudo deja de usarse | IA+Humano | aceptada | alta | Producto y UX |
+| [ADR-129](#adr-129) | La app usa el logotipo del núcleo de marca, el Hexágono Farola, y ajusta dos tonos de su paleta | IA+Humano | aceptada | alta | Producto y UX |
 | [ADR-130](#adr-130) | Cuenta se ve en cuatro partes y el mapa se abre en el distrito elegido | IA+Humano | propuesta | alta | Producto y UX |
 | [ADR-131](#adr-131) | En pantalla ancha, el mapa y su lista van lado a lado | IA+Humano | propuesta | alta | Producto y UX |
 | [ADR-132](#adr-132) | Vercel le dice al backend la IP real, y el backend solo la cree con un secreto compartido | IA+Humano | propuesta | alta | Implementacion tecnica, Problema e impacto |
@@ -2810,11 +2810,11 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ## ADR-129
 
-### El logo de la app es el Hexágono Farola del núcleo de marca y el escudo deja de usarse
+### La app usa el logotipo del núcleo de marca, el Hexágono Farola, y ajusta dos tonos de su paleta
 
 `2026-12-24` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
 
-**Contexto.** El núcleo de marca pasó a su regla de logo 1.3.0: el Hexágono Farola, con ocho SVG, y prohíbe los escudos porque recuerdan a la Policía. La app mostraba un escudo en la portada, la landing, la barra lateral, la espera de acceso y los iconos, y la imagen para compartir dibujaba unas letras «VS» que no son la marca. José vio Ensayo el 2026-12-24 y pidió que la app siga el Design System, logo incluido, para que cuadre con las publicaciones.
+**Contexto.** El núcleo de marca pasó a su regla de logo 1.3.0: el Hexágono Farola, con ocho SVG, y prohíbe los escudos porque recuerdan a la Policía. La app mostraba un escudo en la portada, la landing, la barra lateral, la espera de acceso y los iconos, y la imagen para compartir dibujaba unas letras «VS» que no son la marca. José vio Ensayo el 2026-12-24 y pidió que la app siga el Design System, logo incluido, para que cuadre con las publicaciones. La app pública seguía en negro con verde menta y un escudo con visto; recibió la paleta oscura del núcleo y este logotipo el 2026-12-25 (PR 32), con dos tonos que Ensayo no tenía: el amarillo de Infraestructura y un borde visible en lo que se toca.
 
 **Alternativas descartadas.**
 
@@ -2822,24 +2822,29 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Dibujar el hexágono como un icono más, con el color del estilo elegido* — El núcleo no permite redibujarlo, y tomaría los colores de cada estilo.
 - *Usar los SVG del logotipo con el nombre* — El nombre va como texto en Archivo y no como trazos: cargado como imagen sale con otra letra. Además, el nombre ya está escrito al lado en todos los sitios.
 - *Usar la versión de una tinta en Alto contraste* — No hace falta: el ámbar da 7.8:1 sobre el hexágono, y el borde 3.4:1 sobre el fondo negro.
+- *Cambiar solo el valor del verde por ámbar* — El verde de marca también decía «hecho»: un aviso publicado se vería igual que un botón o una advertencia.
+- *Usar el `aviso` del núcleo (#FBBF24) para la categoría Infraestructura* — Casi no se distingue del ámbar de marca en un punto de 14 px del mapa.
+- *Agregar un color `borde-control` (#5872AA), como hizo la app pública* — Cada estilo, también los propios, tendría que traer un color más; `tenue` ya pasa 3:1 en todos.
 
-**Decision.** Reemplaza lo que ADR-126 decía del logo. src/components/ui/SimboloMarca.tsx muestra el isotipo con los SVG del núcleo, copiados sin cambios en public/marca: simbolo-negativo sobre los estilos oscuros y simbolo-positivo sobre los claros, elegido en globals.css con data-esquema, antes de pintar. Mide 28 px o más, deja libre la mitad de su altura y lleva el nombre escrito al lado. icon.svg e icono.svg son simbolo-negativo con un cuadro #0f1729 de esquinas redondas detrás, porque sin fondo se pierde en una pestaña clara: el dibujo no cambia. favicon.ico, los PNG de 192 y 512, el de iPhone (apple-icon.png) y uno aparte para el recorte de Android (icono-maskable-512.png) salen del mismo SVG sobre #0f1729. La imagen para compartir usa el isotipo en lugar de «VS». El icono de escudo se quita de Icono.tsx. Una prueba compara los SVG de la app con los del núcleo; en los dos iconos, después de quitar ese cuadro.
+**Decision.** Reemplaza lo que ADR-126 decía del logo. src/components/ui/SimboloMarca.tsx muestra el isotipo con los SVG del núcleo, copiados sin cambios en public/marca: simbolo-negativo sobre los estilos oscuros y simbolo-positivo sobre los claros, elegido en globals.css con data-esquema, antes de pintar. Mide 28 px o más, deja libre la mitad de su altura y lleva el nombre escrito al lado. icon.svg e icono.svg son simbolo-negativo con un cuadro #0f1729 de esquinas redondas detrás, porque sin fondo se pierde en una pestaña clara: el dibujo no cambia. favicon.ico, los PNG de 192 y 512, el de iPhone (apple-icon.png) y uno aparte para el recorte de Android (icono-maskable-512.png) salen del mismo SVG sobre #0f1729. La imagen para compartir usa el isotipo en lugar de «VS». El icono de escudo se quita de Icono.tsx. Una prueba compara los SVG de la app con los del núcleo; en los dos iconos, después de quitar ese cuadro. Colores: en los esquemas oscuros Infraestructura usa #FDE047 en lugar de #FFC24D, que se parecía al ámbar de marca; en los claros sigue #7A4500. `borde` solo separa; todo botón, enlace con borde o tarjeta que se toca lleva `tenue`, con una regla en globals.css, y los bordes de estado van con su color entero, sin transparencia. El verde (`exito`) queda para lo hecho o confirmado (ADR-125).
 
 **Consecuencias.**
 
 - El logo no cambia con el estilo, tampoco con uno propio.
-- Cambiar el logo es cambiar los SVG del núcleo, copiarlos y volver a generar los PNG y el favicon; si solo se hace una parte de los SVG, falla una prueba. Los PNG no los vigila ninguna.
+- Cambiar el logo es cambiar los SVG del núcleo, copiarlos y volver a generar los PNG y el favicon; si solo se hace una parte de los SVG, falla una prueba. De los PNG, una prueba mira solo que existan y midan lo que dice el manifest.
 - En Asfalto, el borde del hexágono da 2.9:1 contra el fondo, algo menos de 3:1. Se deja así: es el dibujo oficial, lo que se reconoce es la V ámbar (7.8:1) y el nombre está escrito al lado.
 - Los teléfonos con la app instalada pueden mostrar el icono anterior un tiempo.
 - La app de Android toma el icono nuevo solo cuando esta versión esté en la dirección pública.
+- Una prueba exige que en Noche y Asfalto las categorías se distingan entre sí y del ámbar de marca, y otra que ningún control lleve un borde de color diluido.
+- En Alto contraste la marca es #FFE600 y el amarillo de Infraestructura se le parece; en Día, #7A4500 también se parece al ámbar oscuro de marca. La categoría se reconoce por su icono y su nombre (ADR-128).
 
-**Costo de revertir.** Bajo: volver a poner los archivos y el icono anteriores.
+**Costo de revertir.** Bajo: volver a poner los archivos, el icono y los colores anteriores; no hay datos afectados.
 
 **Sirve a.** Producto y UX
 
-**Evidencia en el codigo.** `docs/design-system/marca/03-logo.md`, `public/marca/simbolo-negativo.svg`, `src/components/ui/SimboloMarca.tsx`, `src/components/ui/marca.test.ts`, `src/app/opengraph-image.tsx`
+**Evidencia en el codigo.** `docs/design-system/marca/03-logo.md`, `public/marca/simbolo-negativo.svg`, `src/components/ui/SimboloMarca.tsx`, `src/components/ui/marca.test.ts`, `src/app/opengraph-image.tsx`, `src/app/globals.css`, `src/lib/estilos/fijos.ts`, `src/lib/estilos/validar.test.ts`, `src/components/ui/controles.test.ts`
 
-> **Necesita decision humana:** José: mirar el logo en Ensayo, en un teléfono y con la app instalada. La regla de logo del núcleo sigue marcada como borrador. Kiara mantiene el Design System y tiene que enterarse de que su copia del repo se actualizó.
+> **Necesita decision humana:** José: mirar el logo en Ensayo, en un teléfono y con la app instalada. La regla de logo del núcleo sigue marcada como borrador. Kiara mantiene el Design System y tiene que enterarse de que su copia del repo se actualizó. El amarillo #FDE047 no está en el núcleo: falta decidir si se agrega allí y si Alto contraste usa otro.
 
 ---
 

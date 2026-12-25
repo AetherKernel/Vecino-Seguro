@@ -163,6 +163,22 @@ describe("Borde y letra de los controles", () => {
         expect(razonContraste(c.tenue, fondo), id).toBeGreaterThanOrEqual(3);
   });
 
+  it("lo que se toca no se queda con el borde que solo separa ni con uno de color diluido (ADR-129)", () => {
+    const css = leer("src/app/globals.css");
+    expect(css).toMatch(/@layer utilities \{\s*\.border-borde:where\(\.toque, a, button\) \{\s*border-color: var\(--color-tenue\)/);
+    expect(css).toMatch(/\.tarjeta:where\(a, button, \.peer \+ \*\) \{\s*border-color: var\(--color-tenue\)/);
+    const diluidos: string[] = [];
+    for (const ruta of archivos(join(process.cwd(), "src"))) {
+      if (!ruta.endsWith(".tsx")) continue;
+      for (const [etiqueta] of readFileSync(ruta, "utf8").matchAll(/<(?:button|a|Link|input|select|textarea|BotonConfirmar)\b[\s\S]*?className=(?:"[^"]*"|\{[^}]*`[\s\S]*?`\})/g)) {
+        const m = /(?<![\w:-])border-(?:marca|alerta|ambar|info|exito)\/\d+/.exec(etiqueta);
+        if (m) diluidos.push(`${ruta.replaceAll("\\", "/").split("/").pop()}: ${m[0]}`);
+      }
+    }
+    // Pendiente: el botón de ubicación del mapa, ya encendido, da 2,1:1 en Día.
+    expect(diluidos.filter((d) => d !== "MapaReportes.tsx: border-info/50")).toEqual([]);
+  });
+
   it("los campos van a 16 px: con menos, el iPhone agranda la página al enfocarlos", () => {
     for (const [C, tag] of [[CampoTexto, "input"], [CampoLista, "select"], [CampoArea, "textarea"]] as const) {
       const [control] = etiquetas(renderToStaticMarkup(createElement(C as typeof CampoTexto, { etiqueta: "x" })), tag);
