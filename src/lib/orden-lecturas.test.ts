@@ -55,6 +55,14 @@ describe("orden de las lecturas de la lista", () => {
     expect(contar("pide:1 pide:2 mal:1 bien:2").pantalla).toEqual({ lista: "2", error: false, cargando: false });
   });
 
+  it("si falla con otra más nueva en camino, sigue cargando y decide la que viene", () => {
+    const r = contar("pide:1 pide:2 mal:1");
+    expect(r.hecho[1]).toBe("ignorar");
+    expect(r.pantalla).toEqual({ lista: "vacía", error: false, cargando: true });
+    expect(contar("pide:1 pide:2 mal:1 bien:2").pantalla).toEqual({ lista: "2", error: false, cargando: false });
+    expect(contar("pide:1 pide:2 mal:1 mal:2").pantalla).toEqual({ lista: "vacía", error: true, cargando: false });
+  });
+
   it("si las dos fallan, queda el error y nada cargando, en cualquier orden", () => {
     for (const fin of ["mal:1 mal:2", "mal:2 mal:1"]) {
       expect(contar(`pide:1 pide:2 ${fin}`).pantalla).toEqual({ lista: "vacía", error: true, cargando: false });
@@ -132,6 +140,8 @@ describe("orden de las lecturas de la lista", () => {
           const fin = r.enCamino > 0 ? contar(`${historia} bien:otra1`) : r;
           expect(fin.enCamino, historia).toBe(0);
           expect(fin.pantalla.cargando, historia).toBe(false);
+          // Nunca se avisa de un fallo con otra más nueva en camino.
+          if (en("pide:2") < en("mal:1") && en("mal:1") < en(r2)) expect(r.hecho[1], historia).toBe("ignorar");
           // Si alguna llegó bien, la lista no se queda vacía ni con el error.
           if (/bien/.test(historia)) expect(fin.pantalla.lista, historia).not.toBe("vacía");
           for (const n of ["1", "2"]) {

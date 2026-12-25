@@ -24,7 +24,7 @@ export interface OrdenLecturas {
 
 /**
  * - `mostrar`: es lo más nuevo que se sabe.
- * - `avisar`: falló y nada más nuevo llegó bien.
+ * - `avisar`: falló, nada más nuevo llegó bien y no viene otra más nueva.
  * - `repetir`: es de antes de un cambio y no hay otra en camino que lo incluya, o falló la que venía.
  * - `ignorar`: ya se mostró algo más nuevo, viene otra, o es de otra cuenta.
  */
@@ -73,6 +73,9 @@ export function recibirLectura(
   if (bien && turno > previo.cambio) {
     return { orden: { ...sigue, mostrada: turno, debeOtra: false }, hacer: "mostrar" };
   }
+
+  // Si falla con otra más nueva en camino, decide esa: avisar ya quitaría «Cargando» antes de tiempo.
+  if (!bien && enCamino.some((n) => n > turno)) return { orden: sigue, hacer: "ignorar" };
 
   const vieneOtra = enCamino.some((n) => n > previo.cambio);
   if (bien && vieneOtra) return { orden: { ...sigue, debeOtra: true }, hacer: "ignorar" };
