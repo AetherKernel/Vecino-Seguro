@@ -32,6 +32,7 @@ const texto = (n: ReactNode): string =>
 let clave: string | null = null;
 let altoEnPantalla = 0;
 let focoDentro = false;
+let alGirar: () => void = () => undefined;
 const enfocar = vi.fn();
 const dibujar = (): ReactElement<Props>[] => {
   let arbol: ReactElement<Props>[] = [];
@@ -46,7 +47,7 @@ const dibujar = (): ReactElement<Props>[] => {
     arbol = nodos((franja.type as (p: never) => ReactNode)(franja.props));
     for (const { type, props } of arbol)
       if (props.ref)
-        props.ref.current = type === "button" ? { focus: enfocar } : { offsetHeight: altoEnPantalla, contains: () => focoDentro };
+        props.ref.current = type === "button" ? { focus: enfocar } : { get offsetHeight() { return altoEnPantalla; }, contains: () => focoDentro };
     efectos.forEach((e) => e());
   }
   return arbol;
@@ -73,6 +74,7 @@ beforeEach(() => {
   enfocar.mockReset();
   responder.mockReset();
   vi.stubGlobal("document", { activeElement: null });
+  vi.stubGlobal("window", { addEventListener: (_: string, f: () => void) => (alGirar = f), removeEventListener: () => undefined });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -101,6 +103,14 @@ it("si llega otro sismo con la franja abierta, sale cerrado y «Reportar» no su
   expect(enfocar).toHaveBeenCalledOnce();
   // Volver al primero tampoco la reabre.
   expect(detalle(llega("a")).hidden).toBe(true);
+});
+
+it("si se giró el teléfono con la franja abierta, guarda el alto nuevo", () => {
+  abrir("a");
+  altoEnPantalla = 180;
+  alGirar();
+  altoEnPantalla = 60;
+  expect(minimo(llega("b"))).toBe(180);
 });
 
 it("el mismo sismo leído otra vez no cierra la franja", () => {

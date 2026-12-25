@@ -104,9 +104,15 @@ function Franja({
   const altoAbierta = useRef<number | null>(null);
   const abierta = abiertaPara === sismo.id;
 
-  // En cada dibujo: su texto puede cambiar mientras está abierta.
+  // En cada dibujo, porque su texto puede cambiar mientras está abierta, y al girar el teléfono.
   useLayoutEffect(() => {
-    if (abierta) altoAbierta.current = caja.current?.offsetHeight ?? null;
+    if (!abierta) return;
+    const medir = () => {
+      altoAbierta.current = caja.current?.offsetHeight ?? null;
+    };
+    medir();
+    window.addEventListener("resize", medir);
+    return () => window.removeEventListener("resize", medir);
   });
 
   useLayoutEffect(() => {
