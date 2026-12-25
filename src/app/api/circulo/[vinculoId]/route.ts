@@ -33,8 +33,11 @@ const MAX_BYTES_SOBRE = 4096;
 const VINCULO_VALIDO = /^[A-Za-z0-9_-]{16,64}$/;
 const B64URL = /^[A-Za-z0-9_-]+$/;
 
-/** Limite por sesion: 12 escrituras por minuto alcanzan para un latido de 20 s. */
-const ESCRITURAS_POR_MINUTO = 12;
+/**
+ * Limite por sesion. Cada vinculo escribe 3 veces por minuto (latido de 20 s) y los cortes sin
+ * confirmar se repiten al mismo ritmo: 30 alcanzan para 10 entre los dos.
+ */
+const ESCRITURAS_POR_MINUTO = 30;
 
 interface SobreGuardado {
   iv: string;

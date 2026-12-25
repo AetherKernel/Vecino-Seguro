@@ -10,7 +10,7 @@
 | `PUT`, `GET`, `DELETE` | `/api/circulo/[vinculoId]` | Buzón efímero de sobres cifrados del círculo; Upstash con TTL | Activa |
 | `POST` | `/api/gas` | Grifo de ETH de testnet para la wallet embebida | Apagada: responde 410 desde ADR-114; su retiro está propuesto ([02](02-arquitectura.md)) |
 
-Ninguna ruta recibe identidad real ni coordenadas sin truncar.
+Ninguna ruta recibe identidad real ni coordenadas sin truncar; la posición del Círculo es exacta, pero llega en un sobre cifrado que el servidor no puede abrir.
 
 ## MCP
 
