@@ -683,3 +683,31 @@ describe("Mejoras de QA para Ensayo (V2-054, V2-059 a V2-063)", () => {
     expect(leer("../app/arquitectura/page.tsx")).not.toContain("documentacion");
   });
 });
+
+describe("QA sobre 1d62d91 (V2-077, V2-078, V2-081)", () => {
+  it("con letra al 200 % las filas bajan de línea en vez de ensanchar la página (V2-078)", () => {
+    expect(leer("./mapa/MapaReportes.tsx")).toMatch(
+      /flex flex-wrap items-center justify-between gap-x-3 gap-y-1">\s*<h2 className="etiqueta-seccion">\s*\{visibles\.length\}/,
+    );
+    expect(leer("./inicio/AccesoRapido.tsx")).not.toMatch(/toque flex shrink-0/);
+    expect(leer("./reportes/TarjetaReporte.tsx")).toContain("min-w-[min(100%,9rem)] flex-1");
+    // Un `fieldset` mide por defecto lo que su palabra más larga.
+    for (const f of ["SelectorEstilos", "EditorEstilo"])
+      expect(leer(`./cuenta/${f}.tsx`), f).not.toContain("<fieldset>");
+    expect(leer("../app/page.tsx")).toContain('<span className="grow basis-[min-content]">Cuidar a mi familia</span>');
+  });
+
+  it("el anillo de foco de los controles del mapa va por dentro: el recuadro lo recortaba (V2-081)", () => {
+    const boton = leer("./mapa/mapcn/mapa.tsx").match(/function BotonControl[\s\S]*?\n\}\n/)?.[0] ?? "";
+    // Con «!»: la regla de foco de globals.css va sin capa y le gana a una utilidad normal.
+    expect(boton).toContain("focus-visible:-outline-offset-2!");
+  });
+
+  it("«Reintentar» no se apaga mientras prueba, y si vuelve a fallar recupera el foco (V2-077)", () => {
+    const f = leer("../app/error.tsx");
+    expect(f).toContain("aria-disabled={probando}");
+    expect(f).not.toMatch(/cargando=|\sdisabled=/);
+    expect(f).toContain("if (probando) return;");
+    expect(f).toMatch(/Date\.now\(\) - ultimoIntento < 2_000\) boton\.current\?\.focus/);
+  });
+});

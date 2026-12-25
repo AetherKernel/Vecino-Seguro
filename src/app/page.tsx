@@ -8,13 +8,14 @@ import { MiZona } from "@/components/inicio/MiZona";
 import { NotaAcceso } from "@/components/inicio/NotaAcceso";
 import { PrecargaMapa } from "@/components/mapa/PrecargaMapa";
 import { UltimoSismo } from "@/components/inicio/UltimoSismo";
-import { AlarmaSismo } from "@/components/sismos/AlarmaSismo";
+import { AlarmaSismo, HuecoDeLaAlarma } from "@/components/sismos/AlarmaSismo";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Icono } from "@/components/ui/Icono";
 import { SimboloMarca } from "@/components/ui/SimboloMarca";
 import { Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { EnlacesLegales } from "@/components/legal/EnlacesLegales";
 import { CONFIG } from "@/lib/config";
+import { AVISO_COMPLEMENTA } from "@/lib/emergencias";
 
 /**
  * Inicio: qué puedo hacer hoy y hacerlo sin que me pidan nada.
@@ -62,10 +63,6 @@ export default function PaginaInicio() {
         </div>
       </header>
 
-      {/* Alarma desde el IGP (ADR-042): solo aparece si hay un sismo reciente y cercano. */}
-      <section className="px-4 empty:hidden">
-        <AlarmaSismo />
-      </section>
       <section className="px-4 empty:hidden">
         <AvisosDeAntesEnInicio />
       </section>
@@ -76,11 +73,23 @@ export default function PaginaInicio() {
             <h1 className="text-3xl font-semibold leading-tight tracking-tight text-texto">
               Tu cuadra, más atenta. Sin dar tu nombre.
             </h1>
-            <p className="mt-3 text-base leading-relaxed text-suave">
-              {CONFIG.haySismos
-                ? "Mira los sismos del IGP, encuentra hospitales cerca y cuida a tu familia."
-                : "Encuentra hospitales cerca y cuida a tu familia."}
-            </p>
+            {/*
+              La alarma del IGP (ADR-042) llega después que la pantalla: ocupa el lugar de la
+              presentación, que ya tiene su alto reservado, y así no mueve «Reportar» (ADR-141).
+            */}
+            <div className="group/alarma mt-3 grid *:col-start-1 *:row-start-1">
+              <p className="text-base leading-relaxed text-suave group-has-[[data-alarma]]/alarma:invisible">
+                {CONFIG.haySismos
+                  ? "Mira los sismos del IGP, encuentra hospitales cerca y cuida a tu familia."
+                  : "Encuentra hospitales cerca y cuida a tu familia."}
+              </p>
+              {CONFIG.haySismos ? (
+                <>
+                  <HuecoDeLaAlarma />
+                  <AlarmaSismo />
+                </>
+              ) : null}
+            </div>
 
             <BotonEnlace
               href="/reportar"
@@ -111,9 +120,10 @@ export default function PaginaInicio() {
                 href="/circulo"
                 className="toque flex flex-col items-center justify-center gap-1 rounded-xl border border-borde bg-superficie px-2 py-3 text-center transition motion-safe:active:scale-[0.98]"
               >
-                <span className="flex items-center gap-1.5 text-sm font-semibold text-texto">
+                <span className="flex flex-wrap items-center justify-center gap-x-1.5 text-sm font-semibold text-texto">
                   <Icono nombre="circulo" className="h-4 w-4" />
-                  Cuidar a mi familia
+                  {/* El texto baja debajo del icono solo si su palabra más larga no cabe al lado (V2-078). */}
+                  <span className="grow basis-[min-content]">Cuidar a mi familia</span>
                 </span>
                 <span className="text-xs text-tenue">Comparte tu ubicación</span>
               </Link>
@@ -123,6 +133,7 @@ export default function PaginaInicio() {
           <section className="space-y-2 px-4">
             <TituloSeccion>Si necesitas ayuda ahora, llama</TituloSeccion>
             <LlamarEmergencia />
+            <p className="text-sm font-semibold leading-relaxed text-texto">{AVISO_COMPLEMENTA}</p>
             <p className="text-xs leading-relaxed text-suave">
               Esta app todavía no avisa a la policía ni al serenazgo por ti. Si es urgente, llama
               al 105, 116 o 106.

@@ -152,7 +152,7 @@ function Editando({
         error={problemaNombre ? `El nombre ${problemaNombre}.` : null}
       />
 
-      <fieldset>
+      <fieldset className="min-w-0">
         <legend className="mb-1 text-xs font-semibold text-texto">¿Claro u oscuro?</legend>
         <div className={OPCIONES}>
           {ESQUEMAS_EDITOR.map((e) => (
@@ -192,7 +192,7 @@ function Editando({
         </div>
       </div>
 
-      <fieldset>
+      <fieldset className="min-w-0">
         <legend className="mb-1 text-xs font-semibold text-texto">Bordes</legend>
         <div className={OPCIONES}>
           {RADIOS.map((r) => (
@@ -222,7 +222,7 @@ function Editando({
             Aquí se cambian los 13 colores uno por uno. Si vuelves a tocar las tres decisiones de
             arriba, estos colores se calculan de nuevo.
           </p>
-          <fieldset>
+          <fieldset className="min-w-0">
             <legend className="mb-1 text-xs font-semibold text-texto">Colores</legend>
             <div className="grid gap-1.5">
               {TOKENS_COLOR.map((token) => {

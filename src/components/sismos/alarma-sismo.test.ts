@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 /** Un solo componente montado: el ref dura entre dibujos y el efecto corre en cada uno. */
@@ -84,4 +85,17 @@ it("no vibra por un sismo que ya pasó la antigüedad máxima, aunque la lectura
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("la franja llega tarde sin mover Inicio: su hueco está desde el principio y encima de «Reportar» (V2-079)", () => {
+  const leer = (ruta: string) => readFileSync(new URL(ruta, import.meta.url), "utf8");
+  const inicio = leer("../../app/page.tsx");
+  expect(inicio).toMatch(/grid \*:col-start-1 \*:row-start-1[\s\S]*<HuecoDeLaAlarma \/>\s*<AlarmaSismo \/>/);
+  expect(inicio.indexOf("<AlarmaSismo />")).toBeLessThan(inicio.indexOf("Reportar un aviso"));
+  const franja = leer("./AlarmaSismo.tsx");
+  // Mismas medidas en los dos, y los niveles escondidos hasta que la persona abre la franja.
+  for (const medida of ["FRANJA", "PRIMERA_LINEA", "SEGUNDA_LINEA"])
+    expect(franja.match(new RegExp(`\\b${medida}\\b`, "g")), medida).toHaveLength(3);
+  expect(franja).toMatch(/hidden=\{!abierta\}[\s\S]*NIVELES_INTENSIDAD\.map/);
+  expect(franja).toContain("useState(false)");
 });

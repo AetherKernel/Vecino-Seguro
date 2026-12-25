@@ -25,16 +25,17 @@ export function VistaPrevia({ estilo }: { estilo: EstiloApp }) {
         {CATEGORIAS.map((c) => (
           <span
             key={c.id}
-            className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-medium"
+            className="inline-flex max-w-full items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-medium"
             style={{ color: c.color, background: tinte(c.color, 14) }}
           >
-            <span className="h-1.5 w-1.5 rounded-full" style={{ background: c.color }} />
-            {c.nombre.split(" ")[0]}
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: c.color }} />
+            {/* Con letra grande la palabra se corta: es una muestra y no debe ensanchar la página (V2-078). */}
+            <span className="truncate">{c.nombre.split(" ")[0]}</span>
           </span>
         ))}
       </div>
-      <div className="grid grid-cols-[1fr_auto] gap-1.5">
-        <span className="grid place-items-center rounded-lg bg-marca py-1.5 text-xs font-semibold text-sobre-marca">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-1.5">
+        <span className="truncate rounded-lg bg-marca py-1.5 text-center text-xs font-semibold text-sobre-marca">
           Reportar
         </span>
         <span className="rounded-lg border-2 border-borde-emergencia bg-emergencia px-2 py-1.5 text-xs font-bold text-sobre-emergencia">

@@ -31,13 +31,14 @@ export function SelectorEstilos() {
         categorías y los textos legales se ven igual en todos. Tu elección se guarda solo en este
         teléfono.
       </p>
-      <fieldset>
+      {/* Un `fieldset` no se encoge solo: sin esto ensancha la página con letra grande (V2-078). */}
+      <fieldset className="min-w-0">
         <legend className="sr-only">Estilo de la app</legend>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,8.5rem),1fr))] gap-2">
           {estilos.map((e) => {
             const marcado = e.id === activo.id;
             return (
-              <label key={e.id} className="relative block cursor-pointer">
+              <label key={e.id} className="relative block min-w-0 cursor-pointer">
                 <input
                   type="radio"
                   name="estilo-app"
