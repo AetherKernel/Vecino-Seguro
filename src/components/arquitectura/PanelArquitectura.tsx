@@ -43,7 +43,7 @@ export function PanelArquitectura() {
 
   return (
     <div className="px-4">
-      <div className="sin-barra-scroll -mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 py-1">
+      <div className="mb-4 flex flex-wrap gap-2 py-1">
         {SECCIONES.map((s) => (
           <button
             key={s.id}
