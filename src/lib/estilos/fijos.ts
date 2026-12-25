@@ -26,7 +26,7 @@ export const EXITO: Record<Esquema, { color: string; sobre: string }> = {
 export const COLORES_CATEGORIA: Record<Esquema, Record<IdCategoria, string>> = {
   oscuro: {
     actividad_sospechosa: "#ff8f86",
-    infraestructura: "#ffc24d",
+    infraestructura: "#fde047",
     sismo_sentido: "#86c0ff",
   },
   claro: {
