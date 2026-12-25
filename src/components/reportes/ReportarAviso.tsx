@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { CampoArea } from "@/components/ui/Campo";
@@ -35,6 +35,16 @@ export function ReportarAviso({ idReporte }: { idReporte: string }) {
   }, [abierto, detalle, idReporte, motivo]);
   const [enviando, setEnviando] = useState(false);
   const [respuesta, setRespuesta] = useState<{ ok: boolean; mensaje: string } | null>(null);
+
+  // El botón «Enviar» ya no está: sin esto el foco se iría de la ficha (V2-083). Si la persona ya está
+  // en otra parte, no se le quita.
+  const mensaje = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const caja = mensaje.current;
+    if (!respuesta || !caja) return;
+    const activo = document.activeElement;
+    if (!activo || activo.contains(caja) || caja.parentElement?.contains(activo)) caja.focus();
+  }, [respuesta]);
 
   const enviar = async () => {
     if (!motivo) return;
@@ -107,7 +117,7 @@ export function ReportarAviso({ idReporte }: { idReporte: string }) {
       )}
 
       {respuesta ? (
-        <div role={respuesta.ok ? "status" : "alert"}>
+        <div ref={mensaje} tabIndex={-1} role={respuesta.ok ? "status" : "alert"} className="outline-none">
           <Aviso tono={respuesta.ok ? "exito" : "alerta"} icono={respuesta.ok ? "check" : "alerta"}>
             {respuesta.mensaje}
           </Aviso>

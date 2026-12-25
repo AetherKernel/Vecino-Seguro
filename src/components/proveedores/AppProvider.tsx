@@ -356,18 +356,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return { ok: false, mensaje: resultado.mensaje };
       }
 
-      if (resultado.oculto) await recargar();
+      // Se quita aquí, sin esperar otra lectura: la ficha sigue abierta para decir qué pasó (V2-082).
+      if (resultado.oculto) setBase((previos) => previos.filter((r) => r.id !== idReporte));
       if (registro.simulado) {
-        return { ok: true, mensaje: "Quedó anotado solo en este teléfono: aún no llega a nadie." };
+        return {
+          ok: true,
+          mensaje: `Quedó anotado solo en este teléfono: aún no llega a nadie.${resultado.oculto ? " Aquí el aviso dejó de mostrarse." : ""}`,
+        };
       }
       return {
         ok: true,
         mensaje: resultado.oculto
-          ? "Gracias. El aviso quedó oculto mientras el equipo lo revisa."
+          ? "Registramos tu denuncia. El aviso dejó de mostrarse mientras el equipo lo revisa."
           : "Gracias. El equipo revisará este aviso.",
       };
     },
-    [identidad, pedirConsentimiento, recargar, registro],
+    [identidad, pedirConsentimiento, registro],
   );
 
   const borrarReporte = useCallback<EstadoApp["borrarReporte"]>(
