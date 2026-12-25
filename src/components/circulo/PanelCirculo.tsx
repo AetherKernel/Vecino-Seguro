@@ -480,7 +480,7 @@ export function PanelCirculo() {
             "Cada código se puede aceptar durante 24 horas.",
           ].map((linea) => (
             <li key={linea} className="flex gap-2 text-base leading-relaxed text-suave">
-              <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-marca" />
+              <span className="mt-[0.65rem] h-1 w-1 shrink-0 rounded-full bg-marca" />
               {linea}
             </li>
           ))}
