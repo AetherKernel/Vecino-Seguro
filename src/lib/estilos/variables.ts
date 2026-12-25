@@ -23,18 +23,22 @@ const VARIABLE_DE_TOKEN: Record<TokenColor, string> = {
   sobreMarca: "--color-sobre-marca",
 };
 
+/**
+ * `lg` y `xl` son los controles; `2xl` y `tarjeta`, los paneles. «Suave» son las medidas del núcleo,
+ * 6 y 10 px (ADR-135). Un estilo guarda solo el nombre: cambiar estas medidas no toca lo guardado.
+ */
 export const RADIOS_CSS: Record<RadioBordes, Record<string, string>> = {
   recto: {
-    "--radius-lg": "0.25rem",
-    "--radius-xl": "0.375rem",
-    "--radius-2xl": "0.5rem",
-    "--radius-tarjeta": "0.5rem",
+    "--radius-lg": "0.125rem",
+    "--radius-xl": "0.125rem",
+    "--radius-2xl": "0.25rem",
+    "--radius-tarjeta": "0.25rem",
   },
   suave: {
-    "--radius-lg": "0.5rem",
-    "--radius-xl": "0.75rem",
-    "--radius-2xl": "1rem",
-    "--radius-tarjeta": "1rem",
+    "--radius-lg": "0.375rem",
+    "--radius-xl": "0.375rem",
+    "--radius-2xl": "0.625rem",
+    "--radius-tarjeta": "0.625rem",
   },
   redondo: {
     "--radius-lg": "0.75rem",

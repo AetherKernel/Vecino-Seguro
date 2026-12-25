@@ -1,6 +1,7 @@
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { CLASES_DE_LETRA } from "./letras";
 import { PuertaAcceso } from "@/components/acceso/PuertaAcceso";
 import { RegistroSinConexion } from "@/components/emergencia/RegistroSinConexion";
 import { PuertaConsentimiento } from "@/components/consentimiento/PuertaConsentimiento";
@@ -64,7 +65,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     // suppressHydrationWarning: public/aplicar-estilo.js escribe el estilo elegido (variables
     // y data-esquema) sobre <html> antes de que React hidrate; sin esto React lo marcaria.
-    <html lang="es" suppressHydrationWarning>
+    <html lang="es" className={CLASES_DE_LETRA} suppressHydrationWarning>
       <head>
         {/* Antes de pintar y sin parpadeo; archivo propio servido desde 'self' (no en linea). */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}

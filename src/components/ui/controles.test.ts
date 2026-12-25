@@ -181,7 +181,7 @@ describe("Tarjeta y TituloSeccion", () => {
   it("cada tarjeta lleva un solo relleno, para que no gane el que no se pidió", () => {
     const clase = (p: object) => /class="([^"]*)"/.exec(renderToStaticMarkup(createElement(Tarjeta, p)))?.[1];
     expect(clase({})).toBe("tarjeta p-4");
-    expect(clase({ relleno: "chico" })).toBe("tarjeta p-3.5");
+    expect(clase({ relleno: "chico" })).toBe("tarjeta p-[16px]");
     expect(clase({ relleno: "ninguno", className: "overflow-hidden" })).toBe("tarjeta overflow-hidden");
     expect(renderToStaticMarkup(createElement(Tarjeta, { como: "ul", id: "l", hidden: true }))).toMatch(
       /^<ul id="l" hidden=""/,
@@ -246,4 +246,57 @@ it("Dialogo: confirmar no se cierra tocando fuera y siempre queda montado para a
   expect(d).toContain('disablePointerDismissal={tipo === "confirmar"}');
   expect(d).toContain('"alertdialog"');
   expect(d).toContain("open={abierto}");
+});
+
+describe("medidas del núcleo (ADR-135)", () => {
+  const css = leer("src/app/globals.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const chips = (valor: "a" | "b", tono: "marca" | "info") =>
+    etiquetas(
+      renderToStaticMarkup(
+        createElement(GrupoChips<"a" | "b">, {
+          etiqueta: "x",
+          opciones: [{ valor: "a", texto: "A" }, { valor: "b", texto: "B" }],
+          valor,
+          onCambio: nada,
+          tono,
+        }),
+      ),
+      "button",
+    );
+
+  it("el borde de los filtros se ve en todos los estilos: 3:1 contra lo que tienen al lado", () => {
+    for (const tono of ["marca", "info"] as const) {
+      const [elegido, otro] = chips("a", tono);
+      expect(elegido).toMatch(new RegExp(`\\bborder-${tono}(?!/)\\b`));
+      expect(otro).toContain("border-tenue");
+      for (const { id, colores } of ESTILOS_INCLUIDOS)
+        for (const fondo of [colores.fondo, colores.superficie]) {
+          expect(razonContraste(colores[tono], fondo), `${id} ${tono}`).toBeGreaterThanOrEqual(3);
+          expect(razonContraste(colores.tenue, fondo), `${id} tenue`).toBeGreaterThanOrEqual(3);
+        }
+    }
+  });
+
+  it("botones con radio de control, avisos con radio de panel y filtros como píldora", () => {
+    for (const t of ["chico", "normal", "grande"] as const) expect(clasesDeBoton("primario", t), t).toContain("rounded-xl");
+    expect(leer("src/components/ui/primitivos.tsx")).toMatch(/rounded-tarjeta border p-/);
+    expect(chips("a", "marca")[0]).toContain("rounded-[22px]");
+  });
+
+  it("al 200 % el relleno de «Reintentar» no baja de 0,75rem: da el ancho a los tres botones rojos", () => {
+    expect(clasesDeBoton("primario")).toContain("px-[max(16px,0.75rem)]");
+  });
+
+  it("un título pesa 700 en toda la app; los rótulos y el texto de un aviso breve no son títulos", () => {
+    const regla = /:is\(h1, h2, h3\):not\(\.etiqueta-seccion, \.aviso-breve \*\) \{([^}]*)\}/.exec(css)?.[1];
+    expect(regla).toContain("font-weight: 700;");
+    expect(regla).toContain("letter-spacing: -0.01em;");
+    expect(/\.etiqueta-seccion \{([^}]*)\}/.exec(css)?.[1]).toContain("font-size: 0.75rem;");
+  });
+
+  it("recibir el foco no cambia la forma de una píldora", () => {
+    const [antesDeCapas, base] = css.split("@layer base");
+    expect(/:focus-visible \{([^}]*)\}/.exec(antesDeCapas!)?.[1]).not.toContain("border-radius");
+    expect(/:focus-visible \{([^}]*)\}/.exec(base!)?.[1]).toContain("border-radius");
+  });
 });

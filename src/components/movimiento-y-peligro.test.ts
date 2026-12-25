@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import Plantilla from "@/app/template";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { clasesDeBoton } from "@/components/ui/Boton";
 import estilos from "@/data/estilos.json";
@@ -156,6 +157,31 @@ describe("movimiento (ADR-122)", () => {
     expect(publicar).toMatch(/^\s*inmediato$/m);
     expect(publicar).not.toMatch(/transition|scale|animate/);
     expect(flujo).not.toMatch(/className="[^"]*\baparecer\b/);
+  });
+});
+
+describe("cambio de pantalla (ADR-137, V2-058)", () => {
+  const plantilla = leer("src/app/template.tsx");
+  const regla = /:is\(\.pantalla-entra[^{]*\{[^}]*\}/.exec(CSS)?.[0] ?? "";
+
+  it("solo cambia la opacidad y vive donde el movimiento está permitido", () => {
+    expect(regla).toMatch(/\{\s*animation: fundido var\(--dur-media\) var\(--curva\);\s*\}$/);
+    expect(CSS.replace(bloques("no-preference"), "")).not.toMatch(/\.pantalla-entra[^{]*\{/);
+    expect(/@keyframes fundido \{([^}]*)\}/.exec(CSS)?.[1]?.replace(/\s+/g, " ").trim()).toBe("from { opacity: 0;");
+  });
+
+  it("los números de emergencia, las acciones inmediatas y el mapa no se funden, ni lo que los contiene", () => {
+    const fijos = '.accion-inmediata, [href^="tel:"], .recuadro-mapa';
+    expect(regla).toContain(`:is(.pantalla-entra, .pantalla-entra :has(${fijos}))`);
+    expect(regla).toContain(`> :not(${fijos}, :has(${fijos}), `);
+    expect(leer("src/components/ui/BotonEmergencia.tsx")).toContain("accion-inmediata");
+    expect(leer("src/components/mapa/MapaReportes.tsx")).toContain('className="recuadro-mapa ');
+  });
+
+  it("en el servidor nunca sale con la clase, y el envoltorio no tiene caja", () => {
+    for (let i = 0; i < 2; i++)
+      expect(renderToStaticMarkup(createElement(Plantilla, null, "hola"))).toBe('<div class="contents">hola</div>');
+    expect(plantilla).toContain("anterior !== null && anterior !== ruta");
   });
 });
 

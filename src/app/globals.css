@@ -45,16 +45,85 @@
   --color-cat-infraestructura: #ffc24d;
   --color-cat-sismo: #86c0ff;
 
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+  /* Letras del núcleo (ADR-136): las carga src/app/letras.ts; el respaldo está más abajo. */
+  --font-sans: var(--letra-texto, "Public Sans"), "Texto Roboto", "Texto Arial", ui-sans-serif, system-ui, sans-serif;
+  --font-titulo: var(--letra-titulo, "Archivo"), "Titulo Roboto", "Titulo Arial", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--letra-datos, "JetBrains Mono"), ui-monospace, "Cascadia Code", Consolas, monospace;
+  /* Sin ligaduras: un código se lee signo por signo. */
+  --font-mono--font-feature-settings: "calt" 0;
 
-  --radius-tarjeta: 1rem;
+  /* Núcleo (ADR-135): 6 px en controles y 10 px en paneles, como «suave» en variables.ts. */
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.375rem;
+  --radius-2xl: 0.625rem;
+  --radius-tarjeta: 0.625rem;
+  /* Solo la hoja de detalle: es un panel y sigue a los bordes del estilo. */
+  --radius-3xl: var(--radius-tarjeta);
 
   /* Movimiento (ADR-122): toda utilidad `transition` de Tailwind usa la duración rápida y la
      curva de la app; el pulso de «buscando» y de las alertas va a 1,6 s. */
   --default-transition-duration: var(--dur-rapida);
   --default-transition-timing-function: var(--curva);
   --animate-pulse: pulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/*
+ * Respaldo mientras llegan las letras del núcleo (ADR-136): la del teléfono, estirada a la medida de
+ * la definitiva para que el texto no salte al cambiar. Roboto para Android; Arial para iPhone y PC.
+ */
+@font-face {
+  font-family: "Texto Roboto";
+  src: local("Roboto"), local("Roboto Regular");
+  font-weight: 100 500;
+  size-adjust: 104.77%;
+  ascent-override: 90.67%;
+  descent-override: 21.48%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Texto Roboto";
+  src: local("Roboto Bold");
+  font-weight: 600 900;
+  size-adjust: 104.58%;
+  ascent-override: 90.84%;
+  descent-override: 21.51%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Texto Arial";
+  src: local("Arial");
+  font-weight: 100 500;
+  size-adjust: 105.03%;
+  ascent-override: 90.45%;
+  descent-override: 21.42%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Texto Arial";
+  src: local("Arial Bold");
+  font-weight: 600 900;
+  size-adjust: 98.41%;
+  ascent-override: 96.53%;
+  descent-override: 22.86%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Titulo Roboto";
+  src: local("Roboto Bold");
+  font-weight: 100 900;
+  size-adjust: 118.04%;
+  ascent-override: 74.38%;
+  descent-override: 17.79%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Titulo Arial";
+  src: local("Arial Bold");
+  font-weight: 100 900;
+  size-adjust: 111.08%;
+  ascent-override: 79.04%;
+  descent-override: 18.90%;
+  line-gap-override: 0%;
 }
 
 /*
@@ -128,6 +197,8 @@ html:has([data-aviso-sesion]) {
 body {
   /* Sin scroll horizontal en 360 px, pase lo que pase. */
   overflow-x: hidden;
+  /* Con la letra grande, una palabra que no cabe se parte en vez de salirse. */
+  overflow-wrap: break-word;
 }
 
 * {
@@ -149,7 +220,25 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-marca);
   outline-offset: 2px;
-  border-radius: 0.5rem;
+}
+
+@layer base {
+  /* En capa: lo que ya tiene su forma (una píldora, una tarjeta) no la cambia al recibir el foco. */
+  :focus-visible {
+    border-radius: 0.375rem;
+  }
+}
+
+/*
+ * Títulos de señalética (ADR-135): Archivo un poco ancha, 700 y -0,01em, iguales en toda la app. Sin
+ * capa a propósito, para ganar a las clases de peso de cada pantalla. No son títulos: los rótulos en
+ * mayúsculas y el texto de un aviso breve, que Base UI marca como h2.
+ */
+:is(h1, h2, h3):not(.etiqueta-seccion, .aviso-breve *) {
+  font-family: var(--font-titulo);
+  font-stretch: 112%;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 @layer components {
@@ -175,7 +264,7 @@ body {
   }
 
   .etiqueta-seccion {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -274,6 +363,8 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 .marcador-reporte span {
   display: grid;
   place-items: center;
+  /* El dibujo de «Actividad» es más ancho que el hueco: sin esto sobresale solo por un lado. */
+  place-content: center;
   width: 24px;
   height: 24px;
   border-radius: 9999px;
@@ -379,6 +470,14 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   /* Paso nuevo de Reportar: se funde el contenido, nunca el bloque con una acción inmediata. */
   .paso-entra > :not(.accion-inmediata, :has(.accion-inmediata)) {
     animation: fundido 180ms var(--curva);
+  }
+
+  /* Pantalla nueva (ADR-137, src/app/template.tsx): se funde cada bloque más grande que no tenga
+     dentro un número de emergencia, una acción inmediata o el mapa. Esos, y lo que los contiene, se
+     ven desde el primer cuadro. Lo que ya trae su animación conserva la suya. */
+  :is(.pantalla-entra, .pantalla-entra :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa))
+    > :not(.accion-inmediata, [href^="tel:"], .recuadro-mapa, :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa), .aparecer, [class*="animate-"]) {
+    animation: fundido var(--dur-media) var(--curva);
   }
 
   /* Lo que se despliega: contenido de un <details> o detrás de un botón con aria-expanded. */

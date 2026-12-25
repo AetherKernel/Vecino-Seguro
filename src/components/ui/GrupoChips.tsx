@@ -40,14 +40,14 @@ export function GrupoChips<V extends string>({
   className?: string;
 }) {
   const activa = {
-    marca: "chip-marca border-marca/50 text-marca",
-    info: "chip-info border-info/50 text-info",
+    marca: "chip-marca border-marca text-marca",
+    info: "chip-info border-info text-info",
   }[tono];
   return (
     <div
       role="group"
       aria-label={etiqueta}
-      className={`flex gap-1.5 ${desplaza ? "sin-barra-scroll min-w-0 max-w-full overflow-x-auto" : "flex-wrap"} ${className}`}
+      className={`flex gap-2 ${desplaza ? "sin-barra-scroll min-w-0 max-w-full overflow-x-auto" : "flex-wrap"} ${className}`}
     >
       {opciones.map((o) => {
         const esActiva = o.valor === valor;
@@ -60,12 +60,12 @@ export function GrupoChips<V extends string>({
             aria-label={o.nombre}
             title={o.titulo}
             // Media altura mínima (44 px): píldora con un renglón y, con dos, sin curva que pise las letras.
-            className={`toque flex items-center justify-center rounded-[22px] border px-3.5 py-1.5 text-xs font-medium transition motion-safe:active:scale-[0.98] ${
+            className={`toque flex items-center justify-center rounded-[22px] border px-[16px] py-[8px] text-xs font-medium transition motion-safe:active:scale-[0.98] ${
               desplaza
                 ? // La tira corta lo que sale de ella: el contorno de foco va por dentro del chip.
                   "shrink-0 whitespace-nowrap focus-visible:-outline-offset-4!"
                 : "max-w-full"
-            } ${esActiva ? (o.categoria ? "chip-tipo text-texto" : activa) : "border-borde bg-superficie text-suave"}`}
+            } ${esActiva ? (o.categoria ? "chip-tipo text-texto" : activa) : "border-tenue bg-superficie text-suave"}`}
             style={
               esActiva && o.categoria
                 ? ({ "--color-chip": o.categoria.color, borderColor: o.categoria.color } as CSSProperties)
@@ -73,7 +73,7 @@ export function GrupoChips<V extends string>({
             }
           >
             {o.categoria ? (
-              <span className="mr-1.5 shrink-0" style={{ color: o.categoria.color }}>
+              <span className="mr-2 shrink-0" style={{ color: o.categoria.color }}>
                 <Icono nombre={o.categoria.icono} className="h-4 w-4" />
               </span>
             ) : null}

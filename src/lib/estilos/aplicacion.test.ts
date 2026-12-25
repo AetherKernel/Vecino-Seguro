@@ -13,6 +13,8 @@ import {
 } from "./almacen";
 import { ESTILOS_INCLUIDOS, estiloPorId } from "./catalogo";
 import { razonContraste } from "./contraste";
+import { CLAVE_ESTILOS_PROPIOS, leerEstilosPropios } from "./propios";
+import { variablesCompletas } from "./variables";
 
 const guion = readFileSync(join(process.cwd(), "public/aplicar-estilo.js"), "utf8");
 
@@ -132,6 +134,42 @@ describe("la paleta de un estilo incluido cambia en una versión nueva", () => {
     expect(f).toMatch(
       /if \(guardado && incluido\) \{[^}]*aplicarEstiloAlDocumento\(incluido\);\s*ponerAlDiaSeleccion\(incluido, guardado\);\s*\}/,
     );
+  });
+});
+
+describe("lo guardado antes de los radios del núcleo (ADR-135)", () => {
+  const RADIOS_DE_ANTES = {
+    "--radius-lg": "0.5rem",
+    "--radius-xl": "0.75rem",
+    "--radius-2xl": "1rem",
+    "--radius-tarjeta": "1rem",
+  };
+
+  it("un estilo incluido conserva la elección y se pone al día solo", () => {
+    const dia = estiloPorId("dia")!;
+    const antes = seleccionDe(dia);
+    antes.variables = { ...antes.variables, ...RADIOS_DE_ANTES };
+    const a = almacenFalso({ [CLAVE_ESTILO]: JSON.stringify(antes) });
+    // El script de arranque lo sigue aceptando entero: no hay un parpadeo al estilo de fábrica.
+    expect(correrGuion(a.getItem(CLAVE_ESTILO)).propiedades).toMatchObject({ "--color-fondo": dia.colores.fondo, ...RADIOS_DE_ANTES });
+    expect(ponerAlDiaSeleccion(dia, leerSeleccion(a)!, a)).toBe(true);
+    expect(correrGuion(a.getItem(CLAVE_ESTILO)).propiedades["--radius-xl"]).toBe("0.375rem");
+  });
+
+  it("un estilo propio se lee igual que antes y solo cambia la medida de sus bordes", () => {
+    // Tal como quedó escrito en un teléfono: guarda el nombre de la forma, no la medida.
+    const { colores } = estiloPorId("noche")!;
+    const propio = {
+      formato: 1, id: "propio-abc234", nombre: "Mi estilo", autor: "Yo", version: "1.0.0", licencia: "CC0-1.0",
+      esquema: "oscuro", contraste: "normal", colores, mapaBase: "dark", radio: "suave",
+    };
+    const a = almacenFalso({ [CLAVE_ESTILOS_PROPIOS]: JSON.stringify([propio]) });
+    const [leido] = leerEstilosPropios(a);
+    expect(leido).toEqual(propio);
+    expect(variablesCompletas(leido!)["--radius-tarjeta"]).toBe("0.625rem");
+    const antes = seleccionDe(leido!);
+    antes.variables = { ...antes.variables, ...RADIOS_DE_ANTES };
+    expect(correrGuion(JSON.stringify(antes)).propiedades["--color-marca"]).toBe(colores.marca);
   });
 });
 

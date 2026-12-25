@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**92 decisiones registradas · 48 esperan validacion humana**
+**95 decisiones registradas · 50 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -58,6 +58,8 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-138 | Con el GPS apagado, sin permiso o con la app oculta y sin lecturas, el Círculo deja de enviar el último punto | José: confirmar el minuto de espera antes de dejar de enviar cuando el GPS solo da errores, y el mismo minuto para dar por vieja una lectura con la app oculta. |
 | ADR-139 | El Círculo se guarda por cuenta: quien entra después no comparte con los contactos de la persona anterior | José: confirmar que los permisos sin cuenta se vuelvan a aceptar y que por los contactos sin cuenta se pregunte «¿Son tuyos?» a cada cuenta que entre. |
 | ADR-140 | Solo se publica o confirma con un punto leído hace poco, y confirmar exige un margen de 150 m como mucho | José: confirmar los 3 minutos y los 150 m de margen para confirmar. |
+| ADR-135 | La app toma del núcleo los bordes, los espacios y los títulos, y una prueba la compara con sus tokens | José: mirar en Ensayo si te gustan las esquinas más cerradas y los títulos más gruesos, y que «Rectos», «Suaves» y «Redondos» se distingan en Crear mi estilo. |
+| ADR-136 | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | José: mirar en Ensayo, en un teléfono Android y en un iPhone, si te gustan los títulos con Archivo y si se nota el cambio de letra al abrir la app por primera vez. |
 
 ## Indice
 
@@ -155,6 +157,9 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-138](#adr-138) | Con el GPS apagado, sin permiso o con la app oculta y sin lecturas, el Círculo deja de enviar el último punto | IA | propuesta | alta | Producto y UX |
 | [ADR-139](#adr-139) | El Círculo se guarda por cuenta: quien entra después no comparte con los contactos de la persona anterior | IA | propuesta | media | Producto y UX |
 | [ADR-140](#adr-140) | Solo se publica o confirma con un punto leído hace poco, y confirmar exige un margen de 150 m como mucho | IA | propuesta | alta | Producto y UX |
+| [ADR-135](#adr-135) | La app toma del núcleo los bordes, los espacios y los títulos, y una prueba la compara con sus tokens | IA+Humano | propuesta | alta | Producto y UX |
+| [ADR-136](#adr-136) | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | IA+Humano | propuesta | alta | Producto y UX |
+| [ADR-137](#adr-137) | Al cambiar de pantalla el contenido entra con un fundido corto, puesto por una plantilla de Next | IA+Humano | propuesta | alta | Producto y UX |
 
 ---
 
@@ -2814,7 +2819,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Usar los SVG del logotipo con el nombre* — El nombre va como texto en Archivo y no como trazos: cargado como imagen sale con otra letra. Además, el nombre ya está escrito al lado en todos los sitios.
 - *Usar la versión de una tinta en Alto contraste* — No hace falta: el ámbar da 7.8:1 sobre el hexágono, y el borde 3.4:1 sobre el fondo negro.
 
-**Decision.** Reemplaza lo que ADR-126 decía del logo. src/components/ui/SimboloMarca.tsx muestra el isotipo con los SVG del núcleo, copiados sin cambios en public/marca: simbolo-negativo sobre los estilos oscuros y simbolo-positivo sobre los claros, elegido en globals.css con data-esquema, antes de pintar. Mide 28 px o más, deja libre la mitad de su altura y lleva el nombre escrito al lado. icon.svg e icono.svg son simbolo-negativo; favicon.ico, los PNG de 192 y 512, el de iPhone (apple-icon.png) y uno aparte para el recorte de Android (icono-maskable-512.png) salen del mismo SVG sobre #0f1729. La imagen para compartir usa el isotipo en lugar de «VS». El icono de escudo se quita de Icono.tsx. Una prueba compara los SVG de la app con los del núcleo.
+**Decision.** Reemplaza lo que ADR-126 decía del logo. src/components/ui/SimboloMarca.tsx muestra el isotipo con los SVG del núcleo, copiados sin cambios en public/marca: simbolo-negativo sobre los estilos oscuros y simbolo-positivo sobre los claros, elegido en globals.css con data-esquema, antes de pintar. Mide 28 px o más, deja libre la mitad de su altura y lleva el nombre escrito al lado. icon.svg e icono.svg son simbolo-negativo con un cuadro #0f1729 de esquinas redondas detrás, porque sin fondo se pierde en una pestaña clara: el dibujo no cambia. favicon.ico, los PNG de 192 y 512, el de iPhone (apple-icon.png) y uno aparte para el recorte de Android (icono-maskable-512.png) salen del mismo SVG sobre #0f1729. La imagen para compartir usa el isotipo en lugar de «VS». El icono de escudo se quita de Icono.tsx. Una prueba compara los SVG de la app con los del núcleo; en los dos iconos, después de quitar ese cuadro.
 
 **Consecuencias.**
 
@@ -3110,3 +3115,105 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/punto-para-reportar.ts`, `src/lib/punto-para-reportar.test.ts`, `src/components/reportar/FlujoReporte.tsx`
 
 > **Necesita decision humana:** José: confirmar los 3 minutos y los 150 m de margen para confirmar.
+
+---
+
+## ADR-135
+
+### La app toma del núcleo los bordes, los espacios y los títulos, y una prueba la compara con sus tokens
+
+`2026-12-24` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** El núcleo de marca pide 6 px de borde en controles y 10 px en paneles, espacios en múltiplos de 8 y títulos en Archivo de 700 a 800. La app usaba 12 y 16 px de borde, rellenos de 6, 10 y 14 px, y títulos con tres pesos distintos según la pantalla. Nada avisaba si los colores de la app y los del núcleo se separaban.
+
+**Alternativas descartadas.**
+
+- *Quitar la opción «Bordes» de los estilos y dejar una sola medida* — Rompería los estilos propios guardados y ADR-118, que permite elegir la forma. Alto contraste y Barrio no salen del núcleo.
+- *Cambiar el peso del título en cada pantalla* — Son más de veinte sitios y el siguiente título volvería a salir distinto. Una sola regla los iguala a todos.
+- *Copiar los colores del núcleo tal cual* — Cuatro de Día y dos de Asfalto no llegan a 4.5:1 sobre su propio tinte, que la app usa en etiquetas y avisos (ADR-126).
+
+**Decision.** «Suaves», los bordes de Día, Asfalto y Noche, pasan a 6 px en controles y 10 px en paneles; «Rectos» baja a 2 y 4 px para que se siga notando la diferencia, y «Redondos» no cambia. Las píldoras de los filtros se quedan. Un estilo guarda el nombre de la forma y no su medida, así que el formato no cambia. Boton, Aviso, Tarjeta y GrupoChips usan espacios de 8 o 16 px, sin bajar de 44 px de alto; a los lados del texto casi no crecen con la letra grande, para no quitarle lugar. h1, h2 y h3 van en Archivo a 700 con -0,01em por una regla de globals.css fuera de las capas; los rótulos en mayúsculas suben a 0,75rem. Los filtros sin elegir llevan el borde en tenue y el elegido, en el color completo. src/lib/estilos/nucleo.test.ts compara Día y Asfalto con docs/design-system/tokens, lista cada diferencia permitida y comprueba que todavía haga falta.
+
+**Consecuencias.**
+
+- Quien usa «Suaves» o «Rectos», también en un estilo propio, ve esquinas más cerradas sin haber tocado nada.
+- Un estilo propio elegido antes de este cambio se dibuja un instante con las esquinas viejas en cada carga, hasta que se vuelva a elegir: la app pone al día sola únicamente los incluidos.
+- Una clase de peso o de separación de letras puesta en un título no tiene efecto: manda la regla común.
+- Si el núcleo cambia un color, un radio o deja de hacer falta una diferencia, falla una prueba.
+- Los filtros son unos 4 px más anchos cada uno.
+
+**Costo de revertir.** Bajo: devolver las medidas de variables.ts y globals.css y las clases de cuatro piezas.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `docs/design-system/DESIGN.md`, `docs/design-system/tokens/tokens.json`, `src/lib/estilos/variables.ts`, `src/lib/estilos/nucleo.test.ts`, `src/app/globals.css`
+
+> **Necesita decision humana:** José: mirar en Ensayo si te gustan las esquinas más cerradas y los títulos más gruesos, y que «Rectos», «Suaves» y «Redondos» se distingan en Crear mi estilo.
+
+---
+
+## ADR-136
+
+### La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna
+
+`2026-12-24` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** El núcleo de marca pide Archivo en títulos, Public Sans en el texto y JetBrains Mono en códigos. La app usaba la letra de cada teléfono, así que no se parecía a las publicaciones ni se veía igual en dos teléfonos. Mucha gente la abre con un Android modesto y 4G lenta, a veces en una emergencia: una letra no puede hacer esperar la pantalla.
+
+**Alternativas descartadas.**
+
+- *Seguir con la letra del teléfono* — No pesa nada, pero no sigue el núcleo de marca y cambia de un teléfono a otro.
+- *next/font/google o la hoja de Google Fonts* — La primera baja los archivos de internet en cada compilación. La segunda le diría a Google quién abre la app, y la CSP no lo permite.
+- *Adelantar la descarga de Public Sans (preload)* — Medido en Inicio con 4G lenta y un procesador 4 veces más lento: le quita el turno al CSS y la primera pantalla sale entre 0,2 y 0,35 s más tarde. Sin adelantarla, sale igual que antes de tener letras propias.
+- *Un archivo por cada peso* — Harían falta seis o más archivos y otra fuente de descarga. Los tres variables que ya usa Estudio-Contenido cubren todos los pesos y el ancho de Archivo.
+
+**Decision.** src/app/letras.ts carga con next/font/local los tres archivos variables de src/app/letras (juego latino, con su licencia SIL OFL 1.1 al lado). Todos van con font-display swap y ninguno se adelanta. Mientras llegan, se lee con Roboto o Arial del propio teléfono, ajustadas en globals.css a las medidas de cada letra para que el texto no salte. Archivo va en h1, h2 y h3 con un ancho de 112 %; los rótulos en mayúsculas van en Public Sans. JetBrains Mono va sin ligaduras y solo se descarga en las pantallas que muestran códigos. El mapa base sigue con sus propias letras y la página sin conexión, con la del sistema.
+
+**Consecuencias.**
+
+- La primera visita a Inicio descarga 117 kB más (de 297 a 415 kB); luego quedan guardadas en el teléfono. JetBrains Mono suma 40 kB donde se usa.
+- Durante uno o dos segundos con 4G lenta se ve la letra de respaldo y luego cambia. En la medición el cambio casi no movió el texto (CLS de 0 a 0,006).
+- Archivo pesa 90 kB, más de la mitad del total, porque trae todos los anchos. Recortarlo pide una herramienta que hoy no está en el proyecto.
+- Las flechas y otros signos que no traen estas letras salen con la del teléfono.
+- Los títulos ocupan más ancho que antes.
+
+**Costo de revertir.** Bajo: quitar la clase de layout.tsx y devolver las tres familias de globals.css.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `docs/design-system/marca/05-tipografia.md`, `src/app/letras.ts`, `src/app/letras.test.ts`, `src/app/globals.css`
+
+> **Necesita decision humana:** José: mirar en Ensayo, en un teléfono Android y en un iPhone, si te gustan los títulos con Archivo y si se nota el cambio de letra al abrir la app por primera vez.
+
+---
+
+## ADR-137
+
+### Al cambiar de pantalla el contenido entra con un fundido corto, puesto por una plantilla de Next
+
+`2026-12-24` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Al pasar de una pestaña a otra solo cambiaba el color de la pestaña: el contenido se reemplazaba de golpe (V2-058). Se quiere una entrada corta que no retrase la primera pantalla, no tape los números de emergencia y no toque el mapa, la barra ni el foco.
+
+**Alternativas descartadas.**
+
+- *View Transitions, de React o a mano* — Sigue lo dicho en ADR-122: en Next 15.5 pide el canal experimental de React y a mano es frágil con las rutas.
+- *Fundir toda la pantalla con una sola regla* — El 105, el 116, el 106 y el mapa quedarían transparentes los primeros cuadros: la opacidad de un bloque alcanza a todo lo que tiene dentro.
+- *Poner el efecto en cada página* — Son once páginas, y la siguiente nacería sin él.
+- *Mover el contenido unos píxeles además de fundirlo* — Un transform en un contenedor cambia la referencia de lo que va fijo a la pantalla.
+
+**Decision.** src/app/template.tsx envuelve cada pantalla en un elemento sin caja (display: contents) y, solo si la ruta cambió dentro de la app, le pone 300 ms la clase pantalla-entra. La regla de globals.css funde en --dur-media los bloques más grandes que no contengan accion-inmediata, un enlace tel: ni el recuadro del mapa. Vive dentro de prefers-reduced-motion: no-preference.
+
+**Consecuencias.**
+
+- La primera carga no lleva la clase: su HTML se ve igual si el JavaScript falla o tarda.
+- Un bloque con un número de teléfono o el mapa aparece al instante mientras lo que tiene al lado se funde.
+- Lo que llega después de 300 ms, como un componente que se descarga, aparece sin fundido.
+- Un navegador que no entienda :has() descarta la regla y cambia de pantalla como antes.
+- Al ser una plantilla, un estado guardado en ella se perdería al cambiar de ruta; hoy solo guarda la clase.
+
+**Costo de revertir.** Bajo: quitar template.tsx y una regla de globals.css.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `src/app/template.tsx`, `src/app/globals.css`, `src/components/movimiento-y-peligro.test.ts`

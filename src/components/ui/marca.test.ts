@@ -15,8 +15,15 @@ describe("logo oficial (ADR-129)", () => {
     for (const f of readdirSync(join(RAIZ, "public/marca"))) {
       expect(leer(`public/marca/${f}`), f).toBe(leer(`${NUCLEO}/${f}`));
     }
+  });
+
+  it("el icono de la pestaña es el isotipo negativo oficial con un solo fondo #0f1729 detrás", () => {
     for (const f of ["src/app/icon.svg", "public/icono.svg"]) {
-      expect(leer(f), f).toBe(leer(`${NUCLEO}/simbolo-negativo.svg`));
+      const [antes, despues, ...mas] = leer(f).split(/<rect\b[^>]*fill="#0f1729"\/>/);
+      expect(mas, f).toEqual([]);
+      // Quitado ese fondo, el dibujo es el del núcleo, y el fondo va primero: debajo de todo.
+      expect(`${antes}${despues}`, f).toBe(leer(`${NUCLEO}/simbolo-negativo.svg`));
+      expect(antes, f).toMatch(/<\/title>$/);
     }
   });
 
