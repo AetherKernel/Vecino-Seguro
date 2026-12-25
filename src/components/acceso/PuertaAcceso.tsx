@@ -133,7 +133,7 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
               className="flex items-start gap-2.5 rounded-xl border border-alerta/40 bg-alerta/10 p-3"
             >
               <Icono nombre="alerta" className="mt-0.5 h-4 w-4 shrink-0 text-alerta" />
-              <p className="text-xs leading-relaxed text-texto/90">{error}</p>
+              <p className="text-base leading-relaxed text-texto/90">{error}</p>
             </div>
           </div>
         ) : null}
@@ -158,7 +158,7 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
       </span>
 
       <h1 className="mt-4 text-xl font-semibold tracking-tight text-texto">{copy.titulo}</h1>
-      <p className="mt-2 text-sm leading-relaxed text-suave">{copy.bajada}</p>
+      <p className="mt-2 text-base leading-relaxed text-suave">{copy.bajada}</p>
 
       {pathname === "/reportar" ? <LlamadaUrgente className="mt-5" /> : null}
 
@@ -169,7 +169,7 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
             className="flex items-start gap-2.5 rounded-xl border border-alerta/40 bg-alerta/10 p-3"
           >
             <Icono nombre="alerta" className="mt-0.5 h-4 w-4 shrink-0 text-alerta" />
-            <p className="text-xs leading-relaxed text-texto/90">{error}</p>
+            <p className="text-base leading-relaxed text-texto/90">{error}</p>
           </div>
         ) : null}
 
@@ -194,10 +194,10 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
           Volver al inicio
         </BotonEnlace>
 
-        <p className="text-center text-xs leading-relaxed text-tenue">
+        <p className="text-center text-base leading-relaxed text-tenue">
           Tu correo no se publica ni se comparte con la red. La red solo ve tu alias.
         </p>
-        <p className="text-center text-sm leading-relaxed text-suave">{AVISO_COMPLEMENTA}</p>
+        <p className="text-center text-base leading-relaxed text-suave">{AVISO_COMPLEMENTA}</p>
       </div>
     </div>
   );

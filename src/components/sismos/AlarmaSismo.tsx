@@ -128,25 +128,25 @@ function Franja({
       </div>
 
       <div id="detalle-alarma" hidden={!abierta} className="px-4 pb-4">
-        <p className="text-sm leading-relaxed text-suave">
+        <p className="text-base leading-relaxed text-suave">
           {sismo.referencia}
           {alerta.distanciaKm !== null
             ? ` — a ${alerta.distanciaKm} km de ti, hacia el ${alerta.rumbo ?? ""}`
             : ""}
         </p>
-        <p className="mt-1 text-xs text-tenue">
+        <p className="mt-1 text-base leading-relaxed text-tenue">
           Magnitud {sismo.magnitud.toFixed(1)} {sismo.tipoMagnitud}, detectado por el {sismo.fuente}.
           La app avisa, no mide.
         </p>
 
         {miIntensidad ? (
-          <p className="mt-2.5 flex items-center gap-1.5 text-sm text-exito">
+          <p className="mt-2.5 flex items-center gap-1.5 text-base text-exito">
             <Icono nombre="check" className="h-3.5 w-3.5 shrink-0" />
             Gracias. Tu respuesta quedó guardada en este teléfono.
           </p>
         ) : (
           <>
-            <p className="mt-2.5 text-sm font-medium text-texto">¿Cómo lo sentiste?</p>
+            <p className="mt-2.5 text-base font-medium text-texto">¿Cómo lo sentiste?</p>
             <div className="mt-1.5 flex flex-wrap gap-2">
               {NIVELES_INTENSIDAD.map((nivel) => (
                 <button

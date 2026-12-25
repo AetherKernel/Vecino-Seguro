@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { EstadoDelAviso } from "@/components/emergencia/EstadoDelAviso";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { useApp } from "@/components/proveedores/AppProvider";
+import { CodigoCopiable } from "@/components/reportes/CodigoCopiable";
 import { ReportarAviso } from "@/components/reportes/ReportarAviso";
 import { focoAlCerrar } from "./foco-al-cerrar";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
@@ -14,7 +15,7 @@ import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato, EtiquetaSimulado, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { LIMITES_ANTISYBIL } from "@/lib/antisybil";
 import { obtenerCategoria, tinte } from "@/lib/categorias";
-import { abreviarHash, formatearBytes, tiempoRelativo } from "@/lib/formato";
+import { formatearBytes, tiempoRelativo } from "@/lib/formato";
 import { formatearCoordenada } from "@/lib/geo";
 import type { Reporte } from "@/lib/tipos";
 
@@ -172,7 +173,7 @@ export function Contenido({
         ) : null}
 
         {reporte.descripcion ? (
-          <p className="text-sm leading-relaxed text-texto">{reporte.descripcion}</p>
+          <p className="text-base leading-relaxed text-texto">{reporte.descripcion}</p>
         ) : null}
 
         {reporte.evidencia?.miniatura ? (
@@ -196,8 +197,7 @@ export function Contenido({
               <Dato etiqueta="Registro" valor={`n.° ${reporte.registro.secuencia}`} />
               <Dato
                 etiqueta="Código del reporte"
-                valor={abreviarHash(reporte.contentHash)}
-                mono
+                valor={<CodigoCopiable codigo={reporte.contentHash} nombre="el código del reporte" />}
               />
               <Dato
                 etiqueta="Ubicación aproximada"
@@ -227,7 +227,7 @@ export function Contenido({
                 : `${reporte.corroboraciones} vecinos lo confirmaron`}
           </TituloSeccion>
           {esMio ? (
-            <p className="text-xs text-tenue">
+            <p className="text-base leading-relaxed text-tenue">
               Es tu reporte. La confirmación tiene que venir de otro vecino.
             </p>
           ) : yaCorrobore ? (
@@ -252,7 +252,7 @@ export function Contenido({
                   </Aviso>
                 </div>
               ) : (
-                <p className="mt-2 text-xs leading-relaxed text-tenue">
+                <p className="mt-2 text-base leading-relaxed text-tenue">
                   Solo puede confirmar quien esté a menos de{" "}
                   {LIMITES_ANTISYBIL.radioCorroboracionM} m del hecho. Así se sabe que de
                   verdad estuviste ahí.
@@ -267,7 +267,7 @@ export function Contenido({
           <div className="mb-2">
             <LlamarEmergencia />
           </div>
-          <p className="text-xs leading-relaxed text-tenue">
+          <p className="text-base leading-relaxed text-tenue">
             La app todavía no avisa a la policía ni al serenazgo por ti.
           </p>
           {/* Un aviso enviado antes de ADR-116 conserva su estado en el detalle. */}

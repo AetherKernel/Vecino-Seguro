@@ -35,7 +35,7 @@ export function TarjetaReporte({
         </span>
 
         <div className="min-w-[min(100%,9rem)] flex-1">
-          <p className="line-clamp-2 text-sm leading-snug text-texto">{reporte.descripcion || categoria.nombre}</p>
+          <p className="line-clamp-2 text-base leading-snug text-texto">{reporte.descripcion || categoria.nombre}</p>
 
           <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-tenue">
             <span>{reporte.zonaNombre}</span>

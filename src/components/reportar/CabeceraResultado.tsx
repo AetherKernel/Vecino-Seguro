@@ -14,7 +14,7 @@ export function CabeceraResultado({ soloLocal, zonaNombre }: Props) {
         <Icono nombre="check" className="h-6 w-6" />
       </span>
       <div>
-        <p className="text-sm font-semibold text-texto">
+        <p className="text-base font-semibold text-texto">
           {soloLocal ? "Reporte guardado" : "Reporte publicado"}
         </p>
         <p className="text-xs text-suave">

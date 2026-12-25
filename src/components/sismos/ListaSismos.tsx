@@ -61,7 +61,7 @@ function BarraIntensidad({ mapa }: { mapa: MapaIntensidad }) {
           </span>
         </div>
       ))}
-      <p className="text-xs leading-relaxed text-tenue">
+      <p className="text-base leading-relaxed text-tenue">
         De 1 (no se sintió) a 5 (muy fuerte). Es lo que sentiste tú, no mide el suelo, y no se
         comparte con otros vecinos.
       </p>
@@ -88,7 +88,7 @@ export function TarjetaSismo({
       <span className={`block h-1 w-full ${color.barra}`} aria-hidden />
 
       <div className="p-4">
-        <p className="text-sm font-medium leading-snug text-texto">{sismo.referencia}</p>
+        <p className="text-base font-medium leading-snug text-texto">{sismo.referencia}</p>
 
         <div className="mt-2.5 flex flex-wrap items-baseline gap-x-2">
           <span className={`font-mono text-3xl font-semibold ${color.texto}`}>
@@ -118,7 +118,7 @@ export function TarjetaSismo({
               </dd>
             </div>
           ) : (
-            <div className="flex items-center gap-2 text-xs text-tenue">
+            <div className="flex items-center gap-2 text-base text-tenue">
               <Icono nombre="ubicacion" className="h-3.5 w-3.5 shrink-0" />
               <dd>Activa tu ubicación para saber a qué distancia quedó</dd>
             </div>
@@ -140,7 +140,7 @@ export function TarjetaSismo({
           {miIntensidad ? (
             <div className="flex items-center gap-2">
               <Icono nombre="check" className="h-4 w-4 shrink-0 text-exito" />
-              <p className="text-xs text-suave">
+              <p className="text-base text-suave">
                 Respondiste:{" "}
                 <strong className="font-medium text-texto">
                   {NIVELES_INTENSIDAD.find((n) => n.id === miIntensidad)?.etiqueta}
@@ -149,7 +149,7 @@ export function TarjetaSismo({
               </p>
             </div>
           ) : (
-            <p className="text-xs font-medium text-texto">¿Cómo lo sentiste tú?</p>
+            <p className="text-base font-medium text-texto">¿Cómo lo sentiste tú?</p>
           )}
 
           <GrupoChips

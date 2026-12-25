@@ -11,6 +11,7 @@ import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { CabeceraResultado } from "@/components/reportar/CabeceraResultado";
+import { CodigoCopiable } from "@/components/reportes/CodigoCopiable";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
@@ -30,7 +31,6 @@ import {
 import { CATEGORIAS, esIdCategoria, obtenerCategoria, tinte } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import { TEXTO_ETAPA, type EtapaFlujo, type ResultadoFlujo } from "@/lib/flujo-reporte";
-import { abreviarHash } from "@/lib/formato";
 import { formatearCoordenada } from "@/lib/geo";
 import { limpiarYComprimirImagen } from "@/lib/imagen";
 import {
@@ -299,7 +299,7 @@ export function FlujoReporte() {
         className="space-y-3 px-4 outline-none"
       >
         <LlamadaUrgente />
-        <p className="text-sm text-suave">¿Qué está pasando?</p>
+        <p className="text-base text-suave">¿Qué está pasando?</p>
         {/*
           sismo_sentido ya no se reporta a mano (ADR-042): el sismo llega del IGP y el
           vecino responde la intensidad desde la alarma. La categoria se conserva en
@@ -328,10 +328,10 @@ export function FlujoReporte() {
             </span>
             <span className="min-w-[min(100%,9rem)] flex-1 [overflow-wrap:break-word]">
               <span className="block text-base font-semibold text-texto">{c.nombre}</span>
-              <span className="mt-0.5 block text-xs leading-relaxed text-suave">
+              <span className="mt-0.5 block text-base leading-relaxed text-suave">
                 {c.descripcionCorta}
               </span>
-              <span className="mt-1.5 block text-xs leading-relaxed text-tenue">{c.ejemplos}</span>
+              <span className="mt-1.5 block text-sm leading-relaxed text-tenue">{c.ejemplos}</span>
             </span>
           </button>
         ))}
@@ -468,7 +468,7 @@ export function FlujoReporte() {
               </Aviso>
             </div>
           ) : null}
-          <p className="mt-1.5 text-xs leading-relaxed text-tenue">
+          <p className="mt-1.5 text-base leading-relaxed text-tenue">
             Antes de subirla, la foto se comprime y se le quitan los metadatos (ubicación GPS y
             datos del teléfono): lo único que viaja es la imagen.
           </p>
@@ -479,7 +479,7 @@ export function FlujoReporte() {
           <Tarjeta como="div" relleno="chico">
             {/* Si el GPS no contesta, el motivo se lee aquí: pegado al fondo tapaba «Reintentar GPS» (V2-075). */}
             {puntoVencido ? (
-              <p role="alert" className="mb-2 text-xs leading-relaxed text-ambar">
+              <p role="alert" className="mb-2 text-base leading-relaxed text-ambar">
                 {estadoGps === "error" ? MOTIVO_PUNTO_VENCIDO : ""} Lo que escribiste y tu foto siguen aquí: cuando salga la ubicación nueva, vuelve a tocar
                 «Publicar reporte».
               </p>
@@ -487,7 +487,7 @@ export function FlujoReporte() {
             {coordenada ? (
               <>
                 {buscando ? (
-                  <p className="mb-2 text-sm text-suave">Buscando una ubicación más reciente…</p>
+                  <p className="mb-2 text-base text-suave">Buscando una ubicación más reciente…</p>
                 ) : null}
                 {estadoGps === "error" ? (
                   <div role="alert" className="mb-3 space-y-2.5">
@@ -515,7 +515,7 @@ export function FlujoReporte() {
                           nombre="ubicacion"
                           className={`h-4 w-4 ${alDia && zona.confiable && !precisionPobre && !esperaPunto ? "text-exito" : "text-ambar"}`}
                         />
-                        <span className="text-sm text-texto">{etiqueta}</span>
+                        <span className="text-base text-texto">{etiqueta}</span>
                         {zonaManual ? (
                           <span className="rounded-full bg-superficie-alta px-2 py-0.5 text-xs text-tenue">
                             corregido
@@ -527,13 +527,13 @@ export function FlujoReporte() {
                         {formatearCoordenada(coordenada)}
                         {precisionM !== null ? ` · ±${Math.round(precisionM)} m` : ""}
                       </p>
-                      <p className="mt-0.5 text-xs text-tenue">
+                      <p className="mt-0.5 text-base leading-relaxed text-tenue">
                         Se redondea a unos 100 m antes de salir del teléfono.
                       </p>
 
                       {esperaPunto ? (
                         <div className="mt-2 space-y-2.5">
-                          <p className="text-xs leading-relaxed text-ambar">
+                          <p className="text-base leading-relaxed text-ambar">
                             Este punto tiene un margen de ±{Math.round(precisionM ?? 0)} m: tu aviso
                             puede salir lejos de donde estás. Espera unos segundos a que salga uno más
                             exacto{reintentando ? "." : ", o usa este si te sirve así."}
@@ -554,7 +554,7 @@ export function FlujoReporte() {
                         </div>
                       ) : precisionPobre ? (
                         <div className="mt-2 space-y-2.5">
-                          <p className="text-xs leading-relaxed text-ambar">
+                          <p className="text-base leading-relaxed text-ambar">
                             Tu navegador te ubicó con un margen de ±{Math.round(precisionM)} m
                             (probablemente por wifi, no por GPS). El punto del mapa puede estar lejos
                             de donde estás y el distrito de abajo puede estar mal. Toca «Reintentar
@@ -569,7 +569,7 @@ export function FlujoReporte() {
                       ) : null}
 
                       {!zona.confiable && !zonaManual ? (
-                        <p className="mt-2 text-xs leading-relaxed text-ambar">
+                        <p className="mt-2 text-base leading-relaxed text-ambar">
                           Estás entre distritos. Lo detectado es una aproximación.
                         </p>
                       ) : null}
@@ -590,7 +590,7 @@ export function FlujoReporte() {
                         </CampoLista>
                       </div>
                       {zonaManual !== null && zonaManual !== zona.distrito ? (
-                        <p className="mt-2 text-xs leading-relaxed text-tenue">
+                        <p className="mt-2 text-base leading-relaxed text-tenue">
                           Tu aviso dirá «{zonaManual}», pero el punto en el mapa sigue siendo el de
                           tu ubicación real: así se evita publicar avisos desde lejos.
                         </p>
@@ -600,17 +600,17 @@ export function FlujoReporte() {
                 })()}
               </>
             ) : buscando ? (
-              <p className="text-sm text-suave">Buscando tu ubicación…</p>
+              <p className="text-base text-suave">Buscando tu ubicación…</p>
             ) : (
               // El margen evita que un botón, al recibir el foco, quede debajo de «Publicar».
               <div className="space-y-2.5 [&_button]:scroll-mb-48">
-                <p className="text-sm text-suave">
+                <p className="text-base leading-relaxed text-suave">
                   {estadoGps === "error"
                     ? "No pudimos saber dónde estás: la ubicación está apagada, sin permiso o sin señal."
                     : "Hace falta la ubicación para publicar el reporte."}
                 </p>
                 {estadoGps === "error" || !CONFIG.datosDemo ? (
-                  <p className="text-xs leading-relaxed text-tenue">
+                  <p className="text-base leading-relaxed text-tenue">
                     {estadoGps === "error"
                       ? `${PASOS_PARA_ACTIVAR_UBICACION} También puedes activarla en los ajustes del navegador y tocar «Reintentar GPS».`
                       : "Activa la ubicación de este sitio en los ajustes del navegador y toca «Reintentar GPS»."}{" "}
@@ -693,7 +693,7 @@ export function FlujoReporte() {
         aria-label="Enviando tu reporte"
         className="space-y-4 px-4 outline-none"
       >
-        <p className="text-sm text-suave">Publicando tu reporte…</p>
+        <p className="text-base text-suave">Publicando tu reporte…</p>
         {/* Region viva: los cambios de etapa se anuncian a quien usa lector de pantalla. */}
         <ol className="space-y-2.5" role="status" aria-live="polite">
           {etapas.map((e, i) => {
@@ -750,7 +750,7 @@ export function FlujoReporte() {
             </Aviso>
           </div>
           {esLimite ? (
-            <p className="text-xs leading-relaxed text-tenue">
+            <p className="text-base leading-relaxed text-tenue">
               Este límite evita que una sola cuenta inunde la red. Lo aplica el servidor, no
               solo la app.
             </p>
@@ -760,7 +760,7 @@ export function FlujoReporte() {
             <TituloSeccion>Si es urgente, llama ahora</TituloSeccion>
             <LlamarEmergencia />
             {!esFalloTecnico ? (
-              <p className="text-xs leading-relaxed text-tenue">
+              <p className="text-base leading-relaxed text-tenue">
                 La espera es solo para publicar avisos en la app. Una llamada no tiene espera.
               </p>
             ) : null}
@@ -779,7 +779,7 @@ export function FlujoReporte() {
             {esFalloTecnico ? "Reintentar" : "Volver a mi reporte"}
           </Boton>
           {archivo !== null || descripcion.trim() !== "" ? (
-            <p className="text-center text-xs leading-relaxed text-tenue">
+            <p className="text-center text-base leading-relaxed text-tenue">
               {archivo !== null && descripcion.trim() !== ""
                 ? "Tu foto y lo que escribiste siguen guardados."
                 : archivo !== null
@@ -816,7 +816,7 @@ export function FlujoReporte() {
             <LlamarEmergencia />
             <HospitalesCercanos />
 
-            <p className="text-xs leading-relaxed text-tenue">
+            <p className="text-base leading-relaxed text-tenue">
               La app todavía no avisa a la policía ni al serenazgo por ti. Si es urgente, llama al
               105, 116 o 106.
             </p>
@@ -844,7 +844,10 @@ export function FlujoReporte() {
             </summary>
             <div className="divide-y divide-borde border-t border-borde px-4 py-1">
               <Dato etiqueta="Registro" valor={`n.° ${reporte.registro.secuencia}`} />
-              <Dato etiqueta="Código del reporte" valor={abreviarHash(reporte.contentHash)} mono />
+              <Dato
+                etiqueta="Código del reporte"
+                valor={<CodigoCopiable codigo={reporte.contentHash} nombre="el código del reporte" />}
+              />
             </div>
           </Tarjeta>
         </section>
@@ -854,14 +857,14 @@ export function FlujoReporte() {
           <section>
             <TituloSeccion>Confirmaciones</TituloSeccion>
             <Tarjeta como="div">
-              <p className="text-sm leading-relaxed text-texto">
+              <p className="text-base leading-relaxed text-texto">
                 {reporte.corroboraciones === 0
                   ? "Todavía nadie lo confirmó."
                   : reporte.corroboraciones === 1
                     ? "1 vecino ya lo confirmó."
                     : `${reporte.corroboraciones} vecinos ya lo confirmaron.`}
               </p>
-              <p className="mt-1.5 text-xs leading-relaxed text-suave">
+              <p className="mt-1.5 text-base leading-relaxed text-suave">
                 Otro vecino puede confirmarlo si está a menos de{" "}
                 {LIMITES_ANTISYBIL.radioCorroboracionM} m del hecho.
               </p>

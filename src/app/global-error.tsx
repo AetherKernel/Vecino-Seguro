@@ -82,7 +82,7 @@ export default function ErrorGlobal({
             Recarga la página. Si sigue igual, cierra y vuelve a abrir el navegador.
           </p>
           {error.digest ? (
-            <p style={{ color: "#97a3bc", fontSize: "0.6875rem", marginTop: "0.75rem" }}>
+            <p style={{ color: "#97a3bc", fontSize: "0.75rem", marginTop: "0.75rem" }}>
               ref: {error.digest}
             </p>
           ) : null}

@@ -82,23 +82,30 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
     <Tarjeta como="div" className={enRiesgo ? "border-alerta/50" : ""}>
       {/* Con letra grande, «Llamar» baja de renglón y el nombre se lee entero. */}
       <div className="flex flex-wrap items-start gap-3">
-        <div className="flex min-w-[min(100%,9rem)] flex-1 items-start gap-3">
+        <div className="flex min-w-[min(100%,9rem)] flex-1 flex-wrap items-start gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-superficie-alta text-sm font-semibold text-suave">
             {contacto.nombre.slice(0, 1).toUpperCase()}
           </span>
 
-          <div className="min-w-0 flex-1">
-            <p className="break-words text-sm font-medium text-texto">{contacto.nombre}</p>
+          <div className="min-w-[min(100%,5.5rem)] flex-1">
+            <p className="break-words text-base font-medium text-texto">{contacto.nombre}</p>
             <p className="text-xs text-tenue">{contacto.relacion}</p>
-            <p className={`mt-1 flex items-center gap-1.5 text-xs ${colorEstado}`}>
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
-              {textoEstado}
-            </p>
+            {textoEstado === TEXTO_CONTACTO_ANTERIOR ? null : (
+              <p className={`mt-1 flex items-center gap-1.5 text-xs ${colorEstado}`}>
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+                {textoEstado}
+              </p>
+            )}
           </div>
         </div>
 
         {contacto.telefono !== "" ? <BotonLlamar telefono={contacto.telefono} /> : null}
       </div>
+
+      {/* Es una explicación, no un estado corto: va a todo el ancho. */}
+      {textoEstado === TEXTO_CONTACTO_ANTERIOR ? (
+        <p className="mt-2.5 text-base leading-relaxed text-ambar">{TEXTO_CONTACTO_ANTERIOR}</p>
+      ) : null}
 
       {contacto.telefono !== "" ? (
         <p className="mt-2.5 font-mono text-xs text-suave">{contacto.telefono}</p>
@@ -106,16 +113,16 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
 
       {enRiesgo && cercano ? (
         <div className="mt-3 rounded-xl border border-alerta/40 bg-alerta/10 p-3">
-          <p className="text-xs font-medium text-texto">
+          <p className="text-base font-medium text-texto">
             {obtenerCategoria(cercano.reporte.categoria).nombre} a {cercano.distanciaM} m
           </p>
-          <p className="mt-0.5 text-xs leading-relaxed text-suave">
+          <p className="mt-0.5 text-base leading-relaxed text-suave">
             {cercano.reporte.descripcion || "Sin descripción"} ·{" "}
             {tiempoRelativo(cercano.reporte.creadoEn, ahora)}
           </p>
         </div>
       ) : estado === "en_linea" && cercano ? (
-        <p className="mt-2 text-xs text-tenue">
+        <p className="mt-2 text-base leading-relaxed text-tenue">
           Sin novedades cerca. Lo más próximo está a {cercano.distanciaM} m.
         </p>
       ) : null}
@@ -133,7 +140,7 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
       {abierto ? (
         <div className="desplegado mt-2 space-y-3 border-t border-borde pt-3">
           {contacto.origen === "vinculo" ? (
-            <p className="text-xs leading-relaxed text-tenue">
+            <p className="text-base leading-relaxed text-tenue">
               Su posición llega cifrada desde su teléfono. Compartir, por cuánto tiempo y cortar es
               SU decisión: aquí no hay interruptor.
             </p>
@@ -242,7 +249,7 @@ function FormularioContacto() {
         placeholder="Madre, hijo, vecina…"
       />
 
-      <p className="text-xs leading-relaxed text-tenue">
+      <p className="text-base leading-relaxed text-tenue">
         El teléfono se guarda solo en este dispositivo. No viaja en ningún reporte ni sale hacia
         ningún servidor.
       </p>
@@ -293,12 +300,12 @@ function AccesoRequerido() {
           <Icono nombre="candado" className="h-6 w-6" />
         </span>
         <h2 className="mt-4 text-base font-semibold text-texto">El círculo necesita tu cuenta</h2>
-        <p className="mt-2 text-xs leading-relaxed text-suave">
+        <p className="mt-2 text-base leading-relaxed text-suave">
           Es la única parte de la app que la pide, y por una razón concreta: aquí se guardan los
           teléfonos de tu familia y las ubicaciones que te comparten. Es el dato más sensible del
           producto, y con una cuenta detrás puedes revocarlo.
         </p>
-        <p className="mt-2 text-xs leading-relaxed text-tenue">
+        <p className="mt-2 text-base leading-relaxed text-tenue">
           Si ves esto es que se cerró la sesión: vuelve a entrar para recuperar tu círculo.
         </p>
 
@@ -315,7 +322,7 @@ function AccesoRequerido() {
             {ocupado ? "Abriendo Google…" : "Continuar con Google"}
           </button>
         ) : (
-          <p className="mt-5 rounded-xl border border-borde bg-superficie-alta p-3 text-xs leading-relaxed text-tenue">
+          <p className="mt-5 rounded-xl border border-borde bg-superficie-alta p-3 text-base leading-relaxed text-tenue">
             Por ahora entrar con Google no está disponible, así que el Círculo no se puede activar
             todavía.
           </p>
@@ -365,27 +372,28 @@ export function PanelCirculo() {
                 className="aparecer rounded-2xl border border-alerta/45 bg-alerta/10 p-4"
                 role="alert"
               >
-                <div className="flex items-start gap-3">
+                {/* Con letra grande el texto baja de renglón en vez de partir las palabras. */}
+                <div className="flex flex-wrap items-start gap-3">
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-alerta/20 text-alerta">
                     <Icono nombre="campana" className="h-5 w-5" />
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-texto">
+                  <div className="min-w-[min(100%,9rem)] flex-1">
+                    <p className="text-base font-semibold text-texto">
                       Reporte cerca de {aviso.contactoNombre}
                     </p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-suave">
+                    <p className="mt-0.5 text-base leading-relaxed text-suave">
                       {obtenerCategoria(aviso.categoria).nombre} a {aviso.distanciaM} m ·{" "}
                       {aviso.zonaNombre} · {tiempoRelativo(aviso.creadoEn)}
                     </p>
                     {aviso.descripcion ? (
-                      <p className="mt-1 text-xs leading-relaxed text-tenue">{aviso.descripcion}</p>
+                      <p className="mt-1 text-base leading-relaxed text-tenue">{aviso.descripcion}</p>
                     ) : null}
 
                     <FilaBotones className="mt-3">
                       {aviso.contactoTelefono !== "" ? (
                         <BotonLlamar telefono={aviso.contactoTelefono} />
                       ) : (
-                        <p className="flex-1 self-center text-xs leading-relaxed text-tenue">
+                        <p className="flex-1 self-center text-base leading-relaxed text-tenue">
                           Sin teléfono de {aviso.contactoNombre}: avísale por otro medio.
                         </p>
                       )}
@@ -471,7 +479,7 @@ export function PanelCirculo() {
             "Quien comparte elige por cuánto tiempo (15 min, 1 h, 8 h o hasta que lo detenga) y puede cortar cuando quiera con Dejar de compartir. Lo ves en unos segundos.",
             "Cada código se puede aceptar durante 24 horas.",
           ].map((linea) => (
-            <li key={linea} className="flex gap-2 text-xs leading-relaxed text-suave">
+            <li key={linea} className="flex gap-2 text-base leading-relaxed text-suave">
               <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-marca" />
               {linea}
             </li>

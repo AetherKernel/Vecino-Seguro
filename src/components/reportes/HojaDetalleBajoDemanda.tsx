@@ -28,8 +28,8 @@ function FalloDelDetalle({
   const sinConexion = useSinConexion();
   return (
     <>
-      <p className="text-sm font-semibold text-texto">No pudimos abrir este aviso</p>
-      <p className="text-xs leading-relaxed text-suave">
+      <p className="text-base font-semibold text-texto">No pudimos abrir este aviso</p>
+      <p className="text-base leading-relaxed text-suave">
         {sinConexion
           ? "Parece que no hay conexión. Cuando vuelva, inténtalo de nuevo."
           : fallos > 1

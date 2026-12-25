@@ -55,7 +55,7 @@ export function PreguntaContactosDeAntes() {
       ) : null}
       {(respuesta === "unidos" && contactosSinCuenta === null) ||
       (respuesta === "no" && contactosSinCuenta === "ajenos") ? (
-        <p role="status" className="mb-2 text-xs leading-relaxed text-suave">
+        <p role="status" className="mb-2 text-base leading-relaxed text-suave">
           {respuesta === "unidos" ? TEXTO_CONTACTOS_UNIDOS : TEXTO_CONTACTOS_AJENOS}
         </p>
       ) : null}
