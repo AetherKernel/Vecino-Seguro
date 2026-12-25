@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { bajoDemanda } from "@/components/ui/bajoDemanda";
+import { bajoDemanda, type FalloDeCarga } from "@/components/ui/bajoDemanda";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonReintento } from "@/components/ui/BotonReintento";
 import { useSinConexion } from "@/components/ui/useSinConexion";
@@ -19,12 +19,9 @@ interface PropsHoja {
 function FalloDelDetalle({
   fallos,
   reintentar,
+  probando,
   onCerrar,
-}: {
-  fallos: number;
-  reintentar: () => void;
-  onCerrar: () => void;
-}) {
+}: FalloDeCarga & { onCerrar: () => void }) {
   const sinConexion = useSinConexion();
   return (
     <>
@@ -40,7 +37,7 @@ function FalloDelDetalle({
         <Boton onClick={onCerrar} variante="secundario">
           Cerrar
         </Boton>
-        <BotonReintento fallos={fallos} reintentar={reintentar} />
+        <BotonReintento fallos={fallos} reintentar={reintentar} probando={probando} />
       </FilaBotones>
     </>
   );
@@ -53,14 +50,13 @@ function FalloDelDetalle({
 const HojaCargada = bajoDemanda<PropsHoja>(
   () => import("@/components/reportes/HojaDetalle").then((m) => m.HojaDetalle),
   {
-    fallo: ({ onCerrar, alCerrarse }, { reintentar, fallos }) => (
+    fallo: ({ onCerrar, alCerrarse }, estado) => (
       <div
         role="alert"
         className="tarjeta fixed inset-x-4 bottom-24 z-[60] mx-auto max-w-md space-y-3 p-4 shadow-lg"
       >
         <FalloDelDetalle
-          fallos={fallos}
-          reintentar={reintentar}
+          {...estado}
           onCerrar={() => {
             onCerrar();
             alCerrarse();
@@ -96,9 +92,9 @@ const ContenidoCargado = bajoDemanda<{ reporte: Reporte; onCerrar: () => void; e
   () => import("@/components/reportes/HojaDetalle").then((m) => m.Contenido),
   {
     cargando: () => <p className="p-4 text-sm text-tenue">Abriendo el aviso…</p>,
-    fallo: ({ onCerrar }, { reintentar, fallos }) => (
+    fallo: ({ onCerrar }, estado) => (
       <div role="alert" className="space-y-3 p-4">
-        <FalloDelDetalle fallos={fallos} reintentar={reintentar} onCerrar={onCerrar} />
+        <FalloDelDetalle {...estado} onCerrar={onCerrar} />
       </div>
     ),
   },
