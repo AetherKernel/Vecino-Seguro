@@ -585,13 +585,10 @@ describe("QA sobre la integración del 24 de diciembre", () => {
 
   it("tras la denuncia que oculta el aviso, la ficha sigue abierta y lo dice (V2-082)", () => {
     const denunciar = leer("./proveedores/AppProvider.tsx").match(/const denunciar = useCallback[\s\S]*?\n  \);/)?.[0] ?? "";
-    expect(denunciar).toMatch(
-      /if \(resultado\.oculto\) \{\s*setBase\(\(previos\) => previos\.filter\(\(r\) => r\.id !== idReporte\)\);\s*void recargar\(\);/,
-    );
-    // La lectura que ya estaba en camino no lo trae de vuelta, aunque llegue después de la nueva.
-    expect(leer("./proveedores/AppProvider.tsx")).toMatch(
-      /const esta = \+\+lectura\.current;\s*const resultado = await registro\.listarReportes\(identidad\);[^;]*?if \(esta !== lectura\.current\) return;/,
-    );
+    expect(denunciar).toContain("if (resultado.oculto) cambiar(identidad, (previos) => previos.filter((r) => r.id !== idReporte));");
+    // La lista solo se toca por `leer` y `cambiar`: así una lectura vieja no deshace nada (`lib/orden-lecturas`).
+    expect(leer("./proveedores/AppProvider.tsx").match(/\bsetBase\(/g)).toHaveLength(2);
+    expect(leer("./proveedores/AppProvider.tsx").match(/registro\.listarReportes\(/g)).toHaveLength(1);
     expect(denunciar).toContain("Registramos tu denuncia. El aviso dejó de mostrarse");
     // Ni cuántas denuncias hubo ni de quién.
     expect(denunciar.match(/mensaje:[^\n]*|\? "[^"]*"|: "[^"]*"/g)?.join(" ")).not.toMatch(/tres|tercera|otros|vecinos/i);
