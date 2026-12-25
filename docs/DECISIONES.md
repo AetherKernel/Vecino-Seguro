@@ -57,7 +57,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-134 | Con la app oculta, el Círculo solo sigue consultando si puede avisar de un reporte cerca de un contacto | José: confirmar los 60 s con la app oculta y que se acepta el límite: si el teléfono congela la página, el aviso no sale hasta volver a abrirla. |
 | ADR-138 | Con el GPS apagado, sin permiso o con la app oculta y sin lecturas, el Círculo deja de enviar el último punto | José: confirmar el minuto de espera antes de dejar de enviar cuando el GPS solo da errores, y el mismo minuto para dar por vieja una lectura con la app oculta. |
 | ADR-139 | El Círculo se guarda por cuenta: quien entra después no comparte con los contactos de la persona anterior | José: confirmar que los permisos sin cuenta se vuelvan a aceptar y que por los contactos sin cuenta se pregunte «¿Son tuyos?» a cada cuenta que entre. |
-| ADR-140 | Solo se publica o confirma con un punto leído hace poco, y confirmar exige un margen de 150 m como mucho | José: confirmar los 3 minutos y los 150 m de margen para confirmar. |
+| ADR-140 | Solo se publica o confirma con un punto leído hace poco, y confirmar exige un margen de 150 m como mucho | José: confirmar los 3 minutos, los 150 m de margen para confirmar y que publicar con un margen mayor espere la búsqueda o pida aceptarlo. |
 | ADR-135 | La app toma del núcleo los bordes, los espacios y los títulos, y una prueba la compara con sus tokens | José: mirar en Ensayo si te gustan las esquinas más cerradas y los títulos más gruesos, y que «Rectos», «Suaves» y «Redondos» se distingan en Crear mi estilo. |
 | ADR-136 | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | José: mirar en Ensayo, en un teléfono Android y en un iPhone, si te gustan los títulos con Archivo y si se nota el cambio de letra al abrir la app por primera vez. |
 
@@ -3100,7 +3100,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Exigir siempre el GPS preciso* — Dentro de casa la persona quedaría repitiendo la misma lectura sin poder publicar ni confirmar.
 - *Aceptar al confirmar un margen de hasta 300 m, igual que la regla* — Con ese margen la persona podría estar a 600 m del hecho: «estuve ahí» dejaría de significar algo.
 
-**Decision.** Un punto vale 3 minutos para publicar y para confirmar. Si venció, la app usa el que sigue leyendo, si está al día y su margen no es peor, o lee otro: primero con el GPS preciso y, si falla por tiempo o por señal, una vez sin alta precisión. Publicar muestra el margen y no lo limita, pero una lectura de más de 200 m no reemplaza un punto vigente y más preciso. Confirmar rechaza un margen mayor de 150 m, la mitad del radio de la regla, y lo dice. Está en src/lib/punto-para-reportar.ts.
+**Decision.** Un punto vale 3 minutos para publicar y para confirmar. Si venció, la app usa el que sigue leyendo, si está al día y su margen no es peor, o lee otro: primero con el GPS preciso y, si falla por tiempo o por señal, una vez sin alta precisión. Publicar muestra el margen y no lo limita. Mientras se busca otra lectura, un punto de más de 150 m espera a que termine, o la persona lo acepta con «Usar este punto». Una lectura de más de 200 m no reemplaza un punto vigente y más preciso. Confirmar rechaza un margen mayor de 150 m, la mitad del radio de la regla, y lo dice. Está en src/lib/punto-para-reportar.ts.
 
 **Consecuencias.**
 
@@ -3114,7 +3114,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Evidencia en el codigo.** `src/lib/punto-para-reportar.ts`, `src/lib/punto-para-reportar.test.ts`, `src/components/reportar/FlujoReporte.tsx`
 
-> **Necesita decision humana:** José: confirmar los 3 minutos y los 150 m de margen para confirmar.
+> **Necesita decision humana:** José: confirmar los 3 minutos, los 150 m de margen para confirmar y que publicar con un margen mayor espere la búsqueda o pida aceptarlo.
 
 ---
 

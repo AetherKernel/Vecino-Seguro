@@ -117,6 +117,8 @@ export function Contenido({
 
   const manejarCorroborar = async () => {
     setCorroborando(true);
+    // Se quita antes de repetir: el mismo motivo dos veces seguidas no se anunciaría la segunda.
+    setRechazoCorroboracion(null);
     const veredicto = await corroborar(reporte.id);
     setCorroborando(false);
     // Solo se guarda el rechazo: si sale bien, el reporte cambia y la rama de
@@ -244,7 +246,7 @@ export function Contenido({
               </Boton>
 
               {rechazoCorroboracion ? (
-                <div className="mt-2">
+                <div role="alert" className="mt-2">
                   <Aviso tono="alerta" icono="ubicacion">
                     {rechazoCorroboracion}
                   </Aviso>
