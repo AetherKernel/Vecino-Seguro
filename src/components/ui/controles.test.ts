@@ -300,6 +300,10 @@ describe("medidas del núcleo (ADR-135)", () => {
     // El bloque que se pega es hijo directo del paso y su botón lleva `accion-inmediata`: de eso dependen las reglas.
     expect(css).toContain("#paso-reporte > .sticky:has(.accion-inmediata) {");
     expect(css).toContain(`bottom: min(var(--hay-alto), ${barra} + 0.5rem));`);
+    // 25,5rem: con letra normal sigue pegado en un iPhone de 320 × 568 con la barra de Safari (454 px, ADR-142).
+    expect(css).toContain("--hay-alto: calc((100svh - 25.5rem) * 999);");
+    // En un área de texto el navegador solo mira el cursor: se pide que se vea entera.
+    expect(leer("src/components/ui/Campo.tsx")).toContain('scrollIntoView({ block: "nearest" })');
     const flujo = leer("src/components/reportar/FlujoReporte.tsx");
     expect(flujo).toMatch(/<div className="sticky bottom-\[calc\(var\(--alto-barra\)[^"]*">[\s\S]{0,600}\binmediato\b/);
     expect(flujo).toContain('id="paso-reporte"');

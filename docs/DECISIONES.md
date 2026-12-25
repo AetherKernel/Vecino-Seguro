@@ -3133,13 +3133,14 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Reservar más margen y dejar «Publicar» siempre pegado* — Con 190 px libres, el campo de texto y varios botones no caben enteros: seguirían tapados.
 - *Achicar la letra o el relleno de «Publicar» cuando la letra es grande* — Va contra lo que pidió la persona al agrandar la letra, justo en el botón que más importa.
 - *Que «Publicar» no vaya pegado nunca* — Con letra normal volvería a quedar bajo el pliegue, que es lo que ADR-029 resolvió.
+- *Cortar en 30rem o en 24rem* — Con 30rem se soltaba en un iPhone de 320 × 568 con letra normal. Con 24rem seguía pegado a 360 × 800 con letra al 200 %, donde el aviso de punto vencido hace crecer el bloque y deja unos 220 px.
 
-**Decision.** Con menos de 30rem de alto de pantalla (letra al 200 % en casi cualquier teléfono, o el teléfono echado) «Publicar» no se pega: queda al final del paso. Es el mismo criterio que ya usa el aviso de sesión (V2-074). En las demás pantallas sigue como dice ADR-029, y los controles del paso se detienen encima de él al recibir el foco. La regla vive en globals.css.
+**Decision.** Con menos de 25,5rem de alto de pantalla (letra al 200 % en teléfonos de hasta 816 px de alto, letra al 125 o 150 % en los más bajos, o el teléfono echado) «Publicar» no se pega: queda al final del paso. El alto se mide en svh, que no cambia al esconderse la barra del navegador: así el botón no se pega y se suelta al bajar. En las demás pantallas sigue como dice ADR-029, y los controles del paso se detienen encima de él al recibir el foco. La regla vive en globals.css.
 
 **Consecuencias.**
 
 - Con letra muy grande o el teléfono echado hay que bajar hasta el final del paso para publicar.
-- Con letra normal y el teléfono de pie, desde 480 px de alto, «Publicar» se ve igual que antes.
+- Con letra normal y el teléfono de pie, desde 408 px de alto, «Publicar» se ve igual que antes. Con letra al 200 % en un teléfono de más de 816 px sigue pegado, y ahí queda lugar.
 - La regla depende de que el paso conserve el id paso-reporte y de que el botón lleve accion-inmediata; una prueba lo comprueba.
 
 **Costo de revertir.** Bajo: quitar una regla de globals.css; «Publicar» vuelve a ir siempre pegado.
