@@ -10,6 +10,7 @@ import { Boton } from "@/components/ui/Boton";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Aviso, Tarjeta } from "@/components/ui/primitivos";
 import { rutaExigeConsentimiento } from "@/lib/acceso";
+import { AVISO_COMPLEMENTA } from "@/lib/emergencias";
 import {
   PROVEEDORES,
   TEXTO_ACEPTACION,
@@ -149,6 +150,7 @@ function Formulario({ oculto }: { oculto: boolean }) {
           Borrar mi cuenta
         </BotonEnlace>
       </p>
+      <p className="mt-2 text-center text-sm leading-relaxed text-suave">{AVISO_COMPLEMENTA}</p>
     </main>
   );
 }

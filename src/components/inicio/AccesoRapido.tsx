@@ -29,17 +29,17 @@ export function AccesoRapido() {
       <Link
         href="/cuenta"
         aria-label="Ver tu cuenta"
-        className="toque flex shrink-0 items-center gap-2 rounded-full border border-borde bg-superficie px-2.5 text-xs font-medium text-suave"
+        className="toque flex max-w-full items-center gap-2 rounded-full border border-borde bg-superficie px-2.5 text-xs font-medium text-suave"
       >
         {cuenta.imagen ? (
           <img
             src={cuenta.imagen}
             alt=""
-            className="h-6 w-6 rounded-full"
+            className="h-6 w-6 shrink-0 rounded-full"
             referrerPolicy="no-referrer"
           />
         ) : (
-          <Icono nombre="cuenta" className="h-4 w-4" />
+          <Icono nombre="cuenta" className="h-4 w-4 shrink-0" />
         )}
         <span className="max-w-20 truncate">{cuenta.nombre?.split(" ")[0] ?? "Cuenta"}</span>
       </Link>
@@ -57,7 +57,7 @@ export function AccesoRapido() {
         setOcupado(true);
         void signIn("google", { redirectTo: "/cuenta" });
       }}
-      className="toque flex shrink-0 items-center gap-1.5 rounded-full border border-borde bg-superficie px-3 text-xs font-medium text-texto disabled:opacity-60"
+      className="toque flex max-w-full items-center gap-1.5 rounded-full border border-borde bg-superficie px-3 text-xs font-medium text-texto disabled:opacity-60"
     >
       <Icono nombre="cuenta" className="h-4 w-4 text-suave" />
       {ocupado ? "Abriendo…" : "Entrar"}

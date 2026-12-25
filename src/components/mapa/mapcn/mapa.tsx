@@ -283,6 +283,7 @@ function recolorearEnVivo(m: MapLibreGL.Map, paleta: PaletaMapa) {
 
 // --- Controles ----------------------------------------------------------------------------
 
+/** El anillo de foco va por dentro: el recuadro que los agrupa recorta lo que sobresale (V2-081). */
 function BotonControl({
   onClick,
   etiqueta,
@@ -297,7 +298,7 @@ function BotonControl({
       type="button"
       onClick={onClick}
       aria-label={etiqueta}
-      className="toque grid place-items-center text-texto transition active:bg-superficie-alta focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-marca"
+      className="toque grid place-items-center text-texto transition active:bg-superficie-alta focus-visible:-outline-offset-2!"
     >
       {children}
     </button>

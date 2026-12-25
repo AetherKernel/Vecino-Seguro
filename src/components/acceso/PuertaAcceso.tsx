@@ -10,6 +10,7 @@ import { Icono } from "@/components/ui/Icono";
 import { SimboloMarca } from "@/components/ui/SimboloMarca";
 import { LogoGoogle } from "@/components/ui/LogoGoogle";
 import { rutaRequiereSesion } from "@/lib/acceso";
+import { AVISO_COMPLEMENTA } from "@/lib/emergencias";
 
 /**
  * Puerta de acceso — aviso con boton, no porton ni redireccion muda (ADR-048).
@@ -196,6 +197,7 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
         <p className="text-center text-xs leading-relaxed text-tenue">
           Tu correo no se publica ni se comparte con la red. La red solo ve tu alias.
         </p>
+        <p className="text-center text-sm leading-relaxed text-suave">{AVISO_COMPLEMENTA}</p>
       </div>
     </div>
   );

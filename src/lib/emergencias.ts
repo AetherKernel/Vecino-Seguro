@@ -11,6 +11,10 @@ export const TELEFONOS_EMERGENCIA = [
   { numero: "106", nombre: "SAMU" },
 ] as const;
 
+/** Aviso obligatorio del núcleo de diseño, tal cual (docs/design-system/DESIGN.md). No se reescribe. */
+export const AVISO_COMPLEMENTA =
+  "Vecino Seguro complementa al serenazgo, no lo reemplaza. Emergencias: 105.";
+
 /**
  * Solo un envio real y aceptado cuenta como aviso. Un envio simulado, rechazado o sin
  * dato (avisos guardados antes de esta regla) NO llego a nadie.

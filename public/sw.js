@@ -17,7 +17,7 @@ const SIN_CONEXION = true;
 const PAGINA = "/sin-conexion.html";
 const PREFIJO = "vecino-seguro-sin-conexion-";
 /** Huella de la pagina: al cambiarla cambia este archivo, el telefono lo nota y retira la anterior. */
-const HUELLA = "ff2b76790009";
+const HUELLA = "3e892908746e";
 const CACHE = PREFIJO + HUELLA;
 
 self.addEventListener("install", (evento) => {

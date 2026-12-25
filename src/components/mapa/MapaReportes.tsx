@@ -534,12 +534,13 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             ) : null}
             {lista === "avisos" ? (
               <>
-                <div className="flex items-center justify-between gap-3">
+                {/* Con letra grande no caben al lado: «Cuenta» baja de línea en vez de ensanchar la página (V2-078). */}
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <h2 className="etiqueta-seccion">
                     {visibles.length} reporte{visibles.length === 1 ? "" : "s"}
                     {rango !== "todo" ? ` · ${RANGOS_FECHA.find((r) => r.id === rango)?.etiqueta}` : ""}
                   </h2>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {reportes.some((r) => r.esSemilla) ? (
                       <span className="text-xs text-tenue">Incluye datos sembrados de demo</span>
                     ) : null}
