@@ -19,7 +19,7 @@ export function Etiqueta({
   return (
     <span
       title={titulo}
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ${clases[tono]}`}
+      className={`inline-flex max-w-full shrink-0 items-center gap-1 rounded-[0.875rem] border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ${clases[tono]}`}
     >
       {children}
     </span>

@@ -479,7 +479,7 @@ describe("QA de la integración a006af1 (V2-040 a V2-044)", () => {
     expect(leer("./reportar/FlujoReporte.tsx")).toMatch(
       /<FilaBotones>\s*<BotonEnlace href="\/mapa\?vista=red" variante="secundario">\s*Ver en el mapa/,
     );
-    expect(clasesDeBoton("secundario")).toMatch(/text-center.*\bpx-3\b/);
+    expect(clasesDeBoton("secundario")).toMatch(/text-center.*px-\[max\(16px,0\.75rem\)\]/);
   });
 
   it("sin Google, los textos no hablan de despliegues ni prometen entrar con Google (V2-043, V2-044)", () => {
