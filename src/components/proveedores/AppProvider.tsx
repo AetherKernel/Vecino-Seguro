@@ -38,6 +38,12 @@ import {
   conservarIdentidad,
   derivarIdentidadDeCuenta,
 } from "@/lib/identidad";
+import {
+  anotarCambio,
+  pedirLectura,
+  recibirLectura,
+  SIN_LECTURAS,
+} from "@/lib/orden-lecturas";
 import { leerPunto, puntoParaConfirmar } from "@/lib/punto-para-reportar";
 import { obtenerAdaptadorDeRegistro, type AdaptadorRegistro } from "@/lib/registro";
 import { sondearALaVista } from "@/lib/sondeo";
@@ -183,21 +189,59 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const direccion = identidad?.direccion ?? null;
 
-  /** Lee los reportes del registro. Si falla, deja los que ya habia y dice por que. */
-  const lectura = useRef(0);
-  const recargar = useCallback(async () => {
-    const esta = ++lectura.current;
-    const resultado = await registro.listarReportes(identidad);
-    // Una lectura más vieja que llega tarde no pisa a la nueva: traería de vuelta un aviso recién ocultado.
-    if (esta !== lectura.current) return;
-    if (resultado.ok) {
-      setBase(resultado.reportes);
-      setErrorRed(null);
-    } else {
-      setErrorRed(resultado.mensaje);
-    }
-    setCargando(false);
-  }, [identidad, registro]);
+  /** Quien mira ahora: lo que se pidió para otra cuenta y llega después no se muestra. */
+  const quien = useRef(identidad);
+  quien.current = identidad;
+  const orden = useRef(SIN_LECTURAS);
+
+  /**
+   * Lee los reportes del registro. Si falla, deja los que ya habia y dice por que. Con red lenta las
+   * respuestas llegan en desorden: `orden-lecturas` decide cuál cuenta (V2-088, V2-089).
+   */
+  const leer = useCallback(
+    async (recienPublicado: Reporte | null): Promise<void> => {
+      const cuenta = () => quien.current?.direccion ?? null;
+      orden.current = pedirLectura(orden.current, cuenta());
+      const turno = orden.current.ultimo;
+      const resultado = await registro.listarReportes(quien.current);
+      const llegada = recibirLectura(orden.current, cuenta(), turno, resultado.ok);
+      orden.current = llegada.orden;
+      if (llegada.hacer === "ignorar") return;
+      if (llegada.hacer === "repetir") {
+        // Sin esperarla: quien publica o borra no espera mas de una lectura.
+        void leer(recienPublicado);
+        return;
+      }
+
+      if (resultado.ok) {
+        // La miniatura de la foto solo existe en este telefono: se pone en lo recien leido.
+        const foto = recienPublicado?.evidencia?.miniatura ? recienPublicado.evidencia : null;
+        setBase(
+          resultado.reportes.map((r) =>
+            foto && r.id === recienPublicado?.id ? { ...r, evidencia: foto } : r,
+          ),
+        );
+        setErrorRed(null);
+      } else if (!recienPublicado || llegada.orden.mostrada === 0) {
+        // Tras publicar, con la lista ya a la vista, un error haria pensar que no se publico.
+        setErrorRed(resultado.mensaje);
+      }
+      setCargando(false);
+    },
+    [registro],
+  );
+  const recargar = useCallback(() => leer(null), [leer]);
+
+  /**
+   * Algo que hizo la persona y el registro acepto: se ve enseguida, y una lectura pedida antes ya no
+   * lo deshace. Si mientras tanto entro otra cuenta, su lista no se toca.
+   */
+  const cambiar = useCallback((autor: Identidad, como: (previos: Reporte[]) => Reporte[]) => {
+    orden.current = anotarCambio(orden.current, quien.current?.direccion ?? null);
+    const esLaMisma = quien.current?.direccion === autor.direccion;
+    if (esLaMisma) setBase(como);
+    return esLaMisma;
+  }, []);
 
   // Primera lectura (y cada vez que cambia quien mira): hay que esperar la identidad,
   // porque la implementacion local la necesita para saber cuales reportes son tuyos.
@@ -289,26 +333,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!resultado.ok && resultado.codigo === "sin_consentimiento") pedirConsentimiento();
 
       if (resultado.ok) {
-        // El reporte nuevo tambien pudo confirmar otros: se vuelve a leer todo.
-        // La miniatura de la foto solo existe aqui, asi que se pone en lo recien leido.
         const nuevo = resultado.reporte;
-        const lectura = await registro.listarReportes(identidad);
-        if (lectura.ok) {
-          setBase(
-            lectura.reportes.map((r) =>
-              r.id === nuevo.id && nuevo.evidencia?.miniatura
-                ? { ...r, evidencia: nuevo.evidencia }
-                : r,
-            ),
-          );
-          setErrorRed(null);
-        } else {
-          setBase((previos) => [nuevo, ...previos.filter((r) => r.id !== nuevo.id)]);
-        }
+        const esLaMisma = cambiar(identidad, (previos) => [
+          nuevo,
+          ...previos.filter((r) => r.id !== nuevo.id),
+        ]);
+        // El reporte nuevo tambien pudo confirmar otros: se vuelve a leer todo.
+        await leer(esLaMisma ? nuevo : null);
       }
       return resultado;
     },
-    [identidad, pedirConsentimiento, registro, reportes],
+    [cambiar, identidad, leer, pedirConsentimiento, registro, reportes],
   );
 
   /**
@@ -335,14 +370,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
 
       const actualizado = resultado.reporte;
-      setBase((previos) =>
+      cambiar(identidad, (previos) =>
         previos.map((r) =>
           r.id === actualizado.id ? { ...actualizado, evidencia: r.evidencia ?? actualizado.evidencia } : r,
         ),
       );
       return { ok: true, mensaje: "Listo, confirmaste este reporte." };
     },
-    [actualizadoEn, coordenada, identidad, pedirConsentimiento, precisionM, registro, sinLecturaDesde],
+    [actualizadoEn, cambiar, coordenada, identidad, pedirConsentimiento, precisionM, registro, sinLecturaDesde],
   );
 
   const denunciar = useCallback<EstadoApp["denunciar"]>(
@@ -361,11 +396,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
 
       // Se quita aquí, sin esperar otra lectura: la ficha sigue abierta para decir qué pasó (V2-082).
-      // Y se vuelve a leer, para que no cuente una lectura que ya estaba en camino.
-      if (resultado.oculto) {
-        setBase((previos) => previos.filter((r) => r.id !== idReporte));
-        void recargar();
-      }
+      if (resultado.oculto) cambiar(identidad, (previos) => previos.filter((r) => r.id !== idReporte));
       if (registro.simulado) {
         return {
           ok: true,
@@ -379,7 +410,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           : "Gracias. El equipo revisará este aviso.",
       };
     },
-    [identidad, pedirConsentimiento, recargar, registro],
+    [cambiar, identidad, pedirConsentimiento, registro],
   );
 
   const borrarReporte = useCallback<EstadoApp["borrarReporte"]>(
@@ -390,10 +421,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const resultado = await registro.borrarReporte(idReporte, identidad);
       if (!resultado.ok) return { ok: false, mensaje: resultado.mensaje };
 
-      setBase((previos) => previos.filter((r) => r.id !== idReporte));
+      cambiar(identidad, (previos) => previos.filter((r) => r.id !== idReporte));
       return { ok: true, mensaje: "Tu reporte se borró." };
     },
-    [identidad, registro],
+    [cambiar, identidad, registro],
   );
 
   const descargarMisDatos = useCallback<EstadoApp["descargarMisDatos"]>(async () => {
@@ -413,6 +444,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const resultado = await registro.borrarMisDatos(identidad);
     if (!resultado.ok) return { ok: false, mensaje: resultado.mensaje };
 
+    cambiar(identidad, (previos) => previos.filter((r) => !r.esMio));
     // Tambien se va lo que este telefono recordaba de esa persona.
     limpiarEscalamientos();
     setEscalamientos({});
@@ -428,7 +460,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ok: true,
       mensaje: `Borramos ${resultado.reportesBorrados} reporte(s) y ${resultado.corroboracionesBorradas} confirmación(es).`,
     };
-  }, [identidad, recargar, registro, restablecerEstilo]);
+  }, [cambiar, identidad, recargar, registro, restablecerEstilo]);
 
   /**
    * Con datos de demo encendidos, vuelve a sembrar la red con reportes frescos.
@@ -441,8 +473,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     limpiarEscalamientos();
     setEscalamientos({});
     await registro.reiniciarDemo();
+    if (quien.current) cambiar(quien.current, (previos) => previos);
     await recargar();
-  }, [recargar, registro]);
+  }, [cambiar, recargar, registro]);
 
   const valor = useMemo<EstadoApp>(() => {
     const mios = reportes.filter((r) => r.esMio);
