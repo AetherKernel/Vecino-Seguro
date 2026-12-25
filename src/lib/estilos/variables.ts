@@ -1,4 +1,4 @@
-import { COLORES_CATEGORIA, EMERGENCIA, EXITO } from "./fijos";
+import { coloresDeCategoria, EMERGENCIA, EXITO } from "./fijos";
 import type { EstiloApp, RadioBordes, TokenColor } from "./tipos";
 
 /**
@@ -69,9 +69,12 @@ export function variablesDeEstilo(estilo: EstiloApp): Record<string, string> {
   return variables;
 }
 
-/** Variables fijas del sistema para un esquema: emergencias, categorías y éxito. */
-export function variablesFijas(esquema: EstiloApp["esquema"]): Record<string, string> {
-  const categorias = COLORES_CATEGORIA[esquema];
+/** Variables fijas del sistema: emergencias, categorías y éxito. */
+export function variablesFijas(
+  esquema: EstiloApp["esquema"],
+  contraste: EstiloApp["contraste"] = "normal",
+): Record<string, string> {
+  const categorias = coloresDeCategoria({ esquema, contraste });
   return {
     "--color-emergencia": EMERGENCIA.fondo,
     "--color-sobre-emergencia": EMERGENCIA.texto,
@@ -87,5 +90,5 @@ export function variablesFijas(esquema: EstiloApp["esquema"]): Record<string, st
 
 /** Todo lo que se escribe sobre `<html>` al aplicar un estilo. */
 export function variablesCompletas(estilo: EstiloApp): Record<string, string> {
-  return { ...variablesDeEstilo(estilo), ...variablesFijas(estilo.esquema) };
+  return { ...variablesDeEstilo(estilo), ...variablesFijas(estilo.esquema, estilo.contraste) };
 }

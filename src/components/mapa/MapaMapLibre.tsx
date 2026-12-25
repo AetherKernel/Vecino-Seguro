@@ -4,7 +4,7 @@ import type * as MapLibreGL from "maplibre-gl";
 import { useEffect, useMemo, useRef } from "react";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { obtenerCategoria } from "@/lib/categorias";
-import { COLORES_CATEGORIA } from "@/lib/estilos/fijos";
+import { coloresDeCategoria } from "@/lib/estilos/fijos";
 import { avisosAGeoJSON, circulosAGeoJSON, type CirculoEnMapa } from "@/lib/mapa/geojson";
 import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
 import { ORIGEN_MAPA, urlEstiloMapa } from "@/lib/mapa/estilo";
@@ -195,9 +195,9 @@ export default function MapaMapLibre({
       contorno: estilo.colores.fondo,
       grupo: estilo.colores.superficieAlta,
       textoGrupo: estilo.colores.texto,
-      categorias: COLORES_CATEGORIA[estilo.esquema],
+      categorias: coloresDeCategoria({ esquema: estilo.esquema, contraste: estilo.contraste }),
     }),
-    [estilo.colores, estilo.esquema],
+    [estilo.colores, estilo.esquema, estilo.contraste],
   );
 
   const paleta = useMemo(() => paletaMapa(estilo), [estilo]);

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ESTILOS_INCLUIDOS, estiloPorDefecto, estiloPorId } from "./catalogo";
 import { mezclar, razonContraste } from "./contraste";
-import { COLORES_CATEGORIA, EMERGENCIA, EXITO } from "./fijos";
+import { COLORES_CATEGORIA, coloresDeCategoria, EMERGENCIA, EXITO } from "./fijos";
 import { TOKENS_COLOR } from "./tipos";
 import {
   MINIMO_CONTRASTE,
@@ -258,7 +258,7 @@ describe("lo que ningún estilo puede cambiar", () => {
 
   it("los colores de categoría se leen en todos los fondos de su esquema, también con su tinte /12", () => {
     for (const e of ESTILOS_INCLUIDOS) {
-      for (const color of Object.values(COLORES_CATEGORIA[e.esquema])) {
+      for (const color of Object.values(coloresDeCategoria(e))) {
         for (const fondo of [e.colores.fondo, e.colores.superficie, e.colores.superficieAlta]) {
           expect(razonContraste(color, fondo), `${e.id} ${color}/${fondo}`).toBeGreaterThanOrEqual(
             4.5,
@@ -276,7 +276,7 @@ describe("lo que ningún estilo puede cambiar", () => {
     const alto = estiloPorId("alto-contraste")!;
     const factor = Number(variablesCompletas(alto)["--factor-tinte"]);
     expect(factor).toBeLessThan(1);
-    for (const color of Object.values(COLORES_CATEGORIA[alto.esquema])) {
+    for (const color of Object.values(coloresDeCategoria(alto))) {
       for (const fondo of [
         alto.colores.fondo,
         alto.colores.superficie,
@@ -303,7 +303,7 @@ describe("lo que ningún estilo puede cambiar", () => {
     }
   });
 
-  it("en Noche y Asfalto, cada categoría se distingue de las otras y del ámbar de marca (ADR-129)", () => {
+  it("en los tres estilos oscuros, cada categoría se distingue de las otras y del ámbar de marca (ADR-129)", () => {
     // Distancia en OKLab: 0,02 apenas se nota; se pide cuatro veces eso.
     const lineal = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
     const oklab = (hex: string) => {
@@ -317,10 +317,10 @@ describe("lo que ningún estilo puede cambiar", () => {
         0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
       ] as const;
     };
-    const oscuros = ESTILOS_INCLUIDOS.filter((e) => e.id === "noche" || e.id === "asfalto");
-    expect(oscuros).toHaveLength(2);
+    const oscuros = ESTILOS_INCLUIDOS.filter((e) => e.esquema === "oscuro");
+    expect(oscuros).toHaveLength(3);
     for (const e of oscuros) {
-      const colores = [...Object.values(COLORES_CATEGORIA.oscuro), e.colores.marca];
+      const colores = [...Object.values(coloresDeCategoria(e)), e.colores.marca];
       colores.forEach((a, i) =>
         colores.slice(i + 1).forEach((b) => {
           const [x, y] = [oklab(a), oklab(b)];
@@ -328,6 +328,16 @@ describe("lo que ningún estilo puede cambiar", () => {
         }),
       );
     }
+  });
+
+  it("solo Alto contraste oscuro cambia una categoría, y globals.css dice lo mismo", () => {
+    const normal = variablesFijas("oscuro");
+    const alto = variablesCompletas(estiloPorId("alto-contraste")!);
+    expect(Object.keys(normal).filter((k) => normal[k] !== alto[k])).toEqual(["--color-cat-infraestructura"]);
+    expect(variablesFijas("claro", "alto")).toEqual(variablesFijas("claro"));
+    const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+    const regla = /:root\[data-contraste="alto"\]:not\(\[data-esquema="claro"\]\) \{([^}]*)\}/.exec(css)![1]!;
+    expect(regla.trim()).toBe(`--color-cat-infraestructura: ${alto["--color-cat-infraestructura"]};`);
   });
 
   it("globals.css tiene los mismos valores fijos que fijos.ts (los esquemas oscuro y claro)", () => {

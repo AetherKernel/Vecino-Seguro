@@ -163,6 +163,11 @@
   --color-cat-sismo: #1d4ed8;
 }
 
+/* En Alto contraste el ámbar de marca es #ffe600: con #fde047 se confundirían (ADR-129). */
+:root[data-contraste="alto"]:not([data-esquema="claro"]) {
+  --color-cat-infraestructura: #ffc24d;
+}
+
 /*
  * Escala de z-index del chrome de la app. Respetarla al agregar overlays nuevos.
  *

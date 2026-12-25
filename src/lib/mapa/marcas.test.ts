@@ -5,7 +5,7 @@ import { htmlDeContacto } from "./contacto";
 import { CATEGORIAS } from "@/lib/categorias";
 import { ESTILOS_INCLUIDOS } from "@/lib/estilos/catalogo";
 import { razonContraste } from "@/lib/estilos/contraste";
-import { COLORES_CATEGORIA } from "@/lib/estilos/fijos";
+import { coloresDeCategoria } from "@/lib/estilos/fijos";
 import { imagenDeCategoria, LADO_MARCA, RADIO_PUNTO, svgDeCategoria } from "./marcas";
 
 const hexEn = (i: ReturnType<typeof imagenDeCategoria>, x: number, y: number) => {
@@ -17,7 +17,7 @@ describe("el punto de un aviso en el mapa (ADR-128)", () => {
   it("lleva el color fijo de su categoría en los dos esquemas, y el contorno con el fondo del estilo", () => {
     for (const e of ESTILOS_INCLUIDOS) {
       for (const { id } of CATEGORIAS) {
-        const color = COLORES_CATEGORIA[e.esquema][id];
+        const color = coloresDeCategoria(e)[id];
         const i = imagenDeCategoria(id, color, e.colores.fondo, 2);
         const c = LADO_MARCA; // el centro, a densidad 2
         // Cerca del borde inferior del disco no hay dibujo.
@@ -30,7 +30,7 @@ describe("el punto de un aviso en el mapa (ADR-128)", () => {
 
   it("el icono se ve sobre su color (3:1) y es distinto en cada categoría", () => {
     for (const e of ESTILOS_INCLUIDOS)
-      for (const color of Object.values(COLORES_CATEGORIA[e.esquema]))
+      for (const color of Object.values(coloresDeCategoria(e)))
         expect(razonContraste(e.colores.fondo, color), e.id).toBeGreaterThanOrEqual(3);
 
     // Con el mismo color, solo la forma las separa.

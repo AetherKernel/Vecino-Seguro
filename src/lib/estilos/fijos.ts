@@ -1,5 +1,5 @@
 import type { IdCategoria } from "@/lib/tipos";
-import type { Esquema } from "./tipos";
+import type { Esquema, NivelContraste } from "./tipos";
 
 /**
  * Lo que NINGÚN estilo puede cambiar (ADR-118, ADR-125). Lo define el sistema y solo depende del
@@ -36,6 +36,12 @@ export const COLORES_CATEGORIA: Record<Esquema, Record<IdCategoria, string>> = {
   },
 };
 
-export function colorDeCategoria(id: IdCategoria, esquema: Esquema): string {
-  return COLORES_CATEGORIA[esquema][id];
+/** En Alto contraste el ámbar de marca es #ffe600: con el amarillo #fde047 se confundirían (ADR-129). */
+const CATEGORIAS_ALTO_OSCURO: Record<IdCategoria, string> = {
+  ...COLORES_CATEGORIA.oscuro,
+  infraestructura: "#ffc24d",
+};
+
+export function coloresDeCategoria({ esquema, contraste }: { esquema: Esquema; contraste: NivelContraste }) {
+  return esquema === "oscuro" && contraste === "alto" ? CATEGORIAS_ALTO_OSCURO : COLORES_CATEGORIA[esquema];
 }

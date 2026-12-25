@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { focoAlCerrar } from "@/components/reportes/foco-al-cerrar";
 import { ESTILOS_INCLUIDOS } from "@/lib/estilos/catalogo";
 import { mezclar, razonContraste } from "@/lib/estilos/contraste";
-import { COLORES_CATEGORIA } from "@/lib/estilos/fijos";
+import { coloresDeCategoria } from "@/lib/estilos/fijos";
 import { ALFA_TINTE } from "@/lib/estilos/validar";
 import { archivos } from "@/textos-visibles.test.util";
 import { clasesDeBoton } from "./Boton";
@@ -70,7 +70,7 @@ describe("GrupoChips", () => {
 
   it("sobre el tinte de cada categoría se leen el texto, el icono y el contorno de foco", () => {
     for (const e of ESTILOS_INCLUIDOS) {
-      for (const color of Object.values(COLORES_CATEGORIA[e.esquema])) {
+      for (const color of Object.values(coloresDeCategoria(e))) {
         const fondo = mezclar(color, e.colores.superficie, 0.2);
         expect(razonContraste(e.colores.texto, fondo), e.id).toBeGreaterThanOrEqual(e.contraste === "alto" ? 7 : 4.5);
         expect(razonContraste(color, fondo), e.id).toBeGreaterThanOrEqual(3);

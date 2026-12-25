@@ -93,7 +93,7 @@ Si falla una navegación, el service worker muestra una página propia con el 10
 Las categorías se reconocen por su icono (puntos del mapa y filtros) y el ámbar relleno queda para actuar; los contactos del Círculo van con el color del texto y «Simulado» y «Solo en tu teléfono», en gris (propuesta).
 
 ## ADR-129
-El logo de la app es el Hexágono Farola del núcleo de marca, con sus SVG tal cual; el escudo deja de usarse. Reemplaza lo que ADR-126 decía del logo. En los esquemas oscuros Infraestructura usa #FDE047, y lo que se toca lleva el borde en `tenue`.
+El logo de la app es el Hexágono Farola del núcleo de marca, con sus SVG tal cual; el escudo deja de usarse. Reemplaza lo que ADR-126 decía del logo. En Noche y Asfalto, Infraestructura usa #FDE047 (Alto contraste conserva #FFC24D), y lo que se toca lleva el borde en `tenue`.
 
 ## ADR-130
 Cuenta se ve en cuatro partes (Cuenta, Estilos, Reportes, Datos) y el mapa se abre en el distrito elegido en Inicio (propuesta).

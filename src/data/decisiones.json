@@ -2922,7 +2922,7 @@
       "consecuencias": [
         "Todo color de la interfaz sale de un token: los componentes usan bg-marca, text-sobre-marca, bg-emergencia, etc., y una prueba falla si aparece un hex suelto, text-white o bg-white fuera de la lista permitida (marca de Google, QR, imagen para compartir, pantalla de error del layout raíz).",
         "El tono tenue de Noche pasa de #828d9c a #8995a4 y el rojo de alerta de #ff5c5c a #ff6b6b, para que todos los pares de Noche lleguen a 4.5 incluso sobre un fondo teñido al 20 %. Hay un cambio visual mínimo en el estilo por defecto.",
-        "Los colores de categoría cambian a #ff8f86, #fde047 (el amarillo de ADR-129; antes de ella, #ffc24d) y #86c0ff en esquema oscuro (antes #ff5c5c, #f5b544, #62a8ff) y a #a8201a, #7a4500 y #1d4ed8 en esquema claro, porque los anteriores no llegaban a 4.5 sobre Asfalto con su tinte. Se usan como variables CSS y color-mix, no como hex con sufijo.",
+        "Los colores de categoría cambian a #ff8f86, #fde047 (el amarillo de ADR-129; #ffc24d en Alto contraste) y #86c0ff en esquema oscuro (antes #ff5c5c, #f5b544, #62a8ff) y a #a8201a, #7a4500 y #1d4ed8 en esquema claro, porque los anteriores no llegaban a 4.5 sobre Asfalto con su tinte. Se usan como variables CSS y color-mix, no como hex con sufijo.",
         "En Asfalto el rojo de emergencia solo da 2.73 contra el fondo: por eso los botones 105/116/106 llevan un borde fijo claro (esquema oscuro) u oscuro (esquema claro) y no dependen de ese contraste.",
         "El script de arranque no lleva validación completa: si alguien edita su localStorage a mano solo puede poner colores hex y medidas en rem que se aplican en su propio teléfono; al hidratar, la app vuelve a resolver el estilo por id desde el catálogo y descarta lo que no esté allí.",
         "Los estilos incluidos cumplen 4.5:1 (7:1 Alto contraste) en los pares que la app usa hoy; un componente nuevo con un par de color nuevo debe añadirse a PARES_CONTRASTE o no está cubierto.",
@@ -3461,15 +3461,15 @@
           "descartada_porque": "Cada estilo, también los propios, tendría que traer un color más; `tenue` ya pasa 3:1 en todos."
         }
       ],
-      "decision": "Reemplaza lo que ADR-126 decía del logo. src/components/ui/SimboloMarca.tsx muestra el isotipo con los SVG del núcleo, copiados sin cambios en public/marca: simbolo-negativo sobre los estilos oscuros y simbolo-positivo sobre los claros, elegido en globals.css con data-esquema, antes de pintar. Mide 28 px o más, deja libre la mitad de su altura y lleva el nombre escrito al lado. icon.svg e icono.svg son simbolo-negativo con un cuadro #0f1729 de esquinas redondas detrás, porque sin fondo se pierde en una pestaña clara: el dibujo no cambia. favicon.ico, los PNG de 192 y 512, el de iPhone (apple-icon.png) y uno aparte para el recorte de Android (icono-maskable-512.png) salen del mismo SVG sobre #0f1729. La imagen para compartir usa el isotipo en lugar de «VS». El icono de escudo se quita de Icono.tsx. Una prueba compara los SVG de la app con los del núcleo; en los dos iconos, después de quitar ese cuadro. Colores: en los esquemas oscuros Infraestructura usa #FDE047 en lugar de #FFC24D, que se parecía al ámbar de marca; en los claros sigue #7A4500. `borde` solo separa; todo botón, enlace con borde o tarjeta que se toca lleva `tenue`, con una regla en globals.css, y los bordes de estado van con su color entero, sin transparencia. El verde (`exito`) queda para lo hecho o confirmado (ADR-125).",
+      "decision": "Reemplaza lo que ADR-126 decía del logo. src/components/ui/SimboloMarca.tsx muestra el isotipo con los SVG del núcleo, copiados sin cambios en public/marca: simbolo-negativo sobre los estilos oscuros y simbolo-positivo sobre los claros, elegido en globals.css con data-esquema, antes de pintar. Mide 28 px o más, deja libre la mitad de su altura y lleva el nombre escrito al lado. icon.svg e icono.svg son simbolo-negativo con un cuadro #0f1729 de esquinas redondas detrás, porque sin fondo se pierde en una pestaña clara: el dibujo no cambia. favicon.ico, los PNG de 192 y 512, el de iPhone (apple-icon.png) y uno aparte para el recorte de Android (icono-maskable-512.png) salen del mismo SVG sobre #0f1729. La imagen para compartir usa el isotipo en lugar de «VS». El icono de escudo se quita de Icono.tsx. Una prueba compara los SVG de la app con los del núcleo; en los dos iconos, después de quitar ese cuadro. Colores: en Noche y Asfalto, Infraestructura usa #FDE047 en lugar de #FFC24D, que se parecía al ámbar de marca; Alto contraste conserva #FFC24D, porque ahí la marca es #FFE600 y se confundirían; en los claros sigue #7A4500. `borde` solo separa; todo botón, enlace con borde o tarjeta que se toca lleva `tenue`, con una regla en globals.css, y los bordes de estado van con su color entero, sin transparencia. El verde (`exito`) queda para lo hecho o confirmado (ADR-125).",
       "consecuencias": [
         "El logo no cambia con el estilo, tampoco con uno propio.",
         "Cambiar el logo es cambiar los SVG del núcleo, copiarlos y volver a generar los PNG y el favicon; si solo se hace una parte de los SVG, falla una prueba. De los PNG, una prueba mira solo que existan y midan lo que dice el manifest.",
         "En Asfalto, el borde del hexágono da 2.9:1 contra el fondo, algo menos de 3:1. Se deja así: es el dibujo oficial, lo que se reconoce es la V ámbar (7.8:1) y el nombre está escrito al lado.",
         "Los teléfonos con la app instalada pueden mostrar el icono anterior un tiempo.",
         "La app de Android toma el icono nuevo solo cuando esta versión esté en la dirección pública.",
-        "Una prueba exige que en Noche y Asfalto las categorías se distingan entre sí y del ámbar de marca, y otra que ningún control lleve un borde de color diluido.",
-        "En Alto contraste la marca es #FFE600 y el amarillo de Infraestructura se le parece; en Día, #7A4500 también se parece al ámbar oscuro de marca. La categoría se reconoce por su icono y su nombre (ADR-128)."
+        "Una prueba exige que en los tres estilos oscuros las categorías se distingan entre sí y del ámbar de marca, y otra que ningún control lleve un borde de color diluido.",
+        "En Día, #7A4500 se parece al ámbar oscuro de marca. La categoría se reconoce por su icono y su nombre (ADR-128)."
       ],
       "reversibilidad": "alta",
       "costo_de_revertir": "Bajo: volver a poner los archivos, el icono y los colores anteriores; no hay datos afectados.",
@@ -3488,7 +3488,7 @@
         "src/components/ui/controles.test.ts"
       ],
       "requiere_validacion_humana": true,
-      "nota_para_humano": "José: mirar el logo en Ensayo, en un teléfono y con la app instalada. La regla de logo del núcleo sigue marcada como borrador. Kiara mantiene el Design System y tiene que enterarse de que su copia del repo se actualizó. El amarillo #FDE047 no está en el núcleo: falta decidir si se agrega allí y si Alto contraste usa otro."
+      "nota_para_humano": "José: mirar el logo en Ensayo, en un teléfono y con la app instalada. La regla de logo del núcleo sigue marcada como borrador. Kiara mantiene el Design System y tiene que enterarse de que su copia del repo se actualizó. El amarillo #FDE047 no está en el núcleo: falta decidir si se agrega allí."
     },
     {
       "id": "ADR-130",

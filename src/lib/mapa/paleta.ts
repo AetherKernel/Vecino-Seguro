@@ -1,5 +1,5 @@
 import { mezclar, razonContraste } from "@/lib/estilos/contraste";
-import { COLORES_CATEGORIA } from "@/lib/estilos/fijos";
+import { coloresDeCategoria } from "@/lib/estilos/fijos";
 import type { EstiloApp } from "@/lib/estilos/tipos";
 
 /**
@@ -109,7 +109,7 @@ export function evaluarPaletaMapa(estilo: DatosDeEstilo): ResultadoPaleta[] {
     );
   }
   agregar("calle-menor", "Las calles chicas sobre el suelo del mapa", p.calleMenor, p.fondo, 1.4);
-  for (const [id, color] of Object.entries(COLORES_CATEGORIA[estilo.esquema])) {
+  for (const [id, color] of Object.entries(coloresDeCategoria(estilo))) {
     for (const [clave, nombre] of SUELOS) {
       agregar(`aviso-${id}-${clave}`, `Los avisos de ${id} sobre ${nombre}`, color, p[clave], 3);
     }
