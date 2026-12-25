@@ -583,6 +583,34 @@ describe("QA sobre la integración del 24 de diciembre", () => {
     expect(f).toMatch(/await denunciar\([\s\S]*?if \(resultado\.ok\) \{[\s\S]*?borrador = null;\s*setAbierto\(false\);/);
   });
 
+  it("tras la denuncia que oculta el aviso, la ficha sigue abierta y lo dice (V2-082)", () => {
+    const denunciar = leer("./proveedores/AppProvider.tsx").match(/const denunciar = useCallback[\s\S]*?\n  \);/)?.[0] ?? "";
+    expect(denunciar).toMatch(
+      /if \(resultado\.oculto\) \{\s*setBase\(\(previos\) => previos\.filter\(\(r\) => r\.id !== idReporte\)\);\s*void recargar\(\);/,
+    );
+    // La lectura que ya estaba en camino no lo trae de vuelta, aunque llegue después de la nueva.
+    expect(leer("./proveedores/AppProvider.tsx")).toMatch(
+      /const esta = \+\+lectura\.current;\s*const resultado = await registro\.listarReportes\(identidad\);[^;]*?if \(esta !== lectura\.current\) return;/,
+    );
+    expect(denunciar).toContain("Registramos tu denuncia. El aviso dejó de mostrarse");
+    // Ni cuántas denuncias hubo ni de quién.
+    expect(denunciar.match(/mensaje:[^\n]*|\? "[^"]*"|: "[^"]*"/g)?.join(" ")).not.toMatch(/tres|tercera|otros|vecinos/i);
+    const mapa = leer("./mapa/MapaReportes.tsx");
+    expect(mapa).toContain("if (vivo && vivo !== copia) setCopia(vivo);");
+    expect(mapa).toContain("vivo ?? (copia?.id === seleccionado ? copia : null)");
+  });
+
+  it("al desaparecer el botón tocado, el foco va al mensaje de la denuncia y al mapa (V2-083, V2-084)", () => {
+    const f = leer("./reportes/ReportarAviso.tsx");
+    expect(f).toContain('<div ref={mensaje} tabIndex={-1} role={respuesta.ok ? "status" : "alert"}');
+    // Si falla mientras se escribe el detalle, el teclado no se cierra.
+    expect(f).toContain('if (activo?.matches("textarea")) return;');
+    expect(f).toMatch(/activo\.contains\(caja\)[^\n]*caja\.focus\(\);\s*\}, \[respuesta\]\);/);
+    const mapa = leer("./mapa/MapaReportes.tsx");
+    expect(mapa).toMatch(/const abrirMapaCompleto = \(\) => \{[^}]*recuadro\.current\?\.focus\(\{ preventScroll: true \}\);/);
+    expect(mapa).toMatch(/ref=\{recuadro\}\s*tabIndex=\{-1\}\s*role="region"/);
+  });
+
   it("en el panel de escritorio, otra lista u otro filtro empiezan arriba", () => {
     const f = leer("./mapa/MapaReportes.tsx");
     expect(f).toMatch(/cajaLista\.current\?\.scrollTo\(0, 0\);\s*\}, \[filtro, lista, rango\]\);/);

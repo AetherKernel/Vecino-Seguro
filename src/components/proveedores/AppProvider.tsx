@@ -184,8 +184,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const direccion = identidad?.direccion ?? null;
 
   /** Lee los reportes del registro. Si falla, deja los que ya habia y dice por que. */
+  const lectura = useRef(0);
   const recargar = useCallback(async () => {
+    const esta = ++lectura.current;
     const resultado = await registro.listarReportes(identidad);
+    // Una lectura más vieja que llega tarde no pisa a la nueva: traería de vuelta un aviso recién ocultado.
+    if (esta !== lectura.current) return;
     if (resultado.ok) {
       setBase(resultado.reportes);
       setErrorRed(null);
@@ -356,14 +360,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return { ok: false, mensaje: resultado.mensaje };
       }
 
-      if (resultado.oculto) await recargar();
+      // Se quita aquí, sin esperar otra lectura: la ficha sigue abierta para decir qué pasó (V2-082).
+      // Y se vuelve a leer, para que no cuente una lectura que ya estaba en camino.
+      if (resultado.oculto) {
+        setBase((previos) => previos.filter((r) => r.id !== idReporte));
+        void recargar();
+      }
       if (registro.simulado) {
-        return { ok: true, mensaje: "Quedó anotado solo en este teléfono: aún no llega a nadie." };
+        return {
+          ok: true,
+          mensaje: `Quedó anotado solo en este teléfono: aún no llega a nadie.${resultado.oculto ? " Aquí el aviso dejó de mostrarse." : ""}`,
+        };
       }
       return {
         ok: true,
         mensaje: resultado.oculto
-          ? "Gracias. El aviso quedó oculto mientras el equipo lo revisa."
+          ? "Registramos tu denuncia. El aviso dejó de mostrarse mientras el equipo lo revisa."
           : "Gracias. El equipo revisará este aviso.",
       };
     },

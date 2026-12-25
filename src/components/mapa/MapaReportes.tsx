@@ -188,7 +188,10 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     // Solo al entrar: cambiar de estilo base dentro de la pantalla lo resuelve el mapa.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const recuadro = useRef<HTMLDivElement>(null);
   const abrirMapaCompleto = () => {
+    // El botón desaparece al tocarlo: el foco pasa al mapa que se pidió (V2-084).
+    recuadro.current?.focus({ preventScroll: true });
     setLigeroPorRed(false);
     setMotor("maplibre");
     precalentarEstilo(urlEstiloMapa(estilo.mapaBase));
@@ -219,10 +222,15 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     [filtro, rango, reportes],
   );
 
-  const detalle: Reporte | null = useMemo(
+  // Si el aviso abierto deja de llegar (se ocultó con esta denuncia, V2-082), la ficha sigue con su
+  // última copia hasta que la persona la cierre: ahí se dice qué pasó.
+  const [copia, setCopia] = useState<Reporte | null>(null);
+  const vivo = useMemo(
     () => reportes.find((r) => r.id === seleccionado) ?? null,
     [reportes, seleccionado],
   );
+  if (vivo && vivo !== copia) setCopia(vivo);
+  const detalle = vivo ?? (copia?.id === seleccionado ? copia : null);
 
   /** Cierra el que se estaba viendo: si un borrado termina con otro aviso ya abierto, ese se queda. */
   const cerrarDetalle = () => setSeleccionado((actual) => (actual === detalle?.id ? null : actual));
@@ -347,6 +355,8 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           arriba y los botones de abajo se lo comen entero.
         */}
         <div
+          ref={recuadro}
+          tabIndex={-1}
           role="region"
           aria-label="Mapa de avisos. Los avisos también están en la lista."
           className="recuadro-mapa relative isolate h-[50dvh] min-h-[200px] w-full overflow-hidden border-b border-borde md:h-[58dvh] lg:h-auto lg:flex-1 lg:border-b-0"
@@ -451,7 +461,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             }
             className={`toque absolute bottom-9 right-3 z-[1100] grid place-items-center rounded-full border shadow-lg backdrop-blur transition ${
               posicionUsuario
-                ? "chip-info border-info/50 text-info"
+                ? "chip-info border-info text-info"
                 : "border-borde bg-superficie text-suave"
             }`}
           >
