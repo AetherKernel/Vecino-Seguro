@@ -22,7 +22,7 @@ export function EtiquetaSimulado({ titulo }: { titulo?: string }) {
 
 export function EtiquetaEstado({ estado }: { estado: "listo" | "simulado" | "pendiente-equipo" }) {
   const mapa = {
-    listo: { texto: "Listo", clase: "border-marca/40 bg-marca/10 text-marca" },
+    listo: { texto: "Listo", clase: "border-exito/40 bg-exito/10 text-exito" },
     simulado: { texto: "Simulado", clase: "border-ambar/40 bg-ambar/10 text-ambar" },
     "pendiente-equipo": {
       texto: "Pendiente · equipo de contratos",
@@ -96,7 +96,7 @@ export function Aviso({
   const clases = {
     info: "border-info/30 bg-info/8 text-info",
     alerta: "border-alerta/35 bg-alerta/10 text-alerta",
-    exito: "border-marca/35 bg-marca/10 text-marca",
+    exito: "border-exito/35 bg-exito/10 text-exito",
   } as const;
 
   return (

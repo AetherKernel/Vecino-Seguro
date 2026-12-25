@@ -60,7 +60,7 @@ export function BorrarDatosLocales() {
         ref={botonOrigen}
         type="button"
         onClick={() => setConfirmando(true)}
-        className="toque w-full rounded-xl border border-alerta/40 bg-alerta/10 py-3 text-sm font-semibold text-alerta"
+        className="toque w-full rounded-xl border border-alerta/70 bg-alerta/10 py-3 text-sm font-semibold text-alerta"
       >
         Borrar mis datos de este teléfono
       </button>
@@ -81,7 +81,7 @@ export function BorrarDatosLocales() {
           type="button"
           onClick={() => setConfirmando(false)}
           disabled={borrando}
-          className="toque rounded-xl border border-borde bg-superficie-alta py-3 text-sm font-medium text-suave disabled:opacity-50"
+          className="toque rounded-xl border border-borde-control bg-superficie-alta py-3 text-sm font-medium text-suave disabled:opacity-50"
         >
           Cancelar
         </button>

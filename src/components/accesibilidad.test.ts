@@ -16,7 +16,7 @@ function fuentes(dir: string): string[] {
 const leer = (ruta: string) => readFileSync(join(process.cwd(), ruta), "utf8");
 
 describe("accesibilidad", () => {
-  it("el texto blanco nunca va sobre el rojo claro (#ff5c5c da 3.02:1, menos de AA)", () => {
+  it("el texto blanco nunca va sobre el rojo claro (#f87171 da 2.77:1, menos de AA)", () => {
     const malas: string[] = [];
     for (const ruta of fuentes(join(process.cwd(), "src"))) {
       for (const [i, linea] of readFileSync(ruta, "utf8").split("\n").entries()) {

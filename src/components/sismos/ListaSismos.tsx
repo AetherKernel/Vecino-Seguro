@@ -145,7 +145,7 @@ export function TarjetaSismo({
         <div className="mt-3 border-t border-borde pt-3">
           {miIntensidad ? (
             <div className="flex items-center gap-2">
-              <Icono nombre="check" className="h-4 w-4 shrink-0 text-marca" />
+              <Icono nombre="check" className="h-4 w-4 shrink-0 text-exito" />
               <p className="text-xs text-suave">
                 Respondiste:{" "}
                 <strong className="font-medium text-texto">
@@ -169,7 +169,7 @@ export function TarjetaSismo({
                 className={`toque rounded-lg border px-2.5 py-2 text-xs font-medium transition active:scale-[0.98] ${
                   miIntensidad === nivel.id
                     ? "border-marca bg-marca/15 text-marca"
-                    : "border-borde bg-superficie-alta text-suave"
+                    : "border-borde-control bg-superficie-alta text-suave"
                 }`}
               >
                 {nivel.etiqueta}
@@ -181,7 +181,7 @@ export function TarjetaSismo({
             type="button"
             onClick={() => setVerMapa((v) => !v)}
             aria-expanded={verMapa}
-            className="toque mt-2.5 flex w-full items-center justify-center gap-2 rounded-xl border border-borde py-2.5 text-xs font-semibold text-suave transition active:scale-[0.99]"
+            className="toque mt-2.5 flex w-full items-center justify-center gap-2 rounded-xl border border-borde-control py-2.5 text-xs font-semibold text-suave transition active:scale-[0.99]"
           >
             <Icono nombre="mapa" className="h-3.5 w-3.5" />
             {verMapa ? "Ocultar" : "Ver"} tu respuesta

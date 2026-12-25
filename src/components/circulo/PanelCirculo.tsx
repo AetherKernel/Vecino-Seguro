@@ -67,7 +67,7 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
           }[estado];
 
   const colorEstado = {
-    en_linea: "text-marca",
+    en_linea: "text-exito",
     sin_senal: "text-ambar",
     sin_compartir: "text-tenue",
   }[estado];
@@ -146,7 +146,7 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
                 role="switch"
                 aria-checked={contacto.compartiendo}
                 className={`relative h-6 w-11 shrink-0 rounded-full transition before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-[""] ${
-                  contacto.compartiendo ? "bg-marca" : "bg-superficie-alta"
+                  contacto.compartiendo ? "bg-marca" : "bg-borde-control"
                 }`}
               >
                 <span
@@ -166,7 +166,7 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
               id={`radio-${contacto.id}`}
               value={contacto.radioAvisoM}
               onChange={(e) => cambiarRadio(contacto.id, Number(e.target.value))}
-              className="toque mt-1 w-full rounded-lg border border-borde bg-superficie-alta px-3 text-sm text-texto focus:border-marca/60 focus:outline-none"
+              className="toque mt-1 w-full rounded-lg border border-borde-control bg-superficie-alta px-3 text-sm text-texto focus:border-marca/60 focus:outline-none"
             >
               {RADIOS_DISPONIBLES_M.map((r) => (
                 <option key={r} value={r}>
@@ -181,7 +181,7 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
             pregunta={`¿Quitar a ${contacto.nombre} de tu círculo? Dejarás de ver dónde está.`}
             etiquetaConfirmar="Sí, quitar"
             onConfirmar={() => eliminarContacto(contacto.id)}
-            className="toque w-full rounded-xl border border-alerta/40 text-sm font-medium text-alerta"
+            className="toque w-full rounded-xl border border-alerta/70 text-sm font-medium text-alerta"
           />
         </div>
       ) : null}
@@ -204,7 +204,7 @@ function FormularioContacto() {
       <button
         type="button"
         onClick={() => setAbierto(true)}
-        className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-borde bg-superficie text-sm text-suave"
+        className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-borde-control bg-superficie text-sm text-suave"
       >
         <Icono nombre="personas" className="h-4 w-4" />
         Agregar a alguien a mi círculo
@@ -223,7 +223,7 @@ function FormularioContacto() {
           value={nombre}
           onChange={(e) => setNombre(e.target.value.slice(0, 40))}
           placeholder="Rosa (mamá)"
-          className="toque w-full rounded-lg border border-borde bg-superficie-alta px-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
+          className="toque w-full rounded-lg border border-borde-control bg-superficie-alta px-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
         />
       </div>
 
@@ -243,7 +243,7 @@ function FormularioContacto() {
           placeholder="+51 987 654 321"
           aria-invalid={errorTelefono !== null}
           aria-describedby={errorTelefono ? "error-telefono-contacto" : undefined}
-          className="toque w-full rounded-lg border border-borde bg-superficie-alta px-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
+          className="toque w-full rounded-lg border border-borde-control bg-superficie-alta px-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
         />
       </div>
 
@@ -262,7 +262,7 @@ function FormularioContacto() {
           value={relacion}
           onChange={(e) => setRelacion(e.target.value.slice(0, 24))}
           placeholder="Madre, hijo, vecina…"
-          className="toque w-full rounded-lg border border-borde bg-superficie-alta px-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
+          className="toque w-full rounded-lg border border-borde-control bg-superficie-alta px-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
         />
       </div>
 
@@ -295,7 +295,7 @@ function FormularioContacto() {
         <button
           type="button"
           onClick={() => setAbierto(false)}
-          className="toque flex-1 rounded-xl border border-borde text-sm font-medium text-suave"
+          className="toque flex-1 rounded-xl border border-borde-control text-sm font-medium text-suave"
         >
           Cancelar
         </button>
@@ -405,7 +405,7 @@ export function PanelCirculo() {
                       <button
                         type="button"
                         onClick={() => descartarAviso(aviso.clave)}
-                        className="toque flex-1 rounded-xl border border-borde text-sm font-medium text-suave"
+                        className="toque flex-1 rounded-xl border border-borde-control text-sm font-medium text-suave"
                       >
                         Descartar
                       </button>
@@ -422,7 +422,7 @@ export function PanelCirculo() {
         <button
           type="button"
           onClick={() => void solicitarPermiso()}
-          className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-info/40 bg-info/10 text-sm font-medium text-info"
+          className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-info/70 bg-info/10 text-sm font-medium text-info"
         >
           <Icono nombre="campana" className="h-4 w-4" />
           Activar avisos en el teléfono
@@ -488,7 +488,7 @@ export function PanelCirculo() {
             pregunta="¿Quitar a todas las personas de tu círculo? También dejas de compartir tu ubicación. No se puede deshacer."
             etiquetaConfirmar="Sí, vaciar"
             onConfirmar={reiniciarCirculo}
-            className="toque w-full rounded-xl border border-borde bg-superficie-alta text-sm font-medium text-suave"
+            className="toque w-full rounded-xl border border-borde-control bg-superficie-alta text-sm font-medium text-suave"
           />
         </section>
       ) : null}

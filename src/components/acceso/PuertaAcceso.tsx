@@ -1,5 +1,7 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element */
+
 import { signIn, useSession } from "next-auth/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -54,9 +56,7 @@ function mensajeDeError(codigo: string): string {
 function Cargando() {
   return (
     <div className="grid min-h-dvh place-items-center bg-fondo" aria-busy="true">
-      <span className="grid h-14 w-14 animate-pulse place-items-center rounded-2xl bg-marca/15 text-marca">
-        <Icono nombre="escudo" className="h-8 w-8" />
-      </span>
+      <img src="/marca/simbolo-negativo.svg" alt="" width={56} height={56} className="animate-pulse" />
       <span className="sr-only">Cargando</span>
     </div>
   );
@@ -208,7 +208,7 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
 
         <Link
           href="/"
-          className="toque flex w-full items-center justify-center rounded-xl border border-borde text-sm font-medium text-suave"
+          className="toque flex w-full items-center justify-center rounded-xl border border-borde-control text-sm font-medium text-suave"
         >
           Volver al inicio
         </Link>

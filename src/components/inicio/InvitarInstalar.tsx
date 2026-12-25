@@ -111,7 +111,7 @@ export function InvitarInstalar() {
           <button
             type="button"
             onClick={cerrar}
-            className="toque rounded-xl border border-borde text-sm font-medium text-suave"
+            className="toque rounded-xl border border-borde-control text-sm font-medium text-suave"
           >
             Ahora no
           </button>

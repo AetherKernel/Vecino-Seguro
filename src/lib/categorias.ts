@@ -20,7 +20,10 @@ export interface Categoria {
   ejemplos: string;
   /** Clave del icono en src/components/ui/Icono.tsx */
   icono: "alerta" | "foco" | "sismo";
-  /** Color de acento, usado en marcadores del mapa y en la UI. */
+  /**
+   * Color de acento, usado en marcadores del mapa y en la UI. Rojo y azul son `peligro` e `info` del núcleo
+   * de marca; el amarillo es más claro que su `aviso` para no confundirse con el ámbar de marca (ADR-129).
+   */
   color: string;
   /** Las urgentes ofrecen escalamiento a la autoridad al terminar el reporte. */
   urgente: boolean;
@@ -40,7 +43,7 @@ export const CATEGORIAS: readonly Categoria[] = [
     descripcionCorta: "Alguien merodeando, un robo, una situación que no cuadra",
     ejemplos: "Personas vigilando casas, vehículo sin placa dando vueltas, arrebato",
     icono: "alerta",
-    color: "#ff5c5c",
+    color: "#f87171",
     urgente: true,
     sugerencias: [
       "Personas merodeando la cuadra",
@@ -59,7 +62,7 @@ export const CATEGORIAS: readonly Categoria[] = [
     descripcionCorta: "Lo que vuelve peligrosa la cuadra aunque no pase nada hoy",
     ejemplos: "Poste sin luz, cable colgando, buzón abierto, esquina a oscuras",
     icono: "foco",
-    color: "#f5b544",
+    color: "#fde047",
     urgente: false,
     sugerencias: [
       "Poste sin luz",
@@ -75,7 +78,7 @@ export const CATEGORIAS: readonly Categoria[] = [
     descripcionCorta: "¿Lo sentiste? Repórtalo y mira quién más lo sintió cerca",
     ejemplos: "Se movieron los muebles, se escuchó crujir la estructura, no pudiste caminar",
     icono: "sismo",
-    color: "#62a8ff",
+    color: "#60a5fa",
     urgente: false,
     sugerencias: [
       "Leve: apenas se sintió",

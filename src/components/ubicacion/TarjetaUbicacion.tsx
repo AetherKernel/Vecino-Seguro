@@ -76,7 +76,7 @@ export function TarjetaUbicacion() {
       type="button"
       onClick={solicitar}
       disabled={estado === "buscando"}
-      className="tarjeta toque flex w-full items-center gap-3 p-3.5 text-left transition active:scale-[0.99] disabled:opacity-60"
+      className="tarjeta toque flex w-full border-borde-control items-center gap-3 p-3.5 text-left transition active:scale-[0.99] disabled:opacity-60"
     >
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-superficie-alta text-info">
         <Icono nombre="ubicacion" className="h-4 w-4" />

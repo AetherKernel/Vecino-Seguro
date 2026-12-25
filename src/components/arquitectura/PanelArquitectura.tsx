@@ -54,8 +54,8 @@ export function PanelArquitectura() {
             onClick={() => setSeccion(s.id)}
             className={`toque flex shrink-0 items-center rounded-full border px-4 text-xs font-medium transition ${
               seccion === s.id
-                ? "border-marca/50 bg-marca/15 text-marca"
-                : "border-borde bg-superficie text-suave"
+                ? "border-marca/70 bg-marca/15 text-marca"
+                : "border-borde-control bg-superficie text-suave"
             }`}
           >
             {s.etiqueta}
@@ -78,7 +78,7 @@ export function PanelArquitectura() {
 
           <div className="grid grid-cols-3 gap-2">
             {[
-              { n: conteo.listo, t: "listas", clase: "text-marca" },
+              { n: conteo.listo, t: "listas", clase: "text-exito" },
               { n: conteo.simulado, t: "simuladas", clase: "text-ambar" },
               { n: conteo.pendiente, t: "pendientes", clase: "text-info" },
             ].map((x) => (
@@ -204,7 +204,7 @@ export function PanelArquitectura() {
               {limites.map((l) => (
                 <Tarjeta key={l.tema} className="p-3.5">
                   <h3 className="text-sm font-medium text-texto">{l.tema}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-marca/90">
+                  <p className="mt-1.5 text-xs leading-relaxed text-exito/90">
                     Hoy: {l.queHacemos}
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-ambar/90">
@@ -246,7 +246,7 @@ export function PanelArquitectura() {
                   <ul className="mt-2 space-y-1.5">
                     {c.evidencia.map((e) => (
                       <li key={e} className="flex gap-2 text-xs leading-relaxed text-suave">
-                        <Icono nombre="check" className="mt-0.5 h-3 w-3 shrink-0 text-marca" />
+                        <Icono nombre="check" className="mt-0.5 h-3 w-3 shrink-0 text-exito" />
                         {e}
                       </li>
                     ))}

@@ -20,7 +20,7 @@ export function BotonTrafico() {
         href={urlTrafico(centroParaTrafico(coordenada, distrito))}
         target="_blank"
         rel="noopener noreferrer"
-        className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-borde bg-superficie-alta py-3 text-sm font-medium text-texto"
+        className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-borde-control bg-superficie-alta py-3 text-sm font-medium text-texto"
       >
         <Icono nombre="mapa" className="h-4 w-4" />
         Ver el tráfico en Google Maps

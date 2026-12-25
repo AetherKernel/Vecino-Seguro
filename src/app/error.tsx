@@ -69,7 +69,7 @@ export default function ErrorApp({
             recargar("/");
           }}
           href="/"
-          className="toque flex flex-1 items-center justify-center rounded-xl border border-borde text-sm font-medium text-suave"
+          className="toque flex flex-1 items-center justify-center rounded-xl border border-borde-control text-sm font-medium text-suave"
         >
           Ir al inicio
         </Link>

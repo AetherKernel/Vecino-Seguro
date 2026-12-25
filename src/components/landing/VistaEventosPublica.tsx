@@ -152,7 +152,7 @@ export function VistaEventosPublica() {
                       </span>
                     </span>
                     {r.corroboraciones.length > 0 ? (
-                      <span className="shrink-0 rounded-full bg-marca/10 px-2 py-0.5 text-xs font-semibold text-marca">
+                      <span className="shrink-0 rounded-full bg-exito/10 px-2 py-0.5 text-xs font-semibold text-exito">
                         {r.corroboraciones.length} confirman
                       </span>
                     ) : null}

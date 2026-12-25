@@ -98,7 +98,7 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
           errorCorrectionLevel: "M",
           margin: 2,
           width: 480,
-          color: { dark: "#0a0c0f", light: "#ffffff" },
+          color: { dark: "#0f1729", light: "#ffffff" },
         }),
       );
     } finally {
@@ -164,7 +164,7 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
               value={nombre}
               onChange={(e) => setNombre(e.target.value)}
               placeholder="Rosa (mamá)"
-              className="toque mt-1 w-full rounded-lg border border-borde bg-superficie-alta px-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
+              className="toque mt-1 w-full rounded-lg border border-borde-control bg-superficie-alta px-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
             />
           </label>
           <label className="block">
@@ -181,7 +181,7 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
               inputMode="tel"
               aria-invalid={errorTelefono !== null}
               aria-describedby={errorTelefono ? "error-telefono-vinculo" : undefined}
-              className="toque mt-1 w-full rounded-lg border border-borde bg-superficie-alta px-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
+              className="toque mt-1 w-full rounded-lg border border-borde-control bg-superficie-alta px-3 text-sm text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
             />
           </label>
           {errorTelefono ? (
@@ -193,7 +193,7 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
             <button
               type="button"
               onClick={onCerrar}
-              className="toque flex-1 rounded-xl border border-borde text-sm font-medium text-suave"
+              className="toque flex-1 rounded-xl border border-borde-control text-sm font-medium text-suave"
             >
               Cancelar
             </button>
@@ -230,7 +230,7 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
                 readOnly
                 value={enlace}
                 onFocus={(e) => e.currentTarget.select()}
-                className="toque mt-1 w-full rounded-lg border border-borde bg-superficie-alta px-3 font-mono text-xs text-texto"
+                className="toque mt-1 w-full rounded-lg border border-borde-control bg-superficie-alta px-3 font-mono text-xs text-texto"
               />
             </label>
           ) : null}
@@ -246,7 +246,7 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
             <button
               type="button"
               onClick={onCerrar}
-              className="toque flex-1 rounded-xl border border-borde text-sm font-medium text-suave"
+              className="toque flex-1 rounded-xl border border-borde-control text-sm font-medium text-suave"
             >
               Listo
             </button>
@@ -395,13 +395,13 @@ function LeerCodigo({
             setError(null);
           }}
           placeholder="https://…/circulo#v=…"
-          className="toque min-w-0 flex-1 rounded-lg border border-borde bg-superficie-alta px-3 font-mono text-xs text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
+          className="toque min-w-0 flex-1 rounded-lg border border-borde-control bg-superficie-alta px-3 font-mono text-xs text-texto placeholder:text-tenue focus:border-marca/60 focus:outline-none"
         />
         <button
           type="button"
           disabled={pegado.trim() === ""}
           onClick={() => procesar(pegado)}
-          className="toque shrink-0 rounded-xl border border-marca/40 bg-marca/10 px-4 text-sm font-semibold text-marca disabled:opacity-50"
+          className="toque shrink-0 rounded-xl border border-marca/70 bg-marca/10 px-4 text-sm font-semibold text-marca disabled:opacity-50"
         >
           Usar
         </button>
@@ -419,7 +419,7 @@ function LeerCodigo({
           pararRef.current();
           onCerrar();
         }}
-        className="toque w-full rounded-xl border border-borde text-sm font-medium text-suave"
+        className="toque w-full rounded-xl border border-borde-control text-sm font-medium text-suave"
       >
         Cancelar
       </button>
@@ -466,7 +466,7 @@ function Consentimiento({
               className={`toque rounded-lg border px-3 py-2 text-xs font-medium transition ${
                 duracion === d.id
                   ? "border-marca bg-marca/15 text-marca"
-                  : "border-borde bg-superficie-alta text-suave"
+                  : "border-borde-control bg-superficie-alta text-suave"
               }`}
             >
               {d.etiqueta}
@@ -479,7 +479,7 @@ function Consentimiento({
         <button
           type="button"
           onClick={onCerrar}
-          className="toque flex-1 rounded-xl border border-borde text-sm font-medium text-suave"
+          className="toque flex-1 rounded-xl border border-borde-control text-sm font-medium text-suave"
         >
           Ahora no
         </button>
@@ -618,7 +618,7 @@ export function VincularCirculo() {
           <button
             type="button"
             onClick={() => setVista("mostrar")}
-            className="toque flex flex-1 items-center justify-center gap-2 rounded-xl border border-marca/40 bg-marca/10 text-sm font-semibold text-marca"
+            className="toque flex flex-1 items-center justify-center gap-2 rounded-xl border border-marca/70 bg-marca/10 text-sm font-semibold text-marca"
           >
             <Icono nombre="personas" className="h-4 w-4" />
             Mostrar mi código
@@ -626,7 +626,7 @@ export function VincularCirculo() {
           <button
             type="button"
             onClick={() => setVista("leer")}
-            className="toque flex flex-1 items-center justify-center gap-2 rounded-xl border border-borde bg-superficie text-sm font-semibold text-texto"
+            className="toque flex flex-1 items-center justify-center gap-2 rounded-xl border border-borde-control bg-superficie text-sm font-semibold text-texto"
           >
             <Icono nombre="camara" className="h-4 w-4" />
             Leer un código
@@ -720,7 +720,7 @@ export function VincularCirculo() {
                   revocarOtorgamiento(o.vinculoId);
                   setCortados((previos) => [...previos.filter((c) => c.vinculoId !== o.vinculoId), o]);
                 }}
-                className="toque shrink-0 rounded-xl border border-alerta/40 px-3 text-xs font-semibold text-alerta"
+                className="toque shrink-0 rounded-xl border border-alerta/70 px-3 text-xs font-semibold text-alerta"
               />
             </div>
           ))}

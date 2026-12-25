@@ -37,7 +37,7 @@ export function RedesSociales({ conTitulo = false }: { conTitulo?: boolean }) {
             target="_blank"
             rel="noreferrer"
             aria-label={`${red.nombre} de Vecino Seguro (se abre en otra pestaña)`}
-            className="toque grid h-9 w-9 place-items-center rounded-full border border-borde text-suave transition hover:border-marca/50 hover:text-marca"
+            className="toque grid h-9 w-9 place-items-center rounded-full border border-borde-control text-suave transition hover:border-marca/70 hover:text-marca"
           >
             <svg
               viewBox="0 0 24 24"

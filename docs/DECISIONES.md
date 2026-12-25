@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**65 decisiones registradas · 35 esperan validacion humana**
+**66 decisiones registradas · 36 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -45,6 +45,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-114 | main nunca ancla ni firma en la cadena pública, sea cual sea NEXT_PUBLIC_CHAIN_MODE | Confirmar que se acepta perder el mapa compartido por la cadena para el estreno, quitar las variables de cadena y de Privy en Vercel, y decidir si se retira la dependencia de Privy y viem con un ADR aparte. |
 | ADR-115 | La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse | Confirmar que 110 m es suficiente para el mapa y la corroboración, y alinear la constante con staging y el backend antes de fusionarlos: cambia los hashes que se calculan allí. |
 | ADR-116 | main no ofrece avisar a Serenazgo, Policía o Ambulancia desde la app y no envía nada a /api/escalamiento | Quitar ESCALATION_WEBHOOK_URL de Vercel y decidir si hay que revisar o borrar registros de envíos anteriores. |
+| ADR-129 | La app pública usa la paleta oscura y el logotipo del núcleo de marca | José: confirma el amarillo #FDE047 de Infraestructura y el borde #5872AA de los controles, que no están en el núcleo. El logotipo figura como «borrador» en marca/03-logo.md: conviene marcarlo aceptado. El número salta a 129 porque del 117 al 128 ya se usan en otras ramas. |
 
 ## Indice
 
@@ -115,6 +116,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-114](#adr-114) | main nunca ancla ni firma en la cadena pública, sea cual sea NEXT_PUBLIC_CHAIN_MODE | IA+Humano | aceptada | alta | Problema e impacto, Implementacion tecnica |
 | [ADR-115](#adr-115) | La ubicación de un aviso se redondea a unos 110 m (3 decimales) antes de guardarse, mostrarse o enviarse | IA+Humano | aceptada | alta | Problema e impacto, Producto y UX |
 | [ADR-116](#adr-116) | main no ofrece avisar a Serenazgo, Policía o Ambulancia desde la app y no envía nada a /api/escalamiento | IA+Humano | aceptada | alta | Problema e impacto, Producto y UX |
+| [ADR-129](#adr-129) | La app pública usa la paleta oscura y el logotipo del núcleo de marca | IA+Humano | aceptada | alta | Producto y UX |
 
 ---
 
@@ -2169,3 +2171,37 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/app/api/escalamiento/route.ts`, `src/app/api/escalamiento/route.test.ts`, `src/lib/chain-apagada.test.ts`, `src/components/reportar/FlujoReporte.tsx`, `src/components/reportes/HojaDetalle.tsx`
 
 > **Necesita decision humana:** Quitar ESCALATION_WEBHOOK_URL de Vercel y decidir si hay que revisar o borrar registros de envíos anteriores.
+
+---
+
+## ADR-129
+
+### La app pública usa la paleta oscura y el logotipo del núcleo de marca
+
+`2026-12-24` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** La app pública seguía en negro con verde menta y un escudo con visto, mientras el núcleo de marca fija asfalto navy, ámbar de farola y el Hexágono Farola (V). El núcleo prohíbe el verde menta como identidad y los escudos verdes porque se confunden con la PNP. José pidió llevar la paleta y el logotipo a la app sin esperar al resto de la rama de integración.
+
+**Alternativas descartadas.**
+
+- *Esperar a que la rama de integración, con estilos a elegir, llegue a main* — Trae componentes y funciones nuevas; la marca pública seguiría contradiciendo al núcleo hasta entonces.
+- *Cambiar solo el valor del verde por ámbar* — El verde de marca también decía «hecho»: un aviso publicado se vería igual que un botón o una advertencia.
+- *Usar el `aviso` del núcleo (#FBBF24) para la categoría Infraestructura* — Casi no se distingue del ámbar de marca en un punto de 14 px del mapa.
+
+**Decision.** Los tokens de globals.css toman la paleta oscura del núcleo: fondo #0F1729, superficies #16213A y #1C2945, marca #F0A73A con texto #0F1729 encima, y peligro, aviso, info y éxito del núcleo sin cambios. El verde (`exito`) queda solo para lo hecho o confirmado, siempre con icono o texto. Se ajustan dos tonos: los controles usan `borde-control` #5872AA, el tono de `linea` aclarado hasta 3:1, y la categoría Infraestructura usa #FDE047. 105, 116 y 106 siguen en rojo #D63636 con texto blanco. El isotipo oficial reemplaza al escudo como marca, copiado byte a byte del núcleo, y la imagen para compartir usa ese mismo archivo. Los iconos llevan ese dibujo sobre el fondo de la app, #0f1729: sin fondo se perdían en una pestaña clara. En el mapa, los contactos del Círculo pasan del verde al color del texto, y quien tiene un aviso cerca lleva además del rojo un «!» y un borde de radio más grueso.
+
+**Consecuencias.**
+
+- Una prueba mide el contraste de los pares principales, exige que las categorías se distingan entre sí y del ámbar, y falla si aparece un color fuera de los tokens (src/app/colores.test.ts).
+- Otra prueba falla si una pantalla vuelve a usar el escudo como marca o si el isotipo deja de ser idéntico al oficial (src/app/logo.test.ts).
+- Quien ya instaló la app puede seguir viendo el icono anterior hasta que el teléfono lo actualice.
+- No cambia ninguna clave de almacenamiento ni el service worker: los avisos y el Círculo guardados en el teléfono se conservan.
+- La copia de los tokens en docs/design-system del repo está atrasada respecto de Drive; los valores salen de Drive.
+
+**Costo de revertir.** Bajo: revertir los commits de color y de logo; no hay datos ni contratos afectados.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `src/app/globals.css`, `src/app/colores.test.ts`, `src/app/logo.test.ts`, `src/lib/mapa/contacto.ts`, `src/lib/categorias.ts`, `public/marca/simbolo-negativo.svg`
+
+> **Necesita decision humana:** José: confirma el amarillo #FDE047 de Infraestructura y el borde #5872AA de los controles, que no están en el núcleo. El logotipo figura como «borrador» en marca/03-logo.md: conviene marcarlo aceptado. El número salta a 129 porque del 117 al 128 ya se usan en otras ramas.

@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <!-- Copia de src/app/icon.svg, referenciada por src/app/manifest.ts. Si cambias uno, cambia el otro. -->
-  <rect width="64" height="64" rx="14" fill="#0a0c0f"/>
-  <path d="M32 12 18 18v12c0 9.4 5.8 16.6 14 19 8.2-2.4 14-9.6 14-19V18Z" fill="none" stroke="#2fe6a8" stroke-width="3.2" stroke-linejoin="round"/>
-  <circle cx="32" cy="30" r="4.2" fill="#2fe6a8"/>
-  <path d="M32 34.2v7.6" stroke="#2fe6a8" stroke-width="3.2" stroke-linecap="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Vecino Seguro"><title>Vecino Seguro · Isotipo negativo (Hexágono Farola)</title><rect width="64" height="64" rx="12" fill="#0f1729"/><path d="M32 5 L55 18.2 V45.8 L32 59 L9 45.8 V18.2 Z" fill="#16213A" stroke="#4C628F" stroke-width="3.2" stroke-linejoin="round"/><path d="M18.5 23 L32 50 L45.5 23 Z" fill="#F0A73A" opacity="0.22"/><path d="M20.5 25.5 L32 47.5 L43.5 25.5" stroke="#F0A73A" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="21" r="7.5" fill="#FBBF24" opacity="0.32"/><circle cx="32" cy="21" r="4.8" fill="#F0A73A"/><circle cx="32" cy="20" r="2.2" fill="#FEF9C3"/></svg>

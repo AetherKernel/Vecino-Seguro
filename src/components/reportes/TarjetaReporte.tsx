@@ -22,7 +22,7 @@ export function TarjetaReporte({
       type="button"
       onClick={onClick}
       className={`tarjeta w-full p-3.5 text-left transition active:scale-[0.99] ${
-        activo ? "border-marca/50" : ""
+        activo ? "border-marca/70" : "border-borde-control"
       }`}
     >
       <div className="flex items-start gap-3">
@@ -49,7 +49,7 @@ export function TarjetaReporte({
 
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {reporte.corroboraciones.length > 0 ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-marca/12 px-2 py-0.5 text-xs font-medium text-marca">
+              <span className="inline-flex items-center gap-1 rounded-full bg-exito/12 px-2 py-0.5 text-xs font-medium text-exito">
                 <Icono nombre="check" className="h-3 w-3" />
                 {reporte.corroboraciones.length} corrobora
                 {reporte.corroboraciones.length > 1 ? "n" : ""}

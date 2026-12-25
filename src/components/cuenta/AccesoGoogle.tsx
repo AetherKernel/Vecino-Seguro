@@ -143,7 +143,7 @@ export function AccesoGoogle() {
               // volver ahi recien deslogueado te plantaba en el acceso otra vez (ADR-045).
               void signOut({ redirectTo: "/" });
             }}
-            className="toque mt-3 w-full rounded-xl border border-borde bg-superficie-alta text-sm font-medium text-suave disabled:opacity-50"
+            className="toque mt-3 w-full rounded-xl border border-borde-control bg-superficie-alta text-sm font-medium text-suave disabled:opacity-50"
           >
             {ocupado ? "Cerrando…" : "Cerrar sesión"}
           </button>

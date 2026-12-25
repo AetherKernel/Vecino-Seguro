@@ -68,7 +68,7 @@ export function BotonConfirmar({
           ref={botonVolver}
           type="button"
           onClick={() => setPreguntando(false)}
-          className="toque flex-1 rounded-xl border border-borde bg-superficie-alta px-3 text-sm font-medium text-texto"
+          className="toque flex-1 rounded-xl border border-borde-control bg-superficie-alta px-3 text-sm font-medium text-texto"
         >
           No, volver
         </button>

@@ -1,7 +1,9 @@
 @import "tailwindcss";
 
 /**
- * Sistema visual de Vecino Seguro (ADR-011).
+ * Sistema visual de Vecino Seguro (ADR-011, ADR-129): la paleta oscura del núcleo de marca
+ * (docs/design-system; su fuente vigente es la de Drive, la copia del repo puede ir atrasada).
+ * `src/app/colores.test.ts` mide el contraste y falla si aparece un color suelto fuera de aquí.
  *
  * Tema oscuro por defecto porque el contexto de uso real es la calle de noche.
  * Todo esta dimensionado para una mano: area tactil minima 44 px, barra de
@@ -9,24 +11,28 @@
  */
 
 @theme {
-  --color-fondo: #0a0c0f;
-  --color-superficie: #14181e;
-  --color-superficie-alta: #1c222a;
-  --color-borde: #272e38;
-  --color-texto: #e9eef4;
-  --color-suave: #96a1b0;
-  /* #828d9c y no #5d6875: el anterior daba 3.14:1 sobre superficie, por debajo de AA.
-     Este da 5.29:1 y sostiene todos los textos pequenos — etiquetas de seccion,
-     coordenadas, placeholders y las pestanas inactivas. */
-  --color-tenue: #828d9c;
+  --color-fondo: #0f1729;
+  --color-superficie: #16213a;
+  --color-superficie-alta: #1c2945;
+  /* Reglas y bordes de tarjetas: solo separan. */
+  --color-borde: #2a3753;
+  /* Bordes de lo que se toca. El `linea` del núcleo da 1.2 a 1.5:1; este es el mismo tono,
+     aclarado hasta pasar 3:1 sobre los tres fondos. */
+  --color-borde-control: #5872aa;
+  --color-texto: #e6eaf2;
+  --color-suave: #c8d2e3;
+  --color-tenue: #97a3bc;
 
-  --color-marca: #2fe6a8;
-  --color-marca-oscura: #0f5c44;
-  --color-alerta: #ff5c5c;
-  /* Fondo de botones con texto blanco: #ff5c5c daba 3.02:1; este da 4.7:1 (AA). */
+  /* Marca: elegir y actuar. El texto encima es `fondo`. */
+  --color-marca: #f0a73a;
+  --color-marca-oscura: #3a2c14;
+  /* Solo «hecho»: publicado, guardado, confirmado. Nunca como adorno ni como marca. */
+  --color-exito: #34d399;
+  --color-alerta: #f87171;
+  /* Fondo de botones con texto blanco (105, 116, 106): el rojo claro da 2.8:1; este, 4.7:1 (AA). */
   --color-alerta-solida: #d63636;
-  --color-ambar: #f5b544;
-  --color-info: #62a8ff;
+  --color-ambar: #fbbf24;
+  --color-info: #60a5fa;
 
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
@@ -141,7 +147,7 @@ body {
  * oscuro. Medido antes del arreglo: background rgb(221,221,221).
  */
 .mapa-oscuro.leaflet-container {
-  background: #0a0c0f;
+  background: var(--color-fondo);
   font-family: var(--font-sans);
 }
 
@@ -149,23 +155,29 @@ body {
    acompane el tema oscuro sin depender de un proveedor de teselas con API key.
    Estas si son descendientes reales del contenedor. */
 .mapa-oscuro .leaflet-tile {
-  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.92) saturate(0.7);
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.92) saturate(0.4);
+}
+
+/* Deja pasar el azul del fondo: el plano acompaña la paleta y sus calles naranjas no
+   compiten con el amarillo de una categoría ni con el ámbar de un contacto. */
+.mapa-oscuro .leaflet-tile-pane {
+  opacity: 0.85;
 }
 
 .mapa-oscuro.leaflet-container .leaflet-control-attribution {
-  background: rgba(10, 12, 15, 0.75);
-  color: #6b7684;
+  background: color-mix(in srgb, var(--color-fondo) 85%, transparent);
+  color: var(--color-suave);
   font-size: 9px;
 }
 
 .mapa-oscuro.leaflet-container .leaflet-control-attribution a {
-  color: #8b96a5;
+  color: var(--color-suave);
 }
 
 .mapa-oscuro.leaflet-container .leaflet-control-zoom a {
-  background: #14181e;
-  color: #e9eef4;
-  border-color: #272e38;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  border-color: var(--color-borde-control);
   /* Botones de 44 px: se tocan con el dedo (V1-018). */
   width: 44px;
   height: 44px;
@@ -191,14 +203,14 @@ body {
 
 /* Tooltips de los contactos del circulo: por defecto Leaflet los pinta en blanco. */
 .mapa-oscuro.leaflet-container .leaflet-tooltip {
-  background-color: #14181e;
-  color: #e9eef4;
-  border-color: #272e38;
+  background-color: var(--color-superficie);
+  color: var(--color-texto);
+  border-color: var(--color-borde);
   box-shadow: none;
 }
 
 .mapa-oscuro.leaflet-container .leaflet-tooltip-top::before {
-  border-top-color: #14181e;
+  border-top-color: var(--color-superficie);
 }
 
 .marcador-reporte {
@@ -211,7 +223,7 @@ body {
   width: 14px;
   height: 14px;
   border-radius: 9999px;
-  border: 2px solid rgba(10, 12, 15, 0.9);
+  border: 2px solid color-mix(in srgb, var(--color-fondo) 90%, transparent);
   box-shadow: 0 0 0 2px currentColor;
 }
 
@@ -229,7 +241,7 @@ body {
   width: 28px;
   height: 28px;
   border-radius: 9999px;
-  background: color-mix(in srgb, var(--color-contacto) 22%, #0a0c0f);
+  background: color-mix(in srgb, var(--color-contacto) 22%, var(--color-fondo));
   border: 2px solid var(--color-contacto);
   color: var(--color-contacto);
   font-family: var(--font-sans);
@@ -245,10 +257,10 @@ body {
 @keyframes latido-contacto {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(255, 92, 92, 0.5);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-alerta) 50%, transparent);
   }
   50% {
-    box-shadow: 0 0 0 8px rgba(255, 92, 92, 0);
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-alerta) 0%, transparent);
   }
 }
 
@@ -263,8 +275,8 @@ body {
   height: 16px;
   border-radius: 9999px;
   background: var(--color-info);
-  border: 3px solid rgba(10, 12, 15, 0.9);
-  box-shadow: 0 0 0 6px rgba(98, 168, 255, 0.18);
+  border: 3px solid color-mix(in srgb, var(--color-fondo) 90%, transparent);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-info) 18%, transparent);
 }
 
 /* --- Animaciones --------------------------------------------------------- */
