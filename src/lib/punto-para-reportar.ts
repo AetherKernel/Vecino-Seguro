@@ -113,6 +113,10 @@ export function relevoAlDia(
 const margenSirve = (precisionM: number | null) =>
   precisionM === null || precisionM <= MARGEN_PARA_CONFIRMAR_M;
 
+/** Con otra lectura en camino, un punto de margen grande no se publica solo: se espera, o la persona lo acepta. */
+export const esperaMejorPunto = (buscando: boolean, precisionM: number | null): boolean =>
+  buscando && !margenSirve(precisionM);
+
 /**
  * El punto con el que se confirma un aviso ajeno, o por qué no se puede. Si el que hay es viejo o impreciso
  * se lee otro, porque el GPS también calla cuando la persona está quieta. Sin ningún punto previo nadie

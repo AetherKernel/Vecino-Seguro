@@ -4,6 +4,7 @@ import {
   CONFIRMAR_SIN_LECTURA,
   CONFIRMAR_SIN_PERMISO,
   esMejorElQueHay,
+  esperaMejorPunto,
   esReciente,
   leerPunto,
   MARGEN_PARA_CONFIRMAR_M,
@@ -104,6 +105,13 @@ describe("con qué punto se queda Reportar", () => {
     expect(esMejorElQueHay(null, punto(900), AHORA)).toBe(false);
   });
 
+  it("mientras busca, uno de más de 150 m espera o se acepta; con la búsqueda terminada, no (V2-073)", () => {
+    expect(esperaMejorPunto(true, MARGEN_PARA_CONFIRMAR_M)).toBe(false);
+    expect(esperaMejorPunto(true, MARGEN_PARA_CONFIRMAR_M + 1)).toBe(true);
+    expect(esperaMejorPunto(true, null)).toBe(false);
+    expect(esperaMejorPunto(false, 1_500)).toBe(false);
+  });
+
   it("con el de la pantalla vencido usa el compartido, si está al día y su margen no es peor", () => {
     expect(relevoAlDia(leido(5_000), 20, AHORA)).toEqual({
       coordenada: AQUI,
@@ -172,7 +180,7 @@ describe("las pantallas no usan un punto viejo sin decirlo", () => {
     expect(flujo).toMatch(
       /if \(fallo === "sin_permiso" \|\| !esReciente\(leidoEn\.current, Date\.now\(\)\)\) \{\s*ponerPunto\(null\);/,
     );
-    expect(flujo).toMatch(/\) : coordenada \? \(\s*<>\s*\{estadoGps === "error" \? \(\s*<div role="alert"/);
+    expect(flujo).toMatch(/\{coordenada \? \(\s*<>[\s\S]{0,250}\{estadoGps === "error" \? \(\s*<div role="alert"/);
     expect(flujo).toMatch(/Si ya te moviste, toca «Reintentar GPS» antes de publicar/);
   });
 
@@ -187,11 +195,30 @@ describe("las pantallas no usan un punto viejo sin decirlo", () => {
     expect(flujo).toMatch(/if \(esFalloTecnico\) void enviar\(\);\s*else if \(!esReciente\([^)]*\(\)\)\) soltarPuntoVencido\(\);/);
   });
 
-  it("tras «Reintentar GPS» se espera la respuesta para publicar; en la primera búsqueda no", () => {
-    expect(flujo).toContain("const listoParaEnviar = coordenada !== null && !reintentando;");
+  it("con un punto en pantalla siempre se ve su margen, también mientras busca otro (V2-073)", () => {
+    // El «Buscando…» que reemplaza a la tarjeta sale solo si no hay ningún punto.
+    expect(flujo).toMatch(/\) : buscando \? \(\s*<p className="text-sm text-suave">Buscando tu ubicación…<\/p>/);
+    expect(flujo).toContain("const esperaPunto = coordenada !== null && esperaMejorPunto(buscando, precisionM);");
+    expect(flujo).toMatch(/\{esperaPunto \? \([\s\S]{0,300}margen de ±\{Math\.round\(precisionM \?\? 0\)\} m[\s\S]{0,900}Usar este punto/);
+    expect(flujo).toContain('"Buscando un punto más exacto…"');
+  });
+
+  it("aceptar el punto o publicarlo suelta la lectura en camino: no lo cambia después sin verse", () => {
+    expect(flujo).toMatch(
+      /const quedarseConEstePunto = \(\) => \{\s*lecturaVigente\.current \+= 1;\s*setReintentando\(false\);\s*setEstadoGps\("listo"\);/,
+    );
+    expect(flujo).toMatch(
+      /if \(estadoGps === "buscando"\) quedarseConEstePunto\(\);\s*setPuntoVencido\(false\);\s*setPaso\("enviando"\);/,
+    );
+  });
+
+  it("tras «Reintentar GPS» se espera la respuesta para publicar; en la primera búsqueda, solo con margen grande", () => {
+    expect(flujo).toContain(
+      "const listoParaEnviar = coordenada !== null && !reintentando && !esperaPunto;",
+    );
     // Sin punto, con el último punto y con un margen grande.
     expect(flujo.match(/onClick=\{reintentarGps\}/g)).toHaveLength(3);
-    expect(flujo).toMatch(/\{precisionPobre \? \([\s\S]{0,600}puede estar lejos\s+de donde estás[\s\S]{0,300}\{alDia \? \(\s*<Boton onClick=\{reintentarGps\}/);
+    expect(flujo).toMatch(/\) : precisionPobre \? \([\s\S]{0,600}puede estar lejos\s+de donde estás[\s\S]{0,300}\{alDia \? \(\s*<Boton onClick=\{reintentarGps\}/);
     expect(flujo.match(/setReintentando\(true\)/g)).toHaveLength(1);
   });
 

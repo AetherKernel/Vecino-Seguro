@@ -35,6 +35,7 @@ import { formatearCoordenada } from "@/lib/geo";
 import { limpiarYComprimirImagen } from "@/lib/imagen";
 import {
   esMejorElQueHay,
+  esperaMejorPunto,
   esReciente,
   leerPunto,
   MARGEN_GRANDE_M,
@@ -176,6 +177,13 @@ export function FlujoReporte() {
     void pedirUbicacion();
   };
 
+  /** La persona ya decidió con el punto que ve: lo que conteste la lectura en camino no lo cambia. */
+  const quedarseConEstePunto = () => {
+    lecturaVigente.current += 1;
+    setReintentando(false);
+    setEstadoGps("listo");
+  };
+
   /** El punto en pantalla ya venció: se suelta y se lee otro, sin tocar el texto ni la foto. */
   const soltarPuntoVencido = () => {
     ponerPunto(null);
@@ -249,6 +257,8 @@ export function FlujoReporte() {
       ponerPunto(relevo);
       desde = relevo.coordenada;
     }
+    // Si falla el envío, «Reintentar» publica el punto que se vio, no uno que llegó mientras tanto.
+    if (estadoGps === "buscando") quedarseConEstePunto();
     setPuntoVencido(false);
     setPaso("enviando");
     setEtapa("validando");
@@ -335,7 +345,9 @@ export function FlujoReporte() {
 
   if (paso === "detalle" && categoria) {
     const cat = obtenerCategoria(categoria);
-    const listoParaEnviar = coordenada !== null && !reintentando;
+    const buscando = estadoGps === "buscando";
+    const esperaPunto = coordenada !== null && esperaMejorPunto(buscando, precisionM);
+    const listoParaEnviar = coordenada !== null && !reintentando && !esperaPunto;
     const queViste =
       categoria === "sismo_sentido" ? "Qué tan fuerte lo sentiste" : "Qué viste (opcional)";
 
@@ -463,10 +475,11 @@ export function FlujoReporte() {
         <div>
           <TituloSeccion>Ubicación</TituloSeccion>
           <Tarjeta como="div" relleno="chico">
-            {estadoGps === "buscando" ? (
-              <p className="text-sm text-suave">Buscando tu ubicación…</p>
-            ) : coordenada ? (
+            {coordenada ? (
               <>
+                {buscando ? (
+                  <p className="mb-2 text-sm text-suave">Buscando una ubicación más reciente…</p>
+                ) : null}
                 {estadoGps === "error" ? (
                   <div role="alert" className="mb-3 space-y-2.5">
                     <Aviso tono="alerta" icono="ubicacion">
@@ -491,7 +504,7 @@ export function FlujoReporte() {
                       <div className="flex items-center gap-2">
                         <Icono
                           nombre="ubicacion"
-                          className={`h-4 w-4 ${alDia && zona.confiable && !precisionPobre ? "text-exito" : "text-ambar"}`}
+                          className={`h-4 w-4 ${alDia && zona.confiable && !precisionPobre && !esperaPunto ? "text-exito" : "text-ambar"}`}
                         />
                         <span className="text-sm text-texto">{etiqueta}</span>
                         {zonaManual ? (
@@ -509,7 +522,28 @@ export function FlujoReporte() {
                         Se redondea a unos 100 m antes de salir del teléfono.
                       </p>
 
-                      {precisionPobre ? (
+                      {esperaPunto ? (
+                        <div className="mt-2 space-y-2.5">
+                          <p className="text-xs leading-relaxed text-ambar">
+                            Este punto tiene un margen de ±{Math.round(precisionM ?? 0)} m: tu aviso
+                            puede salir lejos de donde estás. Espera unos segundos a que salga uno más
+                            exacto{reintentando ? "." : ", o usa este si te sirve así."}
+                          </p>
+                          {reintentando ? null : (
+                            <Boton
+                              onClick={() => {
+                                // Este botón desaparece: el foco se queda en el paso y nada se mueve.
+                                document.getElementById("paso-reporte")?.focus({ preventScroll: true });
+                                quedarseConEstePunto();
+                              }}
+                              variante="secundario"
+                              className="w-full"
+                            >
+                              Usar este punto
+                            </Boton>
+                          )}
+                        </div>
+                      ) : precisionPobre ? (
                         <div className="mt-2 space-y-2.5">
                           <p className="text-xs leading-relaxed text-ambar">
                             Tu navegador te ubicó con un margen de ±{Math.round(precisionM)} m
@@ -556,6 +590,8 @@ export function FlujoReporte() {
                   );
                 })()}
               </>
+            ) : buscando ? (
+              <p className="text-sm text-suave">Buscando tu ubicación…</p>
             ) : (
               <div className="space-y-2.5">
                 <p className="text-sm text-suave">
@@ -621,9 +657,11 @@ export function FlujoReporte() {
             {/* El boton explica por que esta apagado, en vez de quedarse gris y mudo. */}
             {listoParaEnviar
               ? "Publicar reporte"
-              : estadoGps === "buscando"
-                ? "Buscando tu ubicación…"
-                : "Falta la ubicación"}
+              : esperaPunto
+                ? "Buscando un punto más exacto…"
+                : buscando
+                  ? "Buscando tu ubicación…"
+                  : "Falta la ubicación"}
           </Boton>
         </div>
       </div>
