@@ -64,7 +64,18 @@ export function CampoLista({ etiqueta, etiquetaOculta, ayuda, error, id, ...rest
   return envolver(<select {...resto} {...control} />);
 }
 
-export function CampoArea({ etiqueta, etiquetaOculta, ayuda, error, id, ...resto }: Propio<"textarea">) {
+export function CampoArea({ etiqueta, etiquetaOculta, ayuda, error, id, onFocus, ...resto }: Propio<"textarea">) {
   const { control, envolver } = useCampo({ etiqueta, etiquetaOculta, ayuda, error }, id);
-  return envolver(<textarea {...resto} {...control} className={`${control.className} py-2`} />);
+  return envolver(
+    <textarea
+      {...resto}
+      {...control}
+      onFocus={(e) => {
+        // El navegador solo deja a la vista el renglón del cursor: el resto quedaba debajo de «Publicar» (V2-080).
+        e.currentTarget.scrollIntoView({ block: "nearest" });
+        onFocus?.(e);
+      }}
+      className={`${control.className} py-2`}
+    />,
+  );
 }

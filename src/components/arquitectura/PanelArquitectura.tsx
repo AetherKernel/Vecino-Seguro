@@ -43,7 +43,7 @@ export function PanelArquitectura() {
 
   return (
     <div className="px-4">
-      <div className="sin-barra-scroll -mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 py-1">
+      <div className="mb-4 flex flex-wrap gap-2 py-1">
         {SECCIONES.map((s) => (
           <button
             key={s.id}
@@ -63,7 +63,7 @@ export function PanelArquitectura() {
       {seccion === "sistema" ? (
         <div className="space-y-5">
           <Tarjeta>
-            <p className="text-sm leading-relaxed text-suave">{meta.resumen}</p>
+            <p className="lectura text-suave">{meta.resumen}</p>
             <div className="mt-3 flex flex-wrap gap-2 border-t border-borde pt-3 text-xs text-tenue">
               <span>v{meta.version}</span>
               <span aria-hidden>·</span>
@@ -90,8 +90,8 @@ export function PanelArquitectura() {
             <TituloSeccion>Principios</TituloSeccion>
             <Tarjeta como="ul" className="space-y-2">
               {principios.map((p) => (
-                <li key={p} className="flex gap-2 text-xs leading-relaxed text-suave">
-                  <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-marca" />
+                <li key={p} className="flex gap-2 lectura text-suave">
+                  <span className="mt-[0.65rem] h-1 w-1 shrink-0 rounded-full bg-marca" />
                   {p}
                 </li>
               ))}
@@ -105,10 +105,10 @@ export function PanelArquitectura() {
                 <Tarjeta key={capa.id} relleno="chico">
                   {/* flex-wrap: sin el, la pildora de estado se sale de la tarjeta a 360 px. */}
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <h3 className="text-sm font-semibold text-texto">{capa.nombre}</h3>
+                    <h3 className="min-w-0 wrap-anywhere text-base font-semibold text-texto">{capa.nombre}</h3>
                     <EtiquetaEstado estado={capa.estado} />
                   </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-suave">{capa.rol}</p>
+                  <p className="mt-1.5 lectura text-suave">{capa.rol}</p>
                   <div className="mt-2.5 flex flex-wrap gap-1">
                     {capa.tecnologias.map((t) => (
                       <span
@@ -145,7 +145,7 @@ export function PanelArquitectura() {
                   </span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-medium text-texto">{paso.titulo}</h3>
+                      <h3 className="min-w-0 wrap-anywhere text-base font-medium text-texto">{paso.titulo}</h3>
                       {paso.enRegistro ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-marca/12 px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-marca">
                           <Icono nombre="registro" className="h-2.5 w-2.5" />
@@ -153,7 +153,7 @@ export function PanelArquitectura() {
                         </span>
                       ) : null}
                     </div>
-                    <p className="mt-1 text-xs leading-relaxed text-suave">{paso.detalle}</p>
+                    <p className="mt-1 lectura text-suave">{paso.detalle}</p>
                     <p className="mt-1 font-mono text-xs text-tenue">capa: {paso.capa}</p>
                   </div>
                 </Tarjeta>
@@ -168,18 +168,18 @@ export function PanelArquitectura() {
                 <Tarjeta key={c.nombre} relleno="chico">
                   {/* flex-wrap: sin el, la pildora de estado se sale de la tarjeta a 360 px. */}
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <h3 className="text-sm font-semibold text-texto">{c.nombre}</h3>
+                    <h3 className="min-w-0 wrap-anywhere text-base font-semibold text-texto">{c.nombre}</h3>
                     <EtiquetaEstado estado={c.estado} />
                   </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-suave">{c.responsabilidad}</p>
-                  <p className="mt-1.5 text-xs leading-relaxed text-tenue">{c.despliegue}</p>
+                  <p className="mt-1.5 lectura text-suave">{c.responsabilidad}</p>
+                  <p className="mt-1.5 lectura text-tenue">{c.despliegue}</p>
                   <div className="mt-2.5 space-y-1.5 border-t border-borde pt-2.5">
                     {c.rutas.map((r) => (
                       <div key={r.ruta}>
                         <p className="break-all font-mono text-xs leading-relaxed text-suave">
                           {r.ruta}
                         </p>
-                        <p className="mt-0.5 text-xs leading-relaxed text-tenue">{r.nota}</p>
+                        <p className="mt-0.5 lectura text-tenue">{r.nota}</p>
                       </div>
                     ))}
                   </div>
@@ -201,11 +201,11 @@ export function PanelArquitectura() {
             <div className="space-y-2">
               {limites.map((l) => (
                 <Tarjeta key={l.tema} relleno="chico">
-                  <h3 className="text-sm font-medium text-texto">{l.tema}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-exito/90">
+                  <h3 className="min-w-0 wrap-anywhere text-base font-medium text-texto">{l.tema}</h3>
+                  <p className="mt-1.5 lectura text-exito/90">
                     Hoy: {l.queHacemos}
                   </p>
-                  <p className="mt-1 text-xs leading-relaxed text-ambar/90">
+                  <p className="mt-1 lectura text-ambar/90">
                     Falta: {l.queFaltaria}
                   </p>
                 </Tarjeta>
@@ -216,7 +216,7 @@ export function PanelArquitectura() {
           <section>
             <TituloSeccion>Seguimiento</TituloSeccion>
             <Tarjeta relleno="chico">
-              <p className="text-xs leading-relaxed text-suave">{seguimiento.texto}</p>
+              <p className="lectura text-suave">{seguimiento.texto}</p>
               <a
                 href={seguimiento.enlace}
                 target="_blank"
@@ -234,14 +234,14 @@ export function PanelArquitectura() {
             <div className="space-y-2">
               {rubrica.map((c) => (
                 <Tarjeta key={c.criterio} relleno="chico">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="text-sm font-medium text-texto">{c.criterio}</h3>
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="min-w-0 wrap-anywhere text-base font-medium text-texto">{c.criterio}</h3>
                     <span className="text-sm font-semibold tabular-nums text-marca">{c.peso}%</span>
                   </div>
                   <ul className="mt-2 space-y-1.5">
                     {c.evidencia.map((e) => (
-                      <li key={e} className="flex gap-2 text-xs leading-relaxed text-suave">
-                        <Icono nombre="check" className="mt-0.5 h-3 w-3 shrink-0 text-exito" />
+                      <li key={e} className="flex gap-2 lectura text-suave">
+                        <Icono nombre="check" className="mt-[0.45rem] h-3 w-3 shrink-0 text-exito" />
                         {e}
                       </li>
                     ))}
@@ -262,7 +262,7 @@ function SeccionRegistro({ datos }: { datos: (typeof ARQUITECTURA)["registro"] }
   return (
     <div className="space-y-5">
       <Tarjeta>
-        <p className="text-sm leading-relaxed text-texto">{datos.porQue}</p>
+        <p className="lectura text-texto">{datos.porQue}</p>
       </Tarjeta>
 
       <section>
@@ -270,8 +270,8 @@ function SeccionRegistro({ datos }: { datos: (typeof ARQUITECTURA)["registro"] }
         <div className="space-y-2">
           {datos.usos.map((u) => (
             <Tarjeta key={u.titulo} relleno="chico">
-              <h3 className="text-sm font-medium text-texto">{u.titulo}</h3>
-              <p className="mt-1 text-xs leading-relaxed text-suave">{u.detalle}</p>
+              <h3 className="min-w-0 wrap-anywhere text-base font-medium text-texto">{u.titulo}</h3>
+              <p className="mt-1 lectura text-suave">{u.detalle}</p>
             </Tarjeta>
           ))}
         </div>
@@ -288,7 +288,7 @@ function SeccionDecisiones() {
   return (
     <div className="space-y-5">
       <Tarjeta>
-        <p className="text-xs leading-relaxed text-suave">
+        <p className="lectura text-suave">
           Este proyecto se construye con asistencia de IA. Cada decisión no trivial queda registrada
           con sus alternativas descartadas y su costo de revertir, antes de escribir el código.{" "}
           <span className="text-texto">{DECISIONES.length} decisiones</span> registradas,{" "}
@@ -306,10 +306,10 @@ function SeccionDecisiones() {
           <div className="space-y-2">
             {DECISIONES_PENDIENTES.map((d) => (
               <div key={d.id} className="rounded-xl border border-ambar/35 bg-ambar/8 p-3.5">
-                <p className="text-xs font-semibold text-ambar">
+                <p className="text-base font-semibold text-ambar">
                   {d.id} · {d.titulo}
                 </p>
-                <p className="mt-1.5 text-xs leading-relaxed text-texto/90">{d.nota_para_humano}</p>
+                <p className="mt-1.5 lectura text-texto/90">{d.nota_para_humano}</p>
               </div>
             ))}
           </div>
@@ -348,13 +348,13 @@ function FichaDecision({
         type="button"
         onClick={onAlternar}
         aria-expanded={abierta}
-        className="flex w-full items-start gap-3 p-3.5 text-left"
+        className="flex w-full flex-wrap items-start gap-3 p-3.5 text-left"
       >
         <span className="mt-0.5 shrink-0 rounded-md bg-superficie-alta px-1.5 py-0.5 font-mono text-xs text-tenue">
           {decision.id}
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm leading-snug text-texto">{decision.titulo}</span>
+        <span className="min-w-[min(100%,9rem)] flex-1 wrap-anywhere">
+          <span className="block text-base leading-snug text-texto">{decision.titulo}</span>
           <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-tenue">
             <span>{decision.autor}</span>
             <span aria-hidden>·</span>
@@ -379,7 +379,7 @@ function FichaDecision({
       </button>
 
       {abierta ? (
-        <div className="desplegado space-y-3 border-t border-borde px-3.5 py-3.5 text-xs leading-relaxed">
+        <div className="desplegado space-y-3 border-t border-borde px-3.5 py-3.5 text-base leading-[1.6] wrap-anywhere *:max-w-[32.5rem]">
           <Bloque titulo="Contexto">{decision.contexto}</Bloque>
 
           <div>
@@ -400,7 +400,7 @@ function FichaDecision({
             <ul className="space-y-1">
               {decision.consecuencias.map((c) => (
                 <li key={c} className="flex gap-2 text-suave">
-                  <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-tenue" />
+                  <span className="mt-[0.65rem] h-1 w-1 shrink-0 rounded-full bg-tenue" />
                   {c}
                 </li>
               ))}

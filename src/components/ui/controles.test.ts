@@ -294,6 +294,28 @@ describe("medidas del núcleo (ADR-135)", () => {
     expect(/\.etiqueta-seccion \{([^}]*)\}/.exec(css)?.[1]).toContain("font-size: 0.75rem;");
   });
 
+  it("al avanzar con Tab, lo enfocado se detiene encima de la barra y de «Publicar» (V2-080)", () => {
+    const barra = "calc(var(--alto-barra) + env(safe-area-inset-bottom, 0px)";
+    expect(css).toContain(`scroll-padding-bottom: ${barra} + 1rem);`);
+    // El bloque que se pega es hijo directo del paso y su botón lleva `accion-inmediata`: de eso dependen las reglas.
+    expect(css).toContain("#paso-reporte > .sticky:has(.accion-inmediata) {");
+    expect(css).toContain(`bottom: min(var(--hay-alto), ${barra} + 0.5rem));`);
+    // 25,5rem: con letra normal sigue pegado en un iPhone de 320 × 568 con la barra de Safari (454 px, ADR-142).
+    expect(css).toContain("--hay-alto: calc((100svh - 25.5rem) * 999);");
+    // En un área de texto el navegador solo mira el cursor: se pide que se vea entera.
+    expect(leer("src/components/ui/Campo.tsx")).toContain('scrollIntoView({ block: "nearest" })');
+    const flujo = leer("src/components/reportar/FlujoReporte.tsx");
+    expect(flujo).toMatch(/<div className="sticky bottom-\[calc\(var\(--alto-barra\)[^"]*">[\s\S]{0,600}\binmediato\b/);
+    expect(flujo).toContain('id="paso-reporte"');
+  });
+
+  it("el texto de lectura va a 16 px, 1,6 de interlineado y unas 68 letras por renglón", () => {
+    const regla = /\.lectura \{([^}]*)\}/.exec(css)?.[1];
+    for (const r of ["max-width: 32.5rem;", "font-size: 1rem;", "line-height: 1.6;"]) expect(regla).toContain(r);
+    for (const ruta of ["legal/DocumentoEnRevision", "arquitectura/PanelArquitectura", "cuenta/PanelCuenta"])
+      expect(leer(`src/components/${ruta}.tsx`), ruta).toMatch(/className="[^"]*\blectura\b/);
+  });
+
   it("recibir el foco no cambia la forma de una píldora", () => {
     const [antesDeCapas, base] = css.split("@layer base");
     expect(/:focus-visible \{([^}]*)\}/.exec(antesDeCapas!)?.[1]).not.toContain("border-radius");

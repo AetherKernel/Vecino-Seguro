@@ -189,6 +189,29 @@ body {
   overscroll-behavior-y: none;
 }
 
+/* Al avanzar con Tab, lo enfocado se detiene encima de la barra de abajo (V2-080): la misma medida que
+   `espacio-barra`. Con la barra al costado también vale: «Publicar» se pega a esa altura. */
+html {
+  scroll-padding-bottom: calc(var(--alto-barra) + env(safe-area-inset-bottom, 0px) + 1rem);
+}
+
+/* En Reportar, además, encima de «Publicar», que va pegado sobre la barra. Con menos de 25,5rem de alto
+   (letra al 200 % en los teléfonos comunes, o el teléfono echado) ese bloque taparía casi todo el paso:
+   deja de pegarse y queda en su sitio, al final (ADR-142). `svh` no cambia al esconderse la barra del
+   navegador: con `dvh` el botón se pegaría y se soltaría al bajar. */
+#paso-reporte {
+  --hay-alto: calc((100vh - 25.5rem) * 999);
+  @supports (height: 1svh) {
+    --hay-alto: calc((100svh - 25.5rem) * 999);
+  }
+}
+#paso-reporte > .sticky:has(.accion-inmediata) {
+  bottom: min(var(--hay-alto), calc(var(--alto-barra) + env(safe-area-inset-bottom, 0px) + 0.5rem));
+}
+#paso-reporte:has(> .sticky .accion-inmediata) :is(a, button, input, select, textarea):not(.accion-inmediata) {
+  scroll-margin-bottom: clamp(0px, var(--hay-alto), 11rem);
+}
+
 /* Con el aviso de sesión pegado arriba (AvisoSesion), lo que recibe el foco no queda debajo de él. */
 html:has([data-aviso-sesion]) {
   scroll-padding-top: 8rem;
@@ -251,6 +274,15 @@ body {
   .toque {
     min-height: 44px;
     min-width: 44px;
+  }
+
+  /* Texto de lectura del núcleo: 16 px, interlineado 1,6 y unas 68 letras por renglón. */
+  .lectura {
+    max-width: 32.5rem;
+    font-size: 1rem;
+    line-height: 1.6;
+    /* Con letra grande una palabra larga se parte también dentro de una lista con viñetas. */
+    overflow-wrap: anywhere;
   }
 
   /* Tiras horizontales de chips: se arrastran, pero sin barra de scroll a la vista. */
