@@ -51,7 +51,7 @@ export function PanelArquitectura() {
             onClick={() => setSeccion(s.id)}
             className={`toque flex shrink-0 items-center rounded-full border px-4 text-xs font-medium transition ${
               seccion === s.id
-                ? "border-marca/50 bg-marca/15 text-marca"
+                ? "border-marca bg-marca/15 text-marca"
                 : "border-borde bg-superficie text-suave"
             }`}
           >

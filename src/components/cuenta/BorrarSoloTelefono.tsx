@@ -79,7 +79,7 @@ export function BorrarSoloTelefono() {
         pregunta={textoConfirmarBorradoTelefono(CONFIG.modoRegistro === "api")}
         etiquetaConfirmar="Sí, borrar"
         onConfirmar={() => void borrar()}
-        className="toque w-full rounded-xl border border-alerta/40 px-3 text-sm font-medium text-alerta"
+        className="toque w-full rounded-xl border border-alerta px-3 text-sm font-medium text-alerta"
       />
       {problema ? (
         <div role="alert">

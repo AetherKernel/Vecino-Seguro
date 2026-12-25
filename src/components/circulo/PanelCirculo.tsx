@@ -175,7 +175,7 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
             pregunta={`¿Quitar a ${contacto.nombre} de tu círculo? Dejarás de ver dónde está.`}
             etiquetaConfirmar="Sí, quitar"
             onConfirmar={() => eliminarContacto(contacto.id)}
-            className="toque w-full rounded-xl border border-alerta/40 text-sm font-medium text-alerta"
+            className="toque w-full rounded-xl border border-alerta text-sm font-medium text-alerta"
           />
         </div>
       ) : null}

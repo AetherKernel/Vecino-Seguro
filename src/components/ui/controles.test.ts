@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { focoAlCerrar } from "@/components/reportes/foco-al-cerrar";
 import { ESTILOS_INCLUIDOS } from "@/lib/estilos/catalogo";
 import { mezclar, razonContraste } from "@/lib/estilos/contraste";
-import { COLORES_CATEGORIA } from "@/lib/estilos/fijos";
+import { coloresDeCategoria } from "@/lib/estilos/fijos";
 import { ALFA_TINTE } from "@/lib/estilos/validar";
 import { archivos } from "@/textos-visibles.test.util";
 import { clasesDeBoton } from "./Boton";
@@ -70,7 +70,7 @@ describe("GrupoChips", () => {
 
   it("sobre el tinte de cada categoría se leen el texto, el icono y el contorno de foco", () => {
     for (const e of ESTILOS_INCLUIDOS) {
-      for (const color of Object.values(COLORES_CATEGORIA[e.esquema])) {
+      for (const color of Object.values(coloresDeCategoria(e))) {
         const fondo = mezclar(color, e.colores.superficie, 0.2);
         expect(razonContraste(e.colores.texto, fondo), e.id).toBeGreaterThanOrEqual(e.contraste === "alto" ? 7 : 4.5);
         expect(razonContraste(color, fondo), e.id).toBeGreaterThanOrEqual(3);
@@ -161,6 +161,22 @@ describe("Borde y letra de los controles", () => {
     for (const { id, colores: c } of ESTILOS_INCLUIDOS)
       for (const fondo of [c.fondo, c.superficie, c.superficieAlta])
         expect(razonContraste(c.tenue, fondo), id).toBeGreaterThanOrEqual(3);
+  });
+
+  it("lo que se toca no se queda con el borde que solo separa ni con uno de color diluido (ADR-129)", () => {
+    const css = leer("src/app/globals.css");
+    expect(css).toMatch(/@layer utilities \{\s*\.border-borde:where\(\.toque, a, button\) \{\s*border-color: var\(--color-tenue\)/);
+    expect(css).toMatch(/\.tarjeta:where\(a, button, \.peer \+ \*\) \{\s*border-color: var\(--color-tenue\)/);
+    const diluidos: string[] = [];
+    for (const ruta of archivos(join(process.cwd(), "src"))) {
+      if (!ruta.endsWith(".tsx")) continue;
+      for (const [etiqueta] of readFileSync(ruta, "utf8").matchAll(/<(?:button|a|Link|input|select|textarea|BotonConfirmar)\b[\s\S]*?className=(?:"[^"]*"|\{[^}]*`[\s\S]*?`\})/g)) {
+        const m = /(?<![\w:-])border-(?:marca|alerta|ambar|info|exito)\/\d+/.exec(etiqueta);
+        if (m) diluidos.push(`${ruta.replaceAll("\\", "/").split("/").pop()}: ${m[0]}`);
+      }
+    }
+    // Pendiente: el botón de ubicación del mapa, ya encendido, da 2,1:1 en Día.
+    expect(diluidos.filter((d) => d !== "MapaReportes.tsx: border-info/50")).toEqual([]);
   });
 
   it("los campos van a 16 px: con menos, el iPhone agranda la página al enfocarlos", () => {

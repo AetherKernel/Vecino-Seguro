@@ -23,7 +23,7 @@ export interface Categoria {
   /**
    * Color de acento: una variable CSS que fija el sistema segun el esquema (claro u oscuro),
    * nunca el estilo elegido (ADR-118). Para el mapa de MapLibre y las pruebas, el valor real
-   * esta en `colorDeCategoria` (src/lib/estilos/fijos.ts).
+   * esta en `coloresDeCategoria` (src/lib/estilos/fijos.ts).
    */
   color: string;
   /** Las urgentes ofrecen escalamiento a la autoridad al terminar el reporte. */

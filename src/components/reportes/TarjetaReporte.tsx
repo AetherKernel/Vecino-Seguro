@@ -22,7 +22,7 @@ export function TarjetaReporte({
       type="button"
       onClick={onClick}
       className={`tarjeta w-full p-3.5 text-left transition motion-safe:active:scale-[0.99] ${
-        activo ? "border-marca/50" : ""
+        activo ? "border-marca" : ""
       }`}
     >
       {/* Con letra grande el texto baja debajo del icono, y sus pastillas caben en la tarjeta (V2-078). */}

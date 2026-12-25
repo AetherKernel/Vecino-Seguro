@@ -163,6 +163,11 @@
   --color-cat-sismo: #1d4ed8;
 }
 
+/* En Alto contraste el ámbar de marca es #ffe600: con #fde047 se confundirían (ADR-129). */
+:root[data-contraste="alto"]:not([data-esquema="claro"]) {
+  --color-cat-infraestructura: #ffc24d;
+}
+
 /*
  * Escala de z-index del chrome de la app. Respetarla al agregar overlays nuevos.
  *
@@ -271,6 +276,11 @@ body {
     border-radius: var(--radius-tarjeta);
   }
 
+  /* Una tarjeta que se toca, o que es la etiqueta de un radio, lleva el borde de los controles. */
+  .tarjeta:where(a, button, .peer + *) {
+    border-color: var(--color-tenue);
+  }
+
   .toque {
     min-height: 44px;
     min-width: 44px;
@@ -351,7 +361,7 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 .mapa-oscuro.leaflet-container .leaflet-control-zoom a {
   background: var(--color-superficie);
   color: var(--color-texto);
-  border-color: var(--color-borde);
+  border-color: var(--color-tenue);
   /* Botones de 44 px: se tocan con el dedo (V2-004). */
   width: 44px;
   height: 44px;
@@ -614,6 +624,14 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
       color-mix(in srgb, var(--color-chip) 20%, transparent)
     ),
     var(--color-superficie);
+}
+
+/* `borde` solo separa: da 1,2:1. Lo que se toca toma `tenue`, que pasa 3:1 en todos los estilos (ADR-129).
+   Con `:where`, un borde de estado (`hover:`, `has-[:checked]:`) le sigue ganando. */
+@layer utilities {
+  .border-borde:where(.toque, a, button) {
+    border-color: var(--color-tenue);
+  }
 }
 
 /* Alto contraste (ADR-118): todo boton con fondo de superficie lleva un borde visible. En ese
