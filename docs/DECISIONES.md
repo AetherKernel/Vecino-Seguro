@@ -3237,13 +3237,14 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Mostrarla flotando sobre la pantalla* — Taparía botones y recibiría justo los toques que se quieren evitar.
 - *No aceptar toques durante el primer segundo* — El contenido igual se movería y «Reportar» quedaría en otro sitio al volver a tocar.
 
-**Decision.** La franja ocupa el lugar de la presentación de Inicio, encima de «Reportar un aviso». HuecoDeLaAlarma guarda desde el primer dibujo el alto de la franja con sus textos más largos, así que al llegar el dato no se mueve nada. Dice magnitud, hace cuánto y a qué distancia; al tocarla se abren la referencia, la fuente y los cinco niveles. Sigue vibrando una vez por sismo y anunciándose al lector de pantalla.
+**Decision.** La franja ocupa el lugar de la presentación de Inicio, encima de «Reportar un aviso». HuecoDeLaAlarma guarda desde el primer dibujo el alto de la franja con sus textos más largos, así que al llegar el dato no se mueve nada. Dice magnitud, que el dato es del IGP, hace cuánto y a qué distancia; al tocarla se abren la referencia y los cinco niveles. Al responder, o si llega otro sismo con la franja abierta, guarda el alto que tenía hasta que se vuelva a tocar; el sismo nuevo sale cerrado. Sigue vibrando una vez por sismo y anunciándose al lector de pantalla.
 
 **Consecuencias.**
 
 - Responder cómo se sintió pide un toque más, y pueden llegar menos respuestas.
 - Mientras hay alerta no se lee la frase de presentación de Inicio.
 - Al abrirla sí empuja lo de abajo, pero porque la persona lo pidió.
+- Después de responder queda un espacio vacío en la franja hasta cerrarla.
 - Si cambian los textos de la franja hay que revisar los del hueco: comparten clases, no contenido.
 
 **Costo de revertir.** Bajo: volver a poner la tarjeta abierta en AlarmaSismo.tsx y su sección en page.tsx.

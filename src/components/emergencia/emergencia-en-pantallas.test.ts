@@ -137,9 +137,15 @@ describe("aviso obligatorio del núcleo de diseño", () => {
   });
 
   it("va después de los tres números y no los empuja", () => {
-    const inicio = leer("../../app/page.tsx");
-    expect(inicio.indexOf("<LlamarEmergencia />")).toBeLessThan(inicio.indexOf("{AVISO_COMPLEMENTA}"));
-    for (const ruta of ["../acceso/PuertaAcceso.tsx", "../consentimiento/PuertaConsentimiento.tsx"])
-      expect(leer(ruta).indexOf("<LlamadaUrgente"), ruta).toBeLessThan(leer(ruta).indexOf("{AVISO_COMPLEMENTA}"));
+    for (const [ruta, numeros] of [
+      ["../../app/page.tsx", "<LlamarEmergencia />"],
+      ["../acceso/PuertaAcceso.tsx", "<LlamadaUrgente"],
+      ["../consentimiento/PuertaConsentimiento.tsx", "<LlamadaUrgente"],
+    ] as const) {
+      const donde = leer(ruta).indexOf(numeros);
+      // Sin los números, `indexOf` da -1 y también sería «antes».
+      expect(donde, ruta).toBeGreaterThanOrEqual(0);
+      expect(donde, ruta).toBeLessThan(leer(ruta).indexOf("{AVISO_COMPLEMENTA}"));
+    }
   });
 });

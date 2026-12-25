@@ -97,5 +97,11 @@ it("la franja llega tarde sin mover Inicio: su hueco está desde el principio y 
   for (const medida of ["FRANJA", "PRIMERA_LINEA", "SEGUNDA_LINEA"])
     expect(franja.match(new RegExp(`\\b${medida}\\b`, "g")), medida).toHaveLength(3);
   expect(franja).toMatch(/hidden=\{!abierta\}[\s\S]*NIVELES_INTENSIDAD\.map/);
-  expect(franja).toContain("useState(false)");
+  // El hueco no se ve ni se lee, y la presentación se esconde solo mientras hay franja.
+  expect(franja).toMatch(/function HuecoDeLaAlarma[\s\S]{0,80}<div aria-hidden="true" className="invisible border">/);
+  expect(inicio).toMatch(/<div className="group\/alarma [^"]*">\s*<p className="[^"]*group-has-\[\[data-alarma\]\]\/alarma:invisible"/);
+  expect(franja).toContain('data-alarma=""');
+  // Los dos nombran al IGP: si no, el hueco mediría menos que la franja.
+  expect(franja).toContain("Sismo de 8.8 · IGP · hace un momento");
+  expect(franja).toContain("Sismo de {sismo.magnitud.toFixed(1)} · {sismo.fuente} · {tiempoRelativo(");
 });
