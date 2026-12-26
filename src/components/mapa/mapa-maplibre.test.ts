@@ -50,6 +50,19 @@ describe("mapa MapLibre", () => {
     );
   });
 
+  it("+ y − suman desde el acercamiento al que ya iban (V2-101)", () => {
+    const mapa = codigo("src/components/mapa/mapcn/mapa.tsx");
+    expect(mapa).toMatch(/meta\.current\?\.zoom \?\? mapa\.getZoom\(\)/);
+    expect(mapa).not.toMatch(/\.zoom(?:In|Out)\(/);
+  });
+
+  it("la ficha, el panel y «Ver más» ignoran la repetición del toque (V2-094, V2-100)", () => {
+    const ficha = codigo("src/components/reportes/HojaDetalleBajoDemanda.tsx");
+    expect(ficha).toContain("useSinToqueRepetido(reporte?.id)");
+    expect(ficha).toContain("useSinToqueRepetido(id)");
+    expect(codigo("src/components/mapa/ListaPorPartes.tsx")).toContain("useSinToqueRepetido(tope)");
+  });
+
   it("la atribución nunca se pliega y el mapa base sale de la lista cerrada del estilo", () => {
     const mapa = leer("src/components/mapa/mapcn/mapa.tsx");
     expect(mapa).toMatch(/attributionControl:\s*\{\s*compact:\s*false\s*\}/);

@@ -136,3 +136,6 @@ Con menos de 25,5rem de alto (letra al 200 % en los teléfonos comunes, o teléf
 
 ## ADR-143
 Motion para las pantallas, la hoja de detalle, el Mapa y las listas: se descarga después de abrir, nunca con movimiento reducido, y la app no depende de él; cambia en parte ADR-122 y ADR-137 (propuesta).
+
+## ADR-144
+La repetición del toque que abre, cambia o cierra un aviso no activa nada: 500 ms y 24 px (propuesta).

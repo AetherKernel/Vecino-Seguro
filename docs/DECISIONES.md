@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**98 decisiones registradas · 53 esperan validacion humana**
+**99 decisiones registradas · 54 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -63,6 +63,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-136 | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | José: mirar en Ensayo, en un teléfono Android y en un iPhone, si te gustan los títulos con Archivo y si se nota el cambio de letra al abrir la app por primera vez. |
 | ADR-141 | El sismo reciente sale en Inicio como una franja con el lugar ya reservado, y la pregunta se abre al tocarla | José: confirmar que está bien que la pregunta «¿Cómo lo sentiste?» quede a un toque y que la franja reemplace la frase de presentación mientras dura la alerta (una hora). |
 | ADR-143 | Motion para las pantallas, la hoja de detalle, el Mapa y las listas: se descarga después de abrir y la app no depende de él | José: ver la app en un teléfono y decir si el movimiento se nota lo suficiente y no cansa. En una PC con los efectos de animación de Windows apagados no se verá ninguno. |
+| ADR-144 | La repetición del toque que abre, cambia o cierra un aviso no activa nada: 500 ms y 24 px | José: tocar dos veces seguidas varios avisos en un teléfono real y comprobar que la ficha queda abierta y que el 105 responde. |
 
 ## Indice
 
@@ -166,6 +167,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-137](#adr-137) | Al cambiar de pantalla el contenido entra con un fundido corto, puesto por una plantilla de Next | IA+Humano | propuesta | alta | Producto y UX |
 | [ADR-141](#adr-141) | El sismo reciente sale en Inicio como una franja con el lugar ya reservado, y la pregunta se abre al tocarla | IA+Humano | propuesta | alta | Producto y UX |
 | [ADR-143](#adr-143) | Motion para las pantallas, la hoja de detalle, el Mapa y las listas: se descarga después de abrir y la app no depende de él | IA+Humano | propuesta | media | Producto y UX, Implementacion tecnica |
+| [ADR-144](#adr-144) | La repetición del toque que abre, cambia o cierra un aviso no activa nada: 500 ms y 24 px | IA | propuesta | alta | Producto y UX |
 
 ---
 
@@ -3331,3 +3333,33 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/movimiento.ts`, `src/components/movimiento/ProveedorMovimiento.tsx`, `src/components/movimiento/movimiento.test.ts`, `src/components/reportes/hoja-movimiento.test.ts`, `src/lib/pestanas.ts`, `src/components/navegacion/barra.test.ts`, `package.json`
 
 > **Necesita decision humana:** José: ver la app en un teléfono y decir si el movimiento se nota lo suficiente y no cansa. En una PC con los efectos de animación de Windows apagados no se verá ninguno.
+
+---
+
+## ADR-144
+
+### La repetición del toque que abre, cambia o cierra un aviso no activa nada: 500 ms y 24 px
+
+`2026-12-26` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** La ficha de un aviso aparece bajo el dedo que la abre. En la revisión del Mapa, el segundo toque de un toque doble caía en el 116, en «Reportar este aviso» o en «Yo también lo vi», o cerraba la hoja (V2-094). Con «Ver más» abría un aviso que nadie eligió (V2-100).
+
+**Alternativas descartadas.**
+
+- *Apagar los botones de la ficha mientras entra* — Retrasa el 105, el 116 y el 106, que tienen que responder siempre al instante.
+- *Ignorar todo clic que el navegador cuente como segundo (`event.detail`)* — El plazo lo pone cada sistema y seguiría valiendo con la ficha ya abierta, donde dos toques seguidos pueden ser a propósito.
+
+**Decision.** Después de un toque que abre, cambia o cierra un aviso, o que muestra más filas, se ignora otro toque solo si llega en 500 ms o menos y a 24 px o menos del anterior. Cualquier otro punto de la pantalla responde al instante, y el teclado no cuenta.
+
+**Consecuencias.**
+
+- Quien toque dos veces una fila ve la ficha abierta y nada más.
+- Un toque en el 105, el 116 o el 106 se ignora solo si cae en el mismo sitio y en el mismo medio segundo que el que abrió la ficha.
+
+**Costo de revertir.** Bajo: quitar las llamadas a `useSinToqueRepetido`.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `src/lib/toque-repetido.ts`, `src/lib/toque-repetido.test.ts`, `src/components/ui/useSinToqueRepetido.ts`
+
+> **Necesita decision humana:** José: tocar dos veces seguidas varios avisos en un teléfono real y comprobar que la ficha queda abierta y que el 105 responde.

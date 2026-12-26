@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from
 import { useEntrada, useMovimiento } from "@/components/movimiento/ProveedorMovimiento";
 import { useAlSalir } from "@/components/movimiento/useAlSalir";
 import { Boton } from "@/components/ui/Boton";
+import { useSinToqueRepetido } from "@/components/ui/useSinToqueRepetido";
 import { textoVerMas, topeConFila } from "@/lib/mapa/partes";
 import { RESORTE, retrasoEscalonado, TRANSICION, TRANSICION_SALIDA } from "@/lib/movimiento";
 
@@ -41,6 +42,8 @@ export function ListaPorPartes<T extends { id: string }>({
     setParte({ reinicio, aLaVista, tope: topeConFila(tope, indice, porParte) });
   }
   const { tope } = parte;
+  // Las filas nuevas salen donde estaba «Ver más»: su toque doble abría una que nadie eligió (V2-100).
+  useSinToqueRepetido(tope);
   const lista = useRef<HTMLUListElement>(null);
   const porEnfocar = useRef<string | null>(null);
 

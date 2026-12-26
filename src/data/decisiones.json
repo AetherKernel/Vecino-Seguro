@@ -4148,6 +4148,41 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "José: ver la app en un teléfono y decir si el movimiento se nota lo suficiente y no cansa. En una PC con los efectos de animación de Windows apagados no se verá ninguno."
+    },
+    {
+      "id": "ADR-144",
+      "titulo": "La repetición del toque que abre, cambia o cierra un aviso no activa nada: 500 ms y 24 px",
+      "fecha": "2026-12-26",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "La ficha de un aviso aparece bajo el dedo que la abre. En la revisión del Mapa, el segundo toque de un toque doble caía en el 116, en «Reportar este aviso» o en «Yo también lo vi», o cerraba la hoja (V2-094). Con «Ver más» abría un aviso que nadie eligió (V2-100).",
+      "opciones": [
+        {
+          "nombre": "Apagar los botones de la ficha mientras entra",
+          "descartada_porque": "Retrasa el 105, el 116 y el 106, que tienen que responder siempre al instante."
+        },
+        {
+          "nombre": "Ignorar todo clic que el navegador cuente como segundo (`event.detail`)",
+          "descartada_porque": "El plazo lo pone cada sistema y seguiría valiendo con la ficha ya abierta, donde dos toques seguidos pueden ser a propósito."
+        }
+      ],
+      "decision": "Después de un toque que abre, cambia o cierra un aviso, o que muestra más filas, se ignora otro toque solo si llega en 500 ms o menos y a 24 px o menos del anterior. Cualquier otro punto de la pantalla responde al instante, y el teclado no cuenta.",
+      "consecuencias": [
+        "Quien toque dos veces una fila ve la ficha abierta y nada más.",
+        "Un toque en el 105, el 116 o el 106 se ignora solo si cae en el mismo sitio y en el mismo medio segundo que el que abrió la ficha."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: quitar las llamadas a `useSinToqueRepetido`.",
+      "criterios_rubrica": [
+        "ux"
+      ],
+      "evidencia": [
+        "src/lib/toque-repetido.ts",
+        "src/lib/toque-repetido.test.ts",
+        "src/components/ui/useSinToqueRepetido.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "José: tocar dos veces seguidas varios avisos en un teléfono real y comprobar que la ficha queda abierta y que el 105 responde."
     }
   ]
 }

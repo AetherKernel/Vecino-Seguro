@@ -70,6 +70,12 @@ export function useMapa(): ContextoMapa {
   return c;
 }
 
+/** Un acercamiento pedido con +/−. `relevado`: otro toque lo cortó antes de llegar. */
+interface Viaje {
+  zoom: number;
+  relevado: boolean;
+}
+
 /** Cuánto se espera al primer pintado antes de dar el mapa base por caído. */
 const ESPERA_MAXIMA_MS = 15_000;
 
@@ -201,9 +207,11 @@ export function Mapa({
           if (tile?.state === "loaded" && source?.type !== "geojson") v.teselaCargada();
         });
         m.on("moveend", (ev) => {
-          const cc = m.getCenter();
           // Gesto sobre el mapa (originalEvent) o botones de zoom (porUsuario): lo mueve la persona.
-          const datos = ev as { originalEvent?: unknown; porUsuario?: boolean };
+          const datos = ev as { originalEvent?: unknown; porUsuario?: boolean; viaje?: Viaje };
+          // Otro toque en +/− lo cortó a mitad de camino: guardar ese encuadre devolvería el mapa ahí (V2-101).
+          if (datos.viaje?.relevado) return;
+          const cc = m.getCenter();
           const porUsuario = datos.originalEvent !== undefined || datos.porUsuario === true;
           alMover.current?.({ lat: cc.lat, lng: cc.lng }, m.getZoom(), porUsuario);
         });
@@ -345,6 +353,25 @@ function Brujula({ onClick }: { onClick: () => void }) {
 export function ControlesMapa({ className = "" }: { className?: string }) {
   const { mapa } = useMapa();
   const [enFila, setEnFila] = useState(false);
+  /** El acercamiento al que va el botón: tocarlo otra vez a mitad de camino suma desde ahí, no desde donde va (V2-101). */
+  const meta = useRef<Viaje | null>(null);
+  const acercar = (niveles: 1 | -1) => {
+    if (!mapa) return;
+    const desde = meta.current?.zoom ?? mapa.getZoom();
+    const zoom = Math.min(Math.max(desde + niveles, mapa.getMinZoom()), mapa.getMaxZoom());
+    if (meta.current) meta.current.relevado = true;
+    const viaje: Viaje = { zoom, relevado: false };
+    meta.current = viaje;
+    mapa.zoomTo(zoom, { duration: 250 }, { porUsuario: true, viaje });
+  };
+  useEffect(() => {
+    if (!mapa) return;
+    const llego = (ev: object) => {
+      if ("viaje" in ev && ev.viaje === meta.current) meta.current = null;
+    };
+    mapa.on("moveend", llego);
+    return () => void mapa.off("moveend", llego);
+  }, [mapa]);
 
   // Con un mapa bajo (teléfono acostado o letra al 200 %) la columna choca con «Mostrar mi
   // ubicación»: los controles pasan a una fila justo encima de ese botón, anclada abajo como
@@ -389,13 +416,13 @@ export function ControlesMapa({ className = "" }: { className?: string }) {
         }`}
       >
         <BotonControl
-          onClick={() => mapa.zoomIn({ duration: 250 }, { porUsuario: true })}
+          onClick={() => acercar(1)}
           etiqueta="Acercar el mapa"
         >
           <Icono nombre="mas" className="h-5 w-5" />
         </BotonControl>
         <BotonControl
-          onClick={() => mapa.zoomOut({ duration: 250 }, { porUsuario: true })}
+          onClick={() => acercar(-1)}
           etiqueta="Alejar el mapa"
         >
           <Icono nombre="menos" className="h-5 w-5" />

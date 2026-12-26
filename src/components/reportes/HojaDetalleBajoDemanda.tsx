@@ -7,6 +7,7 @@ import { bajoDemanda, type FalloDeCarga } from "@/components/ui/bajoDemanda";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonReintento } from "@/components/ui/BotonReintento";
 import { useSinConexion } from "@/components/ui/useSinConexion";
+import { useSinToqueRepetido } from "@/components/ui/useSinToqueRepetido";
 import type { Reporte } from "@/lib/tipos";
 import { focoAlCerrar } from "./foco-al-cerrar";
 
@@ -75,6 +76,7 @@ const HojaCargada = bajoDemanda<PropsHoja>(
  * otro aviso mientras tanto la vuelve a subir con el nuevo.
  */
 export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte | null; onCerrar: () => void }) {
+  useSinToqueRepetido(reporte?.id);
   const [ultimo, setUltimo] = useState(reporte);
   if (reporte && reporte !== ultimo) setUltimo(reporte);
   const alCerrarse = useCallback(() => setUltimo(null), []);
@@ -121,6 +123,7 @@ export function DetalleEnPanel({
   const origen = useRef<HTMLElement | null>(null);
   const id = reporte?.id ?? null;
   const abierto = useRef(false);
+  useSinToqueRepetido(id);
 
   useLayoutEffect(() => {
     const activo = document.activeElement;
