@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { AccesoGoogle } from "@/components/cuenta/AccesoGoogle";
@@ -20,6 +20,7 @@ import { describirPolitica } from "@/lib/antisybil";
 import { CONFIG } from "@/lib/config";
 import { cargarIdentidadExistente } from "@/lib/identidad";
 import { archivoDeMisDatos, avisosQueQuedaronAqui, CIRCULO_EN_MIS_DATOS } from "@/lib/mis-datos";
+import type { Lado } from "@/lib/pestanas";
 import { crearAlmacenNavegador, soloLoPropio, type ReporteLocal } from "@/lib/registro/local";
 import type { Reporte } from "@/lib/tipos";
 
@@ -42,6 +43,7 @@ const PARTES = [
   { valor: "datos", texto: "Datos" },
 ] as const;
 type Parte = (typeof PARTES)[number]["valor"];
+const lugarDe = (parte: Parte) => PARTES.findIndex((p) => p.valor === parte);
 
 /** Los avisos breves (Base UI) solo existen en Cuenta: el resto de la app no los descarga. */
 export function PanelCuenta() {
@@ -59,10 +61,18 @@ function ContenidoCuenta() {
   const { listo: circuloListo, otorgamientos } = useCirculo();
   const [detalle, setDetalle] = useState<Reporte | null>(null);
   const [parte, setParte] = useState<Parte>("cuenta");
+  /** Cada parte entra por el lado de su botón, igual que la marca. 0 si no se tocó: al abrir ya entró la pantalla. */
+  const [lado, setLado] = useState<Lado>(0);
+  const entrada =
+    lado === 0
+      ? { className: "space-y-6" }
+      : { className: "paso-entra space-y-6", style: { "--lado": lado } as CSSProperties };
   useEffect(() => {
     const leer = () => {
       const pedida = PARTES.find((p) => `#${p.valor}` === window.location.hash);
-      if (pedida) setParte(pedida.valor);
+      if (!pedida) return;
+      setParte(pedida.valor);
+      setLado(0);
     };
     leer();
     window.addEventListener("hashchange", leer);
@@ -127,12 +137,13 @@ function ContenidoCuenta() {
         valor={parte}
         onCambio={(p) => {
           setParte(p);
+          setLado(Math.sign(lugarDe(p) - lugarDe(parte)) as Lado);
           window.history.replaceState(window.history.state, "", `#${p}`);
         }}
       />
 
       {/* Las partes se ocultan, no se desmontan: un estilo a medio crear no se pierde al cambiar. */}
-      <div hidden={parte !== "cuenta"} className="space-y-6">
+      <div hidden={parte !== "cuenta"} {...entrada}>
         <section>
           <TituloSeccion>Tu identidad en la red</TituloSeccion>
           <Tarjeta como="div">
@@ -170,11 +181,11 @@ function ContenidoCuenta() {
         <PreferenciasAvisos />
       </div>
 
-      <div hidden={parte !== "estilos"}>
+      <div hidden={parte !== "estilos"} {...entrada}>
         <SelectorEstilos />
       </div>
 
-      <div hidden={parte !== "reportes"} className="space-y-6">
+      <div hidden={parte !== "reportes"} {...entrada}>
         <section>
           <TituloSeccion>Tus reportes{sinLista ? "" : ` (${misReportes.length})`}</TituloSeccion>
           {cargando ? (
@@ -231,7 +242,7 @@ function ContenidoCuenta() {
         {VER_PARA_JURADO ? <RevelacionSelectiva /> : null}
       </div>
 
-      <div hidden={parte !== "datos"} className="space-y-6">
+      <div hidden={parte !== "datos"} {...entrada}>
         <section>
           <TituloSeccion>Tus datos</TituloSeccion>
           <Tarjeta como="div" className="space-y-3">

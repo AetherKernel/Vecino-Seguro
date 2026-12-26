@@ -526,15 +526,22 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   }
 }
 
+@keyframes desplegar {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  /* Alertas que llegan solas: un sismo o un reporte cerca de un contacto. */
+  /* Lo que llega después que su pantalla: el último sismo y el resumen de «Tu zona». */
   .aparecer {
     animation: aparecer var(--dur-media) var(--curva) both;
   }
 
-  /* Paso nuevo de Reportar: se funde el contenido, nunca el bloque con una acción inmediata. Es la misma
-     animación de la pantalla nueva: con `?categoria=` se entra directo al paso 2 y le tocan las dos. Con otro
-     nombre, al quitarse `pantalla-entra` el paso se fundiría otra vez. */
+  /* Paso nuevo de Reportar, o parte elegida en «Tu cuenta»: entra el contenido, nunca el bloque con una acción
+     inmediata. Es la misma animación de la pantalla nueva: con `?categoria=` se entra directo al paso 2 y le
+     tocan las dos. Con otro nombre, al quitarse `pantalla-entra` el paso se fundiría otra vez. */
   .paso-entra > :not(.accion-inmediata, :has(.accion-inmediata)) {
     animation: entra-de-lado 180ms var(--curva);
   }
@@ -592,10 +599,10 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
     animation: fundido var(--dur-rapida) var(--curva);
   }
 
-  /* Lo que se despliega: contenido de un <details> o detrás de un botón con aria-expanded. */
+  /* Lo que se despliega: contenido de un <details> o detrás de un botón con aria-expanded. Baja desde su botón. */
   details[open] > :not(summary),
   .desplegado {
-    animation: fundido var(--dur-rapida) var(--curva);
+    animation: desplegar var(--dur-media) var(--curva);
   }
 }
 
