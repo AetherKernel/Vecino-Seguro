@@ -3,12 +3,14 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { LIMITES_ANTISYBIL } from "@/lib/antisybil";
+import * as m from "motion/react-m";
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { HospitalesCercanos } from "@/components/emergencia/HospitalesCercanos";
 import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
+import { Crece } from "@/components/movimiento/Crece";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { CabeceraResultado } from "@/components/reportar/CabeceraResultado";
 import { CodigoCopiable } from "@/components/reportes/CodigoCopiable";
@@ -30,9 +32,10 @@ import {
 } from "@/lib/borrador-reporte";
 import { CATEGORIAS, esIdCategoria, obtenerCategoria, tinte } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
-import { TEXTO_ETAPA, type EtapaFlujo, type ResultadoFlujo } from "@/lib/flujo-reporte";
+import { irAlPaso, TEXTO_ETAPA, type EtapaFlujo, type ResultadoFlujo } from "@/lib/flujo-reporte";
 import { formatearCoordenada } from "@/lib/geo";
 import { limpiarYComprimirImagen } from "@/lib/imagen";
+import { RESORTE } from "@/lib/movimiento";
 import {
   esMejorElQueHay,
   esperaMejorPunto,
@@ -57,8 +60,6 @@ import { describirZona, listaDistritos } from "@/lib/zonas";
  * Las etapas que se muestran mientras se envia son las reales del pipeline
  * (validar, subir la foto, guardar en el registro), no una animacion de relleno.
  */
-
-type Paso = "categoria" | "detalle" | "enviando" | "resultado";
 
 /**
  * Punto de respaldo para probar la demo en un escritorio sin GPS. Solo se ofrece con los
@@ -112,9 +113,29 @@ export function FlujoReporte() {
     escribirBorrador(cuenta, { categoria, ...parte });
   const setDescripcion = (texto: string) => anotar({ descripcion: texto });
 
-  const [pasoElegido, setPaso] = useState<Paso>(categoria ? "detalle" : "categoria");
+  const [{ paso: pasoElegido, lado, cambios }, setPaso] = useReducer(irAlPaso, {
+    paso: categoria ? "detalle" : "categoria",
+    lado: 0,
+    cambios: 0,
+  });
   // Sin categoría no hay detalle que mostrar: el borrador se olvidó mientras tanto.
   const paso = pasoElegido === "detalle" && !categoria ? "categoria" : pasoElegido;
+  const entrada = lado === 0 ? "" : lado === 1 ? "paso-entra" : "paso-entra paso-atras";
+  /** El radio de las tarjetas, en px: mientras la caja se pliega, Motion corrige la esquina solo si es un número. */
+  const [radio, setRadio] = useState<number>();
+  const medirRadio = useCallback((tarjeta: HTMLElement | null) => {
+    if (tarjeta) setRadio(parseFloat(getComputedStyle(tarjeta).borderTopLeftRadius));
+  }, []);
+  /**
+   * La caja, el icono y el nombre de la tarjeta tocada viajan a la cabecera del paso 2. Solo de ida: `vez` cambia
+   * en cada paso, y así al volver no sale nada de la cabecera, que está donde van el 105, el 116 y el 106.
+   */
+  const viaja = (pieza: string, vez: number) => ({
+    layoutId: `${pieza}-${vez}`,
+    // Se mide al cambiar de paso, no con cada letra que se escribe.
+    layoutDependency: cambios,
+    transition: RESORTE,
+  });
   const [vistaPrevia, setVistaPrevia] = useState<string | null>(null);
   /** La foto se esta limpiando y comprimiendo (ADR-056). */
   const [procesandoFoto, setProcesandoFoto] = useState(false);
@@ -200,7 +221,10 @@ export function FlujoReporte() {
       primerPaso.current = false;
       return;
     }
-    document.getElementById("paso-reporte")?.focus({ preventScroll: false });
+    const nuevo = document.getElementById("paso-reporte");
+    nuevo?.focus({ preventScroll: true });
+    // Si el comienzo del paso quedó más arriba de lo que se ve, se sube hasta él; si se ve, nada salta.
+    nuevo?.firstElementChild?.scrollIntoView({ block: "nearest" });
   }, [paso]);
 
   useEffect(() => {
@@ -296,7 +320,7 @@ export function FlujoReporte() {
         tabIndex={-1}
         role="group"
         aria-label="Paso 1: elige qué está pasando"
-        className="space-y-3 px-4 outline-none"
+        className={`space-y-3 px-4 outline-none ${entrada}`}
       >
         <LlamadaUrgente />
         <p className="text-base text-suave">¿Qué está pasando?</p>
@@ -306,8 +330,11 @@ export function FlujoReporte() {
           categorias.ts porque el backend usa el mismo indice.
         */}
         {CATEGORIAS.filter((c) => c.id !== "sismo_sentido").map((c) => (
-          <button
+          <m.button
             key={c.id}
+            {...viaja(`caja-${c.id}`, cambios)}
+            ref={medirRadio}
+            style={{ borderRadius: radio }}
             type="button"
             onClick={() => {
               // Si lo escrito venia de un chip de la categoria anterior, se limpia: si no,
@@ -324,16 +351,23 @@ export function FlujoReporte() {
               className="grid h-11 w-11 shrink-0 place-items-center rounded-xl"
               style={{ backgroundColor: tinte(c.color, 12), color: c.color }}
             >
-              <Icono nombre={c.icono} className="h-6 w-6" />
+              <m.span {...viaja(`icono-${c.id}`, cambios)}>
+                <Icono nombre={c.icono} className="h-6 w-6" />
+              </m.span>
             </span>
             <span className="min-w-[min(100%,9rem)] flex-1 [overflow-wrap:break-word]">
-              <span className="block text-base font-semibold text-texto">{c.nombre}</span>
+              <m.span
+                {...viaja(`nombre-${c.id}`, cambios)}
+                className="block w-fit text-base font-semibold text-texto"
+              >
+                {c.nombre}
+              </m.span>
               <span className="mt-0.5 block text-sm leading-relaxed text-suave">
                 {c.descripcionCorta}
               </span>
               <span className="mt-1.5 block text-sm leading-relaxed text-tenue">{c.ejemplos}</span>
             </span>
-          </button>
+          </m.button>
         ))}
 
         <Aviso tono="info" icono="candado">
@@ -360,25 +394,35 @@ export function FlujoReporte() {
         tabIndex={-1}
         role="group"
         aria-label="Paso 2: cuenta qué viste"
-        className="paso-entra space-y-4 px-4 outline-none"
+        className={`space-y-4 px-4 outline-none ${entrada}`}
       >
         <Boton onClick={() => setPaso("categoria")} variante="texto">
           <Icono nombre="flecha" className="h-3.5 w-3.5 rotate-180" />
           Cambiar categoría
         </Boton>
 
-        <Tarjeta
-          como="div"
-          relleno="chico"
-          className="flex items-center gap-3"
+        {/* La tarjeta tocada se pliega hasta aquí. Con fondo opaco: en el camino pasa por encima de lo demás. */}
+        <m.div
+          {...viaja(`caja-${cat.id}`, cambios - 1)}
+          data-quieto={lado === 1 || undefined}
+          className="tarjeta relative z-[1] flex items-center gap-3 p-[16px]"
           style={{
             borderColor: tinte(cat.color, 33),
-            backgroundColor: tinte(cat.color, 7),
+            borderRadius: radio,
+            background: `linear-gradient(${tinte(cat.color, 7)}, ${tinte(cat.color, 7)}), var(--color-fondo)`,
           }}
         >
-          <Icono nombre={cat.icono} className="h-5 w-5" />
-          <span className="text-sm font-medium">{cat.nombre}</span>
-        </Tarjeta>
+          <m.span {...viaja(`icono-${cat.id}`, cambios - 1)}>
+            <Icono nombre={cat.icono} className="h-5 w-5" />
+          </m.span>
+          <m.span
+            {...viaja(`nombre-${cat.id}`, cambios - 1)}
+            layout="position"
+            className="text-sm font-medium"
+          >
+            {cat.nombre}
+          </m.span>
+        </m.div>
 
         <div>
           <TituloSeccion>{queViste}</TituloSeccion>
@@ -691,30 +735,41 @@ export function FlujoReporte() {
         tabIndex={-1}
         role="group"
         aria-label="Enviando tu reporte"
-        className="space-y-4 px-4 outline-none"
+        className={`space-y-4 px-4 outline-none ${entrada}`}
       >
         <p className="text-base text-suave">Publicando tu reporte…</p>
         {/* Region viva: los cambios de etapa se anuncian a quien usa lector de pantalla. */}
-        <ol className="space-y-2.5" role="status" aria-live="polite">
+        <ol className="space-y-5" role="status" aria-live="polite">
           {etapas.map((e, i) => {
             const hecha = indiceActual > i || etapa === "listo";
             const activa = indiceActual === i && etapa !== "listo";
+            const circulo = `grid h-6 w-6 shrink-0 place-items-center rounded-full border text-xs ${
+              hecha
+                ? "border-exito bg-exito text-sobre-exito"
+                : activa
+                  ? "border-marca text-marca"
+                  : "border-borde text-tenue"
+            }`;
             return (
-              <li key={e} className="flex items-center gap-3">
-                <span
-                  className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-xs ${
-                    hecha
-                      ? "border-exito bg-exito text-sobre-exito"
-                      : activa
-                        ? "border-marca text-marca"
-                        : "border-borde text-tenue"
-                  }`}
-                >
-                  {hecha ? <Icono nombre="check" className="h-3.5 w-3.5" /> : i + 1}
-                </span>
-                <span className={`text-sm ${activa || hecha ? "text-texto" : "text-tenue"}`}>
+              <li key={e} className="relative flex items-start gap-3">
+                {hecha ? (
+                  <Crece className={circulo}>
+                    <Icono nombre="check" className="h-3.5 w-3.5" />
+                  </Crece>
+                ) : (
+                  <span className={circulo}>{i + 1}</span>
+                )}
+                <span className={`mt-0.5 text-sm ${activa || hecha ? "text-texto" : "text-tenue"}`}>
                   {TEXTO_ETAPA[e]}
                 </span>
+                {/* El tramo hasta la etapa siguiente: se llena, de arriba abajo, cuando esta termina. */}
+                {i < etapas.length - 1 ? (
+                  <span aria-hidden="true" className="absolute -bottom-5 left-3 top-6 w-0.5 -translate-x-1/2 bg-borde">
+                    <span
+                      className={`block h-full origin-top bg-exito duration-(--dur-media) motion-safe:transition-transform ${hecha ? "" : "scale-y-0"}`}
+                    />
+                  </span>
+                ) : null}
               </li>
             );
           })}
@@ -742,7 +797,7 @@ export function FlujoReporte() {
           tabIndex={-1}
           role="group"
           aria-label="No se publicó el reporte"
-          className="paso-entra space-y-4 px-4 pt-2 outline-none"
+          className={`space-y-4 px-4 pt-2 outline-none ${entrada}`}
         >
           <div role="alert">
             <Aviso tono="alerta" icono="alerta">
@@ -806,7 +861,7 @@ export function FlujoReporte() {
         tabIndex={-1}
         role="group"
         aria-label="Tu reporte se guardó"
-        className="paso-entra space-y-5 px-4 pt-2 outline-none"
+        className={`space-y-5 px-4 pt-2 outline-none ${entrada}`}
       >
         <CabeceraResultado soloLocal={soloLocal} zonaNombre={reporte.zonaNombre} />
 

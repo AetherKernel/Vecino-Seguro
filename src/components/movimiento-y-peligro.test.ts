@@ -147,16 +147,43 @@ describe("movimiento (ADR-122)", () => {
     for (const selector of sueltas) expect(REDUCIDO).toContain(selector);
   });
 
-  it("el paso nuevo de Reportar no funde los números de emergencia ni el botón de publicar, ni se funde dos veces", () => {
-    // Con otro nombre que el de la pantalla nueva, al quitarse esa clase volvería a empezar.
-    expect(/\.paso-entra > [^{]*\{([^}]*)\}/.exec(CSS)?.[1]?.trim()).toBe("animation: entra-de-lado 180ms var(--curva);");
-    expect(CSS).toContain(".paso-entra > :not(.accion-inmediata, :has(.accion-inmediata))");
+  it("el paso nuevo de Reportar no mueve los números de emergencia, el botón de publicar ni un error, y entra una vez", () => {
+    const fijos = '.accion-inmediata, :has(.accion-inmediata), [role="alert"]';
+    expect(CSS).toContain(
+      `.paso-entra > :not(${fijos}, [data-quieto]) {\n    animation: entra-de-lado var(--dur-media) var(--curva) calc(var(--turno, 0) * 35ms) backwards;`,
+    );
+    const turnos = [...CSS.matchAll(/\.paso-entra > :nth-child\([^)]*\) \{\s*--turno: (\d);/g)].map((m) => Number(m[1]));
+    expect(DURACION.media + retrasoEscalonado(Math.max(...turnos))).toBeLessThanOrEqual(0.35);
     const flujo = leer("src/components/reportar/FlujoReporte.tsx");
     const publicar = flujo.slice(flujo.indexOf("onClick={() => void enviar()}"), flujo.indexOf('"Publicar reporte"'));
     // `Boton inmediato` pone `accion-inmediata` y quita transición y escala (boton.test.ts).
     expect(publicar).toMatch(/^\s*inmediato$/m);
     expect(publicar).not.toMatch(/transition|scale|animate/);
     expect(flujo).not.toMatch(/className="[^"]*\baparecer\b/);
+  });
+
+  it("«Publicar» sigue pegado y hay un solo paso a la vez: el paso ni se transforma ni sale animado", () => {
+    // Con un transform o una caja con scroll encima, `sticky` se despega: la clase solo dice de qué lado entra.
+    expect(/\n {2}\.paso-entra \{([^}]*)\}/.exec(CSS)?.[1]?.trim()).toBe("--lado: 1;");
+    const flujo = leer("src/components/reportar/FlujoReporte.tsx");
+    expect(flujo.match(/id="paso-reporte"/g)).toHaveLength(5);
+    expect(flujo.match(/<div\s+(?:key="\w+"\s+)?id="paso-reporte"/g)).toHaveLength(5);
+    expect(flujo).not.toContain("AnimatePresence");
+    // Y nada espera a que termine una animación.
+    expect(flujo).not.toMatch(/setTimeout|on(?:Layout)?Animation|onTransition/);
+  });
+
+  it("la tarjeta de la categoría viaja solo de ida: al volver taparía los botones del 105, el 116 y el 106", () => {
+    const flujo = leer("src/components/reportar/FlujoReporte.tsx");
+    const veces = [...flujo.matchAll(/viaja\(`(caja|icono|nombre)-\$\{(c|cat)\.id\}`, (cambios(?: - 1)?)\)/g)];
+    expect(veces.map((v) => v.slice(1).join(" ")).sort()).toEqual([
+      "caja c cambios",
+      "caja cat cambios - 1",
+      "icono c cambios",
+      "icono cat cambios - 1",
+      "nombre c cambios",
+      "nombre cat cambios - 1",
+    ]);
   });
 });
 
@@ -179,7 +206,8 @@ describe("cambio de pantalla (ADR-137, ADR-143, V2-058)", () => {
     const enteros = ":is(.tarjeta, .aparecer, .recuadro-mapa)";
     // Con los números se queda también el rótulo que los presenta.
     const numeros = '[aria-label="Llamar a emergencias"]';
-    const quietos = `:not(${fijos}, :has(${fijos}), :has(+ ${numeros}), .aparecer, .cascada > *, [class*="animate-"])`;
+    // Si se toca una categoría en Reportar mientras la pantalla todavía entra, manda la entrada del paso.
+    const quietos = `:not(${fijos}, :has(${fijos}), :has(+ ${numeros}), .paso-entra > *, .aparecer, .cascada > *, [class*="animate-"])`;
     // Cada selector empieza por la clase y ninguno se anida: con `:is()` el navegador evaluaría los `:has()`
     // de toda la página en cada cambio, aunque no haya ninguna pantalla entrando.
     expect(regla.replace(/\s+/g, " ").trim()).toMatch(/^\.pantalla-entra > /);

@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { crearReporte, type DependenciasFlujo, type EtapaFlujo } from "./flujo-reporte";
+import {
+  crearReporte,
+  irAlPaso,
+  type AvancePaso,
+  type DependenciasFlujo,
+  type EtapaFlujo,
+  type PasoReporte,
+} from "./flujo-reporte";
 import type { AdaptadorRegistro } from "./registro";
 import { crearAdaptadorSimulado } from "./registro/simulado";
 import type { AlmacenLocal, EstadoLocal } from "./registro/local";
@@ -124,5 +131,28 @@ describe("flujo de reporte", () => {
     const r = await crearReporte(base({ archivo: new File(["x"], "f.jpg") }), d);
     expect(!r.ok && r.codigo).toBe("error");
     expect(!r.ok && r.mensaje).toContain("IPFS caido");
+  });
+});
+
+describe("irAlPaso: por qué lado entra cada paso", () => {
+  const recorre = (...pasos: PasoReporte[]) =>
+    pasos.reduce<AvancePaso>(irAlPaso, { paso: "categoria", lado: 0, cambios: 0 });
+
+  it("adelante entra por la derecha y al volver por la izquierda", () => {
+    expect(recorre("detalle")).toEqual({ paso: "detalle", lado: 1, cambios: 1 });
+    expect(recorre("detalle", "categoria")).toEqual({ paso: "categoria", lado: -1, cambios: 2 });
+    expect(recorre("detalle", "enviando", "resultado").lado).toBe(1);
+    // «Volver a mi reporte» y «Otro reporte».
+    expect(recorre("detalle", "enviando", "resultado", "detalle").lado).toBe(-1);
+    expect(recorre("detalle", "enviando", "resultado", "categoria").lado).toBe(-1);
+  });
+
+  it("«Reintentar» pasa por el detalle sin mostrarlo: se ve avanzar", () => {
+    expect(recorre("detalle", "enviando", "resultado", "detalle", "enviando").lado).toBe(1);
+  });
+
+  it("pedir el paso en que ya se está no mueve nada", () => {
+    const aqui = recorre("detalle");
+    expect(irAlPaso(aqui, "detalle")).toBe(aqui);
   });
 });

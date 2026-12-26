@@ -36,6 +36,9 @@ export const RESORTE = { type: "spring", visualDuration: 0.28, bounce: 0.18 } as
     Base UI: esta misma curva está en `--resorte-hoja`, escrita con `linear()`. */
 export const RESORTE_HOJA = { visualDuration: DURACION.hoja, bounce: 0.18 } as const;
 
+/** El visto de «hecho»: se pasa un poco de su tamaño y vuelve. */
+export const RESORTE_VISTO = { type: "spring", visualDuration: 0.3, bounce: 0.45 } as const;
+
 /** Entre un elemento y el siguiente cuando entran varios. */
 export const PASO_ESCALONADO = 0.035;
 /** Con más elementos, los últimos entran junto con este: una lista larga no se hace esperar. */

@@ -89,6 +89,13 @@ describe("Accesibilidad, confirmaciones y honestidad (grupos C y D de QA)", () =
     const f = leer("./reportar/FlujoReporte.tsx");
     expect(f).toContain('document.getElementById("paso-reporte")');
     expect(f).toContain('id="paso-reporte"');
+    // La página no salta si el comienzo del paso ya se ve; si quedó más arriba, sube hasta él.
+    expect(f).toMatch(
+      /nuevo\?\.focus\(\{ preventScroll: true \}\);[\s\S]{0,200}nuevo\?\.firstElementChild\?\.scrollIntoView\(\{ block: "nearest" \}\);/,
+    );
+    expect(leer("../app/globals.css")).toContain(
+      "#paso-reporte > :first-child {\n  scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 1rem);",
+    );
   });
 
   it("las acciones que no se deshacen piden confirmación (V1-012)", () => {
