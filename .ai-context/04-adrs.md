@@ -1,6 +1,6 @@
 # 04 · ADRs
 
-> Actualizado: 2026-12-24
+> Actualizado: 2026-12-25
 
 Las decisiones viven en [src/data/decisiones.json](../src/data/decisiones.json), validadas por
 `scripts/validate-data.mjs` y publicadas en [docs/DECISIONES.md](../docs/DECISIONES.md) (generado). Esta pestaña no las
@@ -117,7 +117,7 @@ Bordes de 6 px en controles y 10 px en paneles, espacios de 8 o 16 px y títulos
 Archivo en títulos, Public Sans en el texto y JetBrains Mono en códigos, servidas por la app desde `src/app/letras`, sin frenar la pantalla ni adelantar ninguna, con respaldo de medidas parecidas (propuesta).
 
 ## ADR-137
-Al cambiar de pantalla el contenido entra con un fundido de 200 ms, puesto por `src/app/template.tsx`; nunca en la primera carga ni en los números de emergencia o el mapa (propuesta).
+Al cambiar de pantalla el contenido entra con un fundido corto, puesto por `src/app/template.tsx`; nunca en la primera carga ni en los números de emergencia o el mapa (propuesta). ADR-143 le suma el lado por el que entra.
 
 ## ADR-138
 Con el GPS apagado, sin permiso o con la app oculta y sin lecturas, el Círculo deja de enviar el último punto (propuesta).
@@ -133,3 +133,6 @@ El sismo reciente sale en Inicio como una franja con el lugar ya reservado, para
 
 ## ADR-142
 Con menos de 25,5rem de alto (letra al 200 % en los teléfonos comunes, o teléfono echado) «Publicar» deja de ir pegado abajo y queda al final del paso; cambia en parte ADR-029 (propuesta).
+
+## ADR-143
+Motion para las pantallas, la hoja de detalle, el Mapa y las listas: se descarga después de abrir, nunca con movimiento reducido, y la app no depende de él; cambia en parte ADR-122 y ADR-137 (propuesta).

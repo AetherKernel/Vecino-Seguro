@@ -4097,6 +4097,57 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "José: confirmar que está bien que la pregunta «¿Cómo lo sentiste?» quede a un toque y que la franja reemplace la frase de presentación mientras dura la alerta (una hora)."
+    },
+    {
+      "id": "ADR-143",
+      "titulo": "Motion para las pantallas, la hoja de detalle, el Mapa y las listas: se descarga después de abrir y la app no depende de él",
+      "fecha": "2026-12-25",
+      "autor": "IA+Humano",
+      "estado": "propuesta",
+      "contexto": "José pidió adaptar las animaciones de Motion y no las encontraba: ADR-122 y ADR-137 habían descartado la librería y dejado fundidos de 120 a 200 ms, que casi no se notan. En escritorio, el panel de detalle aparecía y se iba de golpe. Además hay movimientos que el CSS no resuelve: una selección que se desliza de un filtro a otro, filas que se corren a su nuevo sitio y elementos que terminan de salir antes de desaparecer.",
+      "opciones": [
+        {
+          "nombre": "Seguir solo con CSS (ADR-122)",
+          "descartada_porque": "No hace lo que se pidió: no desliza una selección entre dos botones, no corre las filas a su sitio y no anima lo que se va de la lista."
+        },
+        {
+          "nombre": "Motion completo, con sus componentes `motion`",
+          "descartada_porque": "Suma cerca de 58 kB (gzip) a la primera carga de cada pantalla, antes de poder tocar nada."
+        },
+        {
+          "nombre": "Motion con el paquete corto `domAnimation`",
+          "descartada_porque": "Pesa unos 13 kB menos, pero deja fuera lo que más se nota: la selección que se desliza y las filas que se corren a su sitio."
+        },
+        {
+          "nombre": "View Transitions entre pantallas",
+          "descartada_porque": "Sigue lo dicho en ADR-122: en Next 15.5 pide el canal experimental de React y a mano es frágil con las rutas."
+        }
+      ],
+      "decision": "Reemplaza la parte de ADR-122 que dejaba la app sin librería y con duraciones de 120, 200 y 280 ms, y la de ADR-137 que solo permitía fundir las pantallas. Lo demás de las dos sigue vigente: las duraciones son tokens, `accion-inmediata` no se anima, solo se mueve con transform y opacidad, nada espera a que termine una animación y todo se apaga con movimiento reducido. Se usa motion 15.0.3 con LazyMotion y los componentes `m`. El archivo con las animaciones (`domLayout`) se descarga cuando la página ya cargó, y nunca si la persona pidió menos movimiento. Motion solo añade el paso de un estado a otro: lo que se ve no depende de que haya bajado. Por eso lo que entra toma su punto de partida de `useEntrada`, que no lo pone en el servidor, ni sin la librería, ni con movimiento reducido. Las duraciones (140, 240 y 340 ms), las curvas y el resorte viven en src/lib/movimiento.ts y son iguales en globals.css. Tres movimientos van con CSS, con esas mismas duraciones y curvas: el cambio de pantalla y la pestaña elegida, porque ocurren justo cuando React monta la pantalla nueva y así no se traban, y la hoja de detalle del teléfono, porque su arrastre sigue siendo el de Base UI (ADR-120).",
+      "consecuencias": [
+        "El archivo con las animaciones pesa 42,9 kB (gzip) y baja una sola vez, después de cargar la primera pantalla.",
+        "Hasta que baja, o si falla la descarga, la app cambia de estado sin moverse, igual que con movimiento reducido.",
+        "En un equipo con los efectos de animación apagados en el sistema no se mueve nada, a propósito.",
+        "Cada pantalla entra por el lado que le toca según su lugar en la barra, también con el botón atrás. Si el navegador ya la deslizó, no se repite.",
+        "Una animación nueva se escribe con las piezas de src/components/movimiento. Un `initial` puesto a mano, una animación en bucle o una que cambie tamaños hacen fallar la prueba."
+      ],
+      "reversibilidad": "media",
+      "costo_de_revertir": "Medio: quitar el proveedor de layout.tsx y cambiar los componentes `m` por etiquetas normales. Como el estado no depende de Motion, nada deja de funcionar.",
+      "criterios_rubrica": [
+        "ux",
+        "tecnica"
+      ],
+      "evidencia": [
+        "src/lib/movimiento.ts",
+        "src/components/movimiento/ProveedorMovimiento.tsx",
+        "src/components/movimiento/movimiento.test.ts",
+        "src/components/reportes/hoja-movimiento.test.ts",
+        "src/lib/pestanas.ts",
+        "src/components/navegacion/barra.test.ts",
+        "package.json"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "José: ver la app en un teléfono y decir si el movimiento se nota lo suficiente y no cansa. En una PC con los efectos de animación de Windows apagados no se verá ninguno."
     }
   ]
 }

@@ -11,6 +11,7 @@ import { useRecargaSegura } from "./useRecargaSegura";
 export function BotonReintento({
   fallos,
   reintentar,
+  probando: pidiendo = false,
   variante,
   className,
   textoReintentar = "Reintentar",
@@ -18,6 +19,8 @@ export function BotonReintento({
 }: {
   fallos: number;
   reintentar: () => void;
+  /** Ya se está pidiendo otra vez. */
+  probando?: boolean;
   variante?: Exclude<VarianteBoton, "icono">;
   className?: string;
   textoReintentar?: ReactNode;
@@ -25,7 +28,7 @@ export function BotonReintento({
 }) {
   const { estado, recargar } = useRecargaSegura();
   const toca = fallos > 1;
-  const probando = estado === "probando";
+  const probando = pidiendo || estado === "probando";
   const tocar = () => {
     if (probando) return;
     if (toca) recargar();
@@ -34,7 +37,7 @@ export function BotonReintento({
   return (
     <>
       {/* No se apaga mientras prueba: un botón `disabled` suelta el foco (V2-077). */}
-      <Boton variante={variante} onClick={tocar} aria-disabled={probando} className={className}>
+      <Boton variante={variante} inmediato onClick={tocar} aria-disabled={probando} className={className}>
         {probando ? "Probando…" : toca ? textoRecargar : textoReintentar}
       </Boton>
       {toca ? (

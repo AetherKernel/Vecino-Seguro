@@ -1,6 +1,6 @@
 # 02 · Arquitectura
 
-> Actualizado: 2026-12-24. Funcionalidades, código y tests: [docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md)
+> Actualizado: 2026-12-25. Funcionalidades, código y tests: [docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md)
 > (generado). Despliegue: [docs/DESPLIEGUE.md](../docs/DESPLIEGUE.md). Aquí va solo el entorno.
 
 ## Hoy (verificable en el repo)
@@ -13,6 +13,7 @@
 | Mapa | `src/components/mapa/MapaMapLibre.tsx` (MapLibre GL, mapa base de OpenFreeMap según el estilo, ADR-119) con los componentes adaptados de mapcn en `src/components/mapa/mapcn/`; `MapaLeaflet.tsx` queda de respaldo sin WebGL2. El servidor del mapa sale de `NEXT_PUBLIC_MAPA_BASE` (`scripts/mapa-origen.mjs`) y la CSP lo toma de la misma variable; MapLibre se carga solo al entrar a la pantalla del mapa; no se baja por adelantado salvo con wifi confirmado (`PrecargaMapa`) o al tocar «Mapa» (`AdelantarMapa`); rótulos en español y capa local de distritos (`CapaDistritos`) |
 | Estilos | `src/data/estilos.json` (cinco estilos), `src/lib/estilos/` (validador, variables, valores fijos), `public/aplicar-estilo.js` (los aplica antes de pintar, desde `'self'`, sin script en línea) y `EstiloProvider`; la elección vive en `localStorage` (`vecino-seguro:estilo:v1`) y «Borrar mis datos» la borra (ADR-118). Estilos propios: `src/lib/estilos/propios.ts` y el editor `src/components/cuenta/EditorEstilo.tsx` (ADR-121). Base UI en la hoja de detalle, el buscador de distritos y los avisos breves, con import dinámico (ADR-120), y en `Dialogo`, que ninguna pantalla usa todavía; los controles que se ven al abrir la pantalla son nativos (ADR-123) |
 | Letras | `src/app/letras.ts` (`next/font/local`) con los archivos y licencias OFL de `src/app/letras/`; el respaldo, en `globals.css` (ADR-136). El mapa base y `public/sin-conexion.html` no dependen de ellas |
+| Movimiento | `motion` 15.0.3 con `LazyMotion` (`src/components/movimiento/ProveedorMovimiento.tsx`, en `layout.tsx`): con la pantalla viajan los componentes `m` y `rasgos.ts` se descarga después, nunca con movimiento reducido. Duraciones, curvas y resorte en `src/lib/movimiento.ts`, iguales a los tokens de `globals.css` (ADR-143) |
 | Notificaciones del Círculo | `public/sw.js` (service worker mínimo, sin push, ADR-112) y `src/lib/notificaciones.ts`: `showNotification()` en el celular, `new Notification()` en escritorio, y si ninguno sirve el aviso queda en el panel |
 | Reenvío al backend | `next.config.ts`: con `BACKEND_URL`, `/api/...` salvo `/api/auth/...` |
 | IP real tras Cloudflare | `src/middleware.ts` (solo `/api`, sin `/api/auth`) y `src/lib/ip-cliente.ts`; el backend la comprueba en `backend/src/http/proxy.ts`. Apagado sin `PROXY_SECRET` (ADR-132, propuesta) |

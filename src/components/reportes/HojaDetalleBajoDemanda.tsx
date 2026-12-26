@@ -1,7 +1,9 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { bajoDemanda } from "@/components/ui/bajoDemanda";
+import { PanelLateral } from "@/components/movimiento/PanelLateral";
+import { bajoDemanda, type FalloDeCarga } from "@/components/ui/bajoDemanda";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonReintento } from "@/components/ui/BotonReintento";
 import { useSinConexion } from "@/components/ui/useSinConexion";
@@ -19,12 +21,9 @@ interface PropsHoja {
 function FalloDelDetalle({
   fallos,
   reintentar,
+  probando,
   onCerrar,
-}: {
-  fallos: number;
-  reintentar: () => void;
-  onCerrar: () => void;
-}) {
+}: FalloDeCarga & { onCerrar: () => void }) {
   const sinConexion = useSinConexion();
   return (
     <>
@@ -40,7 +39,7 @@ function FalloDelDetalle({
         <Boton onClick={onCerrar} variante="secundario">
           Cerrar
         </Boton>
-        <BotonReintento fallos={fallos} reintentar={reintentar} />
+        <BotonReintento fallos={fallos} reintentar={reintentar} probando={probando} />
       </FilaBotones>
     </>
   );
@@ -53,14 +52,13 @@ function FalloDelDetalle({
 const HojaCargada = bajoDemanda<PropsHoja>(
   () => import("@/components/reportes/HojaDetalle").then((m) => m.HojaDetalle),
   {
-    fallo: ({ onCerrar, alCerrarse }, { reintentar, fallos }) => (
+    fallo: ({ onCerrar, alCerrarse }, estado) => (
       <div
         role="alert"
         className="tarjeta fixed inset-x-4 bottom-24 z-[60] mx-auto max-w-md space-y-3 p-4 shadow-lg"
       >
         <FalloDelDetalle
-          fallos={fallos}
-          reintentar={reintentar}
+          {...estado}
           onCerrar={() => {
             onCerrar();
             alCerrarse();
@@ -96,9 +94,9 @@ const ContenidoCargado = bajoDemanda<{ reporte: Reporte; onCerrar: () => void; e
   () => import("@/components/reportes/HojaDetalle").then((m) => m.Contenido),
   {
     cargando: () => <p className="p-4 text-sm text-tenue">Abriendo el aviso…</p>,
-    fallo: ({ onCerrar }, { reintentar, fallos }) => (
+    fallo: ({ onCerrar }, estado) => (
       <div role="alert" className="space-y-3 p-4">
-        <FalloDelDetalle fallos={fallos} reintentar={reintentar} onCerrar={onCerrar} />
+        <FalloDelDetalle {...estado} onCerrar={onCerrar} />
       </div>
     ),
   },
@@ -131,6 +129,8 @@ export function DetalleEnPanel({
       if (activo instanceof HTMLElement && !panel.current?.contains(activo)) {
         origen.current = activo === document.body ? null : activo;
       }
+      // Si ya estaba abierto, el otro aviso solo se aclara: la cascada es para cuando llega el panel.
+      panel.current?.toggleAttribute("data-cambia", abierto.current);
       abierto.current = true;
       panel.current?.scrollTo(0, 0);
       panel.current?.focus({ preventScroll: true });
@@ -138,8 +138,9 @@ export function DetalleEnPanel({
     }
     if (!abierto.current) return;
     abierto.current = false;
-    // Si se cerró tocando otra cosa («Mi ubicación», el buscador), el foco ya está donde debe.
-    if (activo && activo !== document.body) return;
+    // Si se cerró tocando otra cosa («Mi ubicación», el buscador), el foco ya está donde debe. El panel
+    // sigue aquí mientras sale, así que lo que quedó enfocado dentro cuenta como perdido.
+    if (activo && activo !== document.body && !panel.current?.contains(activo)) return;
     const contenido = document.getElementById("contenido");
     const destino = focoAlCerrar(origen.current, contenido);
     if (destino instanceof HTMLElement) destino.focus({ preventScroll: true });
@@ -156,15 +157,19 @@ export function DetalleEnPanel({
     return () => document.removeEventListener("keydown", alTeclear);
   }, [id, onCerrar]);
 
-  if (!reporte) return null;
   return (
-    <section
-      ref={panel}
-      tabIndex={-1}
-      aria-label="Detalle del reporte"
-      className={`relative overflow-y-auto overscroll-contain bg-superficie pb-8 outline-none! ${className}`}
-    >
-      <ContenidoCargado key={reporte.id} reporte={reporte} onCerrar={onCerrar} enPanel />
-    </section>
+    <AnimatePresence>
+      {reporte ? (
+        <PanelLateral
+          key="detalle"
+          ref={panel}
+          tabIndex={-1}
+          aria-label="Detalle del reporte"
+          className={`relative overflow-y-auto overscroll-contain bg-superficie pb-8 outline-none! ${className}`}
+        >
+          <ContenidoCargado key={reporte.id} reporte={reporte} onCerrar={onCerrar} enPanel />
+        </PanelLateral>
+      ) : null}
+    </AnimatePresence>
   );
 }

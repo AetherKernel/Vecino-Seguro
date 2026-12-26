@@ -145,7 +145,9 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
   if (status === "loading") return <Cargando />;
 
   // Sesion iniciada, o despliegue sin login configurado: pasa.
-  if (status === "authenticated" || !googleDisponible) return <>{children}</>;
+  // El primer `null` deja a `children` en el mismo lugar que arriba: si no, React rehace la app y la barra
+  // en cada paso entre una pantalla libre y una con cuenta, y la pestaña elegida no podría deslizarse.
+  if (status === "authenticated" || !googleDisponible) return <>{null}{children}</>;
 
   // Navegacion intencional a una ruta protegida sin sesion: aviso claro con el boton de
   // entrar y una salida visible. Ni porton sorpresa (ADR-045) ni rebote mudo (ADR-048).

@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { startTransition, useOptimistic, type CSSProperties } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { RedesSociales } from "@/components/promocion/RedesSociales";
 import { Icono, type NombreIcono } from "@/components/ui/Icono";
 import { SimboloMarca } from "@/components/ui/SimboloMarca";
+import type { RutaPestana } from "@/lib/pestanas";
 
 /**
  * Barra inferior fija.
@@ -23,7 +25,7 @@ import { SimboloMarca } from "@/components/ui/SimboloMarca";
  */
 
 interface Pestana {
-  href: string;
+  href: RutaPestana;
   etiqueta: string;
   icono: NombreIcono;
   destacada?: boolean;
@@ -31,6 +33,7 @@ interface Pestana {
   requiereSesion?: boolean;
 }
 
+/** En el orden de `RUTAS_PESTANAS`: por él se decide de qué lado entra cada pantalla. */
 const PESTANAS: readonly Pestana[] = [
   { href: "/", etiqueta: "Inicio", icono: "inicio" },
   { href: "/mapa", etiqueta: "Mapa", icono: "mapa" },
@@ -39,8 +42,14 @@ const PESTANAS: readonly Pestana[] = [
   { href: "/cuenta", etiqueta: "Cuenta", icono: "cuenta" },
 ];
 
+/** El icono de la pestaña elegida crece un poco, con el mismo resorte que el fondo. */
+const GESTO = "motion-safe:transition-transform duration-(--dur-hoja) ease-(--curva-resorte)";
+
 export function BarraPestanas() {
   const ruta = usePathname();
+  // La pestaña recién tocada, mientras su pantalla carga: la barra responde al dedo. React la olvida
+  // sola en cuanto cambia la ruta. `aria-current` no la mira: dice dónde se está de verdad.
+  const [destino, setDestino] = useOptimistic<RutaPestana | null>(null);
   const { habilitado: circuloHabilitado } = useCirculo();
   const { cuenta } = useApp();
   const googleDisponible = useGoogleDisponible();
@@ -54,6 +63,7 @@ export function BarraPestanas() {
   const visibles = visitante
     ? PESTANAS.filter((p) => RUTAS_VISITANTE.includes(p.href))
     : PESTANAS.filter((p) => !p.requiereSesion || circuloHabilitado);
+  const celda = visibles.findIndex((p) => p.href === (destino ?? ruta));
 
   return (
     <nav
@@ -76,48 +86,55 @@ export function BarraPestanas() {
         <span className="text-sm font-semibold tracking-tight text-texto">Vecino Seguro</span>
       </div>
 
-      <ul className="mx-auto flex max-w-lg items-stretch justify-between px-1 lateral:mx-0 lateral:max-w-none lateral:flex-col lateral:items-stretch lateral:gap-1 lateral:px-3 lateral:pt-2">
-        {visibles.map((pestana) => {
-          const activa = ruta === pestana.href;
-          if (pestana.destacada) {
-            return (
-              <li key={pestana.href} className="flex flex-1 justify-center lateral:flex-none">
-                <Link
-                  href={pestana.href}
-                  aria-current={activa ? "page" : undefined}
-                  aria-label="Reportar: crear un reporte nuevo"
-                  className={`toque max-[14rem]:min-w-0! -mt-5 flex w-full flex-col items-center gap-1 pb-2 lateral:mt-2 lateral:mb-1 lateral:flex-row lateral:justify-start lateral:gap-3 ${activa ? "lateral:bg-marca-oscura" : "lateral:border lateral:border-marca/60"} lateral:rounded-xl lateral:px-3 lateral:pb-0`}
-                >
-                  <span
-                    className={`grid h-12 w-12 place-items-center rounded-full border-4 border-fondo shadow-lg transition lateral:h-6 lateral:w-6 lateral:border-0 lateral:bg-transparent lateral:shadow-none ${
-                      activa ? "bg-marca-oscura text-marca" : "bg-marca text-sobre-marca"
-                    } lateral:text-marca`}
-                  >
-                    <Icono nombre={pestana.icono} className="h-6 w-6 lateral:h-5 lateral:w-5" />
-                  </span>
-                  <span
-                    className="text-[length:min(0.75rem,3.4vw)] font-semibold text-suave lateral:text-sm lateral:text-marca"
-                  >
-                    {pestana.etiqueta}
-                  </span>
-                </Link>
-              </li>
-            );
-          }
-
+      {/* Celdas iguales, a lo ancho o a lo alto: el fondo de la elegida se corre un número entero de celdas. */}
+      <ul className="mx-auto grid max-w-lg auto-cols-fr grid-flow-col px-1 lateral:mx-0 lateral:max-w-none lateral:grid-flow-row lateral:auto-rows-fr lateral:gap-2 lateral:px-3 lateral:pt-2">
+        {visibles.map((pestana, i) => {
+          const elegida = i === celda;
           return (
-            <li key={pestana.href} className="flex flex-1 lateral:flex-none">
+            <li key={pestana.href} className="relative flex">
+              {i === 0 && celda >= 0 ? (
+                <span
+                  // Si cambia cuántas pestañas hay (al entrar o salir de la cuenta), aparece ya en su sitio.
+                  key={visibles.length}
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-1 -z-10 translate-x-[calc(var(--celda)*(100%+0.5rem))] rounded-xl bg-marca/10 lateral:inset-0 lateral:translate-x-0 lateral:translate-y-[calc(var(--celda)*(100%+0.5rem))] ${GESTO}`}
+                  style={{ "--celda": celda } as CSSProperties}
+                />
+              ) : null}
               <Link
                 href={pestana.href}
-                aria-current={activa ? "page" : undefined}
-                className={`toque max-[14rem]:min-w-0! flex w-full flex-col items-center justify-center gap-1 py-2.5 transition lateral:flex-row lateral:justify-start lateral:gap-3 lateral:rounded-xl lateral:px-3 lateral:py-2 ${
-                  activa ? "text-marca lateral:bg-marca/10" : "text-tenue lateral:hover:bg-superficie-alta"
+                aria-current={ruta === pestana.href ? "page" : undefined}
+                aria-label={pestana.destacada ? "Reportar: crear un reporte nuevo" : undefined}
+                onNavigate={() => startTransition(() => setDestino(pestana.href))}
+                className={`toque max-[14rem]:min-w-0! flex w-full flex-col items-center gap-1 lateral:flex-row lateral:justify-start lateral:gap-3 lateral:rounded-xl lateral:px-3 ${
+                  pestana.destacada
+                    ? `-mt-5 pb-2 lateral:mt-0 lateral:border lateral:pb-0 ${elegida ? "lateral:border-transparent" : "lateral:border-marca/60"}`
+                    : `justify-center py-2.5 transition lateral:py-2 ${elegida ? "text-marca" : "text-tenue lateral:hover:bg-superficie-alta"}`
                 }`}
               >
-                <Icono nombre={pestana.icono} className="h-5 w-5 shrink-0" />
-                <span className="max-w-full truncate px-0.5 text-[length:min(0.75rem,3.4vw)] font-medium leading-none lateral:px-0 lateral:text-sm">
-                  {pestana.etiqueta}
-                </span>
+                {pestana.destacada ? (
+                  <>
+                    <span
+                      className={`grid h-12 w-12 place-items-center rounded-full border-4 border-fondo shadow-lg transition lateral:h-6 lateral:w-6 lateral:border-0 lateral:bg-transparent lateral:shadow-none ${
+                        elegida ? "bg-marca-oscura text-marca" : "bg-marca text-sobre-marca"
+                      } lateral:text-marca`}
+                    >
+                      <Icono nombre={pestana.icono} className={`h-6 w-6 lateral:h-5 lateral:w-5 ${GESTO} ${elegida ? "scale-110" : ""}`} />
+                    </span>
+                    <span
+                      className={`text-[length:min(0.75rem,3.4vw)] font-semibold transition lateral:text-sm lateral:text-marca ${elegida ? "text-marca" : "text-suave"}`}
+                    >
+                      {pestana.etiqueta}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Icono nombre={pestana.icono} className={`h-5 w-5 shrink-0 ${GESTO} ${elegida ? "scale-110" : ""}`} />
+                    <span className="max-w-full truncate px-0.5 text-[length:min(0.75rem,3.4vw)] font-medium leading-none lateral:px-0 lateral:text-sm">
+                      {pestana.etiqueta}
+                    </span>
+                  </>
+                )}
               </Link>
             </li>
           );

@@ -1,28 +1,57 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { ladoDeEntrada } from "@/lib/pestanas";
 
 /** La última pantalla que se vio. Es `null` en el servidor y hasta terminar la primera carga. */
 let anterior: string | null = null;
 
-/** Más que `--dur-media`: al terminar se quita la clase, y lo que llegue después no se funde. */
-const FIN_MS = 300;
+/** Si el navegador ya deslizó la pantalla, como al volver con el dedo en un iPhone: no se repite. */
+let yaSeMovio = false;
+// Aquí y no en un efecto: hay que saberlo antes que Next, que al recibir este aviso ya dibuja la pantalla.
+if (typeof window !== "undefined") {
+  window.addEventListener("popstate", (e) => {
+    yaSeMovio = e.hasUAVisualTransition;
+  });
+}
+
+/** Más que toda la entrada, con su escalonado: al quitar la clase, lo que llegue después aparece sin moverse. */
+const FIN_MS = 500;
 
 /**
- * Entrada corta al cambiar de pantalla (ADR-137). Next monta una plantilla nueva en cada ruta; el
- * efecto es CSS (`.pantalla-entra`). La primera carga no lleva la clase: su HTML se ve sin JavaScript.
+ * Entrada al cambiar de pantalla (ADR-137, ADR-143). Next monta una plantilla nueva en cada ruta; el
+ * efecto es CSS (`.pantalla-entra`), así que no espera a Motion ni se traba mientras la pantalla se
+ * monta. La primera carga no lleva la clase: su HTML se ve sin JavaScript.
  */
 export default function Plantilla({ children }: { children: ReactNode }) {
   const ruta = usePathname();
-  const [entra, setEntra] = useState(() => anterior !== null && anterior !== ruta);
+  // Por qué lado entra. `null` cuando no entra: en la primera carga y al terminar.
+  const [lado, setLado] = useState(() =>
+    anterior !== null && anterior !== ruta && !yaSeMovio ? ladoDeEntrada(anterior, ruta) : null,
+  );
 
   useEffect(() => {
     anterior = ruta;
-    const fin = setTimeout(() => setEntra(false), FIN_MS);
-    return () => clearTimeout(fin);
+    yaSeMovio = false;
+    let fin: ReturnType<typeof setTimeout> | undefined;
+    // Se cuenta desde el primer cuadro: si montar la pantalla tarda, la entrada no se corta a medias.
+    const cuadro = requestAnimationFrame(() => {
+      fin = setTimeout(() => setLado(null), FIN_MS);
+    });
+    return () => {
+      cancelAnimationFrame(cuadro);
+      clearTimeout(fin);
+    };
   }, [ruta]);
 
   // `contents`: el envoltorio no ocupa lugar ni cambia la posición de nada.
-  return <div className={entra ? "contents pantalla-entra" : "contents"}>{children}</div>;
+  return (
+    <div
+      className={lado === null ? "contents" : "contents pantalla-entra"}
+      style={lado === null ? undefined : ({ "--lado": lado } as CSSProperties)}
+    >
+      {children}
+    </div>
+  );
 }

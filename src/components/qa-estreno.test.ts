@@ -421,6 +421,15 @@ describe("Controles del mapa con poco alto (V2-022)", () => {
     expect(f).not.toContain("max-height:500px");
   });
 
+  it("de pie, el recuadro crece con la letra: los filtros no tapan los controles (V2-087)", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f).toContain("[@media(min-height:501px)]:min-h-[calc(3.875rem+2*max(44px,1rem+18px)+96px)]");
+    // Lo que suma: filtros (márgenes 0,75 + 0,375 rem y dos filas), 8 px, los controles, 0,5 rem, el botón y su 2,25 rem.
+    expect(0.75 + 0.375 + 0.5 + 2.25).toBe(3.875);
+    expect(8 + 44 + 44).toBe(96);
+    expect(f).toContain("flex flex-col gap-1.5 px-3 py-3");
+  });
+
   it("si la letra cambia con el mapa abierto, los controles se recolocan: una sonda de 1 rem avisa", () => {
     const f = leer("./mapa/mapcn/mapa.tsx");
     expect(f).toContain("width:1rem");
@@ -468,7 +477,7 @@ describe("QA de la integración a006af1 (V2-040 a V2-044)", () => {
   it("los chips de categoría dicen cuál está activo, también «Todo» (V2-041)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
     // `aria-pressed` lo pone GrupoChips en cada opción (`ui/controles.test.ts` lo comprueba al dibujarlo).
-    expect(f).toMatch(/\{ valor: "todo", texto: conMarca\(filtro === null, `Todo \(/);
+    expect(f).toMatch(/\{ valor: "todo", texto: conMarca\(filtro === null, `Todo\$\{conteo\(/);
     expect(f).toContain('valor={filtro ?? "todo"}');
     expect(f).toContain("alQuitar={() => setFiltro(null)}");
   });
@@ -559,7 +568,7 @@ describe("QA sobre la integración del 24 de diciembre", () => {
       "@custom-variant lateral (@media (min-width: 48rem) and (min-height: 30rem), @media (min-width: 64rem));",
     );
     expect(leer("./navegacion/BarraPestanas.tsx")).not.toMatch(/\bmd:/);
-    expect(leer("../app/layout.tsx")).toContain('className="lateral:pl-60"');
+    expect(leer("../app/layout.tsx")).toContain('className="overflow-x-clip lateral:pl-60"');
     expect(leer("../app/layout.tsx")).not.toMatch(/\bmd:(pl|pb|mt)-/);
     for (const p of ["../app/page.tsx", "../app/landing/page.tsx"]) expect(leer(p), p).toContain(" lateral:hidden");
     expect(leer("./ui/AvisosBreves.tsx")).toContain("lateral:left-64");
@@ -639,7 +648,9 @@ describe("QA sobre la integración del 24 de diciembre", () => {
 
   it("en 192 px Inicio no se desborda y las cinco pestañas caben (V2-063)", () => {
     expect(leer("../app/page.tsx")).toContain("flex flex-wrap items-center justify-between");
-    expect(leer("./navegacion/BarraPestanas.tsx").match(/toque max-\[14rem\]:min-w-0!/g)).toHaveLength(2);
+    // Todas las pestañas, también «Reportar», salen del mismo enlace.
+    expect(leer("./navegacion/BarraPestanas.tsx").match(/<Link\b/g)).toHaveLength(1);
+    expect(leer("./navegacion/BarraPestanas.tsx")).toContain("toque max-[14rem]:min-w-0!");
   });
 
   it("en horizontal, el icono del 404 y el del error no quedan pegados arriba (V2-061)", () => {
@@ -757,7 +768,7 @@ describe("Lectura: párrafos a 16 px y códigos que se copian", () => {
 describe("QA sobre 1d62d91 (V2-077, V2-078, V2-081)", () => {
   it("con letra al 200 % las filas bajan de línea en vez de ensanchar la página (V2-078)", () => {
     expect(leer("./mapa/MapaReportes.tsx")).toMatch(
-      /flex flex-wrap items-center justify-between gap-x-3 gap-y-1">\s*<h2 className="etiqueta-seccion">\s*\{visibles\.length\}/,
+      /flex flex-wrap items-center justify-between gap-x-3 gap-y-1">\s*<h2 className="etiqueta-seccion">\s*\{conteo\(visibles\.length\)/,
     );
     expect(leer("./inicio/AccesoRapido.tsx")).not.toMatch(/toque flex shrink-0/);
     expect(leer("./reportes/TarjetaReporte.tsx")).toContain("min-w-[min(100%,9rem)] flex-1");

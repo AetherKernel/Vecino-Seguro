@@ -136,12 +136,26 @@
   --alto-barra: 4.25rem;
   /* Tinte de las categorias: 1 normal, 0.4 en Alto contraste (lo escribe el estilo). */
   --factor-tinte: 1;
-  /* Duraciones y curvas (ADR-122): botones y chips, interruptores, hoja de detalle. */
-  --dur-rapida: 120ms;
-  --dur-media: 200ms;
-  --dur-hoja: 280ms;
+  /* Duraciones y curvas (ADR-143): las mismas de src/lib/movimiento.ts, que es de donde las lee Motion.
+     Botones y chips, lo que aparece y las pantallas, hoja de detalle. */
+  --dur-rapida: 140ms;
+  --dur-media: 240ms;
+  --dur-hoja: 340ms;
   --curva: cubic-bezier(0.2, 0, 0, 1);
   --curva-hoja: cubic-bezier(0.32, 0.72, 0, 1);
+  --curva-salida: cubic-bezier(0.4, 0.4, 0.7, 1);
+  /* RESORTE, de src/lib/movimiento.ts, para lo que se mueve sin Motion: va con --dur-hoja. */
+  --curva-resorte: cubic-bezier(0.24, 0.15, 0.2, 1.17);
+  /* La hoja del teléfono se asienta como un resorte. Sin linear(), con la curva de siempre. */
+  --dur-resorte-hoja: var(--dur-hoja);
+  --resorte-hoja: var(--curva-hoja);
+}
+/* Es RESORTE_HOJA, de src/lib/movimiento.ts, como lo escribe `spring()` de Motion; una prueba los compara. */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --dur-resorte-hoja: 650ms;
+    --resorte-hoja: linear(0, 0.0874, 0.2686, 0.4647, 0.6372, 0.7723, 0.8693, 0.934, 0.9738, 0.996, 1.0068, 1.0107, 1.0108, 1.0092, 1.007, 1.005, 1.0032, 1.002, 1.0011, 1.0005, 1, 1);
+  }
 }
 
 /* Con movimiento reducido no dura nada: ni transiciones ni colores que se funden. */
@@ -150,6 +164,7 @@
     --dur-rapida: 0ms;
     --dur-media: 0ms;
     --dur-hoja: 0ms;
+    --dur-resorte-hoja: 0ms;
   }
 }
 
@@ -492,6 +507,14 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   }
 }
 
+/* Entra de lado: --lado es 1 desde la derecha, -1 desde la izquierda y 0 sin moverse. */
+@keyframes entra-de-lado {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--lado, 0) * 24px));
+  }
+}
+
 @keyframes aparecer {
   from {
     opacity: 0;
@@ -509,17 +532,64 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
     animation: aparecer var(--dur-media) var(--curva) both;
   }
 
-  /* Paso nuevo de Reportar: se funde el contenido, nunca el bloque con una acción inmediata. */
+  /* Paso nuevo de Reportar: se funde el contenido, nunca el bloque con una acción inmediata. Es la misma
+     animación de la pantalla nueva: con `?categoria=` se entra directo al paso 2 y le tocan las dos. Con otro
+     nombre, al quitarse `pantalla-entra` el paso se fundiría otra vez. */
   .paso-entra > :not(.accion-inmediata, :has(.accion-inmediata)) {
-    animation: fundido 180ms var(--curva);
+    animation: entra-de-lado 180ms var(--curva);
   }
 
-  /* Pantalla nueva (ADR-137, src/app/template.tsx): se funde cada bloque más grande que no tenga
-     dentro un número de emergencia, una acción inmediata o el mapa. Esos, y lo que los contiene, se
-     ven desde el primer cuadro. Lo que ya trae su animación conserva la suya. */
-  :is(.pantalla-entra, .pantalla-entra :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa))
-    > :not(.accion-inmediata, [href^="tel:"], .recuadro-mapa, :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa), .aparecer, [class*="animate-"]) {
-    animation: fundido var(--dur-media) var(--curva);
+  /* Pantalla nueva (ADR-137, ADR-143; src/app/template.tsx): cada bloque entra de lado, uno tras otro. Los que
+     tienen dentro un número de emergencia, una acción inmediata o el mapa no: se ven en su sitio desde el
+     primer cuadro, y con los números el rótulo que los presenta. Se anima lo que tienen al lado, salvo dentro
+     de una tarjeta, de una alerta o del mapa: esos se quedan enteros. Lo que trae su animación la conserva.
+     En dos selectores enteros, sin `:is()` ni anidar: así, cuando no hay pantalla entrando, el navegador la
+     descarta sin mirar los `:has()`. Si no, los revisa en toda la página con cada toque. */
+  .pantalla-entra > * > :not(.accion-inmediata, [href^="tel:"], .recuadro-mapa, :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa), :has(+ [aria-label="Llamar a emergencias"]), .aparecer, .cascada > *, [class*="animate-"]),
+  .pantalla-entra :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa):not(:is(.tarjeta, .aparecer, .recuadro-mapa), :is(.tarjeta, .aparecer, .recuadro-mapa) *)
+    > :not(.accion-inmediata, [href^="tel:"], .recuadro-mapa, :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa), :has(+ [aria-label="Llamar a emergencias"]), .aparecer, .cascada > *, [class*="animate-"]) {
+    animation: entra-de-lado var(--dur-media) var(--curva) calc(var(--orden) * 35ms) backwards;
+  }
+  .pantalla-entra :nth-child(1) {
+    --orden: 0;
+  }
+  .pantalla-entra :nth-child(2) {
+    --orden: 1;
+  }
+  .pantalla-entra :nth-child(3) {
+    --orden: 2;
+  }
+  .pantalla-entra :nth-child(n + 4) {
+    --orden: 3;
+  }
+
+  /* Contenido que llega con su contenedor (hoja o panel de detalle): cada bloque, 35 ms después del anterior.
+     Es `retrasoEscalonado` de src/lib/movimiento.ts. Los números de emergencia no entran en la cascada.
+     --espera la pone quien tarda en llegar a la vista. */
+  .cascada > :not(.accion-inmediata, [href^="tel:"], :has(.accion-inmediata, [href^="tel:"])) {
+    animation: aparecer var(--dur-media) var(--curva) calc(var(--espera, 0ms) + var(--turno, 0) * 35ms) backwards;
+  }
+  .cascada > :nth-child(2) {
+    --turno: 1;
+  }
+  .cascada > :nth-child(3) {
+    --turno: 2;
+  }
+  .cascada > :nth-child(4) {
+    --turno: 3;
+  }
+  .cascada > :nth-child(5) {
+    --turno: 4;
+  }
+  .cascada > :nth-child(6) {
+    --turno: 5;
+  }
+  .cascada > :nth-child(n + 7) {
+    --turno: 6;
+  }
+  /* Otro aviso en el panel que ya estaba abierto: el contenido solo se aclara, todo a la vez. */
+  [data-cambia] > .cascada > :not(.accion-inmediata, [href^="tel:"], :has(.accion-inmediata, [href^="tel:"])) {
+    animation: fundido var(--dur-rapida) var(--curva);
   }
 
   /* Lo que se despliega: contenido de un <details> o detrás de un botón con aria-expanded. */
@@ -699,19 +769,33 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 .hoja-fondo[data-ending-style] {
   opacity: 0;
 }
-.hoja-fondo[data-swiping] {
-  transition-duration: 0s;
-}
+/* Sube, y vuelve si se suelta a medias, como un resorte. La sombra es del color de la hoja: tapa el hueco
+   de abajo cuando el resorte se pasa unos píxeles o el dedo tira de ella hacia arriba. */
 .hoja-popup {
+  /* La cascada empieza con la hoja a medio subir: antes no se vería. */
+  --espera: 100ms;
   transform: translateY(var(--drawer-swipe-movement-y, 0px));
-  transition: transform var(--dur-hoja) var(--curva-hoja);
+  transition: transform var(--dur-resorte-hoja) var(--resorte-hoja);
+  box-shadow: 0 3rem 0 var(--color-superficie);
 }
 .hoja-popup[data-starting-style],
 .hoja-popup[data-ending-style] {
   transform: translateY(100%);
 }
-.hoja-popup[data-swiping] {
+/* Baja más rápido y sin rebote: el foco vuelve al aviso cuando termina. */
+:is(.hoja-popup, .hoja-fondo)[data-ending-style] {
+  transition-duration: var(--dur-media);
+  transition-timing-function: var(--curva-salida);
+}
+/* Lanzada con el dedo sigue a su velocidad: Base UI da lo que tardaría, de 80 a 360 ms, como un número de
+   0,1 a 1 (`--drawer-swipe-strength`), y `--curva-salida` arranca con esa misma pendiente. */
+:is(.hoja-popup, .hoja-fondo)[data-swipe-dismiss] {
+  transition-duration: min(var(--dur-hoja), 80ms + (var(--drawer-swipe-strength, 1) - 0.1) * 311ms);
+}
+:is(.hoja-popup, .hoja-fondo)[data-swiping] {
   transition-duration: 0s;
+  cursor: grabbing;
+  user-select: none;
 }
 /* Diálogo centrado: aparece creciendo apenas, y se va igual. */
 .dialogo-popup {

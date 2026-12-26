@@ -71,7 +71,15 @@ const CargandoMapa = () => {
  * recuadro del mapa crece con ella (`data-fallo-mapa`), así cabe entera con letra grande (V2-047).
  * Lleva el 105, 116 y 106: sin mapa y sin red, llamar sigue funcionando.
  */
-function TarjetaFalloMapa({ fallos, onReintentar }: { fallos: number; onReintentar: () => void }) {
+function TarjetaFalloMapa({
+  fallos,
+  probando,
+  onReintentar,
+}: {
+  fallos: number;
+  probando?: boolean;
+  onReintentar: () => void;
+}) {
   const sinConexion = useSinConexion();
   return (
     <div
@@ -83,7 +91,7 @@ function TarjetaFalloMapa({ fallos, onReintentar }: { fallos: number; onReintent
       <p className="text-base leading-relaxed text-suave">
         {textoFalloMapa({ fallos, sinConexion })}
       </p>
-      <BotonReintento fallos={fallos} reintentar={onReintentar} className="mx-auto" />
+      <BotonReintento fallos={fallos} reintentar={onReintentar} probando={probando} className="mx-auto" />
       <p className="text-xs text-suave">Si estás en peligro, llama ahora.</p>
       <LlamarEmergencia />
     </div>
@@ -98,10 +106,9 @@ const BuscarDistrito = bajoDemanda(
     cargando: () => (
       <div aria-hidden="true" className="toque rounded-xl border border-borde bg-superficie" />
     ),
-    fallo: (_props, { reintentar, fallos }) => (
+    fallo: (_props, estado) => (
       <BotonReintento
-        fallos={fallos}
-        reintentar={reintentar}
+        {...estado}
         textoReintentar="No pudimos cargar el buscador. Toca para reintentar."
         textoRecargar="El buscador sigue sin cargar. Toca para recargar la página."
         variante="secundario"
@@ -112,8 +119,8 @@ const BuscarDistrito = bajoDemanda(
 );
 const opcionesMapa = {
   cargando: CargandoMapa,
-  fallo: (_props: unknown, { reintentar, fallos }: FalloDeCarga) => (
-    <TarjetaFalloMapa fallos={fallos} onReintentar={reintentar} />
+  fallo: (_props: unknown, { reintentar, fallos, probando }: FalloDeCarga) => (
+    <TarjetaFalloMapa fallos={fallos} probando={probando} onReintentar={reintentar} />
   ),
 };
 const MapaMapLibre = bajoDemanda<PropsMapa>(
@@ -142,7 +149,7 @@ const conMarca = (elegido: boolean, texto: string): ReactNode =>
  */
 export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const escritorio = useEscritorio();
-  const { reportes, cargando, errorRed } = useApp();
+  const { reportes, cargando, errorRed, sinLista } = useApp();
   const { contactos } = useCirculo();
   const [filtro, setFiltro] = useState<IdCategoria | null>(null);
   const [rango, setRango] = useState<IdRango>("todo");
@@ -221,6 +228,8 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     () => filtrarAvisos(reportes, { categoria: filtro, rango }, Date.now()),
     [filtro, rango, reportes],
   );
+  /** Mientras la lista no llega, o si nunca llegó, un 0 sería mentira (R-48). */
+  const conteo = (n: number) => (cargando || sinLista ? "" : ` (${n})`);
 
   // Si el aviso abierto deja de llegar (se ocultó con esta denuncia, V2-082), la ficha sigue con su
   // última copia hasta que la persona la cierre: ahí se dice qué pasó.
@@ -323,7 +332,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   return (
     <div
       data-pantalla-ancha=""
-      className="flex flex-col lg:grid lg:h-dvh lg:min-h-[480px] lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_minmax(0,1fr)] min-[90rem]:grid-cols-[minmax(0,1fr)_28rem]"
+      className="flex flex-col lg:grid lg:h-dvh lg:min-h-[480px] lg:overflow-x-clip lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_minmax(0,1fr)] min-[90rem]:grid-cols-[minmax(0,1fr)_28rem]"
     >
       <div inert={tapado} className="lg:col-start-2 lg:row-start-1">
         {encabezado}
@@ -352,14 +361,15 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           mapa. Aislando aqui, todo lo de Leaflet queda encerrado en esta caja.
   
           `min-h` evita que en horizontal el mapa se quede en ~170 px, donde los chips de
-          arriba y los botones de abajo se lo comen entero.
+          arriba y los botones de abajo se lo comen entero. De pie, además, suma lo que ocupan con
+          letra grande: las dos filas de filtros, los controles en fila y el botón de ubicación (V2-087).
         */}
         <div
           ref={recuadro}
           tabIndex={-1}
           role="region"
           aria-label="Mapa de avisos. Los avisos también están en la lista."
-          className="recuadro-mapa relative isolate h-[50dvh] min-h-[200px] w-full overflow-hidden border-b border-borde md:h-[58dvh] lg:h-auto lg:flex-1 lg:border-b-0"
+          className="recuadro-mapa relative isolate h-[50dvh] min-h-[200px] [@media(min-height:501px)]:min-h-[calc(3.875rem+2*max(44px,1rem+18px)+96px)] w-full overflow-hidden border-b border-borde md:h-[58dvh] lg:h-auto lg:flex-1 lg:border-b-0"
         >
           {motor === null ? (
             <CargandoMapa />
@@ -425,17 +435,17 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             <GrupoChips<IdCategoria | "todo">
               etiqueta="Qué se muestra"
               opciones={[
-                { valor: "todo", texto: conMarca(filtro === null, `Todo (${totales.todo})`) },
+                { valor: "todo", texto: conMarca(filtro === null, `Todo${conteo(totales.todo)}`) },
                 ...CATEGORIAS.map((c) => {
-                  const total = totales[c.id];
+                  const total = conteo(totales[c.id]);
                   return {
                     valor: c.id,
                     texto: conMarca(
                       filtro === c.id,
-                      `${c.id === "sismo_sentido" ? "Sentido" : c.nombre.split(" ")[0]} (${total})`,
+                      `${c.id === "sismo_sentido" ? "Sentido" : c.nombre.split(" ")[0]}${total}`,
                     ),
                     nombre:
-                      c.id === "sismo_sentido" ? `Sismos sentidos por vecinos (${total})` : undefined,
+                      c.id === "sismo_sentido" ? `Sismos sentidos por vecinos${total}` : undefined,
                     categoria: { color: c.color, icono: c.icono },
                   };
                 }),
@@ -514,7 +524,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
         <GrupoChips
           etiqueta="Qué lista ver"
           opciones={[
-            { valor: "avisos", texto: `Avisos (${visibles.length})` },
+            { valor: "avisos", texto: `Avisos${conteo(visibles.length)}` },
             {
               valor: "sismos",
               texto: sismos.sismos.length > 0 ? `Sismos (${sismos.sismos.length})` : "Sismos",
@@ -546,7 +556,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                 {/* Con letra grande no caben al lado: «Cuenta» baja de línea en vez de ensanchar la página (V2-078). */}
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <h2 className="etiqueta-seccion">
-                    {visibles.length} reporte{visibles.length === 1 ? "" : "s"}
+                    {conteo(visibles.length) ? `${visibles.length} reporte${visibles.length === 1 ? "" : "s"}` : "Reportes"}
                     {rango !== "todo" ? ` · ${RANGOS_FECHA.find((r) => r.id === rango)?.etiqueta}` : ""}
                   </h2>
                   <div className="flex flex-wrap items-center gap-2">
@@ -632,7 +642,8 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
         <DetalleEnPanel
           reporte={detalle}
           onCerrar={cerrarDetalle}
-          className="z-10 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+          // Su borde cae sobre el de la columna del mapa: quieto no cambia nada y, al moverse, marca el canto.
+          className="z-10 lg:-ml-px lg:border-l lg:border-borde lg:col-start-2 lg:row-span-2 lg:row-start-1"
         />
       ) : (
         <HojaDetalle reporte={detalle} onCerrar={cerrarDetalle} />

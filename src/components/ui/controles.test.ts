@@ -80,6 +80,22 @@ describe("GrupoChips", () => {
   });
 });
 
+describe("GrupoChips con teclado (V2-085)", () => {
+  type Chip = ReactElement<{ onFocus?: (e: unknown) => void }>;
+  const chip = (desplaza: boolean) =>
+    (GrupoChips({ etiqueta: "x", opciones: [{ valor: "a", texto: "A" }], valor: "a", onCambio: () => undefined, desplaza }) as ReactElement<{ children: Chip[] }>).props.children[0]!;
+
+  it("en la tira que se arrastra, el chip enfocado con Tab se corre hasta verse; con el dedo no se mueve", () => {
+    const scrollIntoView = vi.fn();
+    const enfocar = (teclado: boolean) => chip(true).props.onFocus?.({ currentTarget: { matches: () => teclado, scrollIntoView } });
+    enfocar(false);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    enfocar(true);
+    expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: "nearest", inline: "center" });
+    expect(chip(false).props.onFocus).toBeUndefined();
+  });
+});
+
 describe("GrupoChips al tocar", () => {
   type Boton = ReactElement<{ onClick: () => void }>;
   const tocar = (indice: number, alQuitar?: () => void) => {

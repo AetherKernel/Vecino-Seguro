@@ -9,6 +9,7 @@ import { clasesDeBoton } from "@/components/ui/Boton";
 import estilos from "@/data/estilos.json";
 import type { TokenColor } from "@/lib/estilos/tipos";
 import { evaluarContraste } from "@/lib/estilos/validar";
+import { DURACION, retrasoEscalonado } from "@/lib/movimiento";
 
 /**
  * El rojo relleno es solo para llamar al 105, 116 y 106; lo que borra o denuncia usa la variante
@@ -127,12 +128,9 @@ describe("variante «peligro»", () => {
 
 describe("movimiento (ADR-122)", () => {
   it("las duraciones y curvas son tokens y valen 0 con movimiento reducido", () => {
-    for (const [token, valor] of [
-      ["--dur-rapida", "120ms"],
-      ["--dur-media", "200ms"],
-      ["--dur-hoja", "280ms"],
-    ]) {
-      expect(CSS).toContain(`${token}: ${valor};`);
+    // Cuánto dura cada una lo compara con Motion `movimiento/movimiento.test.ts`.
+    for (const token of ["--dur-rapida", "--dur-media", "--dur-hoja"]) {
+      expect(CSS).toMatch(new RegExp(`${token}: [1-9]\\d+ms;`));
       expect(REDUCIDO).toContain(`${token}: 0ms;`);
     }
     expect(CSS).toContain("--default-transition-duration: var(--dur-rapida);");
@@ -149,7 +147,9 @@ describe("movimiento (ADR-122)", () => {
     for (const selector of sueltas) expect(REDUCIDO).toContain(selector);
   });
 
-  it("el paso nuevo de Reportar no funde los números de emergencia ni el botón de publicar", () => {
+  it("el paso nuevo de Reportar no funde los números de emergencia ni el botón de publicar, ni se funde dos veces", () => {
+    // Con otro nombre que el de la pantalla nueva, al quitarse esa clase volvería a empezar.
+    expect(/\.paso-entra > [^{]*\{([^}]*)\}/.exec(CSS)?.[1]?.trim()).toBe("animation: entra-de-lado 180ms var(--curva);");
     expect(CSS).toContain(".paso-entra > :not(.accion-inmediata, :has(.accion-inmediata))");
     const flujo = leer("src/components/reportar/FlujoReporte.tsx");
     const publicar = flujo.slice(flujo.indexOf("onClick={() => void enviar()}"), flujo.indexOf('"Publicar reporte"'));
@@ -160,28 +160,59 @@ describe("movimiento (ADR-122)", () => {
   });
 });
 
-describe("cambio de pantalla (ADR-137, V2-058)", () => {
+describe("cambio de pantalla (ADR-137, ADR-143, V2-058)", () => {
   const plantilla = leer("src/app/template.tsx");
-  const regla = /:is\(\.pantalla-entra[^{]*\{[^}]*\}/.exec(CSS)?.[0] ?? "";
+  const regla = /\n  \.pantalla-entra > \*[^{]*\{[^}]*\}/.exec(CSS)?.[0] ?? "";
+  const propiedades = (texto: string) => [...texto.matchAll(/^\s*([a-z-]+):\s/gm)].map((m) => m[1]);
 
-  it("solo cambia la opacidad y vive donde el movimiento está permitido", () => {
-    expect(regla).toMatch(/\{\s*animation: fundido var\(--dur-media\) var\(--curva\);\s*\}$/);
+  it("solo cambian la opacidad y el lugar, y vive donde el movimiento está permitido", () => {
+    expect(regla).toContain("animation: entra-de-lado var(--dur-media) var(--curva) calc(var(--orden) * 35ms) backwards;");
+    expect(propiedades(regla)).toEqual(["animation"]);
     expect(CSS.replace(bloques("no-preference"), "")).not.toMatch(/\.pantalla-entra[^{]*\{/);
+    expect(propiedades(/@keyframes entra-de-lado \{([\s\S]*?)\n\}/.exec(CSS)?.[1] ?? "")).toEqual(["opacity", "transform"]);
     expect(/@keyframes fundido \{([^}]*)\}/.exec(CSS)?.[1]?.replace(/\s+/g, " ").trim()).toBe("from { opacity: 0;");
   });
 
-  it("los números de emergencia, las acciones inmediatas y el mapa no se funden, ni lo que los contiene", () => {
+  it("los números de emergencia, las acciones inmediatas y el mapa no se funden ni se mueven, ni lo que los contiene", () => {
     const fijos = '.accion-inmediata, [href^="tel:"], .recuadro-mapa';
-    expect(regla).toContain(`:is(.pantalla-entra, .pantalla-entra :has(${fijos}))`);
-    expect(regla).toContain(`> :not(${fijos}, :has(${fijos}), `);
+    // Una tarjeta con un teléfono se queda entera: ni se mueve ni se mueve lo que tiene dentro.
+    const enteros = ":is(.tarjeta, .aparecer, .recuadro-mapa)";
+    // Con los números se queda también el rótulo que los presenta.
+    const numeros = '[aria-label="Llamar a emergencias"]';
+    const quietos = `:not(${fijos}, :has(${fijos}), :has(+ ${numeros}), .aparecer, .cascada > *, [class*="animate-"])`;
+    // Cada selector empieza por la clase y ninguno se anida: con `:is()` el navegador evaluaría los `:has()`
+    // de toda la página en cada cambio, aunque no haya ninguna pantalla entrando.
+    expect(regla.replace(/\s+/g, " ").trim()).toMatch(/^\.pantalla-entra > /);
+    expect(regla.replace(/\s+/g, " ")).toContain(
+      `.pantalla-entra > * > ${quietos}, .pantalla-entra :has(${fijos}):not(${enteros}, ${enteros} *) > ${quietos} {`,
+    );
+    expect(CSS.match(/^\s*[^\n/*]*\.pantalla-entra[^\n]*:has\(/gm)).toHaveLength(2);
+    expect(leer("src/components/emergencia/LlamarEmergencia.tsx")).toContain(numeros.slice(1, -1));
     expect(leer("src/components/ui/BotonEmergencia.tsx")).toContain("accion-inmediata");
+    for (const f of ["src/app/error.tsx", "src/components/ui/BotonReintento.tsx"])
+      expect(leer(f), f).toMatch(/<Boton [^>]*\binmediato\b/);
     expect(leer("src/components/mapa/MapaReportes.tsx")).toContain('className="recuadro-mapa ');
+  });
+
+  it("lo que entra corrido no ensancha la página, y la clase dura más que el último bloque", () => {
+    // El recorte va en lo que ocupa todo el ancho: Inicio se sale de su columna y recortarla tapaba el 105.
+    expect(leer("src/app/layout.tsx")).toMatch(/<div className="overflow-x-clip lateral:pl-60">\s*<div className="group\/columna /);
+    const retrasos = [...CSS.matchAll(/\.pantalla-entra :nth-child\([^)]*\) \{\s*--orden: (\d);/g)].map((m) => Number(m[1]) * 35);
+    expect(retrasos).toEqual([0, 1, 2, 3].map((i) => Math.round(retrasoEscalonado(i) * 1000)));
+    const fin = Number(/const FIN_MS = (\d+);/.exec(plantilla)?.[1]);
+    expect(fin).toBeGreaterThan(Math.max(...retrasos) + DURACION.media * 1000 + 100);
   });
 
   it("en el servidor nunca sale con la clase, y el envoltorio no tiene caja", () => {
     for (let i = 0; i < 2; i++)
       expect(renderToStaticMarkup(createElement(Plantilla, null, "hola"))).toBe('<div class="contents">hola</div>');
-    expect(plantilla).toContain("anterior !== null && anterior !== ruta");
+    expect(plantilla).toContain("anterior !== null && anterior !== ruta && !yaSeMovio ? ladoDeEntrada(anterior, ruta) : null");
+  });
+
+  it("si el navegador ya deslizó la pantalla al volver, no entra otra vez", () => {
+    // Al cargar el módulo, no en un efecto: Next dibuja la pantalla en cuanto recibe el mismo aviso.
+    expect(plantilla).toMatch(/\nif \(typeof window !== "undefined"\) \{\s*window\.addEventListener\("popstate"/);
+    expect(plantilla.slice(plantilla.indexOf("useEffect("))).not.toContain("popstate");
   });
 });
 
