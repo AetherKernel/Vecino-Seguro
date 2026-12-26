@@ -136,10 +136,11 @@
   --alto-barra: 4.25rem;
   /* Tinte de las categorias: 1 normal, 0.4 en Alto contraste (lo escribe el estilo). */
   --factor-tinte: 1;
-  /* Duraciones y curvas (ADR-122): botones y chips, interruptores, hoja de detalle. */
-  --dur-rapida: 120ms;
-  --dur-media: 200ms;
-  --dur-hoja: 280ms;
+  /* Duraciones y curvas (ADR-143): las mismas de src/lib/movimiento.ts, que es de donde las lee Motion.
+     Botones y chips, lo que aparece y las pantallas, hoja de detalle. */
+  --dur-rapida: 140ms;
+  --dur-media: 240ms;
+  --dur-hoja: 340ms;
   --curva: cubic-bezier(0.2, 0, 0, 1);
   --curva-hoja: cubic-bezier(0.32, 0.72, 0, 1);
 }

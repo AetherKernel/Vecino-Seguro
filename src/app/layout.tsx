@@ -8,6 +8,7 @@ import { PuertaConsentimiento } from "@/components/consentimiento/PuertaConsenti
 import { AdelantarMapa } from "@/components/mapa/AdelantarMapa";
 import { BarraPestanas } from "@/components/navegacion/BarraPestanas";
 import { PieLegal } from "@/components/navegacion/PieLegal";
+import { ProveedorMovimiento } from "@/components/movimiento/ProveedorMovimiento";
 import { AvisoVotacion } from "@/components/promocion/AvisoVotacion";
 import { RedesSociales } from "@/components/promocion/RedesSociales";
 import { AppProvider } from "@/components/proveedores/AppProvider";
@@ -79,52 +80,55 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Saltar al contenido
         </a>
-        {/* El layout es server component: aqui se decide si hay login sin exponer credenciales. */}
-        <ProveedorEstilo>
-          <SesionProvider googleDisponible={googleConfigurado()}>
-            {/* Fuera de la sesion a proposito: la ubicacion no depende de tener cuenta. */}
-            <UbicacionProvider>
-              <AppProvider>
-                {/* El circulo necesita los reportes, por eso va dentro de AppProvider. */}
-                <CirculoProvider>
-                  {/* Sin sesion no se pinta nada de la app: la puerta va primero (ADR-027). */}
-                  {/* Con sesion y sin aceptar la version vigente, van las casillas (ADR-108). */}
-                  <PuertaConsentimiento>
-                    <PuertaAcceso>
-                      {/*
-                      lateral:pl-60 deja sitio a la barra lateral de escritorio; en movil la barra
-                      va abajo y ese hueco no existe. La columna de lectura se ensancha un
-                      poco en pantallas grandes, pero no tanto como para que las lineas de
-                      texto se vuelvan incomodas. Una pantalla con data-pantalla-ancha (el mapa)
-                      usa todo el ancho desde 1024 y pone ella misma el pie.
-                    */}
-                      <div className="lateral:pl-60">
-                        <div className="group/columna mx-auto flex min-h-dvh max-w-lg flex-col md:max-w-2xl lg:has-[[data-pantalla-ancha]]:max-w-none">
-                          <main id="contenido" tabIndex={-1} className="flex-1 espacio-barra outline-none lateral:pb-10 lg:has-[[data-pantalla-ancha]]:pb-0!">
-                            {children}
-                          </main>
-                          {/*
-                          Redes del proyecto al pie de cada pagina (ADR-055). El -mt-10
-                          recupera parte del colchon que main deja para la barra movil;
-                          espacio-barra le da al pie su propia holgura sobre esa barra.
-                        */}
-                          <footer className="espacio-barra -mt-10 px-4 lateral:mt-0 lateral:pb-8 lg:group-has-[[data-pantalla-ancha]]/columna:hidden">
-                            <RedesSociales conTitulo />
-                            <PieLegal />
-                          </footer>
+        {/* Motion (ADR-143): lo pesado se descarga despues, y nunca si se pidio menos movimiento. */}
+        <ProveedorMovimiento>
+          {/* El layout es server component: aqui se decide si hay login sin exponer credenciales. */}
+          <ProveedorEstilo>
+            <SesionProvider googleDisponible={googleConfigurado()}>
+              {/* Fuera de la sesion a proposito: la ubicacion no depende de tener cuenta. */}
+              <UbicacionProvider>
+                <AppProvider>
+                  {/* El circulo necesita los reportes, por eso va dentro de AppProvider. */}
+                  <CirculoProvider>
+                    {/* Sin sesion no se pinta nada de la app: la puerta va primero (ADR-027). */}
+                    {/* Con sesion y sin aceptar la version vigente, van las casillas (ADR-108). */}
+                    <PuertaConsentimiento>
+                      <PuertaAcceso>
+                        {/*
+                        lateral:pl-60 deja sitio a la barra lateral de escritorio; en movil la barra
+                        va abajo y ese hueco no existe. La columna de lectura se ensancha un
+                        poco en pantallas grandes, pero no tanto como para que las lineas de
+                        texto se vuelvan incomodas. Una pantalla con data-pantalla-ancha (el mapa)
+                        usa todo el ancho desde 1024 y pone ella misma el pie.
+                      */}
+                        <div className="lateral:pl-60">
+                          <div className="group/columna mx-auto flex min-h-dvh max-w-lg flex-col md:max-w-2xl lg:has-[[data-pantalla-ancha]]:max-w-none">
+                            <main id="contenido" tabIndex={-1} className="flex-1 espacio-barra outline-none lateral:pb-10 lg:has-[[data-pantalla-ancha]]:pb-0!">
+                              {children}
+                            </main>
+                            {/*
+                            Redes del proyecto al pie de cada pagina (ADR-055). El -mt-10
+                            recupera parte del colchon que main deja para la barra movil;
+                            espacio-barra le da al pie su propia holgura sobre esa barra.
+                          */}
+                            <footer className="espacio-barra -mt-10 px-4 lateral:mt-0 lateral:pb-8 lg:group-has-[[data-pantalla-ancha]]/columna:hidden">
+                              <RedesSociales conTitulo />
+                              <PieLegal />
+                            </footer>
+                          </div>
                         </div>
-                      </div>
-                      <BarraPestanas />
-                      <AdelantarMapa />
-                      {/* Campania de votos del hackathon: se apaga solo el 13 de agosto (ADR-055). */}
-                      <AvisoVotacion />
-                    </PuertaAcceso>
-                  </PuertaConsentimiento>
-                </CirculoProvider>
-              </AppProvider>
-            </UbicacionProvider>
-          </SesionProvider>
-        </ProveedorEstilo>
+                        <BarraPestanas />
+                        <AdelantarMapa />
+                        {/* Campania de votos del hackathon: se apaga solo el 13 de agosto (ADR-055). */}
+                        <AvisoVotacion />
+                      </PuertaAcceso>
+                    </PuertaConsentimiento>
+                  </CirculoProvider>
+                </AppProvider>
+              </UbicacionProvider>
+            </SesionProvider>
+          </ProveedorEstilo>
+        </ProveedorMovimiento>
         {/* Guarda la pagina con el 105, el 116 y el 106 para cuando falle una navegacion (ADR-127). */}
         <RegistroSinConexion />
         {/* Metricas agregadas sin cookies; solo emite en produccion sobre Vercel (ADR-052). */}

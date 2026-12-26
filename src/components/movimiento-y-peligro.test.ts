@@ -127,12 +127,9 @@ describe("variante «peligro»", () => {
 
 describe("movimiento (ADR-122)", () => {
   it("las duraciones y curvas son tokens y valen 0 con movimiento reducido", () => {
-    for (const [token, valor] of [
-      ["--dur-rapida", "120ms"],
-      ["--dur-media", "200ms"],
-      ["--dur-hoja", "280ms"],
-    ]) {
-      expect(CSS).toContain(`${token}: ${valor};`);
+    // Cuánto dura cada una lo compara con Motion `movimiento/movimiento.test.ts`.
+    for (const token of ["--dur-rapida", "--dur-media", "--dur-hoja"]) {
+      expect(CSS).toMatch(new RegExp(`${token}: [1-9]\\d+ms;`));
       expect(REDUCIDO).toContain(`${token}: 0ms;`);
     }
     expect(CSS).toContain("--default-transition-duration: var(--dur-rapida);");

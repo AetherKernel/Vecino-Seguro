@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**97 decisiones registradas · 52 esperan validacion humana**
+**98 decisiones registradas · 53 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -62,6 +62,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-135 | La app toma del núcleo los bordes, los espacios y los títulos, y una prueba la compara con sus tokens | José: mirar en Ensayo si te gustan las esquinas más cerradas y los títulos más gruesos, y que «Rectos», «Suaves» y «Redondos» se distingan en Crear mi estilo. |
 | ADR-136 | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | José: mirar en Ensayo, en un teléfono Android y en un iPhone, si te gustan los títulos con Archivo y si se nota el cambio de letra al abrir la app por primera vez. |
 | ADR-141 | El sismo reciente sale en Inicio como una franja con el lugar ya reservado, y la pregunta se abre al tocarla | José: confirmar que está bien que la pregunta «¿Cómo lo sentiste?» quede a un toque y que la franja reemplace la frase de presentación mientras dura la alerta (una hora). |
+| ADR-143 | Motion para las pantallas, la hoja de detalle, el Mapa y las listas: se descarga después de abrir y la app no depende de él | José: ver la app en un teléfono y decir si el movimiento se nota lo suficiente y no cansa. En una PC con los efectos de animación de Windows apagados no se verá ninguno. |
 
 ## Indice
 
@@ -164,6 +165,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-136](#adr-136) | La app usa las tres letras del núcleo, servidas por ella misma y sin adelantar ninguna | IA+Humano | propuesta | alta | Producto y UX |
 | [ADR-137](#adr-137) | Al cambiar de pantalla el contenido entra con un fundido corto, puesto por una plantilla de Next | IA+Humano | propuesta | alta | Producto y UX |
 | [ADR-141](#adr-141) | El sismo reciente sale en Inicio como una franja con el lugar ya reservado, y la pregunta se abre al tocarla | IA+Humano | propuesta | alta | Producto y UX |
+| [ADR-143](#adr-143) | Motion para las pantallas, la hoja de detalle, el Mapa y las listas: se descarga después de abrir y la app no depende de él | IA+Humano | propuesta | media | Producto y UX, Implementacion tecnica |
 
 ---
 
@@ -3294,3 +3296,37 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/components/sismos/AlarmaSismo.tsx`, `src/app/page.tsx`, `src/components/sismos/alarma-sismo.test.ts`
 
 > **Necesita decision humana:** José: confirmar que está bien que la pregunta «¿Cómo lo sentiste?» quede a un toque y que la franja reemplace la frase de presentación mientras dura la alerta (una hora).
+
+---
+
+## ADR-143
+
+### Motion para las pantallas, la hoja de detalle, el Mapa y las listas: se descarga después de abrir y la app no depende de él
+
+`2026-12-25` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **media**
+
+**Contexto.** José pidió adaptar las animaciones de Motion y no las encontraba: ADR-122 y ADR-137 habían descartado la librería y dejado fundidos de 120 a 200 ms, que casi no se notan. En escritorio, el panel de detalle aparecía y se iba de golpe. Además hay movimientos que el CSS no resuelve: una selección que se desliza de un filtro a otro, filas que se corren a su nuevo sitio y elementos que terminan de salir antes de desaparecer.
+
+**Alternativas descartadas.**
+
+- *Seguir solo con CSS (ADR-122)* — No hace lo que se pidió: no desliza una selección entre dos botones, no corre las filas a su sitio y no anima lo que se va de la lista.
+- *Motion completo, con sus componentes `motion`* — Suma cerca de 58 kB (gzip) a la primera carga de cada pantalla, antes de poder tocar nada.
+- *Motion con el paquete corto `domAnimation`* — Pesa unos 13 kB menos, pero deja fuera lo que más se nota: la selección que se desliza y las filas que se corren a su sitio.
+- *View Transitions entre pantallas* — Sigue lo dicho en ADR-122: en Next 15.5 pide el canal experimental de React y a mano es frágil con las rutas.
+
+**Decision.** Reemplaza la parte de ADR-122 que dejaba la app sin librería y con duraciones de 120, 200 y 280 ms, y la de ADR-137 que solo permitía fundir las pantallas. Lo demás de las dos sigue vigente: las duraciones son tokens, `accion-inmediata` no se anima, solo se mueve con transform y opacidad, nada espera a que termine una animación y todo se apaga con movimiento reducido. Se usa motion 15.0.3 con LazyMotion y los componentes `m`. El archivo con las animaciones (`domLayout`) se descarga cuando la página ya cargó, y nunca si la persona pidió menos movimiento. Motion solo añade el paso de un estado a otro: lo que se ve no depende de que haya bajado. Por eso lo que entra toma su punto de partida de `useEntrada`, que no lo pone en el servidor, ni sin la librería, ni con movimiento reducido. Las duraciones (140, 240 y 340 ms), las curvas y el resorte viven en src/lib/movimiento.ts y son iguales en globals.css. El arrastre de la hoja de detalle sigue siendo el de Base UI (ADR-120).
+
+**Consecuencias.**
+
+- El archivo con las animaciones pesa 42,9 kB (gzip) y baja una sola vez, después de cargar la primera pantalla.
+- Hasta que baja, o si falla la descarga, la app cambia de estado sin moverse, igual que con movimiento reducido.
+- En un equipo con los efectos de animación apagados en el sistema no se mueve nada, a propósito.
+- Una animación nueva se escribe con las piezas de src/components/movimiento. Un `initial` puesto a mano, una animación en bucle o una que cambie tamaños hacen fallar la prueba.
+
+**Costo de revertir.** Medio: quitar el proveedor de layout.tsx y cambiar los componentes `m` por etiquetas normales. Como el estado no depende de Motion, nada deja de funcionar.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/lib/movimiento.ts`, `src/components/movimiento/ProveedorMovimiento.tsx`, `src/components/movimiento/movimiento.test.ts`, `package.json`
+
+> **Necesita decision humana:** José: ver la app en un teléfono y decir si el movimiento se nota lo suficiente y no cansa. En una PC con los efectos de animación de Windows apagados no se verá ninguno.
