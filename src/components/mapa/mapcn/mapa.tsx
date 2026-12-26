@@ -29,7 +29,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useMovimiento } from "@/components/movimiento/ProveedorMovimiento";
+import { MENOS_MOVIMIENTO, useMovimiento } from "@/components/movimiento/ProveedorMovimiento";
 import { Icono } from "@/components/ui/Icono";
 import { cargarMapLibre, type BibliotecaMapa } from "@/lib/mapa/biblioteca";
 import { observarAtribucion } from "@/lib/mapa/atribucion-dom";
@@ -155,6 +155,8 @@ export function Mapa({
           center: [c.lng, c.lat],
           zoom: z,
           renderWorldCopies: false,
+          // MapLibre funde nombres y grupos aunque la persona haya pedido menos movimiento: ahí, de golpe.
+          fadeDuration: window.matchMedia(MENOS_MOVIMIENTO).matches ? 0 : 300,
           // Sin mapa con inclinación ni rotación por gesto de dos dedos: la brújula es opcional.
           pitchWithRotate: false,
           dragRotate: false,

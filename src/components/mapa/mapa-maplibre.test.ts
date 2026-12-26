@@ -44,6 +44,12 @@ describe("mapa MapLibre", () => {
     }
   });
 
+  it("con movimiento reducido MapLibre no funde nombres ni grupos (ADR-143)", () => {
+    expect(codigo("src/components/mapa/mapcn/mapa.tsx")).toMatch(
+      /fadeDuration: window\.matchMedia\(MENOS_MOVIMIENTO\)\.matches \? 0 : 300/,
+    );
+  });
+
   it("la atribución nunca se pliega y el mapa base sale de la lista cerrada del estilo", () => {
     const mapa = leer("src/components/mapa/mapcn/mapa.tsx");
     expect(mapa).toMatch(/attributionControl:\s*\{\s*compact:\s*false\s*\}/);
