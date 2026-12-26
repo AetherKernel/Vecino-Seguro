@@ -31,7 +31,7 @@ const MAX_ZONAS = 4;
 const MAX_EVENTOS = 5;
 
 export function VistaEventosPublica() {
-  const { reportes, cargando, cuenta, errorRed } = useApp();
+  const { reportes, cargando, cuenta, errorRed, sinLista } = useApp();
   const googleDisponible = useGoogleDisponible();
 
   const ahora = Date.now();
@@ -109,7 +109,7 @@ export function VistaEventosPublica() {
             ].map((m) => (
               <div key={m.etiqueta} className="rounded-xl bg-superficie-alta px-2 py-3 text-center">
                 <p className="text-2xl font-semibold tabular-nums text-texto">
-                  {cargando ? "—" : m.valor}
+                  {cargando || sinLista ? "—" : m.valor}
                 </p>
                 <p className="mt-0.5 text-xs leading-tight text-tenue">{m.etiqueta}</p>
               </div>

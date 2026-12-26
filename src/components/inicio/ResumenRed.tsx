@@ -12,7 +12,7 @@ import { tiempoRelativo } from "@/lib/formato";
  * sembrados de demo — no hay numeros decorativos.
  */
 export function ResumenRed() {
-  const { reportes, cargando, errorRed } = useApp();
+  const { reportes, cargando, errorRed, sinLista } = useApp();
 
   const ahora = Date.now();
   const ultimas24h = reportes.filter((r) => ahora - r.creadoEn < 24 * 3_600_000);
@@ -40,7 +40,7 @@ export function ResumenRed() {
         {metricas.map((m) => (
           <div key={m.etiqueta} className="tarjeta px-2 py-3 text-center">
             <p className="text-2xl font-semibold tabular-nums text-texto">
-              {cargando ? "—" : m.valor}
+              {cargando || sinLista ? "—" : m.valor}
             </p>
             <p className="mt-0.5 text-xs leading-tight text-tenue">{m.etiqueta}</p>
           </div>

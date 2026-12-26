@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
+import { BotonReintento } from "@/components/ui/BotonReintento";
 import { CampoLista } from "@/components/ui/Campo";
 import { EtiquetaSimulado, Tarjeta } from "@/components/ui/primitivos";
 import { CONFIG } from "@/lib/config";
@@ -16,10 +17,10 @@ import { describirZona, listaDistritos } from "@/lib/zonas";
  * El distrito se elige de una lista, sin pedir el GPS; el GPS es la segunda opción y solo
  * se pide después de un toque. La elección se queda en el teléfono. Los datos son los de
  * este teléfono: mientras no haya red compartida, un "cero" no significa que no pase nada,
- * y la tarjeta lo dice.
+ * y la tarjeta lo dice. Si la lista nunca llegó, no se afirma nada de la zona (V2-092).
  */
 export function MiZona() {
-  const { reportes, cargando } = useApp();
+  const { reportes, cargando, sinLista, recargarReportes } = useApp();
   const { coordenada, estado, solicitar } = useUbicacion();
   const [distrito, setDistrito] = useState<string | null>(null);
   const [cambiando, setCambiando] = useState(false);
@@ -31,6 +32,28 @@ export function MiZona() {
     setDistrito(leerZonaElegida());
     setListo(true);
   }, []);
+
+  const [reintentando, setReintentando] = useState(false);
+  /** Cuántas veces se reintentó: al fallar otra vez, el mensaje se vuelve a leer en voz alta. */
+  const [reintentos, setReintentos] = useState(0);
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const esperaRespuesta = useRef(false);
+  const reintentar = async () => {
+    if (reintentando) return;
+    esperaRespuesta.current = true;
+    setReintentando(true);
+    await recargarReportes();
+    setReintentando(false);
+    setReintentos((n) => n + 1);
+  };
+  // Al llegar la lista, el botón desaparece: el foco pasa al título en vez de perderse.
+  useEffect(() => {
+    if (!esperaRespuesta.current) return;
+    esperaRespuesta.current = false;
+    if (!sinLista && document.activeElement === document.body) {
+      titulo.current?.focus({ preventScroll: true });
+    }
+  }, [sinLista, reintentos]);
 
   // Tras tocar "Usar mi ubicación": cuando llega la coordenada, se toma su distrito.
   const zonaDelGps = coordenada ? describirZona(coordenada) : null;
@@ -124,7 +147,9 @@ export function MiZona() {
     <Tarjeta como="div" className="space-y-2">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-base font-semibold text-texto">Tu zona: {distrito}</h3>
+          <h3 ref={titulo} tabIndex={-1} className="text-base font-semibold text-texto outline-none">
+            Tu zona: {distrito}
+          </h3>
           <p className="text-xs text-tenue">
             Últimos 7 días ·{" "}
             {CONFIG.modoRegistro === "api" ? "avisos de la red de vecinos" : "datos de este teléfono"}
@@ -141,6 +166,18 @@ export function MiZona() {
 
       {cargando ? (
         <p className="text-sm text-tenue">Cargando…</p>
+      ) : sinLista ? (
+        <>
+          <p key={reintentos} role="alert" className="text-base leading-relaxed text-texto">
+            No pudimos cargar los avisos. Por ahora no sabemos si hay alguno en tu zona.
+          </p>
+          <BotonReintento
+            fallos={1}
+            reintentar={() => void reintentar()}
+            variante="secundario"
+            textoReintentar={reintentando ? "Cargando…" : "Reintentar"}
+          />
+        </>
       ) : (
         <div className="space-y-1">
           {frases.map((frase) => (
@@ -151,7 +188,7 @@ export function MiZona() {
         </div>
       )}
 
-      {resumen && resumen.total === 0 && !cargando ? (
+      {resumen && resumen.total === 0 && !cargando && !sinLista ? (
         <p className="text-base leading-relaxed text-suave">
           {CONFIG.modoRegistro === "api"
             ? "No hay avisos de vecinos en tu zona en los últimos 7 días."

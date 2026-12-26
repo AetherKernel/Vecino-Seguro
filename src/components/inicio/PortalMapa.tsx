@@ -19,7 +19,7 @@ import { CATEGORIAS } from "@/lib/categorias";
 const LIMA = { latMin: -12.35, latMax: -11.85, lngMin: -77.2, lngMax: -76.85 };
 
 export function PortalMapa() {
-  const { reportes, cargando } = useApp();
+  const { reportes, cargando, sinLista } = useApp();
 
   const ahora = Date.now();
   const recientes = reportes.filter((r) => ahora - r.creadoEn < 24 * 3_600_000);
@@ -27,9 +27,11 @@ export function PortalMapa() {
 
   const resumen = cargando
     ? "Cargando la red…"
-    : recientes.length > 0
-      ? `${recientes.length} reporte${recientes.length === 1 ? "" : "s"} hoy en ${zonas} zona${zonas === 1 ? "" : "s"}. Filtra por fecha y tipo`
-      : "Estrena la red: el primer reporte puede ser el tuyo";
+    : sinLista
+      ? "No pudimos cargar los avisos"
+      : recientes.length > 0
+        ? `${recientes.length} reporte${recientes.length === 1 ? "" : "s"} hoy en ${zonas} zona${zonas === 1 ? "" : "s"}. Filtra por fecha y tipo`
+        : "Estrena la red: el primer reporte puede ser el tuyo";
 
   // Hasta 7 marcadores, proyectados a porcentajes del lienzo. Se recortan los que caen
   // fuera de la caja de Lima para que un reporte de otra ciudad no rompa el dibujo.
