@@ -14,20 +14,13 @@
 
 | N.º | Gravedad | Qué pasa | Dónde se vio | Estado |
 |---|---|---|---|---|
-| V2-094 | **Alta**, a confirmar en un celular | El segundo toque de un doble toque cae en la ficha recién abierta: «116», «Reportar este aviso» o «Yo también lo vi» | 390×844, 1024×768, 1440×900 | Repetido |
 | V2-095 | Media | Celular echado: el botón de ubicación asoma debajo de «Reportar»; tocarlo abre Reportar | 640×360, 667×375, 740×360 | Repetido |
-| V2-096 | Media | GPS apagado con el permiso dado: el botón vuelve a su estado inicial y no dice nada | 360×640, 390×844, 360×740 con letra 20 y 24 | Repetido |
-| V2-097 | Media | En una PC sin GPS, el Mapa no dice que la ubicación tiene kilómetros de margen | 1024, 1440 y 1920 | Repetido |
-| V2-098 | Media | Ubicación bloqueada: la explicación sale lejos del botón, a veces fuera de la pantalla | 360×640 (se ve 57 %), letra 20 (24 %), letra 24 (0 %), 1024 y 1440 | Repetido |
 | V2-106 | Media | Con ratón no se llega al filtro «Sentido», y nada avisa que existe | De 1024 a 1176 px de ancho | Repetido |
 | V2-107 | Media | Tocar un grupo tapado activa lo que tiene encima: un filtro o la página de OpenMapTiles | 360×640, 360×740 con letra 20 y 24 | Repetido |
 | V2-105 | Media | Mapa caído, celular echado: 105, 116 y 106 quedan debajo de la barra | 740×360, 844×390, 915×412 | Una vez |
 | V2-103 | Baja | Doble clic en un punto: abre el aviso, pero al cerrarlo el mapa queda en zoom 15 o 16 y no en la vista de antes (10) | 1440×900 | Repetido |
-| V2-100 | Baja | «Ver 10 más» con doble toque abre un aviso que nadie eligió | 390×844, 1440×900 | Repetido a 1440, una vez a 390 |
-| V2-101 | Baja | «+» tres veces rápido (menos de 175 ms entre toques) llega a zoom 11,9 y no a 13 | 390×844, 1440×900 | Una vez en cada tamaño |
 | V2-099 | Baja | Letra al 200 %, echado: «30 días» tapa «+», y tocar «+» cambia la fecha | 740×360, 844×390, 915×412 | Repetido |
 | V2-102 | Baja | Alto contraste: el recuadro blanco lo lleva «Inicio» y no «Mapa», la pestaña elegida | 390×844, 1440×900 | Repetido |
-| V2-108 | Baja | Tras buscar un distrito y volver a «Mi ubicación», «Ver el tráfico» sigue abriendo el distrito buscado | 360×640 | Una vez, y leído en el código |
 | V2-104 | Baja | Girar el celular con un aviso abierto pierde el sitio de la lista (se corre 242 a 384 px) | 360×740, 390×844, 412×915 | Una vez en cada tamaño |
 
 ### V2-094 · Un toque de más cae en una acción
