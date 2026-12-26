@@ -334,6 +334,8 @@ describe("Restos de la tanda 1 de v2 (V2-004, 009 a 013, 015, 019, 020)", () => 
 
   it("el enlace de tráfico sigue al distrito buscado en el mapa (V2-012)", () => {
     expect(leer("./mapa/BotonTrafico.tsx")).toContain("centroBuscado ??");
+    // Y al volver a «Mi ubicación» deja de ser el buscado (V2-108): sale de la misma referencia que ordena la lista.
+    expect(leer("./mapa/MapaReportes.tsx")).toContain('referencia?.de === "distrito" ? coordenadaDeDistrito(');
   });
 
   it("el aviso de notificaciones bloqueadas es informativo, no una alarma (V2-009)", () => {
@@ -628,7 +630,7 @@ describe("QA sobre la integración del 24 de diciembre", () => {
   it("en el panel de escritorio, otra lista u otro filtro empiezan arriba", () => {
     const f = leer("./mapa/MapaReportes.tsx");
     expect(f).toMatch(/cajaLista\.current\?\.scrollTo\(0, 0\);\s*\}, \[queLista\]\);/);
-    expect(f).toContain("const queLista = `${filtro}-${lista}-${rango}`;");
+    expect(f).toContain("const queLista = `${filtro}-${lista}-${rango}-${claveDeOrden(desde)}`;");
     expect(f).toMatch(/ref=\{cajaLista\}\s+layoutScroll\s+className="lg:relative /);
   });
 
@@ -673,7 +675,7 @@ describe("QA sobre la integración del 24 de diciembre", () => {
     // El detalle se cierra en los dos casos: con la posición ya conocida y al pedirla.
     expect(ubicarme.indexOf("setSeleccionado(null)")).toBeLessThan(ubicarme.indexOf("if (posicionUsuario)"));
     expect(ubicarme).toMatch(/pendiente\.current = true;\s*solicitar\(\);/);
-    expect(f).toMatch(/if \(!posicionUsuario \|\| !pendiente\.current\) return;[\s\S]{0,160}setVista\(\{ centro: posicionUsuario, zoom: 15 \}\)/);
+    expect(f).toMatch(/if \(!posicionUsuario \|\| !pendiente\.current\) return;[\s\S]{0,160}irAMi\(posicionUsuario\)/);
     // Lo cancela lo que la persona hace después, no un vuelo de la propia pantalla.
     expect(f).toContain("if (porUsuario === true) pendiente.current = false;");
     expect(f).toMatch(/const irADistrito = [^\n]*\n\s*pendiente\.current = false;/);
@@ -685,7 +687,7 @@ describe("QA sobre la integración del 24 de diciembre", () => {
     // Qué encuadre sale de cada caso lo prueba src/lib/mapa/memoria.test.ts.
     const f = leer("./mapa/MapaReportes.tsx");
     expect(f).toContain('get("vista") === "red"');
-    expect(f).toContain("comoAbreElMapa(leerMemoriaMapa(), { verLaRed, distrito, centroDistrito })");
+    expect(f).toContain("comoAbreElMapa(leerMemoriaMapa(), { verLaRed, distrito, centroDistrito, yo })");
   });
 
   it("el error de la red se dice también con la lista de sismos abierta", () => {

@@ -9,10 +9,13 @@ import { Icono } from "@/components/ui/Icono";
 export function TarjetaReporte({
   reporte,
   activo = false,
+  distancia,
   onClick,
 }: {
   reporte: Reporte;
   activo?: boolean;
+  /** «a unos 300 m», si la lista se ordena desde la ubicación de la persona. */
+  distancia?: string;
   onClick: () => void;
 }) {
   const categoria = obtenerCategoria(reporte.categoria);
@@ -38,6 +41,12 @@ export function TarjetaReporte({
           <p className="line-clamp-2 text-base leading-snug text-texto">{reporte.descripcion || categoria.nombre}</p>
 
           <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-tenue">
+            {distancia ? (
+              <>
+                <span className="font-semibold text-suave first-letter:uppercase">{distancia}</span>
+                <span aria-hidden>·</span>
+              </>
+            ) : null}
             <span>{reporte.zonaNombre}</span>
             <span aria-hidden>·</span>
             <span>{tiempoRelativo(reporte.creadoEn)}</span>

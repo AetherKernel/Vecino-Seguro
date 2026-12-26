@@ -33,6 +33,13 @@ import {
   MAPA_NUEVO,
   ZOOM_DISTRITO,
 } from "@/lib/mapa/memoria";
+import {
+  claveDeOrden,
+  ordenarAvisos,
+  textoDeOrden,
+  type OrdenLista,
+  type Referencia,
+} from "@/lib/mapa/orden";
 import { paletaMapa } from "@/lib/mapa/paleta";
 import { AVISOS_POR_PARTE, SISMOS_POR_PARTE } from "@/lib/mapa/partes";
 import { urlEstiloMapa } from "@/lib/mapa/estilo";
@@ -151,14 +158,16 @@ const MapaLeaflet = bajoDemanda<PropsMapa>(
 const FilaAviso = memo(function FilaAviso({
   reporte,
   activo,
+  distancia,
   onAbrir,
 }: {
   reporte: Reporte;
   activo: boolean;
+  distancia: string | undefined;
   onAbrir: (id: string) => void;
   minuto: number;
 }) {
-  return <TarjetaReporte reporte={reporte} activo={activo} onClick={() => onAbrir(reporte.id)} />;
+  return <TarjetaReporte reporte={reporte} activo={activo} distancia={distancia} onClick={() => onAbrir(reporte.id)} />;
 });
 
 /** Cuánto se acerca el mapa al aviso que se abre: donde los de su esquina ya no van en un grupo (`clusterMaxZoom`). */
@@ -181,6 +190,9 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const [senalado, setSenalado] = useState<string | null>(null);
   /** Qué lista se ve. Los sismos tienen la suya: debajo de los avisos no se llegaba (V2-056). */
   const [lista, setLista] = useState<"avisos" | "sismos">(recordado.lista);
+  const [orden, setOrden] = useState<OrdenLista>(recordado.orden);
+  /** Desde dónde se ordena «cerca»: donde estaba la persona al pedirlo, o el distrito. No sigue al GPS. */
+  const [referencia, setReferencia] = useState<Referencia | null>(recordado.referencia);
   // Sismos oficiales del IGP (ADR-042): visibles sin cuenta, con su mapa de intensidad.
   const sismos = useSismosOficiales();
   /** Ultimo encuadre que dejo el usuario. Se respeta al cerrar la hoja o cambiar filtro. */
@@ -248,6 +260,11 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     () => filtrarAvisos(reportes, { categoria: filtro, rango }, Date.now()),
     [filtro, rango, reportes],
   );
+  /** El mapa recibe `visibles`, que no cambia de orden: así no se vuelve a dibujar. */
+  const enOrden = useMemo(
+    () => ordenarAvisos(visibles, orden === "cerca" ? referencia : null).map((a) => ({ id: a.reporte.id, ...a })),
+    [orden, referencia, visibles],
+  );
   /** Mientras la lista no llega, o si nunca llegó, un 0 sería mentira (R-48). */
   const conteo = (n: number) => (cargando || sinLista ? undefined : n);
 
@@ -270,7 +287,8 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
 
   /** Otra lista u otro filtro empiezan arriba: el panel de escritorio conservaba el desplazamiento. */
   const cajaLista = useRef<HTMLDivElement>(null);
-  const queLista = `${filtro}-${lista}-${rango}`;
+  const desde = orden === "cerca" ? referencia : null;
+  const queLista = `${filtro}-${lista}-${rango}-${claveDeOrden(desde)}`;
   const listaPrevia = useRef(queLista);
   useLayoutEffect(() => {
     if (listaPrevia.current === queLista) return;
@@ -287,18 +305,22 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     }),
     [],
   );
+  const alEntrar = useRef(posicionUsuario);
   useLayoutEffect(() => {
     // Quien ya eligió su distrito en Inicio abre el mapa ahí; el botón redondo lleva a su ubicación.
     // Salvo tras publicar («Ver en el mapa»): el aviso nuevo puede estar en otro distrito.
     const verLaRed = new URLSearchParams(window.location.search).get("vista") === "red";
     const distrito = leerZonaElegida();
     const centroDistrito = distrito ? coordenadaDeDistrito(distrito) : null;
-    const abre = comoAbreElMapa(leerMemoriaMapa(), { verLaRed, distrito, centroDistrito });
+    const yo = alEntrar.current;
+    const abre = comoAbreElMapa(leerMemoriaMapa(), { verLaRed, distrito, centroDistrito, yo });
     guardarMemoriaMapa(abre);
     setVista(abre.vista);
     setFiltro(abre.filtro);
     setRango(abre.rango);
     setLista(abre.lista);
+    setOrden(abre.orden);
+    setReferencia(abre.referencia);
 
     const panel = cajaLista.current;
     const cuantas = filas.current;
@@ -328,8 +350,8 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   useEffect(() => {
     // La primera vez los valores aún son los de antes de decidir cómo abre: guardarlos lo borraría.
     if (recienAbierto.current) recienAbierto.current = false;
-    else guardarMemoriaMapa({ filtro, rango, lista, vista });
-  }, [filtro, lista, rango, vista]);
+    else guardarMemoriaMapa({ filtro, rango, lista, orden, referencia, vista });
+  }, [filtro, lista, orden, rango, referencia, vista]);
 
   // Contactos que estan compartiendo ubicacion, con su radio de aviso.
   const contactosEnMapa = useMemo<ContactoEnMapa[]>(() => {
@@ -370,13 +392,18 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
 
   /** Pidió ver su ubicación y todavía no se conoce: el mapa va a ella en cuanto llegue. */
   const pendiente = useRef(false);
+  const irAMi = (punto: Coordenada) => {
+    setVista({ centro: punto, zoom: 15 });
+    setReferencia({ de: "ti", punto });
+    setOrden("cerca");
+  };
   const ubicarme = () => {
     // Si ya se conoce la posicion, centrar. Si no, pedir el permiso — que exige
     // este gesto del usuario para que el navegador no lo bloquee de entrada.
     setIntento((n) => n + 1);
     setSeleccionado(null);
     if (posicionUsuario) {
-      setVista({ centro: posicionUsuario, zoom: 15 });
+      irAMi(posicionUsuario);
       return;
     }
     pendiente.current = true;
@@ -389,7 +416,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     pendiente.current = false;
     setSeleccionado(null);
     setIntento((n) => n + 1);
-    setVista({ centro: posicionUsuario, zoom: 15 });
+    irAMi(posicionUsuario);
   }, [estadoUbicacion, posicionUsuario]);
   /** Abrir un aviso, buscar un distrito o mover el mapa a mano deja atrás ese pedido. */
   const losReportes = useRef(reportes);
@@ -404,14 +431,13 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   }, []);
 
   /** El buscador lleva el mapa al distrito elegido, con el mismo vuelo que «Mi ubicación». */
-  /** El distrito que se buscó aquí: el enlace de tráfico va a ese centro, no al de Lima (V2-012). */
-  const [centroBuscado, setCentroBuscado] = useState<Coordenada | null>(null);
-  const irADistrito = useCallback((_distrito: string, centroDistrito: Coordenada) => {
+  const irADistrito = useCallback((distrito: string, centroDistrito: Coordenada) => {
     pendiente.current = false;
-    setCentroBuscado(centroDistrito);
     setIntento((n) => n + 1);
     setSeleccionado(null);
     setVista({ centro: centroDistrito, zoom: ZOOM_DISTRITO });
+    setReferencia({ de: "distrito", nombre: distrito });
+    setOrden("cerca");
   }, []);
 
   return (
@@ -645,6 +671,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                         ? "Reportes"
                         : `${visibles.length} reporte${visibles.length === 1 ? "" : "s"}`}
                       {rango !== "todo" ? ` · ${RANGOS_FECHA.find((r) => r.id === rango)?.etiqueta}` : ""}
+                      {desde && visibles.length > 1 ? ` · ${textoDeOrden(desde)}` : ""}
                     </h2>
                     <div className="flex flex-wrap items-center gap-2">
                       {reportes.some((r) => r.esSemilla) ? (
@@ -654,6 +681,21 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                       <AccesoRapido />
                     </div>
                   </div>
+
+                  {referencia && visibles.length > 1 ? (
+                    <GrupoChips<OrdenLista>
+                      etiqueta="Orden de la lista"
+                      opciones={[
+                        {
+                          valor: "cerca",
+                          texto: referencia.de === "ti" ? "Más cerca" : "Distrito primero",
+                        },
+                        { valor: "recientes", texto: "Más recientes" },
+                      ]}
+                      valor={orden}
+                      onCambio={setOrden}
+                    />
+                  ) : null}
 
                   <Relevo
                     clave={cargando ? "cargando" : visibles.length === 0 ? "vacia" : "filas"}
@@ -675,16 +717,17 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                       )
                     ) : (
                       <ListaPorPartes
-                        elementos={visibles}
+                        elementos={enOrden}
                         porParte={AVISOS_POR_PARTE}
-                        reinicio={`${filtro}-${rango}`}
+                        reinicio={`${filtro}-${rango}-${claveDeOrden(desde)}`}
                         aLaVista={escritorio && !tapado ? marcado : null}
                         onSenalar={setSenalado}
                         filas={recordado.filas.avisos}
                         onFilas={alCambiarFilas.avisos}
-                        dibujar={(reporte) => (
+                        dibujar={({ reporte, distancia }) => (
                           <FilaAviso
                             reporte={reporte}
+                            distancia={distancia}
                             activo={reporte.id === marcado}
                             onAbrir={abrirAviso}
                             minuto={Math.floor(Date.now() / 60_000)}
@@ -733,7 +776,10 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           </div>
 
           <div className="px-4 pb-4">
-            <BotonTrafico centroBuscado={centroBuscado} />
+            {/* Va al distrito que se mira; con «Mi ubicación», a donde está la persona (V2-012, V2-108). */}
+            <BotonTrafico
+              centroBuscado={referencia?.de === "distrito" ? coordenadaDeDistrito(referencia.nombre) : null}
+            />
           </div>
           {/* El pie de la app: en escritorio la página no se desplaza y el del layout no se vería. */}
           <footer className="hidden px-4 pb-4 lg:block">

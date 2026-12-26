@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**100 decisiones registradas · 55 esperan validacion humana**
+**101 decisiones registradas · 56 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -65,6 +65,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-143 | Motion para las pantallas, la hoja de detalle, el Mapa y las listas: se descarga después de abrir y la app no depende de él | José: ver la app en un teléfono y decir si el movimiento se nota lo suficiente y no cansa. En una PC con los efectos de animación de Windows apagados no se verá ninguno. |
 | ADR-144 | La repetición del toque que abre, cambia o cierra un aviso no activa nada: 500 ms y 24 px | José: tocar dos veces seguidas varios avisos en un teléfono real y comprobar que la ficha queda abierta y que el 105 responde. |
 | ADR-145 | El Mapa deja ver dónde fue un aviso y recuerda lo que se estaba mirando | José: en un teléfono real, abrir un aviso de la lista, tocar «Ver en el mapa» y comprobar que el punto se ve. Después ir a Inicio y volver: el Mapa debe seguir igual. Decidir si conviene que, al cerrar un aviso, el mapa se quede ahí. |
+| ADR-146 | La lista del Mapa empieza por lo más cercano y dice cómo está ordenada | José: tocar «Mi ubicación» en el Mapa y mirar si el orden y las distancias tienen sentido en tu zona. Decidir si conviene que lo cercano vaya antes que lo reciente. |
 
 ## Indice
 
@@ -170,6 +171,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-143](#adr-143) | Motion para las pantallas, la hoja de detalle, el Mapa y las listas: se descarga después de abrir y la app no depende de él | IA+Humano | propuesta | media | Producto y UX, Implementacion tecnica |
 | [ADR-144](#adr-144) | La repetición del toque que abre, cambia o cierra un aviso no activa nada: 500 ms y 24 px | IA | propuesta | alta | Producto y UX |
 | [ADR-145](#adr-145) | El Mapa deja ver dónde fue un aviso y recuerda lo que se estaba mirando | IA | propuesta | alta | Producto y UX |
+| [ADR-146](#adr-146) | La lista del Mapa empieza por lo más cercano y dice cómo está ordenada | IA | propuesta | alta | Producto y UX |
 
 ---
 
@@ -3399,3 +3401,36 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/mapa/memoria.ts`, `src/lib/mapa/memoria.test.ts`, `src/lib/mapa/camara.ts`, `src/lib/mapa/camara.test.ts`, `src/components/mapa/MapaMapLibre.tsx`
 
 > **Necesita decision humana:** José: en un teléfono real, abrir un aviso de la lista, tocar «Ver en el mapa» y comprobar que el punto se ve. Después ir a Inicio y volver: el Mapa debe seguir igual. Decidir si conviene que, al cerrar un aviso, el mapa se quede ahí.
+
+---
+
+## ADR-146
+
+### La lista del Mapa empieza por lo más cercano y dice cómo está ordenada
+
+`2026-12-26` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Al tocar «Mi ubicación» o buscar un distrito, el mapa iba a ese lugar y la lista seguía igual: primero lo más reciente de toda la ciudad. El primer aviso podía estar a 15 km de lo que se miraba, y nada decía a qué distancia ocurrió cada uno.
+
+**Alternativas descartadas.**
+
+- *Esconder los avisos que quedan fuera del mapa* — Al mover el mapa sin querer desaparecerían avisos. Ordenar no esconde ninguno.
+- *Reordenar cada vez que se mueve el mapa o cambia el GPS* — Las filas saltarían bajo el dedo mientras se lee.
+- *Mostrar la distancia exacta* — Los avisos se guardan con unos 110 m de margen: decir «637 m» prometería una exactitud que no hay.
+- *Medir la distancia desde el centro del distrito buscado* — No dice nada a quien lee: nadie está parado en ese centro.
+
+**Decision.** Con «Mi ubicación», la lista va del aviso más cercano al más lejano y cada tarjeta dice «A unos 600 m», redondeado a 100 m. Con un distrito, buscado o elegido en Inicio, van primero los que lo dicen en su tarjeta. El título dice el orden y un botón vuelve a «Más recientes». La ubicación que ordena es la del momento en que se pidió. Sin ubicación ni distrito, y tras publicar, todo queda como antes. La distancia se calcula en el teléfono.
+
+**Consecuencias.**
+
+- Un aviso recién llegado puede no salir primero si está lejos: para verlo se toca «Más recientes».
+- El orden y el punto de referencia se recuerdan solo en memoria, como el resto de lo que se mira (ADR-145).
+- «Ver el tráfico» usa el mismo lugar que ordena la lista.
+
+**Costo de revertir.** Bajo: se quita la función que ordena y su botón; no hay datos guardados.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `src/lib/mapa/orden.ts`, `src/lib/mapa/orden.test.ts`, `src/lib/mapa/memoria.ts`, `src/components/mapa/MapaReportes.tsx`
+
+> **Necesita decision humana:** José: tocar «Mi ubicación» en el Mapa y mirar si el orden y las distancias tienen sentido en tu zona. Decidir si conviene que lo cercano vaya antes que lo reciente.

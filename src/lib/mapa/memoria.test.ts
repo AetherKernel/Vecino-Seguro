@@ -14,13 +14,15 @@ const usado: MemoriaMapa = {
   filtro: "infraestructura",
   rango: "7d",
   lista: "avisos",
+  orden: "cerca",
+  referencia: { de: "distrito", nombre: "Comas" },
   vista: miCuadra,
   distrito: "Comas",
   filas: { avisos: 20, sismos: 0 },
   desplazamiento: { pagina: 900, panel: 0 },
 };
-const enComas = { verLaRed: false, distrito: "Comas", centroDistrito: comas };
-const sinDistrito = { verLaRed: false, distrito: null, centroDistrito: null };
+const enComas = { verLaRed: false, distrito: "Comas", centroDistrito: comas, yo: null };
+const sinDistrito = { verLaRed: false, distrito: null, centroDistrito: null, yo: null };
 
 describe("comoAbreElMapa", () => {
   it("la primera vez, el distrito de Inicio; sin distrito, el encuadre de siempre", () => {
@@ -47,9 +49,19 @@ describe("comoAbreElMapa", () => {
   it("tras publicar empieza de cero: nada viejo esconde el aviso nuevo", () => {
     expect(comoAbreElMapa(usado, { ...enComas, verLaRed: true })).toEqual({
       ...MAPA_NUEVO,
+      orden: "recientes",
       distrito: "Comas",
     });
   });
+});
+
+it("la lista se ordena desde el distrito de Inicio o, sin él, desde la ubicación si ya se conocía (ADR-146)", () => {
+  const yo = { lat: -12.12, lng: -77.03 };
+  expect(comoAbreElMapa(null, { ...enComas, yo }).referencia).toEqual({ de: "distrito", nombre: "Comas" });
+  expect(comoAbreElMapa(null, { ...sinDistrito, yo }).referencia).toEqual({ de: "ti", punto: yo });
+  const antes: MemoriaMapa = { ...usado, distrito: null, referencia: { de: "ti", punto: comas } };
+  expect(comoAbreElMapa(antes, { ...sinDistrito, yo }).referencia).toEqual({ de: "ti", punto: yo });
+  expect(comoAbreElMapa(antes, sinDistrito).referencia).toEqual(antes.referencia);
 });
 
 it("la memoria junta los cambios y arranca vacía", () => {

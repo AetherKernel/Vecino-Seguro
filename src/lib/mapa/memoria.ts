@@ -1,6 +1,7 @@
 import type { Coordenada, IdCategoria } from "@/lib/tipos";
 import type { Encuadre } from "./encuadre";
 import type { IdRango } from "./filtros";
+import type { OrdenLista, Referencia } from "./orden";
 
 /**
  * Lo que la persona estaba haciendo en el Mapa, para encontrarlo igual al volver de otra pantalla (ADR-145).
@@ -11,6 +12,9 @@ export interface MemoriaMapa {
   filtro: IdCategoria | null;
   rango: IdRango;
   lista: "avisos" | "sismos";
+  orden: OrdenLista;
+  /** Desde dónde se ordena «cerca»; `null` si no hay ubicación ni distrito. */
+  referencia: Referencia | null;
   /** El último encuadre que dejó la persona; `null` si nunca movió el mapa. */
   vista: Encuadre | null;
   /** El distrito que había en Inicio la última vez: solo vuelve a mandar si cambia. */
@@ -25,6 +29,8 @@ export const MAPA_NUEVO: MemoriaMapa = {
   filtro: null,
   rango: "todo",
   lista: "avisos",
+  orden: "cerca",
+  referencia: null,
   vista: null,
   distrito: null,
   filas: { avisos: 0, sismos: 0 },
@@ -53,15 +59,28 @@ export function comoAbreElMapa(
     verLaRed,
     distrito,
     centroDistrito,
-  }: { verLaRed: boolean; distrito: string | null; centroDistrito: Coordenada | null },
+    yo,
+  }: {
+    verLaRed: boolean;
+    distrito: string | null;
+    centroDistrito: Coordenada | null;
+    /** La ubicación, si ya se conocía al entrar. Si llega después, la lista no se reordena sola. */
+    yo: Coordenada | null;
+  },
 ): MemoriaMapa {
-  if (verLaRed) return { ...MAPA_NUEVO, distrito };
-  const base = previo ?? MAPA_NUEVO;
-  if (!centroDistrito || (previo && previo.distrito === distrito)) return { ...base, distrito };
+  if (verLaRed) return { ...MAPA_NUEVO, orden: "recientes", distrito };
+  const desdeMi: Referencia | null = yo ? { de: "ti", punto: yo } : null;
+  const antes = previo ?? MAPA_NUEVO;
+  // La ubicación se pone al día al volver; un distrito elegido se queda.
+  const base =
+    antes.referencia?.de === "distrito" ? antes : { ...antes, referencia: desdeMi ?? antes.referencia };
+  if (!distrito || !centroDistrito || (previo && previo.distrito === distrito)) return { ...base, distrito };
   return {
     ...base,
     distrito,
     vista: { centro: centroDistrito, zoom: ZOOM_DISTRITO },
+    orden: "cerca",
+    referencia: { de: "distrito", nombre: distrito },
     desplazamiento: MAPA_NUEVO.desplazamiento,
   };
 }

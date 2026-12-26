@@ -4230,6 +4230,51 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "José: en un teléfono real, abrir un aviso de la lista, tocar «Ver en el mapa» y comprobar que el punto se ve. Después ir a Inicio y volver: el Mapa debe seguir igual. Decidir si conviene que, al cerrar un aviso, el mapa se quede ahí."
+    },
+    {
+      "id": "ADR-146",
+      "titulo": "La lista del Mapa empieza por lo más cercano y dice cómo está ordenada",
+      "fecha": "2026-12-26",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "Al tocar «Mi ubicación» o buscar un distrito, el mapa iba a ese lugar y la lista seguía igual: primero lo más reciente de toda la ciudad. El primer aviso podía estar a 15 km de lo que se miraba, y nada decía a qué distancia ocurrió cada uno.",
+      "opciones": [
+        {
+          "nombre": "Esconder los avisos que quedan fuera del mapa",
+          "descartada_porque": "Al mover el mapa sin querer desaparecerían avisos. Ordenar no esconde ninguno."
+        },
+        {
+          "nombre": "Reordenar cada vez que se mueve el mapa o cambia el GPS",
+          "descartada_porque": "Las filas saltarían bajo el dedo mientras se lee."
+        },
+        {
+          "nombre": "Mostrar la distancia exacta",
+          "descartada_porque": "Los avisos se guardan con unos 110 m de margen: decir «637 m» prometería una exactitud que no hay."
+        },
+        {
+          "nombre": "Medir la distancia desde el centro del distrito buscado",
+          "descartada_porque": "No dice nada a quien lee: nadie está parado en ese centro."
+        }
+      ],
+      "decision": "Con «Mi ubicación», la lista va del aviso más cercano al más lejano y cada tarjeta dice «A unos 600 m», redondeado a 100 m. Con un distrito, buscado o elegido en Inicio, van primero los que lo dicen en su tarjeta. El título dice el orden y un botón vuelve a «Más recientes». La ubicación que ordena es la del momento en que se pidió. Sin ubicación ni distrito, y tras publicar, todo queda como antes. La distancia se calcula en el teléfono.",
+      "consecuencias": [
+        "Un aviso recién llegado puede no salir primero si está lejos: para verlo se toca «Más recientes».",
+        "El orden y el punto de referencia se recuerdan solo en memoria, como el resto de lo que se mira (ADR-145).",
+        "«Ver el tráfico» usa el mismo lugar que ordena la lista."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: se quita la función que ordena y su botón; no hay datos guardados.",
+      "criterios_rubrica": [
+        "ux"
+      ],
+      "evidencia": [
+        "src/lib/mapa/orden.ts",
+        "src/lib/mapa/orden.test.ts",
+        "src/lib/mapa/memoria.ts",
+        "src/components/mapa/MapaReportes.tsx"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "José: tocar «Mi ubicación» en el Mapa y mirar si el orden y las distancias tienen sentido en tu zona. Decidir si conviene que lo cercano vaya antes que lo reciente."
     }
   ]
 }

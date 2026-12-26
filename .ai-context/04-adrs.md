@@ -142,3 +142,6 @@ La repetición del toque que abre, cambia o cierra un aviso no activa nada: 500 
 
 ## ADR-145
 El Mapa deja ver dónde fue un aviso («Ver en el mapa», grupos hasta el zoom 16, cámara en la parte libre) y recuerda lo que se miraba, solo en memoria (propuesta).
+
+## ADR-146
+La lista del Mapa empieza por lo más cercano, o por el distrito elegido, y dice cómo está ordenada; la distancia es aproximada y se calcula en el teléfono (propuesta).
