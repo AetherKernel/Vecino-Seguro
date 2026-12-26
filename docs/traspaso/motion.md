@@ -1,6 +1,6 @@
 # Motion y Mapa · cómo retomarlo · v0.1 (pausa del 26 dic 2026)
 
-> Las ramas `feat/vs-23-motion-mapa` y `wip/vs-23-motion-resto` ya no están en GitHub: todo su contenido está en `JoseFlores`, con los mismos commits.
+> Las ramas `feat/vs-23-motion-mapa` y `wip/vs-23-motion-resto` no están en GitHub: todo su contenido está en `JoseFlores`.
 
 ## Dónde está cada cosa
 
@@ -21,7 +21,13 @@ Cada rama contiene a la de arriba. La decisión es el ADR-143, en estado «propu
    - Margen de cámara con `padding` de MapLibre: arriba el alto real de los filtros, abajo el de los créditos (unos 36 px), y otra vez al cambiar de tamaño. Con `offset` no sirve: al saltar después de arrastrar, el mapa se movería.
    - «Ver en el mapa» en la hoja: la cierra, sube al mapa y deja el aviso marcado en zoom 16.
    - Lista y mapa que se responden: anillo en el punto de la fila que se señala. `ListaPorPartes` ya acepta `onSenalar`; falta conectarlo en `MapaReportes`, `MapaMapLibre` y `MapaLeaflet`.
-4. **El resto de la lista de QA** (`qa-mapa-1-a-5.md` y `qa-mapa-6-a-15.md`). Lo que cambie qué ve el vecino va como ADR-144.
+4. **La lista de QA** (`qa-mapa-1-a-5.md` y `qa-mapa-6-a-15.md`). Lo que cambie qué ve el vecino va como ADR-144. Orden y límites que fijó la sesión General:
+   - **Primero:** la 4 completa y las partes cortas de la 1, la 2 y la 5. **Después:** la 3 y las partes grandes de la 1, la 2 y la 5.
+   - **La 2** es la misma pieza que «lista y mapa se responden»: se hace una sola vez. Al cerrar la hoja, la cámara no vuelve atrás.
+   - **La 4,** solo en memoria mientras la app está abierta. La ubicación o la zona que alguien mira no se guarda en el teléfono ni se envía.
+   - **La 5:** que se note cuántos avisos hay en la esquina, sin separar los puntos como si fueran lugares distintos. La ubicación está redondeada a propósito.
+   - **La 3:** la distancia se calcula en el teléfono y se dice como aproximada.
+   - Los números de emergencia no pierden sitio al liberar mapa.
 
 ## Qué falta comprobar
 

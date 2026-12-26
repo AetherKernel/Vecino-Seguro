@@ -24,7 +24,7 @@ Carpeta temporal de la rama `JoseFlores`. No se une a `staging` ni a `main`: cua
 
    Falta escribir: lista y mapa que se responden, con «Ver en el mapa» en la hoja; grupos hasta zoom 16; margen de cámara bajo los filtros. ADR-143 sigue «propuesta» hasta que José lo vea en un celular.
 2. **Mejoras del Mapa que midió QA:** `qa-mapa-1-a-5.md` y `qa-mapa-6-a-15.md`. Conviene empezar por la 10 (V2-094: el segundo toque de un doble toque activa algo de la ficha recién abierta). Después, las partes cortas de la 1, 2, 4 y 5.
-3. **QA** de Motion en todos los tamaños y estilos, y de Inicio, Reportar, Círculo y Cuenta. El próximo hallazgo es V2-108.
+3. **QA** de Motion en todos los tamaños y estilos, y de Inicio, Reportar, Círculo y Cuenta. El próximo hallazgo es V2-109.
 4. **Hospitales:** `hospitales.md`. La lista de 206 está lista para aplicar; la de 212 espera el visto bueno de José.
 5. **GPS en iPhone:** `gps-iphone.patch` (R-47). Se aplica solo si un iPhone real, quieto y con la pantalla encendida, deja de compartir su ubicación. Choca en un párrafo de `.ai-context/01-logica.md`.
 6. **Tráfico con TomTom:** `trafico-tomtom.patch`. En pausa: falta confirmar la licencia y no hay clave. Choca con el Mapa actual en seis archivos, por eso no se unió.
@@ -49,4 +49,4 @@ Celulares reales, Safari, Firefox, la app instalada, la entrada real con Google 
 
 ## Numeración
 
-Próximo ADR: 144. Próximo hallazgo de QA: V2-108. Último riesgo usado: R-48.
+Próximo ADR: 144. Próximo hallazgo de QA: V2-109. Último riesgo usado: R-48.

@@ -1,4 +1,4 @@
-# QA del Mapa · versión `70bb72e` · v0.2 (todo lo reunido hasta la pausa)
+# QA del Mapa · versión `70bb72e` · v0.2 (cerrada por la pausa, 26 dic 2026, 00:35)
 
 - **Sigue a la v0.1**, que trae las mejoras 1 a 5. Aquí van los fallos nuevos, las mejoras 6 a 15 y lo que falta.
 - **Nada de esto frena el estreno.** Los fallos ya estaban antes de la rama `feat/vs-23-motion-mapa`.
@@ -6,6 +6,7 @@
 - **Capturas:** carpeta `2026-12-25_QA-Mapa-70bb72e_capturas`. `F094` es el fallo V2-094; `M06`, la mejora 6.
 - **Tiempos:** la PC estuvo al 100 % casi todo el recorrido. Los tiempos y la fluidez de esta nota son orientativos y hay que medirlos otra vez.
 - **Tallas:** S, menos de medio día. M, uno o dos días.
+- **La rama `feat/vs-23-motion-mapa` no se revisó.** José decidió no esperar esa revisión. Lo que se dice de ella sale de leer su código, no de probarla.
 
 **Cómo leer el estado.** *Repetido*: visto dos veces o más en perfil limpio. *Una vez*: falta repetirlo. *Leído*: sale del código, no de la pantalla.
 
@@ -26,6 +27,7 @@
 | V2-101 | Baja | «+» tres veces rápido (menos de 175 ms entre toques) llega a zoom 11,9 y no a 13 | 390×844, 1440×900 | Una vez en cada tamaño |
 | V2-099 | Baja | Letra al 200 %, echado: «30 días» tapa «+», y tocar «+» cambia la fecha | 740×360, 844×390, 915×412 | Repetido |
 | V2-102 | Baja | Alto contraste: el recuadro blanco lo lleva «Inicio» y no «Mapa», la pestaña elegida | 390×844, 1440×900 | Repetido |
+| V2-108 | Baja | Tras buscar un distrito y volver a «Mi ubicación», «Ver el tráfico» sigue abriendo el distrito buscado | 360×640 | Una vez, y leído en el código |
 | V2-104 | Baja | Girar el celular con un aviso abierto pierde el sitio de la lista (se corre 242 a 384 px) | 360×740, 390×844, 412×915 | Una vez en cada tamaño |
 
 ### V2-094 · Un toque de más cae en una acción
@@ -33,6 +35,7 @@
 - **Pasos:** a 1024×768, tocar dos veces seguidas el título de la segunda tarjeta.
 - **Pasa:** la ficha ya está abierta con el primer toque. A los 100, 200 y 300 ms, lo que hay bajo el dedo es «116 Bomberos: llamar».
 - **En otros tamaños:** a 1440, un doble clic real abrió «Reportar este aviso» (a 120, 250 y 400 ms). A 390×844, en 3 de 15 sitios queda el 116 bajo el dedo a los 250 ms. A 768, el segundo toque cierra la hoja.
+- **Medida para comparar versiones:** `ronda2\dobletoque.mjs`. En `70bb72e`, a 1024×768, el 116 queda bajo el dedo desde los 100 hasta los 500 ms; a 390×844 y 360×640, «Yo también lo vi» en 2 de 14 y 2 de 10 sitios; a 1440×900, nada en 8 sitios.
 - **No se pulsó ningún teléfono:** se leyó qué había debajo y el doble clic real se hizo en un sitio inofensivo.
 - **Qué cambiar:** que la ficha ignore el clic que es el segundo del mismo toque (`event.detail >= 2`, o a menos de 400 ms y 24 px del que la abrió). Quien toque el 116 a propósito no nota nada.
 - **Cómo se comprueba:** doble toque a 100, 200, 300 y 400 ms sobre las tres primeras tarjetas, en 390, 768, 1024 y 1440: la ficha queda abierta y no se activa nada. Un solo toque en el 116 sigue funcionando al instante.
@@ -72,6 +75,7 @@
 
 - **V2-102:** la regla `.toque[class*="bg-superficie"]:not([class*="border"])` de `globals.css:639` también acierta con `lateral:hover:bg-superficie-alta`, que solo llevan las pestañas no elegidas. Basta con que la regla mire la clase exacta. La rama nueva conserva esa clase, así que el fallo sigue ahí.
 - **V2-103:** el segundo clic activa el acercamiento por doble clic de MapLibre y corta el vuelo. `mapa.tsx:196` lo cuenta como un movimiento de la persona y `MapaReportes.tsx:379` guarda esa vista a medias. Basta con que un punto o un grupo no reciba ese doble clic.
+- **V2-108:** `ubicarme`, en `MapaReportes.tsx:286`, mueve el mapa pero no borra `centroBuscado`, y el botón de tráfico usa ese centro. En la rama nueva sigue igual.
 - **V2-101:** `mapa.tsx:381` llama a `zoomIn`, que suma 1 al zoom del momento, a mitad de la animación. Hay que sumar al zoom de destino.
 
 ### Descartado
@@ -82,6 +86,7 @@
 ## Lo que se suma a las cinco primeras
 
 - **A la 1 (más mapa libre).** Al abrir, el 45 % de los avisos queda tapado a 360×640 y el 40 % a 390×844 (medido dos veces). Con «Sentido» y «24 h», los dos avisos que hay quedan bajo los filtros y el mapa parece vacío.
+- **A la 1 (margen en los vuelos), echado.** Con el margen puesto, los avisos cercanos a la vista pasan de 0 a 3 de 4 a 844×390 y de 2 a 3 de 4 a 915×412. A 740×360 solo se ve 1 de 3: ahí hace falta la mejora 14. Hoy, echado, abrir un aviso cercano cuesta 5 o 6 toques.
 - **A la 2 (ver el punto).** A 768×1024 el punto abierto queda bajo la hoja, a 18 px de su borde; centrarlo 114 px más arriba lo deja a la vista. Si se abre desde la lista, queda 90 px por encima de la pantalla.
 - **A la 2 (cerrar la hoja).** Hoy un arrastre de 150 px en 300 ms no la cierra, y a 390×844 tampoco uno de 280 px en 500 ms. Solo cierra pasando la mitad o con un lanzamiento rápido. Conviene probarlo en la hoja nueva.
 - **A la 3 (la lista sigue al lugar).** El título puede decir «12 avisos en esta zona», con «Ver los 60» al lado. En la prueba de Baymard, el 75 % de quienes acercaron el mapa y volvieron a la lista encontró una que no reflejaba ese cambio ([fuente](https://baymard.com/blog/accommodations-split-view)).
@@ -106,13 +111,15 @@
 
 **Qué cambiar.**
 - Un aro alrededor del número, con un arco por tipo, en proporción y con los colores de los filtros. Da un contraste de 6,6 a 14,9.
+- Otra opción probada: el círculo en el color del texto y una insignia con el tipo que más hay. Se distingue bien en los cinco estilos.
 - «Tu ubicación» como un anillo que rodea al grupo, no como un punto encima.
-- 44 px de zona de toque en todos los grupos.
+- Si los círculos crecen, subir `clusterRadius` de 44 a 60 px (`mapcn/mapa.tsx:476`) para que no se encimen: calculado con 60 y 200 avisos.
+- 44 px de zona de toque en todos los grupos: uno pequeño responde hasta 17 px del centro; uno de 44 px, hasta 22.
 - Que los nombres de distrito esquiven a los grupos: hoy tapan 2 de 12.
 
 **Cómo se comprueba.** En los cinco estilos, el aro da 3:1 o más contra el mapa. Con la ubicación de prueba, el número del grupo se lee. Un toque a 20 px del centro de un grupo pequeño lo abre.
 
-**Estado:** medido en los cinco estilos; la propuesta se probó inyectada en el navegador. **Talla:** S el aro y el toque, M con los nombres. **Capturas:** `M07` (Asfalto y Día).
+**Estado:** medido en los cinco estilos; la propuesta se probó inyectada en el navegador. **Talla:** S el aro y el toque, M con los nombres. **Capturas:** `M07` (Asfalto, Día y la insignia en los cinco estilos).
 
 ## 8. La ubicación explica lo que pasa, junto al botón
 
@@ -123,7 +130,7 @@ Resuelve V2-096, V2-097 y V2-098.
 - Con un margen de más de 500 m, decirlo («Ubicación aproximada, unos 5 km») y encuadrar el círculo entero.
 - Reusar los textos que ya tiene `TarjetaUbicacion.tsx`.
 
-**Cómo se comprueba.** A 360×640 y con letra 24, el mensaje se ve completo sin bajar, en los tres casos. Con ±5000 m a 1440, el círculo cabe entero.
+**Cómo se comprueba.** A 360×640 y con letra 24, el mensaje se ve completo sin bajar, en los tres casos. Con ±5000 m a 1440, el círculo cabe entero: abriendo en zoom 12,3 se logra. Hoy se ven 4 avisos y dentro del margen real hay 10.
 
 **Talla:** S.
 
@@ -215,11 +222,13 @@ Ver un aviso en el mapa pasa a costar un toque.
 
 ## Arreglos cortos que caben en cualquier entrega
 
-- **Primera entrada al Mapa:** queda en blanco hasta 0,8 s mientras comprueba los gráficos del equipo. Recordar esa comprobación entre pantallas lo baja a 0,3 s (tres pruebas con la PC cargada).
+- **Primera entrada al Mapa:** queda en blanco hasta 0,8 s mientras comprueba los gráficos del equipo. Recordar esa comprobación entre pantallas lo baja a 0,3 s (tres pruebas con la PC cargada). Al salir del Mapa hacia Inicio también hay un vacío, de 0,3 a 0,6 s.
 - **Créditos plegables:** la norma de OpenStreetMap lo permite si se ven al abrir ([guía](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines)). Devuelve 44 px. Toca ADR-119 y necesita el visto bueno de una persona.
 - **Nombres de calle a 13 px** en los estilos oscuros; hoy van a 10. A zoom 16 se ven los mismos. Captura `otra-calles-13px_Noche`.
 - **Buscador:** un botón para borrar, y que se limpie al alejar el mapa.
-- **Tráfico:** está después de diez avisos y de «Ver más».
+- **Tráfico:** está después de diez avisos y de «Ver más»: cinco deslizamientos a 360×640. Ver los 200 avisos cuesta 19 toques en «Ver más».
+
+**Ya está bien:** con movimiento reducido, ni el mapa, ni la hoja, ni las pantallas pasan por posiciones intermedias (390 y 1440). Los filtros a toques rápidos dejan la misma lista que con calma (390, medido a medias).
 
 ## Primeros datos de las otras pantallas
 
@@ -239,15 +248,18 @@ Ver un aviso en el mapa pasa a costar un toque.
 - Inicio es la primera candidata: 4,5 pantallas y 25 textos de 12 px.
 - Con una cuenta nueva, «Antes de seguir» reemplaza Inicio unos segundos después de cargar.
 
-## Qué falta por recorrer
+## Qué quedó sin probar
 
-1. **Mapa, segunda pasada** de lo marcado «una vez»: V2-101, V2-104, V2-105 y el mapa perdido.
-2. **Tiempos y fluidez** con la PC libre, y las cinco primeras mejoras medidas otra vez cuando estén hechas.
-3. **Rama `feat/vs-23-motion-mapa`:** solo se le hace la revisión corta para Ensayo. Falta la completa, en todos los tamaños y estilos.
-4. **Inicio, Reportar, Círculo y Cuenta:** solo están los datos de arriba.
-5. **Fuera de mi alcance aquí:** celular real, app instalada, entrar con Google, Safari, Firefox y lector de pantalla real.
+1. **La rama `feat/vs-23-motion-mapa`, entera.** Lo último que vi fue `eba3151` (00:25). No se compiló ni se abrió. Antes de llevarla a producción conviene pasarle `corta.sh`.
+2. **Mapa, segunda pasada** de lo marcado «una vez»: V2-101, V2-104, V2-105, V2-108 y el mapa que se queda sin avisos.
+3. **Sin aclarar:** con letra 24 a 360×740, catorce deslizamientos no movieron la página; puede que el dedo cayera siempre en el mapa. Y a 360×640 un toque en «Sismos» no cambió la lista; parece un error de la prueba.
+4. **Tiempos y fluidez** con la PC libre.
+5. **Inicio, Reportar, Círculo y Cuenta:** solo están los datos de arriba.
+6. **Fuera de mi alcance aquí:** celular real, app instalada, entrar con Google, Safari, Firefox y lector de pantalla real.
 
 ## Cómo retomarlo
 
 - El banco de pruebas y los servidores de demo viven en una carpeta de la PC de José. **Desde la nube no se ven:** habría que copiarlos a una rama o empezar de nuevo.
-- Biblioteca: `pruebas\m24\mapa.mjs`. Revisión de una versión nueva: `pruebas\m24\ronda2\`. Recorrido de las otras pantallas, ya escrito y sin lanzar: `pruebas\m24\otras\flujo-otras.js`.
+- **Revisión corta de una versión nueva:** compilar en D:, levantar con `levanta24.sh` y correr `pruebas\m24\ronda2\corta.sh <puerto> <etiqueta>`. La línea base de `70bb72e` está en `ronda2\sal-base` y `ronda2\peso-base.txt`. `D:\qa-vecino-seguro\m23a` tiene `8a4923d` extraído, sin compilar.
+- **Las otras pantallas:** `pruebas\m24\otras\flujo-otras.js`, escrito y sin lanzar.
+- **Registros de los cinco recorridos:** `pruebas\m24\parcial3`.
