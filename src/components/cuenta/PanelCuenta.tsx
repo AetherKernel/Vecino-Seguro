@@ -53,7 +53,7 @@ export function PanelCuenta() {
 }
 
 function ContenidoCuenta() {
-  const { identidad, cuenta, misReportes, registro, reiniciarDemo, descargarMisDatos, cargando } =
+  const { identidad, cuenta, misReportes, registro, reiniciarDemo, descargarMisDatos, cargando, sinLista } =
     useApp();
   /** Hasta leer el Círculo del teléfono no se sabe qué se compartió: ni va al archivo ni se promete. */
   const { listo: circuloListo, otorgamientos } = useCirculo();
@@ -159,10 +159,10 @@ function ContenidoCuenta() {
         <section>
           <TituloSeccion>Tu actividad</TituloSeccion>
           <Tarjeta como="div" relleno="ninguno" className="divide-y divide-borde px-4 py-1">
-            <Dato etiqueta="Reportes publicados" valor={misReportes.length} />
+            <Dato etiqueta="Reportes publicados" valor={sinLista ? "—" : misReportes.length} />
             <Dato
               etiqueta="Confirmaciones de otros vecinos"
-              valor={misReportes.reduce((total, r) => total + r.corroboraciones, 0)}
+              valor={sinLista ? "—" : misReportes.reduce((total, r) => total + r.corroboraciones, 0)}
             />
           </Tarjeta>
         </section>
@@ -176,9 +176,15 @@ function ContenidoCuenta() {
 
       <div hidden={parte !== "reportes"} className="space-y-6">
         <section>
-          <TituloSeccion>Tus reportes ({misReportes.length})</TituloSeccion>
+          <TituloSeccion>Tus reportes{sinLista ? "" : ` (${misReportes.length})`}</TituloSeccion>
           {cargando ? (
             <p className="py-6 text-center text-sm text-tenue">Cargando…</p>
+          ) : sinLista && misReportes.length === 0 ? (
+            <div role="alert">
+              <Aviso tono="alerta" icono="alerta">
+                No pudimos cargar tus reportes. Lo intentaremos otra vez en un minuto.
+              </Aviso>
+            </div>
           ) : misReportes.length === 0 ? (
             <Aviso tono="info" icono="reportar">
               {delTelefono.length > 0

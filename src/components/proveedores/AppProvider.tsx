@@ -91,6 +91,8 @@ interface EstadoApp {
   cargando: boolean;
   /** Mensaje cuando no se pudo leer la red de vecinos; null si todo va bien. */
   errorRed: string | null;
+  /** La red no respondio y nunca llego una lista: un cero o un «no hay avisos» seria mentira (V2-092). */
+  sinLista: boolean;
   /** Vuelve a leer los reportes. Lo usa el Circulo con la app oculta (ADR-134). */
   recargarReportes: () => Promise<void>;
   registro: InfoRegistro;
@@ -144,6 +146,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [escalamientos, setEscalamientos] = useState<MapaEscalamientos>({});
   const [cargando, setCargando] = useState(true);
   const [errorRed, setErrorRed] = useState<string | null>(null);
+  const [listaRecibida, setListaRecibida] = useState(false);
   /** Lo aceptado, junto a de quien es: con otra persona en la sesion no vale. */
   const [aceptado, setAceptado] = useState<{
     direccion: string;
@@ -221,6 +224,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             foto && r.id === recienPublicado?.id ? { ...r, evidencia: foto } : r,
           ),
         );
+        setListaRecibida(true);
         setErrorRed(null);
       } else if (!recienPublicado || llegada.orden.mostrada === 0) {
         // Tras publicar, con la lista ya a la vista, un error haria pensar que no se publico.
@@ -494,6 +498,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       reportes,
       cargando,
       errorRed,
+      sinLista: errorRed !== null && !listaRecibida,
       recargarReportes: recargar,
       registro: infoDe(registro),
       misReportes: mios,
@@ -521,6 +526,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     faltaConsentimiento,
     guardarConsentimiento,
     identidad,
+    listaRecibida,
     recargar,
     registro,
     reiniciarDemo,
