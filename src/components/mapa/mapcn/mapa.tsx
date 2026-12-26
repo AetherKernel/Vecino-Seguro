@@ -29,14 +29,22 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useMovimiento } from "@/components/movimiento/ProveedorMovimiento";
 import { Icono } from "@/components/ui/Icono";
 import { cargarMapLibre, type BibliotecaMapa } from "@/lib/mapa/biblioteca";
 import { observarAtribucion } from "@/lib/mapa/atribucion-dom";
 import { controlesEnFila } from "@/lib/mapa/controles";
-import { imagenDeCategoria, LADO_MARCA } from "@/lib/mapa/marcas";
+import {
+  imagenDeCategoria,
+  imagenDeGrupo,
+  LADO_MARCA,
+  RADIOS_GRUPO,
+  type ImagenMarca,
+} from "@/lib/mapa/marcas";
 import { masCercano } from "@/lib/mapa/toque";
 import type { PaletaMapa } from "@/lib/mapa/paleta";
 import { estiloPrecargado, type EstiloResuelto } from "@/lib/mapa/precarga";
+import { crearRelevo, JUEGOS, ponerOpacidad, SIN_AVISOS } from "@/lib/mapa/relevo";
 import {
   recolorearCapa,
   recolorearEstiloMapa,
@@ -44,6 +52,7 @@ import {
   type Json,
 } from "@/lib/mapa/recolorear";
 import { motivoDeFallo, vigilarMapa, type VigilanteMapa } from "@/lib/mapa/vigilante";
+import { DURACION } from "@/lib/movimiento";
 import type { IdCategoria } from "@/lib/tipos";
 
 interface ContextoMapa {
@@ -402,8 +411,6 @@ export function ControlesMapa({ className = "" }: { className?: string }) {
 export interface PropsCapaAgrupada {
   /** FeatureCollection de puntos; cada uno lleva `id` y `categoria` en sus propiedades. */
   datos: GeoJSON.FeatureCollection<GeoJSON.Point>;
-  /** `id` del aviso seleccionado (se dibuja más grande). */
-  seleccionado: string | null;
   /** Colores del estilo activo para el contorno y los grupos, y el fijo de cada categoría. */
   colores: {
     contorno: string;
@@ -414,36 +421,28 @@ export interface PropsCapaAgrupada {
   onAvisoClick: (id: string) => void;
 }
 
-const FUENTE = "avisos";
-const CAPA_GRUPOS = "avisos-grupos";
-const CAPA_CUENTA = "avisos-cuenta";
-const CAPA_PUNTOS = "avisos-puntos";
-/** El punto seleccionado, respecto a los demás. */
-const TAMANO_SELECCIONADO = 1.36;
+/** Lo que se puede tocar, en los dos juegos de capas (relevo.ts). */
+const CAPAS_TOCABLES = JUEGOS.flatMap((juego) => [`${juego}-grupos`, `${juego}-puntos`]);
 /** Margen de toque alrededor del punto: con él llega a 44 px. */
 const MARGEN_TOQUE = (44 - LADO_MARCA) / 2;
 
 const imagenDe = (categoria: string) => `aviso-${categoria}`;
+const imagenDelGrupo = (radio: number) => `grupo-${radio}`;
 
-/** Pone en el mapa la imagen de cada categoría, o la cambia si ya estaba (otro estilo de la app). */
+/** Pone en el mapa la imagen de cada categoría y de cada grupo, o la cambia si ya estaba (otro estilo de la app). */
 function ponerImagenes(mapa: MapLibreGL.Map, colores: PropsCapaAgrupada["colores"]) {
   const densidad = Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio)));
-  for (const [id, color] of Object.entries(colores.categorias) as [IdCategoria, string][]) {
-    const nombre = imagenDe(id);
-    const imagen = imagenDeCategoria(id, color, colores.contorno, densidad);
+  const poner = (nombre: string, imagen: ImagenMarca) => {
     // Cambia de tamaño si la ventana pasó a otra pantalla: se quita y se vuelve a poner.
     if (mapa.hasImage(nombre)) mapa.removeImage(nombre);
     mapa.addImage(nombre, imagen, { pixelRatio: densidad });
+  };
+  for (const [id, color] of Object.entries(colores.categorias) as [IdCategoria, string][]) {
+    poner(imagenDe(id), imagenDeCategoria(id, color, colores.contorno, densidad));
   }
-}
-
-/** Tamaño y orden de los puntos: el seleccionado, más grande y por encima. */
-function segunSeleccion(seleccionado: string | null) {
-  const es = ["==", ["get", "id"], seleccionado ?? ""] as const;
-  return {
-    tamano: ["case", es, TAMANO_SELECCIONADO, 1],
-    orden: ["case", es, 1, 0],
-  } as unknown as Record<"tamano" | "orden", MapLibreGL.ExpressionSpecification>;
+  for (const radio of RADIOS_GRUPO) {
+    poner(imagenDelGrupo(radio), imagenDeGrupo(radio, colores.grupo, colores.contorno, densidad));
+  }
 }
 
 /**
@@ -451,85 +450,94 @@ function segunSeleccion(seleccionado: string | null) {
  * muy juntos se agrupan en un círculo con su cantidad; al tocarlo, el mapa se acerca.
  * Los puntos sueltos llevan el color y el icono de su categoría en una sola imagen (ADR-128):
  * con el icono en otra capa, el de un punto tapado saldría encima del que lo tapa.
+ * Todo está dos veces para poder fundir un filtro con el siguiente (relevo.ts).
  */
-export function CapaAgrupada({ datos, seleccionado, colores, onAvisoClick }: PropsCapaAgrupada) {
+export function CapaAgrupada({ datos, colores, onAvisoClick }: PropsCapaAgrupada) {
   const { mapa, listo } = useMapa();
+  const conMovimiento = useMovimiento();
   const alClick = useRef(onAvisoClick);
   alClick.current = onAvisoClick;
-  const inicial = useRef({ datos, seleccionado, colores });
-  inicial.current = { datos, seleccionado, colores };
+  const inicial = useRef({ datos, colores });
+  inicial.current = { datos, colores };
   /** Con qué colores se hicieron las imágenes de los puntos. */
   const coloresPuestos = useRef(colores);
+  const relevo = useRef<ReturnType<typeof crearRelevo> | null>(null);
 
-  // Fuente y capas: al estar el estilo listo (y de nuevo tras cada cambio de estilo base).
+  // Fuentes y capas: al estar el estilo listo (y de nuevo tras cada cambio de estilo base).
   useEffect(() => {
     if (!mapa || !listo) return;
-    const { datos: d, seleccionado: s, colores: c } = inicial.current;
-    const { tamano, orden } = segunSeleccion(s);
+    const { datos: d, colores: c } = inicial.current;
     ponerImagenes(mapa, c);
     coloresPuestos.current = c;
-    mapa.addSource(FUENTE, {
-      type: "geojson",
-      data: d,
-      cluster: true,
-      clusterMaxZoom: 14,
-      clusterRadius: 44,
-    });
-    mapa.addLayer({
-      id: CAPA_GRUPOS,
-      type: "circle",
-      source: FUENTE,
-      filter: ["has", "point_count"],
-      paint: {
-        "circle-color": c.grupo,
-        "circle-radius": ["step", ["get", "point_count"], 16, 10, 20, 50, 26],
-        "circle-stroke-width": 2,
-        "circle-stroke-color": c.contorno,
-      },
-    });
-    mapa.addLayer({
-      id: CAPA_CUENTA,
-      type: "symbol",
-      source: FUENTE,
-      filter: ["has", "point_count"],
-      layout: {
-        "text-field": ["get", "point_count_abbreviated"],
-        "text-font": ["Noto Sans Bold"],
-        "text-size": 13,
-        "text-allow-overlap": true,
-      },
-      paint: { "text-color": c.textoGrupo },
-    });
-    mapa.addLayer({
-      id: CAPA_PUNTOS,
-      type: "symbol",
-      source: FUENTE,
-      filter: ["!", ["has", "point_count"]],
-      layout: {
-        "icon-image": ["concat", imagenDe(""), ["get", "categoria"]],
-        "icon-size": tamano,
-        "symbol-sort-key": orden,
-        // Un aviso nunca se esconde por chocar con otro ni con un nombre de calle.
-        "icon-allow-overlap": true,
-        "icon-ignore-placement": true,
-      },
-    });
+    for (const juego of JUEGOS) {
+      const aLaVista = juego === JUEGOS[0];
+      mapa.addSource(juego, {
+        type: "geojson",
+        data: aLaVista ? d : SIN_AVISOS,
+        cluster: true,
+        clusterMaxZoom: 14,
+        clusterRadius: 44,
+      });
+      const [chico, mediano, grande] = RADIOS_GRUPO;
+      mapa.addLayer({
+        id: `${juego}-grupos`,
+        type: "symbol",
+        source: juego,
+        filter: ["has", "point_count"],
+        layout: {
+          // El disco es una imagen, no un círculo: así MapLibre lo funde con su número cuando el grupo se
+          // abre. Con dos capas el círculo desaparecía de golpe y el número se quedaba flotando.
+          "icon-image": [
+            "step",
+            ["get", "point_count"],
+            imagenDelGrupo(chico),
+            10,
+            imagenDelGrupo(mediano),
+            50,
+            imagenDelGrupo(grande),
+          ],
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": true,
+          "text-field": ["get", "point_count_abbreviated"],
+          "text-font": ["Noto Sans Bold"],
+          "text-size": 13,
+          "text-allow-overlap": true,
+        },
+        paint: { "text-color": c.textoGrupo },
+      });
+      mapa.addLayer({
+        id: `${juego}-puntos`,
+        type: "symbol",
+        source: juego,
+        filter: ["!", ["has", "point_count"]],
+        layout: {
+          "icon-image": ["concat", imagenDe(""), ["get", "categoria"]],
+          // Un aviso nunca se esconde por chocar con otro ni con un nombre de calle.
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": true,
+        },
+      });
+      if (!aLaVista) ponerOpacidad(mapa, juego, 0, { duration: 0, delay: 0 });
+    }
+    const r = crearRelevo(mapa, d);
+    relevo.current = r;
 
     // Un solo escucha para todo el mapa: atado a la capa de puntos, MapLibre solo avisa si se
     // toca el círculo dibujado, y el margen de toque no servía de nada.
     const alTocar = (e: MapLibreGL.MapMouseEvent) => {
-      const grupo = mapa.queryRenderedFeatures(e.point, { layers: [CAPA_GRUPOS] })[0];
+      const grupo = mapa.queryRenderedFeatures(e.point, { layers: [`${r.visto()}-grupos`] })[0];
       if (grupo) abrirGrupo(grupo);
       else abrirPunto(e);
     };
     const abrirGrupo = (f: MapLibreGL.MapGeoJSONFeature) => {
       const grupoId = f.properties?.cluster_id as number | undefined;
       if (grupoId === undefined) return;
-      const fuente = mapa.getSource(FUENTE) as MapLibreGL.GeoJSONSource;
+      const fuente = mapa.getSource(f.source) as MapLibreGL.GeoJSONSource;
       const centro = (f.geometry as GeoJSON.Point).coordinates as [number, number];
       void fuente.getClusterExpansionZoom(grupoId).then((z) => {
-        // Lo pidió la persona: sin esta marca, la siguiente lectura del GPS devolvía el mapa atrás.
-        mapa.easeTo({ center: centro, zoom: z + 0.01, duration: 400 }, { porUsuario: true });
+        // Medio nivel más: el grupo se abre a mitad de camino y sus avisos se separan mientras el mapa se acerca.
+        // `porUsuario`: sin esta marca, la siguiente lectura del GPS devolvía el mapa atrás.
+        mapa.flyTo({ center: centro, zoom: z + 0.5, duration: 400 }, { porUsuario: true });
       });
     };
     const abrirPunto = (e: MapLibreGL.MapMouseEvent) => {
@@ -539,7 +547,7 @@ export function CapaAgrupada({ datos, seleccionado, colores, onAvisoClick }: Pro
       ];
       const f = masCercano(
         e.point,
-        mapa.queryRenderedFeatures(caja, { layers: [CAPA_PUNTOS] }),
+        mapa.queryRenderedFeatures(caja, { layers: [`${r.visto()}-puntos`] }),
         (p) => mapa.project((p.geometry as GeoJSON.Point).coordinates as [number, number]),
       );
       const avisoId = f?.properties?.id as string | undefined;
@@ -548,51 +556,43 @@ export function CapaAgrupada({ datos, seleccionado, colores, onAvisoClick }: Pro
     const manito = () => void (mapa.getCanvas().style.cursor = "pointer");
     const flecha = () => void (mapa.getCanvas().style.cursor = "");
     mapa.on("click", alTocar);
-    for (const capa of [CAPA_GRUPOS, CAPA_PUNTOS]) {
-      mapa.on("mouseenter", capa, manito);
-      mapa.on("mouseleave", capa, flecha);
-    }
+    mapa.on("mouseenter", CAPAS_TOCABLES, manito);
+    mapa.on("mouseleave", CAPAS_TOCABLES, flecha);
 
     return () => {
+      r.soltar();
       mapa.off("click", alTocar);
-      for (const capa of [CAPA_GRUPOS, CAPA_PUNTOS]) {
-        mapa.off("mouseenter", capa, manito);
-        mapa.off("mouseleave", capa, flecha);
-      }
+      mapa.off("mouseenter", CAPAS_TOCABLES, manito);
+      mapa.off("mouseleave", CAPAS_TOCABLES, flecha);
       try {
-        for (const capa of [CAPA_CUENTA, CAPA_PUNTOS, CAPA_GRUPOS]) {
-          if (mapa.getLayer(capa)) mapa.removeLayer(capa);
+        for (const juego of JUEGOS) {
+          for (const capa of [`${juego}-puntos`, `${juego}-grupos`]) {
+            if (mapa.getLayer(capa)) mapa.removeLayer(capa);
+          }
+          if (mapa.getSource(juego)) mapa.removeSource(juego);
         }
-        if (mapa.getSource(FUENTE)) mapa.removeSource(FUENTE);
       } catch {
         // El mapa ya se está destruyendo.
       }
     };
   }, [mapa, listo]);
 
-  // Datos nuevos (filtros): se reemplazan sin recrear la fuente.
+  // Datos nuevos (filtros): el juego oculto los carga y releva al que se ve.
   useEffect(() => {
     if (!mapa || !listo) return;
-    (mapa.getSource(FUENTE) as MapLibreGL.GeoJSONSource | undefined)?.setData(datos);
-  }, [mapa, listo, datos]);
-
-  useEffect(() => {
-    if (!mapa || !listo || !mapa.getLayer(CAPA_PUNTOS)) return;
-    const { tamano, orden } = segunSeleccion(seleccionado);
-    mapa.setLayoutProperty(CAPA_PUNTOS, "icon-size", tamano);
-    mapa.setLayoutProperty(CAPA_PUNTOS, "symbol-sort-key", orden);
-  }, [mapa, listo, seleccionado]);
+    void relevo.current?.cambiar(datos, conMovimiento ? DURACION.media * 1000 : 0);
+  }, [mapa, listo, datos, conMovimiento]);
 
   // Otro estilo de la app con el mismo mapa base.
   useEffect(() => {
-    if (!mapa || !listo || !mapa.getLayer(CAPA_PUNTOS)) return;
+    if (!mapa || !listo || !mapa.getLayer(`${JUEGOS[0]}-puntos`)) return;
     if (coloresPuestos.current !== colores) {
       coloresPuestos.current = colores;
       ponerImagenes(mapa, colores);
     }
-    mapa.setPaintProperty(CAPA_GRUPOS, "circle-color", colores.grupo);
-    mapa.setPaintProperty(CAPA_GRUPOS, "circle-stroke-color", colores.contorno);
-    mapa.setPaintProperty(CAPA_CUENTA, "text-color", colores.textoGrupo);
+    for (const juego of JUEGOS) {
+      mapa.setPaintProperty(`${juego}-grupos`, "text-color", colores.textoGrupo);
+    }
   }, [mapa, listo, colores]);
 
   return null;

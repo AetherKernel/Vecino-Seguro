@@ -11,7 +11,7 @@ import {
 } from "react";
 import { TRANSICION } from "@/lib/movimiento";
 
-const MENOS_MOVIMIENTO = "(prefers-reduced-motion: reduce)";
+export const MENOS_MOVIMIENTO = "(prefers-reduced-motion: reduce)";
 
 function suscribir(avisar: () => void) {
   const consulta = window.matchMedia(MENOS_MOVIMIENTO);

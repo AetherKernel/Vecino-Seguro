@@ -1,17 +1,29 @@
 "use client";
 
 import type * as MapLibreGL from "maplibre-gl";
-import { useEffect, useMemo, useRef } from "react";
+import { AnimatePresence } from "motion/react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { PuntoElegido } from "@/components/movimiento/PuntoElegido";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { obtenerCategoria } from "@/lib/categorias";
 import { coloresDeCategoria } from "@/lib/estilos/fijos";
-import { avisosAGeoJSON, circulosAGeoJSON, type CirculoEnMapa } from "@/lib/mapa/geojson";
+import { trazarTrayecto } from "@/lib/mapa/camara";
+import {
+  avisosAGeoJSON,
+  circulosAGeoJSON,
+  type CirculoEnMapa,
+  type FeaturePunto,
+  type PropiedadesAviso,
+} from "@/lib/mapa/geojson";
 import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
 import { ORIGEN_MAPA, urlEstiloMapa } from "@/lib/mapa/estilo";
 import { paletaMapa } from "@/lib/mapa/paleta";
+import { DURACION } from "@/lib/movimiento";
 import { coordenadaDeDistrito, listaDistritos } from "@/lib/zonas";
 import type { ContactoEnMapa, PropsMapa } from "./tipos";
 import { CapaAgrupada, CapaDistritos, ControlesMapa, Mapa, useMapa } from "./mapcn/mapa";
+import { useEscritorio } from "./useEscritorio";
 
 /**
  * Mapa con MapLibre GL y un mapa base de OpenFreeMap (ADR-119). Mismo contrato que
@@ -25,18 +37,21 @@ import { CapaAgrupada, CapaDistritos, ControlesMapa, Mapa, useMapa } from "./map
 const CAPA_CIRCULOS = "circulos";
 const FUENTE_CIRCULOS = "circulos-fuente";
 
-/** Vuela al destino cuando cambia, incluso si es el mismo punto (`intento`). */
+/** Lleva el mapa al destino cuando cambia, incluso si es el mismo punto (`intento`). */
 function Seguir({
   lat,
   lng,
   zoom,
   clave,
+  conHoja,
 }: {
   lat: number;
   lng: number;
   zoom: number;
-  /** Cambia cuando la persona pide ir a un sitio (botón, aviso): ahí se vuela. Si no, se salta. */
+  /** Cambia cuando la persona pide ir a un sitio (botón, aviso): ahí se ve el camino. Si no, se salta. */
   clave: string;
+  /** La hoja de detalle va a subir sobre el mapa: el punto queda arriba, donde no lo tape. */
+  conHoja: boolean;
 }) {
   const { mapa } = useMapa();
   const clavePrevia = useRef(clave);
@@ -45,14 +60,24 @@ function Seguir({
     // También en el primer paso: el mapa se crea con el encuadre que había al empezar a
     // descargar, y los avisos o la ubicación pueden haber llegado mientras tanto.
     // Un cambio por datos que llegan tarde (avisos, ubicación) se aplica sin animación, para que
-    // el encuadre final no dependa de cuánto tardó cada cosa; un pedido de la persona vuela.
-    if (clavePrevia.current !== clave) {
-      clavePrevia.current = clave;
-      mapa.flyTo({ center: [lng, lat], zoom, duration: 600 });
-    } else {
-      mapa.jumpTo({ center: [lng, lat], zoom });
+    // el encuadre final no dependa de cuánto tardó cada cosa; en un pedido de la persona se ve el camino.
+    const center: [number, number] = [lng, lat];
+    if (clavePrevia.current === clave) {
+      mapa.jumpTo({ center, zoom });
+      return;
     }
-  }, [mapa, clave, lat, lng, zoom]);
+    clavePrevia.current = clave;
+    const { modo, duration, offset } = trazarTrayecto({
+      mapa: mapa.getContainer().getBoundingClientRect(),
+      altoPantalla: window.innerHeight,
+      destino: mapa.project(center),
+      cambioDeZoom: zoom - mapa.getZoom(),
+      conHoja,
+    });
+    // Con movimiento reducido MapLibre convierte los dos en un salto.
+    if (modo === "volar") mapa.flyTo({ center, zoom, duration, offset });
+    else mapa.easeTo({ center, zoom, duration, offset });
+  }, [mapa, clave, lat, lng, zoom, conHoja]);
   return null;
 }
 
@@ -106,6 +131,40 @@ function CapaCirculos({ circulos }: { circulos: CirculoEnMapa[] }) {
   }, [mapa, listo, datos]);
 
   return null;
+}
+
+/**
+ * El aviso elegido, encima de su punto. No va en la capa: cambiar ahí un solo tamaño rehace todos los puntos y
+ * MapLibre no lo anima. Como marcador lo mueve Motion, sin volver a dibujar el mapa, y se ve aunque su punto
+ * esté dentro de un grupo.
+ */
+function AvisoElegido({ punto, color }: { punto: FeaturePunto<PropiedadesAviso>; color: string }) {
+  const { mapa, lib } = useMapa();
+  const [lng, lat] = punto.geometry.coordinates;
+  // El toque pasa de largo: lo recibe el mapa.
+  const [caja] = useState(() =>
+    Object.assign(document.createElement("div"), { className: "pointer-events-none" }),
+  );
+  // Si se eligió en la lista y el punto está fuera del mapa, el halo espera a que la cámara llegue.
+  const [demora] = useState(() => {
+    if (!mapa) return 0;
+    const { x, y } = mapa.project([lng, lat]);
+    const { clientWidth, clientHeight } = mapa.getContainer();
+    return x > 0 && y > 0 && x < clientWidth && y < clientHeight ? 0 : DURACION.hoja;
+  });
+
+  useEffect(() => {
+    if (!mapa || !lib) return;
+    const marcador = new lib.Marker({ element: caja }).setLngLat([lng, lat]).addTo(mapa);
+    // Debajo de los contactos y de «Tu ubicación», que también son marcadores.
+    mapa.getCanvas().after(caja);
+    return () => void marcador.remove();
+  }, [mapa, lib, caja, lng, lat]);
+
+  return createPortal(
+    <PuntoElegido categoria={punto.properties.categoria} color={color} demora={demora} />,
+    caja,
+  );
 }
 
 /** Marcadores HTML: pocos (contactos del círculo y la persona), así que se dejan como botones accesibles. */
@@ -172,10 +231,15 @@ export default function MapaMapLibre({
   onListo,
 }: PropsMapa) {
   const { estilo } = useEstilo();
+  const escritorio = useEscritorio();
 
   const datos = useMemo(
     () => avisosAGeoJSON(reportes, (id) => obtenerCategoria(id).nombre),
     [reportes],
+  );
+  const elegido = useMemo(
+    () => datos.features.find((f) => f.properties.id === seleccionado),
+    [datos, seleccionado],
   );
 
   const circulos = useMemo<CirculoEnMapa[]>(() => {
@@ -236,15 +300,24 @@ export default function MapaMapLibre({
         lng={centro.lng}
         zoom={zoom}
         clave={`${intento}:${seleccionado ?? ""}`}
+        conHoja={seleccionado !== null && !escritorio}
       />
       <CapaDistritos distritos={distritos} texto={paleta.texto} halo={paleta.halo} />
       <CapaCirculos circulos={circulos} />
       <CapaAgrupada
         datos={datos as unknown as GeoJSON.FeatureCollection<GeoJSON.Point>}
-        seleccionado={seleccionado}
         colores={coloresCapa}
         onAvisoClick={onSeleccionar}
       />
+      <AnimatePresence>
+        {elegido ? (
+          <AvisoElegido
+            key={elegido.properties.id}
+            punto={elegido}
+            color={coloresCapa.categorias[elegido.properties.categoria]}
+          />
+        ) : null}
+      </AnimatePresence>
       <Marcadores contactos={contactos ?? []} posicionUsuario={posicionUsuario} />
       <ControlesMapa className="right-3" />
     </Mapa>

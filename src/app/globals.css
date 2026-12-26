@@ -437,6 +437,32 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   color: var(--color-fondo);
 }
 
+/* El aviso elegido (PuntoElegido.tsx), igual en los dos mapas: el disco de marcas.ts, 1,36 veces más grande,
+   y detrás su halo. */
+.punto-elegido {
+  display: grid;
+  transform: scale(1.36);
+}
+.punto-elegido > span {
+  position: relative;
+  grid-area: 1 / 1;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: currentColor;
+}
+.punto-elegido > :last-child {
+  box-shadow: 0 0 0 2.5px var(--color-fondo);
+}
+/* Centrado con `transform`, que no redondea: el dibujo de «Actividad» es más ancho que el disco. */
+.punto-elegido svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: var(--color-fondo);
+}
+
 /* Contacto del circulo de cuidado (ADR-101, promovido a produccion en ADR-025). */
 .area-toque-contacto {
   display: grid;

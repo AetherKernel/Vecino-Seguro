@@ -2,7 +2,9 @@
 
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { useEffect, useMemo } from "react";
+import { AnimatePresence } from "motion/react";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Circle,
   MapContainer,
@@ -13,11 +15,13 @@ import {
   useMapEvents,
   ZoomControl,
 } from "react-leaflet";
+import { MENOS_MOVIMIENTO } from "@/components/movimiento/ProveedorMovimiento";
+import { PuntoElegido } from "@/components/movimiento/PuntoElegido";
 import { obtenerCategoria } from "@/lib/categorias";
 import { posicionesParaMapa } from "@/lib/geo";
 import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
 import { svgDeCategoria } from "@/lib/mapa/marcas";
-import type { IdCategoria } from "@/lib/tipos";
+import type { Coordenada, IdCategoria } from "@/lib/tipos";
 import type { PropsMapa } from "./tipos";
 
 /**
@@ -31,12 +35,11 @@ import type { PropsMapa } from "./tipos";
 export type { ContactoEnMapa } from "./tipos";
 
 /** Aviso: disco del color de su categoría con su icono, como en el mapa completo (ADR-128). */
-function iconoReporte(categoria: IdCategoria, activo: boolean): L.DivIcon {
+function iconoReporte(categoria: IdCategoria): L.DivIcon {
   const { color } = obtenerCategoria(categoria);
-  const escala = activo ? 1.36 : 1;
   return L.divIcon({
     className: "marcador-reporte",
-    html: `<span style="color:${color};background:${color};transform:scale(${escala})">${svgDeCategoria(categoria)}</span>`,
+    html: `<span style="color:${color};background:${color}">${svgDeCategoria(categoria)}</span>`,
     // 44 px de area de toque (V2-004); el punto visible mide 24.
     iconSize: [44, 44],
     iconAnchor: [22, 22],
@@ -132,17 +135,42 @@ function Seguir({
   lng,
   zoom,
   intento,
+  animar,
 }: {
   lat: number;
   lng: number;
   zoom: number;
   intento: number;
+  animar: boolean;
 }) {
   const map = useMap();
   useEffect(() => {
-    map.flyTo([lat, lng], zoom, { duration: 0.6 });
-  }, [intento, lat, lng, map, zoom]);
+    map.flyTo([lat, lng], zoom, { duration: 0.6, animate: animar });
+  }, [animar, intento, lat, lng, map, zoom]);
   return null;
+}
+
+/** El aviso elegido, encima de su punto y por debajo de los contactos. El toque pasa de largo hasta el punto. */
+function AvisoElegido({ posicion, categoria }: { posicion: Coordenada; categoria: IdCategoria }) {
+  const [caja] = useState(() => document.createElement("div"));
+  const icono = useMemo(
+    () => L.divIcon({ className: "", html: caja, iconSize: [22, 22], iconAnchor: [11, 11] }),
+    [caja],
+  );
+  return (
+    <Marker
+      position={[posicion.lat, posicion.lng]}
+      icon={icono}
+      interactive={false}
+      keyboard={false}
+      zIndexOffset={250}
+    >
+      {createPortal(
+        <PuntoElegido categoria={categoria} color={obtenerCategoria(categoria).color} />,
+        caja,
+      )}
+    </Marker>
+  );
 }
 
 export default function MapaLeaflet({
@@ -162,15 +190,20 @@ export default function MapaLeaflet({
     return reportes.map((reporte) => ({
       reporte,
       posicion: posiciones.get(reporte.id) ?? reporte.coordenada,
-      icono: iconoReporte(reporte.categoria, reporte.id === seleccionado),
+      icono: iconoReporte(reporte.categoria),
     }));
-  }, [reportes, seleccionado]);
+  }, [reportes]);
+  const elegido = marcadores.find(({ reporte }) => reporte.id === seleccionado);
+  // Leaflet no mira esta preferencia por su cuenta; MapLibre sí.
+  const animar = !window.matchMedia(MENOS_MOVIMIENTO).matches;
 
   return (
     <MapContainer
       center={[centro.lat, centro.lng]}
       zoom={zoom}
       zoomControl={false}
+      zoomAnimation={animar}
+      fadeAnimation={animar}
       scrollWheelZoom
       className="mapa-oscuro h-full w-full"
     >
@@ -184,7 +217,7 @@ export default function MapaLeaflet({
       <ZoomControl position="bottomright" zoomInTitle="Acercar el mapa" zoomOutTitle="Alejar el mapa" />
       <AjustarTamano />
       <Encuadre onMover={onMover} />
-      <Seguir lat={centro.lat} lng={centro.lng} zoom={zoom} intento={intento} />
+      <Seguir lat={centro.lat} lng={centro.lng} zoom={zoom} intento={intento} animar={animar} />
 
       {marcadores.map(({ reporte, icono, posicion }) => (
         <Marker
@@ -192,11 +225,18 @@ export default function MapaLeaflet({
           position={[posicion.lat, posicion.lng]}
           icon={icono}
           title={`${obtenerCategoria(reporte.categoria).nombre} en ${reporte.zonaNombre}`}
-          // El elegido, por encima de sus vecinos y por debajo de los contactos.
-          zIndexOffset={reporte.id === seleccionado ? 250 : 0}
           eventHandlers={{ click: () => onSeleccionar(reporte.id) }}
         />
       ))}
+      <AnimatePresence>
+        {elegido ? (
+          <AvisoElegido
+            key={elegido.reporte.id}
+            posicion={elegido.posicion}
+            categoria={elegido.reporte.categoria}
+          />
+        ) : null}
+      </AnimatePresence>
 
       {/* Circulo de cuidado: el radio de aviso se dibuja para que se entienda de un vistazo. */}
       {(contactos ?? []).map((contacto) => (
