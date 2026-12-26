@@ -1,13 +1,15 @@
 "use client";
 
 import { signIn } from "next-auth/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { PreguntaContactosDeAntes } from "@/components/circulo/AvisosDeAntes";
 import { VincularCirculo } from "@/components/circulo/VincularCirculo";
+import { Contador } from "@/components/movimiento/Contador";
+import { ListaViva } from "@/components/movimiento/ListaViva";
 import { focoLibre, ID_MI_CIRCULO, llevarA } from "@/lib/foco-aviso";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
@@ -45,7 +47,7 @@ function BotonLlamar({ telefono }: { telefono: string }) {
   );
 }
 
-function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
+function FichaContacto({ contacto, correr }: { contacto: ContactoCirculo; correr: () => void }) {
   const { reportes } = useApp();
   const { alternarCompartir, cambiarRadio, eliminarContacto } = useCirculo();
   const [abierto, setAbierto] = useState(false);
@@ -129,7 +131,10 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
 
       <button
         type="button"
-        onClick={() => setAbierto(!abierto)}
+        onClick={() => {
+          correr();
+          setAbierto(!abierto);
+        }}
         aria-expanded={abierto}
         className="toque mt-2 flex w-full items-center justify-between gap-2 text-left text-xs text-tenue"
       >
@@ -174,7 +179,10 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
             etiqueta="Quitar del círculo"
             pregunta={`¿Quitar a ${contacto.nombre} de tu círculo? Dejarás de ver dónde está.`}
             etiquetaConfirmar="Sí, quitar"
-            onConfirmar={() => eliminarContacto(contacto.id)}
+            onConfirmar={() => {
+              correr();
+              eliminarContacto(contacto.id);
+            }}
             className="toque w-full rounded-xl border border-alerta text-sm font-medium text-alerta"
           />
         </div>
@@ -343,6 +351,11 @@ export function PanelCirculo() {
     solicitarPermiso,
     reiniciarCirculo,
   } = useCirculo();
+  /**
+   * Se llama en el mismo toque que quita o abre algo: lo de abajo se desliza en vez de saltar (ADR-143).
+   * Al vaciar no: la vista va al título en ese momento y no puede estar moviéndose.
+   */
+  const [corrida, correr] = useReducer((n: number) => n + 1, 0);
   const tocadoEn = useRef<number | null>(null);
   const miCirculo = useRef<HTMLElement>(null);
 
@@ -361,15 +374,17 @@ export function PanelCirculo() {
   if (!habilitado) return <AccesoRequerido />;
 
   return (
-    <div className="space-y-6 px-4">
+    <ListaViva cuando={corrida} className="mx-4 gap-6">
       {avisos.length > 0 ? (
         <section>
-          <TituloSeccion>Avisos ({avisos.length})</TituloSeccion>
-          <div className="space-y-2">
+          <TituloSeccion>
+            Avisos (<Contador valor={avisos.length} />)
+          </TituloSeccion>
+          <ListaViva cuando={corrida}>
             {avisos.map((aviso) => (
               <div
                 key={aviso.clave}
-                className="aparecer rounded-2xl border border-alerta/45 bg-alerta/10 p-4"
+                className="tarjeta rounded-2xl border border-alerta/45 bg-alerta/10 p-4"
                 role="alert"
               >
                 {/* Con letra grande el texto baja de renglón en vez de partir las palabras. */}
@@ -398,7 +413,10 @@ export function PanelCirculo() {
                         </p>
                       )}
                       <Boton
-                        onClick={() => descartarAviso(aviso.clave)}
+                        onClick={() => {
+                          correr();
+                          descartarAviso(aviso.clave);
+                        }}
                         variante="secundario"
                       >
                         Descartar
@@ -408,7 +426,7 @@ export function PanelCirculo() {
                 </div>
               </div>
             ))}
-          </div>
+          </ListaViva>
         </section>
       ) : null}
 
@@ -447,22 +465,23 @@ export function PanelCirculo() {
             ) : null
           }
         >
-          Mi círculo ({contactos.length})
+          Mi círculo (<Contador valor={contactos.length} />)
         </TituloSeccion>
 
         {listo ? <PreguntaContactosDeAntes /> : null}
         {!listo ? (
           <p className="py-6 text-center text-sm text-tenue">Cargando…</p>
-        ) : contactos.length === 0 ? (
-          <Aviso tono="info" icono="personas">
-            Tu círculo está vacío. Agrega a alguien y te avisamos si pasa algo cerca de donde está.
-          </Aviso>
         ) : (
-          <div className="space-y-2">
+          <ListaViva cuando={corrida}>
+            {contactos.length === 0 ? (
+              <Aviso tono="info" icono="personas">
+                Tu círculo está vacío. Agrega a alguien y te avisamos si pasa algo cerca de donde está.
+              </Aviso>
+            ) : null}
             {contactos.map((c) => (
-              <FichaContacto key={c.id} contacto={c} />
+              <FichaContacto key={c.id} contacto={c} correr={correr} />
             ))}
-          </div>
+          </ListaViva>
         )}
       </section>
 
@@ -498,6 +517,6 @@ export function PanelCirculo() {
           />
         </section>
       ) : null}
-    </div>
+    </ListaViva>
   );
 }

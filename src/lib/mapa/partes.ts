@@ -9,3 +9,8 @@ export function textoVerMas(total: number, tope: number, porParte: number): stri
   if (quedan <= 0) return null;
   return quedan <= porParte ? `Ver ${quedan} más` : `Ver ${porParte} más (quedan ${quedan})`;
 }
+
+/** Hasta dónde mostrar para que se vea la fila `indice`, en partes enteras. Nunca menos de lo que ya se ve. */
+export function topeConFila(tope: number, indice: number, porParte: number): number {
+  return Math.max(tope, Math.ceil((indice + 1) / porParte) * porParte);
+}

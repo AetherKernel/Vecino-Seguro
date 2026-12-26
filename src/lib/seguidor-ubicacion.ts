@@ -105,7 +105,11 @@ export function crearSeguidorDeUbicacion({
       cambiar({ estado: "no_soportada" });
       return;
     }
-    if (vigilancia !== null) return;
+    if (vigilancia !== null) {
+      if (actual.estado !== "error") return;
+      // Se pide otra vez después de un fallo: se empieza de nuevo, para que se vea que está buscando (V2-096).
+      aparato.clearWatch(vigilancia);
+    }
     if (actual.estado !== "lista") cambiar({ estado: "buscando" });
     // watchPosition en vez de getCurrentPosition: la posición se mantiene al día mientras la persona
     // camina, que es lo que se espera de «mi ubicación actual».

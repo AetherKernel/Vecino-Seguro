@@ -26,6 +26,9 @@ export function MiZona() {
   const [cambiando, setCambiando] = useState(false);
   const [quiereGps, setQuiereGps] = useState(false);
   const [listo, setListo] = useState(false);
+  /** Solo se funde el resumen que llega después que la pantalla. «Reintentar» nunca. */
+  const [esperaba] = useState(cargando);
+  const entra = esperaba ? "aparecer " : "";
   const distritos = useMemo(() => listaDistritos(), []);
 
   useEffect(() => {
@@ -73,7 +76,8 @@ export function MiZona() {
     [reportes, distrito],
   );
 
-  if (!listo) return <Tarjeta como="div" relleno="ninguno" className="min-h-32" aria-hidden />;
+  // El alto de la pregunta por el distrito, que es lo que ve quien entra por primera vez.
+  if (!listo) return <Tarjeta como="div" relleno="ninguno" className="min-h-56" aria-hidden />;
 
   const elegir = distrito === null || cambiando;
   const fueraDeLima = quiereGps && zonaDelGps !== null && zonaDelGps.distrito === null;
@@ -145,8 +149,9 @@ export function MiZona() {
 
   return (
     <Tarjeta como="div" className="space-y-2">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+      {/* Con letra grande, «Cambiar zona» baja de renglón en vez de partir el nombre del distrito (V2-093). */}
+      <div className="flex flex-wrap items-start justify-between gap-x-3">
+        <div className="min-w-[min(100%,10rem)] flex-1">
           <h3 ref={titulo} tabIndex={-1} className="text-base font-semibold text-texto outline-none">
             Tu zona: {distrito}
           </h3>
@@ -165,7 +170,8 @@ export function MiZona() {
       </div>
 
       {cargando ? (
-        <p className="text-sm text-tenue">Cargando…</p>
+        // Un alto intermedio entre un aviso y ninguno: al llegar, lo de abajo casi no se mueve.
+        <p className="min-h-28 text-sm text-tenue">Cargando…</p>
       ) : sinLista ? (
         <>
           <p key={reintentos} role="alert" className="text-base leading-relaxed text-texto">
@@ -179,7 +185,7 @@ export function MiZona() {
           />
         </>
       ) : (
-        <div className="space-y-1">
+        <div className={`${entra}space-y-1`}>
           {frases.map((frase) => (
             <p key={frase} className="text-base leading-relaxed text-texto">
               {frase}
@@ -189,7 +195,7 @@ export function MiZona() {
       )}
 
       {resumen && resumen.total === 0 && !cargando && !sinLista ? (
-        <p className="text-base leading-relaxed text-suave">
+        <p className={`${entra}text-base leading-relaxed text-suave`}>
           {CONFIG.modoRegistro === "api"
             ? "No hay avisos de vecinos en tu zona en los últimos 7 días."
             : "Hoy solo vemos los avisos guardados en tu teléfono."}{" "}

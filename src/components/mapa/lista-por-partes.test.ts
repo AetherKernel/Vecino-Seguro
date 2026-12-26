@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { textoVerMas } from "@/lib/mapa/partes";
+import { textoVerMas, topeConFila } from "@/lib/mapa/partes";
 import { ListaPorPartes } from "./ListaPorPartes";
 
 const pintar = (n: number) =>
@@ -29,6 +29,16 @@ describe("lista del mapa por partes (V2-056)", () => {
     expect(textoVerMas(13, 10, 10)).toBe("Ver 3 más");
   });
 
+  it("para mostrar una fila de más abajo se abren partes enteras, y nunca se cierra ninguna", () => {
+    expect(topeConFila(10, 0, 10)).toBe(10);
+    expect(topeConFila(10, 9, 10)).toBe(10);
+    expect(topeConFila(10, 10, 10)).toBe(20);
+    expect(topeConFila(10, 137, 10)).toBe(140);
+    expect(topeConFila(30, 4, 10)).toBe(30);
+    // El aviso no está en la lista (otro filtro): no se abre nada.
+    expect(topeConFila(10, -1, 10)).toBe(10);
+  });
+
   it("la pantalla no pinta ninguna lista entera y los sismos tienen su propia vista", () => {
     const f = leer("./MapaReportes.tsx");
     expect(f).not.toMatch(/\{visibles\.map|sismos\.slice/);
@@ -36,7 +46,8 @@ describe("lista del mapa por partes (V2-056)", () => {
     expect(f).toContain("porParte={AVISOS_POR_PARTE}");
     expect(f).toContain("porParte={SISMOS_POR_PARTE}");
     expect(f).toContain('etiqueta="Qué lista ver"');
-    // Otro filtro es otra lista: vuelve a empezar por los primeros.
-    expect(f).toContain("key={`${filtro}-${rango}`}");
+    // Otro filtro vuelve a empezar por los primeros.
+    expect(f).toContain("reinicio={`${filtro}-${rango}-${claveDeOrden(desde)}`}");
+    expect(leer("./ListaPorPartes.tsx")).toContain("parte.reinicio === reinicio ? parte.tope : porParte");
   });
 });

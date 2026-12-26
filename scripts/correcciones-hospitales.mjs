@@ -92,6 +92,12 @@ const POR_CONFIRMAR = {
   "osm-node-5569642261": "Clínica María Huarhua (Villa María del Triunfo): su web hoy lleva a un dominio ajeno y no hay señales de actividad reciente; sin emergencia confirmada. https://www.establecimientosdesalud.info/lima-sur/hospital-clinica-maria-huarhua-eirl-villa-maria-del-triunfo/ (2026-12-24).",
 };
 
+/**
+ * Centros sin camas y de categoría I-3 que la regla general deja fuera y sí reciben urgencias, revisados uno por
+ * uno: ficha y prueba. Hoy no hay ninguno.
+ */
+export const INCLUIDOS = {};
+
 /** Fichas que no pueden aparecer en «hospitales cercanos». */
 export const EXCLUIDOS = {
   ...SIN_EMERGENCIA_CONFIRMADA,
@@ -107,6 +113,29 @@ export const EXCLUIDOS = {
   "osm-way-433817288":
     "Centro Médico Naval repetido: es la ficha renipress-00008266, a unos 340 m. Traía el 207-1600, " +
     "que es de la Dirección de Salud de la Marina y no del hospital (disamar.mil.pe, 2026-12-24).",
+  "osm-way-438039050":
+    "Hospital de la Solidaridad (San Martín de Porres), repetido: su código, 9242, está en BAJA DEFINITIVA. RENIPRESS (2026-11-30).",
+  "renipress-00026299":
+    "Clínica Oncovida (El Agustino): el registro dice 24 horas y los directorios, horario de día; sin emergencia " +
+    "confirmada. https://www.facebook.com/policlinicooncovidasalud/ (2026-12-25).",
+  "renipress-00011849":
+    "Clínica Miraflores S.A.C.: ginecología y fertilidad, y su punto en el registro está a unos 2,6 km de su calle; " +
+    "sin emergencia confirmada. https://www.clinicamiraflores.com.pe (2026-12-25).",
+  "renipress-00032409":
+    "Clínica Álvarez (Surco): su web nombra emergencias sin horario ni fecha; sin emergencia confirmada. " +
+    "https://www.clinicaalvarez.com/ (2026-12-25).",
+  "renipress-00038740":
+    "Euroclínica (Miraflores): cirugía programada, de lunes a sábado de 7:00 a 18:00; sin emergencia confirmada. " +
+    "https://euroclinica.pe/ (2026-12-25).",
+  "renipress-00033237":
+    "Arthromeds (Lince): traumatología; dice 24 horas, pero no que reciba urgencias sin cita; sin emergencia " +
+    "confirmada. https://clinicarthromeds.pe/ (2026-12-25).",
+  "renipress-00034355":
+    "Clínica San Felipe, sede La Molina: ambulatoria y de corta estancia; pendiente de decidir si se muestra. " +
+    "https://acp.org.pe/noticlinicas/clinica-san-felipe-inaugura-nueva-sede-en-la-molina/ (2026-12-25).",
+  "renipress-00016353":
+    "Clínica Monteluz (Puente Piedra): emergencias según su web; pendiente de decidir si se muestra. " +
+    "https://www.lamolina.edu.pe/Academico/Bienestar/Seguro/RED_CLINICAS.pdf (2026-12-25).",
 };
 
 /** Lo mismo por nombre, por si la fuente publica la ficha con otro código. */
@@ -140,9 +169,12 @@ const OTROS_DATOS = {
   // Hay dos Clínica Limatambo en la lista: la de San Isidro (renipress-00009437) y esta, en la Av. Próceres
   // 2701. El nombre dice la sede para que no se confundan (revisión del 2026-12-24, OpenStreetMap y la lista
   // de prestadores SCTR de Pacífico, octubre de 2026).
-  "osm-way-437364307": { nombre: "Clínica Limatambo San Juan de Lurigancho" },
-  // Maison de Santé (osm-way-476226205) se queda con el punto de OpenStreetMap: el del registro cae junto al
-  // Centro Médico Naval, a unos 6 km de la clínica (revisión del 2026-12-24).
+  "renipress-00009090": { nombre: "Clínica Limatambo San Juan de Lurigancho", lat: -11.98641, lon: -77.008074 },
+  // Maison de Santé: el punto es el de OpenStreetMap (way 476226205). El del registro cae junto al Centro Médico
+  // Naval, a unos 6 km de la clínica (revisión del 2026-12-24).
+  "renipress-00008281": { nombre: "Clínica Maison de Santé de Lima", lat: -12.057463, lon: -77.033902 },
+  // La Luz: el registro no trae punto; es el de OpenStreetMap (node 6652462590).
+  "renipress-00011087": { nombre: "Clínica La Luz", lat: -12.076278, lon: -77.035938 },
   // RENIPRESS lo ubica en Av. Rímac, San Juan de Lurigancho, pero su dirección es el pasaje San
   // Germán (Rímac). El edificio está en OpenStreetMap (way 391950856, operador: Policía Nacional
   // del Perú) y el Centro Materno Infantil Rímac, de la misma calle, queda a 95 m de ese punto.

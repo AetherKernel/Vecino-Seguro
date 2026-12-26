@@ -44,7 +44,10 @@ describe("Mapa: la ubicación bloqueada explica qué hacer (V1-002)", () => {
   it("al tocar el pin o la píldora con el permiso denegado, muestra los pasos", () => {
     const fuente = leer("./mapa/MapaReportes.tsx");
     expect(fuente).toContain('estadoUbicacion === "denegada"');
-    expect(fuente).toContain("PASOS_PARA_ACTIVAR_UBICACION");
+    expect(leer("./mapa/AvisoUbicacion.tsx")).toContain("PASOS_PARA_ACTIVAR_UBICACION");
+    // Junto al botón que se tocó y, si el mapa falló, debajo de él (V2-098).
+    expect(fuente).toContain("{!falloBase ? avisoUbicacion : null}");
+    expect(fuente).toContain("{falloBase ? avisoUbicacion : null}");
   });
 
   it("también si la rechaza en ese momento: con el mapa caído no hay píldora que lo diga", () => {
@@ -89,6 +92,13 @@ describe("Accesibilidad, confirmaciones y honestidad (grupos C y D de QA)", () =
     const f = leer("./reportar/FlujoReporte.tsx");
     expect(f).toContain('document.getElementById("paso-reporte")');
     expect(f).toContain('id="paso-reporte"');
+    // La página no salta si el comienzo del paso ya se ve; si quedó más arriba, sube hasta él.
+    expect(f).toMatch(
+      /nuevo\?\.focus\(\{ preventScroll: true \}\);[\s\S]{0,200}nuevo\?\.firstElementChild\?\.scrollIntoView\(\{ block: "nearest" \}\);/,
+    );
+    expect(leer("../app/globals.css")).toContain(
+      "#paso-reporte > :first-child {\n  scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 1rem);",
+    );
   });
 
   it("las acciones que no se deshacen piden confirmación (V1-012)", () => {
@@ -327,6 +337,8 @@ describe("Restos de la tanda 1 de v2 (V2-004, 009 a 013, 015, 019, 020)", () => 
 
   it("el enlace de tráfico sigue al distrito buscado en el mapa (V2-012)", () => {
     expect(leer("./mapa/BotonTrafico.tsx")).toContain("centroBuscado ??");
+    // Y al volver a «Mi ubicación» deja de ser el buscado (V2-108): sale de la misma referencia que ordena la lista.
+    expect(leer("./mapa/MapaReportes.tsx")).toContain('referencia?.de === "distrito" ? coordenadaDeDistrito(');
   });
 
   it("el aviso de notificaciones bloqueadas es informativo, no una alarma (V2-009)", () => {
@@ -477,7 +489,7 @@ describe("QA de la integración a006af1 (V2-040 a V2-044)", () => {
   it("los chips de categoría dicen cuál está activo, también «Todo» (V2-041)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
     // `aria-pressed` lo pone GrupoChips en cada opción (`ui/controles.test.ts` lo comprueba al dibujarlo).
-    expect(f).toMatch(/\{ valor: "todo", texto: conMarca\(filtro === null, `Todo\$\{conteo\(/);
+    expect(f).toContain('{ valor: "todo", texto: "Todo", cuenta: conteo(totales.todo) }');
     expect(f).toContain('valor={filtro ?? "todo"}');
     expect(f).toContain("alQuitar={() => setFiltro(null)}");
   });
@@ -576,9 +588,10 @@ describe("QA sobre la integración del 24 de diciembre", () => {
 
   it("el filtro elegido lleva un visto y no va en azul: «info» queda para lo pendiente (C9, ADR-128)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
-    expect(f).not.toContain('tono="info"\n              desplaza');
-    expect(f.match(/texto: conMarca\(/g)).toHaveLength(3);
-    expect(f).toMatch(/const conMarca = [\s\S]{0,120}nombre="check"/);
+    // Los dos grupos que van sobre el mapa; el visto lo dibuja GrupoChips (`ui/controles.test.ts`).
+    expect(f.match(/\n +visto\n +desplaza\n/g)).toHaveLength(2);
+    expect(f.match(/\n +desplaza\n/g)).toHaveLength(2);
+    for (const grupo of f.match(/<GrupoChips[\s\S]*?\n +\/>/g) ?? []) expect(grupo).not.toContain("tono=");
     expect(leer("./inicio/UltimoSismo.tsx")).not.toContain("text-info");
     expect(leer("./circulo/PanelCirculo.tsx")).not.toContain("border-info/40");
     expect(leer("./arquitectura/PanelArquitectura.tsx").match(/text-info/g)).toHaveLength(1);
@@ -619,8 +632,9 @@ describe("QA sobre la integración del 24 de diciembre", () => {
 
   it("en el panel de escritorio, otra lista u otro filtro empiezan arriba", () => {
     const f = leer("./mapa/MapaReportes.tsx");
-    expect(f).toMatch(/cajaLista\.current\?\.scrollTo\(0, 0\);\s*\}, \[filtro, lista, rango\]\);/);
-    expect(f).toContain('<div ref={cajaLista} className="lg:relative');
+    expect(f).toMatch(/cajaLista\.current\?\.scrollTo\(0, 0\);\s*\}, \[queLista\]\);/);
+    expect(f).toContain("const queLista = `${filtro}-${lista}-${rango}-${claveDeOrden(desde)}`;");
+    expect(f).toMatch(/ref=\{cajaLista\}\s+layoutScroll\s+className="lg:relative /);
   });
 
   it("en el mapa ligero arrastrar cuenta como mover el mapa; un cambio de zoom, no", () => {
@@ -664,7 +678,7 @@ describe("QA sobre la integración del 24 de diciembre", () => {
     // El detalle se cierra en los dos casos: con la posición ya conocida y al pedirla.
     expect(ubicarme.indexOf("setSeleccionado(null)")).toBeLessThan(ubicarme.indexOf("if (posicionUsuario)"));
     expect(ubicarme).toMatch(/pendiente\.current = true;\s*solicitar\(\);/);
-    expect(f).toMatch(/if \(!posicionUsuario \|\| !pendiente\.current\) return;[\s\S]{0,160}setVista\(\{ centro: posicionUsuario, zoom: 15 \}\)/);
+    expect(f).toMatch(/if \(!posicionUsuario \|\| !pendiente\.current\) return;[\s\S]{0,160}irAMi\(posicionUsuario\)/);
     // Lo cancela lo que la persona hace después, no un vuelo de la propia pantalla.
     expect(f).toContain("if (porUsuario === true) pendiente.current = false;");
     expect(f).toMatch(/const irADistrito = [^\n]*\n\s*pendiente\.current = false;/);
@@ -673,7 +687,10 @@ describe("QA sobre la integración del 24 de diciembre", () => {
 
   it("«Ver en el mapa» tras publicar no fija el distrito, y la dirección no lleva coordenadas", () => {
     expect(leer("./reportar/FlujoReporte.tsx")).toContain('href="/mapa?vista=red"');
-    expect(leer("./mapa/MapaReportes.tsx")).toContain("verLaRed ? null : leerZonaElegida()");
+    // Qué encuadre sale de cada caso lo prueba src/lib/mapa/memoria.test.ts.
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f).toContain('get("vista") === "red"');
+    expect(f).toContain("comoAbreElMapa(leerMemoriaMapa(), { verLaRed, distrito, centroDistrito, yo })");
   });
 
   it("el error de la red se dice también con la lista de sismos abierta", () => {
@@ -700,7 +717,7 @@ describe("Mejoras de QA para Ensayo (V2-054, V2-059 a V2-063)", () => {
   });
 
   it("el mapa se abre en el distrito elegido en Inicio", () => {
-    expect(leer("./mapa/MapaReportes.tsx")).toMatch(/leerZonaElegida\(\);[\s\S]{0,200}setVista\(\{ centro: centroDistrito/);
+    expect(leer("./mapa/MapaReportes.tsx")).toMatch(/leerZonaElegida\(\);[\s\S]{0,300}setVista\(abre\.vista\)/);
   });
 
   it("Cuenta va en cuatro partes; al cambiar se ocultan, no se pierden (V2-059)", () => {

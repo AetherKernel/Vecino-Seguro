@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import * as m from "motion/react-m";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AccesoRapido } from "@/components/inicio/AccesoRapido";
+import { Relevo } from "@/components/movimiento/Relevo";
 import { PieLegal } from "@/components/navegacion/PieLegal";
 import { RedesSociales } from "@/components/promocion/RedesSociales";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
@@ -22,8 +24,31 @@ import { CATEGORIAS } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import { estadoDeContacto, reporteMasCercano } from "@/lib/circulo";
 import { conexionLenta } from "@/lib/mapa/conexion";
-import { encuadreInicial, fijarEncuadre, SIN_DATOS_ENCUADRE } from "@/lib/mapa/encuadre";
+import {
+  encuadreInicial,
+  fijarEncuadre,
+  MARGEN_AMPLIO_M,
+  SIN_DATOS_ENCUADRE,
+  zoomParaMargen,
+  type Encuadre,
+} from "@/lib/mapa/encuadre";
 import { filtrarAvisos, RANGOS_FECHA, type IdRango } from "@/lib/mapa/filtros";
+import {
+  comoAbreElMapa,
+  guardarMemoriaMapa,
+  leerMemoriaMapa,
+  MAPA_NUEVO,
+  ZOOM_DISTRITO,
+} from "@/lib/mapa/memoria";
+import {
+  claveDeOrden,
+  desdeTi,
+  enCientos,
+  ordenarAvisos,
+  textoDeOrden,
+  type OrdenLista,
+  type Referencia,
+} from "@/lib/mapa/orden";
 import { paletaMapa } from "@/lib/mapa/paleta";
 import { AVISOS_POR_PARTE, SISMOS_POR_PARTE } from "@/lib/mapa/partes";
 import { urlEstiloMapa } from "@/lib/mapa/estilo";
@@ -33,12 +58,12 @@ import { textoFalloMapa, textoSinAvisos } from "@/lib/mapa/textos";
 import { soportaWebGL2 } from "@/lib/mapa/webgl";
 import { DetalleEnPanel, HojaDetalle } from "@/components/reportes/HojaDetalleBajoDemanda";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
+import { AvisoUbicacion } from "./AvisoUbicacion";
 import { BotonTrafico } from "./BotonTrafico";
 import { EstadoVacio } from "./EstadoVacio";
 import { ListaPorPartes } from "./ListaPorPartes";
 import type { ContactoEnMapa, PropsMapa } from "./tipos";
 import { useEscritorio } from "./useEscritorio";
-import { PASOS_PARA_ACTIVAR_UBICACION } from "@/lib/circulo-compartir";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 import { textoSinSismos } from "@/lib/sismos-oficiales";
 import { leerZonaElegida } from "@/lib/zona-elegida";
@@ -117,6 +142,8 @@ const BuscarDistrito = bajoDemanda(
     ),
   },
 );
+/** Es lo más caro de volver a dibujar de esta pantalla, y no cambia con los filtros. */
+const Buscador = memo(BuscarDistrito);
 const opcionesMapa = {
   cargando: CargandoMapa,
   fallo: (_props: unknown, { reintentar, fallos, probando }: FalloDeCarga) => (
@@ -132,16 +159,28 @@ const MapaLeaflet = bajoDemanda<PropsMapa>(
   opcionesMapa,
 );
 
-/** El filtro elegido lleva un visto además del color, igual en las fechas y en las categorías. */
-const conMarca = (elegido: boolean, texto: string): ReactNode =>
-  elegido ? (
-    <>
-      <Icono nombre="check" className="mr-1 h-3.5 w-3.5 shrink-0" />
-      {texto}
-    </>
-  ) : (
-    texto
-  );
+/**
+ * La fila de un aviso. Con `memo`, al filtrar solo se dibujan las que entran, y al abrir uno, la que se
+ * marca y la que deja de estarlo. `minuto` no se lee: al cambiar la vuelve a dibujar, para que «hace 5 min»
+ * no se quede viejo.
+ */
+const FilaAviso = memo(function FilaAviso({
+  reporte,
+  activo,
+  distancia,
+  onAbrir,
+}: {
+  reporte: Reporte;
+  activo: boolean;
+  distancia: string | undefined;
+  onAbrir: (id: string) => void;
+  minuto: number;
+}) {
+  return <TarjetaReporte reporte={reporte} activo={activo} distancia={distancia} onClick={() => onAbrir(reporte.id)} />;
+});
+
+/** Cuánto se acerca el mapa al aviso que se abre: donde los de su esquina ya no van en un grupo (`clusterMaxZoom`). */
+const ZOOM_AVISO = 17;
 
 /**
  * En el teléfono va una cosa debajo de otra. Desde 1024 px, el mapa a la izquierda a todo el alto y a
@@ -151,15 +190,22 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const escritorio = useEscritorio();
   const { reportes, cargando, errorRed, sinLista } = useApp();
   const { contactos } = useCirculo();
-  const [filtro, setFiltro] = useState<IdCategoria | null>(null);
-  const [rango, setRango] = useState<IdRango>("todo");
+  // Al volver de otra pantalla, lo que se estaba mirando (ADR-145). Recién abierta la app no hay nada.
+  const [recordado] = useState(() => leerMemoriaMapa() ?? MAPA_NUEVO);
+  const [filtro, setFiltro] = useState<IdCategoria | null>(recordado.filtro);
+  const [rango, setRango] = useState<IdRango>(recordado.rango);
   const [seleccionado, setSeleccionado] = useState<string | null>(null);
+  /** El aviso de la fila que se señala con el ratón o el teclado: el mapa le pone un anillo. */
+  const [senalado, setSenalado] = useState<string | null>(null);
   /** Qué lista se ve. Los sismos tienen la suya: debajo de los avisos no se llegaba (V2-056). */
-  const [lista, setLista] = useState<"avisos" | "sismos">("avisos");
+  const [lista, setLista] = useState<"avisos" | "sismos">(recordado.lista);
+  const [orden, setOrden] = useState<OrdenLista>(recordado.orden);
+  /** Desde dónde se ordena «cerca»: donde estaba la persona al pedirlo, o el distrito. No sigue al GPS. */
+  const [referencia, setReferencia] = useState<Referencia | null>(recordado.referencia);
   // Sismos oficiales del IGP (ADR-042): visibles sin cuenta, con su mapa de intensidad.
   const sismos = useSismosOficiales();
   /** Ultimo encuadre que dejo el usuario. Se respeta al cerrar la hoja o cambiar filtro. */
-  const [vista, setVista] = useState<{ centro: Coordenada; zoom: number } | null>(null);
+  const [vista, setVista] = useState<Encuadre | null>(recordado.vista);
   /** Se incrementa en cada toque para poder repetir el vuelo al mismo punto. */
   const [intento, setIntento] = useState(0);
   /**
@@ -181,12 +227,6 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     const lenta = conWebGL && conexionLenta();
     setLigeroPorRed(lenta);
     setMotor(conWebGL && !lenta ? "maplibre" : "leaflet");
-    // Quien ya eligió su distrito en Inicio abre el mapa ahí; el botón redondo lleva a su ubicación.
-    // Salvo tras publicar («Ver en el mapa»): el aviso nuevo puede estar en otro distrito.
-    const verLaRed = new URLSearchParams(window.location.search).get("vista") === "red";
-    const distrito = verLaRed ? null : leerZonaElegida();
-    const centroDistrito = distrito ? coordenadaDeDistrito(distrito) : null;
-    if (centroDistrito) setVista({ centro: centroDistrito, zoom: 13 });
     // Mientras baja la biblioteca del mapa, ya se pide el estilo (ADR-119).
     if (conWebGL && !lenta) {
       precalentarEstilo(urlEstiloMapa(estilo.mapaBase));
@@ -196,6 +236,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const recuadro = useRef<HTMLDivElement>(null);
+  const filtros = useRef<HTMLDivElement>(null);
   const abrirMapaCompleto = () => {
     // El botón desaparece al tocarlo: el foco pasa al mapa que se pidió (V2-084).
     recuadro.current?.focus({ preventScroll: true });
@@ -228,8 +269,13 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     () => filtrarAvisos(reportes, { categoria: filtro, rango }, Date.now()),
     [filtro, rango, reportes],
   );
+  /** El mapa recibe `visibles`, que no cambia de orden: así no se vuelve a dibujar. */
+  const enOrden = useMemo(
+    () => ordenarAvisos(visibles, orden === "cerca" ? referencia : null).map((a) => ({ id: a.reporte.id, ...a })),
+    [orden, referencia, visibles],
+  );
   /** Mientras la lista no llega, o si nunca llegó, un 0 sería mentira (R-48). */
-  const conteo = (n: number) => (cargando || sinLista ? "" : ` (${n})`);
+  const conteo = (n: number) => (cargando || sinLista ? undefined : n);
 
   // Si el aviso abierto deja de llegar (se ocultó con esta denuncia, V2-082), la ficha sigue con su
   // última copia hasta que la persona la cierre: ahí se dice qué pasó.
@@ -245,12 +291,76 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const cerrarDetalle = () => setSeleccionado((actual) => (actual === detalle?.id ? null : actual));
   /** En escritorio el detalle tapa la lista: sigue ahí, con su desplazamiento, pero no se puede tocar. */
   const tapado = escritorio && detalle !== null;
+  /** El último que se abrió: su fila sigue marcada al cerrarlo, para saber cuál se estaba viendo. */
+  const marcado = seleccionado ?? copia?.id ?? null;
 
   /** Otra lista u otro filtro empiezan arriba: el panel de escritorio conservaba el desplazamiento. */
   const cajaLista = useRef<HTMLDivElement>(null);
+  const desde = orden === "cerca" ? referencia : null;
+  const queLista = `${filtro}-${lista}-${rango}-${claveDeOrden(desde)}`;
+  const listaPrevia = useRef(queLista);
   useLayoutEffect(() => {
+    if (listaPrevia.current === queLista) return;
+    listaPrevia.current = queLista;
     cajaLista.current?.scrollTo(0, 0);
-  }, [filtro, lista, rango]);
+  }, [queLista]);
+
+  /** Cuántas filas se ven de cada lista. */
+  const filas = useRef({ ...recordado.filas });
+  const alCambiarFilas = useMemo(
+    () => ({
+      avisos: (n: number) => void (filas.current.avisos = n),
+      sismos: (n: number) => void (filas.current.sismos = n),
+    }),
+    [],
+  );
+  const alEntrar = useRef(posicionUsuario && desdeTi(posicionUsuario, precisionM));
+  useLayoutEffect(() => {
+    // Quien ya eligió su distrito en Inicio abre el mapa ahí; el botón redondo lleva a su ubicación.
+    // Salvo tras publicar («Ver en el mapa»): el aviso nuevo puede estar en otro distrito.
+    const verLaRed = new URLSearchParams(window.location.search).get("vista") === "red";
+    const distrito = leerZonaElegida();
+    const centroDistrito = distrito ? coordenadaDeDistrito(distrito) : null;
+    const yo = alEntrar.current;
+    const abre = comoAbreElMapa(leerMemoriaMapa(), { verLaRed, distrito, centroDistrito, yo });
+    guardarMemoriaMapa(abre);
+    setVista(abre.vista);
+    setFiltro(abre.filtro);
+    setRango(abre.rango);
+    setLista(abre.lista);
+    setOrden(abre.orden);
+    setReferencia(abre.referencia);
+
+    const panel = cajaLista.current;
+    const cuantas = filas.current;
+    // En el siguiente cuadro, antes de que se vea: al cambiar de pantalla la app sube la página.
+    const cuadro = requestAnimationFrame(() => {
+      const d = abre.desplazamiento;
+      if (d.pagina > 0) window.scrollTo({ top: d.pagina, behavior: "instant" });
+      if (d.panel > 0) panel?.scrollTo({ top: d.panel, behavior: "instant" });
+    });
+    return () => {
+      cancelAnimationFrame(cuadro);
+      // Aquí la pantalla todavía está puesta: es el último momento en que se puede medir.
+      guardarMemoriaMapa({
+        filas: { ...cuantas },
+        desplazamiento: { pagina: window.scrollY, panel: panel?.scrollTop ?? 0 },
+      });
+    };
+  }, []);
+  // En escritorio, al cerrar el detalle la lista vuelve con esa fila a la vista: pudo abrirse desde el
+  // mapa. En el teléfono no: la persona sigue mirando el mapa y la página no se mueve sola.
+  useLayoutEffect(() => {
+    if (tapado || !escritorio || !marcado) return;
+    cajaLista.current?.querySelector(`[data-fila="${CSS.escape(marcado)}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [escritorio, marcado, tapado]);
+
+  const recienAbierto = useRef(true);
+  useEffect(() => {
+    // La primera vez los valores aún son los de antes de decidir cómo abre: guardarlos lo borraría.
+    if (recienAbierto.current) recienAbierto.current = false;
+    else guardarMemoriaMapa({ filtro, rango, lista, orden, referencia, vista });
+  }, [filtro, lista, orden, rango, referencia, vista]);
 
   // Contactos que estan compartiendo ubicacion, con su radio de aviso.
   const contactosEnMapa = useMemo<ContactoEnMapa[]>(() => {
@@ -287,47 +397,80 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     return inicial.centro;
   }, [detalle, inicial, vista]);
 
-  const zoom = detalle ? 16 : (vista?.zoom ?? inicial.zoom);
+  const zoom = detalle ? ZOOM_AVISO : (vista?.zoom ?? inicial.zoom);
 
   /** Pidió ver su ubicación y todavía no se conoce: el mapa va a ella en cuanto llegue. */
   const pendiente = useRef(false);
+  const irAMi = useCallback((punto: Coordenada) => {
+    const caja = filtros.current?.parentElement;
+    const lado = caja ? Math.min(caja.clientWidth, caja.clientHeight - filtros.current!.offsetHeight - 36) : 200;
+    setVista({ centro: punto, zoom: zoomParaMargen(precisionM, punto.lat, lado) });
+    setReferencia(desdeTi(punto, precisionM));
+    setOrden("cerca");
+  }, [precisionM]);
   const ubicarme = () => {
     // Si ya se conoce la posicion, centrar. Si no, pedir el permiso — que exige
     // este gesto del usuario para que el navegador no lo bloquee de entrada.
     setIntento((n) => n + 1);
     setSeleccionado(null);
     if (posicionUsuario) {
-      setVista({ centro: posicionUsuario, zoom: 15 });
+      irAMi(posicionUsuario);
       return;
     }
     pendiente.current = true;
     solicitar();
     setAyudaBloqueo(true);
   };
+  /** Se explica a quien la pidió, no a quien solo entró a mirar. */
+  const problemaUbicacion =
+    ayudaBloqueo && estadoUbicacion === "denegada" && !posicionUsuario
+      ? "bloqueada"
+      : ayudaBloqueo && estadoUbicacion === "error" && !posicionUsuario
+        ? "sin_lectura"
+        : null;
+  const avisoUbicacion = problemaUbicacion ? (
+    <AvisoUbicacion
+      problema={problemaUbicacion}
+      suelto={falloBase}
+      onReintentar={() => {
+        recuadro.current?.focus({ preventScroll: true });
+        ubicarme();
+      }}
+      onCerrar={() => {
+        recuadro.current?.focus({ preventScroll: true });
+        setAyudaBloqueo(false);
+      }}
+    />
+  ) : null;
   useEffect(() => {
     if (estadoUbicacion === "denegada") pendiente.current = false;
     if (!posicionUsuario || !pendiente.current) return;
     pendiente.current = false;
     setSeleccionado(null);
     setIntento((n) => n + 1);
-    setVista({ centro: posicionUsuario, zoom: 15 });
-  }, [estadoUbicacion, posicionUsuario]);
+    irAMi(posicionUsuario);
+  }, [estadoUbicacion, irAMi, posicionUsuario]);
   /** Abrir un aviso, buscar un distrito o mover el mapa a mano deja atrás ese pedido. */
-  const abrirAviso = (id: string) => {
+  const losReportes = useRef(reportes);
+  losReportes.current = reportes;
+  const abrirAviso = useCallback((id: string) => {
     pendiente.current = false;
     setSeleccionado(id);
-  };
+    setSenalado(null);
+    // Al cerrarlo, el mapa se queda donde está el aviso, que sigue marcado (ADR-145).
+    const aviso = losReportes.current.find((r) => r.id === id);
+    if (aviso) setVista({ centro: aviso.coordenada, zoom: ZOOM_AVISO });
+  }, []);
 
   /** El buscador lleva el mapa al distrito elegido, con el mismo vuelo que «Mi ubicación». */
-  /** El distrito que se buscó aquí: el enlace de tráfico va a ese centro, no al de Lima (V2-012). */
-  const [centroBuscado, setCentroBuscado] = useState<Coordenada | null>(null);
-  const irADistrito = (_distrito: string, centroDistrito: Coordenada) => {
+  const irADistrito = useCallback((distrito: string, centroDistrito: Coordenada) => {
     pendiente.current = false;
-    setCentroBuscado(centroDistrito);
     setIntento((n) => n + 1);
     setSeleccionado(null);
-    setVista({ centro: centroDistrito, zoom: 13 });
-  };
+    setVista({ centro: centroDistrito, zoom: ZOOM_DISTRITO });
+    setReferencia({ de: "distrito", nombre: distrito });
+    setOrden("cerca");
+  }, []);
 
   return (
     <div
@@ -337,7 +480,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
       <div inert={tapado} className="lg:col-start-2 lg:row-start-1">
         {encabezado}
         <div className="px-4 pb-3">
-          <BuscarDistrito onElegir={irADistrito} />
+          <Buscador onElegir={irADistrito} />
         </div>
         {/* El mapa se dibuja en un canvas: los avisos, completos, están en la lista (V2-014). */}
         <a
@@ -380,6 +523,9 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                 centro,
                 zoom,
                 seleccionado,
+                marcado,
+                senalado: lista === "avisos" ? senalado : null,
+                filtros,
                 posicionUsuario,
                 contactos: contactosEnMapa,
                 precisionUsuarioM: precisionM,
@@ -417,17 +563,17 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             a 320 px los chips median 430 px y no habia forma de arrastrar para alcanzar el
             ultimo: el filtro de sismos era inaccesible.
           */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 z-[1100] flex flex-col gap-1.5 px-3 py-3 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:py-2">
+          <div
+            ref={filtros}
+            className="pointer-events-none absolute inset-x-0 top-0 z-[1100] flex flex-col gap-1.5 px-3 py-3 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:py-2"
+          >
             {/* Fila 2 (ADR-043): el rango de fechas, debajo del tipo de hallazgo. */}
             <GrupoChips
               etiqueta="Desde cuándo"
-              opciones={RANGOS_FECHA.map((r) => ({
-                valor: r.id,
-                texto: conMarca(r.id === rango, r.etiqueta),
-                nombre: r.nombre,
-              }))}
+              opciones={RANGOS_FECHA.map((r) => ({ valor: r.id, texto: r.etiqueta, nombre: r.nombre }))}
               valor={rango}
               onCambio={setRango}
+              visto
               desplaza
               className="pointer-events-auto order-2 [@media(max-height:500px)]:flex-1"
             />
@@ -435,24 +581,19 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             <GrupoChips<IdCategoria | "todo">
               etiqueta="Qué se muestra"
               opciones={[
-                { valor: "todo", texto: conMarca(filtro === null, `Todo${conteo(totales.todo)}`) },
-                ...CATEGORIAS.map((c) => {
-                  const total = conteo(totales[c.id]);
-                  return {
-                    valor: c.id,
-                    texto: conMarca(
-                      filtro === c.id,
-                      `${c.id === "sismo_sentido" ? "Sentido" : c.nombre.split(" ")[0]}${total}`,
-                    ),
-                    nombre:
-                      c.id === "sismo_sentido" ? `Sismos sentidos por vecinos${total}` : undefined,
-                    categoria: { color: c.color, icono: c.icono },
-                  };
-                }),
+                { valor: "todo", texto: "Todo", cuenta: conteo(totales.todo) },
+                ...CATEGORIAS.map((c) => ({
+                  valor: c.id,
+                  texto: c.id === "sismo_sentido" ? "Sentido" : (c.nombre.split(" ")[0] ?? c.nombre),
+                  cuenta: conteo(totales[c.id]),
+                  nombre: c.id === "sismo_sentido" ? "Sismos sentidos por vecinos" : undefined,
+                  categoria: { color: c.color, icono: c.icono },
+                })),
               ]}
               valor={filtro ?? "todo"}
               onCambio={(v) => setFiltro(v === "todo" ? null : v)}
               alQuitar={() => setFiltro(null)}
+              visto
               desplaza
               className="pointer-events-auto order-1 [@media(max-height:500px)]:flex-1"
             />
@@ -481,7 +622,15 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             />
           </button>
 
-          {!posicionUsuario && estadoUbicacion !== "no_soportada" ? (
+          {!falloBase ? avisoUbicacion : null}
+
+          {posicionUsuario && precisionM !== null && precisionM > MARGEN_AMPLIO_M ? (
+            <p className="chip-ubicacion pointer-events-none absolute bottom-9 left-3 z-[1100] max-w-[calc(100%-2.5rem-136px)] rounded-[22px] border border-borde bg-superficie px-3.5 py-1.5 text-center text-xs font-medium leading-tight text-suave shadow-lg">
+              Ubicación aproximada: puede fallar por unos {enCientos(precisionM)}
+            </p>
+          ) : null}
+
+          {!posicionUsuario && !avisoUbicacion && estadoUbicacion !== "no_soportada" ? (
             <button
               type="button"
               onClick={ubicarme}
@@ -513,23 +662,13 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
       </div>
 
       <div inert={tapado} className="flex min-h-0 flex-col lg:col-start-2 lg:row-start-2">
-        {ayudaBloqueo && estadoUbicacion === "denegada" && !posicionUsuario ? (
-          <div className="px-4 pt-3" role="status">
-            <Aviso tono="info" icono="ubicacion">
-              La ubicación está bloqueada para este sitio. {PASOS_PARA_ACTIVAR_UBICACION}
-            </Aviso>
-          </div>
-        ) : null}
+        {falloBase ? avisoUbicacion : null}
 
         <GrupoChips
           etiqueta="Qué lista ver"
           opciones={[
-            { valor: "avisos", texto: `Avisos${conteo(visibles.length)}` },
-            {
-              valor: "sismos",
-              texto: sismos.sismos.length > 0 ? `Sismos (${sismos.sismos.length})` : "Sismos",
-              nombre: sismos.sismos.length > 0 ? `Sismos del IGP (${sismos.sismos.length})` : "Sismos del IGP",
-            },
+            { valor: "avisos", texto: "Avisos", cuenta: conteo(visibles.length) },
+            { valor: "sismos", texto: "Sismos", cuenta: sismos.sismos.length || undefined, nombre: "Sismos del IGP" },
           ]}
           valor={lista}
           onCambio={setLista}
@@ -540,7 +679,11 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           En escritorio la lista se desplaza sola y el mapa se queda quieto. Es `relative` porque los
           textos `sr-only` son absolutos: sin eso se miden contra la página y la alargan en blanco.
         */}
-        <div ref={cajaLista} className="lg:relative lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain">
+        <m.div
+          ref={cajaLista}
+          layoutScroll
+          className="lg:relative lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain"
+        >
           {/* El destino de «Ir a la lista de avisos» no se desmonta al cambiar de vista. */}
           <div id="lista-avisos" tabIndex={-1} className="space-y-2 p-4 outline-none">
             {/* Fuera de las dos listas: también se dice a quien está mirando los sismos. */}
@@ -551,91 +694,133 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                 </Aviso>
               </div>
             ) : null}
-            {lista === "avisos" ? (
-              <>
-                {/* Con letra grande no caben al lado: «Cuenta» baja de línea en vez de ensanchar la página (V2-078). */}
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                  <h2 className="etiqueta-seccion">
-                    {conteo(visibles.length) ? `${visibles.length} reporte${visibles.length === 1 ? "" : "s"}` : "Reportes"}
-                    {rango !== "todo" ? ` · ${RANGOS_FECHA.find((r) => r.id === rango)?.etiqueta}` : ""}
-                  </h2>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {reportes.some((r) => r.esSemilla) ? (
-                      <span className="text-xs text-tenue">Incluye datos sembrados de demo</span>
-                    ) : null}
-                    {/* Mirar el mapa no pide cuenta (ADR-043); entrar queda a un toque. */}
-                    <AccesoRapido />
+            {/* Cada lista llega y se va por su lado, igual que la marca de los dos botones de arriba. */}
+            <Relevo clave={lista} desde={lista === "avisos" ? "izquierda" : "derecha"} className="space-y-2">
+              {lista === "avisos" ? (
+                <>
+                  {/* Con letra grande no caben al lado: «Cuenta» baja de línea en vez de ensanchar la página (V2-078). */}
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <h2 className="etiqueta-seccion">
+                      {conteo(visibles.length) === undefined
+                        ? "Reportes"
+                        : `${visibles.length} reporte${visibles.length === 1 ? "" : "s"}`}
+                      {rango !== "todo" ? ` · ${RANGOS_FECHA.find((r) => r.id === rango)?.etiqueta}` : ""}
+                      {desde && visibles.length > 1 ? ` · ${textoDeOrden(desde)}` : ""}
+                    </h2>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {reportes.some((r) => r.esSemilla) ? (
+                        <span className="text-xs text-tenue">Incluye datos sembrados de demo</span>
+                      ) : null}
+                      {/* Mirar el mapa no pide cuenta (ADR-043); entrar queda a un toque. */}
+                      <AccesoRapido />
+                    </div>
                   </div>
-                </div>
 
-                {cargando ? (
-                  <p className="py-8 text-center text-sm text-tenue">Cargando la red…</p>
-                ) : visibles.length === 0 ? (
-                  errorRed ? null : (
-                    <EstadoVacio icono="mapa">
-                      {textoSinAvisos({
-                        hayAvisos: reportes.length > 0,
-                        conCategoria: filtro !== null,
-                        conPeriodo: rango !== "todo",
-                        modoApi: CONFIG.modoRegistro === "api",
-                        sinSismos: sismos.noDisponible,
-                      })}
-                    </EstadoVacio>
-                  )
-                ) : (
-                  <ListaPorPartes
-                    key={`${filtro}-${rango}`}
-                    elementos={visibles}
-                    porParte={AVISOS_POR_PARTE}
-                    dibujar={(reporte) => (
-                      <TarjetaReporte
-                        reporte={reporte}
-                        activo={reporte.id === seleccionado}
-                        onClick={() => abrirAviso(reporte.id)}
-                      />
-                    )}
-                  />
-                )}
-              </>
-            ) : (
-              <>
-                {/* --- Sismos oficiales (ADR-042) --- */}
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                  <h2 className="etiqueta-seccion">Sismos recientes · IGP</h2>
-                  {sismos.degradado && !sismos.noDisponible ? (
-                    <span className="text-xs text-ambar">El IGP no responde ahora</span>
+                  {referencia && visibles.length > 1 ? (
+                    <GrupoChips<OrdenLista>
+                      etiqueta="Orden de la lista"
+                      opciones={[
+                        {
+                          valor: "cerca",
+                          texto: referencia.de === "ti" ? "Más cerca" : "Distrito primero",
+                        },
+                        { valor: "recientes", texto: "Más recientes" },
+                      ]}
+                      valor={orden}
+                      onCambio={setOrden}
+                    />
                   ) : null}
-                </div>
-                {sismos.cargando ? (
-                  <p className="py-8 text-center text-sm text-tenue">Consultando al IGP…</p>
-                ) : sismos.sismos.length === 0 ? (
-                  <EstadoVacio icono="sismo">{textoSinSismos(sismos)}</EstadoVacio>
-                ) : (
-                  <ListaPorPartes
-                    elementos={sismos.sismos.map((entrada) => ({ id: entrada.sismo.id, entrada }))}
-                    porParte={SISMOS_POR_PARTE}
-                    dibujar={({ id, entrada }) => (
-                      <TarjetaSismo
-                        entrada={entrada}
-                        mapa={sismos.mapaDe(id)}
-                        onResponder={(intensidad) => sismos.responder(id, intensidad)}
+
+                  <Relevo
+                    clave={cargando ? "cargando" : visibles.length === 0 ? "vacia" : "filas"}
+                    className="space-y-2"
+                  >
+                    {cargando ? (
+                      <p className="py-8 text-center text-sm text-tenue">Cargando la red…</p>
+                    ) : visibles.length === 0 ? (
+                      errorRed ? null : (
+                        <EstadoVacio icono="mapa">
+                          {textoSinAvisos({
+                            hayAvisos: reportes.length > 0,
+                            conCategoria: filtro !== null,
+                            conPeriodo: rango !== "todo",
+                            modoApi: CONFIG.modoRegistro === "api",
+                            sinSismos: sismos.noDisponible,
+                          })}
+                        </EstadoVacio>
+                      )
+                    ) : (
+                      <ListaPorPartes
+                        elementos={enOrden}
+                        porParte={AVISOS_POR_PARTE}
+                        reinicio={`${filtro}-${rango}-${claveDeOrden(desde)}`}
+                        aLaVista={escritorio && !tapado ? marcado : null}
+                        onSenalar={setSenalado}
+                        filas={recordado.filas.avisos}
+                        onFilas={alCambiarFilas.avisos}
+                        dibujar={({ reporte, distancia }) => (
+                          <FilaAviso
+                            reporte={reporte}
+                            distancia={distancia}
+                            activo={reporte.id === marcado}
+                            onAbrir={abrirAviso}
+                            minuto={Math.floor(Date.now() / 60_000)}
+                          />
+                        )}
                       />
                     )}
-                  />
-                )}
-              </>
-            )}
+                  </Relevo>
+                </>
+              ) : (
+                <>
+                  {/* --- Sismos oficiales (ADR-042) --- */}
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <h2 className="etiqueta-seccion">Sismos recientes · IGP</h2>
+                    {sismos.degradado && !sismos.noDisponible ? (
+                      <span className="text-xs text-ambar">El IGP no responde ahora</span>
+                    ) : null}
+                  </div>
+                  <Relevo
+                    clave={sismos.cargando ? "cargando" : sismos.sismos.length === 0 ? "vacia" : "filas"}
+                    className="space-y-2"
+                  >
+                    {sismos.cargando ? (
+                      <p className="py-8 text-center text-sm text-tenue">Consultando al IGP…</p>
+                    ) : sismos.sismos.length === 0 ? (
+                      <EstadoVacio icono="sismo">{textoSinSismos(sismos)}</EstadoVacio>
+                    ) : (
+                      <ListaPorPartes
+                        elementos={sismos.sismos.map((entrada) => ({ id: entrada.sismo.id, entrada }))}
+                        porParte={SISMOS_POR_PARTE}
+                        filas={recordado.filas.sismos}
+                        onFilas={alCambiarFilas.sismos}
+                        dibujar={({ id, entrada }) => (
+                          <TarjetaSismo
+                            entrada={entrada}
+                            mapa={sismos.mapaDe(id)}
+                            onResponder={(intensidad) => sismos.responder(id, intensidad)}
+                          />
+                        )}
+                      />
+                    )}
+                  </Relevo>
+                </>
+              )}
+            </Relevo>
           </div>
 
           <div className="px-4 pb-4">
-            <BotonTrafico centroBuscado={centroBuscado} />
+            {/* Va al distrito que se mira; con «Mi ubicación», a donde está la persona (V2-012, V2-108). */}
+            <BotonTrafico
+              centroBuscado={referencia?.de === "distrito" ? coordenadaDeDistrito(referencia.nombre) : null}
+            />
           </div>
           {/* El pie de la app: en escritorio la página no se desplaza y el del layout no se vería. */}
           <footer className="hidden px-4 pb-4 lg:block">
             <RedesSociales conTitulo />
             <PieLegal />
           </footer>
-        </div>
+        </m.div>
       </div>
 
       {escritorio ? (
@@ -646,7 +831,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           className="z-10 lg:-ml-px lg:border-l lg:border-borde lg:col-start-2 lg:row-span-2 lg:row-start-1"
         />
       ) : (
-        <HojaDetalle reporte={detalle} onCerrar={cerrarDetalle} />
+        <HojaDetalle reporte={detalle} onCerrar={cerrarDetalle} mapa={falloBase ? undefined : recuadro} />
       )}
     </div>
   );

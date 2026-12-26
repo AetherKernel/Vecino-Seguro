@@ -40,6 +40,40 @@ describe("GrupoChips", () => {
     expect(dibujar(null)).not.toContain('aria-pressed="true"');
   });
 
+  it("el número se ve entre paréntesis y se lee pegado al nombre; sin saberlo no se pone nada", () => {
+    const con = (cuenta?: number, nombre?: string) =>
+      renderToStaticMarkup(
+        createElement(GrupoChips<"a">, { etiqueta: "x", opciones: [{ valor: "a", texto: "Todo", cuenta, nombre }], valor: null, onCambio: nada }),
+      );
+    expect(con(0)).toContain('aria-label="Todo (0)"');
+    expect(con(3).replace(/<[^>]*>/g, "")).toBe("Todo (3)");
+    expect(con(3, "Todos los avisos")).toContain('aria-label="Todos los avisos (3)"');
+    expect(con().replace(/<[^>]*>/g, "")).toBe("Todo");
+    expect(con()).not.toContain('aria-label="Todo');
+  });
+
+  it("la marca de lo elegido es una, va dentro de su botón y no recibe toques ni se lee", () => {
+    const marcas = (html: string) => html.match(/<span aria-hidden="true"[^>]*pointer-events-none absolute[^>]*>/g) ?? [];
+    for (const valor of ["todo", "a"] as const) {
+      expect(marcas(dibujar(valor))).toHaveLength(1);
+      expect(marcas(dibujar(valor).split("</button>")[valor === "todo" ? 0 : 1]!)).toHaveLength(1);
+    }
+    expect(marcas(dibujar(null))).toHaveLength(0);
+    // Sin Motion está puesta y a la vista.
+    expect(marcas(dibujar("a"))[0]).not.toMatch(/opacity:0\b/);
+  });
+
+  it("con `visto`, el elegido lo lleva además del color (C9), y el chip mide lo mismo elegido o no", () => {
+    const html = renderToStaticMarkup(
+      createElement(GrupoChips<"todo" | "a">, { etiqueta: "x", opciones: opciones.map((o) => ({ ...o })), valor: "todo", onCambio: nada, visto: true }),
+    );
+    const [todo, a] = html.split("</button>");
+    expect(todo).toContain('d="m5 12.5 4.5 4.5L19 7"');
+    expect(a).not.toContain('d="m5 12.5 4.5 4.5L19 7"');
+    for (const b of etiquetas(html, "button")) expect(b).toContain("px-[calc(9px+0.5625rem)]");
+    expect(dibujar("todo").split("</button>")[0]).not.toContain("<svg");
+  });
+
   it("en la tira que se desplaza, el contorno de foco va por dentro: por fuera se cortaba", () => {
     const tira = renderToStaticMarkup(
       createElement(GrupoChips<"todo" | "a">, { etiqueta: "x", opciones, valor: "a", onCambio: nada, desplaza: true }),
@@ -53,10 +87,11 @@ describe("GrupoChips", () => {
       expect(b).toContain("toque");
       expect(b).toContain('type="button"');
     }
-    const activa = etiquetas(dibujar("a"), "button")[1];
-    expect(activa).toContain("chip-tipo text-texto");
-    expect(activa).toContain("--color-chip:#123456;border-color:#123456");
-    expect(activa).not.toContain("background-color");
+    expect(etiquetas(dibujar("a"), "button")[1]).toMatch(/\btext-texto\b/);
+    const marca = dibujar("a").match(/<span aria-hidden="true"[^>]*pointer-events-none absolute[^>]*>/)?.[0];
+    expect(marca).toContain("chip-tipo");
+    expect(marca).toContain("--color-chip:#123456;border-color:#123456");
+    expect(marca).not.toContain("background-color");
     expect(etiquetas(dibujar("todo"), "button")[1]).not.toContain("#123456");
   });
 
@@ -231,9 +266,9 @@ describe("Hoja de detalle: abrir, cerrar y cambiar de aviso", () => {
   it("se anima al abrir y al cerrar: nace cerrada y no se desmonta hasta terminar de bajar", () => {
     const hoja = leer("src/components/reportes/HojaDetalle.tsx");
     expect(hoja).toContain("open={abierta && montada}");
-    expect(hoja).toContain("if (!quedoAbierta && montada && !abierta) alCerrarse();");
+    expect(hoja).toMatch(/if \(quedoAbierta \|\| !montada \|\| abierta\) return;[\s\S]{0,250}\n\s*alCerrarse\(\);/);
     // Otro aviso empieza sin preguntas ni errores del anterior.
-    expect(hoja).toContain("<Contenido key={reporte.id}");
+    expect(hoja).toMatch(/<Contenido\s+key=\{reporte\.id\}/);
     for (const p of ["src/components/mapa/MapaReportes.tsx", "src/components/cuenta/PanelCuenta.tsx"])
       expect(leer(p), p).toContain("<HojaDetalle reporte={detalle} onCerrar=");
   });
@@ -241,7 +276,10 @@ describe("Hoja de detalle: abrir, cerrar y cambiar de aviso", () => {
   it("el foco vuelve al último aviso abierto, también si se abrió mientras la hoja bajaba (V2-029)", () => {
     const hoja = leer("src/components/reportes/HojaDetalle.tsx");
     expect(hoja).toContain("}, [abierta, reporte.id]);");
-    expect(hoja).toContain('finalFocus={() => focoAlCerrar(origen.current, document.getElementById("contenido"))}');
+    expect(hoja).toContain('if (!recuadro) return focoAlCerrar(origen.current, document.getElementById("contenido"));');
+    // Solo «Ver en el mapa» lleva el foco a otro sitio, y se olvida al abrir otro aviso (ADR-145).
+    expect(hoja).toContain("haciaElMapa.current ? mapa?.current : null");
+    expect(hoja).toMatch(/if \(!abierta\) return;\s*haciaElMapa\.current = false;/);
   });
 
   it("si lo que la abrió ya no está (se borró), el foco va al contenido y no a body", async () => {
@@ -282,19 +320,17 @@ it("Dialogo: confirmar no se cierra tocando fuera y siempre queda montado para a
 
 describe("medidas del núcleo (ADR-135)", () => {
   const css = leer("src/app/globals.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  /** Cada chip con lo que lleva dentro: el borde del elegido es el de su marca. */
   const chips = (valor: "a" | "b", tono: "marca" | "info") =>
-    etiquetas(
-      renderToStaticMarkup(
-        createElement(GrupoChips<"a" | "b">, {
-          etiqueta: "x",
-          opciones: [{ valor: "a", texto: "A" }, { valor: "b", texto: "B" }],
-          valor,
-          onCambio: nada,
-          tono,
-        }),
-      ),
-      "button",
-    );
+    renderToStaticMarkup(
+      createElement(GrupoChips<"a" | "b">, {
+        etiqueta: "x",
+        opciones: [{ valor: "a", texto: "A" }, { valor: "b", texto: "B" }],
+        valor,
+        onCambio: nada,
+        tono,
+      }),
+    ).split("</button>");
 
   it("el borde de los filtros se ve en todos los estilos: 3:1 contra lo que tienen al lado", () => {
     for (const tono of ["marca", "info"] as const) {

@@ -8,11 +8,15 @@ import {
   CURVA,
   DURACION,
   PASO_ESCALONADO,
+  RESORTE,
+  RESORTE_HOJA,
+  RESORTE_VISTO,
   retrasoEscalonado,
   TOPE_ESCALONADO,
   TRANSICION,
   TRANSICION_SALIDA,
 } from "@/lib/movimiento";
+import { Crece } from "./Crece";
 import { ProveedorMovimiento, useEntrada, useMovimiento } from "./ProveedorMovimiento";
 
 const CSS = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
@@ -44,6 +48,7 @@ describe("duraciones y curvas (ADR-143)", () => {
   it("lo que se va es más corto que lo que llega, y nada pasa de 350 ms", () => {
     expect(TRANSICION_SALIDA.duration).toBeLessThan(TRANSICION.duration);
     for (const s of Object.values(DURACION)) expect(s).toBeLessThanOrEqual(0.35);
+    for (const r of [RESORTE, RESORTE_HOJA, RESORTE_VISTO]) expect(r.visualDuration).toBeLessThanOrEqual(0.35);
   });
 
   it("el escalonado tiene tope: el último de una lista larga no espera más que el séptimo", () => {
@@ -64,6 +69,10 @@ describe("sin Motion todo está a la vista", () => {
   it("lo que entra sale del servidor en su sitio y opaco", () => {
     const html = renderToStaticMarkup(createElement(ProveedorMovimiento, null, createElement(Entra)));
     expect(html).toBe('<p style="opacity:1;transform:none">hola</p>');
+  });
+
+  it("el visto de «hecho» sale ya de su tamaño", () => {
+    expect(renderToStaticMarkup(createElement(Crece, null, "hecho"))).toBe('<span style="transform:none">hecho</span>');
   });
 
   it("en el servidor, y al hidratar, se responde que todavía no se puede mover nada", () => {

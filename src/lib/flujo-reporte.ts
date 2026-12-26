@@ -1,5 +1,6 @@
 import { evaluarReporte, type ReporteEvaluable } from "./antisybil";
 import { truncarCoordenada, zonaIdDe } from "./geo";
+import type { Lado } from "./pestanas";
 import type { AdaptadorRegistro, CodigoFalloRegistro } from "./registro";
 import type { AdaptadorEvidencia } from "./storage";
 import type { Coordenada, Evidencia, IdCategoria, Identidad, Reporte } from "./tipos";
@@ -141,6 +142,25 @@ export async function crearReporte(
       proximoPermitidoEn: null,
     };
   }
+}
+
+/** Los pasos de la pantalla, en orden: de él sale por qué lado entra cada uno. */
+const PASOS = ["categoria", "detalle", "enviando", "resultado"] as const;
+export type PasoReporte = (typeof PASOS)[number];
+
+export interface AvancePaso {
+  paso: PasoReporte;
+  /** 0: la pantalla se acaba de abrir y el paso aparece sin moverse. */
+  lado: Lado;
+  /** Cuántas veces se cambió de paso. */
+  cambios: number;
+}
+
+/** Adelante, el paso nuevo entra por la derecha; al volver, por la izquierda. */
+export function irAlPaso(antes: AvancePaso, paso: PasoReporte): AvancePaso {
+  if (paso === antes.paso) return antes;
+  const lado = PASOS.indexOf(paso) > PASOS.indexOf(antes.paso) ? 1 : -1;
+  return { paso, lado, cambios: antes.cambios + 1 };
 }
 
 /** Texto de cada etapa, para la pantalla de progreso. */

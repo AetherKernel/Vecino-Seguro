@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import type { Coordenada, Reporte } from "@/lib/tipos";
 
 /** Contacto del círculo de cuidado dibujado en el mapa. */
@@ -18,7 +19,14 @@ export interface PropsMapa {
   reportes: Reporte[];
   centro: Coordenada;
   zoom: number;
+  /** El aviso abierto. */
   seleccionado: string | null;
+  /** El que se ve más grande: el abierto o, al cerrarlo, el último que se abrió. */
+  marcado: string | null;
+  /** El de la fila que se señala con el ratón o el teclado. */
+  senalado: string | null;
+  /** Los filtros que van encima del mapa: la cámara no cuenta la parte que tapan. */
+  filtros: RefObject<HTMLElement | null>;
   posicionUsuario: Coordenada | null;
   contactos?: ContactoEnMapa[];
   /** Radio de incertidumbre del GPS, para dibujarlo en vez de fingir precisión. */

@@ -59,6 +59,12 @@ function generar(): ArchivoHospitales {
       fila("00006218", "HOSPITAL NAC. DANIEL A. CARRION", "BELLAVISTA", "", ""),
       fila("00009251", "HOSPITAL NACIONAL GUILLERMO ALMENARA", "LA VICTORIA", -12.058273, -77.022538).replace("24 HORAS", "8.00 - 18.00"),
       fila("00007126", "HOSPITAL DE VENTANILLA", "VENTANILLA", -11.872983, -77.125724).replace("2074700", "ACTUALIZAR"),
+      // El punto del registro está mal: manda el de la corrección.
+      fila("00009090", "CLINICA LIMATAMBO", "SAN JUAN DE LURIGANCHO", -12.0, -77.02),
+      // Maneras de escribir 24 horas en el registro, y dos que no lo son.
+      ...["0:00 - 24:00", "LUN-DOM: 00:00-23:59", "24.00 HORAS", "24", "8:00 - 24:00", "10:00 - 23:59"].map((horario, i) =>
+        fila(`0000010${i}`, `HOSPITAL HORARIO ${"ABCDEF"[i]}`, "ATE", -12.2 - i / 100, -76.9).replace("24 HORAS", horario),
+      ),
       fila("00008266", "CENTRO MEDICO NAVAL", "BELLAVISTA", -12.06179, -77.090137),
     ].join("\n"),
   );
@@ -163,11 +169,16 @@ describe("generar-hospitales.mjs", () => {
     const ids = establecimientos.map((h) => h.id);
     expect(ids).not.toContain("osm-way-391908588");
     expect(ids).not.toContain("osm-way-428111371");
-    expect(establecimientos.find((h) => h.id === "osm-way-437364307")).toMatchObject({
+    expect(establecimientos.find((h) => h.id === "renipress-00009090")).toMatchObject({
       nombre: "Clínica Limatambo San Juan de Lurigancho",
       lat: -11.98641,
       lon: -77.008074,
     });
+  });
+
+  it("reconoce las 24 horas como las escribe el registro, y no un horario que solo termina a esa hora", () => {
+    const de = (i: number) => establecimientos.find((h) => h.id === `renipress-0000010${i}`)?.horario24h;
+    expect([0, 1, 2, 3, 4, 5].map(de)).toEqual([true, true, true, true, false, false]);
   });
 
   it("si el nombre se repite o no esta en OpenStreetMap, no adivina el punto", () => {

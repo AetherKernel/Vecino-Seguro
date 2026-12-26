@@ -25,7 +25,11 @@ function arco(cx: number, cy: number, r: number, desde: number, hasta: number): 
  * rectas. El círculo del icono de alerta es el propio disco. `lado`: cuánto mide el cuadro de 24
  * dentro del punto, en px.
  */
-const DIBUJOS: Record<IdCategoria, { lado: number; lineas: readonly (readonly Punto[])[] }> = {
+interface Dibujo {
+  lado: number;
+  lineas: readonly (readonly Punto[])[];
+}
+const DIBUJOS: Record<IdCategoria, Dibujo> = {
   actividad_sospechosa: {
     lado: 27,
     lineas: [
@@ -75,7 +79,8 @@ export const RADIO_PUNTO = 11;
 const CONTORNO = 2.5;
 const GROSOR = 1.8;
 /** Lado de la imagen completa, con 1 px libre para el borde suavizado. */
-export const LADO_MARCA = 2 * Math.ceil(RADIO_PUNTO + CONTORNO + 0.5);
+const anchoDe = (radio: number, borde: number) => 2 * Math.ceil(radio + borde + 0.5);
+export const LADO_MARCA = anchoDe(RADIO_PUNTO, CONTORNO);
 
 /** El icono de la categoría para el mapa de respaldo (Leaflet), con el color del texto que lo rodea. */
 export function svgDeCategoria(id: IdCategoria): string {
@@ -119,9 +124,33 @@ export function imagenDeCategoria(
   contorno: string,
   densidad: number,
 ): ImagenMarca {
-  const lado = LADO_MARCA * densidad;
+  return pintarDisco(RADIO_PUNTO, CONTORNO, color, contorno, densidad, DIBUJOS[id]);
+}
+
+/** Radios del disco de un grupo, en px: hasta 9 avisos, hasta 49 y más. */
+export const RADIOS_GRUPO = [16, 20, 26] as const;
+
+/** El disco de un grupo de avisos. Su número lo escribe el mapa encima, en la misma capa. */
+export function imagenDeGrupo(
+  radio: number,
+  color: string,
+  contorno: string,
+  densidad: number,
+): ImagenMarca {
+  return pintarDisco(radio, 2, color, contorno, densidad, { lado: 24, lineas: [] });
+}
+
+function pintarDisco(
+  radio: number,
+  borde: number,
+  color: string,
+  contorno: string,
+  densidad: number,
+  { lado: ladoIcono, lineas }: Dibujo,
+): ImagenMarca {
+  const ancho = anchoDe(radio, borde);
+  const lado = ancho * densidad;
   const data = new Uint8ClampedArray(lado * lado * 4);
-  const { lado: ladoIcono, lineas } = DIBUJOS[id];
   const escala = ladoIcono / 24;
   const relleno = rgb(color);
   const tinta = rgb(contorno);
@@ -129,12 +158,12 @@ export function imagenDeCategoria(
   const cubre = (d: number) => Math.max(0, Math.min(1, d * densidad + 0.5));
   for (let fila = 0; fila < lado; fila++) {
     for (let col = 0; col < lado; col++) {
-      const x = (col + 0.5) / densidad - LADO_MARCA / 2;
-      const y = (fila + 0.5) / densidad - LADO_MARCA / 2;
+      const x = (col + 0.5) / densidad - ancho / 2;
+      const y = (fila + 0.5) / densidad - ancho / 2;
       const r = Math.sqrt(x * x + y * y);
-      const alfa = cubre(RADIO_PUNTO + CONTORNO - r);
+      const alfa = cubre(radio + borde - r);
       if (alfa === 0) continue;
-      let enTinta = 1 - cubre(RADIO_PUNTO - r);
+      let enTinta = 1 - cubre(radio - r);
       if (enTinta < 1) {
         const ix = x / escala + 12;
         const iy = y / escala + 12;

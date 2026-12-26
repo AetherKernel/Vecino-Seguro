@@ -9,7 +9,7 @@ import type { Coordenada, Reporte } from "@/lib/tipos";
 export interface PropiedadesAviso {
   id: string;
   /** Decide la imagen del punto: color e icono (marcas.ts). */
-  categoria: string;
+  categoria: Reporte["categoria"];
   nombre: string;
 }
 

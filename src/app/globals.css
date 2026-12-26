@@ -225,6 +225,10 @@ html {
     --hay-alto: calc((100svh - 25.5rem) * 999);
   }
 }
+/* El comienzo del paso nuevo no queda pegado al borde ni debajo de la barra de estado del teléfono. */
+#paso-reporte > :first-child {
+  scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 1rem);
+}
 #paso-reporte > .sticky:has(.accion-inmediata) {
   bottom: min(var(--hay-alto), calc(var(--alto-barra) + env(safe-area-inset-bottom, 0px) + 0.5rem));
 }
@@ -433,6 +437,46 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   color: var(--color-fondo);
 }
 
+/* El aviso elegido (PuntoElegido.tsx), igual en los dos mapas: el disco de marcas.ts, 1,36 veces más grande,
+   y detrás su halo. */
+.punto-elegido {
+  display: grid;
+  transform: scale(1.36);
+}
+.punto-elegido > span,
+.punto-senalado > span {
+  position: relative;
+  grid-area: 1 / 1;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: currentColor;
+}
+.punto-elegido > :last-child,
+.punto-senalado > span {
+  box-shadow: 0 0 0 2.5px var(--color-fondo);
+}
+/* Centrado con `transform`, que no redondea: el dibujo de «Actividad» es más ancho que el disco. */
+.punto-elegido svg,
+.punto-senalado svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: var(--color-fondo);
+}
+
+/* El de la fila señalada en la lista: el mismo disco, a su tamaño, dentro de un anillo. */
+.punto-senalado {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 3px solid var(--color-texto);
+  border-radius: 9999px;
+  box-shadow: 0 0 0 2px var(--color-fondo);
+}
+
 /* Contacto del circulo de cuidado (ADR-101, promovido a produccion en ADR-025). */
 .area-toque-contacto {
   display: grid;
@@ -526,17 +570,39 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   }
 }
 
+@keyframes desplegar {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  /* Alertas que llegan solas: un sismo o un reporte cerca de un contacto. */
+  /* Lo que llega después que su pantalla: el último sismo y el resumen de «Tu zona». */
   .aparecer {
     animation: aparecer var(--dur-media) var(--curva) both;
   }
 
-  /* Paso nuevo de Reportar: se funde el contenido, nunca el bloque con una acción inmediata. Es la misma
-     animación de la pantalla nueva: con `?categoria=` se entra directo al paso 2 y le tocan las dos. Con otro
-     nombre, al quitarse `pantalla-entra` el paso se fundiría otra vez. */
-  .paso-entra > :not(.accion-inmediata, :has(.accion-inmediata)) {
-    animation: entra-de-lado 180ms var(--curva);
+  /* Paso nuevo de Reportar (`irAlPaso`), o parte elegida en «Tu cuenta»: sus bloques entran por la derecha, y por la izquierda al volver, uno tras
+     otro. Nunca el bloque con una acción inmediata ni un error: se ven enteros desde el primer cuadro. Lo que lleva
+     `data-quieto` se mueve por su cuenta. */
+  .paso-entra {
+    --lado: 1;
+  }
+  .paso-atras {
+    --lado: -1;
+  }
+  .paso-entra > :not(.accion-inmediata, :has(.accion-inmediata), [role="alert"], [data-quieto]) {
+    animation: entra-de-lado var(--dur-media) var(--curva) calc(var(--turno, 0) * 35ms) backwards;
+  }
+  .paso-entra > :nth-child(3) {
+    --turno: 1;
+  }
+  .paso-entra > :nth-child(4) {
+    --turno: 2;
+  }
+  .paso-entra > :nth-child(n + 5) {
+    --turno: 3;
   }
 
   /* Pantalla nueva (ADR-137, ADR-143; src/app/template.tsx): cada bloque entra de lado, uno tras otro. Los que
@@ -545,9 +611,9 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
      de una tarjeta, de una alerta o del mapa: esos se quedan enteros. Lo que trae su animación la conserva.
      En dos selectores enteros, sin `:is()` ni anidar: así, cuando no hay pantalla entrando, el navegador la
      descarta sin mirar los `:has()`. Si no, los revisa en toda la página con cada toque. */
-  .pantalla-entra > * > :not(.accion-inmediata, [href^="tel:"], .recuadro-mapa, :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa), :has(+ [aria-label="Llamar a emergencias"]), .aparecer, .cascada > *, [class*="animate-"]),
+  .pantalla-entra > * > :not(.accion-inmediata, [href^="tel:"], .recuadro-mapa, :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa), :has(+ [aria-label="Llamar a emergencias"]), .paso-entra > *, .aparecer, .cascada > *, [class*="animate-"]),
   .pantalla-entra :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa):not(:is(.tarjeta, .aparecer, .recuadro-mapa), :is(.tarjeta, .aparecer, .recuadro-mapa) *)
-    > :not(.accion-inmediata, [href^="tel:"], .recuadro-mapa, :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa), :has(+ [aria-label="Llamar a emergencias"]), .aparecer, .cascada > *, [class*="animate-"]) {
+    > :not(.accion-inmediata, [href^="tel:"], .recuadro-mapa, :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa), :has(+ [aria-label="Llamar a emergencias"]), .paso-entra > *, .aparecer, .cascada > *, [class*="animate-"]) {
     animation: entra-de-lado var(--dur-media) var(--curva) calc(var(--orden) * 35ms) backwards;
   }
   .pantalla-entra :nth-child(1) {
@@ -592,10 +658,10 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
     animation: fundido var(--dur-rapida) var(--curva);
   }
 
-  /* Lo que se despliega: contenido de un <details> o detrás de un botón con aria-expanded. */
+  /* Lo que se despliega: contenido de un <details> o detrás de un botón con aria-expanded. Baja desde su botón. */
   details[open] > :not(summary),
   .desplegado {
-    animation: fundido var(--dur-rapida) var(--curva);
+    animation: desplegar var(--dur-media) var(--curva);
   }
 }
 
