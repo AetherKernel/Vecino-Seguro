@@ -31,7 +31,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { corregirHospitales, ubicarConOsm } from "./correcciones-hospitales.mjs";
+import { corregirHospitales, INCLUIDOS, ubicarConOsm } from "./correcciones-hospitales.mjs";
 import { restaurarTildes } from "./tildes-hospitales.mjs";
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -133,7 +133,9 @@ function distanciaM(a, b) {
 const dentroDeLima = (lat, lon) => lat > -12.55 && lat < -11.7 && lon > -77.25 && lon < -76.6;
 
 const es24Horas = (h) =>
-  /24\s*(h|hr|hrs|horas)|todos los dias.*24|00:00\s*-\s*24:00|24\/7/i.test(sinTildes(h ?? ""));
+  /24\s*(h|hr|hrs|horas)|todos los dias.*24|\b0?0[:.]00\s*(?:h|hrs?|horas)?\s*-\s*(?:24[:.]00|23[:.]59)|24\/7|^24(?:[:.]00)?(?:\s*(?:h|hrs?|horas))?\.?$/i.test(
+    sinTildes(h ?? ""),
+  );
 
 const INSTITUCIONES = {
   MINSA: "MINSA",
@@ -183,7 +185,8 @@ function leerRenipress(ruta) {
     if (limpiar(f[c.estado]) !== "ACTIVO") continue;
     const categoria = limpiar(f[c.categoria]);
     const conInternamiento = limpiar(f[c.tipo]) === "ESTABLECIMIENTO DE SALUD CON INTERNAMIENTO";
-    if (!conInternamiento && !/^(I-4|II-|III-)/.test(categoria)) continue;
+    const incluido = `renipress-${limpiar(f[c.codigo])}` in INCLUIDOS;
+    if (!incluido && !conInternamiento && !/^(I-4|II-|III-)/.test(categoria)) continue;
     // Los establecimientos especializados (II-E, III-E: cirugia plastica, oncologia...) solo
     // entran si dicen que atienden las 24 horas: no son una opcion general de urgencias.
     if (/^(II|III)-E$/.test(categoria) && !es24Horas(limpiar(f[c.horario]))) continue;

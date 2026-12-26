@@ -55,8 +55,10 @@ export function PanelCuenta() {
 }
 
 function ContenidoCuenta() {
-  const { identidad, cuenta, misReportes, registro, reiniciarDemo, descargarMisDatos, cargando, sinLista } =
+  const { identidad, cuenta, misReportes, estadoMisReportes, registro, reiniciarDemo, descargarMisDatos } =
     useApp();
+  /** Mientras no llegan, o si fallaron, un número sería mentira. */
+  const contados = estadoMisReportes === "listo";
   /** Hasta leer el Círculo del teléfono no se sabe qué se compartió: ni va al archivo ni se promete. */
   const { listo: circuloListo, otorgamientos } = useCirculo();
   const [detalle, setDetalle] = useState<Reporte | null>(null);
@@ -170,10 +172,10 @@ function ContenidoCuenta() {
         <section>
           <TituloSeccion>Tu actividad</TituloSeccion>
           <Tarjeta como="div" relleno="ninguno" className="divide-y divide-borde px-4 py-1">
-            <Dato etiqueta="Reportes publicados" valor={sinLista ? "—" : misReportes.length} />
+            <Dato etiqueta="Reportes publicados" valor={contados ? misReportes.length : "—"} />
             <Dato
               etiqueta="Confirmaciones de otros vecinos"
-              valor={sinLista ? "—" : misReportes.reduce((total, r) => total + r.corroboraciones, 0)}
+              valor={contados ? misReportes.reduce((total, r) => total + r.corroboraciones, 0) : "—"}
             />
           </Tarjeta>
         </section>
@@ -187,16 +189,20 @@ function ContenidoCuenta() {
 
       <div hidden={parte !== "reportes"} {...entrada}>
         <section>
-          <TituloSeccion>Tus reportes{sinLista ? "" : ` (${misReportes.length})`}</TituloSeccion>
-          {cargando ? (
-            <p className="py-6 text-center text-sm text-tenue">Cargando…</p>
-          ) : sinLista && misReportes.length === 0 ? (
-            <div role="alert">
+          <TituloSeccion>Tus reportes{contados ? ` (${misReportes.length})` : ""}</TituloSeccion>
+          {estadoMisReportes === "fallo" ? (
+            <div role="alert" className={misReportes.length > 0 ? "mb-2" : undefined}>
               <Aviso tono="alerta" icono="alerta">
-                No pudimos cargar tus reportes. Lo intentaremos otra vez en un minuto.
+                {/* Lo recién publicado sí se ve: hay que decir que faltan los demás. */}
+                {misReportes.length > 0
+                  ? "No pudimos cargar tus otros reportes. Lo intentaremos otra vez en un minuto."
+                  : "No pudimos cargar tus reportes. Lo intentaremos otra vez en un minuto."}
               </Aviso>
             </div>
-          ) : misReportes.length === 0 ? (
+          ) : null}
+          {estadoMisReportes === "cargando" ? (
+            <p className="py-6 text-center text-sm text-tenue">Cargando…</p>
+          ) : estadoMisReportes === "fallo" && misReportes.length === 0 ? null : misReportes.length === 0 ? (
             <Aviso tono="info" icono="reportar">
               {delTelefono.length > 0
                 ? "Todavía no has publicado nada en la red de vecinos."

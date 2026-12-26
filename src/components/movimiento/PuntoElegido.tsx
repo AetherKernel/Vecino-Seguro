@@ -44,3 +44,19 @@ export function PuntoElegido({
     </span>
   );
 }
+
+/** El aviso de la fila que se señala en la lista: su punto con un anillo, también si está dentro de un grupo. */
+export function PuntoSenalado({ categoria, color }: { categoria: IdCategoria; color: string }) {
+  return (
+    <m.span
+      className="punto-senalado"
+      style={{ color }}
+      initial={useEntrada({ opacity: 0, scale: 0.7 })}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, transition: TRANSICION_SALIDA }}
+      transition={RESORTE}
+    >
+      <span dangerouslySetInnerHTML={{ __html: svgDeCategoria(categoria) }} />
+    </m.span>
+  );
+}

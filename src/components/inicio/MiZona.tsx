@@ -149,8 +149,9 @@ export function MiZona() {
 
   return (
     <Tarjeta como="div" className="space-y-2">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+      {/* Con letra grande, «Cambiar zona» baja de renglón en vez de partir el nombre del distrito (V2-093). */}
+      <div className="flex flex-wrap items-start justify-between gap-x-3">
+        <div className="min-w-[min(100%,10rem)] flex-1">
           <h3 ref={titulo} tabIndex={-1} className="text-base font-semibold text-texto outline-none">
             Tu zona: {distrito}
           </h3>

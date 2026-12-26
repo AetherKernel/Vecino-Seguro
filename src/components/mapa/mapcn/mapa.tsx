@@ -29,7 +29,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useMovimiento } from "@/components/movimiento/ProveedorMovimiento";
+import { MENOS_MOVIMIENTO, useMovimiento } from "@/components/movimiento/ProveedorMovimiento";
 import { Icono } from "@/components/ui/Icono";
 import { cargarMapLibre, type BibliotecaMapa } from "@/lib/mapa/biblioteca";
 import { observarAtribucion } from "@/lib/mapa/atribucion-dom";
@@ -68,6 +68,12 @@ export function useMapa(): ContextoMapa {
   const c = useContext(Contexto);
   if (!c) throw new Error("useMapa solo funciona dentro de <Mapa>");
   return c;
+}
+
+/** Un acercamiento pedido con +/−. `relevado`: otro toque lo cortó antes de llegar. */
+interface Viaje {
+  zoom: number;
+  relevado: boolean;
 }
 
 /** Cuánto se espera al primer pintado antes de dar el mapa base por caído. */
@@ -155,6 +161,8 @@ export function Mapa({
           center: [c.lng, c.lat],
           zoom: z,
           renderWorldCopies: false,
+          // MapLibre funde nombres y grupos aunque la persona haya pedido menos movimiento: ahí, de golpe.
+          fadeDuration: window.matchMedia(MENOS_MOVIMIENTO).matches ? 0 : 300,
           // Sin mapa con inclinación ni rotación por gesto de dos dedos: la brújula es opcional.
           pitchWithRotate: false,
           dragRotate: false,
@@ -199,9 +207,11 @@ export function Mapa({
           if (tile?.state === "loaded" && source?.type !== "geojson") v.teselaCargada();
         });
         m.on("moveend", (ev) => {
-          const cc = m.getCenter();
           // Gesto sobre el mapa (originalEvent) o botones de zoom (porUsuario): lo mueve la persona.
-          const datos = ev as { originalEvent?: unknown; porUsuario?: boolean };
+          const datos = ev as { originalEvent?: unknown; porUsuario?: boolean; viaje?: Viaje };
+          // Otro toque en +/− lo cortó a mitad de camino: guardar ese encuadre devolvería el mapa ahí (V2-101).
+          if (datos.viaje?.relevado) return;
+          const cc = m.getCenter();
           const porUsuario = datos.originalEvent !== undefined || datos.porUsuario === true;
           alMover.current?.({ lat: cc.lat, lng: cc.lng }, m.getZoom(), porUsuario);
         });
@@ -343,6 +353,25 @@ function Brujula({ onClick }: { onClick: () => void }) {
 export function ControlesMapa({ className = "" }: { className?: string }) {
   const { mapa } = useMapa();
   const [enFila, setEnFila] = useState(false);
+  /** El acercamiento al que va el botón: tocarlo otra vez a mitad de camino suma desde ahí, no desde donde va (V2-101). */
+  const meta = useRef<Viaje | null>(null);
+  const acercar = (niveles: 1 | -1) => {
+    if (!mapa) return;
+    const desde = meta.current?.zoom ?? mapa.getZoom();
+    const zoom = Math.min(Math.max(desde + niveles, mapa.getMinZoom()), mapa.getMaxZoom());
+    if (meta.current) meta.current.relevado = true;
+    const viaje: Viaje = { zoom, relevado: false };
+    meta.current = viaje;
+    mapa.zoomTo(zoom, { duration: 250 }, { porUsuario: true, viaje });
+  };
+  useEffect(() => {
+    if (!mapa) return;
+    const llego = (ev: object) => {
+      if ("viaje" in ev && ev.viaje === meta.current) meta.current = null;
+    };
+    mapa.on("moveend", llego);
+    return () => void mapa.off("moveend", llego);
+  }, [mapa]);
 
   // Con un mapa bajo (teléfono acostado o letra al 200 %) la columna choca con «Mostrar mi
   // ubicación»: los controles pasan a una fila justo encima de ese botón, anclada abajo como
@@ -387,13 +416,13 @@ export function ControlesMapa({ className = "" }: { className?: string }) {
         }`}
       >
         <BotonControl
-          onClick={() => mapa.zoomIn({ duration: 250 }, { porUsuario: true })}
+          onClick={() => acercar(1)}
           etiqueta="Acercar el mapa"
         >
           <Icono nombre="mas" className="h-5 w-5" />
         </BotonControl>
         <BotonControl
-          onClick={() => mapa.zoomOut({ duration: 250 }, { porUsuario: true })}
+          onClick={() => acercar(-1)}
           etiqueta="Alejar el mapa"
         >
           <Icono nombre="menos" className="h-5 w-5" />
@@ -446,7 +475,7 @@ function ponerImagenes(mapa: MapLibreGL.Map, colores: PropsCapaAgrupada["colores
 }
 
 /**
- * Los avisos como una fuente GeoJSON con agrupación. Hasta el zoom 14 los vecinos que están
+ * Los avisos como una fuente GeoJSON con agrupación. Hasta el zoom 16 los avisos que están
  * muy juntos se agrupan en un círculo con su cantidad; al tocarlo, el mapa se acerca.
  * Los puntos sueltos llevan el color y el icono de su categoría en una sola imagen (ADR-128):
  * con el icono en otra capa, el de un punto tapado saldría encima del que lo tapa.
@@ -475,7 +504,8 @@ export function CapaAgrupada({ datos, colores, onAvisoClick }: PropsCapaAgrupada
         type: "geojson",
         data: aLaVista ? d : SIN_AVISOS,
         cluster: true,
-        clusterMaxZoom: 14,
+        // En la misma esquina quedan a 33 px en el zoom 16: antes de eso se ven como una mancha (ADR-145).
+        clusterMaxZoom: 16,
         clusterRadius: 44,
       });
       const [chico, mediano, grande] = RADIOS_GRUPO;

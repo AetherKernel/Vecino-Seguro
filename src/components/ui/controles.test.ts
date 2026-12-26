@@ -266,9 +266,9 @@ describe("Hoja de detalle: abrir, cerrar y cambiar de aviso", () => {
   it("se anima al abrir y al cerrar: nace cerrada y no se desmonta hasta terminar de bajar", () => {
     const hoja = leer("src/components/reportes/HojaDetalle.tsx");
     expect(hoja).toContain("open={abierta && montada}");
-    expect(hoja).toContain("if (!quedoAbierta && montada && !abierta) alCerrarse();");
+    expect(hoja).toMatch(/if \(quedoAbierta \|\| !montada \|\| abierta\) return;[\s\S]{0,250}\n\s*alCerrarse\(\);/);
     // Otro aviso empieza sin preguntas ni errores del anterior.
-    expect(hoja).toContain("<Contenido key={reporte.id}");
+    expect(hoja).toMatch(/<Contenido\s+key=\{reporte\.id\}/);
     for (const p of ["src/components/mapa/MapaReportes.tsx", "src/components/cuenta/PanelCuenta.tsx"])
       expect(leer(p), p).toContain("<HojaDetalle reporte={detalle} onCerrar=");
   });
@@ -276,7 +276,10 @@ describe("Hoja de detalle: abrir, cerrar y cambiar de aviso", () => {
   it("el foco vuelve al último aviso abierto, también si se abrió mientras la hoja bajaba (V2-029)", () => {
     const hoja = leer("src/components/reportes/HojaDetalle.tsx");
     expect(hoja).toContain("}, [abierta, reporte.id]);");
-    expect(hoja).toContain('finalFocus={() => focoAlCerrar(origen.current, document.getElementById("contenido"))}');
+    expect(hoja).toContain('if (!recuadro) return focoAlCerrar(origen.current, document.getElementById("contenido"));');
+    // Solo «Ver en el mapa» lleva el foco a otro sitio, y se olvida al abrir otro aviso (ADR-145).
+    expect(hoja).toContain("haciaElMapa.current ? mapa?.current : null");
+    expect(hoja).toMatch(/if \(!abierta\) return;\s*haciaElMapa\.current = false;/);
   });
 
   it("si lo que la abrió ya no está (se borró), el foco va al contenido y no a body", async () => {

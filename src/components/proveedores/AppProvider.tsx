@@ -39,6 +39,13 @@ import {
   derivarIdentidadDeCuenta,
 } from "@/lib/identidad";
 import {
+  conFotosPropias,
+  estadoDeMisReportes,
+  sinDuenio,
+  type EstadoMisReportes,
+  type FotosPropias,
+} from "@/lib/mis-reportes";
+import {
   anotarCambio,
   pedirLectura,
   recibirLectura,
@@ -97,6 +104,8 @@ interface EstadoApp {
   recargarReportes: () => Promise<void>;
   registro: InfoRegistro;
   misReportes: Reporte[];
+  /** Si `misReportes` está completo: hasta entonces no se cuenta nada (V2-090). */
+  estadoMisReportes: EstadoMisReportes;
   /** Lo que la persona con sesion acepto (ADR-108); null si nada o sin sesion. */
   consentimiento: Consentimiento | null;
   /** Hay sesion y no esta aceptada la version vigente: toca mostrar las casillas. */
@@ -146,7 +155,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [escalamientos, setEscalamientos] = useState<MapaEscalamientos>({});
   const [cargando, setCargando] = useState(true);
   const [errorRed, setErrorRed] = useState<string | null>(null);
-  const [listaRecibida, setListaRecibida] = useState(false);
+  /** Para qué cuenta se leyó la lista que se ve; null si nunca llegó una. */
+  const [leidaPara, setLeidaPara] = useState<string | null>(null);
+  /** Solo en memoria: la miniatura no viaja al servidor. */
+  const fotos = useRef<FotosPropias>(new Map());
   /** Lo aceptado, junto a de quien es: con otra persona en la sesion no vale. */
   const [aceptado, setAceptado] = useState<{
     direccion: string;
@@ -217,14 +229,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
 
       if (resultado.ok) {
-        // La miniatura de la foto solo existe en este telefono: se pone en lo recien leido.
-        const foto = recienPublicado?.evidencia?.miniatura ? recienPublicado.evidencia : null;
-        setBase(
-          resultado.reportes.map((r) =>
-            foto && r.id === recienPublicado?.id ? { ...r, evidencia: foto } : r,
-          ),
-        );
-        setListaRecibida(true);
+        setBase(conFotosPropias(resultado.reportes, fotos.current, cuenta()));
+        setLeidaPara(cuenta());
         setErrorRed(null);
       } else if (!recienPublicado || llegada.orden.mostrada === 0) {
         // Tras publicar, con la lista ya a la vista, un error haria pensar que no se publico.
@@ -304,13 +310,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [identidad, registro],
   );
 
+  const deOtraCuenta = leidaPara !== null && leidaPara !== direccion;
   const reportes = useMemo(
     () =>
-      base.map((r) => {
+      (deOtraCuenta ? sinDuenio(base) : base).map((r) => {
         const aviso = escalamientos[r.id];
         return aviso ? { ...r, escalamiento: aviso } : r;
       }),
-    [base, escalamientos],
+    [base, deOtraCuenta, escalamientos],
   );
 
   const enviarReporte = useCallback<EstadoApp["enviarReporte"]>(
@@ -338,6 +345,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       if (resultado.ok) {
         const nuevo = resultado.reporte;
+        if (nuevo.evidencia?.miniatura) {
+          const propia = { de: identidad.direccion, evidencia: nuevo.evidencia };
+          fotos.current = new Map(fotos.current).set(nuevo.id, propia);
+        }
         const esLaMisma = cambiar(identidad, (previos) => [
           nuevo,
           ...previos.filter((r) => r.id !== nuevo.id),
@@ -449,6 +460,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!resultado.ok) return { ok: false, mensaje: resultado.mensaje };
 
     cambiar(identidad, (previos) => previos.filter((r) => !r.esMio));
+    fotos.current = new Map();
     // Tambien se va lo que este telefono recordaba de esa persona.
     limpiarEscalamientos();
     setEscalamientos({});
@@ -498,10 +510,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       reportes,
       cargando,
       errorRed,
-      sinLista: errorRed !== null && !listaRecibida,
+      sinLista: errorRed !== null && leidaPara === null,
       recargarReportes: recargar,
       registro: infoDe(registro),
       misReportes: mios,
+      estadoMisReportes: estadoDeMisReportes({
+        quien: direccion,
+        leidaPara,
+        conError: errorRed !== null,
+      }),
       consentimiento,
       faltaConsentimiento,
       guardarConsentimiento,
@@ -521,12 +538,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     corroborar,
     denunciar,
     descargarMisDatos,
+    direccion,
     enviarReporte,
     errorRed,
     faltaConsentimiento,
     guardarConsentimiento,
     identidad,
-    listaRecibida,
+    leidaPara,
     recargar,
     registro,
     reiniciarDemo,

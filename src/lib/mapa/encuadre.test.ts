@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CENTRO_LIMA, encuadreInicial, fijarEncuadre, SIN_DATOS_ENCUADRE } from "./encuadre";
+import { CENTRO_LIMA, encuadreInicial, fijarEncuadre, SIN_DATOS_ENCUADRE, zoomParaMargen } from "./encuadre";
 
 const aviso = (lat: number, lng: number) => ({ coordenada: { lat, lng } });
 
@@ -65,4 +65,14 @@ describe("fijarEncuadre", () => {
   it("sin nada nuevo devuelve el mismo objeto", () => {
     expect(fijarEncuadre(SIN_DATOS_ENCUADRE, { usuario: null, avisos: [] })).toBe(SIN_DATOS_ENCUADRE);
   });
+});
+
+it("al ir a la persona, el círculo de un margen amplio cabe entero; con GPS se acerca como siempre (V2-097)", () => {
+  expect([null, 12, 500].map((m) => zoomParaMargen(m, -12.12, 200))).toEqual([15, 15, 15]);
+  for (const [margen, lado] of [[600, 160], [2000, 200], [5000, 160], [5000, 750]] as const) {
+    const zoom = zoomParaMargen(margen, -12.12, lado);
+    const metrosPorPx = (40_075_017 * Math.cos((12.12 * Math.PI) / 180)) / (512 * 2 ** zoom);
+    expect((2 * margen) / metrosPorPx, `${margen} m en ${lado} px`).toBeLessThanOrEqual(lado);
+  }
+  expect(zoomParaMargen(80_000, -12.12, 160)).toBe(9);
 });

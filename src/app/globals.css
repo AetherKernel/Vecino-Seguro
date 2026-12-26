@@ -443,7 +443,8 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   display: grid;
   transform: scale(1.36);
 }
-.punto-elegido > span {
+.punto-elegido > span,
+.punto-senalado > span {
   position: relative;
   grid-area: 1 / 1;
   width: 22px;
@@ -451,16 +452,29 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   border-radius: 9999px;
   background: currentColor;
 }
-.punto-elegido > :last-child {
+.punto-elegido > :last-child,
+.punto-senalado > span {
   box-shadow: 0 0 0 2.5px var(--color-fondo);
 }
 /* Centrado con `transform`, que no redondea: el dibujo de «Actividad» es más ancho que el disco. */
-.punto-elegido svg {
+.punto-elegido svg,
+.punto-senalado svg {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
   color: var(--color-fondo);
+}
+
+/* El de la fila señalada en la lista: el mismo disco, a su tamaño, dentro de un anillo. */
+.punto-senalado {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 3px solid var(--color-texto);
+  border-radius: 9999px;
+  box-shadow: 0 0 0 2px var(--color-fondo);
 }
 
 /* Contacto del circulo de cuidado (ADR-101, promovido a produccion en ADR-025). */

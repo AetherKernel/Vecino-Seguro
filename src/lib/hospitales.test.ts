@@ -149,16 +149,20 @@ describe("textoHorario", () => {
     },
   );
 
-  it("las ocho fichas revisadas el 24/12 dicen «Horario por confirmar»", () => {
+  it("las siete fichas con un horario que no es de 24 horas dicen «Horario por confirmar»", () => {
     const porConfirmar = HOSPITALES.establecimientos
       .filter((e) => textoHorario(e).startsWith("Horario por confirmar"))
       .map((e) => e.id.replace("renipress-", ""));
     expect(porConfirmar).toEqual(
       expect.arrayContaining([
         "00009251", "00005945", "00008786", "00010743", "00008266", "00027320", "00008398",
-        "00012975",
       ]),
     );
+    // «00:00 - 23:59» y «0:00 - 24:00» son 24 horas, aunque el registro no lo diga con esas palabras.
+    for (const id of ["00012975", "00028777", "00005938", "00006238"]) {
+      const ficha = HOSPITALES.establecimientos.find((e) => e.id === `renipress-${id}`);
+      expect(textoHorario(ficha!), id).toBe("Atiende las 24 horas (según el registro)");
+    }
   });
 });
 
@@ -485,8 +489,8 @@ describe("correcciones revisadas a mano", () => {
     expect(
       todos.filter((h) => /limatambo/i.test(h.nombre)).map((h) => [h.id, h.nombre]),
     ).toEqual([
-      ["osm-way-437364307", "Clínica Limatambo San Juan de Lurigancho"],
       ["renipress-00009437", "Clínica Limatambo"],
+      ["renipress-00009090", "Clínica Limatambo San Juan de Lurigancho"],
     ]);
   });
 

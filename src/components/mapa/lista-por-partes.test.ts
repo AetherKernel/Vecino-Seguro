@@ -47,7 +47,7 @@ describe("lista del mapa por partes (V2-056)", () => {
     expect(f).toContain("porParte={SISMOS_POR_PARTE}");
     expect(f).toContain('etiqueta="Qué lista ver"');
     // Otro filtro vuelve a empezar por los primeros.
-    expect(f).toContain("reinicio={`${filtro}-${rango}`}");
+    expect(f).toContain("reinicio={`${filtro}-${rango}-${claveDeOrden(desde)}`}");
     expect(leer("./ListaPorPartes.tsx")).toContain("parte.reinicio === reinicio ? parte.tope : porParte");
   });
 });

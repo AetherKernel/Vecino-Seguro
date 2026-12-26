@@ -2,10 +2,17 @@
 
 import { AnimatePresence, usePresenceData } from "motion/react";
 import * as m from "motion/react-m";
-import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type SyntheticEvent,
+} from "react";
 import { useEntrada, useMovimiento } from "@/components/movimiento/ProveedorMovimiento";
 import { useAlSalir } from "@/components/movimiento/useAlSalir";
 import { Boton } from "@/components/ui/Boton";
+import { useSinToqueRepetido } from "@/components/ui/useSinToqueRepetido";
 import { textoVerMas, topeConFila } from "@/lib/mapa/partes";
 import { RESORTE, retrasoEscalonado, TRANSICION, TRANSICION_SALIDA } from "@/lib/movimiento";
 
@@ -24,6 +31,8 @@ export function ListaPorPartes<T extends { id: string }>({
   reinicio = "",
   aLaVista = null,
   onSenalar,
+  filas = 0,
+  onFilas,
 }: {
   elementos: readonly T[];
   porParte: number;
@@ -33,14 +42,21 @@ export function ListaPorPartes<T extends { id: string }>({
   aLaVista?: string | null;
   /** La fila bajo el ratón o con el foco del teclado; `null` al salir. Con el dedo no avisa. */
   onSenalar?: (id: string | null) => void;
+  /** Cuántas filas había la última vez, al volver de otra pantalla. */
+  filas?: number;
+  /** Cuántas filas se están mostrando. */
+  onFilas?: (cuantas: number) => void;
 }) {
-  const [parte, setParte] = useState({ reinicio, aLaVista, tope: porParte });
+  const [parte, setParte] = useState({ reinicio, aLaVista, tope: Math.max(porParte, filas) });
   if (parte.reinicio !== reinicio || parte.aLaVista !== aLaVista) {
     const tope = parte.reinicio === reinicio ? parte.tope : porParte;
     const indice = parte.aLaVista === aLaVista ? -1 : elementos.findIndex((e) => e.id === aLaVista);
     setParte({ reinicio, aLaVista, tope: topeConFila(tope, indice, porParte) });
   }
   const { tope } = parte;
+  // Las filas nuevas salen donde estaba «Ver más»: su toque doble abría una que nadie eligió (V2-100).
+  useSinToqueRepetido(tope);
+  useEffect(() => onFilas?.(tope), [onFilas, tope]);
   const lista = useRef<HTMLUListElement>(null);
   const porEnfocar = useRef<string | null>(null);
 

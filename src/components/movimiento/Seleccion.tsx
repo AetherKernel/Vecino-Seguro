@@ -32,7 +32,8 @@ export function GrupoConSeleccion({
     const chip = desplaza && elegido !== null && grupo.current?.querySelector('[aria-pressed="true"]');
     if (!chip || !grupo.current) return;
     const left = cuantoCorrer(chip.getBoundingClientRect(), grupo.current.getBoundingClientRect());
-    if (left !== 0) void grupo.current.scrollBy({ left });
+    // También con 0: si la tira seguía corriéndose por el toque anterior, se detiene aquí con el elegido a la vista.
+    void grupo.current.scrollBy({ left });
   }, [desplaza, elegido]);
   return (
     <LayoutGroup id={useId()}>

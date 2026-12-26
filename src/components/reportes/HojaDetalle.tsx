@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { Drawer } from "@base-ui/react/drawer";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { EstadoDelAviso } from "@/components/emergencia/EstadoDelAviso";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { useApp } from "@/components/proveedores/AppProvider";
@@ -31,6 +31,7 @@ export function HojaDetalle({
   abierta,
   onCerrar,
   alCerrarse,
+  mapa,
 }: {
   reporte: Reporte;
   abierta: boolean;
@@ -38,6 +39,8 @@ export function HojaDetalle({
   onCerrar: () => void;
   /** La hoja ya terminó de bajar. */
   alCerrarse: () => void;
+  /** El recuadro del mapa. Sin él no se ofrece «Ver en el mapa». */
+  mapa?: RefObject<HTMLElement | null>;
 }) {
   // Nace cerrada y se abre enseguida: montada ya abierta, Base UI no anima la entrada.
   const [montada, setMontada] = useState(false);
@@ -51,8 +54,16 @@ export function HojaDetalle({
   // Al cerrar, el foco vuelve al aviso que se abrió (`focoAlCerrar`). Se guarda aquí porque, si se
   // abre otro mientras la hoja baja, Base UI sigue recordando el primero.
   const origen = useRef<HTMLElement | null>(null);
+  /** Se cerró con «Ver en el mapa»: la página y el foco van al mapa, no a la fila (ADR-145). */
+  const haciaElMapa = useRef(false);
+  const subirAlMapa = () => {
+    const recuadro = mapa?.current;
+    // `nearest` no basta: con el teléfono acostado alineaba el borde de abajo y cortaba los filtros.
+    if (recuadro && recuadro.getBoundingClientRect().top < 0) recuadro.scrollIntoView({ block: "start" });
+  };
   useLayoutEffect(() => {
     if (!abierta) return;
+    haciaElMapa.current = false;
     const activo = document.activeElement;
     const sirve =
       activo instanceof HTMLElement && activo !== document.body && !popup.current?.contains(activo);
@@ -68,7 +79,10 @@ export function HojaDetalle({
         if (!abrir) onCerrar();
       }}
       onOpenChangeComplete={(quedoAbierta) => {
-        if (!quedoAbierta && montada && !abierta) alCerrarse();
+        if (quedoAbierta || !montada || abierta) return;
+        // Otra vez: donde la barra de desplazamiento ocupa sitio, Base UI devuelve la página a donde estaba.
+        if (haciaElMapa.current) subirAlMapa();
+        alCerrarse();
       }}
     >
       <Drawer.Portal>
@@ -76,7 +90,13 @@ export function HojaDetalle({
         <Drawer.Viewport className="fixed inset-0 z-[60] flex items-end justify-center">
           <Drawer.Popup
             ref={popup}
-            finalFocus={() => focoAlCerrar(origen.current, document.getElementById("contenido"))}
+            finalFocus={() => {
+              const recuadro = haciaElMapa.current ? mapa?.current : null;
+              if (!recuadro) return focoAlCerrar(origen.current, document.getElementById("contenido"));
+              // Lo enfoca uno mismo por lo mismo que en `focoAlCerrar`: Base UI iría a un botón de dentro.
+              queueMicrotask(() => recuadro.focus({ preventScroll: true }));
+              return false;
+            }}
             aria-label="Detalle del reporte"
             className="hoja-popup max-h-[85dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border-t border-borde bg-superficie pb-8 outline-none"
           >
@@ -85,7 +105,20 @@ export function HojaDetalle({
               <div className="mx-auto h-1 w-10 rounded-full bg-borde" />
             </div>
             <Drawer.Content>
-              <Contenido key={reporte.id} reporte={reporte} onCerrar={onCerrar} />
+              <Contenido
+                key={reporte.id}
+                reporte={reporte}
+                onCerrar={onCerrar}
+                onVerEnMapa={
+                  mapa &&
+                  (() => {
+                    haciaElMapa.current = true;
+                    // Antes de cerrar: la cámara mira si el mapa está a la vista para animarse.
+                    subirAlMapa();
+                    onCerrar();
+                  })
+                }
+              />
             </Drawer.Content>
           </Drawer.Popup>
         </Drawer.Viewport>
@@ -98,10 +131,13 @@ export function HojaDetalle({
 export function Contenido({
   reporte: reporteInicial,
   onCerrar,
+  onVerEnMapa,
   enPanel = false,
 }: {
   reporte: Reporte;
   onCerrar: () => void;
+  /** Cierra la hoja y deja a la vista el punto del aviso. */
+  onVerEnMapa?: () => void;
   /** En el panel de escritorio se vuelve a la lista que quedó debajo. */
   enPanel?: boolean;
 }) {
@@ -177,6 +213,13 @@ export function Contenido({
 
         {reporte.descripcion ? (
           <p className="text-base leading-relaxed text-texto">{reporte.descripcion}</p>
+        ) : null}
+
+        {onVerEnMapa ? (
+          <Boton onClick={onVerEnMapa} variante="secundario" className="w-full">
+            <Icono nombre="mapa" className="h-4 w-4" />
+            Ver en el mapa
+          </Boton>
         ) : null}
 
         {reporte.evidencia?.miniatura ? (

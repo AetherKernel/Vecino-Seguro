@@ -130,7 +130,8 @@ export function BarraPestanas() {
                 ) : (
                   <>
                     <Icono nombre={pestana.icono} className={`h-5 w-5 shrink-0 ${GESTO} ${elegida ? "scale-110" : ""}`} />
-                    <span className="max-w-full truncate px-0.5 text-[length:min(0.75rem,3.4vw)] font-medium leading-none lateral:px-0 lateral:text-sm">
+                    {/* `truncate` recorta la cola de la «p»: el relleno le hace sitio y el margen lo devuelve. */}
+                    <span className="-mb-0.5 max-w-full truncate px-0.5 pb-0.5 text-[length:min(0.75rem,3.4vw)] font-medium leading-none lateral:px-0 lateral:text-sm">
                       {pestana.etiqueta}
                     </span>
                   </>

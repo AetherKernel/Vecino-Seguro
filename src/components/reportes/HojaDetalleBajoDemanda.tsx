@@ -1,12 +1,13 @@
 "use client";
 
 import { AnimatePresence } from "motion/react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { PanelLateral } from "@/components/movimiento/PanelLateral";
 import { bajoDemanda, type FalloDeCarga } from "@/components/ui/bajoDemanda";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonReintento } from "@/components/ui/BotonReintento";
 import { useSinConexion } from "@/components/ui/useSinConexion";
+import { useSinToqueRepetido } from "@/components/ui/useSinToqueRepetido";
 import type { Reporte } from "@/lib/tipos";
 import { focoAlCerrar } from "./foco-al-cerrar";
 
@@ -15,6 +16,7 @@ interface PropsHoja {
   abierta: boolean;
   onCerrar: () => void;
   alCerrarse: () => void;
+  mapa?: RefObject<HTMLElement | null>;
 }
 
 /** Qué se dice cuando el detalle no se pudo descargar, en la hoja y en el panel. */
@@ -74,7 +76,17 @@ const HojaCargada = bajoDemanda<PropsHoja>(
  * (`reporte` es null) y aquí se guarda el último solo hasta que la hoja termina de deslizarse: tocar
  * otro aviso mientras tanto la vuelve a subir con el nuevo.
  */
-export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte | null; onCerrar: () => void }) {
+export function HojaDetalle({
+  reporte,
+  onCerrar,
+  mapa,
+}: {
+  reporte: Reporte | null;
+  onCerrar: () => void;
+  /** El recuadro del mapa, si la pantalla tiene uno: la hoja ofrece «Ver en el mapa» y lleva ahí. */
+  mapa?: RefObject<HTMLElement | null>;
+}) {
+  useSinToqueRepetido(reporte?.id);
   const [ultimo, setUltimo] = useState(reporte);
   if (reporte && reporte !== ultimo) setUltimo(reporte);
   const alCerrarse = useCallback(() => setUltimo(null), []);
@@ -86,6 +98,7 @@ export function HojaDetalle({ reporte, onCerrar }: { reporte: Reporte | null; on
       abierta={reporte !== null}
       onCerrar={onCerrar}
       alCerrarse={alCerrarse}
+      mapa={mapa}
     />
   );
 }
@@ -121,6 +134,7 @@ export function DetalleEnPanel({
   const origen = useRef<HTMLElement | null>(null);
   const id = reporte?.id ?? null;
   const abierto = useRef(false);
+  useSinToqueRepetido(id);
 
   useLayoutEffect(() => {
     const activo = document.activeElement;
