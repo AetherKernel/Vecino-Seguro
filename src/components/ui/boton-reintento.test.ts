@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { isValidElement, type ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 
@@ -9,8 +10,8 @@ const { BotonReintento } = await import("./BotonReintento");
 type Props = { onClick?: () => void; children?: ReactNode; disabled?: boolean; cargando?: boolean; "aria-disabled"?: boolean };
 const reintentar = vi.fn();
 /** Lo que recibe el botón. */
-const boton = (fallos: number): Props => {
-  const hijos = (BotonReintento({ fallos, reintentar }).props as { children: ReactNode[] }).children;
+const boton = (fallos: number, pidiendo?: boolean): Props => {
+  const hijos = (BotonReintento({ fallos, reintentar, probando: pidiendo }).props as { children: ReactNode[] }).children;
   const hallado = hijos.find((h) => isValidElement<Props>(h) && h.props.onClick);
   return (hallado as { props: Props }).props;
 };
@@ -38,4 +39,24 @@ it("mientras prueba no se apaga, para no soltar el foco, ni responde a otro toqu
   expect(probando.disabled ?? probando.cargando).toBeUndefined();
   probando.onClick?.();
   expect(recargar).not.toHaveBeenCalled();
+});
+
+it("mientras se vuelve a pedir la parte, tampoco: es el mismo botón y conserva el foco (V2-086)", () => {
+  const pidiendo = boton(1, true);
+  expect(pidiendo.children).toBe("Probando…");
+  expect(pidiendo["aria-disabled"]).toBe(true);
+  expect(pidiendo.disabled ?? pidiendo.cargando).toBeUndefined();
+  pidiendo.onClick?.();
+  expect(reintentar).not.toHaveBeenCalled();
+});
+
+it("al reintentar, el fallo sigue en pantalla hasta que la parte llega (V2-086)", () => {
+  const f = readFileSync("src/components/ui/bajoDemanda.tsx", "utf8");
+  expect(f).toContain("const reintentar = () => setIntento((n) => n + 1);");
+  expect(f).toContain("probando: fallado < intento");
+  // Quien dibuja el fallo pasa el dato al botón: la ficha, el buscador y los dos mapas.
+  expect(readFileSync("src/components/reportes/HojaDetalleBajoDemanda.tsx", "utf8").match(/<FalloDelDetalle\s+\{\.\.\.estado\}/g)).toHaveLength(2);
+  const mapa = readFileSync("src/components/mapa/MapaReportes.tsx", "utf8");
+  expect(mapa).toMatch(/<BotonReintento\s+\{\.\.\.estado\}/);
+  expect(mapa).toContain("probando={probando} onReintentar={reintentar}");
 });

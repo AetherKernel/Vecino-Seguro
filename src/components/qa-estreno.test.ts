@@ -421,6 +421,15 @@ describe("Controles del mapa con poco alto (V2-022)", () => {
     expect(f).not.toContain("max-height:500px");
   });
 
+  it("de pie, el recuadro crece con la letra: los filtros no tapan los controles (V2-087)", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f).toContain("[@media(min-height:501px)]:min-h-[calc(3.875rem+2*max(44px,1rem+18px)+96px)]");
+    // Lo que suma: filtros (márgenes 0,75 + 0,375 rem y dos filas), 8 px, los controles, 0,5 rem, el botón y su 2,25 rem.
+    expect(0.75 + 0.375 + 0.5 + 2.25).toBe(3.875);
+    expect(8 + 44 + 44).toBe(96);
+    expect(f).toContain("flex flex-col gap-1.5 px-3 py-3");
+  });
+
   it("si la letra cambia con el mapa abierto, los controles se recolocan: una sonda de 1 rem avisa", () => {
     const f = leer("./mapa/mapcn/mapa.tsx");
     expect(f).toContain("width:1rem");

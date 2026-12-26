@@ -56,6 +56,14 @@ export function GrupoChips<V extends string>({
             key={o.valor}
             type="button"
             aria-pressed={esActiva}
+            // Con teclado, la tira se corre hasta que se vea entero (V2-085). Con el dedo no: se movería al tocar.
+            onFocus={
+              desplaza
+                ? ({ currentTarget: chip }) => {
+                    if (chip.matches(":focus-visible")) chip.scrollIntoView({ block: "nearest", inline: "center" });
+                  }
+                : undefined
+            }
             onClick={() => (esActiva ? alQuitar?.() : onCambio(o.valor))}
             aria-label={o.nombre}
             title={o.titulo}

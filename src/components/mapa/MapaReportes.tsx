@@ -71,7 +71,15 @@ const CargandoMapa = () => {
  * recuadro del mapa crece con ella (`data-fallo-mapa`), así cabe entera con letra grande (V2-047).
  * Lleva el 105, 116 y 106: sin mapa y sin red, llamar sigue funcionando.
  */
-function TarjetaFalloMapa({ fallos, onReintentar }: { fallos: number; onReintentar: () => void }) {
+function TarjetaFalloMapa({
+  fallos,
+  probando,
+  onReintentar,
+}: {
+  fallos: number;
+  probando?: boolean;
+  onReintentar: () => void;
+}) {
   const sinConexion = useSinConexion();
   return (
     <div
@@ -83,7 +91,7 @@ function TarjetaFalloMapa({ fallos, onReintentar }: { fallos: number; onReintent
       <p className="text-base leading-relaxed text-suave">
         {textoFalloMapa({ fallos, sinConexion })}
       </p>
-      <BotonReintento fallos={fallos} reintentar={onReintentar} className="mx-auto" />
+      <BotonReintento fallos={fallos} reintentar={onReintentar} probando={probando} className="mx-auto" />
       <p className="text-xs text-suave">Si estás en peligro, llama ahora.</p>
       <LlamarEmergencia />
     </div>
@@ -98,10 +106,9 @@ const BuscarDistrito = bajoDemanda(
     cargando: () => (
       <div aria-hidden="true" className="toque rounded-xl border border-borde bg-superficie" />
     ),
-    fallo: (_props, { reintentar, fallos }) => (
+    fallo: (_props, estado) => (
       <BotonReintento
-        fallos={fallos}
-        reintentar={reintentar}
+        {...estado}
         textoReintentar="No pudimos cargar el buscador. Toca para reintentar."
         textoRecargar="El buscador sigue sin cargar. Toca para recargar la página."
         variante="secundario"
@@ -112,8 +119,8 @@ const BuscarDistrito = bajoDemanda(
 );
 const opcionesMapa = {
   cargando: CargandoMapa,
-  fallo: (_props: unknown, { reintentar, fallos }: FalloDeCarga) => (
-    <TarjetaFalloMapa fallos={fallos} onReintentar={reintentar} />
+  fallo: (_props: unknown, { reintentar, fallos, probando }: FalloDeCarga) => (
+    <TarjetaFalloMapa fallos={fallos} probando={probando} onReintentar={reintentar} />
   ),
 };
 const MapaMapLibre = bajoDemanda<PropsMapa>(
@@ -352,14 +359,15 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           mapa. Aislando aqui, todo lo de Leaflet queda encerrado en esta caja.
   
           `min-h` evita que en horizontal el mapa se quede en ~170 px, donde los chips de
-          arriba y los botones de abajo se lo comen entero.
+          arriba y los botones de abajo se lo comen entero. De pie, además, suma lo que ocupan con
+          letra grande: las dos filas de filtros, los controles en fila y el botón de ubicación (V2-087).
         */}
         <div
           ref={recuadro}
           tabIndex={-1}
           role="region"
           aria-label="Mapa de avisos. Los avisos también están en la lista."
-          className="recuadro-mapa relative isolate h-[50dvh] min-h-[200px] w-full overflow-hidden border-b border-borde md:h-[58dvh] lg:h-auto lg:flex-1 lg:border-b-0"
+          className="recuadro-mapa relative isolate h-[50dvh] min-h-[200px] [@media(min-height:501px)]:min-h-[calc(3.875rem+2*max(44px,1rem+18px)+96px)] w-full overflow-hidden border-b border-borde md:h-[58dvh] lg:h-auto lg:flex-1 lg:border-b-0"
         >
           {motor === null ? (
             <CargandoMapa />

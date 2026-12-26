@@ -8,6 +8,8 @@ export interface FalloDeCarga {
   reintentar: () => void;
   /** Cuántas veces falló: si insiste, suele ser una versión nueva de la app y toca recargar. */
   fallos: number;
+  /** Se está pidiendo otra vez: el fallo sigue en su sitio, así el botón tocado conserva el foco (V2-086). */
+  probando: boolean;
 }
 
 /**
@@ -28,7 +30,8 @@ export function bajoDemanda<P extends object>(
     const [Contenido, setContenido] = useState<ComponentType<P> | null>(() => cargador.actual());
     const [fallos, setFallos] = useState(0);
     const [intento, setIntento] = useState(0);
-    const [fallado, setFallado] = useState(false);
+    /** El último intento que falló; si es menor que `intento`, el nuevo sigue en curso. */
+    const [fallado, setFallado] = useState<number | null>(null);
 
     useEffect(() => {
       if (Contenido) return;
@@ -39,7 +42,7 @@ export function bajoDemanda<P extends object>(
         },
         () => {
           if (!vigente) return;
-          setFallado(true);
+          setFallado(intento);
           setFallos((n) => n + 1);
         },
       );
@@ -49,12 +52,9 @@ export function bajoDemanda<P extends object>(
     }, [Contenido, intento]);
 
     if (Contenido) return <Contenido {...props} />;
-    if (fallado) {
-      const reintentar = () => {
-        setFallado(false);
-        setIntento((n) => n + 1);
-      };
-      return fallo(props, { reintentar, fallos });
+    if (fallado !== null) {
+      const reintentar = () => setIntento((n) => n + 1);
+      return fallo(props, { reintentar, fallos, probando: fallado < intento });
     }
     return Cargando ? <Cargando /> : null;
   };
