@@ -1,5 +1,5 @@
 {
-  "generado": "2026-12-22",
+  "generado": "2026-12-26",
   "aviso": "Estar en esta lista no garantiza que el establecimiento atienda urgencias a esa hora: en una emergencia se llama al 106 (SAMU).",
   "fuentes": [
     {
@@ -13,7 +13,7 @@
       "id": "osm",
       "nombre": "OpenStreetMap (colaboradores de OpenStreetMap)",
       "url": "https://www.openstreetmap.org/copyright",
-      "fecha": "2026-12-20",
+      "fecha": "2026-12-25",
       "licencia": "ODbL 1.0"
     }
   ],
@@ -155,7 +155,7 @@
       "fuentes": [
         "renipress"
       ],
-      "horario24h": false
+      "horario24h": true
     },
     {
       "id": "renipress-00005814",
@@ -1255,38 +1255,22 @@
       "horario24h": true
     },
     {
-      "id": "osm-node-6652462590",
+      "id": "renipress-00011087",
       "nombre": "Clínica La Luz",
-      "clasificacion": "Clínica",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": "Avenida Arequipa 1148",
-      "telefono": "+511 6139292",
-      "horario": "24 horas",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-1",
+      "distrito": "Lima",
+      "direccion": "Av. Arequipa 1148 - Urb. Santa Beatriz",
+      "telefono": "(51) 613 9292",
+      "horario": "24 HORAS",
       "lat": -12.076278,
       "lon": -77.035938,
       "fuentes": [
+        "renipress",
         "osm"
       ],
       "horario24h": true
-    },
-    {
-      "id": "osm-way-437364307",
-      "nombre": "Clínica Limatambo San Juan de Lurigancho",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": null,
-      "telefono": null,
-      "horario": null,
-      "lat": -11.98641,
-      "lon": -77.008074,
-      "fuentes": [
-        "osm"
-      ],
-      "horario24h": null
     },
     {
       "id": "renipress-00009437",
@@ -1300,6 +1284,24 @@
       "horario": "00:00 -24:00 HRS",
       "lat": -12.100626,
       "lon": -77.019473,
+      "fuentes": [
+        "renipress",
+        "osm"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00009090",
+      "nombre": "Clínica Limatambo San Juan de Lurigancho",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-1",
+      "distrito": "San Juan de Lurigancho",
+      "direccion": "Av. Proceres de la Independencia 2701 - y Ganimides 106 - 110",
+      "telefono": "4151600",
+      "horario": "24 hrs",
+      "lat": -11.98641,
+      "lon": -77.008074,
       "fuentes": [
         "renipress",
         "osm"
@@ -1341,21 +1343,22 @@
       "horario24h": true
     },
     {
-      "id": "osm-way-476226205",
-      "nombre": "Clínica Maison de Sante",
-      "clasificacion": "Hospital",
-      "institucion": null,
-      "categoria": null,
-      "distrito": null,
-      "direccion": null,
-      "telefono": null,
-      "horario": null,
+      "id": "renipress-00008281",
+      "nombre": "Clínica Maison de Santé de Lima",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-2",
+      "distrito": "Lima",
+      "direccion": "Jr. Miguel Aljovin Nro. 208 -222",
+      "telefono": "01-6196000",
+      "horario": "24 HORAS",
       "lat": -12.057463,
       "lon": -77.033902,
       "fuentes": [
+        "renipress",
         "osm"
       ],
-      "horario24h": null
+      "horario24h": true
     },
     {
       "id": "renipress-00015118",
@@ -2388,7 +2391,7 @@
       "fuentes": [
         "renipress"
       ],
-      "horario24h": false
+      "horario24h": true
     },
     {
       "id": "renipress-00024178",
@@ -2743,7 +2746,7 @@
       "fuentes": [
         "renipress"
       ],
-      "horario24h": false
+      "horario24h": true
     },
     {
       "id": "renipress-00005987",
@@ -2927,13 +2930,13 @@
     {
       "id": "renipress-00006206",
       "nombre": "Hospital Nacional Dos de Mayo",
-      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
       "institucion": "MINSA",
       "categoria": "III-1",
       "distrito": "Lima",
       "direccion": "Parque Historia de la Medicina Peruana S/n Altura Cuadra 13 Av Grau",
       "telefono": null,
-      "horario": "24 HORAS",
+      "horario": "LUNES A DOMINGO 24 HORAS ATENCIÓN DE EMERGENCIAS",
       "lat": -12.05655,
       "lon": -77.014911,
       "fuentes": [
@@ -3469,7 +3472,7 @@
       "fuentes": [
         "renipress"
       ],
-      "horario24h": false
+      "horario24h": true
     },
     {
       "id": "renipress-00024177",
