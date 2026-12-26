@@ -20,6 +20,8 @@ Carpeta temporal de la rama `JoseFlores`. No se une a `staging` ni a `main`: cua
    - `d8d6e57`: pasos de Reportar y la confirmación al publicar.
    - `35b4a7f` y `6c12a5d`: capas del Mapa, punto elegido y cámara que cuenta con la hoja.
 
+   La guía completa está en `motion.md`, y las herramientas para mirarlo, en `motion-herramientas/`. Falta correr `npm run backend:check` en esta rama.
+
    Falta escribir: lista y mapa que se responden, con «Ver en el mapa» en la hoja; grupos hasta zoom 16; margen de cámara bajo los filtros. ADR-143 sigue «propuesta» hasta que José lo vea en un celular.
 2. **Mejoras del Mapa que midió QA:** `qa-mapa-1-a-5.md` y `qa-mapa-6-a-15.md`. Conviene empezar por la 10 (V2-094: el segundo toque de un doble toque activa algo de la ficha recién abierta). Después, las partes cortas de la 1, 2, 4 y 5.
 3. **QA** de Motion en todos los tamaños y estilos, y de Inicio, Reportar, Círculo y Cuenta. El próximo hallazgo es V2-108.
