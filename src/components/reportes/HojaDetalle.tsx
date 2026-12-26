@@ -80,6 +80,10 @@ export function HojaDetalle({
             aria-label="Detalle del reporte"
             className="hoja-popup max-h-[85dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border-t border-borde bg-superficie pb-8 outline-none"
           >
+            {/* El asa va fuera de `Drawer.Content`, que con el ratón no arrastra. */}
+            <div aria-hidden="true" className="relative z-20 -mb-2 h-5 cursor-grab pt-2">
+              <div className="mx-auto h-1 w-10 rounded-full bg-borde" />
+            </div>
             <Drawer.Content>
               <Contenido key={reporte.id} reporte={reporte} onCerrar={onCerrar} />
             </Drawer.Content>
@@ -98,7 +102,7 @@ export function Contenido({
 }: {
   reporte: Reporte;
   onCerrar: () => void;
-  /** En el panel de escritorio no hay hoja que arrastrar: se vuelve a la lista que quedó debajo. */
+  /** En el panel de escritorio se vuelve a la lista que quedó debajo. */
   enPanel?: boolean;
 }) {
   const { reportes, corroborar, borrarReporte } = useApp();
@@ -138,7 +142,6 @@ export function Contenido({
 
   return (
     <>
-      {enPanel ? null : <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 rounded-full bg-borde" />}
       <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-borde bg-superficie px-4 pb-3 pt-3">
         <div className="flex min-w-0 items-start gap-2.5">
           <span
@@ -164,7 +167,7 @@ export function Contenido({
         </Boton>
       </div>
 
-      <div className="space-y-5 px-4 pt-4">
+      <div className="cascada space-y-5 px-4 pt-4">
         {reporte.oculto ? (
           <Aviso tono="alerta" icono="alerta">
             En revisión: otros vecinos reportaron este aviso y nadie más lo ve mientras el

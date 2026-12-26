@@ -332,7 +332,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   return (
     <div
       data-pantalla-ancha=""
-      className="flex flex-col lg:grid lg:h-dvh lg:min-h-[480px] lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_minmax(0,1fr)] min-[90rem]:grid-cols-[minmax(0,1fr)_28rem]"
+      className="flex flex-col lg:grid lg:h-dvh lg:min-h-[480px] lg:overflow-x-clip lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_minmax(0,1fr)] min-[90rem]:grid-cols-[minmax(0,1fr)_28rem]"
     >
       <div inert={tapado} className="lg:col-start-2 lg:row-start-1">
         {encabezado}

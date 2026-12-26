@@ -30,6 +30,10 @@ export const TRANSICION_SALIDA = { duration: DURACION.rapida, ease: [...CURVA.ap
 /** Lo que cambia de sitio porque se tocó: la selección de los filtros, la pestaña, una fila que se corre. */
 export const RESORTE = { type: "spring", visualDuration: 0.28, bounce: 0.18 } as const;
 
+/** La hoja de detalle del teléfono, al subir y al soltarla a medias. La mueve el CSS, porque el arrastre es de
+    Base UI: esta misma curva está en `--resorte-hoja`, escrita con `linear()`. */
+export const RESORTE_HOJA = { visualDuration: DURACION.hoja, bounce: 0.18 } as const;
+
 /** Entre un elemento y el siguiente cuando entran varios. */
 export const PASO_ESCALONADO = 0.035;
 /** Con más elementos, los últimos entran junto con este: una lista larga no se hace esperar. */

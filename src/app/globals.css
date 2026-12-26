@@ -143,6 +143,16 @@
   --dur-hoja: 340ms;
   --curva: cubic-bezier(0.2, 0, 0, 1);
   --curva-hoja: cubic-bezier(0.32, 0.72, 0, 1);
+  /* La hoja del teléfono se asienta como un resorte. Sin linear(), con la curva de siempre. */
+  --dur-resorte-hoja: var(--dur-hoja);
+  --resorte-hoja: var(--curva-hoja);
+}
+/* Es RESORTE_HOJA, de src/lib/movimiento.ts, como lo escribe `spring()` de Motion; una prueba los compara. */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --dur-resorte-hoja: 650ms;
+    --resorte-hoja: linear(0, 0.0874, 0.2686, 0.4647, 0.6372, 0.7723, 0.8693, 0.934, 0.9738, 0.996, 1.0068, 1.0107, 1.0108, 1.0092, 1.007, 1.005, 1.0032, 1.002, 1.0011, 1.0005, 1, 1);
+  }
 }
 
 /* Con movimiento reducido no dura nada: ni transiciones ni colores que se funden. */
@@ -151,6 +161,7 @@
     --dur-rapida: 0ms;
     --dur-media: 0ms;
     --dur-hoja: 0ms;
+    --dur-resorte-hoja: 0ms;
   }
 }
 
@@ -523,6 +534,30 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
     animation: fundido var(--dur-media) var(--curva);
   }
 
+  /* Contenido que llega con su contenedor (hoja o panel de detalle): cada bloque, 35 ms después del anterior.
+     Es `retrasoEscalonado` de src/lib/movimiento.ts. Los números de emergencia no entran en la cascada. */
+  .cascada > :not(.accion-inmediata, [href^="tel:"], :has(.accion-inmediata, [href^="tel:"])) {
+    animation: aparecer var(--dur-media) var(--curva) backwards;
+  }
+  .cascada > :nth-child(2) {
+    animation-delay: 35ms;
+  }
+  .cascada > :nth-child(3) {
+    animation-delay: 70ms;
+  }
+  .cascada > :nth-child(4) {
+    animation-delay: 105ms;
+  }
+  .cascada > :nth-child(5) {
+    animation-delay: 140ms;
+  }
+  .cascada > :nth-child(6) {
+    animation-delay: 175ms;
+  }
+  .cascada > :nth-child(n + 7) {
+    animation-delay: 210ms;
+  }
+
   /* Lo que se despliega: contenido de un <details> o detrás de un botón con aria-expanded. */
   details[open] > :not(summary),
   .desplegado {
@@ -700,19 +735,32 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 .hoja-fondo[data-ending-style] {
   opacity: 0;
 }
-.hoja-fondo[data-swiping] {
-  transition-duration: 0s;
-}
+/* Sube, y vuelve si se suelta a medias, como un resorte. La sombra es del color de la hoja: tapa el hueco
+   de abajo cuando el resorte se pasa unos píxeles o el dedo tira de ella hacia arriba. */
 .hoja-popup {
   transform: translateY(var(--drawer-swipe-movement-y, 0px));
-  transition: transform var(--dur-hoja) var(--curva-hoja);
+  transition: transform var(--dur-resorte-hoja) var(--resorte-hoja);
+  box-shadow: 0 3rem 0 var(--color-superficie);
 }
 .hoja-popup[data-starting-style],
 .hoja-popup[data-ending-style] {
   transform: translateY(100%);
 }
-.hoja-popup[data-swiping] {
+/* Baja más rápido y sin rebote: el foco vuelve al aviso cuando termina. */
+:is(.hoja-popup, .hoja-fondo)[data-ending-style] {
+  transition-duration: var(--dur-media);
+  transition-timing-function: var(--curva-hoja);
+}
+/* Lanzada con el dedo sigue a su velocidad: Base UI da lo que tardaría, de 80 a 360 ms, como un número de
+   0,1 a 1 (`--drawer-swipe-strength`), y la curva arranca con esa misma pendiente. */
+:is(.hoja-popup, .hoja-fondo)[data-swipe-dismiss] {
+  transition-duration: min(var(--dur-hoja), 80ms + (var(--drawer-swipe-strength, 1) - 0.1) * 311ms);
+  transition-timing-function: cubic-bezier(0.4, 0.5, 0.6, 1);
+}
+:is(.hoja-popup, .hoja-fondo)[data-swiping] {
   transition-duration: 0s;
+  cursor: grabbing;
+  user-select: none;
 }
 /* Diálogo centrado: aparece creciendo apenas, y se va igual. */
 .dialogo-popup {

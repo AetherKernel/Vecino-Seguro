@@ -1,6 +1,8 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { PanelLateral } from "@/components/movimiento/PanelLateral";
 import { bajoDemanda, type FalloDeCarga } from "@/components/ui/bajoDemanda";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonReintento } from "@/components/ui/BotonReintento";
@@ -134,8 +136,9 @@ export function DetalleEnPanel({
     }
     if (!abierto.current) return;
     abierto.current = false;
-    // Si se cerró tocando otra cosa («Mi ubicación», el buscador), el foco ya está donde debe.
-    if (activo && activo !== document.body) return;
+    // Si se cerró tocando otra cosa («Mi ubicación», el buscador), el foco ya está donde debe. El panel
+    // sigue aquí mientras sale, así que lo que quedó enfocado dentro cuenta como perdido.
+    if (activo && activo !== document.body && !panel.current?.contains(activo)) return;
     const contenido = document.getElementById("contenido");
     const destino = focoAlCerrar(origen.current, contenido);
     if (destino instanceof HTMLElement) destino.focus({ preventScroll: true });
@@ -152,15 +155,19 @@ export function DetalleEnPanel({
     return () => document.removeEventListener("keydown", alTeclear);
   }, [id, onCerrar]);
 
-  if (!reporte) return null;
   return (
-    <section
-      ref={panel}
-      tabIndex={-1}
-      aria-label="Detalle del reporte"
-      className={`relative overflow-y-auto overscroll-contain bg-superficie pb-8 outline-none! ${className}`}
-    >
-      <ContenidoCargado key={reporte.id} reporte={reporte} onCerrar={onCerrar} enPanel />
-    </section>
+    <AnimatePresence>
+      {reporte ? (
+        <PanelLateral
+          key="detalle"
+          ref={panel}
+          tabIndex={-1}
+          aria-label="Detalle del reporte"
+          className={`relative overflow-y-auto overscroll-contain bg-superficie pb-8 outline-none! ${className}`}
+        >
+          <ContenidoCargado key={reporte.id} reporte={reporte} onCerrar={onCerrar} enPanel />
+        </PanelLateral>
+      ) : null}
+    </AnimatePresence>
   );
 }
