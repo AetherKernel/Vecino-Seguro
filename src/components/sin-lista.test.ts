@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createElement, type EffectCallback } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -92,5 +93,13 @@ describe("sin la lista de avisos no se afirma nada (V2-092)", () => {
     app({});
     expect(await pintar("ResumenRed")).toMatch(/>0</);
     expect(await pintar("PortalMapa")).toContain("Estrena la red");
+  });
+
+  it("los filtros y el título del Mapa no cuentan lo que no llegó, tampoco mientras carga (R-48)", () => {
+    const mapa = readFileSync("src/components/mapa/MapaReportes.tsx", "utf8");
+    expect(mapa).toContain('const conteo = (n: number) => (cargando || sinLista ? "" : ` (${n})`);');
+    // Ningún otro número entre paréntesis sale de los avisos sin pasar por ahí.
+    expect(mapa).not.toMatch(/\(\$\{(?:totales|total|visibles)\b/);
+    expect(mapa).toContain('conteo(visibles.length) ? `${visibles.length} reporte${visibles.length === 1 ? "" : "s"}` : "Reportes"');
   });
 });

@@ -477,7 +477,7 @@ describe("QA de la integración a006af1 (V2-040 a V2-044)", () => {
   it("los chips de categoría dicen cuál está activo, también «Todo» (V2-041)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
     // `aria-pressed` lo pone GrupoChips en cada opción (`ui/controles.test.ts` lo comprueba al dibujarlo).
-    expect(f).toMatch(/\{ valor: "todo", texto: conMarca\(filtro === null, `Todo \(/);
+    expect(f).toMatch(/\{ valor: "todo", texto: conMarca\(filtro === null, `Todo\$\{conteo\(/);
     expect(f).toContain('valor={filtro ?? "todo"}');
     expect(f).toContain("alQuitar={() => setFiltro(null)}");
   });
@@ -766,7 +766,7 @@ describe("Lectura: párrafos a 16 px y códigos que se copian", () => {
 describe("QA sobre 1d62d91 (V2-077, V2-078, V2-081)", () => {
   it("con letra al 200 % las filas bajan de línea en vez de ensanchar la página (V2-078)", () => {
     expect(leer("./mapa/MapaReportes.tsx")).toMatch(
-      /flex flex-wrap items-center justify-between gap-x-3 gap-y-1">\s*<h2 className="etiqueta-seccion">\s*\{visibles\.length\}/,
+      /flex flex-wrap items-center justify-between gap-x-3 gap-y-1">\s*<h2 className="etiqueta-seccion">\s*\{conteo\(visibles\.length\)/,
     );
     expect(leer("./inicio/AccesoRapido.tsx")).not.toMatch(/toque flex shrink-0/);
     expect(leer("./reportes/TarjetaReporte.tsx")).toContain("min-w-[min(100%,9rem)] flex-1");

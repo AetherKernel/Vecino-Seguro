@@ -149,7 +149,7 @@ const conMarca = (elegido: boolean, texto: string): ReactNode =>
  */
 export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const escritorio = useEscritorio();
-  const { reportes, cargando, errorRed } = useApp();
+  const { reportes, cargando, errorRed, sinLista } = useApp();
   const { contactos } = useCirculo();
   const [filtro, setFiltro] = useState<IdCategoria | null>(null);
   const [rango, setRango] = useState<IdRango>("todo");
@@ -228,6 +228,8 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     () => filtrarAvisos(reportes, { categoria: filtro, rango }, Date.now()),
     [filtro, rango, reportes],
   );
+  /** Mientras la lista no llega, o si nunca llegó, un 0 sería mentira (R-48). */
+  const conteo = (n: number) => (cargando || sinLista ? "" : ` (${n})`);
 
   // Si el aviso abierto deja de llegar (se ocultó con esta denuncia, V2-082), la ficha sigue con su
   // última copia hasta que la persona la cierre: ahí se dice qué pasó.
@@ -433,17 +435,17 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             <GrupoChips<IdCategoria | "todo">
               etiqueta="Qué se muestra"
               opciones={[
-                { valor: "todo", texto: conMarca(filtro === null, `Todo (${totales.todo})`) },
+                { valor: "todo", texto: conMarca(filtro === null, `Todo${conteo(totales.todo)}`) },
                 ...CATEGORIAS.map((c) => {
-                  const total = totales[c.id];
+                  const total = conteo(totales[c.id]);
                   return {
                     valor: c.id,
                     texto: conMarca(
                       filtro === c.id,
-                      `${c.id === "sismo_sentido" ? "Sentido" : c.nombre.split(" ")[0]} (${total})`,
+                      `${c.id === "sismo_sentido" ? "Sentido" : c.nombre.split(" ")[0]}${total}`,
                     ),
                     nombre:
-                      c.id === "sismo_sentido" ? `Sismos sentidos por vecinos (${total})` : undefined,
+                      c.id === "sismo_sentido" ? `Sismos sentidos por vecinos${total}` : undefined,
                     categoria: { color: c.color, icono: c.icono },
                   };
                 }),
@@ -522,7 +524,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
         <GrupoChips
           etiqueta="Qué lista ver"
           opciones={[
-            { valor: "avisos", texto: `Avisos (${visibles.length})` },
+            { valor: "avisos", texto: `Avisos${conteo(visibles.length)}` },
             {
               valor: "sismos",
               texto: sismos.sismos.length > 0 ? `Sismos (${sismos.sismos.length})` : "Sismos",
@@ -554,7 +556,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                 {/* Con letra grande no caben al lado: «Cuenta» baja de línea en vez de ensanchar la página (V2-078). */}
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <h2 className="etiqueta-seccion">
-                    {visibles.length} reporte{visibles.length === 1 ? "" : "s"}
+                    {conteo(visibles.length) ? `${visibles.length} reporte${visibles.length === 1 ? "" : "s"}` : "Reportes"}
                     {rango !== "todo" ? ` · ${RANGOS_FECHA.find((r) => r.id === rango)?.etiqueta}` : ""}
                   </h2>
                   <div className="flex flex-wrap items-center gap-2">

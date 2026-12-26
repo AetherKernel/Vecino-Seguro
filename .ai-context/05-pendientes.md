@@ -44,6 +44,5 @@ Los pasos, próximos pasos y responsables están en el Project
 | R-45 | Al girar una tablet que cruza 1024 px, la ficha del aviso que se acaba de ocultar pierde el mensaje y vuelve a ofrecer «Reportar este aviso»: la respuesta vive en el componente, que se monta de nuevo (`src/components/reportes/ReportarAviso.tsx`) | Vigente |
 | R-46 | En modo local, «Yo también lo vi» en la ficha de un aviso ya oculto guarda la confirmación sin mostrarlo (`src/lib/registro/simulado.ts`, `src/components/reportes/HojaDetalle.tsx`) | Vigente |
 | R-47 | No se comprobó en un iPhone real si el Círculo sigue enviando la ubicación con el teléfono quieto. Safari puede no responder a la lectura suelta de `src/lib/seguidor-ubicacion.ts`, y entonces la app deja de compartir y lo dice. Arreglo preparado, sin probar en teléfono: rama local `fix/vs-11-gps-reinicio`, dd06350 (ADR-138) | Vigente |
-| R-48 | En el Mapa, si la lista de avisos nunca llegó, los filtros y el título siguen mostrando 0 («Todo (0)», «Avisos (0)», «0 reportes»), aunque el mensaje de error sale en la misma lista y no dice que no haya avisos (`src/components/mapa/MapaReportes.tsx`; mismo origen que V2-092) | Vigente |
 
 Lo resuelto se borra de esta pestaña: su registro es el commit que lo resolvió (`git log`).
