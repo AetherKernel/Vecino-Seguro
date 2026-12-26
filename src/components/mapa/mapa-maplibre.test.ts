@@ -133,7 +133,7 @@ describe("mapa MapLibre", () => {
 
   it("tocar un grupo cuenta como movimiento de la persona: el GPS no devuelve el mapa atrás", () => {
     expect(leer("src/components/mapa/mapcn/mapa.tsx")).toMatch(
-      /easeTo\(\{[^}]*\}, \{ porUsuario: true \}\)/,
+      /flyTo\(\{[^}]*\}, \{ porUsuario: true \}\)/,
     );
     expect(leer("src/components/mapa/MapaReportes.tsx")).toContain("fijarEncuadre(previo,");
   });
