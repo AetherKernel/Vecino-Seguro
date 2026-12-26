@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { crearCargador } from "@/lib/carga-diferida";
 
 export interface FalloDeCarga {
@@ -51,9 +51,20 @@ export function bajoDemanda<P extends object>(
       };
     }, [Contenido, intento]);
 
+    // Al llegar la parte, el botón tocado desaparece: el foco pasa a la región donde estaba, no a `body`.
+    const region = useRef<HTMLElement | null>(null);
+    useEffect(() => {
+      if (!Contenido) return;
+      if (document.activeElement === document.body) region.current?.focus({ preventScroll: true });
+      region.current = null;
+    }, [Contenido]);
+
     if (Contenido) return <Contenido {...props} />;
     if (fallado !== null) {
-      const reintentar = () => setIntento((n) => n + 1);
+      const reintentar = () => {
+        region.current = document.activeElement?.closest<HTMLElement>('[tabindex="-1"]') ?? null;
+        setIntento((n) => n + 1);
+      };
       return fallo(props, { reintentar, fallos, probando: fallado < intento });
     }
     return Cargando ? <Cargando /> : null;
