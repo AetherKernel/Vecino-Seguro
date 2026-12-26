@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**99 decisiones registradas · 54 esperan validacion humana**
+**100 decisiones registradas · 55 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -64,6 +64,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-141 | El sismo reciente sale en Inicio como una franja con el lugar ya reservado, y la pregunta se abre al tocarla | José: confirmar que está bien que la pregunta «¿Cómo lo sentiste?» quede a un toque y que la franja reemplace la frase de presentación mientras dura la alerta (una hora). |
 | ADR-143 | Motion para las pantallas, la hoja de detalle, el Mapa y las listas: se descarga después de abrir y la app no depende de él | José: ver la app en un teléfono y decir si el movimiento se nota lo suficiente y no cansa. En una PC con los efectos de animación de Windows apagados no se verá ninguno. |
 | ADR-144 | La repetición del toque que abre, cambia o cierra un aviso no activa nada: 500 ms y 24 px | José: tocar dos veces seguidas varios avisos en un teléfono real y comprobar que la ficha queda abierta y que el 105 responde. |
+| ADR-145 | El Mapa deja ver dónde fue un aviso y recuerda lo que se estaba mirando | José: en un teléfono real, abrir un aviso de la lista, tocar «Ver en el mapa» y comprobar que el punto se ve. Después ir a Inicio y volver: el Mapa debe seguir igual. Decidir si conviene que, al cerrar un aviso, el mapa se quede ahí. |
 
 ## Indice
 
@@ -168,6 +169,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-141](#adr-141) | El sismo reciente sale en Inicio como una franja con el lugar ya reservado, y la pregunta se abre al tocarla | IA+Humano | propuesta | alta | Producto y UX |
 | [ADR-143](#adr-143) | Motion para las pantallas, la hoja de detalle, el Mapa y las listas: se descarga después de abrir y la app no depende de él | IA+Humano | propuesta | media | Producto y UX, Implementacion tecnica |
 | [ADR-144](#adr-144) | La repetición del toque que abre, cambia o cierra un aviso no activa nada: 500 ms y 24 px | IA | propuesta | alta | Producto y UX |
+| [ADR-145](#adr-145) | El Mapa deja ver dónde fue un aviso y recuerda lo que se estaba mirando | IA | propuesta | alta | Producto y UX |
 
 ---
 
@@ -3363,3 +3365,37 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/toque-repetido.ts`, `src/lib/toque-repetido.test.ts`, `src/components/ui/useSinToqueRepetido.ts`
 
 > **Necesita decision humana:** José: tocar dos veces seguidas varios avisos en un teléfono real y comprobar que la ficha queda abierta y que el 105 responde.
+
+---
+
+## ADR-145
+
+### El Mapa deja ver dónde fue un aviso y recuerda lo que se estaba mirando
+
+`2026-12-26` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** La revisión del Mapa midió cuatro cosas. Al abrir un aviso desde la lista, la hoja tapa el mapa y al cerrarla volvía la vista de antes: el punto no se veía nunca. Con «Mi ubicación», los avisos más cercanos quedaban debajo de los filtros. Los avisos de una misma esquina se veían como una mancha en los zooms 15 y 16. Y al ir a Inicio y volver se perdían el filtro, la fecha y el lugar.
+
+**Alternativas descartadas.**
+
+- *Guardar en el teléfono lo que se miraba* — Dejaría escrito qué zona mira alguien. En memoria basta para ir y volver entre pantallas.
+- *Volver a la vista de antes al cerrar un aviso* — Se pierde el lugar del aviso, que es lo que la persona acaba de abrir.
+- *Abrir el aviso en zoom 16* — Con grupos hasta el zoom 16, el aviso elegido tapaba el número de su propio grupo. En el 17 los de su esquina ya se ven sueltos.
+- *Mover la cámara con `offset` para esquivar los filtros* — Al arrastrar y luego saltar, el mapa se correría. El margen (`padding`) de MapLibre vale para todos los movimientos.
+
+**Decision.** La hoja ofrece «Ver en el mapa»: se cierra, la página sube al mapa y el aviso queda marcado. Se cierre como se cierre, el mapa se queda en el aviso, en zoom 17. La cámara centra en la parte libre, entre los filtros y los créditos. Los avisos se agrupan hasta el zoom 16. Señalar una fila con el ratón o el teclado pone un anillo en su punto. El filtro, la fecha, la vista, la lista, sus filas y su desplazamiento se recuerdan solo en memoria. El distrito de Inicio manda la primera vez y cuando cambia; tras publicar, el Mapa empieza de cero.
+
+**Consecuencias.**
+
+- Para volver a la vista general después de abrir un aviso hay que alejar el mapa o buscar un distrito.
+- Tres avisos en la misma esquina se ven como un grupo con su número y se abren en dos toques.
+- Al recargar o cerrar la app se olvida todo.
+- El mapa ligero (Leaflet) no tiene margen: centra en el recuadro entero.
+
+**Costo de revertir.** Bajo: cada parte se quita por separado y no hay datos guardados.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `src/lib/mapa/memoria.ts`, `src/lib/mapa/memoria.test.ts`, `src/lib/mapa/camara.ts`, `src/lib/mapa/camara.test.ts`, `src/components/mapa/MapaMapLibre.tsx`
+
+> **Necesita decision humana:** José: en un teléfono real, abrir un aviso de la lista, tocar «Ver en el mapa» y comprobar que el punto se ve. Después ir a Inicio y volver: el Mapa debe seguir igual. Decidir si conviene que, al cerrar un aviso, el mapa se quede ahí.

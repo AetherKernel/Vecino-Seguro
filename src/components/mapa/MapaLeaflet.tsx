@@ -16,7 +16,7 @@ import {
   ZoomControl,
 } from "react-leaflet";
 import { MENOS_MOVIMIENTO } from "@/components/movimiento/ProveedorMovimiento";
-import { PuntoElegido } from "@/components/movimiento/PuntoElegido";
+import { PuntoElegido, PuntoSenalado } from "@/components/movimiento/PuntoElegido";
 import { obtenerCategoria } from "@/lib/categorias";
 import { posicionesParaMapa } from "@/lib/geo";
 import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
@@ -150,8 +150,17 @@ function Seguir({
   return null;
 }
 
-/** El aviso elegido, encima de su punto y por debajo de los contactos. El toque pasa de largo hasta el punto. */
-function AvisoElegido({ posicion, categoria }: { posicion: Coordenada; categoria: IdCategoria }) {
+/** El aviso elegido (o el señalado en la lista), encima de su punto y por debajo de los contactos. El toque pasa de largo hasta el punto. */
+function SobreElPunto({
+  posicion,
+  categoria,
+  senalado = false,
+}: {
+  posicion: Coordenada;
+  categoria: IdCategoria;
+  senalado?: boolean;
+}) {
+  const Punto = senalado ? PuntoSenalado : PuntoElegido;
   const [caja] = useState(() => document.createElement("div"));
   const icono = useMemo(
     () => L.divIcon({ className: "", html: caja, iconSize: [22, 22], iconAnchor: [11, 11] }),
@@ -163,10 +172,10 @@ function AvisoElegido({ posicion, categoria }: { posicion: Coordenada; categoria
       icon={icono}
       interactive={false}
       keyboard={false}
-      zIndexOffset={250}
+      zIndexOffset={senalado ? 200 : 250}
     >
       {createPortal(
-        <PuntoElegido categoria={categoria} color={obtenerCategoria(categoria).color} />,
+        <Punto categoria={categoria} color={obtenerCategoria(categoria).color} />,
         caja,
       )}
     </Marker>
@@ -177,7 +186,8 @@ export default function MapaLeaflet({
   reportes,
   centro,
   zoom,
-  seleccionado,
+  marcado,
+  senalado,
   posicionUsuario,
   contactos,
   precisionUsuarioM,
@@ -193,7 +203,8 @@ export default function MapaLeaflet({
       icono: iconoReporte(reporte.categoria),
     }));
   }, [reportes]);
-  const elegido = marcadores.find(({ reporte }) => reporte.id === seleccionado);
+  const elegido = marcadores.find(({ reporte }) => reporte.id === marcado);
+  const apuntado = marcadores.find(({ reporte }) => reporte.id === senalado);
   // Leaflet no mira esta preferencia por su cuenta; MapLibre sí.
   const animar = !window.matchMedia(MENOS_MOVIMIENTO).matches;
 
@@ -230,10 +241,20 @@ export default function MapaLeaflet({
       ))}
       <AnimatePresence>
         {elegido ? (
-          <AvisoElegido
+          <SobreElPunto
             key={elegido.reporte.id}
             posicion={elegido.posicion}
             categoria={elegido.reporte.categoria}
+          />
+        ) : null}
+      </AnimatePresence>
+      <AnimatePresence>
+        {apuntado ? (
+          <SobreElPunto
+            key={apuntado.reporte.id}
+            posicion={apuntado.posicion}
+            categoria={apuntado.reporte.categoria}
+            senalado
           />
         ) : null}
       </AnimatePresence>

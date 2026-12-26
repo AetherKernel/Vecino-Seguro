@@ -475,7 +475,7 @@ function ponerImagenes(mapa: MapLibreGL.Map, colores: PropsCapaAgrupada["colores
 }
 
 /**
- * Los avisos como una fuente GeoJSON con agrupación. Hasta el zoom 14 los vecinos que están
+ * Los avisos como una fuente GeoJSON con agrupación. Hasta el zoom 16 los avisos que están
  * muy juntos se agrupan en un círculo con su cantidad; al tocarlo, el mapa se acerca.
  * Los puntos sueltos llevan el color y el icono de su categoría en una sola imagen (ADR-128):
  * con el icono en otra capa, el de un punto tapado saldría encima del que lo tapa.
@@ -504,7 +504,8 @@ export function CapaAgrupada({ datos, colores, onAvisoClick }: PropsCapaAgrupada
         type: "geojson",
         data: aLaVista ? d : SIN_AVISOS,
         cluster: true,
-        clusterMaxZoom: 14,
+        // En la misma esquina quedan a 33 px en el zoom 16: antes de eso se ven como una mancha (ADR-145).
+        clusterMaxZoom: 16,
         clusterRadius: 44,
       });
       const [chico, mediano, grande] = RADIOS_GRUPO;

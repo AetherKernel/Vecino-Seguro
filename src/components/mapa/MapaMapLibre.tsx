@@ -2,9 +2,9 @@
 
 import type * as MapLibreGL from "maplibre-gl";
 import { AnimatePresence } from "motion/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { PuntoElegido } from "@/components/movimiento/PuntoElegido";
+import { PuntoElegido, PuntoSenalado } from "@/components/movimiento/PuntoElegido";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { obtenerCategoria } from "@/lib/categorias";
 import { coloresDeCategoria } from "@/lib/estilos/fijos";
@@ -37,6 +37,31 @@ import { useEscritorio } from "./useEscritorio";
 const CAPA_CIRCULOS = "circulos";
 const FUENTE_CIRCULOS = "circulos-fuente";
 
+/**
+ * Lo que tapan los filtros y los créditos no cuenta como mapa: el centro, el acercamiento con +/− y cada vuelo
+ * caen en la parte libre (ADR-145). Se mide, porque cambia con la letra y con el teléfono acostado.
+ */
+function MargenLibre({ filtros }: { filtros: PropsMapa["filtros"] }) {
+  const { mapa } = useMapa();
+  // Antes que `Seguir`, que ya centra con este margen.
+  useLayoutEffect(() => {
+    if (!mapa) return;
+    const creditos = mapa.getContainer().querySelector<HTMLElement>(".maplibregl-ctrl-attrib");
+    const medir = () => {
+      const top = filtros.current?.offsetHeight ?? 0;
+      const bottom = creditos?.offsetHeight ?? 0;
+      const previo = mapa.getPadding();
+      if (previo.top === top && previo.bottom === bottom) return;
+      mapa.setPadding({ top, bottom, left: 0, right: 0 });
+    };
+    medir();
+    const observador = new ResizeObserver(medir);
+    for (const el of [filtros.current, creditos]) if (el) observador.observe(el);
+    return () => observador.disconnect();
+  }, [mapa, filtros]);
+  return null;
+}
+
 /** Lleva el mapa al destino cuando cambia, incluso si es el mismo punto (`intento`). */
 function Seguir({
   lat,
@@ -67,8 +92,10 @@ function Seguir({
       return;
     }
     clavePrevia.current = clave;
+    const { top = 0, bottom = 0 } = mapa.getPadding();
     const { modo, duration, offset } = trazarTrayecto({
       mapa: mapa.getContainer().getBoundingClientRect(),
+      margen: { arriba: top, abajo: bottom },
       altoPantalla: window.innerHeight,
       destino: mapa.project(center),
       cambioDeZoom: zoom - mapa.getZoom(),
@@ -134,24 +161,23 @@ function CapaCirculos({ circulos }: { circulos: CirculoEnMapa[] }) {
 }
 
 /**
- * El aviso elegido, encima de su punto. No va en la capa: cambiar ahí un solo tamaño rehace todos los puntos y
- * MapLibre no lo anima. Como marcador lo mueve Motion, sin volver a dibujar el mapa, y se ve aunque su punto
+ * Algo dibujado con React encima del punto de un aviso. No va en la capa: cambiar ahí un solo tamaño rehace todos
+ * los puntos y MapLibre no lo anima. Como marcador lo mueve Motion, sin volver a dibujar el mapa, y se ve aunque su punto
  * esté dentro de un grupo.
  */
-function AvisoElegido({ punto, color }: { punto: FeaturePunto<PropiedadesAviso>; color: string }) {
+function SobreElPunto({
+  punto,
+  children,
+}: {
+  punto: FeaturePunto<PropiedadesAviso>;
+  children: ReactNode;
+}) {
   const { mapa, lib } = useMapa();
   const [lng, lat] = punto.geometry.coordinates;
   // El toque pasa de largo: lo recibe el mapa.
   const [caja] = useState(() =>
     Object.assign(document.createElement("div"), { className: "pointer-events-none" }),
   );
-  // Si se eligió en la lista y el punto está fuera del mapa, el halo espera a que la cámara llegue.
-  const [demora] = useState(() => {
-    if (!mapa) return 0;
-    const { x, y } = mapa.project([lng, lat]);
-    const { clientWidth, clientHeight } = mapa.getContainer();
-    return x > 0 && y > 0 && x < clientWidth && y < clientHeight ? 0 : DURACION.hoja;
-  });
 
   useEffect(() => {
     if (!mapa || !lib) return;
@@ -161,9 +187,24 @@ function AvisoElegido({ punto, color }: { punto: FeaturePunto<PropiedadesAviso>;
     return () => void marcador.remove();
   }, [mapa, lib, caja, lng, lat]);
 
-  return createPortal(
-    <PuntoElegido categoria={punto.properties.categoria} color={color} demora={demora} />,
-    caja,
+  return createPortal(children, caja);
+}
+
+function AvisoElegido({ punto, color }: { punto: FeaturePunto<PropiedadesAviso>; color: string }) {
+  const { mapa } = useMapa();
+  const [lng, lat] = punto.geometry.coordinates;
+  // Si se eligió en la lista y el punto está fuera del mapa, el halo espera a que la cámara llegue.
+  const [demora] = useState(() => {
+    if (!mapa) return 0;
+    const { x, y } = mapa.project([lng, lat]);
+    const { clientWidth, clientHeight } = mapa.getContainer();
+    return x > 0 && y > 0 && x < clientWidth && y < clientHeight ? 0 : DURACION.hoja;
+  });
+
+  return (
+    <SobreElPunto punto={punto}>
+      <PuntoElegido categoria={punto.properties.categoria} color={color} demora={demora} />
+    </SobreElPunto>
   );
 }
 
@@ -221,6 +262,9 @@ export default function MapaMapLibre({
   centro,
   zoom,
   seleccionado,
+  marcado,
+  senalado,
+  filtros,
   posicionUsuario,
   contactos,
   precisionUsuarioM,
@@ -237,10 +281,10 @@ export default function MapaMapLibre({
     () => avisosAGeoJSON(reportes, (id) => obtenerCategoria(id).nombre),
     [reportes],
   );
-  const elegido = useMemo(
-    () => datos.features.find((f) => f.properties.id === seleccionado),
-    [datos, seleccionado],
-  );
+  const buscar = (id: string | null) =>
+    id === null ? undefined : datos.features.find((f) => f.properties.id === id);
+  const elegido = buscar(marcado);
+  const apuntado = buscar(senalado);
 
   const circulos = useMemo<CirculoEnMapa[]>(() => {
     const lista: CirculoEnMapa[] = (contactos ?? []).map((c) => ({
@@ -295,6 +339,7 @@ export default function MapaMapLibre({
       onListo={onListo}
       onMoverFin={onMover}
     >
+      <MargenLibre filtros={filtros} />
       <Seguir
         lat={centro.lat}
         lng={centro.lng}
@@ -316,6 +361,16 @@ export default function MapaMapLibre({
             punto={elegido}
             color={coloresCapa.categorias[elegido.properties.categoria]}
           />
+        ) : null}
+      </AnimatePresence>
+      <AnimatePresence>
+        {apuntado ? (
+          <SobreElPunto key={apuntado.properties.id} punto={apuntado}>
+            <PuntoSenalado
+              categoria={apuntado.properties.categoria}
+              color={coloresCapa.categorias[apuntado.properties.categoria]}
+            />
+          </SobreElPunto>
         ) : null}
       </AnimatePresence>
       <Marcadores contactos={contactos ?? []} posicionUsuario={posicionUsuario} />

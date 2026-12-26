@@ -627,7 +627,8 @@ describe("QA sobre la integración del 24 de diciembre", () => {
 
   it("en el panel de escritorio, otra lista u otro filtro empiezan arriba", () => {
     const f = leer("./mapa/MapaReportes.tsx");
-    expect(f).toMatch(/cajaLista\.current\?\.scrollTo\(0, 0\);\s*\}, \[filtro, lista, rango\]\);/);
+    expect(f).toMatch(/cajaLista\.current\?\.scrollTo\(0, 0\);\s*\}, \[queLista\]\);/);
+    expect(f).toContain("const queLista = `${filtro}-${lista}-${rango}`;");
     expect(f).toMatch(/ref=\{cajaLista\}\s+layoutScroll\s+className="lg:relative /);
   });
 
@@ -681,7 +682,10 @@ describe("QA sobre la integración del 24 de diciembre", () => {
 
   it("«Ver en el mapa» tras publicar no fija el distrito, y la dirección no lleva coordenadas", () => {
     expect(leer("./reportar/FlujoReporte.tsx")).toContain('href="/mapa?vista=red"');
-    expect(leer("./mapa/MapaReportes.tsx")).toContain("verLaRed ? null : leerZonaElegida()");
+    // Qué encuadre sale de cada caso lo prueba src/lib/mapa/memoria.test.ts.
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f).toContain('get("vista") === "red"');
+    expect(f).toContain("comoAbreElMapa(leerMemoriaMapa(), { verLaRed, distrito, centroDistrito })");
   });
 
   it("el error de la red se dice también con la lista de sismos abierta", () => {
@@ -708,7 +712,7 @@ describe("Mejoras de QA para Ensayo (V2-054, V2-059 a V2-063)", () => {
   });
 
   it("el mapa se abre en el distrito elegido en Inicio", () => {
-    expect(leer("./mapa/MapaReportes.tsx")).toMatch(/leerZonaElegida\(\);[\s\S]{0,200}setVista\(\{ centro: centroDistrito/);
+    expect(leer("./mapa/MapaReportes.tsx")).toMatch(/leerZonaElegida\(\);[\s\S]{0,300}setVista\(abre\.vista\)/);
   });
 
   it("Cuenta va en cuatro partes; al cambiar se ocultan, no se pierden (V2-059)", () => {

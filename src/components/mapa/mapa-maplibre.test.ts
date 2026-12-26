@@ -63,6 +63,30 @@ describe("mapa MapLibre", () => {
     expect(codigo("src/components/mapa/ListaPorPartes.tsx")).toContain("useSinToqueRepetido(tope)");
   });
 
+  it("la cámara cuenta solo la parte libre del mapa y lo mide antes de centrar (ADR-145)", () => {
+    const p = codigo("src/components/mapa/MapaMapLibre.tsx");
+    expect(p).toContain("mapa.setPadding(");
+    expect(p.indexOf("<MargenLibre")).toBeLessThan(p.indexOf("<Seguir"));
+  });
+
+  it("un aviso se abre donde los de su misma esquina ya no van en un grupo (ADR-145)", () => {
+    const grupos = /clusterMaxZoom: (\d+)/.exec(codigo("src/components/mapa/mapcn/mapa.tsx"))?.[1];
+    const aviso = /ZOOM_AVISO = (\d+)/.exec(codigo("src/components/mapa/MapaReportes.tsx"))?.[1];
+    expect(Number(aviso)).toBe(Number(grupos) + 1);
+  });
+
+  it("los dos mapas dejan marcado el último aviso y señalan el de la fila (ADR-145)", () => {
+    for (const f of ["MapaMapLibre", "MapaLeaflet"]) {
+      const p = codigo(`src/components/mapa/${f}.tsx`);
+      expect(p, f).toMatch(/\bmarcado\b/);
+      expect(p, f).toContain("PuntoSenalado");
+    }
+  });
+
+  it("lo que se miraba en el Mapa no se guarda en el teléfono ni se envía (ADR-145)", () => {
+    expect(codigo("src/lib/mapa/memoria.ts")).not.toMatch(/localStorage|sessionStorage|indexedDB|fetch\(/);
+  });
+
   it("la atribución nunca se pliega y el mapa base sale de la lista cerrada del estilo", () => {
     const mapa = leer("src/components/mapa/mapcn/mapa.tsx");
     expect(mapa).toMatch(/attributionControl:\s*\{\s*compact:\s*false\s*\}/);

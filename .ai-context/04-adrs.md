@@ -139,3 +139,6 @@ Motion para las pantallas, la hoja de detalle, el Mapa y las listas: se descarga
 
 ## ADR-144
 La repetición del toque que abre, cambia o cierra un aviso no activa nada: 500 ms y 24 px (propuesta).
+
+## ADR-145
+El Mapa deja ver dónde fue un aviso («Ver en el mapa», grupos hasta el zoom 16, cámara en la parte libre) y recuerda lo que se miraba, solo en memoria (propuesta).
