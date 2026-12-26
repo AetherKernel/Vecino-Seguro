@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { claveDeOrden, distanciaAproximada, ordenarAvisos, textoDeOrden } from "./orden";
+import { claveDeOrden, desdeTi, distanciaAproximada, ordenarAvisos, textoDeOrden } from "./orden";
 
 const yo = { lat: -12.1225, lng: -77.0288 };
 const aviso = (id: string, zonaNombre: string, lat: number, lng: number) => ({
@@ -18,9 +18,15 @@ const ids = (lista: { reporte: { id: string } }[]) => lista.map((x) => x.reporte
 
 describe("ordenarAvisos", () => {
   it("con la ubicación, del más cercano al más lejano; en un empate manda el más reciente", () => {
-    const lista = ordenarAvisos(avisos, { de: "ti", punto: yo });
+    const lista = ordenarAvisos(avisos, desdeTi(yo, 12));
     expect(ids(lista)).toEqual(["miraflores", "misma esquina", "sjl", "comas"]);
     expect(lista[0]?.distancia).toBe("a unos 200 m");
+  });
+
+  it("con un margen amplio ordena igual, pero no dice una distancia que puede ser falsa", () => {
+    const lista = ordenarAvisos(avisos, desdeTi(yo, 5000));
+    expect(ids(lista)).toEqual(["miraflores", "misma esquina", "sjl", "comas"]);
+    expect(lista.every((x) => x.distancia === undefined)).toBe(true);
   });
 
   it("con un distrito, primero los que lo dicen en su tarjeta, sin distancia", () => {
@@ -41,8 +47,8 @@ it("la distancia se redondea a 100 m y nunca promete menos", () => {
 });
 
 it("el título dice cómo está ordenada, y otra ubicación es otro orden", () => {
-  expect(textoDeOrden({ de: "ti", punto: yo })).toBe("más cerca de ti primero");
+  expect(textoDeOrden(desdeTi(yo, 12))).toBe("más cerca de ti primero");
   expect(textoDeOrden({ de: "distrito", nombre: "Comas" })).toBe("primero Comas");
-  expect(claveDeOrden({ de: "ti", punto: yo })).not.toBe(claveDeOrden({ de: "ti", punto: { ...yo, lat: -12 } }));
+  expect(claveDeOrden(desdeTi(yo, 12))).not.toBe(claveDeOrden(desdeTi({ ...yo, lat: -12 }, 12)));
   expect(claveDeOrden(null)).toBe("recientes");
 });

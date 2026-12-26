@@ -3419,7 +3419,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Mostrar la distancia exacta* — Los avisos se guardan con unos 110 m de margen: decir «637 m» prometería una exactitud que no hay.
 - *Medir la distancia desde el centro del distrito buscado* — No dice nada a quien lee: nadie está parado en ese centro.
 
-**Decision.** Con «Mi ubicación», la lista va del aviso más cercano al más lejano y cada tarjeta dice «A unos 600 m», redondeado a 100 m. Con un distrito, buscado o elegido en Inicio, van primero los que lo dicen en su tarjeta. El título dice el orden y un botón vuelve a «Más recientes». La ubicación que ordena es la del momento en que se pidió. Sin ubicación ni distrito, y tras publicar, todo queda como antes. La distancia se calcula en el teléfono.
+**Decision.** Con «Mi ubicación», la lista va del aviso más cercano al más lejano y cada tarjeta dice «A unos 600 m», redondeado a 100 m; si la ubicación tiene un margen de más de 500 m, no se dice la distancia. Con un distrito, buscado o elegido en Inicio, van primero los que lo dicen en su tarjeta. El título dice el orden y un botón vuelve a «Más recientes». La ubicación que ordena es la del momento en que se pidió. Sin ubicación ni distrito, y tras publicar, todo queda como antes. La distancia se calcula en el teléfono.
 
 **Consecuencias.**
 

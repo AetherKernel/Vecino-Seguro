@@ -44,7 +44,10 @@ describe("Mapa: la ubicación bloqueada explica qué hacer (V1-002)", () => {
   it("al tocar el pin o la píldora con el permiso denegado, muestra los pasos", () => {
     const fuente = leer("./mapa/MapaReportes.tsx");
     expect(fuente).toContain('estadoUbicacion === "denegada"');
-    expect(fuente).toContain("PASOS_PARA_ACTIVAR_UBICACION");
+    expect(leer("./mapa/AvisoUbicacion.tsx")).toContain("PASOS_PARA_ACTIVAR_UBICACION");
+    // Junto al botón que se tocó y, si el mapa falló, debajo de él (V2-098).
+    expect(fuente).toContain("{!falloBase ? avisoUbicacion : null}");
+    expect(fuente).toContain("{falloBase ? avisoUbicacion : null}");
   });
 
   it("también si la rechaza en ese momento: con el mapa caído no hay píldora que lo diga", () => {

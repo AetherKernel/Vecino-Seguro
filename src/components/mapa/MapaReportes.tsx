@@ -24,7 +24,14 @@ import { CATEGORIAS } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import { estadoDeContacto, reporteMasCercano } from "@/lib/circulo";
 import { conexionLenta } from "@/lib/mapa/conexion";
-import { encuadreInicial, fijarEncuadre, SIN_DATOS_ENCUADRE, type Encuadre } from "@/lib/mapa/encuadre";
+import {
+  encuadreInicial,
+  fijarEncuadre,
+  MARGEN_AMPLIO_M,
+  SIN_DATOS_ENCUADRE,
+  zoomParaMargen,
+  type Encuadre,
+} from "@/lib/mapa/encuadre";
 import { filtrarAvisos, RANGOS_FECHA, type IdRango } from "@/lib/mapa/filtros";
 import {
   comoAbreElMapa,
@@ -35,6 +42,8 @@ import {
 } from "@/lib/mapa/memoria";
 import {
   claveDeOrden,
+  desdeTi,
+  enCientos,
   ordenarAvisos,
   textoDeOrden,
   type OrdenLista,
@@ -49,12 +58,12 @@ import { textoFalloMapa, textoSinAvisos } from "@/lib/mapa/textos";
 import { soportaWebGL2 } from "@/lib/mapa/webgl";
 import { DetalleEnPanel, HojaDetalle } from "@/components/reportes/HojaDetalleBajoDemanda";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
+import { AvisoUbicacion } from "./AvisoUbicacion";
 import { BotonTrafico } from "./BotonTrafico";
 import { EstadoVacio } from "./EstadoVacio";
 import { ListaPorPartes } from "./ListaPorPartes";
 import type { ContactoEnMapa, PropsMapa } from "./tipos";
 import { useEscritorio } from "./useEscritorio";
-import { PASOS_PARA_ACTIVAR_UBICACION } from "@/lib/circulo-compartir";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 import { textoSinSismos } from "@/lib/sismos-oficiales";
 import { leerZonaElegida } from "@/lib/zona-elegida";
@@ -305,7 +314,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     }),
     [],
   );
-  const alEntrar = useRef(posicionUsuario);
+  const alEntrar = useRef(posicionUsuario && desdeTi(posicionUsuario, precisionM));
   useLayoutEffect(() => {
     // Quien ya eligió su distrito en Inicio abre el mapa ahí; el botón redondo lleva a su ubicación.
     // Salvo tras publicar («Ver en el mapa»): el aviso nuevo puede estar en otro distrito.
@@ -392,11 +401,13 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
 
   /** Pidió ver su ubicación y todavía no se conoce: el mapa va a ella en cuanto llegue. */
   const pendiente = useRef(false);
-  const irAMi = (punto: Coordenada) => {
-    setVista({ centro: punto, zoom: 15 });
-    setReferencia({ de: "ti", punto });
+  const irAMi = useCallback((punto: Coordenada) => {
+    const caja = filtros.current?.parentElement;
+    const lado = caja ? Math.min(caja.clientWidth, caja.clientHeight - filtros.current!.offsetHeight - 36) : 200;
+    setVista({ centro: punto, zoom: zoomParaMargen(precisionM, punto.lat, lado) });
+    setReferencia(desdeTi(punto, precisionM));
     setOrden("cerca");
-  };
+  }, [precisionM]);
   const ubicarme = () => {
     // Si ya se conoce la posicion, centrar. Si no, pedir el permiso — que exige
     // este gesto del usuario para que el navegador no lo bloquee de entrada.
@@ -410,6 +421,27 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     solicitar();
     setAyudaBloqueo(true);
   };
+  /** Se explica a quien la pidió, no a quien solo entró a mirar. */
+  const problemaUbicacion =
+    ayudaBloqueo && estadoUbicacion === "denegada" && !posicionUsuario
+      ? "bloqueada"
+      : ayudaBloqueo && estadoUbicacion === "error" && !posicionUsuario
+        ? "sin_lectura"
+        : null;
+  const avisoUbicacion = problemaUbicacion ? (
+    <AvisoUbicacion
+      problema={problemaUbicacion}
+      suelto={falloBase}
+      onReintentar={() => {
+        recuadro.current?.focus({ preventScroll: true });
+        ubicarme();
+      }}
+      onCerrar={() => {
+        recuadro.current?.focus({ preventScroll: true });
+        setAyudaBloqueo(false);
+      }}
+    />
+  ) : null;
   useEffect(() => {
     if (estadoUbicacion === "denegada") pendiente.current = false;
     if (!posicionUsuario || !pendiente.current) return;
@@ -417,7 +449,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     setSeleccionado(null);
     setIntento((n) => n + 1);
     irAMi(posicionUsuario);
-  }, [estadoUbicacion, posicionUsuario]);
+  }, [estadoUbicacion, irAMi, posicionUsuario]);
   /** Abrir un aviso, buscar un distrito o mover el mapa a mano deja atrás ese pedido. */
   const losReportes = useRef(reportes);
   losReportes.current = reportes;
@@ -590,7 +622,15 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             />
           </button>
 
-          {!posicionUsuario && estadoUbicacion !== "no_soportada" ? (
+          {!falloBase ? avisoUbicacion : null}
+
+          {posicionUsuario && precisionM !== null && precisionM > MARGEN_AMPLIO_M ? (
+            <p className="chip-ubicacion pointer-events-none absolute bottom-9 left-3 z-[1100] max-w-[calc(100%-2.5rem-136px)] rounded-[22px] border border-borde bg-superficie px-3.5 py-1.5 text-center text-xs font-medium leading-tight text-suave shadow-lg">
+              Ubicación aproximada: puede fallar por unos {enCientos(precisionM)}
+            </p>
+          ) : null}
+
+          {!posicionUsuario && !avisoUbicacion && estadoUbicacion !== "no_soportada" ? (
             <button
               type="button"
               onClick={ubicarme}
@@ -622,13 +662,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
       </div>
 
       <div inert={tapado} className="flex min-h-0 flex-col lg:col-start-2 lg:row-start-2">
-        {ayudaBloqueo && estadoUbicacion === "denegada" && !posicionUsuario ? (
-          <div className="px-4 pt-3" role="status">
-            <Aviso tono="info" icono="ubicacion">
-              La ubicación está bloqueada para este sitio. {PASOS_PARA_ACTIVAR_UBICACION}
-            </Aviso>
-          </div>
-        ) : null}
+        {falloBase ? avisoUbicacion : null}
 
         <GrupoChips
           etiqueta="Qué lista ver"

@@ -84,3 +84,16 @@ export function encuadreInicial(
   const zoom = Math.min(ZOOM_MAXIMO, Math.max(ZOOM_MINIMO, Math.floor(Math.min(zx, zy) * 2) / 2));
   return { centro, zoom };
 }
+
+/** Desde este margen la ubicación ya no dice en qué cuadra está la persona: en una PC viene del wifi (V2-097). */
+export const MARGEN_AMPLIO_M = 500;
+const ZOOM_PERSONA = 15;
+
+/** Acercamiento al ir a la persona: cerca, salvo que el margen sea amplio; entonces cabe entero su círculo. */
+export function zoomParaMargen(margenM: number | null, lat: number, ladoLibrePx: number): number {
+  if (margenM === null || margenM <= MARGEN_AMPLIO_M) return ZOOM_PERSONA;
+  // MapLibre usa teselas de 512 px: a zoom z, un píxel mide esto partido entre 2^z. Queda un 10 % de aire.
+  const metrosPorPx = (2 * Math.PI * 6_378_137 * Math.cos(aRad(lat))) / 512;
+  const zoom = Math.log2((metrosPorPx * Math.max(120, ladoLibrePx) * 0.9) / (2 * margenM));
+  return Math.min(ZOOM_PERSONA, Math.max(ZOOM_MINIMO, Math.floor(zoom * 10) / 10));
+}

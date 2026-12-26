@@ -65,15 +65,14 @@ export function comoAbreElMapa(
     distrito: string | null;
     centroDistrito: Coordenada | null;
     /** La ubicación, si ya se conocía al entrar. Si llega después, la lista no se reordena sola. */
-    yo: Coordenada | null;
+    yo: Referencia | null;
   },
 ): MemoriaMapa {
   if (verLaRed) return { ...MAPA_NUEVO, orden: "recientes", distrito };
-  const desdeMi: Referencia | null = yo ? { de: "ti", punto: yo } : null;
   const antes = previo ?? MAPA_NUEVO;
   // La ubicación se pone al día al volver; un distrito elegido se queda.
   const base =
-    antes.referencia?.de === "distrito" ? antes : { ...antes, referencia: desdeMi ?? antes.referencia };
+    antes.referencia?.de === "distrito" ? antes : { ...antes, referencia: yo ?? antes.referencia };
   if (!distrito || !centroDistrito || (previo && previo.distrito === distrito)) return { ...base, distrito };
   return {
     ...base,

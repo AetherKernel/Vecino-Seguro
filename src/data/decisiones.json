@@ -4256,7 +4256,7 @@
           "descartada_porque": "No dice nada a quien lee: nadie está parado en ese centro."
         }
       ],
-      "decision": "Con «Mi ubicación», la lista va del aviso más cercano al más lejano y cada tarjeta dice «A unos 600 m», redondeado a 100 m. Con un distrito, buscado o elegido en Inicio, van primero los que lo dicen en su tarjeta. El título dice el orden y un botón vuelve a «Más recientes». La ubicación que ordena es la del momento en que se pidió. Sin ubicación ni distrito, y tras publicar, todo queda como antes. La distancia se calcula en el teléfono.",
+      "decision": "Con «Mi ubicación», la lista va del aviso más cercano al más lejano y cada tarjeta dice «A unos 600 m», redondeado a 100 m; si la ubicación tiene un margen de más de 500 m, no se dice la distancia. Con un distrito, buscado o elegido en Inicio, van primero los que lo dicen en su tarjeta. El título dice el orden y un botón vuelve a «Más recientes». La ubicación que ordena es la del momento en que se pidió. Sin ubicación ni distrito, y tras publicar, todo queda como antes. La distancia se calcula en el teléfono.",
       "consecuencias": [
         "Un aviso recién llegado puede no salir primero si está lejos: para verlo se toca «Más recientes».",
         "El orden y el punto de referencia se recuerdan solo en memoria, como el resto de lo que se mira (ADR-145).",

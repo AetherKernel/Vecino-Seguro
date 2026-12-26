@@ -146,6 +146,20 @@ describe("fallos del GPS", () => {
     expect(t.vigente()).toBe(true);
   });
 
+  it("pedirla otra vez después de un fallo vuelve a buscar, con una sola vigilancia (V2-096)", () => {
+    const t = telefono();
+    t.seguidor.seguir();
+    t.fallar();
+    expect(t.ahora().estado).toBe("error");
+    t.seguidor.seguir();
+    expect(t.ahora().estado).toBe("buscando");
+    expect(t.vigilancias.size).toBe(1);
+    t.leer();
+    expect(t.ahora()).toMatchObject({ estado: "lista", sinLecturaDesde: null });
+    t.seguidor.seguir();
+    expect(t.vigilancias.size).toBe(1);
+  });
+
   it("sin GPS en el navegador lo dice", () => {
     let u = UBICACION_INICIAL;
     crearSeguidorDeUbicacion({ gps: () => null, alCambiar: (x) => (u = x) }).seguir();

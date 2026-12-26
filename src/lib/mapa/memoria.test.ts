@@ -7,6 +7,7 @@ import {
   ZOOM_DISTRITO,
   type MemoriaMapa,
 } from "./memoria";
+import { desdeTi } from "./orden";
 
 const comas = { lat: -11.93, lng: -77.05 };
 const miCuadra = { centro: { lat: -12.1225, lng: -77.0288 }, zoom: 15 };
@@ -56,11 +57,11 @@ describe("comoAbreElMapa", () => {
 });
 
 it("la lista se ordena desde el distrito de Inicio o, sin él, desde la ubicación si ya se conocía (ADR-146)", () => {
-  const yo = { lat: -12.12, lng: -77.03 };
+  const yo = desdeTi({ lat: -12.12, lng: -77.03 }, 12);
   expect(comoAbreElMapa(null, { ...enComas, yo }).referencia).toEqual({ de: "distrito", nombre: "Comas" });
-  expect(comoAbreElMapa(null, { ...sinDistrito, yo }).referencia).toEqual({ de: "ti", punto: yo });
-  const antes: MemoriaMapa = { ...usado, distrito: null, referencia: { de: "ti", punto: comas } };
-  expect(comoAbreElMapa(antes, { ...sinDistrito, yo }).referencia).toEqual({ de: "ti", punto: yo });
+  expect(comoAbreElMapa(null, { ...sinDistrito, yo }).referencia).toEqual(yo);
+  const antes: MemoriaMapa = { ...usado, distrito: null, referencia: desdeTi(comas, 12) };
+  expect(comoAbreElMapa(antes, { ...sinDistrito, yo }).referencia).toEqual(yo);
   expect(comoAbreElMapa(antes, sinDistrito).referencia).toEqual(antes.referencia);
 });
 
