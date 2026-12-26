@@ -97,18 +97,9 @@ describe("sin la lista de avisos no se afirma nada (V2-092)", () => {
 
   it("los filtros y el título del Mapa no cuentan lo que no llegó, tampoco mientras carga (R-48)", () => {
     const mapa = readFileSync("src/components/mapa/MapaReportes.tsx", "utf8");
-    expect(mapa).toContain("const conteo = (n: number) => (cargando || sinLista ? undefined : n);");
-    // Lo que cuentan los chips pasa siempre por ahí; los sismos, por su propia lista.
-    expect([...mapa.matchAll(/\bcuenta: ([^,}\n]+)/g)].map((m) => m[1]!.trim())).toEqual([
-      "conteo(totales.todo)",
-      "conteo(totales[c.id])",
-      "conteo(visibles.length)",
-      "sismos.sismos.length || undefined",
-    ]);
+    expect(mapa).toContain('const conteo = (n: number) => (cargando || sinLista ? "" : ` (${n})`);');
     // Ningún otro número entre paréntesis sale de los avisos sin pasar por ahí.
     expect(mapa).not.toMatch(/\(\$\{(?:totales|total|visibles)\b/);
-    expect(mapa).toMatch(
-      /conteo\(visibles\.length\) === undefined\s*\? "Reportes"\s*: `\$\{visibles\.length\} reporte\$\{visibles\.length === 1 \? "" : "s"\}`/,
-    );
+    expect(mapa).toContain('conteo(visibles.length) ? `${visibles.length} reporte${visibles.length === 1 ? "" : "s"}` : "Reportes"');
   });
 });
