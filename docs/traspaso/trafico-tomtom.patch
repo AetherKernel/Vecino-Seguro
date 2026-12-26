@@ -1,0 +1,1166 @@
+diff --git a/.ai-context/01-logica.md b/.ai-context/01-logica.md
+index 02878ee..1192473 100644
+--- a/.ai-context/01-logica.md
++++ b/.ai-context/01-logica.md
+@@ -1,6 +1,6 @@
+ # 01 · Lógica
+ 
+-> Actualizado: 2026-12-23. Las reglas con su código y sus tests están en el índice
++> Actualizado: 2026-12-24. Las reglas con su código y sus tests están en el índice
+ > [docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md) y las reglas de producto vigentes en [CLAUDE.md](../CLAUDE.md).
+ > Esta pestaña guarda solo las invariantes que ningún archivo concentra.
+ 
+@@ -46,4 +46,5 @@
+ - Mapa en pantallas bajas (≤500 px de alto): los filtros y los controles +/−/norte van en fila y no se montan sobre «Mostrar mi ubicación» ni salen del recuadro.
+ - Los tres números de emergencia (`TELEFONOS_EMERGENCIA`, vía `LlamadaUrgente`) están al abrir Reportar —en el paso de categoría y, sin sesión, en la puerta de acceso antes del botón de Google— y en `error.tsx` y `not-found.tsx`; `global-error.tsx`, que reemplaza `<html>`, usa enlaces `tel:` con estilos en línea (≥44 px, blanco sobre #b3261e con borde #ffd0cc, los colores de emergencia fijos de todos los estilos). No dicen que la app avise a nadie. `emergencia-en-pantallas.test.ts` lo guarda. Con letra grande la rejilla baja de 3 columnas a 2 (`auto-fit`, mínimo 4,25 rem) en vez de desbordar «Bomberos»; en el error y la 404 los números van justo después del título; `global-error` lleva `viewport` y `title` (V2-024, 025, 027).
+ - `/privacidad`, `/terminos` y `/borrar-cuenta` salen de `src/lib/privacidad-datos.ts`: hechos (no texto legal) según `CONFIG.modoRegistro` —sin backend los avisos se quedan en el teléfono; con `api` van al servidor y se nombra al servidor y al IGP—, lo que no se borra, «Lo que pasó antes de esta versión» (Arbitrum Sepolia y `/api/escalamiento`, que no se pueden borrar) y las fuentes/licencias de los hospitales en Términos. Las dos páginas legales siguen marcadas «Borrador en revisión legal». Landing, Inicio, Tu zona y la pantalla de error no afirman dónde viven los avisos sin mirar el modo (`src/app/textos-por-modo.test.ts`); `sin-recompensas.test.ts` vigila que la UI no hable de recompensas.
++- Tráfico en el mapa (propuesta R-22, solo con clave configurada y MapLibre): «Ver tráfico» arranca apagado y no pide nada a TomTom hasta tocarlo; al encenderlo monta `CapaTraficoTomTom` (teselas raster de 512 px de la API Orbis v2, claro u oscuro según el estilo, debajo de los rótulos del mapa base) y muestra la frase «Es solo informativa. TomTom recibe la zona del mapa que miras y tu dirección de internet», la leyenda de cuatro bandas con nombre y descripción (el color no es lo único que informa; la muestra lleva borde del color del texto) y la atribución «© TomTom». Con 429 (cupo gratuito agotado), 401/403 (clave) o tres fallos de red seguidos la capa se apaga sola con un mensaje (`alFalloDeTesela`); los errores de esa fuente no cuentan como fallo del mapa base. Los hechos de privacidad nombran a TomTom solo si hay clave (`hechosDePrivacidad`). El mapa ligero (Leaflet) conserva solo el botón de Google. La atribución ocupa una fila más con la capa encendida y los botones de abajo suben con ella (`ELEVACION_POR_ATRIBUCION_PX`).
+ - Los controles del mapa (zoom y brújula) van en columna (`top-28`) y pasan a una fila anclada abajo, justo encima de «Mostrar mi ubicación», cuando la columna no cabe: `controlesEnFila(alto del mapa, rem)` en `src/lib/mapa/controles.ts` (teléfono acostado o letra al 200 %; V2-022). La atribución del mapa se traduce en el propio control (`observarAtribucion`), y un estilo precargado que falló no se guarda en la caché, así «Reintentar» vuelve a precargar (V2-023).
+diff --git a/.ai-context/02-arquitectura.md b/.ai-context/02-arquitectura.md
+index e7678eb..31366b4 100644
+--- a/.ai-context/02-arquitectura.md
++++ b/.ai-context/02-arquitectura.md
+@@ -1,6 +1,6 @@
+ # 02 · Arquitectura
+ 
+-> Actualizado: 2026-12-23. Funcionalidades, código y tests: [docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md)
++> Actualizado: 2026-12-24. Funcionalidades, código y tests: [docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md)
+ > (generado). Despliegue: [docs/DESPLIEGUE.md](../docs/DESPLIEGUE.md). Aquí va solo el entorno.
+ 
+ ## Hoy (verificable en el repo)
+@@ -9,7 +9,7 @@
+ |---|---|
+ | Frontend | Next.js en Vercel (`vercel.json`); la única ruta propia es `/api/auth` |
+ | Registro de reportes | `src/lib/registro`: `simulado` (en el dispositivo, por defecto) o `api`, según `NEXT_PUBLIC_REGISTRO_MODO` |
+-| Hospitales y tráfico | `src/data/hospitales.json` (generado con `scripts/generar-hospitales.mjs` desde RENIPRESS y OpenStreetMap, ADR-113): estático, sin llamadas desde la app; el botón de tráfico es un enlace a Google Maps con el centro del distrito |
++| Hospitales y tráfico | `src/data/hospitales.json` (generado con `scripts/generar-hospitales.mjs` desde RENIPRESS y OpenStreetMap, ADR-113): estático, sin llamadas desde la app; el botón de tráfico es un enlace a Google Maps con el centro del distrito. Capa opcional de TomTom (propuesta R-22, apagada): solo existe con `NEXT_PUBLIC_TRAFICO_CLAVE` (`scripts/trafico-origen.mjs` valida clave y origen; `next.config.ts` suma el origen a `img-src` y `connect-src` solo entonces; `preflight-env.mjs` avisa si la clave o el origen no tienen forma válida); sin clave no cambia nada |
+ | Mapa | `src/components/mapa/MapaMapLibre.tsx` (MapLibre GL, mapa base de OpenFreeMap según el estilo, ADR-119) con los componentes adaptados de mapcn en `src/components/mapa/mapcn/`; `MapaLeaflet.tsx` queda de respaldo sin WebGL2. El servidor del mapa sale de `NEXT_PUBLIC_MAPA_BASE` (`scripts/mapa-origen.mjs`) y la CSP lo toma de la misma variable; MapLibre se carga solo al entrar a la pantalla del mapa; no se baja por adelantado salvo con wifi confirmado (`PrecargaMapa`) o al tocar «Mapa» (`AdelantarMapa`); rótulos en español y capa local de distritos (`CapaDistritos`) |
+ | Estilos | `src/data/estilos.json` (cinco estilos), `src/lib/estilos/` (validador, variables, valores fijos), `public/aplicar-estilo.js` (los aplica antes de pintar, desde `'self'`, sin script en línea) y `EstiloProvider`; la elección vive en `localStorage` (`vecino-seguro:estilo:v1`) y «Borrar mis datos» la borra (ADR-118). Estilos propios: `src/lib/estilos/propios.ts` y el editor `src/components/cuenta/EditorEstilo.tsx` (ADR-121). Base UI (ADR-120) en la hoja de detalle, el buscador de distritos y los avisos breves, con import dinámico |
+ | Notificaciones del Círculo | `public/sw.js` (service worker mínimo, sin caché ni push, ADR-112) y `src/lib/notificaciones.ts`: `showNotification()` en el celular, `new Notification()` en escritorio, y si ninguno sirve el aviso queda en el panel |
+diff --git a/.ai-context/05-pendientes.md b/.ai-context/05-pendientes.md
+index 4ff0bb1..71c36f7 100644
+--- a/.ai-context/05-pendientes.md
++++ b/.ai-context/05-pendientes.md
+@@ -1,6 +1,6 @@
+ # 05 · Pendientes y riesgos
+ 
+-> Actualizado: 2026-12-19
++> Actualizado: 2026-12-24
+ 
+ ## Pendientes
+ 
+@@ -24,5 +24,6 @@ Los pasos, próximos pasos y responsables están en el Project
+ | R-16 | Los términos y la política son borradores sin revisión legal; el banco de datos no está inscrito (Ley 29733) | Vigente |
+ | R-17 | Ninguna autoridad recibe avisos sin `ESCALATION_WEBHOOK_URL`. Los textos dicen que el aviso está en preparación; al conectar un canal real hay que actualizarlos (pantallas, portada, landing y `arquitectura.json`) | Vigente |
+ | R-20 | `src/data/hospitales.json` envejece y es parcial: se regenera a mano con `scripts/generar-hospitales.mjs` (RENIPRESS del 2025-08-07 y OpenStreetMap del 2026-12-20); solo 105 de 300 establecimientos con camas tienen coordenadas en RENIPRESS, el horario es texto libre a veces cortado y la licencia de RENIPRESS no está especificada (ADR-113) | Vigente |
++| R-22 | **Propuesta, no aceptada ni publicada**: capa de tráfico de TomTom en el mapa (`ControlTrafico`, `CapaTraficoTomTom`, `src/lib/trafico-tomtom.ts`). Existe en código pero **apagada**: sin `NEXT_PUBLIC_TRAFICO_CLAVE` no hay botón, no se pide nada a TomTom y la CSP no se abre. No se enciende hasta que (1) TomTom conteste por escrito si su uso en una app como esta es válido (términos 11.4 sin caché compartido, 11.6.9 sin uso crítico para la seguridad, 12 aceptación por cada usuario) y qué atribución exige; (2) una persona cree la clave y la restrinja por dominio y producto; (3) se decida si la clave va en el navegador o las teselas pasan por un proxy nuestro sin caché (el origen es un solo valor, `NEXT_PUBLIC_TRAFICO_ORIGEN`), y se registre en un ADR; (4) se compruebe con la clave real el contraste de los colores de TomTom en los cinco estilos (los de la leyenda son los de su documentación, no medidos en vivo). Las cláusulas 11.4 (sin caché compartido), 11.6.9 (sin uso crítico para la seguridad) y 12 (aceptación por cada usuario) existen: están en docs.tomtom.com/legal/terms-and-conditions, página que solo carga en un navegador (un lector automático la ve vacía); que José las lea ahí. **La variable `NEXT_PUBLIC_TRAFICO_CLAVE` de esta prueba no cumple la regla del preflight de la integración** (un nombre con pinta de secreto, como «CLAVE», falla siempre; `ec1d1cf` en `feat/vs-03`): al llevar esta rama sobre esa, el preflight y la prueba del `.env.example` fallan, y es lo correcto. Si la clave va en el navegador, es una excepción explícita que aprueba José; si las teselas pasan por nuestro servidor (la inclinación de General: la clave no se ve y TomTom no recibe la dirección de los vecinos), la clave queda sin el prefijo y `NEXT_PUBLIC_TRAFICO_ORIGEN` apunta a nuestro servidor | Propuesta |
+ 
+ Lo resuelto se borra de esta pestaña: su registro es el commit que lo resolvió (`git log`).
+diff --git a/.env.example b/.env.example
+index ffd59a5..167b744 100644
+--- a/.env.example
++++ b/.env.example
+@@ -51,6 +51,17 @@ BACKEND_URL=
+ # valor. Es publica: nunca poner una clave aqui. Cambiarla exige un redeploy.
+ NEXT_PUBLIC_MAPA_BASE=
+ 
++# --- Trafico en el mapa (TomTom; PROPUESTA, apagado) -------------------------
++# Vacio = no hay capa de trafico: ni boton ni la CSP se abre a TomTom. Con una clave valida, el mapa
++# completo ofrece «Ver trafico» y solo al tocarlo pide teselas a TomTom (que recibe la zona que se mira
++# y la direccion IP). La clave viaja al navegador POR DISENO: en el portal de TomTom hay que limitarla
++# al dominio de la app y al producto de trafico; sin esas restricciones no se debe poner aqui.
++# NO usar sin la respuesta escrita de TomTom sobre este uso (ver R-22 en .ai-context/05-pendientes.md).
++NEXT_PUBLIC_TRAFICO_CLAVE=
++# Opcional. Origen de las teselas si no es TomTom: un servidor propio que las reenvie o, solo para
++# probar en el propio equipo, http://localhost:PUERTO con teselas inventadas. https limpio, sin ruta.
++NEXT_PUBLIC_TRAFICO_ORIGEN=
++
+ # --- Storage de evidencia --------------------------------------------------
+ # Vacio = adaptador simulado (data URL en el dispositivo).
+ NEXT_PUBLIC_IPFS_GATEWAY=https://gateway.pinata.cloud/ipfs/
+diff --git a/next.config.ts b/next.config.ts
+index f198aff..e05efac 100644
+--- a/next.config.ts
++++ b/next.config.ts
+@@ -1,5 +1,6 @@
+ import type { NextConfig } from "next";
+ import { origenMapaBase } from "./scripts/mapa-origen.mjs";
++import { configuracionTrafico } from "./scripts/trafico-origen.mjs";
+ 
+ /**
+  * Servidor del mapa base (ADR-119): una sola variable publica, la misma que lee la app.
+@@ -7,6 +8,16 @@ import { origenMapaBase } from "./scripts/mapa-origen.mjs";
+  */
+ const ORIGEN_MAPA = origenMapaBase(process.env.NEXT_PUBLIC_MAPA_BASE);
+ 
++/**
++ * Origen de las teselas de trafico de TomTom. Solo existe si el build trae una clave valida
++ * (NEXT_PUBLIC_TRAFICO_CLAVE): sin ella la CSP no se abre a TomTom ni a nadie mas.
++ */
++const ORIGEN_TRAFICO = configuracionTrafico(
++  process.env.NEXT_PUBLIC_TRAFICO_CLAVE,
++  process.env.NEXT_PUBLIC_TRAFICO_ORIGEN,
++)?.origen;
++const SUMA_TRAFICO = ORIGEN_TRAFICO ? ` ${ORIGEN_TRAFICO}` : "";
++
+ /**
+  * Configuracion minima y explicita: Vercel detecta Next.js y despliega sin ajustes extra.
+  * No se agregan plugins ni transformaciones ocultas — todo lo que corre esta a la vista.
+@@ -38,6 +49,9 @@ const ORIGEN_MAPA = origenMapaBase(process.env.NEXT_PUBLIC_MAPA_BASE);
+  *   tipografias salen del mismo origen (por defecto tiles.openfreemap.org), por connect-src
+  *   y img-src. Sale de NEXT_PUBLIC_MAPA_BASE, igual que lo que lee la app.
+  *
++ * - ORIGEN_TRAFICO             -> teselas de trafico (TomTom), solo si el build trae su clave: las
++ *   pide MapLibre por connect-src (y img-src por si acaso) unicamente cuando la persona enciende la capa.
++ *
+  * Los origenes de Pinata ya estan permitidos aunque todavia no se usen: cuando el equipo
+  * conecte el storage real, la CSP no les va a fallar en silencio.
+  * - connect-src 'self'          -> la API vive en el mismo origen: /api/... se reenvia al
+@@ -56,10 +70,10 @@ const CSP = [
+   "script-src 'self' 'unsafe-inline'",
+   "style-src 'self' 'unsafe-inline'",
+   // lh3.googleusercontent.com: foto de perfil de quien entra con Google.
+-  `img-src 'self' data: blob: ${ORIGEN_MAPA} https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://gateway.pinata.cloud https://*.mypinata.cloud https://lh3.googleusercontent.com`,
++  `img-src 'self' data: blob: ${ORIGEN_MAPA} https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://gateway.pinata.cloud https://*.mypinata.cloud https://lh3.googleusercontent.com${SUMA_TRAFICO}`,
+   "font-src 'self' data:",
+   // Solo el propio origen y los gateways de Pinata (preparados para el storage real).
+-  `connect-src 'self' ${ORIGEN_MAPA} https://api.pinata.cloud https://gateway.pinata.cloud https://*.mypinata.cloud`,
++  `connect-src 'self' ${ORIGEN_MAPA} https://api.pinata.cloud https://gateway.pinata.cloud https://*.mypinata.cloud${SUMA_TRAFICO}`,
+   "manifest-src 'self'",
+   "worker-src 'self' blob:",
+   "upgrade-insecure-requests",
+diff --git a/scripts/preflight-env.mjs b/scripts/preflight-env.mjs
+index 9e1c5cb..dcf0992 100644
+--- a/scripts/preflight-env.mjs
++++ b/scripts/preflight-env.mjs
+@@ -20,6 +20,7 @@ import { existsSync, readFileSync } from "node:fs";
+ import { fileURLToPath } from "node:url";
+ import { dirname, resolve } from "node:path";
+ import { origenLimpio, ORIGEN_MAPA_POR_DEFECTO } from "./mapa-origen.mjs";
++import { claveTraficoValida, origenTraficoValido } from "./trafico-origen.mjs";
+ import { publicasDeclaradas, revisarPublicas } from "./reglas-env.mjs";
+ 
+ const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+@@ -98,6 +99,25 @@ if (definida("NEXT_PUBLIC_MAPA_BASE") && origenLimpio(entorno.NEXT_PUBLIC_MAPA_B
+   );
+ }
+ 
++// --- 2c. trafico de TomTom (AVISO) ---------------------------------------------
++
++// No bloquea: sin una clave valida la capa simplemente no existe (ni boton ni CSP abierta).
++if (definida("NEXT_PUBLIC_TRAFICO_CLAVE") && !claveTraficoValida(entorno.NEXT_PUBLIC_TRAFICO_CLAVE)) {
++  avisos.push(
++    "NEXT_PUBLIC_TRAFICO_CLAVE no tiene el formato de una clave de TomTom (letras, numeros, guion " +
++      "y guion bajo, de 8 a 128 caracteres). La capa de trafico no se activara.",
++  );
++}
++if (
++  definida("NEXT_PUBLIC_TRAFICO_ORIGEN") &&
++  origenTraficoValido(entorno.NEXT_PUBLIC_TRAFICO_ORIGEN) === null
++) {
++  avisos.push(
++    `NEXT_PUBLIC_TRAFICO_ORIGEN="${entorno.NEXT_PUBLIC_TRAFICO_ORIGEN.trim()}" no es un origen https limpio ` +
++      "(ni localhost para probar). Se usara https://api.tomtom.com.",
++  );
++}
++
+ // --- 3. login con Google -----------------------------------------------------
+ 
+ const googleId = definida("AUTH_GOOGLE_ID");
+diff --git a/scripts/trafico-origen.d.mts b/scripts/trafico-origen.d.mts
+new file mode 100644
+index 0000000..f34f1f0
+--- /dev/null
++++ b/scripts/trafico-origen.d.mts
+@@ -0,0 +1,7 @@
++export const ORIGEN_TRAFICO_POR_DEFECTO: string;
++export function origenTraficoValido(valor: unknown): string | null;
++export function claveTraficoValida(valor: unknown): boolean;
++export function configuracionTrafico(
++  clave: unknown,
++  origen: unknown,
++): { clave: string; origen: string } | null;
+diff --git a/scripts/trafico-origen.mjs b/scripts/trafico-origen.mjs
+new file mode 100644
+index 0000000..7724ab3
+--- /dev/null
++++ b/scripts/trafico-origen.mjs
+@@ -0,0 +1,56 @@
++/**
++ * Configuracion de la capa de trafico de TomTom (propuesta, apagada por defecto). La comparten la
++ * app (src/lib/trafico-tomtom.ts), la CSP (next.config.ts) y el preflight, para que los tres
++ * lean exactamente lo mismo.
++ *
++ * Sin clave NO hay capa: la app no muestra el boton y la CSP no se abre a TomTom. Con clave, el
++ * origen de las teselas es TomTom, o el que diga NEXT_PUBLIC_TRAFICO_ORIGEN (un servidor propio que
++ * las reenvie, o un servidor local con teselas inventadas para probar).
++ *
++ * La clave de TomTom viaja al navegador por diseno (va en la URL de cada tesela): se restringe por
++ * dominio y por producto en el portal de TomTom, no se esconde. Por eso su variable se llama
++ * `..._CLAVE` y esta declarada en .env.example. Nunca poner aqui una clave sin esas restricciones.
++ */
++
++export const ORIGEN_TRAFICO_POR_DEFECTO = "https://api.tomtom.com";
++
++/** Letras, numeros, guion y guion bajo: lo que usan las claves de TomTom. Sin espacios ni simbolos. */
++const PATRON_CLAVE = /^[A-Za-z0-9_-]{8,128}$/;
++
++/**
++ * Un origen `https` limpio (sin ruta, parametros, comodines ni usuario), o `http` SOLO hacia el
++ * propio equipo (localhost o 127.0.0.1) para probar con teselas inventadas. Cualquier otra cosa
++ * devuelve `null`: una variable mal escrita nunca abre la CSP a un origen inesperado.
++ */
++export function origenTraficoValido(valor) {
++  if (typeof valor !== "string") return null;
++  const texto = valor.trim();
++  if (texto === "" || /[\s*,;'"<>\\]/.test(texto)) return null;
++  let url;
++  try {
++    url = new URL(texto);
++  } catch {
++    return null;
++  }
++  if (url.username || url.password || url.search || url.hash || url.pathname !== "/") return null;
++  if (url.protocol === "https:") {
++    return /^[a-z0-9.-]+$/.test(url.hostname) && url.hostname ? url.origin : null;
++  }
++  if (url.protocol === "http:" && (url.hostname === "localhost" || url.hostname === "127.0.0.1")) {
++    return url.origin;
++  }
++  return null;
++}
++
++export function claveTraficoValida(valor) {
++  return typeof valor === "string" && PATRON_CLAVE.test(valor.trim());
++}
++
++/** `{ clave, origen }` si hay una clave valida; `null` si no (la capa no existe). */
++export function configuracionTrafico(clave, origen) {
++  if (!claveTraficoValida(clave)) return null;
++  return {
++    clave: clave.trim(),
++    origen: origenTraficoValido(origen) ?? ORIGEN_TRAFICO_POR_DEFECTO,
++  };
++}
+diff --git a/src/components/mapa/CapaTraficoTomTom.tsx b/src/components/mapa/CapaTraficoTomTom.tsx
+new file mode 100644
+index 0000000..21b11ef
+--- /dev/null
++++ b/src/components/mapa/CapaTraficoTomTom.tsx
+@@ -0,0 +1,96 @@
++"use client";
++
++import type * as MapLibreGL from "maplibre-gl";
++import { useEffect, useRef } from "react";
++import { useEstilo } from "@/components/proveedores/EstiloProvider";
++import {
++  alFalloDeTesela,
++  alTeselaBuena,
++  ATRIBUCION_TOMTOM,
++  CAPA_TRAFICO,
++  FUENTE_TRAFICO,
++  SIN_FALLOS,
++  TAMANO_TESELA_TRAFICO,
++  urlTeselasTrafico,
++  type ConfigTrafico,
++  type MotivoApagado,
++} from "@/lib/trafico-tomtom";
++import { useMapa } from "./mapcn/mapa";
++
++/**
++ * Capa de trafico de TomTom (propuesta, ver `src/lib/trafico-tomtom.ts`). Este componente se
++ * monta SOLO mientras la persona tiene el trafico encendido: antes no existe, asi que no se pide
++ * ninguna tesela. Al desmontarse quita la capa y la fuente (y con ellas la atribucion).
++ *
++ * Va debajo de los rotulos del mapa base y de las capas de la app (avisos, circulos), nunca encima.
++ */
++export function CapaTraficoTomTom({
++  config,
++  onApagar,
++}: {
++  config: ConfigTrafico;
++  /** El servicio dejo de responder (limite, clave, red): la pantalla apaga la capa y lo dice. */
++  onApagar: (motivo: MotivoApagado) => void;
++}) {
++  const { mapa, listo } = useMapa();
++  const { estilo } = useEstilo();
++  const esquema = estilo.esquema;
++  const alApagar = useRef(onApagar);
++  alApagar.current = onApagar;
++
++  useEffect(() => {
++    if (!mapa || !listo) return;
++    let fallos = SIN_FALLOS;
++    let apagada = false;
++
++    const alError = (ev: MapLibreGL.ErrorEvent & { sourceId?: string }) => {
++      if (ev.sourceId !== FUENTE_TRAFICO || apagada) return;
++      const status = (ev.error as { status?: number } | undefined)?.status;
++      const resultado = alFalloDeTesela(fallos, status);
++      fallos = resultado.estado;
++      if (resultado.apagar) {
++        apagada = true;
++        alApagar.current(resultado.apagar);
++      }
++    };
++    const alDato = (ev: MapLibreGL.MapSourceDataEvent) => {
++      // Una tesela que llega bien termina la racha de fallos.
++      if (ev.sourceId === FUENTE_TRAFICO && ev.tile) fallos = alTeselaBuena();
++    };
++
++    // Debajo del primer rotulo del mapa base: las calles se ven coloreadas, los nombres encima.
++    const primerRotulo = mapa.getStyle().layers.find((capa) => capa.type === "symbol")?.id;
++    mapa.addSource(FUENTE_TRAFICO, {
++      type: "raster",
++      tiles: [urlTeselasTrafico(config, esquema)],
++      tileSize: TAMANO_TESELA_TRAFICO,
++      minzoom: 0,
++      maxzoom: 22,
++      attribution: ATRIBUCION_TOMTOM,
++    });
++    mapa.addLayer(
++      {
++        id: CAPA_TRAFICO,
++        type: "raster",
++        source: FUENTE_TRAFICO,
++        paint: { "raster-opacity": 0.9, "raster-fade-duration": 150 },
++      },
++      primerRotulo,
++    );
++    mapa.on("error", alError);
++    mapa.on("sourcedata", alDato);
++
++    return () => {
++      mapa.off("error", alError);
++      mapa.off("sourcedata", alDato);
++      try {
++        if (mapa.getLayer(CAPA_TRAFICO)) mapa.removeLayer(CAPA_TRAFICO);
++        if (mapa.getSource(FUENTE_TRAFICO)) mapa.removeSource(FUENTE_TRAFICO);
++      } catch {
++        // El mapa ya se está destruyendo.
++      }
++    };
++  }, [mapa, listo, config, esquema]);
++
++  return null;
++}
+diff --git a/src/components/mapa/ControlTrafico.tsx b/src/components/mapa/ControlTrafico.tsx
+new file mode 100644
+index 0000000..65ce9a8
+--- /dev/null
++++ b/src/components/mapa/ControlTrafico.tsx
+@@ -0,0 +1,96 @@
++"use client";
++
++import { Icono } from "@/components/ui/Icono";
++import { useEstilo } from "@/components/proveedores/EstiloProvider";
++import {
++  estiloTomTom,
++  LEYENDA_TRAFICO,
++  MENSAJE_APAGADO,
++  type MotivoApagado,
++} from "@/lib/trafico-tomtom";
++
++/**
++ * Boton «Ver trafico» del mapa, su aviso de privacidad, la leyenda y el mensaje cuando el
++ * servicio se apaga solo. Solo existe si el build trae clave de TomTom (ver `ControlTrafico` en
++ * MapaReportes) y solo con el mapa de MapLibre; con el mapa ligero queda unicamente el enlace
++ * a Google Maps (`BotonTrafico`), que va justo debajo.
++ */
++export function ControlTrafico({
++  activo,
++  apagadoPor,
++  onCambiar,
++}: {
++  activo: boolean;
++  /** Por que se apago sola la capa; `null` si no se ha apagado. */
++  apagadoPor: MotivoApagado | null;
++  onCambiar: (activo: boolean) => void;
++}) {
++  const { estilo } = useEstilo();
++  const tomtom = estiloTomTom(estilo.esquema);
++
++  return (
++    <div className="space-y-2">
++      <button
++        type="button"
++        aria-pressed={activo}
++        onClick={() => onCambiar(!activo)}
++        className={`toque flex w-full items-center justify-center gap-2 rounded-xl border py-3 text-sm font-medium ${
++          activo
++            ? "border-marca/50 bg-marca/15 text-marca"
++            : "border-borde bg-superficie-alta text-texto"
++        }`}
++      >
++        <Icono nombre="mapa" className="h-4 w-4" />
++        {activo ? "Ocultar tráfico" : "Ver tráfico"}
++      </button>
++
++      {/* Texto estable y con aria-live: avisa cuando el servicio se apaga solo. */}
++      <div role="status" aria-live="polite">
++        {apagadoPor && !activo ? (
++          <p className="text-xs leading-relaxed text-suave">
++            {MENSAJE_APAGADO[apagadoPor]} El mapa y los avisos siguen igual; puedes ver el
++            tráfico en Google Maps con el botón de abajo.
++          </p>
++        ) : null}
++      </div>
++
++      {activo ? (
++        <div className="space-y-2">
++          <p className="text-xs leading-relaxed text-suave">
++            Es solo informativa. TomTom recibe la zona del mapa que miras y tu dirección de
++            internet.
++          </p>
++          <ul
++            aria-label="Leyenda del tráfico"
++            className="grid grid-cols-1 gap-x-4 gap-y-1.5 min-[420px]:grid-cols-2"
++          >
++            {LEYENDA_TRAFICO.map((banda) => (
++              <li key={banda.id} className="flex items-start gap-2 text-xs leading-snug">
++                <span
++                  aria-hidden="true"
++                  className="mt-1 h-3 w-7 shrink-0 rounded-full border-2 border-texto"
++                  style={{ backgroundColor: banda.color[tomtom] }}
++                />
++                <span className="text-suave">
++                  <strong className="font-semibold text-texto">{banda.nombre}.</strong>{" "}
++                  {banda.detalle}.
++                </span>
++              </li>
++            ))}
++          </ul>
++          <p className="text-xs text-tenue">
++            Tráfico:{" "}
++            <a
++              href="https://www.tomtom.com/"
++              target="_blank"
++              rel="noopener noreferrer"
++              className="underline underline-offset-2"
++            >
++              © TomTom
++            </a>
++          </p>
++        </div>
++      ) : null}
++    </div>
++  );
++}
+diff --git a/src/components/mapa/MapaMapLibre.tsx b/src/components/mapa/MapaMapLibre.tsx
+index f784293..573fadc 100644
+--- a/src/components/mapa/MapaMapLibre.tsx
++++ b/src/components/mapa/MapaMapLibre.tsx
+@@ -8,6 +8,8 @@ import { avisosAGeoJSON, circulosAGeoJSON, type CirculoEnMapa } from "@/lib/mapa
+ import { ORIGEN_MAPA, urlEstiloMapa } from "@/lib/mapa/estilo";
+ import { paletaMapa } from "@/lib/mapa/paleta";
+ import { coordenadaDeDistrito, listaDistritos } from "@/lib/zonas";
++import { CONFIG_TRAFICO } from "@/lib/trafico-tomtom";
++import { CapaTraficoTomTom } from "./CapaTraficoTomTom";
+ import type { ContactoEnMapa, PropsMapa } from "./tipos";
+ import { CapaAgrupada, CapaDistritos, ControlesMapa, Mapa, useMapa } from "./mapcn/mapa";
+ 
+@@ -173,6 +175,7 @@ export default function MapaMapLibre({
+   onSeleccionar,
+   onFallo,
+   onListo,
++  trafico,
+ }: PropsMapa) {
+   const { estilo } = useEstilo();
+ 
+@@ -239,6 +242,9 @@ export default function MapaMapLibre({
+         zoom={zoom}
+         clave={`${intento}:${seleccionado ?? ""}`}
+       />
++      {trafico?.activo && CONFIG_TRAFICO ? (
++        <CapaTraficoTomTom config={CONFIG_TRAFICO} onApagar={trafico.onApagar} />
++      ) : null}
+       <CapaDistritos distritos={distritos} texto={paleta.texto} halo={paleta.halo} />
+       <CapaCirculos circulos={circulos} />
+       <CapaAgrupada
+@@ -248,7 +254,7 @@ export default function MapaMapLibre({
+         onAvisoClick={onSeleccionar}
+       />
+       <Marcadores contactos={contactos ?? []} posicionUsuario={posicionUsuario} />
+-      <ControlesMapa className="right-3" />
++      <ControlesMapa className="right-3" elevar={Boolean(trafico?.activo && CONFIG_TRAFICO)} />
+     </Mapa>
+   );
+ }
+diff --git a/src/components/mapa/MapaReportes.tsx b/src/components/mapa/MapaReportes.tsx
+index 72995fb..e60fe3f 100644
+--- a/src/components/mapa/MapaReportes.tsx
++++ b/src/components/mapa/MapaReportes.tsx
+@@ -23,6 +23,8 @@ import { soportaWebGL2 } from "@/lib/mapa/webgl";
+ import type { HojaDetalle as TipoHojaDetalle } from "@/components/reportes/HojaDetalle";
+ import { useEstilo } from "@/components/proveedores/EstiloProvider";
+ import { BotonTrafico } from "./BotonTrafico";
++import { ControlTrafico } from "./ControlTrafico";
++import { CONFIG_TRAFICO, type MotivoApagado } from "@/lib/trafico-tomtom";
+ import type { ContactoEnMapa } from "./tipos";
+ import { PASOS_PARA_ACTIVAR_UBICACION } from "@/lib/circulo-compartir";
+ import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
+@@ -97,6 +99,11 @@ export function MapaReportes() {
+   const [ligeroPorRed, setLigeroPorRed] = useState(false);
+   const [falloBase, setFalloBase] = useState(false);
+   const [reintentos, setReintentos] = useState(0);
++  // Tráfico de TomTom (propuesta): apagado hasta que la persona lo toca; nada se pide antes.
++  const [traficoActivo, setTraficoActivo] = useState(false);
++  const [traficoApagadoPor, setTraficoApagadoPor] = useState<MotivoApagado | null>(null);
++  // Con el tráfico encendido la atribución ocupa dos filas: los botones de abajo suben una.
++  const elevarBotones = traficoActivo && motor === "maplibre";
+   const { estilo } = useEstilo();
+   useEffect(() => {
+     const conWebGL = soportaWebGL2();
+@@ -253,6 +260,13 @@ export function MapaReportes() {
+                 if (porUsuario !== false) setVista({ centro: c, zoom: z });
+               },
+               onSeleccionar: setSeleccionado,
++              trafico: {
++                activo: traficoActivo,
++                onApagar: (motivo: MotivoApagado) => {
++                  setTraficoActivo(false);
++                  setTraficoApagadoPor(motivo);
++                },
++              },
+             };
+             return motor === "maplibre" ? (
+               <MapaMapLibre key={reintentos} {...propiedades} onFallo={alFallarMapa} onListo={alListoMapa} />
+@@ -356,7 +370,7 @@ export function MapaReportes() {
+           onClick={ubicarme}
+           disabled={estadoUbicacion === "buscando"}
+           aria-label={posicionUsuario ? "Centrar en mi ubicación" : "Mostrar mi ubicación"}
+-          className={`toque absolute bottom-9 right-3 z-[1100] grid place-items-center rounded-full border shadow-lg backdrop-blur transition ${
++          className={`toque absolute ${elevarBotones ? "bottom-20" : "bottom-9"} right-3 z-[1100] grid place-items-center rounded-full border shadow-lg backdrop-blur transition ${
+             posicionUsuario
+               ? "chip-info border-info/50 text-info"
+               : "border-borde bg-superficie text-suave"
+@@ -369,7 +383,7 @@ export function MapaReportes() {
+           <button
+             type="button"
+             onClick={ubicarme}
+-            className="toque absolute bottom-9 left-3 z-[1100] flex items-center gap-2 rounded-full border border-borde bg-superficie px-3.5 text-xs font-medium text-suave shadow-lg backdrop-blur"
++            className={`toque absolute ${elevarBotones ? "bottom-20" : "bottom-9"} left-3 z-[1100] flex items-center gap-2 rounded-full border border-borde bg-superficie px-3.5 text-xs font-medium text-suave shadow-lg backdrop-blur`}
+           >
+             {estadoUbicacion === "denegada"
+               ? "Ubicación bloqueada"
+@@ -396,7 +410,18 @@ export function MapaReportes() {
+       ) : null}
+ 
+       {/* El tráfico va debajo del mapa: arriba le quitaba al mapa casi la mitad de la pantalla del celular. */}
+-      <div className="px-4 pt-3">
++      <div className="space-y-3 px-4 pt-3">
++        {/* Solo con clave de TomTom en el build y con el mapa completo; el mapa ligero deja solo Google. */}
++        {CONFIG_TRAFICO && motor === "maplibre" && !falloBase ? (
++          <ControlTrafico
++            activo={traficoActivo}
++            apagadoPor={traficoApagadoPor}
++            onCambiar={(activo) => {
++              setTraficoActivo(activo);
++              if (activo) setTraficoApagadoPor(null);
++            }}
++          />
++        ) : null}
+         <BotonTrafico centroBuscado={centroBuscado} />
+       </div>
+ 
+diff --git a/src/components/mapa/mapcn/mapa.tsx b/src/components/mapa/mapcn/mapa.tsx
+index 8d96f32..7dce9db 100644
+--- a/src/components/mapa/mapcn/mapa.tsx
++++ b/src/components/mapa/mapcn/mapa.tsx
+@@ -32,9 +32,10 @@ import {
+ import { Icono } from "@/components/ui/Icono";
+ import { cargarMapLibre, type BibliotecaMapa } from "@/lib/mapa/biblioteca";
+ import { observarAtribucion } from "@/lib/mapa/atribucion-dom";
+-import { controlesEnFila } from "@/lib/mapa/controles";
++import { controlesEnFila, ELEVACION_POR_ATRIBUCION_PX } from "@/lib/mapa/controles";
+ import type { PaletaMapa } from "@/lib/mapa/paleta";
+ import { estiloPrecargado, type EstiloResuelto } from "@/lib/mapa/precarga";
++import { FUENTE_TRAFICO } from "@/lib/trafico-tomtom";
+ import {
+   recolorearCapa,
+   recolorearEstiloMapa,
+@@ -175,6 +176,8 @@ export function Mapa({
+           setEstiloListo(true);
+         });
+         m.on("error", (ev) => {
++          // La capa de tráfico es opcional: sus fallos los atiende ella (CapaTraficoTomTom), nunca tumban el mapa.
++          if ((ev as { sourceId?: string }).sourceId === FUENTE_TRAFICO) return;
+           // Un error de teselas sueltas no tumba el mapa; solo cuenta si el estilo no cargó.
+           if (!m.isStyleLoaded() && !m.loaded()) fallar(String(ev.error?.message ?? "estilo"));
+         });
+@@ -318,9 +321,17 @@ function Brujula({ onClick }: { onClick: () => void }) {
+ }
+ 
+ /** Zoom y brújula. «Mi ubicación» lo pone la pantalla, porque el permiso lo gestiona el proveedor de ubicación. */
+-export function ControlesMapa({ className = "" }: { className?: string }) {
++export function ControlesMapa({
++  className = "",
++  elevar = false,
++}: {
++  className?: string;
++  /** La atribución ocupa una fila más (tráfico encendido): los controles de abajo suben con ella. */
++  elevar?: boolean;
++}) {
+   const { mapa } = useMapa();
+   const [enFila, setEnFila] = useState(false);
++  const elevacion = elevar ? ELEVACION_POR_ATRIBUCION_PX : 0;
+ 
+   // Con un mapa bajo (teléfono acostado o letra al 200 %) la columna choca con «Mostrar mi
+   // ubicación»: los controles pasan a una fila justo encima de ese botón, anclada abajo como
+@@ -330,7 +341,7 @@ export function ControlesMapa({ className = "" }: { className?: string }) {
+     const contenedor = mapa.getContainer();
+     const medir = () => {
+       const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+-      setEnFila(controlesEnFila(contenedor.clientHeight, rem));
++      setEnFila(controlesEnFila(contenedor.clientHeight, rem, elevacion));
+     };
+     medir();
+     const observador = new ResizeObserver(medir);
+@@ -340,14 +351,14 @@ export function ControlesMapa({ className = "" }: { className?: string }) {
+       observador.disconnect();
+       window.removeEventListener("resize", medir);
+     };
+-  }, [mapa]);
++  }, [mapa, elevacion]);
+ 
+   if (!mapa) return null;
+   return (
+     <div
+       className={`absolute z-10 flex gap-2 ${enFila ? "flex-row" : "top-28 flex-col"} ${className}`}
+       // Misma base que el botón de ubicación (bottom-9, 44 px): encima, con un hueco de 0,5 rem.
+-      style={enFila ? { bottom: "calc(2.25rem + 44px + 0.5rem)" } : undefined}
++      style={enFila ? { bottom: `calc(2.25rem + 44px + 0.5rem + ${elevacion}px)` } : undefined}
+     >
+       <div
+         className={`flex divide-borde overflow-hidden rounded-xl border border-borde bg-superficie shadow-lg backdrop-blur ${
+diff --git a/src/components/mapa/tipos.ts b/src/components/mapa/tipos.ts
+index 816b690..e93ce48 100644
+--- a/src/components/mapa/tipos.ts
++++ b/src/components/mapa/tipos.ts
+@@ -1,4 +1,5 @@
+ import type { Coordenada, Reporte } from "@/lib/tipos";
++import type { MotivoApagado } from "@/lib/trafico-tomtom";
+ 
+ /** Contacto del círculo de cuidado dibujado en el mapa. */
+ export interface ContactoEnMapa {
+@@ -32,4 +33,6 @@ export interface PropsMapa {
+   onFallo?: (motivo: string) => void;
+   /** Cuando el mapa base ya dibujó (también si llega tarde, después de un fallo). */
+   onListo?: () => void;
++  /** Solo MapLibre: la capa de tráfico de TomTom. Sin esto (o con el mapa ligero) no hay tráfico en el mapa. */
++  trafico?: { activo: boolean; onApagar: (motivo: MotivoApagado) => void };
+ }
+diff --git a/src/components/qa-estreno.test.ts b/src/components/qa-estreno.test.ts
+index 45fe7ba..05e77e8 100644
+--- a/src/components/qa-estreno.test.ts
++++ b/src/components/qa-estreno.test.ts
+@@ -330,12 +330,13 @@ describe("Capa de carga y atribución del mapa completo (V2-018, V2-021)", () =>
+ describe("Controles del mapa con poco alto (V2-022)", () => {
+   it("con un mapa bajo van en fila, anclados abajo justo encima de «Mostrar mi ubicación»", () => {
+     const f = leer("./mapa/mapcn/mapa.tsx");
+-    expect(f).toContain("controlesEnFila(contenedor.clientHeight, rem)");
+-    expect(f).toContain('bottom: "calc(2.25rem + 44px + 0.5rem)"');
++    expect(f).toContain("controlesEnFila(contenedor.clientHeight, rem, elevacion)");
++    expect(f).toContain("bottom: `calc(2.25rem + 44px + 0.5rem + ${elevacion}px)`");
+     // La misma base (bottom-9) y los mismos 44 px que el botón de ubicación.
+-    expect(leer("./mapa/MapaReportes.tsx")).toContain("toque absolute bottom-9 right-3");
++    expect(leer("./mapa/MapaReportes.tsx")).toContain('bottom-9');
++    expect(leer("./mapa/MapaReportes.tsx")).toContain("right-3 z-[1100] grid");
+     // La posición ya no depende de un top fijo en rem ni de una media query solo en píxeles.
+-    expect(leer("./mapa/MapaMapLibre.tsx")).toContain('<ControlesMapa className="right-3" />');
++    expect(leer("./mapa/MapaMapLibre.tsx")).toContain('<ControlesMapa className="right-3"');
+     expect(f).not.toContain("max-height:500px");
+   });
+ });
+diff --git a/src/lib/mapa/controles.test.ts b/src/lib/mapa/controles.test.ts
+index 79f78dc..5dc4180 100644
+--- a/src/lib/mapa/controles.test.ts
++++ b/src/lib/mapa/controles.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, expect, it } from "vitest";
+-import { controlesEnFila } from "./controles";
++import { controlesEnFila, ELEVACION_POR_ATRIBUCION_PX } from "./controles";
+ 
+ describe("controlesEnFila (V2-022)", () => {
+   it("el mapa de 400 px con la letra normal deja los controles en columna", () => {
+@@ -21,4 +21,13 @@ describe("controlesEnFila (V2-022)", () => {
+     expect(controlesEnFila(400, Number.NaN)).toBe(false);
+     expect(controlesEnFila(300, 0)).toBe(true);
+   });
++
++  it("con el tráfico encendido la atribución ocupa una fila más y los botones suben con ella", () => {
++    expect(ELEVACION_POR_ATRIBUCION_PX).toBe(44);
++    // 400 px es el mapa de un celular normal: sigue en columna (justo en el límite).
++    expect(controlesEnFila(400, 16, ELEVACION_POR_ATRIBUCION_PX)).toBe(false);
++    // Un poco más bajo ya no cabe y pasa a fila, antes de lo que pasaba sin tráfico.
++    expect(controlesEnFila(390, 16)).toBe(false);
++    expect(controlesEnFila(390, 16, ELEVACION_POR_ATRIBUCION_PX)).toBe(true);
++  });
+ });
+diff --git a/src/lib/mapa/controles.ts b/src/lib/mapa/controles.ts
+index a3be6fa..7f3b545 100644
+--- a/src/lib/mapa/controles.ts
++++ b/src/lib/mapa/controles.ts
+@@ -9,7 +9,13 @@
+  * de ubicación, que ocupa 2,25 rem + 44 px desde abajo, más 0,5 rem de hueco:
+  * 7 + 2,25 + 0,5 = 9,75 rem y 140 + 44 = 184 px. Se suman 16 px de margen.
+  */
+-export function controlesEnFila(altoMapaPx: number, remPx: number): boolean {
++export function controlesEnFila(altoMapaPx: number, remPx: number, elevacionPx = 0): boolean {
+   const rem = remPx > 0 ? remPx : 16;
+-  return altoMapaPx < 9.75 * rem + 200;
++  return altoMapaPx < 9.75 * rem + 200 + elevacionPx;
+ }
++
++/**
++ * Con la capa de trafico encendida la atribucion suma «© TomTom» y, en un celular, pasa de una fila a
++ * dos (cada enlace mide 44 px): los botones de abajo suben una fila para no taparla.
++ */
++export const ELEVACION_POR_ATRIBUCION_PX = 44;
+diff --git a/src/lib/privacidad-datos.ts b/src/lib/privacidad-datos.ts
+index da0db60..76f1e31 100644
+--- a/src/lib/privacidad-datos.ts
++++ b/src/lib/privacidad-datos.ts
+@@ -1,4 +1,5 @@
+ import { HOSPITALES } from "@/lib/hospitales";
++import { CONFIG_TRAFICO } from "@/lib/trafico-tomtom";
+ 
+ /**
+  * Lo que la app hace con los datos, escrito una sola vez para que /privacidad, /terminos y
+@@ -20,7 +21,11 @@ export const LO_ANTERIOR_A_ESTA_VERSION = [
+ ] as const;
+ 
+ /** Que guarda la app y donde. Fuente: `src/lib/storage`, `src/lib/geo.ts`, `backend/migrations`. */
+-export function hechosDePrivacidad(modoApi: boolean): readonly string[] {
++export function hechosDePrivacidad(
++  modoApi: boolean,
++  /** Hay capa de trafico de TomTom en este build (por defecto, segun la clave configurada). */
++  conTrafico: boolean = CONFIG_TRAFICO !== null,
++): readonly string[] {
+   return [
+     "Tu nombre y tu correo no se publican: los demás ven solo tu nombre de usuario inventado (alias).",
+     modoApi
+@@ -30,17 +35,26 @@ export function hechosDePrivacidad(modoApi: boolean): readonly string[] {
+     "La foto se comprime y pierde sus datos ocultos (como el GPS) antes de guardarse.",
+     "Tu lista del Círculo y sus teléfonos se guardan solo en este teléfono. Si compartes tu ubicación con tu Círculo, un mensaje cifrado pasa por nuestro servidor y se borra solo en menos de 15 minutos. Nosotros no podemos leerlo.",
+     "La ubicación para los hospitales cercanos se calcula en tu teléfono y no se envía. El mapa base lo sirve un tercero (OpenFreeMap; en navegadores sin WebGL2, OpenStreetMap), que ve la zona que miras y tu dirección IP; no recibe tus avisos.",
++    ...(conTrafico
++      ? [
++          "Si enciendes «Ver tráfico» en el mapa, TomTom (que entrega esa capa) recibe la zona del mapa que miras y tu dirección IP; no recibe tus avisos ni tu ubicación exacta. Si no lo enciendes, no se le pide nada.",
++        ]
++      : []),
+     "Entrar con Google nos da tu nombre, tu correo y tu foto. Se guardan cifrados en una cookie de tu dispositivo y no se publican.",
+     "La app no envía tus avisos a la policía, al serenazgo ni a ninguna autoridad. Si es urgente, llama al 105, 116 o 106.",
+   ];
+ }
+ 
+ /** Quien mas interviene. Fuente: `AccesoGoogle`, `layout.tsx`, `MapaMapLibre`, `backend/`. */
+-export function quienInterviene(modoApi: boolean): readonly string[] {
++export function quienInterviene(
++  modoApi: boolean,
++  conTrafico: boolean = CONFIG_TRAFICO !== null,
++): readonly string[] {
+   return [
+     "Google: te identifica cuando entras.",
+     "Vercel: aloja la app, guarda registros técnicos y estadísticas de visitas, y sus servidores pueden estar fuera del Perú.",
+     "OpenFreeMap y OpenStreetMap: te entregan el mapa.",
++    ...(conTrafico ? ["TomTom: te entrega la capa de tráfico, solo si la enciendes."] : []),
+     ...(modoApi
+       ? [
+           "Nuestro servidor y su base de datos (Postgres): guardan los avisos, las confirmaciones, las denuncias y los mensajes cifrados del Círculo.",
+diff --git a/src/lib/trafico-tomtom.test.ts b/src/lib/trafico-tomtom.test.ts
+new file mode 100644
+index 0000000..5aab762
+--- /dev/null
++++ b/src/lib/trafico-tomtom.test.ts
+@@ -0,0 +1,236 @@
++import { readFileSync } from "node:fs";
++import { join } from "node:path";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import {
++  claveTraficoValida,
++  configuracionTrafico,
++  ORIGEN_TRAFICO_POR_DEFECTO,
++  origenTraficoValido,
++} from "../../scripts/trafico-origen.mjs";
++import { hechosDePrivacidad, quienInterviene } from "./privacidad-datos";
++import {
++  alFalloDeTesela,
++  alTeselaBuena,
++  estiloTomTom,
++  FALLOS_DE_RED_PARA_APAGAR,
++  LEYENDA_TRAFICO,
++  MENSAJE_APAGADO,
++  SIN_FALLOS,
++  TAMANO_TESELA_TRAFICO,
++  urlTeselasTrafico,
++} from "./trafico-tomtom";
++
++/**
++ * Capa de trafico de TomTom (propuesta, apagada). Lo que se vigila: que no exista sin clave, que no
++ * pida nada antes de que la persona la encienda, que no toque a Google y que cualquier fallo la
++ * apague sola sin afectar al mapa.
++ */
++
++const leer = (ruta: string) => readFileSync(join(process.cwd(), ruta), "utf8");
++const codigo = (ruta: string) =>
++  leer(ruta)
++    .replace(/\/\*[\s\S]*?\*\//g, "")
++    .replace(/^\s*\/\/.*$/gm, "");
++
++describe("clave y origen", () => {
++  it("sin clave valida no hay configuracion: la capa no existe", () => {
++    for (const clave of [undefined, null, "", "   ", "corta", "con espacios aqui", "a".repeat(129), "clave;rm", "clave-ñ-ñ-ñ"]) {
++      expect(configuracionTrafico(clave, undefined), String(clave)).toBeNull();
++    }
++    expect(claveTraficoValida("abcd1234")).toBe(true);
++    expect(claveTraficoValida("Ab_c-1234567890")).toBe(true);
++  });
++
++  it("con clave y sin origen se usa TomTom", () => {
++    expect(configuracionTrafico("clave-de-prueba-1", undefined)).toEqual({
++      clave: "clave-de-prueba-1",
++      origen: "https://api.tomtom.com",
++    });
++    expect(ORIGEN_TRAFICO_POR_DEFECTO).toBe("https://api.tomtom.com");
++  });
++
++  it("el origen solo puede ser https limpio o el propio equipo; lo demas se ignora", () => {
++    expect(origenTraficoValido("https://trafico.vecinoseguro.example")).toBe(
++      "https://trafico.vecinoseguro.example",
++    );
++    expect(origenTraficoValido("http://localhost:3433")).toBe("http://localhost:3433");
++    expect(origenTraficoValido("http://127.0.0.1:3433/")).toBe("http://127.0.0.1:3433");
++    for (const malo of [
++      "http://tiles.example.com",
++      "https://*.tomtom.com",
++      "https://a.com https://b.com",
++      "https://a.com/ruta",
++      "https://a.com/?x=1",
++      "https://usuario:clave@a.com",
++      "javascript:alert(1)",
++      "//a.com",
++      "",
++      undefined,
++    ]) {
++      expect(origenTraficoValido(malo), String(malo)).toBeNull();
++      // Un origen malo no abre la CSP: se vuelve a TomTom.
++      expect(configuracionTrafico("clave-de-prueba-1", malo)?.origen).toBe("https://api.tomtom.com");
++    }
++  });
++});
++
++describe("direccion de las teselas", () => {
++  const config = { clave: "clave-de-prueba-1", origen: "https://api.tomtom.com" };
++
++  it("usa el servicio Orbis de TomTom, version 2, con teselas de 512 px", () => {
++    const url = urlTeselasTrafico(config, "oscuro");
++    expect(url.startsWith("https://api.tomtom.com/maps/orbis/traffic/flow/raster/tile/{z}/{x}/{y}?")).toBe(true);
++    const parametros = new URL(url.replace("{z}/{x}/{y}", "0/0/0")).searchParams;
++    expect(parametros.get("apiVersion")).toBe("2");
++    expect(parametros.get("key")).toBe("clave-de-prueba-1");
++    expect(parametros.get("tileSize")).toBe("512");
++    expect(TAMANO_TESELA_TRAFICO).toBe(512);
++  });
++
++  it("pide el estilo oscuro de TomTom solo con esquema oscuro", () => {
++    expect(estiloTomTom("oscuro")).toBe("dark");
++    expect(estiloTomTom("claro")).toBe("light");
++    expect(urlTeselasTrafico(config, "oscuro")).toContain("style=dark");
++    expect(urlTeselasTrafico(config, "claro")).toContain("style=light");
++  });
++
++  it("nada de lo nuevo toca a Google", () => {
++    for (const ruta of [
++      "src/lib/trafico-tomtom.ts",
++      "src/components/mapa/CapaTraficoTomTom.tsx",
++      "scripts/trafico-origen.mjs",
++    ]) {
++      expect(codigo(ruta), ruta).not.toMatch(/google|gstatic|googleapis/i);
++    }
++  });
++});
++
++describe("cuando el servicio falla, la capa se apaga sola", () => {
++  it("el limite agotado (429) y la clave rechazada (401, 403) apagan al instante", () => {
++    expect(alFalloDeTesela(SIN_FALLOS, 429).apagar).toBe("limite");
++    expect(alFalloDeTesela(SIN_FALLOS, 403).apagar).toBe("clave");
++    expect(alFalloDeTesela(SIN_FALLOS, 401).apagar).toBe("clave");
++    expect(alFalloDeTesela(SIN_FALLOS, 404).apagar).toBe("otro");
++  });
++
++  it("la red caida apaga solo tras varios fallos seguidos, y una tesela buena reinicia la cuenta", () => {
++    let estado = SIN_FALLOS;
++    for (let i = 1; i < FALLOS_DE_RED_PARA_APAGAR; i++) {
++      const r = alFalloDeTesela(estado, undefined);
++      expect(r.apagar).toBeNull();
++      estado = r.estado;
++    }
++    expect(alFalloDeTesela(estado, undefined).apagar).toBe("red");
++    // Un 503 cuenta como red; una tesela buena entre medias empieza de cero.
++    const dos = alFalloDeTesela(alFalloDeTesela(SIN_FALLOS, 503).estado, undefined).estado;
++    expect(alFalloDeTesela(alTeselaBuena(), undefined).apagar).toBeNull();
++    expect(alFalloDeTesela(dos, 500).apagar).toBe("red");
++  });
++
++  it("cada motivo tiene su mensaje y ninguno culpa a la persona", () => {
++    for (const motivo of ["limite", "clave", "red", "otro"] as const) {
++      expect(MENSAJE_APAGADO[motivo]).toMatch(/tráfico no está disponible/);
++    }
++  });
++
++  it("los errores de la capa de trafico no tumban el mapa base", () => {
++    const mapa = codigo("src/components/mapa/mapcn/mapa.tsx");
++    expect(mapa).toMatch(/sourceId\s*===\s*FUENTE_TRAFICO\)\s*return/);
++  });
++});
++
++describe("la leyenda se entiende sin depender solo del color", () => {
++  it("cuatro tramos, cada uno con nombre y explicacion en palabras", () => {
++    expect(LEYENDA_TRAFICO.map((b) => b.id)).toEqual(["fluido", "lento", "muy-lento", "detenido"]);
++    for (const banda of LEYENDA_TRAFICO) {
++      expect(banda.nombre.length).toBeGreaterThan(3);
++      expect(banda.detalle.length).toBeGreaterThan(8);
++      expect(banda.color.light).toMatch(/^#[0-9a-f]{6}$/);
++      expect(banda.color.dark).toMatch(/^#[0-9a-f]{6}$/);
++    }
++    // Los nombres y los colores no se repiten dentro de un mismo estilo.
++    expect(new Set(LEYENDA_TRAFICO.map((b) => b.nombre)).size).toBe(4);
++    expect(new Set(LEYENDA_TRAFICO.map((b) => b.color.light)).size).toBe(4);
++    expect(new Set(LEYENDA_TRAFICO.map((b) => b.color.dark)).size).toBe(4);
++  });
++
++  it("el control dice que es informativo, quien recibe que y atribuye a TomTom", () => {
++    const control = leer("src/components/mapa/ControlTrafico.tsx");
++    expect(control).toContain("Es solo informativa. TomTom recibe la zona del mapa que miras y tu dirección de");
++    expect(control).toContain("internet.");
++    expect(control).toMatch(/aria-pressed=\{activo\}/);
++    expect(control).toContain("© TomTom");
++    expect(control).toContain('aria-label="Leyenda del tráfico"');
++    // Cada muestra de color lleva su nombre al lado.
++    expect(control).toMatch(/banda\.nombre/);
++    expect(control).toMatch(/banda\.detalle/);
++  });
++});
++
++describe("no se pide nada hasta que la persona lo enciende", () => {
++  it("la capa solo se monta con el trafico activo y con clave, y al irse quita la fuente", () => {
++    const mapa = codigo("src/components/mapa/MapaMapLibre.tsx");
++    expect(mapa).toMatch(/trafico\?\.activo\s*&&\s*CONFIG_TRAFICO\s*\?/);
++    const capa = codigo("src/components/mapa/CapaTraficoTomTom.tsx");
++    expect(capa).toMatch(/removeSource\(FUENTE_TRAFICO\)/);
++    expect(capa).toMatch(/removeLayer\(CAPA_TRAFICO\)/);
++    expect(capa).toMatch(/attribution: ATRIBUCION_TOMTOM/);
++  });
++
++  it("el boton solo existe con clave y con el mapa completo; el estado arranca apagado", () => {
++    const pantalla = codigo("src/components/mapa/MapaReportes.tsx");
++    expect(pantalla).toMatch(/useState\(false\);\s*\n\s*const \[traficoApagadoPor/);
++    expect(pantalla).toMatch(/CONFIG_TRAFICO && motor === "maplibre" && !falloBase/);
++    // El mapa ligero (Leaflet) no recibe nada de tomtom: sigue solo con el enlace de Google.
++    expect(codigo("src/components/mapa/MapaLeaflet.tsx")).not.toMatch(/tomtom|trafico-tomtom/i);
++    expect(leer("src/components/mapa/BotonTrafico.tsx")).toContain("Ver el tráfico en Google Maps");
++  });
++});
++
++describe("privacidad: solo se dice lo de TomTom si la capa esta configurada", () => {
++  it("sin capa no se nombra a TomTom; con capa, si, y se dice que no recibe avisos", () => {
++    for (const modoApi of [false, true]) {
++      const sin = [...hechosDePrivacidad(modoApi, false), ...quienInterviene(modoApi, false)].join(" ");
++      const con = [...hechosDePrivacidad(modoApi, true), ...quienInterviene(modoApi, true)].join(" ");
++      expect(sin).not.toMatch(/TomTom/);
++      expect(con).toMatch(/TomTom/);
++      expect(con).toMatch(/zona del mapa que miras y tu dirección IP/);
++      expect(con).toMatch(/no recibe tus avisos/);
++    }
++  });
++});
++
++describe("CSP: solo se abre a TomTom si el build trae la clave", () => {
++  afterEach(() => {
++    vi.unstubAllEnvs();
++    vi.resetModules();
++  });
++
++  async function csp(): Promise<string> {
++    // La politica solo se emite en produccion.
++    vi.stubEnv("NODE_ENV", "production");
++    vi.resetModules();
++    const modulo = (await import("../../next.config")).default;
++    const reglas = (await modulo.headers?.()) ?? [];
++    const cabecera = reglas
++      .flatMap((r) => r.headers)
++      .find((h) => /^Content-Security-Policy/.test(h.key));
++    return cabecera?.value ?? "";
++  }
++
++  it("sin clave la politica no menciona a TomTom ni a localhost", async () => {
++    vi.stubEnv("NEXT_PUBLIC_TRAFICO_CLAVE", "");
++    vi.stubEnv("NEXT_PUBLIC_TRAFICO_ORIGEN", "https://api.tomtom.com");
++    const politica = await csp();
++    expect(politica).toContain("connect-src 'self'");
++    expect(politica).not.toMatch(/tomtom|localhost/i);
++  });
++
++  it("con clave se agrega solo su origen, en connect-src e img-src", async () => {
++    vi.stubEnv("NEXT_PUBLIC_TRAFICO_CLAVE", "clave-de-prueba-1");
++    vi.stubEnv("NEXT_PUBLIC_TRAFICO_ORIGEN", "");
++    const politica = await csp();
++    expect(politica.match(/https:\/\/api\.tomtom\.com/g)).toHaveLength(2);
++    expect(politica).not.toMatch(/https:\/\/\*\.tomtom/);
++  });
++});
+diff --git a/src/lib/trafico-tomtom.ts b/src/lib/trafico-tomtom.ts
+new file mode 100644
+index 0000000..72412cf
+--- /dev/null
++++ b/src/lib/trafico-tomtom.ts
+@@ -0,0 +1,148 @@
++import { configuracionTrafico } from "../../scripts/trafico-origen.mjs";
++import type { Esquema } from "./estilos/tipos";
++
++/**
++ * Capa de trafico de TomTom sobre el mapa de MapLibre (PROPUESTA, sin aceptar; ver R-22 en
++ * `.ai-context/05-pendientes.md`). Funciones puras: la capa se dibuja en
++ * `components/mapa/CapaTraficoTomTom.tsx` y los textos viven en `components/mapa/ControlTrafico.tsx`.
++ *
++ * Reglas que esto cumple:
++ * - Apagada por defecto y SIN clave no existe: no hay boton y la CSP no se abre a TomTom.
++ * - No se pide ninguna tesela hasta que la persona toca «Ver trafico»: la capa solo se monta
++ *   entonces, y al apagarla se quita la fuente.
++ * - No usa datos ni teselas de Google (sus condiciones prohiben mezclarlos con otro mapa).
++ * - Nada se guarda en cache para servir a otras personas (condicion 11.4 de TomTom): no hay
++ *   servidor intermedio ni cache propia; el navegador guarda lo que su cabecera Cache-Control permite.
++ * - El mapa y los avisos nunca dependen del trafico: cualquier fallo apaga solo esta capa.
++ *
++ * Servicio: TomTom Orbis Maps, Traffic Flow, teselas raster (version 2). TomTom lo recomienda para
++ * integraciones nuevas. Solo tiene dos estilos, `light` y `dark`.
++ * https://docs.tomtom.com/traffic-api/documentation/tomtom-orbis-maps/v2/traffic-flow/raster-flow-tiles
++ */
++
++export interface ConfigTrafico {
++  clave: string;
++  /** Origen de las teselas: TomTom, un servidor propio que las reenvie o uno local de prueba. */
++  origen: string;
++}
++
++/** `null` si no hay clave valida: la capa no existe. Se fija en el build (NEXT_PUBLIC_*). */
++export const CONFIG_TRAFICO: ConfigTrafico | null = configuracionTrafico(
++  process.env.NEXT_PUBLIC_TRAFICO_CLAVE,
++  process.env.NEXT_PUBLIC_TRAFICO_ORIGEN,
++);
++
++export const FUENTE_TRAFICO = "trafico-tomtom";
++export const CAPA_TRAFICO = "trafico-tomtom-capa";
++
++/**
++ * 512 px por tesela: cada peticion cubre cuatro veces el area de una de 256, asi una visita gasta
++ * una cuarta parte de las teselas gratuitas del mes (200 000) sin cambiar lo que se ve.
++ */
++export const TAMANO_TESELA_TRAFICO = 512;
++
++/** Estilo de TomTom que se pide segun el esquema de la app: `dark` sobre mapas oscuros. */
++export function estiloTomTom(esquema: Esquema): "light" | "dark" {
++  return esquema === "oscuro" ? "dark" : "light";
++}
++
++/** Direccion de las teselas con los marcadores `{z}/{x}/{y}` que MapLibre rellena. */
++export function urlTeselasTrafico(config: ConfigTrafico, esquema: Esquema): string {
++  const parametros = new URLSearchParams({
++    apiVersion: "2",
++    key: config.clave,
++    style: estiloTomTom(esquema),
++    tileSize: String(TAMANO_TESELA_TRAFICO),
++  });
++  return `${config.origen}/maps/orbis/traffic/flow/raster/tile/{z}/{x}/{y}?${parametros.toString()}`;
++}
++
++/** Atribucion que MapLibre muestra en su control mientras la fuente esta en el mapa. */
++export const ATRIBUCION_TOMTOM =
++  '© <a href="https://www.tomtom.com/" target="_blank" rel="noopener noreferrer">TomTom</a>';
++
++export interface BandaLeyenda {
++  id: "fluido" | "lento" | "muy-lento" | "detenido";
++  nombre: string;
++  /** Lo que significa, en palabras: la leyenda no depende solo del color. */
++  detalle: string;
++  /** Color de la linea en cada estilo de TomTom (tabla de la documentacion). */
++  color: Record<"light" | "dark", string>;
++}
++
++/**
++ * Cuatro tramos, de mas a menos fluido, segun la velocidad respecto a la de calle libre. Los
++ * colores son los de la tabla de TomTom para `light` y `dark`; en `dark`, TomTom da el mismo
++ * gris para «detenido» y «cerrado». Hay que confirmarlos con una clave real (aqui se probo con
++ * teselas inventadas).
++ */
++export const LEYENDA_TRAFICO: readonly BandaLeyenda[] = [
++  {
++    id: "fluido",
++    nombre: "Fluido",
++    detalle: "Se avanza casi como con la calle libre",
++    color: { light: "#2ae57b", dark: "#118845" },
++  },
++  {
++    id: "lento",
++    nombre: "Lento",
++    detalle: "Se avanza más despacio de lo normal",
++    color: { light: "#ffc105", dark: "#db9200" },
++  },
++  {
++    id: "muy-lento",
++    nombre: "Muy lento",
++    detalle: "Hay colas",
++    color: { light: "#fb2d09", dark: "#e22503" },
++  },
++  {
++    id: "detenido",
++    nombre: "Detenido o cortado",
++    detalle: "Casi no se avanza",
++    color: { light: "#ad0000", dark: "#c6d0d2" },
++  },
++];
++
++/** Por que se apago sola la capa. */
++export type MotivoApagado = "limite" | "clave" | "red" | "otro";
++
++export const MENSAJE_APAGADO: Record<MotivoApagado, string> = {
++  limite: "El tráfico no está disponible ahora: se agotó el uso gratuito de este mes.",
++  clave: "El tráfico no está disponible ahora: el servicio no aceptó nuestra clave.",
++  red: "El tráfico no está disponible ahora: no hay conexión con el servicio.",
++  otro: "El tráfico no está disponible ahora.",
++};
++
++/** Cuantos fallos de red seguidos (sin una tesela buena entre medias) apagan la capa. */
++export const FALLOS_DE_RED_PARA_APAGAR = 3;
++
++export interface EstadoFallos {
++  /** Fallos de red o de servidor desde la ultima tesela que llego bien. */
++  seguidos: number;
++}
++
++export const SIN_FALLOS: EstadoFallos = { seguidos: 0 };
++
++/**
++ * Un fallo de tesela: `status` es el codigo HTTP, o `undefined` si ni siquiera hubo respuesta.
++ * 429 (limite agotado: TomTom bloquea, no cobra) y 401/403 (clave) apagan la capa al instante;
++ * lo demas (red, 5xx) solo despues de varios seguidos, para no apagarla por un parpadeo.
++ */
++export function alFalloDeTesela(
++  estado: EstadoFallos,
++  status: number | undefined,
++): { estado: EstadoFallos; apagar: MotivoApagado | null } {
++  if (status === 429) return { estado, apagar: "limite" };
++  if (status === 401 || status === 403) return { estado, apagar: "clave" };
++  if (status !== undefined && status >= 400 && status < 500) return { estado, apagar: "otro" };
++  const seguidos = estado.seguidos + 1;
++  return {
++    estado: { seguidos },
++    apagar: seguidos >= FALLOS_DE_RED_PARA_APAGAR ? "red" : null,
++  };
++}
++
++/** Una tesela que llego bien: la racha de fallos empieza de cero. */
++export function alTeselaBuena(): EstadoFallos {
++  return SIN_FALLOS;
++}

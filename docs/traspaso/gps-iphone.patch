@@ -1,0 +1,229 @@
+diff --git a/.ai-context/01-logica.md b/.ai-context/01-logica.md
+index 3015ec4..24a5e0c 100644
+--- a/.ai-context/01-logica.md
++++ b/.ai-context/01-logica.md
+@@ -23,7 +23,7 @@
+ - Aceptar compartir la ubicación pide el permiso del navegador en ese mismo toque; la pantalla solo dice «Compartes tu ubicación» si ya salió una posición (`estadoDeCompartir`, `src/lib/circulo-compartir.ts`; la primera se envía en cuanto hay GPS y las demás cada 20 s), y si está bloqueada explica cómo activarla. Un teléfono del Círculo solo se guarda si sirve para llamar (`validarTelefono`).
+ - «Compartes tu ubicación con» exige que el último envío a cada persona haya salido hace menos de 90 s (`estadoDeEnvio`, `src/lib/circulo-compartir.ts`); si falla, la lista dice a quién no se le está enviando. «Dejar de compartir» borra el punto en el canal; si no lo confirma, insiste 15 min con la app abierta y lo dice con el alias (`crearCortes`, `src/lib/circulo-corte.ts`, el único reintento). Solo volver a aceptar lo cancela. «Vaciar mi círculo» corta a cada persona activa por el mismo camino. Con dos pestañas manda lo guardado: antes de enviar y de repetir un corte se mira `localStorage` (`cortadoEnOtraPestana`), y la lista se actualiza con el evento `storage`; si no se puede guardar (modo privado), se sigue enviando. Si otra ventana vacía el Círculo o borra lo del teléfono, esta suelta contactos, avisos y permisos de la memoria, y una lectura en camino no los vuelve a guardar (`contactosBorrados`). Un vínculo que el servidor no conoce (creado antes de que el canal pasara al servidor, o 30 días sin envíos) responde 404 con `ErrorApi` (`sin_vinculo`) y la pantalla pide un código nuevo; no se borra solo. Un 404 sin `ErrorApi` (sin backend) no confirma un corte. Quien ya recibió un punto lo ve hasta 15 min (`FRESCURA_UBICACION_MS`), también al vencer el plazo.
+ - El Círculo se guarda por cuenta (ADR-139): contactos, permisos y avisos vistos llevan en la clave la dirección derivada de la cuenta, y al cambiar de cuenta se suelta la memoria. Con los permisos guardados sin cuenta no se envía nada (`permisosSinCuentaActivos`): Círculo e Inicio lo avisan, y «Entendido», «Vaciar mi círculo» y borrar la cuenta los quitan y los cortan en el canal. Por los contactos sin cuenta se pregunta «¿Son tuyos?» (`hayContactosSinCuenta`): «Sí» los suma por id y «No» los deja para quien entre después, con un botón para volver a revisarlos. Mientras no responda, Inicio lo avisa. Sin login, contactos y avisos van en la clave sin cuenta.
+-- El Círculo solo envía un punto que diga dónde está el teléfono ahora (`crearPublicador`, `crearSeguidorDeUbicacion`, ADR-138). Deja de enviar sin permiso (también si se restablece a «preguntar») o tras un minuto de errores del GPS, y lo dice en pantalla. Con la app en pantalla, un GPS callado más de un minuto se comprueba con una lectura suelta, que no abre la ventana del permiso: la persona puede estar quieta. Con la app oculta solo sale lo leído hace menos de un minuto; al volver se pide una lectura y se envía cuando llega.
++- El Círculo solo envía un punto que diga dónde está el teléfono ahora (`crearPublicador`, `crearSeguidorDeUbicacion`, ADR-138). Deja de enviar sin permiso (también si se restablece a «preguntar») o tras un minuto de errores del GPS, y lo dice en pantalla. Con la app en pantalla, un GPS callado más de un minuto se comprueba reabriendo la vigilancia (o con una lectura suelta si no consta que el permiso está concedido), sin abrir la ventana del permiso: la persona puede estar quieta. Con la app oculta solo sale lo leído hace menos de un minuto; al volver se pide una lectura y se envía cuando llega.
+ - Con la app oculta se pausan las consultas de sismos, contactos y reportes; al volver se consulta en el momento (`sondearALaVista`, `src/lib/sondeo.ts`), una sola vez: los sismos se piden una vez para todos los componentes que los muestran, pasan de una pantalla a la siguiente y se olvidan cuando nadie los usa (`src/lib/sismos-compartidos.ts`). El teléfono vibra una vez por sismo, y nunca por uno que a esa hora ya pasó la antigüedad de `POLITICA_ALERTA`. Excepción (ADR-134): con las notificaciones permitidas y alguien que te comparte (plazo sin vencer) o una invitación vigente, contactos y reportes se leen cada 60 s, para que salga «Reporte cerca de…». El envío de la posición propia tiene su regla (ADR-138). El sistema puede congelar la página en segundo plano: el aviso no está asegurado.
+ - Un código del Círculo con una clave que no mide 16 bytes se rechaza al leerlo (`esClaveDeCirculo`): con ella no saldría ninguna posición.
+ - «Borrar mis datos» no crea alias ni clave nuevos mientras esa pantalla está abierta (`debeCrearIdentidad`).
+diff --git a/docs/DECISIONES.md b/docs/DECISIONES.md
+index 1642682..328c08b 100644
+--- a/docs/DECISIONES.md
++++ b/docs/DECISIONES.md
+@@ -3024,7 +3024,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o
+ - *Cortar con el primer error* — Un tiempo agotado suelto es común dentro de una casa y se recupera solo: la pantalla alarmaría y dejaría de enviar a quien sí tiene señal.
+ - *Avisar a la familia de que el GPS está apagado* — Pide cambiar lo que viaja en el sobre y las dos pantallas. Hoy ve hace cuánto es el último punto y, a los 15 minutos, «Sin señal».
+ 
+-**Decision.** Sin permiso se deja de enviar en el momento, también si se restablece a «preguntar»; cuando vuelve, se sigue la ubicación otra vez. Con errores, se deja de enviar si pasa un minuto desde el primero sin ninguna lectura nueva. Con la app en pantalla, si el GPS lleva más de un minuto callado se pide una lectura suelta en cada turno de 20 s: a quien está quieto le llega, y con el GPS apagado falla y corre ese minuto. Con la app oculta solo sale lo leído hace menos de un minuto, y al volver se pide una lectura y se envía cuando llega. La lectura suelta no acepta una guardada ni abre la ventana del permiso. Al recuperarse se envía enseguida y la pantalla dice «Enviando…». Las reglas están en src/lib/circulo-publicador.ts y src/lib/seguidor-ubicacion.ts.
++**Decision.** Sin permiso se deja de enviar en el momento, también si se restablece a «preguntar»; cuando vuelve, se sigue la ubicación otra vez. Con errores, se deja de enviar si pasa un minuto desde el primero sin ninguna lectura nueva. Con la app en pantalla, si el GPS lleva más de un minuto callado se pide una lectura suelta en cada turno de 20 s: a quien está quieto le llega, y con el GPS apagado falla y corre ese minuto. Con la app oculta solo sale lo leído hace menos de un minuto, y al volver se pide una lectura y se envía cuando llega. Esa lectura no acepta una guardada ni abre la ventana del permiso. Con el permiso concedido se pide cerrando la vigilancia y abriendo otra, como mucho una vez por minuto, porque Safari puede no contestar una lectura suelta con una vigilancia abierta. Al recuperarse se envía enseguida y la pantalla dice «Enviando…». Las reglas están en src/lib/circulo-publicador.ts y src/lib/seguidor-ubicacion.ts.
+ 
+ **Consecuencias.**
+ 
+diff --git a/src/data/decisiones.json b/src/data/decisiones.json
+index a211d6b..953b4f6 100644
+--- a/src/data/decisiones.json
++++ b/src/data/decisiones.json
+@@ -3741,7 +3741,7 @@
+           "descartada_porque": "Pide cambiar lo que viaja en el sobre y las dos pantallas. Hoy ve hace cuánto es el último punto y, a los 15 minutos, «Sin señal»."
+         }
+       ],
+-      "decision": "Sin permiso se deja de enviar en el momento, también si se restablece a «preguntar»; cuando vuelve, se sigue la ubicación otra vez. Con errores, se deja de enviar si pasa un minuto desde el primero sin ninguna lectura nueva. Con la app en pantalla, si el GPS lleva más de un minuto callado se pide una lectura suelta en cada turno de 20 s: a quien está quieto le llega, y con el GPS apagado falla y corre ese minuto. Con la app oculta solo sale lo leído hace menos de un minuto, y al volver se pide una lectura y se envía cuando llega. La lectura suelta no acepta una guardada ni abre la ventana del permiso. Al recuperarse se envía enseguida y la pantalla dice «Enviando…». Las reglas están en src/lib/circulo-publicador.ts y src/lib/seguidor-ubicacion.ts.",
++      "decision": "Sin permiso se deja de enviar en el momento, también si se restablece a «preguntar»; cuando vuelve, se sigue la ubicación otra vez. Con errores, se deja de enviar si pasa un minuto desde el primero sin ninguna lectura nueva. Con la app en pantalla, si el GPS lleva más de un minuto callado se pide una lectura suelta en cada turno de 20 s: a quien está quieto le llega, y con el GPS apagado falla y corre ese minuto. Con la app oculta solo sale lo leído hace menos de un minuto, y al volver se pide una lectura y se envía cuando llega. Esa lectura no acepta una guardada ni abre la ventana del permiso. Con el permiso concedido se pide cerrando la vigilancia y abriendo otra, como mucho una vez por minuto, porque Safari puede no contestar una lectura suelta con una vigilancia abierta. Al recuperarse se envía enseguida y la pantalla dice «Enviando…». Las reglas están en src/lib/circulo-publicador.ts y src/lib/seguidor-ubicacion.ts.",
+       "consecuencias": [
+         "La familia deja de ver «en línea» un punto viejo: ve hace cuánto es y a los 15 minutos «Sin señal». También a quien comparte con la app oculta en un teléfono que calla el GPS.",
+         "Si el navegador sigue dando lecturas con la app oculta, la ubicación se sigue enviando. El texto que se acepta lo dice: si cambias de app, puede seguir viéndose un rato.",
+diff --git a/src/lib/circulo-publicador.test.ts b/src/lib/circulo-publicador.test.ts
+index 93b22fb..fb79348 100644
+--- a/src/lib/circulo-publicador.test.ts
++++ b/src/lib/circulo-publicador.test.ts
+@@ -255,6 +255,35 @@ describe("lo que pasa de verdad, de punta a punta", () => {
+     expect(t.enviar).toHaveBeenCalledTimes(alCortar + 2);
+   });
+ 
++  it("quieto en su casa, con un navegador que no contesta la lectura suelta, no se corta", async () => {
++    const t = compartiendo();
++    const seguidor = crearSeguidorDeUbicacion({
++      gps: () => ({
++        // Da la posición al empezar y después calla, porque nadie se mueve.
++        watchPosition: (ok) => {
++          setTimeout(
++            () => ok({ coords: { latitude: -12, longitude: -77, accuracy: 10 } } as GeolocationPosition),
++            500,
++          );
++          return 1;
++        },
++        clearWatch: () => undefined,
++        getCurrentPosition: (_ok, error) =>
++          void setTimeout(
++            () => error!({ code: 3, PERMISSION_DENIED: 1 } as GeolocationPositionError),
++            18_000,
++          ),
++      }),
++      alCambiar: (u) => (t.e.ubicacion = u),
++    });
++    t.comprobar.mockImplementation(seguidor.comprobar);
++    seguidor.permisoAlAbrir("granted");
++    await pasan(10 * 60_000);
++    // Un envío en cada turno de los 10 minutos.
++    expect(t.enviar).toHaveBeenCalledTimes(30);
++    expect(t.pantalla()).toBe("compartiendo");
++  });
++
+   it("entra otra cuenta con un envío en camino: ni se anota ni se corta el permiso de la primera", async () => {
+     const t = compartiendo();
+     let terminar: (r: EnvioAlCirculo["resultado"]) => void = () => undefined;
+diff --git a/src/lib/seguidor-ubicacion.test.ts b/src/lib/seguidor-ubicacion.test.ts
+index bbb597e..5a42a7b 100644
+--- a/src/lib/seguidor-ubicacion.test.ts
++++ b/src/lib/seguidor-ubicacion.test.ts
+@@ -1,6 +1,7 @@
+ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+ import { GRACIA_SIN_GPS_MS, estadoDeCompartir, puntoVigente } from "./circulo-compartir";
+ import {
++  ENTRE_REINICIOS_MS,
+   UBICACION_INICIAL,
+   crearSeguidorDeUbicacion,
+   type UbicacionDelTelefono,
+@@ -13,10 +14,16 @@ function telefono() {
+   const vigilancias = new Map<number, [PositionCallback, PositionErrorCallback]>();
+   const sueltas: { bien: PositionCallback; mal: PositionErrorCallback; opciones?: PositionOptions }[] =
+     [];
++  const abiertas: (PositionOptions | undefined)[] = [];
+   let siguiente = 1;
+   const gps = {
+-    watchPosition: (bien: PositionCallback, mal?: PositionErrorCallback | null) => {
++    watchPosition: (
++      bien: PositionCallback,
++      mal?: PositionErrorCallback | null,
++      opciones?: PositionOptions,
++    ) => {
+       vigilancias.set(siguiente, [bien, mal!]);
++      abiertas.push(opciones);
+       return siguiente++;
+     },
+     clearWatch: (id: number) => void vigilancias.delete(id),
+@@ -34,6 +41,7 @@ function telefono() {
+   return {
+     seguidor,
+     vigilancias,
++    abiertas,
+     sueltas,
+     ahora: () => u,
+     vigente: () => puntoVigente(u, Date.now()),
+@@ -91,6 +99,8 @@ describe("el permiso de la ubicación mientras se comparte (ADR-138)", () => {
+   it("una lectura o un error en camino no deshacen que se haya quitado", () => {
+     const t = telefono();
+     t.seguidor.permisoAlAbrir("granted");
++    t.seguidor.permisoCambio("prompt");
++    t.seguidor.seguir();
+     t.leer();
+     t.seguidor.comprobar();
+     t.seguidor.permisoCambio("denied");
+@@ -101,11 +111,40 @@ describe("el permiso de la ubicación mientras se comparte (ADR-138)", () => {
+   });
+ });
+ 
+-describe("la lectura suelta", () => {
+-  it("es nueva de verdad: no acepta una guardada", () => {
++describe("comprobar un GPS callado", () => {
++  it("con el permiso concedido reabre la vigilancia, y no acepta una lectura guardada", () => {
+     const t = telefono();
+     t.seguidor.permisoAlAbrir("granted");
++    t.leer();
++    vi.advanceTimersByTime(ENTRE_REINICIOS_MS);
++    t.seguidor.comprobar();
++    // Una sola abierta, y ninguna lectura suelta: Safari puede no contestarla.
++    expect(t.vigilancias.size).toBe(1);
++    expect(t.abiertas).toHaveLength(2);
++    expect(t.abiertas[1]?.maximumAge).toBe(0);
++    expect(t.sueltas).toHaveLength(0);
++    t.leer(-12.1);
++    expect(t.ahora()).toMatchObject({ actualizadoEn: Date.now(), estado: "lista" });
++  });
++
++  it("no la reabre otra vez antes de un minuto: un GPS que arranca necesita tiempo", () => {
++    const t = telefono();
++    t.seguidor.permisoAlAbrir("granted");
++    t.leer();
++    for (let i = 0; i < 6; i += 1) {
++      vi.advanceTimersByTime(20_000);
++      t.seguidor.comprobar();
++    }
++    expect(t.abiertas).toHaveLength(3);
++    expect(t.vigilancias.size).toBe(1);
++  });
++
++  it("sin permiso concedido a la vista pide una suelta, que tampoco acepta una guardada", () => {
++    const t = telefono();
++    t.seguidor.seguir();
++    t.leer();
+     t.seguidor.comprobar();
++    expect(t.abiertas).toHaveLength(1);
+     expect(t.sueltas[0]!.opciones?.maximumAge).toBe(0);
+   });
+ 
+diff --git a/src/lib/seguidor-ubicacion.ts b/src/lib/seguidor-ubicacion.ts
+index 6f51e4c..656d54d 100644
+--- a/src/lib/seguidor-ubicacion.ts
++++ b/src/lib/seguidor-ubicacion.ts
+@@ -39,6 +39,9 @@ const OPCIONES_COMPROBAR: PositionOptions = {
+   maximumAge: 0,
+ };
+ 
++/** Reabrir la vigilancia más seguido no le dejaría tiempo a un GPS que está arrancando. */
++export const ENTRE_REINICIOS_MS = 60_000;
++
+ type Gps = Pick<Geolocation, "watchPosition" | "clearWatch" | "getCurrentPosition">;
+ 
+ export function crearSeguidorDeUbicacion({
+@@ -55,6 +58,7 @@ export function crearSeguidorDeUbicacion({
+   let permiso: PermissionState | null = null;
+   /** La vigilancia ya dio una lectura: el permiso vale aunque el navegador siga diciendo «preguntar». */
+   let yaLeyo = false;
++  let abiertaEn = 0;
+ 
+   const cambiar = (cambio: Partial<UbicacionDelTelefono>) => {
+     actual = { ...actual, ...cambio };
+@@ -109,19 +113,34 @@ export function crearSeguidorDeUbicacion({
+     if (actual.estado !== "lista") cambiar({ estado: "buscando" });
+     // watchPosition en vez de getCurrentPosition: la posición se mantiene al día mientras la persona
+     // camina, que es lo que se espera de «mi ubicación actual».
++    abiertaEn = Date.now();
+     vigilancia = aparato.watchPosition(alRecibir, alFallar, OPCIONES);
+   };
+ 
++  /**
++   * Con una vigilancia abierta, Safari puede no contestar una lectura suelta y dejarla vencer: a quien
++   * está quieto se le cortaría el envío. Una vigilancia nueva sí empieza dando la posición.
++   */
++  const reabrir = (aparato: Gps) => {
++    if (Date.now() - abiertaEn < ENTRE_REINICIOS_MS) return;
++    if (vigilancia !== null) aparato.clearWatch(vigilancia);
++    abiertaEn = Date.now();
++    vigilancia = aparato.watchPosition(alRecibir, alFallar, OPCIONES_COMPROBAR);
++  };
++
+   return {
+     seguir,
+     detener,
+     /**
+-     * Pide una lectura suelta: si llega, el GPS funciona; si no, falla y empieza a contar. No abre la
++     * Pide una lectura nueva: si llega, el GPS funciona; si no, falla y empieza a contar. No abre la
+      * ventana del permiso: sin vigilancia, o con el permiso todavía por responder, no hace nada.
+      */
+     comprobar: () => {
+-      if (vigilancia === null || (permiso !== "granted" && !yaLeyo)) return;
+-      gps()?.getCurrentPosition(alRecibir, alFallar, OPCIONES_COMPROBAR);
++      const aparato = gps();
++      if (!aparato || vigilancia === null) return;
++      if (permiso === "granted") reabrir(aparato);
++      // Sin saber que está concedido, volver a vigilar podría abrir la ventana: se pide una suelta.
++      else if (yaLeyo) aparato.getCurrentPosition(alRecibir, alFallar, OPCIONES_COMPROBAR);
+     },
+     /** Lo que dice el navegador del permiso al abrir la app. */
+     permisoAlAbrir: (estado: PermissionState) => {
