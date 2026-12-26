@@ -100,8 +100,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                         poco en pantallas grandes, pero no tanto como para que las lineas de
                         texto se vuelvan incomodas. Una pantalla con data-pantalla-ancha (el mapa)
                         usa todo el ancho desde 1024 y pone ella misma el pie.
+                        overflow-x-clip: lo que entra de lado asoma unos píxeles; sin recortar, el
+                        teléfono agranda la pantalla y la barra de abajo se corre con ella.
                       */}
-                        <div className="lateral:pl-60">
+                        <div className="overflow-x-clip lateral:pl-60">
                           <div className="group/columna mx-auto flex min-h-dvh max-w-lg flex-col md:max-w-2xl lg:has-[[data-pantalla-ancha]]:max-w-none">
                             <main id="contenido" tabIndex={-1} className="flex-1 espacio-barra outline-none lateral:pb-10 lg:has-[[data-pantalla-ancha]]:pb-0!">
                               {children}

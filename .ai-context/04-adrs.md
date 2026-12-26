@@ -117,7 +117,7 @@ Bordes de 6 px en controles y 10 px en paneles, espacios de 8 o 16 px y títulos
 Archivo en títulos, Public Sans en el texto y JetBrains Mono en códigos, servidas por la app desde `src/app/letras`, sin frenar la pantalla ni adelantar ninguna, con respaldo de medidas parecidas (propuesta).
 
 ## ADR-137
-Al cambiar de pantalla el contenido entra con un fundido de 200 ms, puesto por `src/app/template.tsx`; nunca en la primera carga ni en los números de emergencia o el mapa (propuesta).
+Al cambiar de pantalla el contenido entra con un fundido corto, puesto por `src/app/template.tsx`; nunca en la primera carga ni en los números de emergencia o el mapa (propuesta). ADR-143 le suma el lado por el que entra.
 
 ## ADR-138
 Con el GPS apagado, sin permiso o con la app oculta y sin lecturas, el Círculo deja de enviar el último punto (propuesta).

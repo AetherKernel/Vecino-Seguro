@@ -568,7 +568,7 @@ describe("QA sobre la integración del 24 de diciembre", () => {
       "@custom-variant lateral (@media (min-width: 48rem) and (min-height: 30rem), @media (min-width: 64rem));",
     );
     expect(leer("./navegacion/BarraPestanas.tsx")).not.toMatch(/\bmd:/);
-    expect(leer("../app/layout.tsx")).toContain('className="lateral:pl-60"');
+    expect(leer("../app/layout.tsx")).toContain('className="overflow-x-clip lateral:pl-60"');
     expect(leer("../app/layout.tsx")).not.toMatch(/\bmd:(pl|pb|mt)-/);
     for (const p of ["../app/page.tsx", "../app/landing/page.tsx"]) expect(leer(p), p).toContain(" lateral:hidden");
     expect(leer("./ui/AvisosBreves.tsx")).toContain("lateral:left-64");
@@ -648,7 +648,9 @@ describe("QA sobre la integración del 24 de diciembre", () => {
 
   it("en 192 px Inicio no se desborda y las cinco pestañas caben (V2-063)", () => {
     expect(leer("../app/page.tsx")).toContain("flex flex-wrap items-center justify-between");
-    expect(leer("./navegacion/BarraPestanas.tsx").match(/toque max-\[14rem\]:min-w-0!/g)).toHaveLength(2);
+    // Todas las pestañas, también «Reportar», salen del mismo enlace.
+    expect(leer("./navegacion/BarraPestanas.tsx").match(/<Link\b/g)).toHaveLength(1);
+    expect(leer("./navegacion/BarraPestanas.tsx")).toContain("toque max-[14rem]:min-w-0!");
   });
 
   it("en horizontal, el icono del 404 y el del error no quedan pegados arriba (V2-061)", () => {

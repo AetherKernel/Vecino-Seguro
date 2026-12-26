@@ -143,6 +143,8 @@
   --dur-hoja: 340ms;
   --curva: cubic-bezier(0.2, 0, 0, 1);
   --curva-hoja: cubic-bezier(0.32, 0.72, 0, 1);
+  /* RESORTE, de src/lib/movimiento.ts, para lo que se mueve sin Motion: va con --dur-hoja. */
+  --curva-resorte: cubic-bezier(0.24, 0.15, 0.2, 1.17);
   /* La hoja del teléfono se asienta como un resorte. Sin linear(), con la curva de siempre. */
   --dur-resorte-hoja: var(--dur-hoja);
   --resorte-hoja: var(--curva-hoja);
@@ -504,6 +506,14 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   }
 }
 
+/* Entra de lado: --lado es 1 desde la derecha, -1 desde la izquierda y 0 sin moverse. */
+@keyframes entra-de-lado {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--lado, 0) * 24px));
+  }
+}
+
 @keyframes aparecer {
   from {
     opacity: 0;
@@ -521,17 +531,29 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
     animation: aparecer var(--dur-media) var(--curva) both;
   }
 
-  /* Paso nuevo de Reportar: se funde el contenido, nunca el bloque con una acción inmediata. */
+  /* Paso nuevo de Reportar: se funde el contenido, nunca el bloque con una acción inmediata. Es la misma
+     animación de la pantalla nueva: con `?categoria=` se entra directo al paso 2 y le tocan las dos. Con otro
+     nombre, al quitarse `pantalla-entra` el paso se fundiría otra vez. */
   .paso-entra > :not(.accion-inmediata, :has(.accion-inmediata)) {
-    animation: fundido 180ms var(--curva);
+    animation: entra-de-lado 180ms var(--curva);
   }
 
-  /* Pantalla nueva (ADR-137, src/app/template.tsx): se funde cada bloque más grande que no tenga
-     dentro un número de emergencia, una acción inmediata o el mapa. Esos, y lo que los contiene, se
-     ven desde el primer cuadro. Lo que ya trae su animación conserva la suya. */
-  :is(.pantalla-entra, .pantalla-entra :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa))
-    > :not(.accion-inmediata, [href^="tel:"], .recuadro-mapa, :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa), .aparecer, [class*="animate-"]) {
-    animation: fundido var(--dur-media) var(--curva);
+  /* Pantalla nueva (ADR-137, ADR-143; src/app/template.tsx): cada bloque entra de lado, uno tras otro. Los que
+     tienen dentro un número de emergencia, una acción inmediata o el mapa no: se ven en su sitio desde el
+     primer cuadro, y con los números el rótulo que los presenta. Se anima lo que tienen al lado, salvo dentro
+     de una tarjeta, de una alerta o del mapa: esos se quedan enteros. Lo que trae su animación la conserva. */
+  :is(.pantalla-entra > *, .pantalla-entra :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa):not(:is(.tarjeta, .aparecer, .recuadro-mapa), :is(.tarjeta, .aparecer, .recuadro-mapa) *))
+    > :not(.accion-inmediata, [href^="tel:"], .recuadro-mapa, :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa), :has(+ [aria-label="Llamar a emergencias"]), .aparecer, [class*="animate-"]) {
+    animation: entra-de-lado var(--dur-media) var(--curva) backwards;
+    &:nth-child(2) {
+      animation-delay: 35ms;
+    }
+    &:nth-child(3) {
+      animation-delay: 70ms;
+    }
+    &:nth-child(n + 4) {
+      animation-delay: 105ms;
+    }
   }
 
   /* Contenido que llega con su contenedor (hoja o panel de detalle): cada bloque, 35 ms después del anterior.

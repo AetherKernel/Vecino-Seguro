@@ -37,7 +37,7 @@ export function BotonReintento({
   return (
     <>
       {/* No se apaga mientras prueba: un botón `disabled` suelta el foco (V2-077). */}
-      <Boton variante={variante} onClick={tocar} aria-disabled={probando} className={className}>
+      <Boton variante={variante} inmediato onClick={tocar} aria-disabled={probando} className={className}>
         {probando ? "Probando…" : toca ? textoRecargar : textoReintentar}
       </Boton>
       {toca ? (

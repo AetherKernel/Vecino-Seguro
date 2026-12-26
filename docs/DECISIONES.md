@@ -3314,19 +3314,20 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Motion con el paquete corto `domAnimation`* — Pesa unos 13 kB menos, pero deja fuera lo que más se nota: la selección que se desliza y las filas que se corren a su sitio.
 - *View Transitions entre pantallas* — Sigue lo dicho en ADR-122: en Next 15.5 pide el canal experimental de React y a mano es frágil con las rutas.
 
-**Decision.** Reemplaza la parte de ADR-122 que dejaba la app sin librería y con duraciones de 120, 200 y 280 ms, y la de ADR-137 que solo permitía fundir las pantallas. Lo demás de las dos sigue vigente: las duraciones son tokens, `accion-inmediata` no se anima, solo se mueve con transform y opacidad, nada espera a que termine una animación y todo se apaga con movimiento reducido. Se usa motion 15.0.3 con LazyMotion y los componentes `m`. El archivo con las animaciones (`domLayout`) se descarga cuando la página ya cargó, y nunca si la persona pidió menos movimiento. Motion solo añade el paso de un estado a otro: lo que se ve no depende de que haya bajado. Por eso lo que entra toma su punto de partida de `useEntrada`, que no lo pone en el servidor, ni sin la librería, ni con movimiento reducido. Las duraciones (140, 240 y 340 ms), las curvas y el resorte viven en src/lib/movimiento.ts y son iguales en globals.css. El arrastre de la hoja de detalle sigue siendo el de Base UI (ADR-120).
+**Decision.** Reemplaza la parte de ADR-122 que dejaba la app sin librería y con duraciones de 120, 200 y 280 ms, y la de ADR-137 que solo permitía fundir las pantallas. Lo demás de las dos sigue vigente: las duraciones son tokens, `accion-inmediata` no se anima, solo se mueve con transform y opacidad, nada espera a que termine una animación y todo se apaga con movimiento reducido. Se usa motion 15.0.3 con LazyMotion y los componentes `m`. El archivo con las animaciones (`domLayout`) se descarga cuando la página ya cargó, y nunca si la persona pidió menos movimiento. Motion solo añade el paso de un estado a otro: lo que se ve no depende de que haya bajado. Por eso lo que entra toma su punto de partida de `useEntrada`, que no lo pone en el servidor, ni sin la librería, ni con movimiento reducido. Las duraciones (140, 240 y 340 ms), las curvas y el resorte viven en src/lib/movimiento.ts y son iguales en globals.css. Tres movimientos van con CSS, con esas mismas duraciones y curvas: el cambio de pantalla y la pestaña elegida, porque ocurren justo cuando React monta la pantalla nueva y así no se traban, y la hoja de detalle del teléfono, porque su arrastre sigue siendo el de Base UI (ADR-120).
 
 **Consecuencias.**
 
 - El archivo con las animaciones pesa 42,9 kB (gzip) y baja una sola vez, después de cargar la primera pantalla.
 - Hasta que baja, o si falla la descarga, la app cambia de estado sin moverse, igual que con movimiento reducido.
 - En un equipo con los efectos de animación apagados en el sistema no se mueve nada, a propósito.
+- Cada pantalla entra por el lado que le toca según su lugar en la barra, también con el botón atrás. Si el navegador ya la deslizó, no se repite.
 - Una animación nueva se escribe con las piezas de src/components/movimiento. Un `initial` puesto a mano, una animación en bucle o una que cambie tamaños hacen fallar la prueba.
 
 **Costo de revertir.** Medio: quitar el proveedor de layout.tsx y cambiar los componentes `m` por etiquetas normales. Como el estado no depende de Motion, nada deja de funcionar.
 
 **Sirve a.** Producto y UX, Implementacion tecnica
 
-**Evidencia en el codigo.** `src/lib/movimiento.ts`, `src/components/movimiento/ProveedorMovimiento.tsx`, `src/components/movimiento/movimiento.test.ts`, `package.json`
+**Evidencia en el codigo.** `src/lib/movimiento.ts`, `src/components/movimiento/ProveedorMovimiento.tsx`, `src/components/movimiento/movimiento.test.ts`, `src/components/reportes/hoja-movimiento.test.ts`, `src/lib/pestanas.ts`, `src/components/navegacion/barra.test.ts`, `package.json`
 
 > **Necesita decision humana:** José: ver la app en un teléfono y decir si el movimiento se nota lo suficiente y no cansa. En una PC con los efectos de animación de Windows apagados no se verá ninguno.

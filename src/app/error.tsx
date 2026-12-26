@@ -73,7 +73,7 @@ export default function ErrorApp({
 
       <FilaBotones className="mt-6 w-full max-w-xs">
         {/* No se apaga mientras prueba: un botón `disabled` suelta el foco. */}
-        <Boton ref={boton} variante="secundario" onClick={reintentar} aria-disabled={probando}>
+        <Boton ref={boton} variante="secundario" inmediato onClick={reintentar} aria-disabled={probando}>
           {probando ? "Probando…" : "Reintentar"}
         </Boton>
         <BotonEnlace
