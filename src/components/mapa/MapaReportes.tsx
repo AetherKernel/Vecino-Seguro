@@ -642,7 +642,8 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
         <DetalleEnPanel
           reporte={detalle}
           onCerrar={cerrarDetalle}
-          className="z-10 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+          // Su borde cae sobre el de la columna del mapa: quieto no cambia nada y, al moverse, marca el canto.
+          className="z-10 lg:-ml-px lg:border-l lg:border-borde lg:col-start-2 lg:row-span-2 lg:row-start-1"
         />
       ) : (
         <HojaDetalle reporte={detalle} onCerrar={cerrarDetalle} />

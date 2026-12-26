@@ -13,10 +13,12 @@ export const DURACION = {
   hoja: 0.34,
 } as const;
 
-/** Son `--curva` (dentro de una pantalla) y `--curva-hoja` (lo que cruza la pantalla). */
+/** Son `--curva` (dentro de una pantalla), `--curva-hoja` (lo que cruza la pantalla) y `--curva-salida`. */
 export const CURVA = {
   app: [0.2, 0, 0, 1],
   hoja: [0.32, 0.72, 0, 1],
+  /** La hoja y el panel al irse: arranca a la velocidad que traía el dedo, sin salir disparada. */
+  salida: [0.4, 0.4, 0.7, 1],
 } as const;
 
 type Curva = [number, number, number, number];

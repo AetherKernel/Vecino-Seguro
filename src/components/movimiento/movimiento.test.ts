@@ -38,6 +38,7 @@ describe("duraciones y curvas (ADR-143)", () => {
       expect(CSS).toContain(`--dur-${nombre}: ${Math.round(segundos * 1000)}ms;`);
     expect(CSS).toContain(`--curva: cubic-bezier(${CURVA.app.join(", ")});`);
     expect(CSS).toContain(`--curva-hoja: cubic-bezier(${CURVA.hoja.join(", ")});`);
+    expect(CSS).toContain(`--curva-salida: cubic-bezier(${CURVA.salida.join(", ")});`);
   });
 
   it("lo que se va es más corto que lo que llega, y nada pasa de 350 ms", () => {

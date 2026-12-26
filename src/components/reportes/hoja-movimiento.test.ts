@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { spring } from "motion";
 import { describe, expect, it } from "vitest";
-import { DURACION, PASO_ESCALONADO, RESORTE_HOJA, TOPE_ESCALONADO } from "@/lib/movimiento";
+import { CURVA, DURACION, PASO_ESCALONADO, RESORTE_HOJA, TOPE_ESCALONADO } from "@/lib/movimiento";
 
 const leer = (ruta: string) => readFileSync(ruta, "utf8");
 const CSS = leer("src/app/globals.css");
@@ -33,9 +33,25 @@ describe("hoja de detalle en el teléfono (ADR-143)", () => {
     expect(orden.every((i) => i > 0)).toBe(true);
     // Pesan lo mismo: gana la última.
     expect([...orden].sort((a, b) => a - b)).toEqual(orden);
-    expect(regla(":is(.hoja-popup, .hoja-fondo)[data-ending-style]")).toContain("transition-duration: var(--dur-media);");
-    expect(regla(":is(.hoja-popup, .hoja-fondo)[data-swipe-dismiss]")).toContain("var(--drawer-swipe-strength, 1)");
+    expect(regla(":is(.hoja-popup, .hoja-fondo)[data-ending-style]")).toContain(
+      "transition-duration: var(--dur-media);\n  transition-timing-function: var(--curva-salida);",
+    );
     expect(regla(":is(.hoja-popup, .hoja-fondo)[data-swiping]")).toContain("transition-duration: 0s;");
+  });
+
+  it("al lanzarla no da un tirón: dura lo que tardaría el dedo y la curva arranca con esa pendiente", () => {
+    const lanzada = regla(":is(.hoja-popup, .hoja-fondo)[data-swipe-dismiss]");
+    const [, base, tramo] = /(\d+)ms \+ \(var\(--drawer-swipe-strength, 1\) - 0\.1\) \* (\d+)ms/.exec(lanzada) ?? [];
+    // Los límites son de Base UI y no están en su guía: si los cambia, esta cuenta también cambia.
+    const viewport = leer("node_modules/@base-ui/react/drawer/viewport/DrawerViewport.mjs");
+    const limite = (nombre: string) => Number(new RegExp(`const ${nombre} = ([\\d.]+);`).exec(viewport)?.[1]);
+    expect(limite("MIN_SWIPE_RELEASE_SCALAR")).toBe(0.1);
+    expect(limite("MAX_SWIPE_RELEASE_SCALAR")).toBe(1);
+    expect(Number(base)).toBe(limite("MIN_SWIPE_RELEASE_DURATION_MS"));
+    expect(Number(base) + 0.9 * Number(tramo)).toBeCloseTo(limite("MAX_SWIPE_RELEASE_DURATION_MS"), 0);
+    // Con otra curva, la primera pendiente no sería la del dedo.
+    expect(lanzada).not.toContain("timing-function");
+    expect(CURVA.salida[1] / CURVA.salida[0]).toBeCloseTo(1, 1);
   });
 
   it("el asa va fuera de `Drawer.Content`: ahí dentro el ratón no arrastra", () => {
@@ -55,6 +71,18 @@ describe("detalle en el panel de escritorio (ADR-143)", () => {
     expect(panel).toContain("initial={desde}");
     expect(panel).toMatch(/const desde = useEntrada\(FUERA\);/);
     expect(leer("src/components/mapa/MapaReportes.tsx")).toMatch(/data-pantalla-ancha=""\s+className="[^"]*\blg:overflow-x-clip\b/);
+    // Un rebote dejaría una franja vacía a su derecha.
+    expect(panel).toContain("const LLEGA = { ...RESORTE, bounce: 0 };");
+  });
+
+  it("si se pide menos movimiento con el panel abierto, se va de golpe", () => {
+    expect(panel).toContain("exit={seMueve ? SE_VA : undefined}");
+  });
+
+  it("otro aviso con el panel ya abierto solo se aclara, sin cascada ni moverse", () => {
+    // Antes de `abierto.current = true`: al abrirse el panel todavía es falso.
+    expect(f).toMatch(/toggleAttribute\("data-cambia", abierto\.current\);\s*abierto\.current = true;/);
+    expect(cascada).toMatch(/\n  \[data-cambia\] > \.cascada > :not\([^{]*\{\s*animation: fundido var\(--dur-rapida\) var\(--curva\);/);
   });
 
   it("al cerrarlo el foco vuelve enseguida, aunque el panel siga saliendo", () => {
@@ -64,28 +92,37 @@ describe("detalle en el panel de escritorio (ADR-143)", () => {
 
 describe("cascada del contenido (ADR-143)", () => {
   it("el bloque con el 105, el 116 y el 106 no entra en ella", () => {
-    expect(cascada).toContain(
-      '.cascada > :not(.accion-inmediata, [href^="tel:"], :has(.accion-inmediata, [href^="tel:"])) {\n    animation: aparecer var(--dur-media) var(--curva) backwards;',
-    );
+    // Lo mismo al abrir que al cambiar de aviso.
+    const sinEmergencia = '.cascada > :not(.accion-inmediata, [href^="tel:"], :has(.accion-inmediata, [href^="tel:"])) {';
+    expect(cascada.split(sinEmergencia)).toHaveLength(3);
+    expect(cascada.match(/animation: /g)).toHaveLength(2);
     expect(leer("src/components/reportes/HojaDetalle.tsx")).toContain('className="cascada space-y-5');
   });
 
   it("los retrasos son los de Motion, y los últimos entran juntos", () => {
-    const retrasos = [...cascada.matchAll(/:nth-child\((?:n \+ )?(\d+)\) \{\s*animation-delay: (\d+)ms;/g)].map((m) => [
+    const turnos = [...cascada.matchAll(/:nth-child\((?:n \+ )?(\d+)\) \{\s*--turno: (\d+);/g)].map((m) => [
       Number(m[1]),
       Number(m[2]),
     ]);
-    expect(retrasos).toEqual(
-      Array.from({ length: TOPE_ESCALONADO }, (_, i) => [i + 2, Math.round((i + 1) * PASO_ESCALONADO * 1000)]),
-    );
+    expect(turnos).toEqual(Array.from({ length: TOPE_ESCALONADO }, (_, i) => [i + 2, i + 1]));
     expect(cascada).toContain(`:nth-child(n + ${TOPE_ESCALONADO + 1})`);
-    // Todo termina antes que la hoja, más un respiro.
-    expect(TOPE_ESCALONADO * PASO_ESCALONADO + DURACION.media).toBeLessThan(0.5);
+    expect(cascada).toContain(
+      `aparecer var(--dur-media) var(--curva) calc(var(--espera, 0ms) + var(--turno, 0) * ${Math.round(PASO_ESCALONADO * 1000)}ms) backwards;`,
+    );
+    // Todo termina antes de que la hoja deje de asentarse.
+    const espera = Number(/--espera: (\d+)ms;/.exec(regla(".hoja-popup"))?.[1]) / 1000;
+    const asentada = Number(/--dur-resorte-hoja: (\d+)ms;/.exec(CSS)?.[1]) / 1000;
+    expect(espera + TOPE_ESCALONADO * PASO_ESCALONADO + DURACION.media).toBeLessThan(asentada);
   });
 
   it("vive donde el movimiento está permitido", () => {
     const permitido = CSS.slice(CSS.indexOf("@media (prefers-reduced-motion: no-preference) {"));
     expect(permitido.slice(0, permitido.indexOf("\n}\n"))).toContain(".cascada >");
-    expect(CSS.match(/\.cascada >/g)).toHaveLength(TOPE_ESCALONADO + 1);
+    expect(CSS.match(/\n  (?:\[data-cambia\] > )?\.cascada >/g)).toHaveLength(TOPE_ESCALONADO + 2);
+  });
+
+  it("si el aviso se abre recién cambiada la pantalla, el contenido no entra dos veces", () => {
+    // Al quitarse `pantalla-entra` cambiaría de animación y volvería a empezar.
+    expect(CSS).toMatch(/\.pantalla-entra[^{]*\.aparecer, \.cascada > \*, \[class\*="animate-"\]\) \{/);
   });
 });

@@ -143,6 +143,7 @@
   --dur-hoja: 340ms;
   --curva: cubic-bezier(0.2, 0, 0, 1);
   --curva-hoja: cubic-bezier(0.32, 0.72, 0, 1);
+  --curva-salida: cubic-bezier(0.4, 0.4, 0.7, 1);
   /* RESORTE, de src/lib/movimiento.ts, para lo que se mueve sin Motion: va con --dur-hoja. */
   --curva-resorte: cubic-bezier(0.24, 0.15, 0.2, 1.17);
   /* La hoja del teléfono se asienta como un resorte. Sin linear(), con la curva de siempre. */
@@ -543,7 +544,7 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
      primer cuadro, y con los números el rótulo que los presenta. Se anima lo que tienen al lado, salvo dentro
      de una tarjeta, de una alerta o del mapa: esos se quedan enteros. Lo que trae su animación la conserva. */
   :is(.pantalla-entra > *, .pantalla-entra :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa):not(:is(.tarjeta, .aparecer, .recuadro-mapa), :is(.tarjeta, .aparecer, .recuadro-mapa) *))
-    > :not(.accion-inmediata, [href^="tel:"], .recuadro-mapa, :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa), :has(+ [aria-label="Llamar a emergencias"]), .aparecer, [class*="animate-"]) {
+    > :not(.accion-inmediata, [href^="tel:"], .recuadro-mapa, :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa), :has(+ [aria-label="Llamar a emergencias"]), .aparecer, .cascada > *, [class*="animate-"]) {
     animation: entra-de-lado var(--dur-media) var(--curva) backwards;
     &:nth-child(2) {
       animation-delay: 35ms;
@@ -557,27 +558,32 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   }
 
   /* Contenido que llega con su contenedor (hoja o panel de detalle): cada bloque, 35 ms después del anterior.
-     Es `retrasoEscalonado` de src/lib/movimiento.ts. Los números de emergencia no entran en la cascada. */
+     Es `retrasoEscalonado` de src/lib/movimiento.ts. Los números de emergencia no entran en la cascada.
+     --espera la pone quien tarda en llegar a la vista. */
   .cascada > :not(.accion-inmediata, [href^="tel:"], :has(.accion-inmediata, [href^="tel:"])) {
-    animation: aparecer var(--dur-media) var(--curva) backwards;
+    animation: aparecer var(--dur-media) var(--curva) calc(var(--espera, 0ms) + var(--turno, 0) * 35ms) backwards;
   }
   .cascada > :nth-child(2) {
-    animation-delay: 35ms;
+    --turno: 1;
   }
   .cascada > :nth-child(3) {
-    animation-delay: 70ms;
+    --turno: 2;
   }
   .cascada > :nth-child(4) {
-    animation-delay: 105ms;
+    --turno: 3;
   }
   .cascada > :nth-child(5) {
-    animation-delay: 140ms;
+    --turno: 4;
   }
   .cascada > :nth-child(6) {
-    animation-delay: 175ms;
+    --turno: 5;
   }
   .cascada > :nth-child(n + 7) {
-    animation-delay: 210ms;
+    --turno: 6;
+  }
+  /* Otro aviso en el panel que ya estaba abierto: el contenido solo se aclara, todo a la vez. */
+  [data-cambia] > .cascada > :not(.accion-inmediata, [href^="tel:"], :has(.accion-inmediata, [href^="tel:"])) {
+    animation: fundido var(--dur-rapida) var(--curva);
   }
 
   /* Lo que se despliega: contenido de un <details> o detrás de un botón con aria-expanded. */
@@ -760,6 +766,8 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 /* Sube, y vuelve si se suelta a medias, como un resorte. La sombra es del color de la hoja: tapa el hueco
    de abajo cuando el resorte se pasa unos píxeles o el dedo tira de ella hacia arriba. */
 .hoja-popup {
+  /* La cascada empieza con la hoja a medio subir: antes no se vería. */
+  --espera: 100ms;
   transform: translateY(var(--drawer-swipe-movement-y, 0px));
   transition: transform var(--dur-resorte-hoja) var(--resorte-hoja);
   box-shadow: 0 3rem 0 var(--color-superficie);
@@ -771,13 +779,12 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 /* Baja más rápido y sin rebote: el foco vuelve al aviso cuando termina. */
 :is(.hoja-popup, .hoja-fondo)[data-ending-style] {
   transition-duration: var(--dur-media);
-  transition-timing-function: var(--curva-hoja);
+  transition-timing-function: var(--curva-salida);
 }
 /* Lanzada con el dedo sigue a su velocidad: Base UI da lo que tardaría, de 80 a 360 ms, como un número de
-   0,1 a 1 (`--drawer-swipe-strength`), y la curva arranca con esa misma pendiente. */
+   0,1 a 1 (`--drawer-swipe-strength`), y `--curva-salida` arranca con esa misma pendiente. */
 :is(.hoja-popup, .hoja-fondo)[data-swipe-dismiss] {
   transition-duration: min(var(--dur-hoja), 80ms + (var(--drawer-swipe-strength, 1) - 0.1) * 311ms);
-  transition-timing-function: cubic-bezier(0.4, 0.5, 0.6, 1);
 }
 :is(.hoja-popup, .hoja-fondo)[data-swiping] {
   transition-duration: 0s;

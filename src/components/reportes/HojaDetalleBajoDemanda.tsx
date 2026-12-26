@@ -129,6 +129,8 @@ export function DetalleEnPanel({
       if (activo instanceof HTMLElement && !panel.current?.contains(activo)) {
         origen.current = activo === document.body ? null : activo;
       }
+      // Si ya estaba abierto, el otro aviso solo se aclara: la cascada es para cuando llega el panel.
+      panel.current?.toggleAttribute("data-cambia", abierto.current);
       abierto.current = true;
       panel.current?.scrollTo(0, 0);
       panel.current?.focus({ preventScroll: true });
