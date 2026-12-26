@@ -477,7 +477,7 @@ describe("QA de la integración a006af1 (V2-040 a V2-044)", () => {
   it("los chips de categoría dicen cuál está activo, también «Todo» (V2-041)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
     // `aria-pressed` lo pone GrupoChips en cada opción (`ui/controles.test.ts` lo comprueba al dibujarlo).
-    expect(f).toMatch(/\{ valor: "todo", texto: conMarca\(filtro === null, `Todo\$\{conteo\(/);
+    expect(f).toContain('{ valor: "todo", texto: "Todo", cuenta: conteo(totales.todo) }');
     expect(f).toContain('valor={filtro ?? "todo"}');
     expect(f).toContain("alQuitar={() => setFiltro(null)}");
   });
@@ -576,9 +576,10 @@ describe("QA sobre la integración del 24 de diciembre", () => {
 
   it("el filtro elegido lleva un visto y no va en azul: «info» queda para lo pendiente (C9, ADR-128)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
-    expect(f).not.toContain('tono="info"\n              desplaza');
-    expect(f.match(/texto: conMarca\(/g)).toHaveLength(3);
-    expect(f).toMatch(/const conMarca = [\s\S]{0,120}nombre="check"/);
+    // Los dos grupos que van sobre el mapa; el visto lo dibuja GrupoChips (`ui/controles.test.ts`).
+    expect(f.match(/\n +visto\n +desplaza\n/g)).toHaveLength(2);
+    expect(f.match(/\n +desplaza\n/g)).toHaveLength(2);
+    for (const grupo of f.match(/<GrupoChips[\s\S]*?\n +\/>/g) ?? []) expect(grupo).not.toContain("tono=");
     expect(leer("./inicio/UltimoSismo.tsx")).not.toContain("text-info");
     expect(leer("./circulo/PanelCirculo.tsx")).not.toContain("border-info/40");
     expect(leer("./arquitectura/PanelArquitectura.tsx").match(/text-info/g)).toHaveLength(1);
@@ -620,7 +621,7 @@ describe("QA sobre la integración del 24 de diciembre", () => {
   it("en el panel de escritorio, otra lista u otro filtro empiezan arriba", () => {
     const f = leer("./mapa/MapaReportes.tsx");
     expect(f).toMatch(/cajaLista\.current\?\.scrollTo\(0, 0\);\s*\}, \[filtro, lista, rango\]\);/);
-    expect(f).toContain('<div ref={cajaLista} className="lg:relative');
+    expect(f).toMatch(/ref=\{cajaLista\}\s+layoutScroll\s+className="lg:relative /);
   });
 
   it("en el mapa ligero arrastrar cuenta como mover el mapa; un cambio de zoom, no", () => {
