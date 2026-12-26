@@ -162,12 +162,12 @@ describe("movimiento (ADR-122)", () => {
 
 describe("cambio de pantalla (ADR-137, ADR-143, V2-058)", () => {
   const plantilla = leer("src/app/template.tsx");
-  const regla = /:is\(\.pantalla-entra[^{]*\{[\s\S]*?\n  \}/.exec(CSS)?.[0] ?? "";
+  const regla = /\n  \.pantalla-entra > \*[^{]*\{[^}]*\}/.exec(CSS)?.[0] ?? "";
   const propiedades = (texto: string) => [...texto.matchAll(/^\s*([a-z-]+):\s/gm)].map((m) => m[1]);
 
   it("solo cambian la opacidad y el lugar, y vive donde el movimiento está permitido", () => {
-    expect(regla).toContain("animation: entra-de-lado var(--dur-media) var(--curva) backwards;");
-    expect([...new Set(propiedades(regla))]).toEqual(["animation", "animation-delay"]);
+    expect(regla).toContain("animation: entra-de-lado var(--dur-media) var(--curva) calc(var(--orden) * 35ms) backwards;");
+    expect(propiedades(regla)).toEqual(["animation"]);
     expect(CSS.replace(bloques("no-preference"), "")).not.toMatch(/\.pantalla-entra[^{]*\{/);
     expect(propiedades(/@keyframes entra-de-lado \{([\s\S]*?)\n\}/.exec(CSS)?.[1] ?? "")).toEqual(["opacity", "transform"]);
     expect(/@keyframes fundido \{([^}]*)\}/.exec(CSS)?.[1]?.replace(/\s+/g, " ").trim()).toBe("from { opacity: 0;");
@@ -175,13 +175,18 @@ describe("cambio de pantalla (ADR-137, ADR-143, V2-058)", () => {
 
   it("los números de emergencia, las acciones inmediatas y el mapa no se funden ni se mueven, ni lo que los contiene", () => {
     const fijos = '.accion-inmediata, [href^="tel:"], .recuadro-mapa';
-    expect(regla).toContain(`:is(.pantalla-entra > *, .pantalla-entra :has(${fijos})`);
     // Una tarjeta con un teléfono se queda entera: ni se mueve ni se mueve lo que tiene dentro.
     const enteros = ":is(.tarjeta, .aparecer, .recuadro-mapa)";
-    expect(regla).toContain(`:not(${enteros}, ${enteros} *))`);
     // Con los números se queda también el rótulo que los presenta.
     const numeros = '[aria-label="Llamar a emergencias"]';
-    expect(regla).toContain(`> :not(${fijos}, :has(${fijos}), :has(+ ${numeros}), `);
+    const quietos = `:not(${fijos}, :has(${fijos}), :has(+ ${numeros}), .aparecer, .cascada > *, [class*="animate-"])`;
+    // Cada selector empieza por la clase y ninguno se anida: con `:is()` el navegador evaluaría los `:has()`
+    // de toda la página en cada cambio, aunque no haya ninguna pantalla entrando.
+    expect(regla.replace(/\s+/g, " ").trim()).toMatch(/^\.pantalla-entra > /);
+    expect(regla.replace(/\s+/g, " ")).toContain(
+      `.pantalla-entra > * > ${quietos}, .pantalla-entra :has(${fijos}):not(${enteros}, ${enteros} *) > ${quietos} {`,
+    );
+    expect(CSS.match(/^\s*[^\n/*]*\.pantalla-entra[^\n]*:has\(/gm)).toHaveLength(2);
     expect(leer("src/components/emergencia/LlamarEmergencia.tsx")).toContain(numeros.slice(1, -1));
     expect(leer("src/components/ui/BotonEmergencia.tsx")).toContain("accion-inmediata");
     for (const f of ["src/app/error.tsx", "src/components/ui/BotonReintento.tsx"])
@@ -192,8 +197,8 @@ describe("cambio de pantalla (ADR-137, ADR-143, V2-058)", () => {
   it("lo que entra corrido no ensancha la página, y la clase dura más que el último bloque", () => {
     // El recorte va en lo que ocupa todo el ancho: Inicio se sale de su columna y recortarla tapaba el 105.
     expect(leer("src/app/layout.tsx")).toMatch(/<div className="overflow-x-clip lateral:pl-60">\s*<div className="group\/columna /);
-    const retrasos = [...regla.matchAll(/animation-delay: (\d+)ms/g)].map((m) => Number(m[1]));
-    expect(retrasos).toEqual([1, 2, 3].map((i) => Math.round(retrasoEscalonado(i) * 1000)));
+    const retrasos = [...CSS.matchAll(/\.pantalla-entra :nth-child\([^)]*\) \{\s*--orden: (\d);/g)].map((m) => Number(m[1]) * 35);
+    expect(retrasos).toEqual([0, 1, 2, 3].map((i) => Math.round(retrasoEscalonado(i) * 1000)));
     const fin = Number(/const FIN_MS = (\d+);/.exec(plantilla)?.[1]);
     expect(fin).toBeGreaterThan(Math.max(...retrasos) + DURACION.media * 1000 + 100);
   });

@@ -542,19 +542,25 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   /* Pantalla nueva (ADR-137, ADR-143; src/app/template.tsx): cada bloque entra de lado, uno tras otro. Los que
      tienen dentro un número de emergencia, una acción inmediata o el mapa no: se ven en su sitio desde el
      primer cuadro, y con los números el rótulo que los presenta. Se anima lo que tienen al lado, salvo dentro
-     de una tarjeta, de una alerta o del mapa: esos se quedan enteros. Lo que trae su animación la conserva. */
-  :is(.pantalla-entra > *, .pantalla-entra :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa):not(:is(.tarjeta, .aparecer, .recuadro-mapa), :is(.tarjeta, .aparecer, .recuadro-mapa) *))
+     de una tarjeta, de una alerta o del mapa: esos se quedan enteros. Lo que trae su animación la conserva.
+     En dos selectores enteros, sin `:is()` ni anidar: así, cuando no hay pantalla entrando, el navegador la
+     descarta sin mirar los `:has()`. Si no, los revisa en toda la página con cada toque. */
+  .pantalla-entra > * > :not(.accion-inmediata, [href^="tel:"], .recuadro-mapa, :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa), :has(+ [aria-label="Llamar a emergencias"]), .aparecer, .cascada > *, [class*="animate-"]),
+  .pantalla-entra :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa):not(:is(.tarjeta, .aparecer, .recuadro-mapa), :is(.tarjeta, .aparecer, .recuadro-mapa) *)
     > :not(.accion-inmediata, [href^="tel:"], .recuadro-mapa, :has(.accion-inmediata, [href^="tel:"], .recuadro-mapa), :has(+ [aria-label="Llamar a emergencias"]), .aparecer, .cascada > *, [class*="animate-"]) {
-    animation: entra-de-lado var(--dur-media) var(--curva) backwards;
-    &:nth-child(2) {
-      animation-delay: 35ms;
-    }
-    &:nth-child(3) {
-      animation-delay: 70ms;
-    }
-    &:nth-child(n + 4) {
-      animation-delay: 105ms;
-    }
+    animation: entra-de-lado var(--dur-media) var(--curva) calc(var(--orden) * 35ms) backwards;
+  }
+  .pantalla-entra :nth-child(1) {
+    --orden: 0;
+  }
+  .pantalla-entra :nth-child(2) {
+    --orden: 1;
+  }
+  .pantalla-entra :nth-child(3) {
+    --orden: 2;
+  }
+  .pantalla-entra :nth-child(n + 4) {
+    --orden: 3;
   }
 
   /* Contenido que llega con su contenedor (hoja o panel de detalle): cada bloque, 35 ms después del anterior.
