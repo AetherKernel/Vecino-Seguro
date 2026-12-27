@@ -3,24 +3,33 @@ import { describe, expect, it } from "vitest";
 
 const css = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
 
-/** Si la regla del borde de Alto contraste acierta con un botón que lleva estas clases. */
-function lleva(clases: string): boolean {
-  const regla = /:root\[data-contraste="alto"\] \.toque([^{]+)\{/.exec(css)?.[1] ?? "";
-  const excluido = /:not\(\[class\*="([^"]+)"\]\)/.exec(regla)?.[1];
-  const selectores = [...regla.replace(/:not\([^)]*\)/, "").matchAll(/\[class([\^*~])="([^"]+)"\]/g)];
-  const acierta = selectores.some(([, op, v = ""]) =>
-    op === "^" ? clases.startsWith(v) : op === "~" ? clases.split(" ").includes(v) : clases.includes(v),
+/** Si unas clases cumplen todos los `[class…="…"]` de un tramo de selector, con `alguno` basta uno. */
+function cumple(clases: string, tramo: string, alguno = false): boolean {
+  const pruebas = [...tramo.matchAll(/\[class([\^*])="([^"]+)"\]/g)].map(([, op, v = ""]) =>
+    op === "^" ? clases.startsWith(v) : clases.includes(v),
   );
-  return acierta && !(excluido && clases.includes(excluido));
+  return alguno ? pruebas.some(Boolean) : pruebas.every(Boolean);
 }
 
-describe("Alto contraste: borde solo en lo que tiene fondo de superficie (V2-102)", () => {
-  it("una pestaña sin elegir no lleva recuadro por su fondo al pasar el ratón", () => {
-    expect(lleva("toque flex py-2.5 text-tenue lateral:hover:bg-superficie-alta")).toBe(false);
+/** El borde que deja Alto contraste a un `.toque` con estas clases: la última regla que acierta manda. */
+function borde(clases: string): string {
+  let resultado = "ninguno";
+  for (const [, selector = "", valor = ""] of css.matchAll(
+    /:root\[data-contraste="alto"\] \.toque([^{]+)\{\s*border: ([^;]+);/g,
+  )) {
+    const [si = "", no = ""] = selector.split(":not(");
+    if (cumple(clases, si) && !cumple(clases, no, true)) resultado = valor === "0" ? "ninguno" : "recuadro";
+  }
+  return resultado;
+}
+
+describe("Alto contraste: recuadro solo en lo que tiene fondo de superficie (V2-102)", () => {
+  it("una pestaña sin elegir no lo lleva por su fondo al pasar el ratón", () => {
+    expect(borde("toque flex py-2.5 text-tenue lateral:hover:bg-superficie-alta")).toBe("ninguno");
   });
 
   it("un botón con fondo de superficie sí lo lleva", () => {
-    expect(lleva("toque rounded-full bg-superficie text-suave")).toBe(true);
-    expect(lleva("bg-superficie-alta toque")).toBe(true);
+    expect(borde("toque rounded-full bg-superficie text-suave")).toBe("recuadro");
+    expect(borde("bg-superficie-alta toque hover:bg-superficie")).toBe("recuadro");
   });
 });

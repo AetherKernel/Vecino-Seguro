@@ -782,10 +782,14 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 }
 
 /* Alto contraste (ADR-118): todo boton con fondo de superficie lleva un borde visible. En ese
-   estilo `borde` es blanco, asi que el borde da 3:1 o mas contra el fondo y la superficie.
-   La clase debe empezar por `bg-superficie`: `hover:bg-superficie-alta` no es fondo en reposo (V2-102). */
-:root[data-contraste="alto"] .toque:is([class^="bg-superficie"], [class*=" bg-superficie"]):not([class*="border"]) {
+   estilo `borde` es blanco, asi que el borde da 3:1 o mas contra el fondo y la superficie. */
+:root[data-contraste="alto"] .toque[class*="bg-superficie"]:not([class*="border"]) {
   border: 1px solid var(--color-borde);
+}
+/* Quien solo lleva esa superficie al pasar el ratón (`hover:bg-superficie-alta`) no es un botón con fondo: sin esto
+   el recuadro lo llevaban las pestañas sin elegir y no la elegida (V2-102). */
+:root[data-contraste="alto"] .toque[class*="hover:bg-superficie"]:not([class^="bg-superficie"], [class*=" bg-superficie"], [class*="border"]) {
+  border: 0;
 }
 
 /* Si el mapa no carga, la tarjeta que lo dice manda en el alto: mapa y tarjeta comparten celda.
