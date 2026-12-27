@@ -711,23 +711,24 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             <Relevo clave={lista} desde={lista === "avisos" ? "izquierda" : "derecha"} className="space-y-2">
               {lista === "avisos" ? (
                 <>
-                  {/* Con letra grande no caben al lado: «Cuenta» baja de línea en vez de ensanchar la página (V2-078). */}
+                  {/*
+                    El título largo se parte al lado de «Entrar» en vez de mandarlo a otra fila (V2-109). Con letra
+                    grande, si ya no le quedan 9rem, el botón baja de línea y no ensancha la página (V2-078).
+                  */}
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                    <h2 className="etiqueta-seccion">
+                    <h2 className="etiqueta-seccion min-w-[min(100%,9rem)] flex-1 text-balance">
                       {conteo(visibles.length) === undefined
                         ? "Reportes"
                         : `${visibles.length} reporte${visibles.length === 1 ? "" : "s"}`}
                       {rango !== "todo" ? ` · ${RANGOS_FECHA.find((r) => r.id === rango)?.etiqueta}` : ""}
                       {desde && visibles.length > 1 ? ` · ${textoDeOrden(desde)}` : ""}
                     </h2>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {reportes.some((r) => r.esSemilla) ? (
-                        <span className="text-xs text-tenue">Incluye datos sembrados de demo</span>
-                      ) : null}
-                      {/* Mirar el mapa no pide cuenta (ADR-043); entrar queda a un toque. */}
-                      <AccesoRapido />
-                    </div>
+                    {/* Mirar el mapa no pide cuenta (ADR-043); entrar queda a un toque. */}
+                    <AccesoRapido />
                   </div>
+                  {reportes.some((r) => r.esSemilla) ? (
+                    <p className="text-xs text-tenue">Incluye datos sembrados de demo</p>
+                  ) : null}
 
                   {referencia && visibles.length > 1 ? (
                     <GrupoChips<OrdenLista>
