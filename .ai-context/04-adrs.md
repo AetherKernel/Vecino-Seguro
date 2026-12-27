@@ -154,3 +154,6 @@ En Círculo, los avisos van juntos por persona: a la vista el más urgente y cu�
 
 ## ADR-149
 El Mapa ayuda a volver a los avisos, cada grupo dice qué hay dentro y el aviso abierto se muestra como un lugar aproximado (propuesta).
+
+## ADR-150
+El aviso abierto en el Mapa va en la dirección (`/mapa?aviso=ID`): «Atrás» lo cierra y, con la red compartida, se puede compartir (propuesta).

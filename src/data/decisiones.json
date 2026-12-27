@@ -4422,6 +4422,55 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "José: en Ensayo y con tu teléfono, decidir si los iconos dentro de cada grupo se entienden, si el anillo de tu ubicación no resulta demasiado grande, si atenuar los demás avisos y el círculo de 80 m ayudan o estorban, y si tocar «Mapa» debe devolver el primer encuadre. Falta probarlo en un teléfono real, en Safari y con lector de pantalla."
+    },
+    {
+      "id": "ADR-150",
+      "titulo": "El aviso abierto en el Mapa va en la dirección: «Atrás» lo cierra y, con la red compartida, se puede compartir",
+      "fecha": "2026-12-27",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "En iPhone, en Firefox y en una computadora, «Atrás» con un aviso abierto sacaba del Mapa. No había forma de mandar un aviso a otra persona y, tras publicar, «Ver en el mapa» abría la red entera y no el aviso nuevo (mejora 13 de la revisión del Mapa).",
+      "opciones": [
+        {
+          "nombre": "Una ruta propia por aviso (/aviso/ID)",
+          "descartada_porque": "Cambiar de ruta desmonta el Mapa: se perderían el lugar y la lista en cada aviso, y sería una pantalla más que mantener."
+        },
+        {
+          "nombre": "Una entrada en el historial por cada aviso",
+          "descartada_porque": "Tras mirar cinco habría que tocar «Atrás» cinco veces para volver al Mapa."
+        },
+        {
+          "nombre": "Solo capturar «Atrás», sin cambiar la dirección",
+          "descartada_porque": "Resuelve el botón, pero no deja mandar el aviso ni llegar a él después de publicar."
+        },
+        {
+          "nombre": "«Compartir» también en modo local",
+          "descartada_porque": "El aviso está solo en ese teléfono: el enlace no le abriría a nadie."
+        }
+      ],
+      "decision": "Abrir un aviso pone /mapa?aviso=ID. El primero agrega una entrada al historial y los siguientes la cambian; cerrarlo, con su botón o con «Atrás», vuelve a la de antes. Si se llegó con un enlace, cerrarlo se queda en el Mapa y «Atrás» sale a donde se estaba. Un enlace quita los filtros que esconderían el aviso. Si el aviso no está, el Mapa lo dice arriba, sin contar por qué. «Compartir» abre el menú del teléfono o copia el enlace, con el tipo y el distrito, y solo sale en avisos del servidor que no estén en revisión. Tras publicar, «Ver en el mapa» abre ese aviso. Las estadísticas de visitas reciben la dirección sin el aviso.",
+      "consecuencias": [
+        "El historial del navegador guarda qué avisos se abrieron en ese teléfono, y quien recibe un enlace lo ve en su chat.",
+        "Al abrir la app desde un enlace, los registros técnicos del alojamiento anotan la dirección con el id del aviso, que no dice quién lo publicó ni dónde.",
+        "Un enlace deja de servir cuando el aviso se borra, pasa a revisión, cumple 30 días o queda fuera de los 500 más recientes que entrega la lista.",
+        "Tocar «Mapa» estando en Mapa ya no navega: la pantalla se devuelve sola a su primer encuadre.",
+        "La vista previa del enlace en un chat es la general de la app: no muestra el aviso."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: no hay datos guardados ni cambia el contrato con el servidor. Los enlaces ya mandados abrirían el Mapa sin el aviso.",
+      "criterios_rubrica": [
+        "ux",
+        "problema"
+      ],
+      "evidencia": [
+        "src/lib/mapa/enlace.ts",
+        "src/lib/mapa/enlace.test.ts",
+        "src/components/mapa/useEnlaceDeAviso.ts",
+        "src/components/reportes/CompartirAviso.tsx",
+        "src/components/proveedores/Estadisticas.tsx"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "José: decidir si está bien que un aviso se pueda mandar por WhatsApp y que el historial del navegador guarde cuáles se abrieron. En un iPhone y un Android reales, abrir cinco avisos y tocar «Atrás» una vez: debe quedar el Mapa. Falta probarlo en Safari, en Firefox y con la app instalada."
     }
   ]
 }

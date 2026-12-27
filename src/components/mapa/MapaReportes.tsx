@@ -56,11 +56,13 @@ import { paletaMapa } from "@/lib/mapa/paleta";
 import { AVISOS_POR_PARTE, SISMOS_POR_PARTE } from "@/lib/mapa/partes";
 import { urlEstiloMapa } from "@/lib/mapa/estilo";
 import { cargarMapLibre } from "@/lib/mapa/biblioteca";
+import { abiertoDesdeElMapa, idDeEnlace } from "@/lib/mapa/enlace";
 import { precalentarEstilo } from "@/lib/mapa/precarga";
 import { textoFalloMapa, textoSinAvisos } from "@/lib/mapa/textos";
 import { soportaWebGL2 } from "@/lib/mapa/webgl";
 import { DetalleEnPanel, HojaDetalle } from "@/components/reportes/HojaDetalleBajoDemanda";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
+import { AvisoPerdido } from "./AvisoPerdido";
 import { AvisoUbicacion } from "./AvisoUbicacion";
 import { BotonTrafico } from "./BotonTrafico";
 import { EstadoVacio } from "./EstadoVacio";
@@ -68,6 +70,7 @@ import { ListaPorPartes } from "./ListaPorPartes";
 import type { ContactoEnMapa, PropsMapa } from "./tipos";
 import { useAnclaAlGirar } from "./useAnclaAlGirar";
 import { useApretado, useEscritorio } from "./useEscritorio";
+import { useEnlaceDeAviso } from "./useEnlaceDeAviso";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 import { alRepetirPestana } from "@/lib/pestanas";
 import { textoSinSismos } from "@/lib/sismos-oficiales";
@@ -211,6 +214,10 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const [filtro, setFiltro] = useState<IdCategoria | null>(recordado.filtro);
   const [rango, setRango] = useState<IdRango>(recordado.rango);
   const [seleccionado, setSeleccionado] = useState<string | null>(null);
+  /** El aviso que pide la dirección, mientras llega la lista (ADR-150). */
+  const [porAbrir, setPorAbrir] = useState<string | null>(null);
+  /** El enlace pedía un aviso que ya no está. */
+  const [perdido, setPerdido] = useState(false);
   /** El aviso de la fila que se señala con el ratón o el teclado: el mapa le pone un anillo. */
   const [senalado, setSenalado] = useState<string | null>(null);
   /** Qué lista se ve. Los sismos tienen la suya: debajo de los avisos no se llegaba (V2-056). */
@@ -347,12 +354,14 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const alEntrar = useRef(posicionUsuario && desdeTi(posicionUsuario, precisionM));
   useLayoutEffect(() => {
     // Quien ya eligió su distrito en Inicio abre el mapa ahí; el botón redondo lleva a su ubicación.
-    // Salvo tras publicar («Ver en el mapa»): el aviso nuevo puede estar en otro distrito.
-    const verLaRed = new URLSearchParams(window.location.search).get("vista") === "red";
+    // Salvo si se llega con el enlace de un aviso (también tras publicar): puede estar en otro distrito.
+    const pedido = idDeEnlace(window.location.search);
+    setPorAbrir(pedido);
+    const conEnlace = pedido !== null && !abiertoDesdeElMapa(window.history.state);
     const distrito = leerZonaElegida();
     const centroDistrito = distrito ? coordenadaDeDistrito(distrito) : null;
     const yo = alEntrar.current;
-    const abre = comoAbreElMapa(leerMemoriaMapa(), { verLaRed, distrito, centroDistrito, yo });
+    const abre = comoAbreElMapa(leerMemoriaMapa(), { conEnlace, distrito, centroDistrito, yo });
     guardarMemoriaMapa(abre);
     setVista(abre.vista);
     setFiltro(abre.filtro);
@@ -450,6 +459,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     // este gesto del usuario para que el navegador no lo bloquee de entrada.
     setIntento((n) => n + 1);
     setSeleccionado(null);
+    setPorAbrir(null);
     if (posicionUsuario) {
       irAMi(posicionUsuario);
       return;
@@ -493,17 +503,43 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const abrirAviso = useCallback((id: string) => {
     pendiente.current = false;
     setSeleccionado(id);
+    setPorAbrir(null);
+    setPerdido(false);
     setSenalado(null);
     // Al cerrarlo, el mapa se queda donde está el aviso, que sigue marcado (ADR-145).
     const aviso = losReportes.current.find((r) => r.id === id);
     if (aviso) setVista({ centro: aviso.coordenada, zoom: ZOOM_AVISO });
   }, []);
 
+  // El aviso abierto y la dirección van juntos: «Atrás» lo cierra y «Adelante» lo vuelve a abrir (ADR-150).
+  useEnlaceDeAviso(porAbrir ?? seleccionado, (id) => {
+    if (id !== null && id === seleccionado) return;
+    if (id === null) setSeleccionado(null);
+    setPorAbrir(id);
+  });
+  useEffect(() => {
+    if (porAbrir === null) return;
+    const aviso = reportes.find((r) => r.id === porAbrir);
+    if (aviso) {
+      // Con un filtro que lo esconde, al cerrarlo no quedaría ni en el mapa ni en la lista.
+      if (filtrarAvisos([aviso], { categoria: filtro, rango }, Date.now()).visibles.length === 0) {
+        setFiltro(null);
+        setRango("todo");
+      }
+      abrirAviso(porAbrir);
+    } else if (!cargando && !sinLista) {
+      // Sin lista no se sabe si está: se sigue esperando, y el error de la red ya se dice.
+      setPorAbrir(null);
+      setPerdido(true);
+    }
+  }, [abrirAviso, cargando, filtro, porAbrir, rango, reportes, sinLista]);
+
   /** El buscador lleva el mapa al distrito elegido, con el mismo vuelo que «Mi ubicación». */
   const irADistrito = useCallback((distrito: string, centroDistrito: Coordenada) => {
     pendiente.current = false;
     setIntento((n) => n + 1);
     setSeleccionado(null);
+    setPorAbrir(null);
     setBuscado(distrito);
     setVista({ centro: centroDistrito, zoom: ZOOM_DISTRITO });
     setReferencia({ de: "distrito", nombre: distrito });
@@ -532,10 +568,11 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     const centroDistrito = distrito ? coordenadaDeDistrito(distrito) : null;
     pendiente.current = false;
     setSeleccionado(null);
+    setPorAbrir(null);
     setBuscado(null);
     setDatosEncuadre({ usuario: posicionUsuario, avisos: reportes });
     setLibre(medirLibre());
-    setVista(comoAbreElMapa(null, { verLaRed: false, distrito, centroDistrito, yo: null }).vista);
+    setVista(comoAbreElMapa(null, { conEnlace: false, distrito, centroDistrito, yo: null }).vista);
     setIntento((n) => n + 1);
     window.scrollTo({ top: 0, behavior: "instant" });
     cajaLista.current?.scrollTo(0, 0);
@@ -555,6 +592,15 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
         <div className="px-4 pb-3">
           <Buscador elegido={buscado} onElegir={irADistrito} onBorrar={olvidarBuscado} />
         </div>
+        {perdido ? (
+          <AvisoPerdido
+            modoApi={CONFIG.modoRegistro === "api"}
+            onCerrar={() => {
+              recuadro.current?.focus({ preventScroll: true });
+              setPerdido(false);
+            }}
+          />
+        ) : null}
         {/* El mapa se dibuja en un canvas: los avisos, completos, están en la lista (V2-014). */}
         <a
           href="#lista-avisos"
