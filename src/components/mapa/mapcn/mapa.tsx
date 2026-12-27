@@ -33,7 +33,7 @@ import { MENOS_MOVIMIENTO, useMovimiento } from "@/components/movimiento/Proveed
 import { Icono } from "@/components/ui/Icono";
 import { cargarMapLibre, type BibliotecaMapa } from "@/lib/mapa/biblioteca";
 import { observarAtribucion } from "@/lib/mapa/atribucion-dom";
-import { controlesEnFila } from "@/lib/mapa/controles";
+import { ARRIBA_DE_CONTROLES, controlesEnFila } from "@/lib/mapa/controles";
 import { pausarDobleToque } from "@/lib/mapa/doble-toque";
 import {
   imagenDeCategoria,
@@ -384,7 +384,7 @@ export function ControlesMapa({ className = "" }: { className?: string }) {
     const contenedor = mapa.getContainer();
     const medir = () => {
       const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
-      setEnFila(controlesEnFila(contenedor.clientHeight, rem));
+      setEnFila(controlesEnFila(contenedor.clientHeight, rem, contenedor.clientWidth));
     };
     medir();
     const observador = new ResizeObserver(medir);
@@ -409,9 +409,9 @@ export function ControlesMapa({ className = "" }: { className?: string }) {
   if (!mapa) return null;
   return (
     <div
-      className={`absolute z-10 flex gap-2 ${enFila ? "flex-row" : "top-28 flex-col"} ${className}`}
+      className={`absolute z-10 flex gap-2 ${enFila ? "flex-row" : "flex-col"} ${className}`}
       // Misma base que el botón de ubicación (bottom-9, 44 px): encima, con un hueco de 0,5 rem.
-      style={enFila ? { bottom: "calc(2.25rem + 44px + 0.5rem)" } : undefined}
+      style={enFila ? { bottom: "calc(2.25rem + 44px + 0.5rem)" } : { top: ARRIBA_DE_CONTROLES }}
     >
       <div
         className={`flex divide-borde overflow-hidden rounded-xl border border-tenue bg-superficie shadow-lg backdrop-blur ${

@@ -163,3 +163,6 @@ Leer varios avisos sin perder el mapa: un grupo de una sola esquina muestra una 
 
 ## ADR-152
 Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en cada teléfono (propuesta).
+
+## ADR-154
+Los filtros del Mapa van en una sola fila, con la fecha en un botón; cambia ADR-043 en ese punto, que José aprobó (propuesta).

@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**107 decisiones registradas · 62 esperan validacion humana**
+**108 decisiones registradas · 63 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -72,6 +72,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-150 | El aviso abierto en el Mapa va en la dirección: «Atrás» lo cierra y, con la red compartida, se puede compartir | José: decidir si está bien que un aviso se pueda mandar por WhatsApp y que el historial del navegador guarde cuáles se abrieron. En un iPhone y un Android reales, abrir cinco avisos y tocar «Atrás» una vez: debe quedar el Mapa. Falta probarlo en Safari, en Firefox y con la app instalada. |
 | ADR-151 | Leer varios avisos sin perder el mapa: lista por esquina, «Anterior» y «Siguiente», sin vuelos de más y ficha a media altura | José: en un teléfono real, tocar un grupo de una sola esquina y decidir si la lista se entiende y si está bien que tape parte del mapa. Abrir un aviso desde la lista y decidir si la media altura basta o si «Yo también lo vi» debe quedar siempre a la vista. En la computadora, leer cinco avisos con «Siguiente» y decidir si el mapa se mueve cuando debe. Falta probarlo en Safari y con lector de pantalla. |
 | ADR-152 | Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en cada teléfono | José: confirmar que al publicar el paso 8 los vecinos deben seguir viendo la alarma de sismos de Inicio, aunque los avisos compartidos se enciendan después. |
+| ADR-154 | Los filtros del Mapa van en una sola fila, con la fecha en un botón | José: ya aprobaste la fila única con la fecha en un botón. Falta que la pruebes en un teléfono real y decidas si se nota que hay más tipos hacia la derecha. Siguen sin decidir los créditos plegables, que son lo que falta para la meta a 320×568, y dejar un solo control de ubicación, que a 360×640 daría 58 % también antes de ubicarse. |
 
 ## Indice
 
@@ -184,6 +185,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-150](#adr-150) | El aviso abierto en el Mapa va en la dirección: «Atrás» lo cierra y, con la red compartida, se puede compartir | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-151](#adr-151) | Leer varios avisos sin perder el mapa: lista por esquina, «Anterior» y «Siguiente», sin vuelos de más y ficha a media altura | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-152](#adr-152) | Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en cada teléfono | IA | propuesta | alta | Producto y UX, Problema e impacto |
+| [ADR-154](#adr-154) | Los filtros del Mapa van en una sola fila, con la fecha en un botón | IA+Humano | propuesta | alta | Producto y UX, Problema e impacto |
 
 ---
 
@@ -3662,3 +3664,38 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `next.config.ts`, `src/lib/config.ts`, `src/app/textos-por-modo.test.ts`, `docs/DIA-26.md`
 
 > **Necesita decision humana:** José: confirmar que al publicar el paso 8 los vecinos deben seguir viendo la alarma de sismos de Inicio, aunque los avisos compartidos se enciendan después.
+
+---
+
+## ADR-154
+
+### Los filtros del Mapa van en una sola fila, con la fecha en un botón
+
+`2026-12-27` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** ADR-043 puso la fecha en una segunda fila, debajo del tipo de aviso. En un celular, las dos filas, los controles y los créditos dejaban libre el 25 % del mapa a 360×640 y el 13 % a 320×568, medido como el rectángulo más grande sin nada encima (mejora 1 de la revisión del Mapa). Al abrir, un grupo podía quedar debajo de un filtro, donde no se puede tocar (V2-107).
+
+**Alternativas descartadas.**
+
+- *Dejar las dos filas* — Es lo que más tapa el mapa en un celular, y la fecha se cambia menos que el tipo.
+- *Tipos y fechas en la misma tira que se desliza* — Son dos elecciones distintas: mezcladas no se sabe cuál es cuál, y la fecha elegida quedaría fuera de la vista.
+- *Un menú de Base UI o un <select> nativo para la fecha* — El menú descarga más código para cuatro opciones, y el select no deja ver las opciones con el estilo de la app. Los chips que ya había sirven igual dentro de un panel.
+- *Alejar el primer encuadre hasta que entren todos los avisos* — Probado: a 360×640 los tres grupos de Lima se juntaban en uno solo, que no dice dónde pasa algo.
+
+**Decision.** José aprobó el 27/12/2026 una sola fila de filtros con la fecha en un botón; en ese punto cambia ADR-043. Los tipos van en una tira que se desliza (dedo, rueda o teclado) y difumina el borde por donde sigue. Al final de la fila, un botón dice la fecha elegida y abre las cuatro opciones de siempre: se elige en dos toques, y se cierra al elegir, con Escape, tocando fuera o al salir con Tab. Con una fecha distinta de «Siempre» lleva la marca. Si el mapa mide 14 rem de ancho o menos (letra muy grande), el botón baja a una segunda fila. El zoom y la brújula suben al sitio que dejó la segunda fila. El primer encuadre y «Ver todos» descuentan también la columna de controles y los créditos de dos renglones; los avisos de la orilla entran si basta alejarse medio nivel.
+
+**Consecuencias.**
+
+- Mapa libre a 360×640: de 25 % a 48 %, y de 30 % a 58 % cuando ya se conoce la ubicación, porque se va el botón «Ver mi ubicación». A 320×568: de 13 % a 31 %, y a 33 % con ubicación.
+- A 320×568 no se llega a la meta de 40 %: los créditos ocupan dos renglones (88 px). Sin ellos serían 41 % con ubicación.
+- Cambiar la fecha cuesta un toque más que antes.
+- A 360 px se ven enteros «Todo» y casi todo «Actividad»; a los otros dos tipos se llega deslizando, igual que antes.
+- Al abrir el Mapa ningún grupo queda tapado desde 360 px; a 320×568 dos o tres pueden asomar solo en parte.
+
+**Costo de revertir.** Bajo: es presentación. Se vuelve a poner el grupo de fechas como segunda fila y se corrige desde dónde bajan los controles.
+
+**Sirve a.** Producto y UX, Problema e impacto
+
+**Evidencia en el codigo.** `src/components/mapa/FiltroFecha.tsx`, `src/components/mapa/filtro-fecha.test.ts`, `src/components/mapa/MapaReportes.tsx`, `src/lib/mapa/controles.ts`, `src/lib/mapa/encuadre.ts`
+
+> **Necesita decision humana:** José: ya aprobaste la fila única con la fecha en un botón. Falta que la pruebes en un teléfono real y decidas si se nota que hay más tipos hacia la derecha. Siguen sin decidir los créditos plegables, que son lo que falta para la meta a 320×568, y dejar un solo control de ubicación, que a 360×640 daría 58 % también antes de ubicarse.

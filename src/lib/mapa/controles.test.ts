@@ -11,14 +11,23 @@ describe("controlesEnFila (V2-022)", () => {
     expect(controlesEnFila(226, 16)).toBe(true);
   });
 
-  it("con la letra al 200 % el mismo mapa de 400 px ya no cabe en columna", () => {
-    expect(controlesEnFila(400, 32)).toBe(true);
-    expect(controlesEnFila(500, 32)).toBe(true);
-    expect(controlesEnFila(520, 32)).toBe(false);
+  it("con la letra al 200 % un mapa de 380 px ya no deja sitio a la columna", () => {
+    expect(controlesEnFila(380, 32)).toBe(true);
+    expect(controlesEnFila(500, 32)).toBe(false);
+  });
+
+  it("a 360×640 (mapa de 319 px) la fila única deja sitio a la columna; a 320×568, no (ADR-154)", () => {
+    expect(controlesEnFila(319, 16, 360)).toBe(false);
+    expect(controlesEnFila(283, 16, 320)).toBe(true);
+  });
+
+  it("si la fecha baja a una segunda fila, van abajo: la columna arranca donde termina una sola", () => {
+    expect(controlesEnFila(500, 32, 448)).toBe(true);
+    expect(controlesEnFila(500, 32, 449)).toBe(false);
   });
 
   it("una raíz ilegible cae a 16 px", () => {
     expect(controlesEnFila(400, Number.NaN)).toBe(false);
-    expect(controlesEnFila(300, 0)).toBe(true);
+    expect(controlesEnFila(290, 0)).toBe(true);
   });
 });

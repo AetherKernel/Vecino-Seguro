@@ -86,8 +86,9 @@ const cabe = (px: number, rad: number) =>
  *
  *  - Sin avisos ni ubicación: Lima.
  *  - Con un solo punto: ese punto, a zoom 14.
- *  - Con varios: la caja que los contiene (sin el 10 % más lejano de cada lado si hay 10 o
- *    más, para que un aviso perdido no encoja todo), con zoom suficiente para verla entera.
+ *  - Con varios: la caja que los contiene, con zoom suficiente para verla entera. Si hay 10 o más, el 10 % más
+ *    lejano de cada lado queda fuera para que un aviso perdido no encoja todo, salvo que alcance con alejarse
+ *    medio nivel: cortados por poco quedaban bajo un filtro (V2-107).
  *
  * Con `libre` (lo que no tapan los filtros ni los créditos) la caja se calcula con el tamaño real del mapa: en
  * el teléfono se aleja hasta que entra, porque un grupo bajo un filtro no se puede tocar (V2-107), y en una
@@ -100,7 +101,18 @@ export function encuadreInicial(
 ): Encuadre {
   const puntos: Coordenada[] = avisos.map((a) => a.coordenada);
   if (puntos.length === 0 && !usuario) return { centro: CENTRO_LIMA, zoom: ZOOM_POR_DEFECTO };
-  const { centro, anchoRad, altoRad } = cajaDe(puntos, puntos.length >= 10 ? 0.1 : 0, usuario);
+  const todos = encuadreDe(cajaDe(puntos, 0, usuario), libre);
+  if (puntos.length < 10) return acotado(todos);
+  const sinLejanos = acotado(encuadreDe(cajaDe(puntos, 0.1, usuario), libre));
+  return todos.zoom >= Math.max(ZOOM_MINIMO, sinLejanos.zoom - 0.5) ? acotado(todos) : sinLejanos;
+}
+
+const acotado = ({ centro, zoom }: Encuadre): Encuadre => ({
+  centro,
+  zoom: Math.min(ZOOM_MAXIMO, Math.max(ZOOM_MINIMO, zoom)),
+});
+
+function encuadreDe({ centro, anchoRad, altoRad }: ReturnType<typeof cajaDe>, libre?: AreaLibre | null): Encuadre {
   if (anchoRad < 1e-6 && altoRad < 1e-6) return { centro, zoom: ZOOM_MAXIMO };
   // A zoom z el mundo de Leaflet mide 256·2^z px y 2π radianes; con un margen de ~15 % por lado.
   const enUnTelefonoChico = Math.min(
@@ -108,7 +120,7 @@ export function encuadreInicial(
     altoRad > 0 ? Math.log2((ALTO_PX * 0.7 * 2 * Math.PI) / (256 * altoRad)) : Infinity,
   );
   const cabeEn = libre ? Math.min(cabe(libre.ancho, anchoRad), cabe(libre.alto, altoRad)) : enUnTelefonoChico;
-  return { centro, zoom: Math.min(ZOOM_MAXIMO, Math.max(ZOOM_MINIMO, Math.floor(cabeEn * 2) / 2)) };
+  return { centro, zoom: Math.floor(cabeEn * 2) / 2 };
 }
 
 /** Hasta dónde puede alejarse «Ver todos»: un aviso en la otra punta del país también tiene que entrar. */
