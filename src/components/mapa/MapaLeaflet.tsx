@@ -19,6 +19,7 @@ import { MENOS_MOVIMIENTO } from "@/components/movimiento/ProveedorMovimiento";
 import { PuntoElegido, PuntoSenalado } from "@/components/movimiento/PuntoElegido";
 import { obtenerCategoria } from "@/lib/categorias";
 import { posicionesParaMapa } from "@/lib/geo";
+import { sinAvisosALaVista } from "@/lib/mapa/a-la-vista";
 import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
 import { svgDeCategoria } from "@/lib/mapa/marcas";
 import type { Coordenada, IdCategoria } from "@/lib/tipos";
@@ -150,6 +151,27 @@ function Seguir({
   return null;
 }
 
+/** Le dice a la pantalla si quedó algún aviso en la parte libre del mapa, para ofrecer «Ver todos». */
+function VigilaVista({
+  posiciones,
+  filtros,
+  onVista,
+}: { posiciones: Coordenada[] } & Pick<PropsMapa, "filtros" | "onVista">) {
+  const map = useMap();
+  useEffect(() => {
+    const mirar = () => {
+      const { x: ancho, y: alto } = map.getSize();
+      const puntos = posiciones.map((p) => map.latLngToContainerPoint([p.lat, p.lng]));
+      const arriba = filtros.current?.offsetHeight ?? 0;
+      onVista(sinAvisosALaVista(puntos, { ancho, alto, arriba, abajo: 0 }));
+    };
+    mirar();
+    map.on("moveend resize", mirar);
+    return () => void map.off("moveend resize", mirar);
+  }, [map, posiciones, filtros, onVista]);
+  return null;
+}
+
 /** El aviso elegido (o el señalado en la lista), encima de su punto y por debajo de los contactos. El toque pasa de largo hasta el punto. */
 function SobreElPunto({
   posicion,
@@ -188,12 +210,14 @@ export default function MapaLeaflet({
   zoom,
   marcado,
   senalado,
+  filtros,
   posicionUsuario,
   contactos,
   precisionUsuarioM,
   intento,
   onMover,
   onSeleccionar,
+  onVista,
 }: PropsMapa) {
   const marcadores = useMemo(() => {
     const posiciones = posicionesParaMapa(reportes);
@@ -203,6 +227,7 @@ export default function MapaLeaflet({
       icono: iconoReporte(reporte.categoria),
     }));
   }, [reportes]);
+  const posiciones = useMemo(() => marcadores.map((m) => m.posicion), [marcadores]);
   const elegido = marcadores.find(({ reporte }) => reporte.id === marcado);
   const apuntado = marcadores.find(({ reporte }) => reporte.id === senalado);
   // Leaflet no mira esta preferencia por su cuenta; MapLibre sí.
@@ -227,6 +252,7 @@ export default function MapaLeaflet({
       {/* Botones + y − para quien no puede hacer pinza (V2-004). */}
       <ZoomControl position="bottomright" zoomInTitle="Acercar el mapa" zoomOutTitle="Alejar el mapa" />
       <AjustarTamano />
+      <VigilaVista posiciones={posiciones} filtros={filtros} onVista={onVista} />
       <Encuadre onMover={onMover} />
       <Seguir lat={centro.lat} lng={centro.lng} zoom={zoom} intento={intento} animar={animar} />
 

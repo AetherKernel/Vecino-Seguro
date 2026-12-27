@@ -8,6 +8,7 @@ import { PuntoElegido, PuntoSenalado } from "@/components/movimiento/PuntoElegid
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { obtenerCategoria } from "@/lib/categorias";
 import { coloresDeCategoria } from "@/lib/estilos/fijos";
+import { sinAvisosALaVista } from "@/lib/mapa/a-la-vista";
 import { trazarTrayecto } from "@/lib/mapa/camara";
 import {
   avisosAGeoJSON,
@@ -105,6 +106,34 @@ function Seguir({
     if (modo === "volar") mapa.flyTo({ center, zoom, duration, offset });
     else mapa.easeTo({ center, zoom, duration, offset });
   }, [mapa, clave, lat, lng, zoom, conHoja]);
+  return null;
+}
+
+/** Le dice a la pantalla si quedó algún aviso en la parte libre del mapa, para ofrecer «Ver todos». */
+function VigilaVista({
+  avisos,
+  onVista,
+}: {
+  avisos: FeaturePunto<PropiedadesAviso>[];
+  onVista: PropsMapa["onVista"];
+}) {
+  const { mapa, listo } = useMapa();
+  useEffect(() => {
+    if (!mapa || !listo) return;
+    const mirar = () => {
+      const { top = 0, bottom = 0 } = mapa.getPadding();
+      const { clientWidth: ancho, clientHeight: alto } = mapa.getContainer();
+      const puntos = avisos.map((f) => mapa.project(f.geometry.coordinates));
+      onVista(sinAvisosALaVista(puntos, { ancho, alto, arriba: top, abajo: bottom }));
+    };
+    mirar();
+    mapa.on("moveend", mirar);
+    mapa.on("resize", mirar);
+    return () => {
+      mapa.off("moveend", mirar);
+      mapa.off("resize", mirar);
+    };
+  }, [mapa, listo, avisos, onVista]);
   return null;
 }
 
@@ -271,6 +300,7 @@ export default function MapaMapLibre({
   intento,
   onMover,
   onSeleccionar,
+  onVista,
   onFallo,
   onListo,
 }: PropsMapa) {
@@ -347,6 +377,7 @@ export default function MapaMapLibre({
         clave={`${intento}:${seleccionado ?? ""}`}
         conHoja={seleccionado !== null && !escritorio}
       />
+      <VigilaVista avisos={datos.features} onVista={onVista} />
       <CapaDistritos distritos={distritos} texto={paleta.texto} halo={paleta.halo} />
       <CapaCirculos circulos={circulos} />
       <CapaAgrupada
