@@ -160,3 +160,6 @@ El aviso abierto en el Mapa va en la dirección (`/mapa?aviso=ID`): «Atrás» l
 
 ## ADR-151
 Leer varios avisos sin perder el mapa: un grupo de una sola esquina muestra una lista corta, la ficha de escritorio tiene «Anterior» y «Siguiente», el mapa no vuela a lo que ya se ve y en el teléfono la ficha se abre a media altura (propuesta).
+
+## ADR-152
+Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en cada teléfono (propuesta).

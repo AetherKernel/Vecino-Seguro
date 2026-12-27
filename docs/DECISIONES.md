@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**106 decisiones registradas · 61 esperan validacion humana**
+**107 decisiones registradas · 62 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -71,6 +71,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-149 | El Mapa ayuda a volver a los avisos, cada grupo dice qué hay dentro y el aviso abierto se muestra como un lugar aproximado | José: en Ensayo y con tu teléfono, decidir si los iconos dentro de cada grupo se entienden, si el anillo de tu ubicación no resulta demasiado grande, si atenuar los demás avisos y el círculo de 80 m ayudan o estorban, y si tocar «Mapa» debe devolver el primer encuadre. Falta probarlo en un teléfono real, en Safari y con lector de pantalla. |
 | ADR-150 | El aviso abierto en el Mapa va en la dirección: «Atrás» lo cierra y, con la red compartida, se puede compartir | José: decidir si está bien que un aviso se pueda mandar por WhatsApp y que el historial del navegador guarde cuáles se abrieron. En un iPhone y un Android reales, abrir cinco avisos y tocar «Atrás» una vez: debe quedar el Mapa. Falta probarlo en Safari, en Firefox y con la app instalada. |
 | ADR-151 | Leer varios avisos sin perder el mapa: lista por esquina, «Anterior» y «Siguiente», sin vuelos de más y ficha a media altura | José: en un teléfono real, tocar un grupo de una sola esquina y decidir si la lista se entiende y si está bien que tape parte del mapa. Abrir un aviso desde la lista y decidir si la media altura basta o si «Yo también lo vi» debe quedar siempre a la vista. En la computadora, leer cinco avisos con «Siguiente» y decidir si el mapa se mueve cuando debe. Falta probarlo en Safari y con lector de pantalla. |
+| ADR-152 | Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en cada teléfono | José: confirmar que al publicar el paso 8 los vecinos deben seguir viendo la alarma de sismos de Inicio, aunque los avisos compartidos se enciendan después. |
 
 ## Indice
 
@@ -182,6 +183,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-149](#adr-149) | El Mapa ayuda a volver a los avisos, cada grupo dice qué hay dentro y el aviso abierto se muestra como un lugar aproximado | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-150](#adr-150) | El aviso abierto en el Mapa va en la dirección: «Atrás» lo cierra y, con la red compartida, se puede compartir | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-151](#adr-151) | Leer varios avisos sin perder el mapa: lista por esquina, «Anterior» y «Siguiente», sin vuelos de más y ficha a media altura | IA | propuesta | alta | Producto y UX, Problema e impacto |
+| [ADR-152](#adr-152) | Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en cada teléfono | IA | propuesta | alta | Producto y UX, Problema e impacto |
 
 ---
 
@@ -3627,3 +3629,36 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/mapa/esquina.ts`, `src/lib/mapa/esquina.test.ts`, `src/components/mapa/ListaDeEsquina.tsx`, `src/lib/geo.ts`, `src/lib/mapa/recorrido.ts`, `src/lib/mapa/recorrido.test.ts`, `src/lib/mapa/camara.ts`, `src/components/reportes/HojaDetalleBajoDemanda.tsx`, `src/components/reportes/HojaDetalle.tsx`, `src/components/reportes/media-hoja.test.ts`
 
 > **Necesita decision humana:** José: en un teléfono real, tocar un grupo de una sola esquina y decidir si la lista se entiende y si está bien que tape parte del mapa. Abrir un aviso desde la lista y decidir si la media altura basta o si «Yo también lo vi» debe quedar siempre a la vista. En la computadora, leer cinco avisos con «Siguiente» y decidir si el mapa se mueve cuando debe. Falta probarlo en Safari y con lector de pantalla.
+
+---
+
+## ADR-152
+
+### Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en cada teléfono
+
+`2026-12-27` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** La puesta en marcha (docs/DIA-26.md, paso 8) publica la versión nueva con BACKEND_URL y NEXT_PUBLIC_REGISTRO_MODO=simulado, y deja los avisos compartidos para después. CONFIG.haySismos solo miraba ese modo: con el servidor puesto y respondiendo /api/sismos, Inicio perdía la alarma de sismos y su frase, que la app pública sí tiene hoy. Se comprobó compilando la app con esas variables.
+
+**Alternativas descartadas.**
+
+- *Poner NEXT_PUBLIC_REGISTRO_MODO=api en el mismo paso* — Encendería los avisos compartidos a la vez que el servidor. La guía los separa para que José lo decida aparte y cada cambio se pueda deshacer solo.
+- *Otra variable NEXT_PUBLIC_ que José marque a mano* — Es un paso más que se puede olvidar o contradecir a BACKEND_URL.
+- *Mostrar siempre los sismos y avisar si /api/sismos no existe* — Sin servidor, la portada y los metadatos prometerían algo que no funciona.
+
+**Decision.** next.config.ts fija al construir HAY_BACKEND: «1» si hay BACKEND_URL y vacía si no. CONFIG.haySismos es verdadero con HAY_BACKEND=1 o con el modo «api», que es el caso de Ensayo (sin BACKEND_URL, ADR-124). Dónde viven los avisos lo sigue diciendo solo CONFIG.modoRegistro.
+
+**Consecuencias.**
+
+- Al publicar el paso 8, Inicio conserva la alarma de sismos y los textos que la mencionan.
+- El navegador puede saber si hay backend, pero no su dirección.
+- Poner o quitar BACKEND_URL cambia los textos solo al volver a construir, igual que el reenvío.
+- Si el servidor se cae, la app sigue ofreciendo los sismos y dice que no pudo cargarlos.
+
+**Costo de revertir.** Bajo: una línea en src/lib/config.ts y otra en next.config.ts.
+
+**Sirve a.** Producto y UX, Problema e impacto
+
+**Evidencia en el codigo.** `next.config.ts`, `src/lib/config.ts`, `src/app/textos-por-modo.test.ts`, `docs/DIA-26.md`
+
+> **Necesita decision humana:** José: confirmar que al publicar el paso 8 los vecinos deben seguir viendo la alarma de sismos de Inicio, aunque los avisos compartidos se enciendan después.
