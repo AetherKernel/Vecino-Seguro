@@ -160,3 +160,6 @@ El aviso abierto en el Mapa va en la dirección (`/mapa?aviso=ID`): «Atrás» l
 
 ## ADR-151
 Un grupo del Mapa con avisos de una sola esquina muestra una lista corta en vez de acercarse (propuesta).
+
+## ADR-152
+Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en cada teléfono (propuesta).

@@ -36,8 +36,12 @@ function leerDatosDemo(): boolean {
   return process.env.NEXT_PUBLIC_DATOS_DEMO === "1";
 }
 
-/** Los sismos del IGP llegan por el backend (/api/sismos): sin él, ningún texto los promete. */
-const hayBackend = leerModoRegistro() === "api";
+/**
+ * Los sismos del IGP llegan por el backend (/api/sismos): sin él, ningún texto los promete. No dependen de
+ * que los avisos se compartan: con BACKEND_URL y el registro en «simulado» también hay sismos (ADR-152).
+ * HAY_BACKEND la fija next.config.ts al construir. En Ensayo no hay BACKEND_URL y lo dice el modo «api».
+ */
+const hayBackend = process.env.HAY_BACKEND === "1" || leerModoRegistro() === "api";
 
 export const CONFIG = {
   haySismos: hayBackend,

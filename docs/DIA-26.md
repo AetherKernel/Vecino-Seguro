@@ -1,6 +1,7 @@
 # Día 26: poner en marcha «Barrio Real» en Google Cloud
 
-Guía para el 26 de diciembre de 2026. «Barrio Real» es la base y la API de producción: Cloud Run + Cloud SQL
+Guía preparada para el 26 de diciembre de 2026; sirve igual cualquier otro día, y «el 26» es el día en que se haga.
+«Barrio Real» es la base y la API de producción: Cloud Run + Cloud SQL
 (PostgreSQL 16) en São Paulo (`southamerica-east1`), creadas con [`infra/terraform`](../infra/terraform) y desplegadas
 con [`desplegar-backend.yml`](../.github/workflows/desplegar-backend.yml). Ensayo sigue como está: Vercel + Neon
 (ADR-124).
@@ -31,7 +32,7 @@ Los pasos 1 a 7 no cambian nada para los vecinos y se pueden repetir o dejar a m
 en un solo momento (8f: un clic de José que se deshace con otro), a una hora de poco uso. Total sin el paso 10: unas
 2 horas.
 
-## Estado de partida (revisado el 24 de diciembre)
+## Estado de partida (revisado el 27 de diciembre)
 
 | Hecho | Cómo se comprobó |
 |---|---|
@@ -95,7 +96,7 @@ Terraform. Lo crea José con `gcloud` en el paso 5.
     (todo lo de Vercel se hace en el panel web), pero sirve para revisar variables y despliegues sin el navegador.
 - Revisar que los requisitos de código están fusionados en `staging` y que el CI, incluido el job «Terraform», está en
   verde.
-- Comprobar que `staging` sigue entrando en `main` sin conflictos (el 24 de diciembre ya daba `0`, tras el PR 39).
+- Comprobar que `staging` sigue entrando en `main` sin conflictos (el 27 de diciembre daba `0`).
   Desde un checkout del repositorio:
 
   ```powershell
@@ -211,8 +212,7 @@ En PowerShell. La contraseña vive solo en una variable de la sesión; el histor
 primera línea apaga el registro en archivo de gcloud mientras dura el bloque: sin ella, gcloud guardaría la contraseña
 en su registro local.
 Los valores se escriben en un archivo temporal **sin salto de línea final** y se borra: si se canalizan con `|`,
-PowerShell agrega un salto de línea, y con él la API no arranca (`AUTH_SECRET`) o no encuentra la base
-(`DATABASE_URL`).
+PowerShell agrega un salto de línea, y con él en `AUTH_SECRET` la API no arranca.
 
 ```powershell
 $env:CLOUDSDK_CORE_DISABLE_FILE_LOGGING = "1"
@@ -360,7 +360,8 @@ Branch Tracking → apagar **Auto-assign Custom Production Domains** y guardar.
 **Production**: `BACKEND_URL` = `url_servicio` (output del paso 6), sin barra final. Va **antes** del merge porque las
 reescrituras se fijan al construir: así el despliegue de 8c ya nace conectado al backend. No afecta a lo que está
 publicado: el `next.config.ts` de `main` no lee esa variable. `NEXT_PUBLIC_REGISTRO_MODO` sigue en `simulado`: los
-avisos siguen guardándose en el teléfono.
+avisos siguen guardándose en el teléfono. Los sismos no dependen de ese modo: con `BACKEND_URL` puesta al construir,
+Inicio conserva su alarma (ADR-152).
 
 - **Debe ver:** `BACKEND_URL` en la lista, solo con Production marcado.
 - **Si algo sale mal:** borrar la variable deja todo como estaba; nada cambió para los vecinos.
@@ -414,8 +415,9 @@ URLs piden la cuenta de Vercel.
 
 - **Debe ver, en la URL del despliegue Staged:** `/api/salud` responde `"baseDeDatos": true`; `/api/sismos` responde
   200 con datos; `/api/circulo/x` responde 401 (pide sesión: es la respuesta correcta sin entrar con Google); si José ya entró con
-  Google en esa URL, responde 400 «Vinculo invalido.», que también es correcto (`x` no es un vínculo). La
-  pantalla de inicio carga.
+  Google en esa URL, responde 400 «Vínculo inválido.», que también es correcto (`x` no es un vínculo). La
+  pantalla de inicio carga y dice «Mira los sismos del IGP». Si no lo dice, el despliegue se construyó sin
+  `BACKEND_URL`: revisar 8b y volver a construirlo (⋯ → **Redeploy**).
 - **Debe ver, en los dominios públicos (siguen en la versión vieja):** `https://www.vecinoseguro.tech/api/salud`
   responde 404 (esa ruta no existe en el `main` viejo) y `https://www.vecinoseguro.tech/api/sismos` responde 200 con
   datos. Repetir las dos en `https://vecino-seguro.vercel.app`: si esa dirección ya se movió en 8c, ahora da lo mismo
@@ -437,7 +439,9 @@ URLs piden la cuenta de Vercel.
   nuevo. Mientras tanto, la publicación automática sigue apagada.
 
 **8f. Publicar · José · 2 min, a una hora de poco uso.** En Deployments, en el despliegue **Staged** revisado en 8e:
-⋯ → **Promote to Production** y confirmar. Es instantáneo: no vuelve a construir. Después, volver a encender
+⋯ → **Promote** y confirmar. Es instantáneo: no vuelve a construir. Si el menú dice «Promote to Production», ese
+despliegue es una preview y Vercel lo reconstruiría: cancelar y buscar el de `main` con la etiqueta Staged
+([Vercel, publicar un despliegue](https://vercel.com/docs/deployments/promoting-a-deployment)). Después, volver a encender
 **Auto-assign Custom Production Domains** (como en 8a) para que los próximos merges a `main` se publiquen solos.
 
 - **Debe ver:** ese despliegue pasa a **Current**. `https://www.vecinoseguro.tech/api/salud` responde
@@ -448,6 +452,7 @@ URLs piden la cuenta de Vercel.
 - **Si algo sale mal:** Deployments → ⋯ en el despliegue anterior → **Instant Rollback**. Vuelve en segundos a las
   rutas de Next.js que tenía `main`; el backend queda desplegado y sin tráfico. Tras un rollback, Vercel deja apagada
   la publicación automática: no volver a encenderla hasta que `main` tenga el arreglo y su despliegue Staged pase 8e.
+  Publicar ese despliegue con **Promote** la enciende sola.
   Tras el rollback, los avisos que cada vecino guardó con la versión nueva no se ven en la vieja, pero siguen en su
   teléfono y vuelven al republicar.
 
@@ -520,7 +525,7 @@ Dos salidas. ADR-132 elige la B, que está en `staging` desde el PR 38 y se acti
 
 ## Respaldo y restauración de Barrio Real
 
-Cloud SQL, como lo crea `main.tf:213-216`: respaldo automático diario (guarda los últimos 7) y recuperación a un punto
+Cloud SQL, como lo crea `main.tf:272-275`: respaldo automático diario (guarda los últimos 7) y recuperación a un punto
 en el tiempo con los registros de los últimos 7 días, que es el máximo en la edición Enterprise. En esa edición la
 recuperación a un punto viene apagada si no se pide; `main.tf` la pide (`point_in_time_recovery_enabled = true`)
 ([referencia de `gcloud sql instances create`](https://docs.cloud.google.com/sdk/gcloud/reference/sql/instances/create)).
@@ -604,9 +609,10 @@ automática de Vercel siga apagada: no se enciende hasta que el despliegue de `m
 **Lo que no conviene como plan B: abrir la API de Vercel en producción con Neon Free.** Técnicamente es la misma
 ruta que usa Ensayo, pero:
 
-- Hoy está cerrada en producción a propósito (`src/lib/config.ts`, ADR-124): abrirla es código y una decisión nueva.
-- Con el Círculo consultando cada 20 segundos, el cómputo de Neon no se suspende mientras haya un teléfono con la app
-  abierta, y el plan gratuito se agota antes de fin de mes (sección siguiente). Al agotarse, Neon suspende la base y
+- Hoy está cerrada en producción a propósito (`backendEnVercelActivo` en `scripts/reglas-env.mjs`, ADR-124): abrirla
+  es código y una decisión nueva.
+- El cómputo de Neon no se suspende mientras haya un teléfono con la app a la vista, y el plan gratuito se agota antes
+  de fin de mes (sección siguiente). Al agotarse, Neon suspende la base y
   **los vecinos dejan de poder publicar, ver los avisos de los demás y usar el Círculo** hasta el mes siguiente o
   hasta pagar.
 - Tiene el mismo problema de IP detrás de Cloudflare.
@@ -624,28 +630,28 @@ instantánea manual y 10 ramas.
 
 **El cómputo es lo que se agota, no el almacenamiento.** Neon solo suspende la base si pasan 5 minutos sin ninguna
 consulta ([ciclo de vida del cómputo](https://neon.com/docs/introduction/compute-lifecycle)). En Ensayo, cada teléfono
-o pestaña con la app abierta consulta la base al menos cada 2 minutos, aun sin el Círculo: los avisos cada minuto
+o pestaña con la app a la vista consulta la base al menos cada 2 minutos, aun sin el Círculo: los avisos cada minuto
 (`AppProvider.tsx`) y los sismos cada 2 minutos, que también escriben en `limites_tasa` al cobrar el cupo por IP. El
 Círculo agrega una lectura cada 20 segundos por contacto vinculado y una escritura cada 20 segundos por cada persona a
-la que se le comparte la ubicación (`CirculoProvider.tsx`). Ninguno de esos ciclos se pausa cuando la app no está a la
-vista: solo el navegador los frena. Un teléfono bloqueado suele detenerlos; una pestaña abierta en una computadora, no
-(el navegador la sigue despertando al menos una vez por minuto).
+la que se le comparte la ubicación (`CirculoProvider.tsx`). Con la app oculta, esas consultas se pausan
+(`src/lib/sondeo.ts`), salvo dos casos del Círculo: quien tiene las notificaciones permitidas y un contacto que le
+comparte sigue leyendo cada minuto, y quien comparte su ubicación sigue enviando lo que el GPS acaba de leer. Un
+teléfono bloqueado suele detener también eso; una pestaña abierta en una computadora, no.
 
 Con el cómputo mínimo de 0,25 CU (el que usa Neon en sus ejemplos; no está confirmado que el Free no permita menos):
 
 | Uso de Ensayo | CU-hora al mes | Frente a las 100 del plan |
 |---|---|---|
-| La app abierta 4 h al día en total (pruebas del equipo) | ≈ 30 | sobra |
-| La app abierta unas 13 h al día | ≈ 100 | al límite |
-| Una pestaña o un teléfono con el Círculo abierto todo el día y toda la noche | ≈ 182 | se agota hacia el día 16 o 17 |
+| La app a la vista 4 h al día en total (pruebas del equipo) | ≈ 30 | sobra |
+| La app a la vista unas 13 h al día | ≈ 100 | al límite |
+| Una pestaña a la vista, o con uno de esos dos casos del Círculo, todo el día y toda la noche | ≈ 182 | se agota hacia el día 16 o 17 |
 
 Si se agota, Neon suspende la base hasta el mes siguiente y Ensayo responde 503 con `baseDeDatos: false`. El Círculo
 consultando cada 20 segundos no cambia mucho el total de horas: lo que importa es **cuántas horas al día hay al menos
-una app abierta**. Pesa en el autoescalado solo con muchos usuarios a la vez. El almacenamiento (decenas de MB) y la
+una app consultando**. Pesa en el autoescalado solo con muchos usuarios a la vez. El almacenamiento (decenas de MB) y la
 salida de datos (respuestas de cientos de bytes) quedan muy por debajo del límite.
 
-Para que no se agote: cerrar las pestañas de prueba; si hiciera falta, pausar los ciclos con
-`document.visibilityState` cuando la app no está a la vista (cambio de código). El plan Launch cobra $0,106 por CU-hora
+Para que no se agote: cerrar las pestañas de prueba. El plan Launch cobra $0,106 por CU-hora
 sin mínimo mensual: 24 horas todos los días serían unos $19 al mes más $0,35 por GB.
 
 ### Respaldo de `barrio_ensayo`

@@ -4513,6 +4513,49 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "José: en un teléfono real, tocar un grupo de una sola esquina y decidir si la lista se entiende y si está bien que tape parte del mapa. Falta probarla en Safari y con lector de pantalla."
+    },
+    {
+      "id": "ADR-152",
+      "titulo": "Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en cada teléfono",
+      "fecha": "2026-12-27",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "La puesta en marcha (docs/DIA-26.md, paso 8) publica la versión nueva con BACKEND_URL y NEXT_PUBLIC_REGISTRO_MODO=simulado, y deja los avisos compartidos para después. CONFIG.haySismos solo miraba ese modo: con el servidor puesto y respondiendo /api/sismos, Inicio perdía la alarma de sismos y su frase, que la app pública sí tiene hoy. Se comprobó compilando la app con esas variables.",
+      "opciones": [
+        {
+          "nombre": "Poner NEXT_PUBLIC_REGISTRO_MODO=api en el mismo paso",
+          "descartada_porque": "Encendería los avisos compartidos a la vez que el servidor. La guía los separa para que José lo decida aparte y cada cambio se pueda deshacer solo."
+        },
+        {
+          "nombre": "Otra variable NEXT_PUBLIC_ que José marque a mano",
+          "descartada_porque": "Es un paso más que se puede olvidar o contradecir a BACKEND_URL."
+        },
+        {
+          "nombre": "Mostrar siempre los sismos y avisar si /api/sismos no existe",
+          "descartada_porque": "Sin servidor, la portada y los metadatos prometerían algo que no funciona."
+        }
+      ],
+      "decision": "next.config.ts fija al construir HAY_BACKEND: «1» si hay BACKEND_URL y vacía si no. CONFIG.haySismos es verdadero con HAY_BACKEND=1 o con el modo «api», que es el caso de Ensayo (sin BACKEND_URL, ADR-124). Dónde viven los avisos lo sigue diciendo solo CONFIG.modoRegistro.",
+      "consecuencias": [
+        "Al publicar el paso 8, Inicio conserva la alarma de sismos y los textos que la mencionan.",
+        "El navegador puede saber si hay backend, pero no su dirección.",
+        "Poner o quitar BACKEND_URL cambia los textos solo al volver a construir, igual que el reenvío.",
+        "Si el servidor se cae, la app sigue ofreciendo los sismos y dice que no pudo cargarlos."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: una línea en src/lib/config.ts y otra en next.config.ts.",
+      "criterios_rubrica": [
+        "ux",
+        "problema"
+      ],
+      "evidencia": [
+        "next.config.ts",
+        "src/lib/config.ts",
+        "src/app/textos-por-modo.test.ts",
+        "docs/DIA-26.md"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "José: confirmar que al publicar el paso 8 los vecinos deben seguir viendo la alarma de sismos de Inicio, aunque los avisos compartidos se enciendan después."
     }
   ]
 }
