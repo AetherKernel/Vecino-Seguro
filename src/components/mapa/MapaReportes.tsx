@@ -518,7 +518,8 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     // El botón se va al tocarlo: el foco pasa al mapa (V2-084).
     recuadro.current?.focus({ preventScroll: true });
   };
-  const mostrarVerTodos = nadaAqui && !detalle && !falloBase && !cargando && visibles.length > 0;
+  const mostrarVerTodos =
+    nadaAqui && !detalle && !falloBase && !avisoUbicacion && !cargando && visibles.length > 0;
 
   /** Tocar «Mapa» estando en Mapa: sube al inicio y vuelve al primer encuadre. Los filtros se quedan. */
   const alPrincipio = useRef(() => {});
@@ -673,22 +674,6 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             />
           </div>
 
-          {/* Debajo de los filtros y sin llegar a los controles de la derecha. La caja está siempre: así se anuncia. */}
-          <div
-            role="status"
-            className="pointer-events-none absolute inset-x-0 top-[calc(88px+1.875rem)] z-[1100] flex justify-center px-16 [@media(max-height:500px)]:top-[calc(44px+1rem)] apaisado:top-[calc(88px+1.875rem)]!"
-          >
-            {mostrarVerTodos ? (
-              <button
-                type="button"
-                onClick={verTodos}
-                className="toque pointer-events-auto rounded-[22px] border border-tenue bg-superficie px-4 py-2 text-center text-sm leading-tight text-texto shadow-lg"
-              >
-                No hay avisos aquí · <span className="font-semibold underline">Ver todos</span>
-              </button>
-            ) : null}
-          </div>
-
           <button
             type="button"
             onClick={ubicarme}
@@ -714,13 +699,34 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
 
           {!falloBase ? avisoUbicacion : null}
 
-          {posicionUsuario && precisionM !== null && precisionM > MARGEN_AMPLIO_M ? (
+          {/*
+            Ocupa el sitio del chip de ubicación mientras no queda nada a la vista: arriba chocaba con los filtros y
+            los controles con letra grande, y el botón redondo sigue ahí. La caja está siempre: así se anuncia.
+          */}
+          <div
+            role="status"
+            className="pointer-events-none absolute bottom-9 left-3 z-[1100] max-w-[calc(100%-86px)] max-[359px]:bottom-[96px]"
+          >
+            {mostrarVerTodos ? (
+              <button
+                type="button"
+                onClick={verTodos}
+                className="toque pointer-events-auto rounded-[22px] border border-tenue bg-superficie px-[14px] py-2 text-center text-sm leading-tight text-texto shadow-lg"
+              >
+                {/* En pantallas angostas o con letra grande la frase entera tapaba el zoom: queda para el lector de pantalla. */}
+                <span className="max-[359px]:sr-only max-[14rem]:sr-only">No hay avisos aquí · </span>
+                <span className="font-semibold underline">Ver todos</span>
+              </button>
+            ) : null}
+          </div>
+
+          {!mostrarVerTodos && posicionUsuario && precisionM !== null && precisionM > MARGEN_AMPLIO_M ? (
             <p className="chip-ubicacion pointer-events-none absolute bottom-9 left-3 z-[1100] max-w-[calc(100%-2.5rem-136px)] rounded-[22px] border border-borde bg-superficie px-3.5 py-1.5 text-center text-xs font-medium leading-tight text-suave shadow-lg">
               Ubicación aproximada: puede fallar por unos {enCientos(precisionM)}
             </p>
           ) : null}
 
-          {!posicionUsuario && !avisoUbicacion && estadoUbicacion !== "no_soportada" ? (
+          {!mostrarVerTodos && !posicionUsuario && !avisoUbicacion && estadoUbicacion !== "no_soportada" ? (
             <button
               type="button"
               onClick={ubicarme}
