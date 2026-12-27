@@ -12,9 +12,11 @@ export function alRepetirPestana(ruta: RutaPestana, fn: () => void): () => void 
   return () => void oyentes.delete(fn);
 }
 
-/** La barra avisa: esa pantalla vuelve a como se abrió. */
-export function repetirPestana(ruta: RutaPestana): void {
-  alRepetir.get(ruta)?.forEach((fn) => fn());
+/** La barra avisa: esa pantalla vuelve a como se abrió. Devuelve si alguien escuchaba. */
+export function repetirPestana(ruta: RutaPestana): boolean {
+  const oyentes = alRepetir.get(ruta);
+  oyentes?.forEach((fn) => fn());
+  return oyentes !== undefined && oyentes.size > 0;
 }
 
 /** Por dónde entra la pantalla nueva: 1, desde la derecha; -1, desde la izquierda; 0, sin moverse de lado. */

@@ -49,26 +49,26 @@ export function guardarMemoriaMapa(cambios: Partial<MemoriaMapa>): void {
 export const ZOOM_DISTRITO = 13;
 
 /**
- * Con qué abre el Mapa. Tras publicar («Ver en el mapa») empieza de cero: un filtro o un encuadre viejo
- * podrían esconder el aviso nuevo. El distrito de Inicio manda la primera vez y cuando cambia; si no, todo
+ * Con qué abre el Mapa. Con el enlace de un aviso (también tras publicar) empieza de cero: un filtro o un
+ * encuadre viejo podrían esconderlo. El distrito de Inicio manda la primera vez y cuando cambia; si no, todo
  * sigue como se dejó.
  */
 export function comoAbreElMapa(
   previo: MemoriaMapa | null,
   {
-    verLaRed,
+    conEnlace,
     distrito,
     centroDistrito,
     yo,
   }: {
-    verLaRed: boolean;
+    conEnlace: boolean;
     distrito: string | null;
     centroDistrito: Coordenada | null;
     /** La ubicación, si ya se conocía al entrar. Si llega después, la lista no se reordena sola. */
     yo: Referencia | null;
   },
 ): MemoriaMapa {
-  if (verLaRed) return { ...MAPA_NUEVO, orden: "recientes", distrito };
+  if (conEnlace) return { ...MAPA_NUEVO, orden: "recientes", distrito };
   const antes = previo ?? MAPA_NUEVO;
   // La ubicación se pone al día al volver; un distrito elegido se queda.
   const base =

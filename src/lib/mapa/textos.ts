@@ -9,6 +9,16 @@ export function textoFalloMapa({ fallos, sinConexion }: { fallos: number; sinCon
 }
 
 /**
+ * Qué decir si el enlace pide un aviso que no está. No se dice cuál de las causas fue: que un aviso esté en
+ * revisión no se cuenta a los demás (ADR-108). Sin red compartida, los avisos no salen del teléfono que los guardó.
+ */
+export function textoAvisoPerdido(modoApi: boolean): string {
+  return modoApi
+    ? "Puede que lo hayan borrado, que ya no se muestre o que tenga más de 30 días. Aquí están los demás."
+    : "Por ahora cada aviso se guarda solo en el teléfono donde se hizo: si te mandaron este enlace, ábrelo ahí.";
+}
+
+/**
  * Qué decir cuando la lista del mapa queda vacía. Que un filtro no deje ver nada no es lo mismo
  * que no tener avisos, y dónde viven los avisos depende del modo de registro.
  */

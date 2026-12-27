@@ -498,7 +498,7 @@ describe("QA de la integración a006af1 (V2-040 a V2-044)", () => {
     expect(leer("./ui/primitivos.tsx")).toMatch(/flex flex-wrap items-baseline[\s\S]*basis-\[min-content\]/);
     // El relleno lo da `Boton` y `FilaBotones` los baja de renglón.
     expect(leer("./reportar/FlujoReporte.tsx")).toMatch(
-      /<FilaBotones>\s*<BotonEnlace href="\/mapa\?vista=red" variante="secundario">\s*Ver en el mapa/,
+      /<FilaBotones>\s*<BotonEnlace href=\{rutaDeAviso\(reporte\.id\)\} variante="secundario">\s*Ver en el mapa/,
     );
     expect(clasesDeBoton("secundario")).toMatch(/text-center.*px-\[max\(16px,0\.75rem\)\]/);
   });
@@ -686,11 +686,11 @@ describe("QA sobre la integración del 24 de diciembre", () => {
   });
 
   it("«Ver en el mapa» tras publicar no fija el distrito, y la dirección no lleva coordenadas", () => {
-    expect(leer("./reportar/FlujoReporte.tsx")).toContain('href="/mapa?vista=red"');
+    expect(leer("./reportar/FlujoReporte.tsx")).toContain("href={rutaDeAviso(reporte.id)}");
     // Qué encuadre sale de cada caso lo prueba src/lib/mapa/memoria.test.ts.
     const f = leer("./mapa/MapaReportes.tsx");
-    expect(f).toContain('get("vista") === "red"');
-    expect(f).toContain("comoAbreElMapa(leerMemoriaMapa(), { verLaRed, distrito, centroDistrito, yo })");
+    expect(f).toContain("pedido !== null && !abiertoDesdeElMapa(window.history.state)");
+    expect(f).toContain("comoAbreElMapa(leerMemoriaMapa(), { conEnlace, distrito, centroDistrito, yo })");
   });
 
   it("el error de la red se dice también con la lista de sismos abierta", () => {

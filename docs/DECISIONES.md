@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**105 decisiones registradas · 60 esperan validacion humana**
+**107 decisiones registradas · 62 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -69,6 +69,8 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-147 | Con el teléfono echado, el Mapa pone la barra a la izquierda y la lista o la ficha a la derecha | José: abrir el Mapa con tu teléfono echado, abrir un aviso, girarlo y decidir si la barra a la izquierda se siente bien. Falta probarlo en un teléfono real y en Safari. |
 | ADR-148 | En Círculo, los avisos van juntos por persona: a la vista el más urgente y cuántos hay detrás | José: acepta tu propio código entre dos cuentas de prueba con varios avisos recientes y decide si el aviso que queda a la vista es el que querrías ver primero (hoy manda la categoría sobre la distancia) y si los tres números deben ir arriba de las tarjetas. |
 | ADR-149 | El Mapa ayuda a volver a los avisos, cada grupo dice qué hay dentro y el aviso abierto se muestra como un lugar aproximado | José: en Ensayo y con tu teléfono, decidir si los iconos dentro de cada grupo se entienden, si el anillo de tu ubicación no resulta demasiado grande, si atenuar los demás avisos y el círculo de 80 m ayudan o estorban, y si tocar «Mapa» debe devolver el primer encuadre. Falta probarlo en un teléfono real, en Safari y con lector de pantalla. |
+| ADR-150 | El aviso abierto en el Mapa va en la dirección: «Atrás» lo cierra y, con la red compartida, se puede compartir | José: decidir si está bien que un aviso se pueda mandar por WhatsApp y que el historial del navegador guarde cuáles se abrieron. En un iPhone y un Android reales, abrir cinco avisos y tocar «Atrás» una vez: debe quedar el Mapa. Falta probarlo en Safari, en Firefox y con la app instalada. |
+| ADR-151 | Los avisos de una misma esquina se eligen en una lista corta sobre el mapa | José: en un teléfono real, tocar un grupo de una sola esquina y decidir si la lista se entiende y si está bien que tape parte del mapa. Falta probarla en Safari y con lector de pantalla. |
 | ADR-152 | Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en cada teléfono | José: confirmar que al publicar el paso 8 los vecinos deben seguir viendo la alarma de sismos de Inicio, aunque los avisos compartidos se enciendan después. |
 
 ## Indice
@@ -179,6 +181,8 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-147](#adr-147) | Con el teléfono echado, el Mapa pone la barra a la izquierda y la lista o la ficha a la derecha | IA | propuesta | alta | Producto y UX |
 | [ADR-148](#adr-148) | En Círculo, los avisos van juntos por persona: a la vista el más urgente y cuántos hay detrás | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-149](#adr-149) | El Mapa ayuda a volver a los avisos, cada grupo dice qué hay dentro y el aviso abierto se muestra como un lugar aproximado | IA | propuesta | alta | Producto y UX, Problema e impacto |
+| [ADR-150](#adr-150) | El aviso abierto en el Mapa va en la dirección: «Atrás» lo cierra y, con la red compartida, se puede compartir | IA | propuesta | alta | Producto y UX, Problema e impacto |
+| [ADR-151](#adr-151) | Los avisos de una misma esquina se eligen en una lista corta sobre el mapa | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-152](#adr-152) | Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en cada teléfono | IA | propuesta | alta | Producto y UX, Problema e impacto |
 
 ---
@@ -3547,6 +3551,73 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/components/mapa/MapaReportes.tsx`, `src/lib/mapa/a-la-vista.test.ts`, `src/lib/mapa/encuadre.test.ts`, `src/lib/mapa/marcas.test.ts`, `src/lib/mapa/ubicacion.test.ts`, `src/lib/mapa/elegido.test.ts`
 
 > **Necesita decision humana:** José: en Ensayo y con tu teléfono, decidir si los iconos dentro de cada grupo se entienden, si el anillo de tu ubicación no resulta demasiado grande, si atenuar los demás avisos y el círculo de 80 m ayudan o estorban, y si tocar «Mapa» debe devolver el primer encuadre. Falta probarlo en un teléfono real, en Safari y con lector de pantalla.
+
+---
+
+## ADR-150
+
+### El aviso abierto en el Mapa va en la dirección: «Atrás» lo cierra y, con la red compartida, se puede compartir
+
+`2026-12-27` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** En iPhone, en Firefox y en una computadora, «Atrás» con un aviso abierto sacaba del Mapa. No había forma de mandar un aviso a otra persona y, tras publicar, «Ver en el mapa» abría la red entera y no el aviso nuevo (mejora 13 de la revisión del Mapa).
+
+**Alternativas descartadas.**
+
+- *Una ruta propia por aviso (/aviso/ID)* — Cambiar de ruta desmonta el Mapa: se perderían el lugar y la lista en cada aviso, y sería una pantalla más que mantener.
+- *Una entrada en el historial por cada aviso* — Tras mirar cinco habría que tocar «Atrás» cinco veces para volver al Mapa.
+- *Solo capturar «Atrás», sin cambiar la dirección* — Resuelve el botón, pero no deja mandar el aviso ni llegar a él después de publicar.
+- *«Compartir» también en modo local* — El aviso está solo en ese teléfono: el enlace no le abriría a nadie.
+
+**Decision.** Abrir un aviso pone /mapa?aviso=ID. El primero agrega una entrada al historial y los siguientes la cambian; cerrarlo, con su botón o con «Atrás», vuelve a la de antes. Si se llegó con un enlace, cerrarlo se queda en el Mapa y «Atrás» sale a donde se estaba. Un enlace quita los filtros que esconderían el aviso. Si el aviso no está, el Mapa lo dice arriba, sin contar por qué. «Compartir» abre el menú del teléfono o copia el enlace, con el tipo y el distrito, y solo sale en avisos del servidor que no estén en revisión. Tras publicar, «Ver en el mapa» abre ese aviso. Las estadísticas de visitas reciben la dirección sin el aviso.
+
+**Consecuencias.**
+
+- El historial del navegador guarda qué avisos se abrieron en ese teléfono, y quien recibe un enlace lo ve en su chat.
+- Al abrir la app desde un enlace, los registros técnicos del alojamiento anotan la dirección con el id del aviso, que no dice quién lo publicó ni dónde.
+- Un enlace deja de servir cuando el aviso se borra, pasa a revisión, cumple 30 días o queda fuera de los 500 más recientes que entrega la lista.
+- Tocar «Mapa» estando en Mapa ya no navega: la pantalla se devuelve sola a su primer encuadre.
+- La vista previa del enlace en un chat es la general de la app: no muestra el aviso.
+
+**Costo de revertir.** Bajo: no hay datos guardados ni cambia el contrato con el servidor. Los enlaces ya mandados abrirían el Mapa sin el aviso.
+
+**Sirve a.** Producto y UX, Problema e impacto
+
+**Evidencia en el codigo.** `src/lib/mapa/enlace.ts`, `src/lib/mapa/enlace.test.ts`, `src/components/mapa/useEnlaceDeAviso.ts`, `src/components/reportes/CompartirAviso.tsx`, `src/components/proveedores/Estadisticas.tsx`
+
+> **Necesita decision humana:** José: decidir si está bien que un aviso se pueda mandar por WhatsApp y que el historial del navegador guarde cuáles se abrieron. En un iPhone y un Android reales, abrir cinco avisos y tocar «Atrás» una vez: debe quedar el Mapa. Falta probarlo en Safari, en Firefox y con la app instalada.
+
+---
+
+## ADR-151
+
+### Los avisos de una misma esquina se eligen en una lista corta sobre el mapa
+
+`2026-12-27` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Los avisos de una misma manzana guardan la misma coordenada redondeada (ADR-115), así que acercar el mapa no los distingue: el mapa los reparte en un círculo solo para poder tocarlos. Con tres hacían falta varios toques, y con doce quedaban encimados (mejora 5 de la revisión del Mapa).
+
+**Alternativas descartadas.**
+
+- *Seguir acercando el mapa al tocar el grupo* — Mueve el mapa sin dar información: el sitio exacto de cada punto dentro del círculo es inventado.
+- *Abrir los puntos en abanico (spiderfy)* — Pide otra librería o dibujarlo a mano, y no dice qué es cada aviso hasta tocarlo.
+- *Filtrar la lista de abajo a esa esquina* — En el celular la lista queda fuera de la vista y sería un filtro más que quitar.
+
+**Decision.** Tocar un grupo cuyos avisos son todos de la misma esquina muestra «N avisos en esta esquina» sobre el mapa, sin moverlo, del más reciente al más antiguo. Si hay más de una esquina, el mapa se acerca como antes. El mapa de respaldo, que no agrupa, muestra la misma lista mientras los puntos están encimados. Al verlos sueltos, el círculo que los reparte crece con la cantidad para que dos vecinos queden a 28 px o más.
+
+**Consecuencias.**
+
+- Cualquier aviso de la esquina se abre en dos toques.
+- La lista tapa parte del mapa; se cierra con su botón, con Escape o al mover el mapa.
+- Con muchos avisos en la misma esquina, el círculo dibujado llega hasta unos 78 m del centro: sigue dentro de lo que ya abarca el redondeo. No cambia lo que se guarda ni lo que se envía.
+
+**Costo de revertir.** Bajo: es presentación; no cambia datos guardados ni el contrato con el servidor.
+
+**Sirve a.** Producto y UX, Problema e impacto
+
+**Evidencia en el codigo.** `src/lib/mapa/esquina.ts`, `src/lib/mapa/esquina.test.ts`, `src/components/mapa/ListaDeEsquina.tsx`, `src/lib/geo.ts`
+
+> **Necesita decision humana:** José: en un teléfono real, tocar un grupo de una sola esquina y decidir si la lista se entiende y si está bien que tape parte del mapa. Falta probarla en Safari y con lector de pantalla.
 
 ---
 

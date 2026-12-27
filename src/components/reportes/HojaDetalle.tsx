@@ -8,6 +8,7 @@ import { EstadoDelAviso } from "@/components/emergencia/EstadoDelAviso";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { CodigoCopiable } from "@/components/reportes/CodigoCopiable";
+import { CompartirAviso } from "@/components/reportes/CompartirAviso";
 import { ReportarAviso } from "@/components/reportes/ReportarAviso";
 import { focoAlCerrar } from "./foco-al-cerrar";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
@@ -144,7 +145,10 @@ export function Contenido({
   const { reportes, corroborar, borrarReporte } = useApp();
   // Quien abre la hoja pasa una copia; la version viva refleja lo que cambia aqui mismo
   // (una confirmación nueva).
-  const reporte = reportes.find((r) => r.id === reporteInicial.id) ?? reporteInicial;
+  const vivo = reportes.find((r) => r.id === reporteInicial.id);
+  const reporte = vivo ?? reporteInicial;
+  // Uno guardado solo en este teléfono, en revisión o que ya no está no le abriría a nadie más (ADR-150).
+  const seComparte = vivo !== undefined && !vivo.registro.simulado && !vivo.oculto;
   const [confirmando, setConfirmando] = useState(false);
   const [corroborando, setCorroborando] = useState(false);
   const [borrando, setBorrando] = useState(false);
@@ -250,11 +254,16 @@ export function Contenido({
           <p className="text-base leading-relaxed text-texto">{reporte.descripcion}</p>
         ) : null}
 
-        {onVerEnMapa ? (
-          <Boton onClick={onVerEnMapa} variante="secundario" className="w-full">
-            <Icono nombre="mapa" className="h-4 w-4" />
-            Ver en el mapa
-          </Boton>
+        {onVerEnMapa || seComparte ? (
+          <div className="space-y-2">
+            {onVerEnMapa ? (
+              <Boton onClick={onVerEnMapa} variante="secundario" className="w-full">
+                <Icono nombre="mapa" className="h-4 w-4" />
+                Ver en el mapa
+              </Boton>
+            ) : null}
+            {seComparte ? <CompartirAviso reporte={reporte} /> : null}
+          </div>
         ) : null}
 
         {reporte.evidencia?.miniatura ? (
