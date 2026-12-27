@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AlertasDeAndroid } from "@/components/sismos/AlertasDeAndroid";
 import { AvisosDeAntesEnInicio } from "@/components/circulo/AvisosDeAntes";
 import { HospitalesCercanos } from "@/components/emergencia/HospitalesCercanos";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
@@ -147,6 +148,7 @@ export default function PaginaInicio() {
             <TituloSeccion>Tu zona</TituloSeccion>
             <MiZona />
             <UltimoSismo />
+            <AlertasDeAndroid />
           </section>
 
           <section className="px-4">

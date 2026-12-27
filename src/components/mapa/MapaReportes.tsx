@@ -11,6 +11,7 @@ import { useApp } from "@/components/proveedores/AppProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { TarjetaReporte } from "@/components/reportes/TarjetaReporte";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
+import { AlertasDeAndroid } from "@/components/sismos/AlertasDeAndroid";
 import { TarjetaSismo } from "@/components/sismos/ListaSismos";
 import { useSismosOficiales } from "@/components/sismos/useSismosOficiales";
 import { Boton } from "@/components/ui/Boton";
@@ -625,7 +626,10 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
               fallos={reintentosFallidos + 1}
               onVerAvisos={() => {
                 setLista("avisos");
-                document.getElementById("lista-avisos")?.focus();
+                // La lista es más alta que la pantalla: sin esto el foco la deja a la mitad (V2-115).
+                const lista = document.getElementById("lista-avisos");
+                lista?.focus({ preventScroll: true });
+                lista?.scrollIntoView({ block: "start" });
               }}
               onReintentar={() => {
                 setFalloBase(false);
@@ -704,11 +708,12 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
 
           {/*
             Ocupa el sitio del chip de ubicación mientras no queda nada a la vista: arriba chocaba con los filtros y
-            los controles con letra grande, y el botón redondo sigue ahí. La caja está siempre: así se anuncia.
+            los controles con letra grande, y el botón redondo sigue ahí. La caja está siempre: así se anuncia. Su ancho
+            deja libres los 160 px del zoom y la brújula: con letra grande, la frase baja de línea y no los tapa (V2-114).
           */}
           <div
             role="status"
-            className="pointer-events-none absolute bottom-9 left-3 z-[1100] max-w-[calc(100%-86px)] max-[359px]:bottom-[96px]"
+            className="pointer-events-none absolute bottom-9 left-3 z-[1100] max-w-[calc(100%-1.5rem-160px)] max-[359px]:bottom-[96px]"
           >
             {mostrarVerTodos ? (
               <button
@@ -880,6 +885,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                       <span className="text-xs text-ambar">El IGP no responde ahora</span>
                     ) : null}
                   </div>
+                  <AlertasDeAndroid />
                   <Relevo
                     clave={sismos.cargando ? "cargando" : sismos.sismos.length === 0 ? "vacia" : "filas"}
                     className="space-y-2"
