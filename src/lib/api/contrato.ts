@@ -57,6 +57,8 @@ export type CodigoErrorApi =
   | "entrada_invalida"
   | "limite_tasa"
   | "error_interno"
+  /** La base no da abasto (ADR-153): nada se guardo y se puede reintentar en un momento. */
+  | "servicio_ocupado"
   /** Falta aceptar la version vigente de los terminos (ADR-108). */
   | "sin_consentimiento"
   /** Ya denunciaste ese reporte, o es tuyo. */

@@ -50,12 +50,17 @@ export const RETENCION_BUZON_MS = 30 * 24 * 60 * 60 * 1000;
 
 export interface OpcionesPostgres {
   urlConexion: string;
-  /** Conexiones maximas del pool. Con Cloud Run: concurrencia por instancia, no mas. Por defecto 10. */
+  /** Conexiones maximas del pool. Por defecto 10. En produccion lo fija `POOL_CONTENEDOR`. */
   maxConexiones?: number;
   /** Tiempo maximo para obtener una conexion, en ms. Sin definir: sin limite, el valor de pg. */
   esperaConexionMs?: number;
   /** Tiempo que una conexion ociosa sigue abierta, en ms. Sin definir: el valor de pg. */
   ociosaMs?: number;
+  /**
+   * Tope de una consulta, incluida la espera de un candado, en ms. Se manda al abrir la conexion: solo para la
+   * direccion directa, porque PgBouncer (Neon) la rechaza. Sin definir: sin limite.
+   */
+  esperaConsultaMs?: number;
   /** Recibe el pool recien creado; lo usan las funciones para cerrar lo ocioso al suspenderse (ADR-124). */
   alCrearPool?: (pool: pg.Pool) => void;
 }
@@ -199,12 +204,30 @@ function enteroNoNegativo(valor: number): number {
   return Number.isFinite(valor) ? Math.max(0, Math.floor(valor)) : 0;
 }
 
+/**
+ * Pool del contenedor (ADR-153). db-g1-small admite 50 conexiones y 3 son de superusuarios: quedan 47. Al
+ * desplegar conviven dos revisiones completas, asi que caben 2 x instancias x `maxConexiones`; lo comprueba
+ * `conexiones.test.ts` contra Terraform. La app se rinde a los 10 s: estas esperas son para que la respuesta salga antes.
+ */
+export const POOL_CONTENEDOR = {
+  maxConexiones: 5,
+  esperaConexionMs: 3_000,
+  esperaConsultaMs: 5_000,
+} as const;
+
 export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositorio {
   const pool = new pg.Pool({
     connectionString: opciones.urlConexion,
     max: opciones.maxConexiones ?? 10,
     ...(opciones.esperaConexionMs === undefined ? {} : { connectionTimeoutMillis: opciones.esperaConexionMs }),
     ...(opciones.ociosaMs === undefined ? {} : { idleTimeoutMillis: opciones.ociosaMs }),
+    ...(opciones.esperaConsultaMs === undefined
+      ? {}
+      : {
+          statement_timeout: opciones.esperaConsultaMs,
+          // Una instancia congelada a mitad de una transaccion no puede retener el candado del registro.
+          idle_in_transaction_session_timeout: opciones.esperaConsultaMs,
+        }),
   });
   // Un error de un cliente ocioso (corte de red, reinicio de la base) no debe tumbar el proceso.
   pool.on("error", (error) => {
