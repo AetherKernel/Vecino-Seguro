@@ -30,11 +30,13 @@ import { bytesAHex, desdeBase64url } from "../../src/lib/codificacion";
 import { truncarCoordenada, zonaIdDe } from "../../src/lib/geo";
 import { calcularContentHash } from "../../src/lib/hash";
 import { nombreDeZona } from "../../src/lib/zonas";
-import { LIMITES_TASA, MAX_EN_CURSO, TOPES_CUERPO, type Config } from "./config";
+import { LIMITES_TASA, MAX_EN_CURSO, MEMORIA_AVISOS_MS, TOPES_CUERPO, type Config } from "./config";
 import { leerJson, leerTexto } from "./http/cuerpo";
+import { crearCuposEnMemoria } from "./http/cupos";
 import { AVISO_A_AUTORIDAD_ACTIVO, escalar, validarEscalamiento } from "./http/escalamiento";
 import { ErrorHttp, esBaseSaturada } from "./http/errores";
 import { errorDeBuzon } from "./http/circulo";
+import { crearMemoriaCorta } from "./http/memoria-corta";
 import { aReportePublico } from "./http/publico";
 import { crearComprobadorDeProxy, ipValida } from "./http/proxy";
 import { leerSesion, type Sesion } from "./http/sesion";
@@ -118,6 +120,14 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     log({ nivel: "warn", evento: "igp", mensaje }),
   );
 
+  /** Los avisos de los ultimos 30 dias, sin saber quien mira: cada respuesta se arma aparte. */
+  const avisos = crearMemoriaCorta(
+    () => repo.listarReportes({ desde: ahora() - LIMITES_API.ventanaListadoMaxMs, limite: LIMITES_API.listadoMax }),
+    MEMORIA_AVISOS_MS,
+    ahora,
+  );
+  const gastarEnMemoria = crearCuposEnMemoria(LIMITES_TASA.ventanaMs);
+
   /* --- Utilidades por peticion ------------------------------------------------------ */
 
   const vieneDeVercel = config.proxySecret === null ? null : crearComprobadorDeProxy(config.proxySecret);
@@ -169,6 +179,24 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
 
   const cuotaSesion = async (sesion: Sesion, grupo: string, maximo: number, mensaje?: string) =>
     cobrar(`ses:${sesion.direccion}:${grupo}`, maximo, mensaje);
+
+  const cobrarEnMemoria = (clave: string, maximo: number): void => {
+    const reintentarEn = gastarEnMemoria(clave, maximo, ahora());
+    if (reintentarEn !== null) {
+      throw new ErrorHttp("limite_tasa", MENSAJE_LIMITE, { proximoPermitidoEn: reintentarEn });
+    }
+  };
+
+  /** Despues del cupo de la sesion, para que quien ya se paso no gaste el de quienes comparten su IP. */
+  const cuotaIpConSesion = (c: Contexto) => cobrarEnMemoria(`ip:${ipDe(c)}:con-sesion`, LIMITES_TASA.conSesion.ip);
+
+  /** Avisos y sismos: con sesion cuenta la persona; sin ella, la IP (ADR-155). */
+  const cuotaLectura = (c: Contexto): void => {
+    const sesion = c.get("sesion");
+    if (!sesion) return cobrarEnMemoria(`ip:${ipDe(c)}:lectura`, LIMITES_TASA.lectura.ip);
+    cobrarEnMemoria(`ses:${sesion.direccion}:lectura`, LIMITES_TASA.lectura.sesion);
+    cuotaIpConSesion(c);
+  };
 
   const exigirSesion = (c: Contexto, mensaje = MENSAJE_SIN_SESION): Sesion => {
     const sesion = c.get("sesion");
@@ -237,21 +265,28 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
   app.use("/api/sismos", marcarLegacy);
   app.use("/api/escalamiento", marcarLegacy);
 
-  // Lo que no se alcanza a atender se rechaza ya, antes de gastar base o descifrar la sesion (ADR-153). La salud y los
-  // sismos pasan siempre: la primera la consulta Cloud Run y los segundos salen de la memoria.
+  // Lo que no se alcanza a atender se rechaza ya, antes de gastar base o descifrar la sesion (ADR-153). Pasan siempre la
+  // salud, que la consulta Cloud Run, y los avisos y los sismos, que salen de la memoria (ADR-155).
   let enCurso = 0;
-  const hayDemasiadas = () => enCurso > MAX_EN_CURSO;
+  const pasaSiempre = (c: Contexto) =>
+    c.req.method === "GET" && ["/api/salud", "/api/reportes", "/api/sismos"].includes(c.req.path);
   app.use("/api/*", async (c, next) => {
     enCurso += 1;
     try {
-      if (hayDemasiadas() && c.req.path !== "/api/salud" && c.req.path !== "/api/sismos") {
-        return responderOcupado(c);
-      }
+      if (enCurso > MAX_EN_CURSO && !pasaSiempre(c)) return responderOcupado(c);
       await next();
     } finally {
       enCurso -= 1;
     }
   });
+
+  // Lo que esta instancia acaba de cambiar se ve en la lectura siguiente (ADR-155).
+  const olvidarAvisos = async (c: Contexto, next: () => Promise<void>) => {
+    await next();
+    if (c.req.method !== "GET" && c.res.ok) avisos.olvidar();
+  };
+  app.use("/api/reportes/*", olvidarAvisos);
+  app.use("/api/mis-datos", olvidarAvisos);
 
   // La sesion se lee en todas las rutas salvo la salud (que Cloud Run llama sin cookie).
   app.use("/api/*", async (c, next) => {
@@ -305,7 +340,7 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
   /* --- Reportes --------------------------------------------------------------------- */
 
   app.get("/api/reportes", async (c) => {
-    await cuotaIp(c, "lectura", LIMITES_TASA.lectura.ip);
+    cuotaLectura(c);
     const t = ahora();
     const minimo = t - LIMITES_API.ventanaListadoMaxMs;
     const desde = Math.max(
@@ -318,8 +353,11 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
       maximo: LIMITES_API.listadoMax,
     });
 
-    const filas = await repo.listarReportes({ desde, limite });
     const mi = c.get("sesion")?.direccion ?? null;
+    // Quien acaba de publicar, confirmar o borrar no puede recibir una lista de antes, y su cambio pudo entrar por
+    // otra instancia. Gasta su propio cupo de lectura, asi que no sirve para forzar la base sin fin.
+    if (mi !== null && c.req.query("reciente") === "1") avisos.olvidar();
+    const filas = (await avisos.leer()).filter((f) => f.creadoEn >= desde).slice(0, limite);
     const cuerpo: RespuestaListarReportes = {
       ok: true,
       // Un aviso oculto por denuncias (ADR-108) solo se devuelve a su autor.
@@ -330,8 +368,8 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
 
   app.post("/api/reportes", async (c) => {
     const sesion = exigirSesion(c);
-    await cuotaIp(c, "publicar", LIMITES_TASA.publicar.ip);
     await cuotaSesion(sesion, "publicar", LIMITES_TASA.publicar.sesion);
+    await cuotaIp(c, "publicar", LIMITES_TASA.publicar.ip);
     await exigirConsentimiento(sesion);
 
     const solicitud = validarSolicitudPublicar(await leerJson(c, TOPES_CUERPO.json));
@@ -417,8 +455,8 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
   app.post("/api/reportes/:id/corroboraciones", async (c) => {
     const sesion = exigirSesion(c);
     const id = idDeRuta(c);
-    await cuotaIp(c, "corroborar", LIMITES_TASA.corroborar.ip);
     await cuotaSesion(sesion, "corroborar", LIMITES_TASA.corroborar.sesion);
+    await cuotaIp(c, "corroborar", LIMITES_TASA.corroborar.ip);
     await exigirConsentimiento(sesion);
 
     const solicitud = validarSolicitudCorroborar(await leerJson(c, TOPES_CUERPO.json));
@@ -456,8 +494,8 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
   app.post("/api/reportes/:id/denuncias", async (c) => {
     const sesion = exigirSesion(c);
     const id = idDeRuta(c);
-    await cuotaIp(c, "denunciar", LIMITES_TASA.denunciar.ip);
     await cuotaSesion(sesion, "denunciar", LIMITES_TASA.denunciar.sesion);
+    await cuotaIp(c, "denunciar", LIMITES_TASA.denunciar.ip);
     await exigirConsentimiento(sesion);
 
     const solicitud = validarSolicitudDenunciar(await leerJson(c, TOPES_CUERPO.json));
@@ -489,8 +527,8 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
   app.delete("/api/reportes/:id", async (c) => {
     const sesion = exigirSesion(c);
     const id = idDeRuta(c);
-    await cuotaIp(c, "borrar", LIMITES_TASA.borrar.ip);
     await cuotaSesion(sesion, "borrar", LIMITES_TASA.borrar.sesion);
+    await cuotaIp(c, "borrar", LIMITES_TASA.borrar.ip);
 
     const fila = await repo.obtenerReporte(id);
     if (!fila) throw new ErrorHttp("no_encontrado", "Ese reporte no existe o ya fue borrado.");
@@ -509,8 +547,8 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
   /* --- Consentimiento (ADR-108) ----------------------------------------------------- */
 
   const cuotaConsentimiento = async (c: Contexto, sesion: Sesion) => {
-    await cuotaIp(c, "consentimiento", LIMITES_TASA.consentimiento.ip);
     await cuotaSesion(sesion, "consentimiento", LIMITES_TASA.consentimiento.sesion);
+    cuotaIpConSesion(c);
   };
 
   app.get("/api/consentimiento", async (c) => {
@@ -546,8 +584,8 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
 
   app.get("/api/mis-datos", async (c) => {
     const sesion = exigirSesion(c);
-    await cuotaIp(c, "mis-datos", LIMITES_TASA.misDatos.ip);
     await cuotaSesion(sesion, "mis-datos", LIMITES_TASA.misDatos.sesion);
+    await cuotaIp(c, "mis-datos", LIMITES_TASA.misDatos.ip);
 
     const datos = await repo.exportarDatosDeAutor(sesion.direccion);
     const cuerpo: RespuestaMisDatos = {
@@ -568,8 +606,8 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
 
   app.delete("/api/mis-datos", async (c) => {
     const sesion = exigirSesion(c);
-    await cuotaIp(c, "mis-datos", LIMITES_TASA.misDatos.ip);
     await cuotaSesion(sesion, "mis-datos", LIMITES_TASA.misDatos.sesion);
+    await cuotaIp(c, "mis-datos", LIMITES_TASA.misDatos.ip);
 
     const borrados = await repo.borrarDatosDeAutor(sesion.direccion, ahora());
     const cuerpo: RespuestaBorrarMisDatos = {
@@ -583,7 +621,7 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
   /* --- Registro encadenado ---------------------------------------------------------- */
 
   app.get("/api/registro", async (c) => {
-    await cuotaIp(c, "lectura", LIMITES_TASA.lectura.ip);
+    await cuotaIp(c, "registro", LIMITES_TASA.registro.ip);
     const desde = enteroDeQuery(c.req.query("desde"), "desde", {
       porDefecto: 1,
       minimo: 1,
@@ -606,13 +644,8 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
   /* --- Sismos (mudado desde Next.js) ------------------------------------------------ */
 
   app.get("/api/sismos", async (c) => {
-    // La respuesta sale de la memoria: con el servicio o la base llenos (tras un sismo, por ejemplo) se entrega sin
-    // contar (ADR-153).
-    if (!hayDemasiadas()) {
-      await cuotaIp(c, "lectura", LIMITES_TASA.lectura.ip).catch((error: unknown) => {
-        if (!esBaseSaturada(error)) throw error;
-      });
-    }
+    // La respuesta y el cupo salen de la memoria: con la base llena (tras un sismo, por ejemplo) se entrega igual.
+    cuotaLectura(c);
     const respuesta = await consultarSismos();
     return c.json(respuesta, 200, {
       // El IGP tarda minutos en publicar: 60 s de frescura y 5 min sirviendo el anterior. Si la fuente
@@ -676,8 +709,8 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
   const cuotaCirculo = async (c: Contexto, sesion: Sesion, tipo: "escribir" | "leer") => {
     const limite = tipo === "escribir" ? LIMITES_TASA.circuloEscribir : LIMITES_TASA.circuloLeer;
     const mensaje = tipo === "escribir" ? "Demasiadas publicaciones. Espera un momento." : MENSAJE_LIMITE;
-    await cuotaIp(c, `circulo-${tipo}`, limite.ip, mensaje);
     await cuotaSesion(sesion, `circulo-${tipo}`, limite.sesion, mensaje);
+    cuotaIpConSesion(c);
   };
 
   /**

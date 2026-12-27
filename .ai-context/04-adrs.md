@@ -160,3 +160,6 @@ Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en ca
 
 ## ADR-153
 Cinco conexiones por instancia, y lo que el servidor no alcanza a atender recibe enseguida un mensaje claro (propuesta).
+
+## ADR-155
+Leer se cuenta por persona y no por dirección de internet; avisos y sismos salen de la memoria (propuesta).

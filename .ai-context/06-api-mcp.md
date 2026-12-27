@@ -25,10 +25,14 @@ Con `PROXY_SECRET` en los dos servidores (ADR-132), Vercel agrega `x-vecino-ip` 
 una llamada sin el secreto comparte un cupo único. Sin la variable cuenta `x-forwarded-for`.
 
 Con el servicio lleno (ADR-153), 503 `servicio_ocupado` y `Retry-After`: enseguida si la instancia ya atiende 100
-peticiones (`MAX_EN_CURSO`), o cuando la base no da una conexión o una respuesta a tiempo. `/api/salud` y `/api/sismos` no se rechazan
-por eso: los sismos salen de la memoria y, en ese caso, no gastan cupo.
+peticiones (`MAX_EN_CURSO`), o cuando la base no da una conexión o una respuesta a tiempo. `/api/salud`, `GET /api/reportes` y
+`/api/sismos` no se rechazan por atender muchas a la vez: los dos últimos salen de la memoria.
 
-Errores: `ErrorApi`. Límites por sesión y por IP guardados en Postgres. Ninguna ruta recibe identidad real ni
+Límites por minuto (ADR-155, `LIMITES_TASA`): leer cuenta por sesión; el tope por IP es alto y vive en la memoria de cada instancia
+(`http/cupos.ts`). Lo que publica, confirma, denuncia o borra cuenta por sesión y por IP en Postgres. La lista de avisos se relee cada
+2 s; con `reciente=1` y sesión, en el momento.
+
+Errores: `ErrorApi`. Ninguna ruta recibe identidad real ni
 coordenadas sin truncar; la posición del Círculo es exacta, pero llega en un sobre cifrado que el servidor no puede abrir.
 
 ## MCP
