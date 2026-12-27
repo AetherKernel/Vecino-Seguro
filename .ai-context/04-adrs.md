@@ -159,4 +159,4 @@ El Mapa ayuda a volver a los avisos, cada grupo dice qué hay dentro y el aviso 
 El aviso abierto en el Mapa va en la dirección (`/mapa?aviso=ID`): «Atrás» lo cierra y, con la red compartida, se puede compartir (propuesta).
 
 ## ADR-151
-Un grupo del Mapa con avisos de una sola esquina muestra una lista corta en vez de acercarse (propuesta).
+Leer varios avisos sin perder el mapa: un grupo de una sola esquina muestra una lista corta, la ficha de escritorio tiene «Anterior» y «Siguiente», y el mapa no vuela a lo que ya se ve (propuesta).

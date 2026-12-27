@@ -9,7 +9,7 @@ import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { obtenerCategoria } from "@/lib/categorias";
 import { coloresDeCategoria } from "@/lib/estilos/fijos";
 import { sinAvisosALaVista } from "@/lib/mapa/a-la-vista";
-import { trazarTrayecto } from "@/lib/mapa/camara";
+import { trazarTrayecto, yaSeVe } from "@/lib/mapa/camara";
 import {
   avisosAGeoJSON,
   circulosAGeoJSON,
@@ -74,6 +74,7 @@ function Seguir({
   zoom,
   clave,
   conHoja,
+  siSeVe,
 }: {
   lat: number;
   lng: number;
@@ -82,9 +83,13 @@ function Seguir({
   clave: string;
   /** La hoja de detalle va a subir sobre el mapa: el punto queda arriba, donde no lo tape. */
   conHoja: boolean;
+  /** Con él, un destino que ya se ve bien no mueve el mapa: se avisa dónde se quedó. */
+  siSeVe: PropsMapa["onMover"] | null;
 }) {
   const { mapa } = useMapa();
   const clavePrevia = useRef(clave);
+  const seQueda = useRef(siSeVe);
+  seQueda.current = siSeVe;
   useEffect(() => {
     if (!mapa) return;
     // También en el primer paso: el mapa se crea con el encuadre que había al empezar a
@@ -98,11 +103,21 @@ function Seguir({
     }
     clavePrevia.current = clave;
     const { top = 0, bottom = 0 } = mapa.getPadding();
+    const recuadro = mapa.getContainer().getBoundingClientRect();
+    const margen = { arriba: top, abajo: bottom };
+    const destino = mapa.project(center);
+    // A medio vuelo no se decide: se sigue hasta el aviso nuevo.
+    const quieto = !mapa.isMoving() && yaSeVe({ punto: destino, mapa: recuadro, margen, zoom: mapa.getZoom() });
+    if (seQueda.current && quieto) {
+      const c = mapa.getCenter();
+      seQueda.current({ lat: c.lat, lng: c.lng }, mapa.getZoom());
+      return;
+    }
     const { modo, duration, offset } = trazarTrayecto({
-      mapa: mapa.getContainer().getBoundingClientRect(),
-      margen: { arriba: top, abajo: bottom },
+      mapa: recuadro,
+      margen,
       altoPantalla: window.innerHeight,
-      destino: mapa.project(center),
+      destino,
       cambioDeZoom: zoom - mapa.getZoom(),
       conHoja,
     });
@@ -330,6 +345,7 @@ export default function MapaMapLibre({
   onMover,
   onSeleccionar,
   onGrupo,
+  onApuntar,
   onVista,
   onFallo,
   onListo,
@@ -413,6 +429,7 @@ export default function MapaMapLibre({
         zoom={zoom}
         clave={`${intento}:${seleccionado ?? ""}`}
         conHoja={seleccionado !== null && !escritorio}
+        siSeVe={seleccionado !== null && escritorio ? onMover : null}
       />
       <VigilaVista avisos={datos.features} onVista={onVista} />
       <CapaDistritos distritos={distritos} texto={paleta.texto} halo={paleta.halo} />
@@ -422,6 +439,7 @@ export default function MapaMapLibre({
         colores={coloresCapa}
         onAvisoClick={onSeleccionar}
         onGrupoClick={onGrupo}
+        onApuntar={onApuntar}
         opacidad={opacidad}
       />
       <AnimatePresence>

@@ -3,6 +3,7 @@
 import * as m from "motion/react-m";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AccesoRapido } from "@/components/inicio/AccesoRapido";
+import { useMovimiento } from "@/components/movimiento/ProveedorMovimiento";
 import { Relevo } from "@/components/movimiento/Relevo";
 import { PieLegal } from "@/components/navegacion/PieLegal";
 import { RedesSociales } from "@/components/promocion/RedesSociales";
@@ -53,6 +54,7 @@ import {
   type Referencia,
 } from "@/lib/mapa/orden";
 import { paletaMapa } from "@/lib/mapa/paleta";
+import { recorridoDesde } from "@/lib/mapa/recorrido";
 import { AVISOS_POR_PARTE, SISMOS_POR_PARTE } from "@/lib/mapa/partes";
 import { urlEstiloMapa } from "@/lib/mapa/estilo";
 import { cargarMapLibre } from "@/lib/mapa/biblioteca";
@@ -188,20 +190,32 @@ const MapaLeaflet = bajoDemanda<PropsMapa>(
 const FilaAviso = memo(function FilaAviso({
   reporte,
   activo,
+  apuntada,
   distancia,
   onAbrir,
 }: {
   reporte: Reporte;
   activo: boolean;
+  apuntada: boolean;
   distancia: string | undefined;
   onAbrir: (id: string) => void;
   minuto: number;
 }) {
-  return <TarjetaReporte reporte={reporte} activo={activo} distancia={distancia} onClick={() => onAbrir(reporte.id)} />;
+  return (
+    <TarjetaReporte
+      reporte={reporte}
+      activo={activo}
+      apuntada={apuntada}
+      distancia={distancia}
+      onClick={() => onAbrir(reporte.id)}
+    />
+  );
 });
 
 /** Cuánto se acerca el mapa al aviso que se abre: donde los de su esquina ya no van en un grupo (`clusterMaxZoom`). */
 const ZOOM_AVISO = 17;
+/** Cuánto se queda el ratón en un punto antes de llevar la lista a su tarjeta: al cruzar el mapa no salta. */
+const ESPERA_APUNTAR_MS = 120;
 
 /**
  * En el teléfono va una cosa debajo de otra. Desde 1024 px, el mapa a la izquierda a todo el alto y a
@@ -224,6 +238,8 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const [esquina, setEsquina] = useState<string | null>(null);
   /** El aviso de la fila que se señala con el ratón o el teclado: el mapa le pone un anillo. */
   const [senalado, setSenalado] = useState<string | null>(null);
+  /** Al revés: el punto del mapa bajo el ratón. Su tarjeta se resalta y queda a la vista (ADR-151). */
+  const [apuntado, setApuntado] = useState<string | null>(null);
   /** Qué lista se ve. Los sismos tienen la suya: debajo de los avisos no se llegaba (V2-056). */
   const [lista, setLista] = useState<"avisos" | "sismos">(recordado.lista);
   const [orden, setOrden] = useState<OrdenLista>(recordado.orden);
@@ -398,6 +414,26 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     cajaLista.current?.querySelector(`[data-fila="${CSS.escape(marcado)}"]`)?.scrollIntoView({ block: "nearest" });
   }, [escritorio, marcado, tapado]);
 
+  const esperaApuntar = useRef<number | undefined>(undefined);
+  const apuntar = useCallback((id: string | null) => {
+    window.clearTimeout(esperaApuntar.current);
+    if (id === null) setApuntado(null);
+    // Un toque también manda eventos de ratón: con el dedo no se apunta, se abre.
+    else if (window.matchMedia("(hover: hover)").matches) {
+      esperaApuntar.current = window.setTimeout(() => setApuntado(id), ESPERA_APUNTAR_MS);
+    }
+  }, []);
+  useEffect(() => () => window.clearTimeout(esperaApuntar.current), []);
+  const mueve = useMovimiento();
+  /** Solo con la lista al lado del mapa: debajo, la página se movería sola. */
+  const enLista = escritorio && !tapado ? apuntado : null;
+  useLayoutEffect(() => {
+    if (enLista === null) return;
+    cajaLista.current
+      ?.querySelector(`[data-fila="${CSS.escape(enLista)}"]`)
+      ?.scrollIntoView({ block: "nearest", behavior: mueve ? "smooth" : "instant" });
+  }, [enLista, mueve]);
+
   const recienAbierto = useRef(true);
   useEffect(() => {
     // La primera vez los valores aún son los de antes de decidir cómo abre: guardarlos lo borraría.
@@ -437,13 +473,8 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     [datosEncuadre, libre],
   );
 
-  const centro = useMemo<Coordenada>(() => {
-    if (detalle) return detalle.coordenada;
-    if (vista) return vista.centro;
-    return inicial.centro;
-  }, [detalle, inicial, vista]);
-
-  const zoom = detalle ? ZOOM_AVISO : (vista?.zoom ?? inicial.zoom);
+  // Abrir un aviso pone aquí el suyo (`abrirAviso`); si ya se veía, el mapa devuelve la vista que había.
+  const { centro, zoom } = vista ?? inicial;
 
   /** Lo que dice el buscador: el distrito buscado, mientras el mapa no haya ido a «Mi ubicación» (V2-110). */
   const [buscado, setBuscado] = useState<string | null>(null);
@@ -512,10 +543,12 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     setPerdido(false);
     setEsquina(null);
     setSenalado(null);
+    apuntar(null);
     // Al cerrarlo, el mapa se queda donde está el aviso, que sigue marcado (ADR-145).
     const aviso = losReportes.current.find((r) => r.id === id);
     if (aviso) setVista({ centro: aviso.coordenada, zoom: ZOOM_AVISO });
-  }, []);
+  }, [apuntar]);
+  const recorrido = useMemo(() => recorridoDesde(enOrden.map((a) => a.id), seleccionado), [enOrden, seleccionado]);
 
   // El aviso abierto y la dirección van juntos: «Atrás» lo cierra y «Adelante» lo vuelve a abrir (ADR-150).
   useEnlaceDeAviso(porAbrir ?? seleccionado, (id) => {
@@ -682,6 +715,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                 },
                 onSeleccionar: abrirAviso,
                 onGrupo: abrirGrupo,
+                onApuntar: apuntar,
                 onVista: setNadaAqui,
               };
               return motor === "maplibre" ? (
@@ -934,7 +968,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                         elementos={enOrden}
                         porParte={AVISOS_POR_PARTE}
                         reinicio={`${filtro}-${rango}-${claveDeOrden(desde)}`}
-                        aLaVista={escritorio && !tapado ? marcado : null}
+                        aLaVista={escritorio && !tapado ? (apuntado ?? marcado) : null}
                         onSenalar={setSenalado}
                         filas={recordado.filas.avisos}
                         onFilas={alCambiarFilas.avisos}
@@ -943,6 +977,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                             reporte={reporte}
                             distancia={distancia}
                             activo={reporte.id === marcado}
+                            apuntada={reporte.id === enLista}
                             onAbrir={abrirAviso}
                             minuto={Math.floor(Date.now() / 60_000)}
                           />
@@ -1008,6 +1043,8 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
         <DetalleEnPanel
           reporte={detalle}
           onCerrar={cerrarDetalle}
+          recorrido={recorrido}
+          onIr={abrirAviso}
           // Su borde cae sobre el de la columna del mapa: quieto no cambia nada y, al moverse, marca el canto.
           className="z-10 lg:-ml-px lg:border-l lg:border-borde lg:col-start-2 lg:row-span-2 lg:row-start-1 apaisado:sticky apaisado:top-0 apaisado:col-start-2 apaisado:row-span-2 apaisado:row-start-1 apaisado:h-dvh apaisado:self-start apaisado:border-l apaisado:border-borde apretado:col-start-1 apretado:col-end-3"
         />

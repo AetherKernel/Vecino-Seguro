@@ -8,6 +8,36 @@ const MEDIA_FRANJA = 0.075;
 /** Sitio para el aviso elegido con su halo abierto. */
 const AIRE = 40;
 
+/**
+ * Desde aquí un aviso se ve en su cuadra, con su círculo de 80 m alrededor. Más lejos solo se sabe el distrito, y
+ * vale la pena acercarse. El mapa de respaldo cuenta un nivel más para lo mismo (teselas de 256 px).
+ */
+export const ZOOM_SE_VE = 15;
+
+/** Si el aviso ya se ve bien, abrirlo no mueve el mapa: así se leen varios vecinos sin un vuelo por cada uno (ADR-151). */
+export function yaSeVe({
+  punto,
+  mapa,
+  margen,
+  zoom,
+  zoomMinimo = ZOOM_SE_VE,
+}: {
+  /** Dónde cae ahora, desde la esquina del mapa. */
+  punto: { x: number; y: number };
+  mapa: { width: number; height: number };
+  margen: { arriba: number; abajo: number };
+  zoom: number;
+  zoomMinimo?: number;
+}): boolean {
+  return (
+    zoom >= zoomMinimo &&
+    punto.x >= AIRE &&
+    punto.x <= mapa.width - AIRE &&
+    punto.y >= margen.arriba + AIRE &&
+    punto.y <= mapa.height - margen.abajo - AIRE
+  );
+}
+
 export interface Trayecto {
   /** `volar` (`flyTo`) centra primero y se acerca después; `deslizar` (`easeTo`) no toca el acercamiento. */
   modo: "volar" | "deslizar";

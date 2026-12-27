@@ -27,7 +27,7 @@ describe("mapa y lista lado a lado desde 1024 px (V2-057, B11)", () => {
     // En el documento: también cuando el foco se perdió, y sin pisar a quien ya usó la tecla.
     expect(detalle).toContain('e.key === "Escape" && !e.defaultPrevented');
     expect(detalle).toContain('document.addEventListener("keydown", alTeclear)');
-    expect(detalle).toContain("focoAlCerrar(origen.current, contenido)");
+    expect(detalle).toContain("focoAlCerrar(fila ?? origen.current, contenido)");
   });
 
   it("ningún texto dice que la lista está debajo: en escritorio está al lado", () => {

@@ -453,6 +453,8 @@ export interface PropsCapaAgrupada {
   onAvisoClick: (id: string) => void;
   /** Los avisos del grupo que se tocó. Con `true`, quien lo usa ya los muestra y el mapa no se mueve. */
   onGrupoClick: (ids: string[]) => boolean;
+  /** El aviso bajo el ratón; `null` al salir. */
+  onApuntar: (id: string | null) => void;
   /** Menos que 1 cuando hay un aviso abierto: los demás se apagan. */
   opacidad?: Opacidad;
 }
@@ -498,13 +500,22 @@ function ponerImagenes(mapa: MapLibreGL.Map, colores: PropsCapaAgrupada["colores
  * con el icono en otra capa, el de un punto tapado saldría encima del que lo tapa.
  * Todo está dos veces para poder fundir un filtro con el siguiente (relevo.ts).
  */
-export function CapaAgrupada({ datos, colores, onAvisoClick, onGrupoClick, opacidad = 1 }: PropsCapaAgrupada) {
+export function CapaAgrupada({
+  datos,
+  colores,
+  onAvisoClick,
+  onGrupoClick,
+  onApuntar,
+  opacidad = 1,
+}: PropsCapaAgrupada) {
   const { mapa, listo } = useMapa();
   const conMovimiento = useMovimiento();
   const alClick = useRef(onAvisoClick);
   alClick.current = onAvisoClick;
   const alGrupo = useRef(onGrupoClick);
   alGrupo.current = onGrupoClick;
+  const alApuntar = useRef(onApuntar);
+  alApuntar.current = onApuntar;
   const inicial = useRef({ datos, colores });
   inicial.current = { datos, colores };
   /** Con qué colores se hicieron las imágenes de los puntos. */
@@ -610,6 +621,12 @@ export function CapaAgrupada({ datos, colores, onAvisoClick, onGrupoClick, opaci
     };
     const manito = () => void (mapa.getCanvas().style.cursor = "pointer");
     const flecha = () => void (mapa.getCanvas().style.cursor = "");
+    const apuntar = (e: MapLibreGL.MapLayerMouseEvent) =>
+      alApuntar.current((e.features?.[0]?.properties?.id as string | undefined) ?? null);
+    const dejarDeApuntar = () => alApuntar.current(null);
+    const puntos = JUEGOS.map((juego) => `${juego}-puntos`);
+    mapa.on("mousemove", puntos, apuntar);
+    mapa.on("mouseleave", puntos, dejarDeApuntar);
     mapa.on("click", alTocar);
     mapa.on("mouseenter", CAPAS_TOCABLES, manito);
     mapa.on("mouseleave", CAPAS_TOCABLES, flecha);
@@ -619,6 +636,8 @@ export function CapaAgrupada({ datos, colores, onAvisoClick, onGrupoClick, opaci
       dobleToque.soltar();
       mapa.setMissingStyleImageResolver(null);
       mapa.off("click", alTocar);
+      mapa.off("mousemove", puntos, apuntar);
+      mapa.off("mouseleave", puntos, dejarDeApuntar);
       mapa.off("mouseenter", CAPAS_TOCABLES, manito);
       mapa.off("mouseleave", CAPAS_TOCABLES, flecha);
       try {

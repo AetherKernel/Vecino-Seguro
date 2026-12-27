@@ -22,6 +22,7 @@ import { PuntoElegido, PuntoSenalado } from "@/components/movimiento/PuntoElegid
 import { obtenerCategoria } from "@/lib/categorias";
 import { posicionesParaMapa } from "@/lib/geo";
 import { sinAvisosALaVista } from "@/lib/mapa/a-la-vista";
+import { yaSeVe, ZOOM_SE_VE } from "@/lib/mapa/camara";
 import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
 import { opacidadDeLosDemas, RADIO_APROXIMADO_M } from "@/lib/mapa/elegido";
 import { claveDeEsquina } from "@/lib/mapa/esquina";
@@ -29,6 +30,7 @@ import { svgDeCategoria } from "@/lib/mapa/marcas";
 import { LADO_ANILLO, svgDeUbicacion } from "@/lib/mapa/ubicacion";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 import type { PropsMapa } from "./tipos";
+import { useEscritorio } from "./useEscritorio";
 
 /**
  * Mapa con Leaflet + OpenStreetMap (ADR-004): sin API key, para que la demo no
@@ -147,17 +149,37 @@ function Seguir({
   zoom,
   intento,
   animar,
+  seleccionado,
+  filtros,
+  siSeVe,
 }: {
   lat: number;
   lng: number;
   zoom: number;
   intento: number;
   animar: boolean;
-}) {
+  /** Con él, un aviso que ya se ve bien no mueve el mapa: se avisa dónde se quedó. */
+  siSeVe: PropsMapa["onMover"] | null;
+} & Pick<PropsMapa, "seleccionado" | "filtros">) {
   const map = useMap();
+  const previo = useRef<string | null>(null);
+  const seQueda = useRef(siSeVe);
+  seQueda.current = siSeVe;
   useEffect(() => {
+    const otro = previo.current !== seleccionado;
+    previo.current = seleccionado;
+    if (otro && seQueda.current) {
+      const { x: width, y: height } = map.getSize();
+      const punto = map.latLngToContainerPoint([lat, lng]);
+      const margen = { arriba: filtros.current?.offsetHeight ?? 0, abajo: 0 };
+      if (yaSeVe({ punto, mapa: { width, height }, margen, zoom: map.getZoom(), zoomMinimo: ZOOM_SE_VE + 1 })) {
+        const c = map.getCenter();
+        seQueda.current({ lat: c.lat, lng: c.lng }, map.getZoom());
+        return;
+      }
+    }
     map.flyTo([lat, lng], zoom, { duration: 0.6, animate: animar });
-  }, [animar, intento, lat, lng, map, zoom]);
+  }, [animar, filtros, intento, lat, lng, map, seleccionado, zoom]);
   return null;
 }
 
@@ -229,9 +251,11 @@ export default function MapaLeaflet({
   onMover,
   onSeleccionar,
   onGrupo,
+  onApuntar,
   onVista,
 }: PropsMapa) {
   const mapa = useRef<L.Map>(null);
+  const escritorio = useEscritorio();
   const marcadores = useMemo(() => {
     const posiciones = posicionesParaMapa(reportes);
     return reportes.map((reporte) => ({
@@ -270,7 +294,16 @@ export default function MapaLeaflet({
       <AjustarTamano />
       <VigilaVista posiciones={posiciones} filtros={filtros} onVista={onVista} />
       <Encuadre onMover={onMover} />
-      <Seguir lat={centro.lat} lng={centro.lng} zoom={zoom} intento={intento} animar={animar} />
+      <Seguir
+        lat={centro.lat}
+        lng={centro.lng}
+        zoom={zoom}
+        intento={intento}
+        animar={animar}
+        seleccionado={seleccionado}
+        filtros={filtros}
+        siSeVe={seleccionado !== null && escritorio ? onMover : null}
+      />
 
       {marcadores.map(({ reporte, icono, posicion }) => (
         <Marker
@@ -285,6 +318,8 @@ export default function MapaLeaflet({
               const vecinos = sueltos ? [] : reportes.filter((r) => mismaEsquina(r, reporte)).map((r) => r.id);
               if (!onGrupo(vecinos)) onSeleccionar(reporte.id);
             },
+            mouseover: () => onApuntar(reporte.id),
+            mouseout: () => onApuntar(null),
           }}
           opacity={seleccionado === null || seleccionado === reporte.id ? 1 : demas}
         />

@@ -38,6 +38,8 @@ export interface PropsMapa {
   onSeleccionar: (id: string) => void;
   /** Se tocó un grupo con estos avisos. Devuelve si la pantalla los muestra: si no, el mapa se acerca. */
   onGrupo: (ids: string[]) => boolean;
+  /** El punto bajo el ratón; `null` al salir. */
+  onApuntar: (id: string | null) => void;
   /** Tras cada movimiento o cambio de avisos: `true` si no queda ninguno en la parte del mapa que se ve. */
   onVista: (sinAvisos: boolean) => void;
   /** Solo MapLibre: el mapa base no se pudo cargar. */

@@ -70,7 +70,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-148 | En Círculo, los avisos van juntos por persona: a la vista el más urgente y cuántos hay detrás | José: acepta tu propio código entre dos cuentas de prueba con varios avisos recientes y decide si el aviso que queda a la vista es el que querrías ver primero (hoy manda la categoría sobre la distancia) y si los tres números deben ir arriba de las tarjetas. |
 | ADR-149 | El Mapa ayuda a volver a los avisos, cada grupo dice qué hay dentro y el aviso abierto se muestra como un lugar aproximado | José: en Ensayo y con tu teléfono, decidir si los iconos dentro de cada grupo se entienden, si el anillo de tu ubicación no resulta demasiado grande, si atenuar los demás avisos y el círculo de 80 m ayudan o estorban, y si tocar «Mapa» debe devolver el primer encuadre. Falta probarlo en un teléfono real, en Safari y con lector de pantalla. |
 | ADR-150 | El aviso abierto en el Mapa va en la dirección: «Atrás» lo cierra y, con la red compartida, se puede compartir | José: decidir si está bien que un aviso se pueda mandar por WhatsApp y que el historial del navegador guarde cuáles se abrieron. En un iPhone y un Android reales, abrir cinco avisos y tocar «Atrás» una vez: debe quedar el Mapa. Falta probarlo en Safari, en Firefox y con la app instalada. |
-| ADR-151 | Los avisos de una misma esquina se eligen en una lista corta sobre el mapa | José: en un teléfono real, tocar un grupo de una sola esquina y decidir si la lista se entiende y si está bien que tape parte del mapa. Falta probarla en Safari y con lector de pantalla. |
+| ADR-151 | Leer varios avisos sin perder el mapa: lista por esquina, «Anterior» y «Siguiente», y sin vuelos de más | José: en un teléfono real, tocar un grupo de una sola esquina y decidir si la lista se entiende y si está bien que tape parte del mapa. En la computadora, leer cinco avisos con «Siguiente» y decidir si el mapa se mueve cuando debe. Falta probarlo en Safari y con lector de pantalla. |
 
 ## Indice
 
@@ -181,7 +181,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-148](#adr-148) | En Círculo, los avisos van juntos por persona: a la vista el más urgente y cuántos hay detrás | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-149](#adr-149) | El Mapa ayuda a volver a los avisos, cada grupo dice qué hay dentro y el aviso abierto se muestra como un lugar aproximado | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-150](#adr-150) | El aviso abierto en el Mapa va en la dirección: «Atrás» lo cierra y, con la red compartida, se puede compartir | IA | propuesta | alta | Producto y UX, Problema e impacto |
-| [ADR-151](#adr-151) | Los avisos de una misma esquina se eligen en una lista corta sobre el mapa | IA | propuesta | alta | Producto y UX, Problema e impacto |
+| [ADR-151](#adr-151) | Leer varios avisos sin perder el mapa: lista por esquina, «Anterior» y «Siguiente», y sin vuelos de más | IA | propuesta | alta | Producto y UX, Problema e impacto |
 
 ---
 
@@ -3589,30 +3589,36 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ## ADR-151
 
-### Los avisos de una misma esquina se eligen en una lista corta sobre el mapa
+### Leer varios avisos sin perder el mapa: lista por esquina, «Anterior» y «Siguiente», y sin vuelos de más
 
 `2026-12-27` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
 
-**Contexto.** Los avisos de una misma manzana guardan la misma coordenada redondeada (ADR-115), así que acercar el mapa no los distingue: el mapa los reparte en un círculo solo para poder tocarlos. Con tres hacían falta varios toques, y con doce quedaban encimados (mejora 5 de la revisión del Mapa).
+**Contexto.** Los avisos de una misma manzana guardan la misma coordenada redondeada (ADR-115), así que acercar el mapa no los distingue: el mapa los reparte en un círculo solo para poder tocarlos. Con tres hacían falta varios toques, y con doce quedaban encimados (mejora 5 de la revisión del Mapa). Y en una computadora, leer cinco avisos pedía diez clics y diez vuelos, porque había que cerrar cada uno; ni el punto señalaba su tarjeta (mejora 12).
 
 **Alternativas descartadas.**
 
 - *Seguir acercando el mapa al tocar el grupo* — Mueve el mapa sin dar información: el sitio exacto de cada punto dentro del círculo es inventado.
 - *Abrir los puntos en abanico (spiderfy)* — Pide otra librería o dibujarlo a mano, y no dice qué es cada aviso hasta tocarlo.
 - *Filtrar la lista de abajo a esa esquina* — En el celular la lista queda fuera de la vista y sería un filtro más que quitar.
+- *Volar siempre al aviso que se abre* — Entre avisos de la misma zona cada vuelo hace perder el sitio que se estaba mirando.
+- *No mover nunca el mapa si el punto cae dentro del recuadro, aunque se vea toda Lima* — De lejos el aviso está dentro de un grupo de decenas: se sabría el distrito, no la cuadra.
+- *Usar también las flechas de arriba y abajo* — Son las que desplazan la ficha.
 
-**Decision.** Tocar un grupo cuyos avisos son todos de la misma esquina muestra «N avisos en esta esquina» sobre el mapa, sin moverlo, del más reciente al más antiguo. Si hay más de una esquina, el mapa se acerca como antes. El mapa de respaldo, que no agrupa, muestra la misma lista mientras los puntos están encimados. Al verlos sueltos, el círculo que los reparte crece con la cantidad para que dos vecinos queden a 28 px o más.
+**Decision.** Tocar un grupo cuyos avisos son todos de la misma esquina muestra «N avisos en esta esquina» sobre el mapa, sin moverlo, del más reciente al más antiguo. Si hay más de una esquina, el mapa se acerca como antes. El mapa de respaldo, que no agrupa, muestra la misma lista mientras los puntos están encimados. Al verlos sueltos, el círculo que los reparte crece con la cantidad para que dos vecinos queden a 28 px o más. Con la ficha al lado del mapa (computadora), «Anterior», «3 de 56» y «Siguiente» recorren la lista en su orden, igual que las flechas izquierda y derecha. El mapa se queda quieto si el aviso ya se ve en su cuadra (zoom 15 o más, en la parte libre) y vuela si no. Dejar el ratón sobre un punto resalta su tarjeta y la trae a la vista.
 
 **Consecuencias.**
 
 - Cualquier aviso de la esquina se abre en dos toques.
 - La lista tapa parte del mapa; se cierra con su botón, con Escape o al mover el mapa.
 - Con muchos avisos en la misma esquina, el círculo dibujado llega hasta unos 78 m del centro: sigue dentro de lo que ya abarca el redondeo. No cambia lo que se guarda ni lo que se envía.
+- Leer cinco avisos vecinos en la computadora son seis clics y ningún vuelo; si están en distritos distintos, el mapa sí vuela a cada uno.
+- Al cerrar un aviso que ya se veía, el mapa queda como estaba y no en zoom 17 (cambia en parte ADR-145).
+- Al cerrar, el foco va a la fila del último aviso leído.
 
 **Costo de revertir.** Bajo: es presentación; no cambia datos guardados ni el contrato con el servidor.
 
 **Sirve a.** Producto y UX, Problema e impacto
 
-**Evidencia en el codigo.** `src/lib/mapa/esquina.ts`, `src/lib/mapa/esquina.test.ts`, `src/components/mapa/ListaDeEsquina.tsx`, `src/lib/geo.ts`
+**Evidencia en el codigo.** `src/lib/mapa/esquina.ts`, `src/lib/mapa/esquina.test.ts`, `src/components/mapa/ListaDeEsquina.tsx`, `src/lib/geo.ts`, `src/lib/mapa/recorrido.ts`, `src/lib/mapa/recorrido.test.ts`, `src/lib/mapa/camara.ts`, `src/components/reportes/HojaDetalleBajoDemanda.tsx`
 
-> **Necesita decision humana:** José: en un teléfono real, tocar un grupo de una sola esquina y decidir si la lista se entiende y si está bien que tape parte del mapa. Falta probarla en Safari y con lector de pantalla.
+> **Necesita decision humana:** José: en un teléfono real, tocar un grupo de una sola esquina y decidir si la lista se entiende y si está bien que tape parte del mapa. En la computadora, leer cinco avisos con «Siguiente» y decidir si el mapa se mueve cuando debe. Falta probarlo en Safari y con lector de pantalla.
