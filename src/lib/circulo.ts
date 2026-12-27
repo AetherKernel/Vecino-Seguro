@@ -1,3 +1,4 @@
+import { obtenerCategoria } from "./categorias";
 import type { PosicionCompartida } from "./circulo-vinculos";
 import { distanciaMetros } from "./geo";
 import type { Coordenada, IdCategoria, Reporte } from "./tipos";
@@ -201,6 +202,34 @@ export function evaluarAvisos(
 
   // Lo mas cercano primero: es lo que mas urge mirar.
   return avisos.sort((a, b) => a.distanciaM - b.distanciaM);
+}
+
+/** Primero las categorías urgentes; entre iguales, el más cercano a la persona y luego el más reciente. */
+export const porUrgencia = (a: AvisoCercania, b: AvisoCercania): number =>
+  Number(obtenerCategoria(b.categoria).urgente) - Number(obtenerCategoria(a.categoria).urgente) ||
+  a.distanciaM - b.distanciaM ||
+  b.creadoEn - a.creadoEn;
+
+export interface AvisosDePersona {
+  contactoId: string;
+  /** El más urgente: el que se ve siempre. */
+  principal: AvisoCercania;
+  /** Los demás, del más urgente al menos. */
+  resto: AvisoCercania[];
+}
+
+/**
+ * Los avisos juntos por persona, para que muchos a la vez no tapen el círculo (ADR-148). No quita ni
+ * retrasa ninguno. Va primero quien tiene el aviso más urgente.
+ */
+export function agruparAvisos(avisos: readonly AvisoCercania[]): AvisosDePersona[] {
+  const grupos = new Map<string, AvisosDePersona>();
+  for (const aviso of [...avisos].sort(porUrgencia)) {
+    const grupo = grupos.get(aviso.contactoId);
+    if (grupo) grupo.resto.push(aviso);
+    else grupos.set(aviso.contactoId, { contactoId: aviso.contactoId, principal: aviso, resto: [] });
+  }
+  return [...grupos.values()];
 }
 
 /** Reporte mas cercano a un contacto, para mostrar su situacion aunque no haya aviso nuevo. */

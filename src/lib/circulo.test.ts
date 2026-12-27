@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   FRESCURA_UBICACION_MS,
+  agruparAvisos,
   claveAviso,
   estadoDeContacto,
   evaluarAvisos,
   reporteMasCercano,
   telefonoParaLlamar,
   validarTelefono,
+  type AvisoCercania,
   type ContactoCirculo,
 } from "./circulo";
 import type { Reporte } from "./tipos";
@@ -207,4 +209,63 @@ describe("validar teléfono (V1-008)", () => {
       if (!r.ok) expect(r.mensaje).not.toMatch(/regex|formato|inválid/i);
     },
   );
+});
+
+describe("avisos juntos por persona (ADR-148)", () => {
+  const aviso = (over: Partial<AvisoCercania> & { reporteId: string }): AvisoCercania => ({
+    clave: claveAviso(over.contactoId ?? "c1", over.reporteId),
+    contactoId: "c1",
+    contactoNombre: "Mama",
+    contactoTelefono: "",
+    categoria: "infraestructura",
+    distanciaM: 100,
+    zonaNombre: "Cercado de Lima",
+    descripcion: "",
+    creadoEn: AHORA - 5 * MINUTO,
+    ...over,
+  });
+  const ids = (lista: readonly AvisoCercania[]) => lista.map((a) => a.reporteId);
+
+  it("una tarjeta por persona, sin perder ningún aviso", () => {
+    const todos = [
+      aviso({ reporteId: "a" }),
+      aviso({ reporteId: "b", contactoId: "c2" }),
+      aviso({ reporteId: "c" }),
+    ];
+    const grupos = agruparAvisos(todos);
+    expect(grupos.map((g) => g.contactoId)).toEqual(["c1", "c2"]);
+    expect(grupos.flatMap((g) => ids([g.principal, ...g.resto])).sort()).toEqual(["a", "b", "c"]);
+  });
+
+  it("a la vista, la categoría urgente aunque otro aviso esté más cerca", () => {
+    const [grupo] = agruparAvisos([
+      aviso({ reporteId: "poste", distanciaM: 20 }),
+      aviso({ reporteId: "sismo", categoria: "sismo_sentido", distanciaM: 10 }),
+      aviso({ reporteId: "robo", categoria: "actividad_sospechosa", distanciaM: 400 }),
+    ]);
+    expect(grupo?.principal.reporteId).toBe("robo");
+    expect(ids(grupo?.resto ?? [])).toEqual(["sismo", "poste"]);
+  });
+
+  it("entre iguales, el más cercano; a la misma distancia, el más reciente", () => {
+    const [grupo] = agruparAvisos([
+      aviso({ reporteId: "lejos", distanciaM: 300, creadoEn: AHORA }),
+      aviso({ reporteId: "viejo", distanciaM: 50, creadoEn: AHORA - 20 * MINUTO }),
+      aviso({ reporteId: "nuevo", distanciaM: 50, creadoEn: AHORA - MINUTO }),
+    ]);
+    expect(ids(grupo ? [grupo.principal, ...grupo.resto] : [])).toEqual(["nuevo", "viejo", "lejos"]);
+  });
+
+  it("va primero quien tiene el aviso más urgente, y no cambia la lista que recibe", () => {
+    const todos = [
+      aviso({ reporteId: "poste", distanciaM: 10 }),
+      aviso({ reporteId: "robo", contactoId: "c2", categoria: "actividad_sospechosa", distanciaM: 450 }),
+    ];
+    expect(agruparAvisos(todos).map((g) => g.contactoId)).toEqual(["c2", "c1"]);
+    expect(ids(todos)).toEqual(["poste", "robo"]);
+  });
+
+  it("sin avisos no hay tarjetas", () => {
+    expect(agruparAvisos([])).toEqual([]);
+  });
 });

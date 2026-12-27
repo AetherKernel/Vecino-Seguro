@@ -4318,6 +4318,53 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "José: abrir el Mapa con tu teléfono echado, abrir un aviso, girarlo y decidir si la barra a la izquierda se siente bien. Falta probarlo en un teléfono real y en Safari."
+    },
+    {
+      "id": "ADR-148",
+      "titulo": "En Círculo, los avisos van juntos por persona: a la vista el más urgente y cuántos hay detrás",
+      "fecha": "2026-12-27",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "Al aceptar una persona su código, podían salir de golpe de 7 a 10 alertas, una por cada aviso de los últimos 30 minutos, y el círculo y «Mostrar mi código» quedaban unas tres pantallas abajo (V2-112).",
+      "opciones": [
+        {
+          "nombre": "Dejar una tarjeta por aviso",
+          "descartada_porque": "Las tarjetas repiten el nombre, el teléfono y «Descartar», y entierran el resto de la pantalla."
+        },
+        {
+          "nombre": "Mostrar solo el número de avisos hasta que se despliegue",
+          "descartada_porque": "Esconde lo que puede ser urgente detrás de un toque."
+        },
+        {
+          "nombre": "Juntar los avisos en el centro de la red o limitar cuántos se generan",
+          "descartada_porque": "Perdería o retrasaría avisos y notificaciones; esto solo cambia cómo se muestran."
+        },
+        {
+          "nombre": "Elegir el que se ve solo por la distancia, como se ordenaban",
+          "descartada_porque": "Un poste sin luz a 20 m taparía una actividad sospechosa a 400 m."
+        }
+      ],
+      "decision": "Cada persona del círculo tiene una sola tarjeta. Se ve su aviso más urgente (primero las categorías marcadas como urgentes en el catálogo; entre iguales, el más cercano a esa persona y luego el más reciente), con su distancia, su teléfono y «Descartar», y cuántos avisos más hay; «Ver todos» los despliega. Va primero quien tiene el aviso más urgente. El 105, el 116 y el 106 van arriba de las tarjetas. Los avisos, sus notificaciones y el total del rótulo no cambian. Un toque doble en «Descartar» descarta solo uno.",
+      "consecuencias": [
+        "Para leer los demás avisos de una persona hace falta un toque en «Ver todos».",
+        "Un sismo sentido o un cable colgando no salen por delante de una actividad sospechosa, porque el catálogo no los marca como urgentes.",
+        "Al descartar el que se ve, el siguiente puede ser menos urgente que el de otra persona y las tarjetas cambian de orden.",
+        "Con letra al 200 % en una pantalla chica, los tres números empujan la primera tarjeta más abajo."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: se vuelve a dibujar una tarjeta por aviso; no cambia ningún dato guardado.",
+      "criterios_rubrica": [
+        "ux",
+        "problema"
+      ],
+      "evidencia": [
+        "src/lib/circulo.ts",
+        "src/lib/circulo.test.ts",
+        "src/components/circulo/PanelCirculo.tsx",
+        "src/components/circulo/avisos-juntos.test.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "José: acepta tu propio código entre dos cuentas de prueba con varios avisos recientes y decide si el aviso que queda a la vista es el que querrías ver primero (hoy manda la categoría sobre la distancia) y si los tres números deben ir arriba de las tarjetas."
     }
   ]
 }
