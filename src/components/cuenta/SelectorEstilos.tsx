@@ -34,7 +34,11 @@ export function SelectorEstilos() {
       {/* Un `fieldset` no se encoge solo: sin esto ensancha la página con letra grande (V2-078). */}
       <fieldset className="min-w-0">
         <legend className="sr-only">Estilo de la app</legend>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,8.5rem),1fr))] gap-2">
+        {/*
+          La muestra necesita 10rem para que «Infraestructura» se lea entera (V2-111): desde 360 px, cada columna
+          mide eso o más.
+        */}
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,8.5rem),1fr))] gap-2 min-[22.5rem]:grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))]">
           {estilos.map((e) => {
             const marcado = e.id === activo.id;
             return (

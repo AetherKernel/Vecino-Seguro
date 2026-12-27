@@ -821,3 +821,11 @@ describe("QA sobre 49723ab (V2-109)", () => {
     expect(mapa).toMatch(/<\/h2>\s*\{\/\*[^*]*\*\/\}\s*<AccesoRapido \/>\s*<\/div>\s*\{reportes\.some\(\(r\) => r\.esSemilla\)/);
   });
 });
+
+describe("QA sobre 49723ab (V2-111)", () => {
+  it("desde 360 px cada muestra de estilo mide al menos 10rem: con menos, «Infraestructura» se corta", () => {
+    expect(leer("./cuenta/SelectorEstilos.tsx")).toContain(
+      "min-[22.5rem]:grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))]",
+    );
+  });
+});
