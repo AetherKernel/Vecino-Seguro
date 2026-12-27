@@ -307,7 +307,7 @@ export function Contenido({
         {reporte.descripcion ? (
           <p
             className={`text-base leading-relaxed text-texto ${
-              onVerTodo ? "line-clamp-2 [@media(min-height:740px)]:line-clamp-4" : ""
+              onVerTodo ? "line-clamp-2 [@media(min-height:46.25em)]:line-clamp-4" : ""
             }`}
           >
             {reporte.descripcion}

@@ -34,9 +34,9 @@ describe("la ficha a media altura en el teléfono (mejora 2, ADR-151)", () => {
     const arriba = hoja.indexOf('<section aria-label="Si es urgente, llama">');
     expect(arriba).toBeGreaterThan(hoja.indexOf("{reporte.descripcion}"));
     expect(arriba).toBeLessThan(hoja.indexOf('"Ver todo el aviso"'));
-    expect(hoja).toContain('onVerTodo ? "line-clamp-2 [@media(min-height:740px)]:line-clamp-4" : ""');
+    expect(hoja).toContain('onVerTodo ? "line-clamp-2 [@media(min-height:46.25em)]:line-clamp-4" : ""');
     // Con la letra grande no cabrían: se abre entera.
-    expect(CABE_MEDIA_HOJA).toMatch(/\(min-height: 31\.3125em\)/);
+    expect(CABE_MEDIA_HOJA).toMatch(/\(min-height: 32em\)/);
   });
 
   it("solo donde hay un mapa encima: en Cuenta y con el mapa caído se abre entera", () => {

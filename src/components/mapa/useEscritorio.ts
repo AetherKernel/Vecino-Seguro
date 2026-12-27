@@ -19,7 +19,7 @@ export const APRETADO = `${APAISADO} and (max-height: 20em)`;
  * Con menos alto, media hoja no deja ver ni la descripción: sube entera, como antes (ADR-151). También en `em`: con
  * la letra al doble hace falta el doble de alto.
  */
-export const CABE_MEDIA_HOJA = "(min-height: 501px) and (min-height: 31.3125em)";
+export const CABE_MEDIA_HOJA = "(min-height: 501px) and (min-height: 32em)";
 
 /**
  * Si el detalle se abre en el panel o en la hoja. Solo para eso: la disposición la decide el CSS,
