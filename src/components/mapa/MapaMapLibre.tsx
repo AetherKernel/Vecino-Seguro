@@ -329,6 +329,7 @@ export default function MapaMapLibre({
   intento,
   onMover,
   onSeleccionar,
+  onGrupo,
   onVista,
   onFallo,
   onListo,
@@ -420,6 +421,7 @@ export default function MapaMapLibre({
         datos={datos as unknown as GeoJSON.FeatureCollection<GeoJSON.Point>}
         colores={coloresCapa}
         onAvisoClick={onSeleccionar}
+        onGrupoClick={onGrupo}
         opacidad={opacidad}
       />
       <AnimatePresence>

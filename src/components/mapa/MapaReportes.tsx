@@ -57,6 +57,7 @@ import { AVISOS_POR_PARTE, SISMOS_POR_PARTE } from "@/lib/mapa/partes";
 import { urlEstiloMapa } from "@/lib/mapa/estilo";
 import { cargarMapLibre } from "@/lib/mapa/biblioteca";
 import { abiertoDesdeElMapa, idDeEnlace } from "@/lib/mapa/enlace";
+import { avisosDeEsquina, esquinaComun } from "@/lib/mapa/esquina";
 import { precalentarEstilo } from "@/lib/mapa/precarga";
 import { textoFalloMapa, textoSinAvisos } from "@/lib/mapa/textos";
 import { soportaWebGL2 } from "@/lib/mapa/webgl";
@@ -66,6 +67,7 @@ import { AvisoPerdido } from "./AvisoPerdido";
 import { AvisoUbicacion } from "./AvisoUbicacion";
 import { BotonTrafico } from "./BotonTrafico";
 import { EstadoVacio } from "./EstadoVacio";
+import { ListaDeEsquina } from "./ListaDeEsquina";
 import { ListaPorPartes } from "./ListaPorPartes";
 import type { ContactoEnMapa, PropsMapa } from "./tipos";
 import { useAnclaAlGirar } from "./useAnclaAlGirar";
@@ -218,6 +220,8 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const [porAbrir, setPorAbrir] = useState<string | null>(null);
   /** El enlace pedía un aviso que ya no está. */
   const [perdido, setPerdido] = useState(false);
+  /** La esquina cuyos avisos se muestran en una lista corta, sobre el mapa. */
+  const [esquina, setEsquina] = useState<string | null>(null);
   /** El aviso de la fila que se señala con el ratón o el teclado: el mapa le pone un anillo. */
   const [senalado, setSenalado] = useState<string | null>(null);
   /** Qué lista se ve. Los sismos tienen la suya: debajo de los avisos no se llegaba (V2-056). */
@@ -460,6 +464,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     setIntento((n) => n + 1);
     setSeleccionado(null);
     setPorAbrir(null);
+    setEsquina(null);
     if (posicionUsuario) {
       irAMi(posicionUsuario);
       return;
@@ -505,6 +510,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     setSeleccionado(id);
     setPorAbrir(null);
     setPerdido(false);
+    setEsquina(null);
     setSenalado(null);
     // Al cerrarlo, el mapa se queda donde está el aviso, que sigue marcado (ADR-145).
     const aviso = losReportes.current.find((r) => r.id === id);
@@ -534,12 +540,28 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     }
   }, [abrirAviso, cargando, filtro, porAbrir, rango, reportes, sinLista]);
 
+  const enEsquina = useMemo(() => avisosDeEsquina(visibles, esquina), [esquina, visibles]);
+  /** Un grupo de una sola esquina no se separa acercándose: se muestran sus avisos. */
+  const abrirGrupo = (ids: string[]) => {
+    const comun = esquinaComun(visibles, ids);
+    if (comun === null) return false;
+    // Van en el mismo sitio.
+    setAyudaBloqueo(false);
+    setEsquina(comun);
+    return true;
+  };
+  const cerrarEsquina = useCallback(() => {
+    recuadro.current?.focus({ preventScroll: true });
+    setEsquina(null);
+  }, []);
+
   /** El buscador lleva el mapa al distrito elegido, con el mismo vuelo que «Mi ubicación». */
   const irADistrito = useCallback((distrito: string, centroDistrito: Coordenada) => {
     pendiente.current = false;
     setIntento((n) => n + 1);
     setSeleccionado(null);
     setPorAbrir(null);
+    setEsquina(null);
     setBuscado(distrito);
     setVista({ centro: centroDistrito, zoom: ZOOM_DISTRITO });
     setReferencia({ de: "distrito", nombre: distrito });
@@ -569,6 +591,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     pendiente.current = false;
     setSeleccionado(null);
     setPorAbrir(null);
+    setEsquina(null);
     setBuscado(null);
     setDatosEncuadre({ usuario: posicionUsuario, avisos: reportes });
     setLibre(medirLibre());
@@ -653,10 +676,12 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                 onMover: (c: Coordenada, z: number, porUsuario?: boolean) => {
                   // Un vuelo o salto de la propia pantalla no cuenta como «la persona movió el mapa».
                   if (porUsuario !== false) setVista({ centro: c, zoom: z });
+                  if (porUsuario === true) setEsquina(null);
                   // Leaflet solo lo sabe al arrastrar; su cambio de zoom puede ser un vuelo propio.
                   if (porUsuario === true) pendiente.current = false;
                 },
                 onSeleccionar: abrirAviso,
+                onGrupo: abrirGrupo,
                 onVista: setNadaAqui,
               };
               return motor === "maplibre" ? (
@@ -751,6 +776,10 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           </button>
 
           {!falloBase ? avisoUbicacion : null}
+
+          {esquina !== null && enEsquina.length > 0 && !avisoUbicacion ? (
+            <ListaDeEsquina clave={esquina} avisos={enEsquina} onAbrir={abrirAviso} onCerrar={cerrarEsquina} />
+          ) : null}
 
           {/*
             Ocupa el sitio del chip de ubicación mientras no queda nada a la vista: arriba chocaba con los filtros y

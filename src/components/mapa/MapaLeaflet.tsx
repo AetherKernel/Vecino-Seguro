@@ -3,7 +3,7 @@
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { AnimatePresence } from "motion/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Circle,
@@ -24,9 +24,10 @@ import { posicionesParaMapa } from "@/lib/geo";
 import { sinAvisosALaVista } from "@/lib/mapa/a-la-vista";
 import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
 import { opacidadDeLosDemas, RADIO_APROXIMADO_M } from "@/lib/mapa/elegido";
+import { claveDeEsquina } from "@/lib/mapa/esquina";
 import { svgDeCategoria } from "@/lib/mapa/marcas";
 import { LADO_ANILLO, svgDeUbicacion } from "@/lib/mapa/ubicacion";
-import type { Coordenada, IdCategoria } from "@/lib/tipos";
+import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 import type { PropsMapa } from "./tipos";
 
 /**
@@ -57,6 +58,11 @@ const ICONO_USUARIO = L.divIcon({
   iconSize: [LADO_ANILLO, LADO_ANILLO],
   iconAnchor: [LADO_ANILLO / 2, LADO_ANILLO / 2],
 });
+
+/** Desde aquí los avisos de una misma esquina se ven y se tocan por separado: un nivel más que en el mapa completo. */
+const ZOOM_SUELTOS = 18;
+
+const mismaEsquina = (a: Reporte, b: Reporte) => claveDeEsquina(a.coordenada) === claveDeEsquina(b.coordenada);
 
 /** Contacto del Círculo, con el mismo marcador que el mapa completo. */
 function iconoContacto(nombre: string, enRiesgo: boolean): L.DivIcon {
@@ -222,8 +228,10 @@ export default function MapaLeaflet({
   intento,
   onMover,
   onSeleccionar,
+  onGrupo,
   onVista,
 }: PropsMapa) {
+  const mapa = useRef<L.Map>(null);
   const marcadores = useMemo(() => {
     const posiciones = posicionesParaMapa(reportes);
     return reportes.map((reporte) => ({
@@ -242,6 +250,7 @@ export default function MapaLeaflet({
 
   return (
     <MapContainer
+      ref={mapa}
       center={[centro.lat, centro.lng]}
       zoom={zoom}
       zoomControl={false}
@@ -269,7 +278,14 @@ export default function MapaLeaflet({
           position={[posicion.lat, posicion.lng]}
           icon={icono}
           title={`${obtenerCategoria(reporte.categoria).nombre} en ${reporte.zonaNombre}`}
-          eventHandlers={{ click: () => onSeleccionar(reporte.id) }}
+          eventHandlers={{
+            // Este mapa no agrupa: de lejos, los de una esquina están uno encima de otro y solo se alcanza el último.
+            click: () => {
+              const sueltos = (mapa.current?.getZoom() ?? 0) >= ZOOM_SUELTOS;
+              const vecinos = sueltos ? [] : reportes.filter((r) => mismaEsquina(r, reporte)).map((r) => r.id);
+              if (!onGrupo(vecinos)) onSeleccionar(reporte.id);
+            },
+          }}
           opacity={seleccionado === null || seleccionado === reporte.id ? 1 : demas}
         />
       ))}

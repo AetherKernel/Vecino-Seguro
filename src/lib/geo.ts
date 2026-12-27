@@ -74,6 +74,9 @@ export function distanciaMetros(a: Coordenada, b: Coordenada): number {
  * avisos de una misma manzana caen en el mismo punto y el de arriba taparia a los demas:
  * a los repetidos se les reparte en un circulo de ~20 m, menos que el propio redondeo, solo
  * para poder tocarlos. No cambia lo que se guarda ni lo que se envia.
+ *
+ * Con muchos en la misma esquina el circulo crece lo justo para que, donde el mapa deja de agruparlos (zoom 17),
+ * dos vecinos queden a 28 px o mas, sin pasar nunca de lo que ya abarca el redondeo.
  */
 export function posicionesParaMapa<T extends { id: string; coordenada: Coordenada }>(
   avisos: readonly T[],
@@ -87,9 +90,14 @@ export function posicionesParaMapa<T extends { id: string; coordenada: Coordenad
   }
 
   const RADIO_GRADOS = 0.0002;
+  const RADIO_MAXIMO_GRADOS = 0.0007;
+  /** 28 px en el zoom 17 de MapLibre, donde el mundo mide 512 · 2^17 px. */
+  const SEPARACION_GRADOS = (28 * 360) / (512 * 2 ** 17);
   const posiciones = new Map<string, Coordenada>();
   for (const grupo of grupos.values()) {
     const ordenado = [...grupo].sort((a, b) => a.id.localeCompare(b.id));
+    const justo = SEPARACION_GRADOS / (2 * Math.sin(Math.PI / Math.max(2, ordenado.length)));
+    const radio = Math.min(Math.max(RADIO_GRADOS, justo), RADIO_MAXIMO_GRADOS);
     ordenado.forEach((aviso, i) => {
       if (ordenado.length === 1) {
         posiciones.set(aviso.id, aviso.coordenada);
@@ -97,8 +105,8 @@ export function posicionesParaMapa<T extends { id: string; coordenada: Coordenad
       }
       const angulo = (2 * Math.PI * i) / ordenado.length;
       posiciones.set(aviso.id, {
-        lat: aviso.coordenada.lat + RADIO_GRADOS * Math.sin(angulo),
-        lng: aviso.coordenada.lng + RADIO_GRADOS * Math.cos(angulo),
+        lat: aviso.coordenada.lat + radio * Math.sin(angulo),
+        lng: aviso.coordenada.lng + radio * Math.cos(angulo),
       });
     });
   }
