@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**101 decisiones registradas · 56 esperan validacion humana**
+**102 decisiones registradas · 57 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -66,6 +66,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-144 | La repetición del toque que abre, cambia o cierra un aviso no activa nada: 500 ms y 24 px | José: tocar dos veces seguidas varios avisos en un teléfono real y comprobar que la ficha queda abierta y que el 105 responde. |
 | ADR-145 | El Mapa deja ver dónde fue un aviso y recuerda lo que se estaba mirando | José: en un teléfono real, abrir un aviso de la lista, tocar «Ver en el mapa» y comprobar que el punto se ve. Después ir a Inicio y volver: el Mapa debe seguir igual. Decidir si conviene que, al cerrar un aviso, el mapa se quede ahí. |
 | ADR-146 | La lista del Mapa empieza por lo más cercano y dice cómo está ordenada | José: tocar «Mi ubicación» en el Mapa y mirar si el orden y las distancias tienen sentido en tu zona. Decidir si conviene que lo cercano vaya antes que lo reciente. |
+| ADR-147 | Con el teléfono echado, el Mapa pone la barra a la izquierda y la lista o la ficha a la derecha | José: abrir el Mapa con tu teléfono echado, abrir un aviso, girarlo y decidir si la barra a la izquierda se siente bien. Falta probarlo en un teléfono real y en Safari. |
 
 ## Indice
 
@@ -172,6 +173,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-144](#adr-144) | La repetición del toque que abre, cambia o cierra un aviso no activa nada: 500 ms y 24 px | IA | propuesta | alta | Producto y UX |
 | [ADR-145](#adr-145) | El Mapa deja ver dónde fue un aviso y recuerda lo que se estaba mirando | IA | propuesta | alta | Producto y UX |
 | [ADR-146](#adr-146) | La lista del Mapa empieza por lo más cercano y dice cómo está ordenada | IA | propuesta | alta | Producto y UX |
+| [ADR-147](#adr-147) | Con el teléfono echado, el Mapa pone la barra a la izquierda y la lista o la ficha a la derecha | IA | propuesta | alta | Producto y UX |
 
 ---
 
@@ -3434,3 +3436,35 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/mapa/orden.ts`, `src/lib/mapa/orden.test.ts`, `src/lib/mapa/memoria.ts`, `src/components/mapa/MapaReportes.tsx`
 
 > **Necesita decision humana:** José: tocar «Mi ubicación» en el Mapa y mirar si el orden y las distancias tienen sentido en tu zona. Decidir si conviene que lo cercano vaya antes que lo reciente.
+
+---
+
+## ADR-147
+
+### Con el teléfono echado, el Mapa pone la barra a la izquierda y la lista o la ficha a la derecha
+
+`2026-12-27` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Con el teléfono echado, el encabezado, el buscador y la barra de abajo dejaban el mapa en el 14 % de la pantalla a 740×360. El círculo de «Reportar» tapaba el botón de ubicación, con letra al 200 % los filtros tapaban «+» y, con el mapa caído, el 105, el 116 y el 106 quedaban debajo de la barra (V2-095, V2-099, V2-104 y V2-105).
+
+**Alternativas descartadas.**
+
+- *Arreglar cada fallo por separado y dejar la disposición* — Los cuatro salen de la misma falta de alto: el mapa seguía en el 14 % y el siguiente control que se agregue volvería a chocar.
+- *Barra lateral también en Inicio, Reportar, Círculo y Cuenta* — Esas pantallas se leen bajando y ya se decidió que echadas conservan la barra de abajo (V2-062).
+- *Que la lista tenga su propio desplazamiento, como en escritorio* — Con 360 px de alto el encabezado y el buscador no le dejarían sitio, y con letra grande nada.
+
+**Decision.** Entre 600 y 1023 px de ancho, apaisado y con menos de 480 px de alto, el Mapa muestra la barra angosta a la izquierda, el mapa a todo el alto en el centro y, a la derecha, el buscador y la lista; la ficha se abre sobre esa columna en vez de subir como hoja. El mapa queda quieto y la página baja la lista. Las demás pantallas no cambian. Al girar el teléfono, la lista vuelve a la fila que se estaba leyendo.
+
+**Consecuencias.**
+
+- La barra cambia de sitio al pasar del Mapa a otra pantalla con el teléfono echado.
+- En la columna del mapa angosta (menos de 45rem de pantalla) no sale el chip «Ver mi ubicación»; queda el botón redondo.
+- Ver un aviso en el mapa pasa a costar un toque.
+
+**Costo de revertir.** Bajo: se quita la variante «apaisado» y sus clases; no hay datos guardados.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `src/app/globals.css`, `src/components/mapa/MapaReportes.tsx`, `src/components/navegacion/BarraPestanas.tsx`, `src/components/mapa/useEscritorio.ts`, `src/lib/mapa/ancla.test.ts`, `src/components/mapa/apaisado.test.ts`
+
+> **Necesita decision humana:** José: abrir el Mapa con tu teléfono echado, abrir un aviso, girarlo y decidir si la barra a la izquierda se siente bien. Falta probarlo en un teléfono real y en Safari.

@@ -11,6 +11,9 @@
 /* `lateral:` pide ancho y también alto, para no dar la barra lateral a un celular en horizontal (V2-062).
    Desde 64rem no mira el alto: ahí el mapa va en dos columnas y una barra abajo lo taparía. */
 @custom-variant lateral (@media (min-width: 48rem) and (min-height: 30rem), @media (min-width: 64rem));
+/* Teléfono echado (ADR-147): en el Mapa, la barra a la izquierda, el mapa al centro y la lista a la derecha. En px:
+   con letra grande un límite en rem no cambiaría con la pantalla. Es la misma consulta que `useEscritorio`. */
+@custom-variant apaisado (@media (orientation: landscape) and (max-height: 479px) and (min-width: 600px) and (max-width: 1023px));
 
 @theme {
   /* Asfalto, el estilo de fábrica (ADR-126): los mismos valores que src/data/estilos.json.
@@ -732,6 +735,17 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   outline-offset: -2px;
 }
 
+/* La tira que sigue más allá del borde se difumina por ese lado: se nota que hay más (V2-106). */
+[data-mas="derecha"] {
+  mask-image: linear-gradient(to left, transparent, #000 2.5rem);
+}
+[data-mas="izquierda"] {
+  mask-image: linear-gradient(to right, transparent, #000 2.5rem);
+}
+[data-mas="ambos"] {
+  mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+}
+
 /* Controles sobre el mapa (ADR-118): el mapa es una imagen cualquiera, no un fondo del estilo,
    asi que un tinte translucido encima no tiene contraste garantizado. Estos chips ponen la
    superficie del estilo OPACA por debajo y el tinte encima: es exactamente el par «acento sobre
@@ -775,6 +789,11 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 :root[data-contraste="alto"] .toque[class*="bg-superficie"]:not([class*="border"]) {
   border: 1px solid var(--color-borde);
 }
+/* Quien solo lleva esa superficie al pasar el ratón (`hover:bg-superficie-alta`) no es un botón con fondo: sin esto
+   el recuadro lo llevaban las pestañas sin elegir y no la elegida (V2-102). */
+:root[data-contraste="alto"] .toque[class*="hover:bg-superficie"]:not([class^="bg-superficie"], [class*=" bg-superficie"], [class*="border"]) {
+  border: 0;
+}
 
 /* Si el mapa no carga, la tarjeta que lo dice manda en el alto: mapa y tarjeta comparten celda.
    Va fuera de las capas para ganarle al alto fijo del recuadro. */
@@ -807,6 +826,24 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 @media (min-width: 48rem) {
   .recuadro-mapa:has([data-fallo-mapa]) {
     min-height: 58dvh;
+  }
+}
+/* Echado, la columna mide lo que la pantalla: lo que no entra de la tarjeta se alcanza deslizando dentro (V2-105). */
+@media (orientation: landscape) and (max-height: 479px) and (min-width: 600px) and (max-width: 1023px) {
+  .recuadro-mapa:has([data-fallo-mapa]) {
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+  }
+}
+/* Con la columna del mapa angosta (o la letra grande: por eso en rem) el chip no entra entre los créditos y los
+   controles. El botón redondo hace lo mismo; el aviso de ubicación aproximada, que no es un botón, va más arriba. */
+@media (orientation: landscape) and (max-height: 479px) and (min-width: 600px) and (max-width: 45rem) {
+  .recuadro-mapa button.chip-ubicacion {
+    display: none;
+  }
+  .recuadro-mapa p.chip-ubicacion {
+    bottom: 96px;
   }
 }
 

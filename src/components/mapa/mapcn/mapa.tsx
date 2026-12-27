@@ -34,6 +34,7 @@ import { Icono } from "@/components/ui/Icono";
 import { cargarMapLibre, type BibliotecaMapa } from "@/lib/mapa/biblioteca";
 import { observarAtribucion } from "@/lib/mapa/atribucion-dom";
 import { controlesEnFila } from "@/lib/mapa/controles";
+import { pausarDobleToque } from "@/lib/mapa/doble-toque";
 import {
   imagenDeCategoria,
   imagenDeGrupo,
@@ -552,16 +553,18 @@ export function CapaAgrupada({ datos, colores, onAvisoClick }: PropsCapaAgrupada
     const r = crearRelevo(mapa, d);
     relevo.current = r;
 
+    const dobleToque = pausarDobleToque(mapa, mapa.getContainer());
     // Un solo escucha para todo el mapa: atado a la capa de puntos, MapLibre solo avisa si se
     // toca el círculo dibujado, y el margen de toque no servía de nada.
     const alTocar = (e: MapLibreGL.MapMouseEvent) => {
       const grupo = mapa.queryRenderedFeatures(e.point, { layers: [`${r.visto()}-grupos`] })[0];
-      if (grupo) abrirGrupo(grupo);
+      if (grupo) abrirGrupo(grupo, e);
       else abrirPunto(e);
     };
-    const abrirGrupo = (f: MapLibreGL.MapGeoJSONFeature) => {
+    const abrirGrupo = (f: MapLibreGL.MapGeoJSONFeature, e: MapLibreGL.MapMouseEvent) => {
       const grupoId = f.properties?.cluster_id as number | undefined;
       if (grupoId === undefined) return;
+      dobleToque.pausar(e.originalEvent);
       const fuente = mapa.getSource(f.source) as MapLibreGL.GeoJSONSource;
       const centro = (f.geometry as GeoJSON.Point).coordinates as [number, number];
       void fuente.getClusterExpansionZoom(grupoId).then((z) => {
@@ -581,7 +584,9 @@ export function CapaAgrupada({ datos, colores, onAvisoClick }: PropsCapaAgrupada
         (p) => mapa.project((p.geometry as GeoJSON.Point).coordinates as [number, number]),
       );
       const avisoId = f?.properties?.id as string | undefined;
-      if (avisoId) alClick.current(avisoId);
+      if (!avisoId) return;
+      dobleToque.pausar(e.originalEvent);
+      alClick.current(avisoId);
     };
     const manito = () => void (mapa.getCanvas().style.cursor = "pointer");
     const flecha = () => void (mapa.getCanvas().style.cursor = "");
@@ -591,6 +596,7 @@ export function CapaAgrupada({ datos, colores, onAvisoClick }: PropsCapaAgrupada
 
     return () => {
       r.soltar();
+      dobleToque.soltar();
       mapa.off("click", alTocar);
       mapa.off("mouseenter", CAPAS_TOCABLES, manito);
       mapa.off("mouseleave", CAPAS_TOCABLES, flecha);
