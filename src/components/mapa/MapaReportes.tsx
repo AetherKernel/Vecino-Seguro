@@ -408,6 +408,9 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
 
   const zoom = detalle ? ZOOM_AVISO : (vista?.zoom ?? inicial.zoom);
 
+  /** Lo que dice el buscador: el distrito buscado, mientras el mapa no haya ido a «Mi ubicación» (V2-110). */
+  const [buscado, setBuscado] = useState<string | null>(null);
+  const olvidarBuscado = useCallback(() => setBuscado(null), []);
   /** Pidió ver su ubicación y todavía no se conoce: el mapa va a ella en cuanto llegue. */
   const pendiente = useRef(false);
   const irAMi = useCallback((punto: Coordenada) => {
@@ -416,6 +419,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     setVista({ centro: punto, zoom: zoomParaMargen(precisionM, punto.lat, lado) });
     setReferencia(desdeTi(punto, precisionM));
     setOrden("cerca");
+    setBuscado(null);
   }, [precisionM]);
   const ubicarme = () => {
     // Si ya se conoce la posicion, centrar. Si no, pedir el permiso — que exige
@@ -476,6 +480,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     pendiente.current = false;
     setIntento((n) => n + 1);
     setSeleccionado(null);
+    setBuscado(distrito);
     setVista({ centro: centroDistrito, zoom: ZOOM_DISTRITO });
     setReferencia({ de: "distrito", nombre: distrito });
     setOrden("cerca");
@@ -492,7 +497,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
       >
         {encabezado}
         <div className="px-4 pb-3">
-          <Buscador onElegir={irADistrito} />
+          <Buscador elegido={buscado} onElegir={irADistrito} onBorrar={olvidarBuscado} />
         </div>
         {/* El mapa se dibuja en un canvas: los avisos, completos, están en la lista (V2-014). */}
         <a
