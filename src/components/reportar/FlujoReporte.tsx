@@ -785,7 +785,7 @@ export function FlujoReporte() {
       // Un fallo de red se puede reintentar; un limite anti-Sybil dura minutos, asi que
       // ahi prometer un reintento seria mentir. Lo que sirve en ambos casos es no perder
       // el borrador: volver al paso 2 conserva foto, texto y ubicacion.
-      const esFalloTecnico = ["error", "error_interno", "sin_conexion"].includes(resultado.codigo);
+      const esFalloTecnico = ["error", "error_interno", "servicio_ocupado", "sin_conexion"].includes(resultado.codigo);
       const esLimite = ["limite_horario", "zona_en_espera", "limite_tasa"].includes(
         resultado.codigo,
       );

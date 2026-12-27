@@ -1,6 +1,6 @@
 # 03 · Base de datos
 
-> Actualizado: 2026-12-24
+> Actualizado: 2026-12-27
 
 ## Motor y migraciones
 
@@ -10,8 +10,10 @@ en local se usa `docker compose` o un Postgres propio.
 
 Conexión (ADR-124): la API no usa nada que dependa de la sesión de Postgres (candados de sesión, `SET`, `LISTEN`), así
 que funciona detrás de PgBouncer en modo transacción. Migrar y sembrar usan la dirección directa y rechazan la agrupada
-de Neon (`backend/src/db/conexion-directa.ts`). Pool: 10 conexiones en el contenedor; 4 por instancia, con 10 s de
-espera máxima, en funciones (`POOL_FUNCIONES`).
+de Neon (`backend/src/db/conexion-directa.ts`). Pool en el contenedor (`POOL_CONTENEDOR`, ADR-153): 5
+conexiones por instancia, 3 s de espera por una libre y 5 s por consulta. `db-g1-small` admite 50 y 3 son de superusuarios;
+al desplegar conviven dos revisiones, así que el tope de instancias (4 en Terraform, 3 en `prod`) lo comprueba
+`backend/src/conexiones.test.ts`. En funciones (`POOL_FUNCIONES`): 4 por instancia, con 10 s de espera máxima.
 
 Pruebas de integración: con `DATABASE_URL_PRUEBAS` (local y CI) o, contra una rama temporal de Neon,
 `backend/scripts/pruebas-bd.mjs`. `exigirBaseDePruebas` rechaza la base de Ensayo.

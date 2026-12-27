@@ -44,13 +44,13 @@ variable "min_instancias" {
 }
 
 variable "max_instancias" {
-  description = "Tope de instancias: es el limite de gasto real de Cloud Run. Mantenerlo bajo."
+  description = "Tope de instancias: limita el gasto de Cloud Run y las conexiones a la base (ADR-153)."
   type        = number
   default     = 2
 
   validation {
-    condition     = var.max_instancias >= 1 && var.max_instancias <= 5
-    error_message = "max_instancias debe estar entre 1 y 5 durante el trial."
+    condition     = var.max_instancias >= 1 && var.max_instancias <= 4
+    error_message = "max_instancias debe estar entre 1 y 4: al desplegar se duplican, y db-g1-small admite 50 conexiones (ADR-153)."
   }
 }
 

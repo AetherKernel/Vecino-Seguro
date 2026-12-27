@@ -4465,6 +4465,57 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "José: confirmar que al publicar el paso 8 los vecinos deben seguir viendo la alarma de sismos de Inicio, aunque los avisos compartidos se enciendan después."
+    },
+    {
+      "id": "ADR-153",
+      "titulo": "Cinco conexiones por instancia, y lo que el servidor no alcanza a atender recibe enseguida un mensaje claro",
+      "fecha": "2026-12-27",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "La base de producción (db-g1-small) admite 50 conexiones y PostgreSQL reserva 3 para superusuarios. El servicio abría hasta 10 por instancia y, al desplegar, conviven dos revisiones de hasta 3 instancias: 60. En una prueba local con ese límite, dos versiones solapadas ya recibían rechazos de la base (53300) con 2000 teléfonos, y el vecino leía «Algo salió mal». Además, si miles de vecinos abren la app a la vez, por ejemplo tras un sismo, más de la mitad de las peticiones pasaba 10 segundos en cola y la app culpaba a la conexión del vecino.",
+      "opciones": [
+        {
+          "nombre": "Subir max_connections en Cloud SQL",
+          "descartada_porque": "El cuello de botella es el procesador de la base, no las conexiones: con más conexiones respondía igual o más lento, y cada una gasta memoria de una base de 1,7 GB."
+        },
+        {
+          "nombre": "Pasar a una base con procesador propio",
+          "descartada_porque": "Admite 100 conexiones, pero cuesta más cada mes y sin límites de espera el mismo problema vuelve con más vecinos. Queda como el paso siguiente si el uso real lo pide."
+        },
+        {
+          "nombre": "Un agrupador de conexiones (PgBouncer) delante de la base",
+          "descartada_porque": "Es otra pieza que pagar y vigilar para un máximo de seis instancias."
+        },
+        {
+          "nombre": "Solo bajar las conexiones por instancia",
+          "descartada_porque": "Evita el rechazo de la base, pero deja la cola de 10 segundos sin explicación."
+        }
+      ],
+      "decision": "Cada instancia abre como máximo 5 conexiones, espera 3 s por una libre y corta a los 5 s una consulta o una transacción detenida. Terraform acepta hasta 4 instancias, y una prueba comprueba que dos revisiones completas quepan en 47 conexiones. Cada instancia atiende 100 peticiones a la vez y responde a las demás, sin tocar la base, 503 servicio_ocupado: «Hay muchos vecinos conectados a la vez. Intenta de nuevo en un momento.»; lo mismo cuando la base no da abasto. Cloud Run deja entrar 250 por instancia para que ese mensaje lo dé la API y no una cola de Google. Los sismos se entregan siempre, porque salen de la memoria. La app distingue «la red de vecinos tarda» de «revisa tu conexión».",
+      "consecuencias": [
+        "Con el servicio lleno, parte de los avisos y ubicaciones del Círculo no se actualiza hasta la siguiente consulta (de 20 a 60 segundos).",
+        "Publicar también puede recibir ese mensaje; el borrador se conserva y se puede reintentar.",
+        "Mientras el servicio está lleno, las consultas de sismos no gastan cupo por IP.",
+        "Una consulta que tarde más de 5 segundos se cancela. Las migraciones no usan este límite.",
+        "La cantidad de vecinos que aguanta la base real es una estimación hasta medirla en Google Cloud."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: son cuatro valores y un control en la API; no cambia datos guardados.",
+      "criterios_rubrica": [
+        "tecnica",
+        "problema"
+      ],
+      "evidencia": [
+        "backend/src/conexiones.test.ts",
+        "backend/src/db/postgres.ts",
+        "backend/src/config.ts",
+        "backend/src/app.ts",
+        "infra/terraform/main.tf",
+        "infra/terraform/variables.tf",
+        "src/lib/registro/api.test.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "José: decidir si te parece bien que, con el servicio lleno, la app pida reintentar en vez de dejar esperando, y si el texto se entiende. Al abrir al público, mirar en Cloud Run cuántas respuestas 503 salen: si son frecuentes en días normales, toca una base con procesador propio."
     }
   ]
 }

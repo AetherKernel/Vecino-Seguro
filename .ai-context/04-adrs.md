@@ -157,3 +157,6 @@ El Mapa ayuda a volver a los avisos, cada grupo dice qué hay dentro y el aviso 
 
 ## ADR-152
 Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en cada teléfono (propuesta).
+
+## ADR-153
+Cinco conexiones por instancia, y lo que el servidor no alcanza a atender recibe enseguida un mensaje claro (propuesta).

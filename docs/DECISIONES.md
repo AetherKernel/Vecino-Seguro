@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**105 decisiones registradas · 60 esperan validacion humana**
+**106 decisiones registradas · 61 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -70,6 +70,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-148 | En Círculo, los avisos van juntos por persona: a la vista el más urgente y cuántos hay detrás | José: acepta tu propio código entre dos cuentas de prueba con varios avisos recientes y decide si el aviso que queda a la vista es el que querrías ver primero (hoy manda la categoría sobre la distancia) y si los tres números deben ir arriba de las tarjetas. |
 | ADR-149 | El Mapa ayuda a volver a los avisos, cada grupo dice qué hay dentro y el aviso abierto se muestra como un lugar aproximado | José: en Ensayo y con tu teléfono, decidir si los iconos dentro de cada grupo se entienden, si el anillo de tu ubicación no resulta demasiado grande, si atenuar los demás avisos y el círculo de 80 m ayudan o estorban, y si tocar «Mapa» debe devolver el primer encuadre. Falta probarlo en un teléfono real, en Safari y con lector de pantalla. |
 | ADR-152 | Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en cada teléfono | José: confirmar que al publicar el paso 8 los vecinos deben seguir viendo la alarma de sismos de Inicio, aunque los avisos compartidos se enciendan después. |
+| ADR-153 | Cinco conexiones por instancia, y lo que el servidor no alcanza a atender recibe enseguida un mensaje claro | José: decidir si te parece bien que, con el servicio lleno, la app pida reintentar en vez de dejar esperando, y si el texto se entiende. Al abrir al público, mirar en Cloud Run cuántas respuestas 503 salen: si son frecuentes en días normales, toca una base con procesador propio. |
 
 ## Indice
 
@@ -180,6 +181,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-148](#adr-148) | En Círculo, los avisos van juntos por persona: a la vista el más urgente y cuántos hay detrás | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-149](#adr-149) | El Mapa ayuda a volver a los avisos, cada grupo dice qué hay dentro y el aviso abierto se muestra como un lugar aproximado | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-152](#adr-152) | Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en cada teléfono | IA | propuesta | alta | Producto y UX, Problema e impacto |
+| [ADR-153](#adr-153) | Cinco conexiones por instancia, y lo que el servidor no alcanza a atender recibe enseguida un mensaje claro | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
 
 ---
 
@@ -3580,3 +3582,38 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `next.config.ts`, `src/lib/config.ts`, `src/app/textos-por-modo.test.ts`, `docs/DIA-26.md`
 
 > **Necesita decision humana:** José: confirmar que al publicar el paso 8 los vecinos deben seguir viendo la alarma de sismos de Inicio, aunque los avisos compartidos se enciendan después.
+
+---
+
+## ADR-153
+
+### Cinco conexiones por instancia, y lo que el servidor no alcanza a atender recibe enseguida un mensaje claro
+
+`2026-12-27` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** La base de producción (db-g1-small) admite 50 conexiones y PostgreSQL reserva 3 para superusuarios. El servicio abría hasta 10 por instancia y, al desplegar, conviven dos revisiones de hasta 3 instancias: 60. En una prueba local con ese límite, dos versiones solapadas ya recibían rechazos de la base (53300) con 2000 teléfonos, y el vecino leía «Algo salió mal». Además, si miles de vecinos abren la app a la vez, por ejemplo tras un sismo, más de la mitad de las peticiones pasaba 10 segundos en cola y la app culpaba a la conexión del vecino.
+
+**Alternativas descartadas.**
+
+- *Subir max_connections en Cloud SQL* — El cuello de botella es el procesador de la base, no las conexiones: con más conexiones respondía igual o más lento, y cada una gasta memoria de una base de 1,7 GB.
+- *Pasar a una base con procesador propio* — Admite 100 conexiones, pero cuesta más cada mes y sin límites de espera el mismo problema vuelve con más vecinos. Queda como el paso siguiente si el uso real lo pide.
+- *Un agrupador de conexiones (PgBouncer) delante de la base* — Es otra pieza que pagar y vigilar para un máximo de seis instancias.
+- *Solo bajar las conexiones por instancia* — Evita el rechazo de la base, pero deja la cola de 10 segundos sin explicación.
+
+**Decision.** Cada instancia abre como máximo 5 conexiones, espera 3 s por una libre y corta a los 5 s una consulta o una transacción detenida. Terraform acepta hasta 4 instancias, y una prueba comprueba que dos revisiones completas quepan en 47 conexiones. Cada instancia atiende 100 peticiones a la vez y responde a las demás, sin tocar la base, 503 servicio_ocupado: «Hay muchos vecinos conectados a la vez. Intenta de nuevo en un momento.»; lo mismo cuando la base no da abasto. Cloud Run deja entrar 250 por instancia para que ese mensaje lo dé la API y no una cola de Google. Los sismos se entregan siempre, porque salen de la memoria. La app distingue «la red de vecinos tarda» de «revisa tu conexión».
+
+**Consecuencias.**
+
+- Con el servicio lleno, parte de los avisos y ubicaciones del Círculo no se actualiza hasta la siguiente consulta (de 20 a 60 segundos).
+- Publicar también puede recibir ese mensaje; el borrador se conserva y se puede reintentar.
+- Mientras el servicio está lleno, las consultas de sismos no gastan cupo por IP.
+- Una consulta que tarde más de 5 segundos se cancela. Las migraciones no usan este límite.
+- La cantidad de vecinos que aguanta la base real es una estimación hasta medirla en Google Cloud.
+
+**Costo de revertir.** Bajo: son cuatro valores y un control en la API; no cambia datos guardados.
+
+**Sirve a.** Implementacion tecnica, Problema e impacto
+
+**Evidencia en el codigo.** `backend/src/conexiones.test.ts`, `backend/src/db/postgres.ts`, `backend/src/config.ts`, `backend/src/app.ts`, `infra/terraform/main.tf`, `infra/terraform/variables.tf`, `src/lib/registro/api.test.ts`
+
+> **Necesita decision humana:** José: decidir si te parece bien que, con el servicio lleno, la app pida reintentar en vez de dejar esperando, y si el texto se entiende. Al abrir al público, mirar en Cloud Run cuántas respuestas 503 salen: si son frecuentes en días normales, toca una base con procesador propio.
