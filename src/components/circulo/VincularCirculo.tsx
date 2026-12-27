@@ -32,7 +32,8 @@ import {
   textoVinculoInservible,
   type EstadoDeEnvio,
 } from "@/lib/circulo-compartir";
-import { validarTelefono } from "@/lib/circulo";
+import { validarTelefono, type ContactoCirculo } from "@/lib/circulo";
+import { llevarA } from "@/lib/foco-aviso";
 import { consultarCanal } from "@/lib/circulo-transporte";
 import { TEXTO_UBICACION_CIRCULO } from "@/lib/textos-consentimiento";
 
@@ -70,12 +71,19 @@ function crearDetector(): DetectorQR | null {
 
 /* --- Mostrar mi codigo --------------------------------------------------------------- */
 
-function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
+function MostrarCodigo({
+  para,
+  onCerrar,
+}: {
+  /** Contacto guardado solo con su teléfono al que se le envía el código. */
+  para: ContactoCirculo | null;
+  onCerrar: () => void;
+}) {
   const { crearInvitacion, contactos } = useCirculo();
-  const [nombre, setNombre] = useState("");
+  const [nombre, setNombre] = useState(para?.nombre ?? "");
   /** La invitación que se generó, para saber cuándo la aceptan (V1-040). */
   const [vinculoCreado, setVinculoCreado] = useState<string | null>(null);
-  const [telefono, setTelefono] = useState("");
+  const [telefono, setTelefono] = useState(para?.telefono ?? "");
   const [enlace, setEnlace] = useState<string | null>(null);
   const [qr, setQr] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
@@ -111,6 +119,7 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
         telefono: validado?.ok ? validado.numero : "",
         relacion: "",
         radioAvisoM: 0,
+        ...(para ? { reemplazaId: para.id } : {}),
       });
       if (creada.canal === "fallo") {
         setError("No pudimos registrar el código. Revisa tu conexión e intenta de nuevo.");
@@ -538,7 +547,16 @@ const ETIQUETA_ENVIO: Record<EstadoDeEnvio, string> = {
   falla: "No se está enviando",
 };
 
-export function VincularCirculo({ tocadoEn }: { tocadoEn: Tocado }) {
+export function VincularCirculo({
+  tocadoEn,
+  para,
+  alCerrarPara,
+}: {
+  tocadoEn: Tocado;
+  /** «Enviarle un código» desde la ficha de un contacto: abre el código con sus datos. */
+  para: ContactoCirculo | null;
+  alCerrarPara: () => void;
+}) {
   const {
     otorgamientos,
     revocarOtorgamiento,
@@ -557,6 +575,12 @@ export function VincularCirculo({ tocadoEn }: { tocadoEn: Tocado }) {
   const [cortados, setCortados] = useState<readonly OtorgamientoCirculo[]>([]);
   const [enlaceRoto, setEnlaceRoto] = useState(false);
   const seccion = useRef<HTMLElement>(null);
+
+  // El botón está más abajo, en la ficha: se sube hasta el código.
+  const idPara = para?.id;
+  useEffect(() => {
+    if (idPara !== undefined && seccion.current) llevarA(seccion.current);
+  }, [idPara]);
 
   // Si la persona llego con un enlace de invitacion (#v=...), se abre el consentimiento
   // directo: es el gesto de "el otro lo lee" hecho por WhatsApp en vez de camara.
@@ -625,7 +649,7 @@ export function VincularCirculo({ tocadoEn }: { tocadoEn: Tocado }) {
   const todoSale = compartir === "compartiendo" && activos.every((o) => envioDe(o) === "enviada");
 
   return (
-    <section ref={seccion} tabIndex={-1} className="space-y-2 outline-none">
+    <section ref={seccion} tabIndex={-1} className="scroll-mt-4 space-y-2 outline-none">
       <TituloSeccion>Vincular por QR o enlace</TituloSeccion>
 
       {aviso ? (
@@ -672,7 +696,7 @@ export function VincularCirculo({ tocadoEn }: { tocadoEn: Tocado }) {
 
       {pendiente ? <Consentimiento invitacion={pendiente} onCerrar={() => setPendiente(null)} /> : null}
 
-      {vista === "cerrado" && !pendiente ? (
+      {vista === "cerrado" && !pendiente && !para ? (
         <FilaBotones>
           <Boton onClick={() => setVista("mostrar")}>
             <Icono nombre="personas" className="h-4 w-4" />
@@ -685,8 +709,20 @@ export function VincularCirculo({ tocadoEn }: { tocadoEn: Tocado }) {
         </FilaBotones>
       ) : null}
 
-      {vista === "mostrar" ? <MostrarCodigo onCerrar={() => setVista("cerrado")} /> : null}
-      {vista === "leer" ? (
+      {para || vista === "mostrar" ? (
+        <MostrarCodigo
+          key={para?.id ?? "nuevo"}
+          para={para}
+          onCerrar={() => {
+            setVista("cerrado");
+            if (para) {
+              alCerrarPara();
+              seccion.current?.focus({ preventScroll: true });
+            }
+          }}
+        />
+      ) : null}
+      {!para && vista === "leer" ? (
         <LeerCodigo
           onInvitacion={(invitacion) => {
             setPendiente(invitacion);

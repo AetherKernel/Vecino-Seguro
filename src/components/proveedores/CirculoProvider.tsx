@@ -26,9 +26,11 @@ import {
 import {
   RADIO_AVISO_POR_DEFECTO_M,
   aplicarLectura,
+  avisosParaElTelefono,
   evaluarAvisos,
   hayQuienComparte,
   perdioFrescura,
+  puedeTenerUbicacion,
   type AvisoCercania,
   type ContactoCirculo,
 } from "@/lib/circulo";
@@ -46,6 +48,7 @@ import {
   alBorrarContactosEnOtraVentana,
   alUnirContactosEnOtraVentana,
   alCambiarEnOtraPestana,
+  borrarPuntosInventados,
   cargarAvisados,
   cargarContactos,
   cargarOtorgamientos,
@@ -124,6 +127,8 @@ export interface NuevoContacto {
   telefono: string;
   relacion: string;
   radioAvisoM: number;
+  /** Solo al crear una invitacion: el contacto guardado con su telefono que pasa a vincularse. */
+  reemplazaId?: string;
 }
 
 type ContactosSinCuenta = "por_responder" | "ajenos" | null;
@@ -270,6 +275,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     }
 
     const ahora = Date.now();
+    borrarPuntosInventados(dueno);
     const guardados = cargarContactos(dueno);
     // Sin datos de demo (ADR-040) el circulo arranca vacio: los contactos los agrega
     // la persona. En una prueba real, contactos inventados solo confunden los avisos.
@@ -282,7 +288,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     if (CONFIG.datosDemo) {
       for (const { id, base } of BASES_DEMO) registrarBase(id, base);
     }
-    // Un contacto agregado a mano conserva su ultima posicion como punto base.
+    // Un contacto de demo conserva su ultima posicion como punto base.
     for (const c of iniciales) {
       if (!bases.current.has(c.id) && c.coordenada) registrarBase(c.id, c.coordenada);
     }
@@ -574,7 +580,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
 
     // Por service worker en el celular, directo donde sirve; si no se puede mostrar, el aviso
     // sigue en el panel del circulo (ADR-112).
-    for (const aviso of nuevos) {
+    for (const aviso of avisosParaElTelefono(nuevos, contactos)) {
       const categoria = obtenerCategoria(aviso.categoria);
       void mostrarNotificacion(`Reporte cerca de ${aviso.contactoNombre}`, {
         body: `${categoria.nombre} a ${aviso.distanciaM} m · ${aviso.zonaNombre}`,
@@ -598,30 +604,23 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
   const agregarContacto = useCallback<EstadoCirculo["agregarContacto"]>(
     (datos) => {
       const id = `c-${Date.now().toString(36)}`;
-      // El punto base se dispersa de forma determinista para que dos contactos
-      // nuevos no queden exactamente encima uno del otro en el mapa.
-      const semilla = semillaDeTexto(id);
-      registrarBase(id, {
-        lat: CENTRO_LIMA.lat + (semilla - 0.5) * 0.08,
-        lng: CENTRO_LIMA.lng + (semilla - 0.5) * 0.06,
-      });
-
       const nuevo: ContactoCirculo = {
         id,
         nombre: datos.nombre.trim(),
         telefono: datos.telefono.trim(),
         relacion: datos.relacion.trim() || "Contacto",
         alias: "sin vincular",
-        // Compartir es decision del contacto, no tuya: nace como invitacion pendiente.
+        // Solo nombre y telefono: la ubicacion llega cuando acepte un codigo.
         compartiendo: false,
         coordenada: null,
         actualizadoEn: 0,
         radioAvisoM: datos.radioAvisoM || RADIO_AVISO_POR_DEFECTO_M,
+        origen: "manual",
       };
 
       persistir([...contactos, nuevo]);
     },
-    [contactos, persistir, registrarBase],
+    [contactos, persistir],
   );
 
   const eliminarContacto = useCallback<EstadoCirculo["eliminarContacto"]>(
@@ -637,7 +636,8 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       const ahora = Date.now();
       persistir(
         contactos.map((c) => {
-          if (c.id !== id) return c;
+          // El interruptor es solo de los contactos de demo: a una persona no se le inventa un punto.
+          if (c.id !== id || c.origen !== "demo") return c;
           const activando = !c.compartiendo;
           if (!activando) return { ...c, compartiendo: false };
 
@@ -763,23 +763,31 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       // Mientras respondia entro otra cuenta: el contacto no es suyo.
       if (dueno === null || duenoRef.current !== dueno) return { canal: "fallo" };
 
+      // Si el codigo es para alguien que ya estaba solo con su telefono, pasa a ser ese mismo contacto.
+      const anterior = contactosRef.current.find(
+        (c) => c.id === datos.reemplazaId && !puedeTenerUbicacion(c),
+      );
       const contacto: ContactoCirculo = {
-        id: `v-${invitacion.id}`,
+        id: anterior?.id ?? `v-${invitacion.id}`,
         nombre: datos.nombre.trim() || "Sin nombre",
         telefono: datos.telefono.trim(),
-        relacion: datos.relacion.trim() || "Contacto",
+        relacion: datos.relacion.trim() || anterior?.relacion || "Contacto",
         alias: "esperando aceptación",
         compartiendo: false,
         coordenada: null,
         actualizadoEn: 0,
-        radioAvisoM: datos.radioAvisoM || RADIO_AVISO_POR_DEFECTO_M,
+        radioAvisoM: datos.radioAvisoM || anterior?.radioAvisoM || RADIO_AVISO_POR_DEFECTO_M,
         origen: "vinculo",
         vinculoId: invitacion.id,
         clave: invitacion.k,
         invitacionExpiraEn: invitacion.expiraEn,
       };
       // Del ref: mientras respondia el canal, otra ventana pudo borrar la lista.
-      persistir([...contactosRef.current, contacto]);
+      persistir(
+        anterior
+          ? contactosRef.current.map((c) => (c.id === anterior.id ? contacto : c))
+          : [...contactosRef.current, contacto],
+      );
 
       return {
         canal,

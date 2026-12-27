@@ -23,9 +23,11 @@ import { obtenerCategoria } from "@/lib/categorias";
 import {
   RADIOS_DISPONIBLES_M,
   TEXTO_CONTACTO_ANTERIOR,
+  TEXTO_SOLO_TELEFONO,
   agruparAvisos,
   esVinculoAnterior,
   estadoDeContacto,
+  puedeTenerUbicacion,
   reporteMasCercano,
   telefonoParaLlamar,
   validarTelefono,
@@ -39,8 +41,7 @@ import { tiempoRelativo } from "@/lib/formato";
  * Circulo de cuidado (ADR-101).
  *
  * Un familiar comparte su ubicacion contigo; si ocurre un reporte cerca de EL, te llega
- * el aviso y su telefono esta a un toque. Lo simulado es solo el transporte de la
- * ubicacion — la geometria, los avisos y la deduplicacion son reales y estan testeados.
+ * el aviso y su telefono esta a un toque. Quien solo guardo un telefono no tiene ubicacion (ADR-156).
  */
 
 function BotonLlamar({ telefono }: { telefono: string }) {
@@ -169,12 +170,21 @@ function TarjetaDeAvisos({
   );
 }
 
-function FichaContacto({ contacto, correr }: { contacto: ContactoCirculo; correr: () => void }) {
+function FichaContacto({
+  contacto,
+  correr,
+  onEnviarCodigo,
+}: {
+  contacto: ContactoCirculo;
+  correr: () => void;
+  onEnviarCodigo: () => void;
+}) {
   const { reportes } = useApp();
   const { alternarCompartir, cambiarRadio, eliminarContacto } = useCirculo();
   const [abierto, setAbierto] = useState(false);
 
   const ahora = Date.now();
+  const soloTelefono = !puedeTenerUbicacion(contacto);
   const estado = estadoDeContacto(contacto, ahora);
   const cercano = estado === "en_linea" ? reporteMasCercano(contacto, reportes, ahora) : null;
   const enRiesgo = cercano !== null && cercano.distanciaM <= contacto.radioAvisoM;
@@ -214,7 +224,7 @@ function FichaContacto({ contacto, correr }: { contacto: ContactoCirculo; correr
           <div className="min-w-[min(100%,5.5rem)] flex-1">
             <p className="break-words text-base font-medium text-texto">{contacto.nombre}</p>
             <p className="text-xs text-tenue">{contacto.relacion}</p>
-            {textoEstado === TEXTO_CONTACTO_ANTERIOR ? null : (
+            {soloTelefono || textoEstado === TEXTO_CONTACTO_ANTERIOR ? null : (
               <p className={`mt-1 flex items-center gap-1.5 text-xs ${colorEstado}`}>
                 <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
                 {textoEstado}
@@ -233,6 +243,15 @@ function FichaContacto({ contacto, correr }: { contacto: ContactoCirculo; correr
 
       {contacto.telefono !== "" ? (
         <p className="mt-2.5 font-mono text-xs text-suave">{contacto.telefono}</p>
+      ) : null}
+
+      {soloTelefono ? (
+        <div className="mt-2.5 space-y-2">
+          <p className="text-base leading-relaxed text-suave">{TEXTO_SOLO_TELEFONO}</p>
+          <Boton variante="secundario" className="w-full" onClick={onEnviarCodigo}>
+            Enviarle un código
+          </Boton>
+        </div>
       ) : null}
 
       {enRiesgo && cercano ? (
@@ -271,7 +290,8 @@ function FichaContacto({ contacto, correr }: { contacto: ContactoCirculo; correr
               Su posición llega cifrada desde su teléfono. Compartir, por cuánto tiempo y cortar es
               SU decisión: aquí no hay interruptor.
             </p>
-          ) : (
+          ) : null}
+          {contacto.origen === "demo" ? (
             <Interruptor
               texto={
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -283,23 +303,26 @@ function FichaContacto({ contacto, correr }: { contacto: ContactoCirculo; correr
               activo={contacto.compartiendo}
               onCambio={() => alternarCompartir(contacto.id)}
             />
-          )}
+          ) : null}
 
-          <CampoLista
-            etiqueta="Avisarme si hay un reporte a menos de"
-            value={contacto.radioAvisoM}
-            onChange={(e) => cambiarRadio(contacto.id, Number(e.target.value))}
-          >
-            {RADIOS_DISPONIBLES_M.map((r) => (
-              <option key={r} value={r}>
-                {r >= 1000 ? `${r / 1000} km` : `${r} m`}
-              </option>
-            ))}
-          </CampoLista>
+          {/* Sin ubicación no hay alrededor de qué avisar. */}
+          {soloTelefono ? null : (
+            <CampoLista
+              etiqueta="Avisarme si hay un reporte a menos de"
+              value={contacto.radioAvisoM}
+              onChange={(e) => cambiarRadio(contacto.id, Number(e.target.value))}
+            >
+              {RADIOS_DISPONIBLES_M.map((r) => (
+                <option key={r} value={r}>
+                  {r >= 1000 ? `${r / 1000} km` : `${r} m`}
+                </option>
+              ))}
+            </CampoLista>
+          )}
 
           <BotonConfirmar
             etiqueta="Quitar del círculo"
-            pregunta={`¿Quitar a ${contacto.nombre} de tu círculo? Dejarás de ver dónde está.`}
+            pregunta={`¿Quitar a ${contacto.nombre} de tu círculo? ${soloTelefono ? "Se borrará su teléfono." : "Dejarás de ver dónde está."}`}
             etiquetaConfirmar="Sí, quitar"
             onConfirmar={() => {
               correr();
@@ -480,6 +503,7 @@ export function PanelCirculo() {
   const [corrida, correr] = useReducer((n: number) => n + 1, 0);
   const tocadoEn = useRef<number | null>(null);
   const miCirculo = useRef<HTMLElement>(null);
+  const [codigoPara, setCodigoPara] = useState<ContactoCirculo | null>(null);
 
   // Al descartar, otro aviso queda bajo el dedo: el segundo toque de un toque doble no se lo lleva sin leer.
   useSinToqueRepetido(avisos);
@@ -545,7 +569,9 @@ export function PanelCirculo() {
       ) : null}
 
       {/* Hasta saber de qué cuenta es lo guardado no se acepta ni se crea nada. */}
-      {listo ? <VincularCirculo tocadoEn={tocadoEn} /> : null}
+      {listo ? (
+        <VincularCirculo tocadoEn={tocadoEn} para={codigoPara} alCerrarPara={() => setCodigoPara(null)} />
+      ) : null}
 
       <section
         ref={miCirculo}
@@ -575,7 +601,12 @@ export function PanelCirculo() {
               </Aviso>
             ) : null}
             {contactos.map((c) => (
-              <FichaContacto key={c.id} contacto={c} correr={correr} />
+              <FichaContacto
+                key={c.id}
+                contacto={c}
+                correr={correr}
+                onEnviarCodigo={() => setCodigoPara(c)}
+              />
             ))}
           </ListaViva>
         )}
