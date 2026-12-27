@@ -383,12 +383,19 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   // Antes de que la persona mueva el mapa: lo que muestra a la vez los avisos de la red (todos,
   // no los filtrados: filtrar no debe cambiar de distrito) y su ubicación.
   const [datosEncuadre, setDatosEncuadre] = useState(SIN_DATOS_ENCUADRE);
+  /** Lo que se ve del mapa bajo los filtros y sobre los créditos; se mide una vez, al entrar (V2-107). */
+  const [libre, setLibre] = useState<{ ancho: number; alto: number } | null>(null);
   useEffect(() => {
     setDatosEncuadre((previo) => fijarEncuadre(previo, { usuario: posicionUsuario, avisos: reportes }));
   }, [posicionUsuario, reportes]);
+  useLayoutEffect(() => {
+    const caja = recuadro.current;
+    // Los créditos todavía no están: se les guardan los 44 px de sus enlaces.
+    if (caja) setLibre({ ancho: caja.clientWidth, alto: caja.clientHeight - (filtros.current?.offsetHeight ?? 0) - 44 });
+  }, []);
   const inicial = useMemo(
-    () => encuadreInicial(datosEncuadre.usuario, datosEncuadre.avisos),
-    [datosEncuadre],
+    () => encuadreInicial(datosEncuadre.usuario, datosEncuadre.avisos, libre),
+    [datosEncuadre, libre],
   );
 
   const centro = useMemo<Coordenada>(() => {

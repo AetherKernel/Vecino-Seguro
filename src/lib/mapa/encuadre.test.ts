@@ -76,3 +76,22 @@ it("al ir a la persona, el círculo de un margen amplio cabe entero; con GPS se 
   }
   expect(zoomParaMargen(80_000, -12.12, 160)).toBe(9);
 });
+
+describe("el encuadre inicial cabe en lo que no tapan los filtros (V2-107)", () => {
+  const avisos = [
+    { coordenada: { lat: -12.16, lng: -77.1 } },
+    { coordenada: { lat: -11.94, lng: -76.94 } },
+  ];
+
+  it("con poco mapa libre se aleja hasta que entra", () => {
+    const { zoom } = encuadreInicial(null, avisos, { ancho: 360, alto: 190 });
+    // A 512·2^z px el mundo, el alto de los avisos cabe en lo libre.
+    const y = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+    expect(((y(-11.94) - y(-12.16)) * 512 * 2 ** zoom) / (2 * Math.PI)).toBeLessThanOrEqual(190);
+    expect(zoom).toBeLessThan(encuadreInicial(null, avisos).zoom);
+  });
+
+  it("con sitio de sobra no cambia", () => {
+    expect(encuadreInicial(null, avisos, { ancho: 900, alto: 900 })).toEqual(encuadreInicial(null, avisos));
+  });
+});
