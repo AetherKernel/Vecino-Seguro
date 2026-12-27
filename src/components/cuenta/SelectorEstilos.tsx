@@ -36,7 +36,7 @@ export function SelectorEstilos() {
         <legend className="sr-only">Estilo de la app</legend>
         {/*
           La muestra necesita 10rem para que «Infraestructura» se lea entera (V2-111): desde 360 px, cada columna
-          mide eso o más.
+          mide eso o más; con menos ancho, la tarjeta y la muestra llevan menos relleno.
         */}
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,8.5rem),1fr))] gap-2 min-[22.5rem]:grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))]">
           {estilos.map((e) => {
@@ -55,7 +55,7 @@ export function SelectorEstilos() {
                   }}
                   className="peer sr-only"
                 />
-                <span className="tarjeta block space-y-1.5 border-2 p-2 transition peer-checked:border-marca peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-marca">
+                <span className="tarjeta block space-y-1.5 border-2 p-2 transition max-[359px]:p-1 peer-checked:border-marca peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-marca">
                   <VistaPrevia estilo={e} />
                   <span className="block">
                     <span className="block min-w-0">

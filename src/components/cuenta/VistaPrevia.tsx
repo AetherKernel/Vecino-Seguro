@@ -13,7 +13,7 @@ export function VistaPrevia({ estilo }: { estilo: EstiloApp }) {
     <div
       aria-hidden="true"
       style={variables}
-      className="space-y-1.5 rounded-tarjeta border border-borde bg-fondo p-2 text-texto"
+      className="space-y-1.5 rounded-tarjeta border border-borde bg-fondo p-2 text-texto max-[359px]:p-1"
     >
       <div className="flex items-center justify-between gap-1">
         <p className="truncate text-xs font-semibold text-texto">Tu zona</p>
@@ -21,11 +21,11 @@ export function VistaPrevia({ estilo }: { estilo: EstiloApp }) {
           3
         </span>
       </div>
-      <div className="flex flex-wrap gap-1 rounded-xl border border-borde bg-superficie p-1.5">
+      <div className="flex flex-wrap gap-1 rounded-xl border border-borde bg-superficie p-1.5 max-[359px]:p-1">
         {CATEGORIAS.map((c) => (
           <span
             key={c.id}
-            className="inline-flex max-w-full items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-medium"
+            className="inline-flex max-w-full items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-medium max-[359px]:px-1"
             style={{ color: c.color, background: tinte(c.color, 14) }}
           >
             <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: c.color }} />
