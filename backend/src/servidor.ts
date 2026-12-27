@@ -1,7 +1,7 @@
 import { serve } from "@hono/node-server";
 import { crearApp } from "./app";
 import { cargarConfig, ErrorConfiguracion } from "./config";
-import { crearRepositorioPostgres } from "./db/postgres";
+import { crearRepositorioPostgres, POOL_CONTENEDOR } from "./db/postgres";
 
 /**
  * Punto de entrada del contenedor (Cloud Run / docker compose).
@@ -38,7 +38,7 @@ function main(): void {
     process.exit(1);
   }
 
-  const repo = crearRepositorioPostgres({ urlConexion });
+  const repo = crearRepositorioPostgres({ urlConexion, ...POOL_CONTENEDOR });
   const app = crearApp({ repo, ahora: () => Date.now(), config });
 
   const servidor = serve({ fetch: app.fetch, port: puerto, hostname: "0.0.0.0" }, () => {

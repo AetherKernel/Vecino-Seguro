@@ -30,10 +30,10 @@ import { bytesAHex, desdeBase64url } from "../../src/lib/codificacion";
 import { truncarCoordenada, zonaIdDe } from "../../src/lib/geo";
 import { calcularContentHash } from "../../src/lib/hash";
 import { nombreDeZona } from "../../src/lib/zonas";
-import { LIMITES_TASA, TOPES_CUERPO, type Config } from "./config";
+import { LIMITES_TASA, MAX_EN_CURSO, TOPES_CUERPO, type Config } from "./config";
 import { leerJson, leerTexto } from "./http/cuerpo";
 import { AVISO_A_AUTORIDAD_ACTIVO, escalar, validarEscalamiento } from "./http/escalamiento";
-import { ErrorHttp } from "./http/errores";
+import { ErrorHttp, esBaseSaturada } from "./http/errores";
 import { errorDeBuzon } from "./http/circulo";
 import { aReportePublico } from "./http/publico";
 import { crearComprobadorDeProxy, ipValida } from "./http/proxy";
@@ -85,6 +85,7 @@ type Contexto = Context<{ Variables: Variables }>;
 
 const MENSAJE_SIN_SESION = "Necesitas iniciar sesión para hacer esto.";
 const MENSAJE_LIMITE = "Demasiadas solicitudes. Espera un momento.";
+const MENSAJE_OCUPADO = "Hay muchos vecinos conectados a la vez. Intenta de nuevo en un momento.";
 
 /** Ventana de reportes que alimenta la politica: cubre la hora por wallet y los 30 min. */
 const VENTANA_POLITICA_MS = Math.max(
@@ -192,6 +193,9 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     return id;
   };
 
+  const responderOcupado = (c: Contexto) =>
+    c.json(new ErrorHttp("servicio_ocupado", MENSAJE_OCUPADO).cuerpo(c.get("legacy")), 503, { "Retry-After": "10" });
+
   /* --- Middleware ------------------------------------------------------------------- */
 
   app.use("*", async (c, next) => {
@@ -233,6 +237,22 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
   app.use("/api/sismos", marcarLegacy);
   app.use("/api/escalamiento", marcarLegacy);
 
+  // Lo que no se alcanza a atender se rechaza ya, antes de gastar base o descifrar la sesion (ADR-153). La salud y los
+  // sismos pasan siempre: la primera la consulta Cloud Run y los segundos salen de la memoria.
+  let enCurso = 0;
+  const hayDemasiadas = () => enCurso > MAX_EN_CURSO;
+  app.use("/api/*", async (c, next) => {
+    enCurso += 1;
+    try {
+      if (hayDemasiadas() && c.req.path !== "/api/salud" && c.req.path !== "/api/sismos") {
+        return responderOcupado(c);
+      }
+      await next();
+    } finally {
+      enCurso -= 1;
+    }
+  });
+
   // La sesion se lee en todas las rutas salvo la salud (que Cloud Run llama sin cookie).
   app.use("/api/*", async (c, next) => {
     if (c.req.path !== "/api/salud") c.set("sesion", await leerSesion(c.req.raw.headers, config, ahora()));
@@ -245,6 +265,15 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     }
     // Solo el tipo y el codigo del error: el mensaje puede traer datos de la fila.
     const codigo = (error as { code?: unknown }).code;
+    if (esBaseSaturada(error)) {
+      log({
+        nivel: "warn",
+        evento: "base_saturada",
+        ruta: routePath(c, -1),
+        codigo: typeof codigo === "string" ? codigo : "sin_conexion_libre",
+      });
+      return responderOcupado(c);
+    }
     log({
       nivel: "error",
       evento: "error_interno",
@@ -577,7 +606,13 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
   /* --- Sismos (mudado desde Next.js) ------------------------------------------------ */
 
   app.get("/api/sismos", async (c) => {
-    await cuotaIp(c, "lectura", LIMITES_TASA.lectura.ip);
+    // La respuesta sale de la memoria: con el servicio o la base llenos (tras un sismo, por ejemplo) se entrega sin
+    // contar (ADR-153).
+    if (!hayDemasiadas()) {
+      await cuotaIp(c, "lectura", LIMITES_TASA.lectura.ip).catch((error: unknown) => {
+        if (!esBaseSaturada(error)) throw error;
+      });
+    }
     const respuesta = await consultarSismos();
     return c.json(respuesta, 200, {
       // El IGP tarda minutos en publicar: 60 s de frescura y 5 min sirviendo el anterior. Si la fuente

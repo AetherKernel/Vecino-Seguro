@@ -155,6 +155,22 @@ describe("adaptador api", () => {
     expect(!r.ok && r.codigo).toBe("sin_conexion");
   });
 
+  it("si el servidor tarda demasiado, no culpa a la conexion del vecino (ADR-153)", async () => {
+    const { adaptador } = crear(new DOMException("tiempo agotado", "TimeoutError"));
+    const r = await adaptador.listarReportes(null);
+    expect(r).toMatchObject({ ok: false, codigo: "sin_conexion" });
+    expect(!r.ok && r.mensaje).toContain("tardando en responder");
+  });
+
+  it("con el servicio lleno dice que hay muchos vecinos, lo diga el backend o Cloud Run (ADR-153)", async () => {
+    const mensaje = "Hay muchos vecinos conectados a la vez. Intenta de nuevo en un momento.";
+    const backend = json({ ok: false, codigo: "servicio_ocupado", mensaje, proximoPermitidoEn: null }, 503);
+    for (const respuesta of [backend, new Response("Rate exceeded.", { status: 429 })]) {
+      const r = await crear(respuesta).adaptador.listarReportes(null);
+      expect(!r.ok && r.mensaje).toBe(mensaje);
+    }
+  });
+
   it("una pagina que no es JSON (sin backend) no rompe: sin_conexion con 404", async () => {
     const { adaptador } = crear(new Response("<html>404</html>", { status: 404 }));
     const r = await adaptador.listarReportes(null);
