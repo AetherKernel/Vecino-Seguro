@@ -829,3 +829,15 @@ describe("QA sobre 49723ab (V2-111)", () => {
     );
   });
 });
+
+describe("QA sobre d2a1de6 (V2-114 y V2-115)", () => {
+  const mapa = leer("./mapa/MapaReportes.tsx");
+
+  it("«Ver todos» deja libre el ancho del zoom y la brújula, así la letra grande no los tapa", () => {
+    expect(mapa).toContain("max-w-[calc(100%-1.5rem-160px)] max-[359px]:bottom-[96px]");
+  });
+
+  it("«Ver los avisos» lleva la pantalla al principio de la lista, no a su mitad", () => {
+    expect(mapa).toMatch(/focus\(\{ preventScroll: true \}\);\s*lista\?\.scrollIntoView\(\{ block: "start" \}\)/);
+  });
+});
