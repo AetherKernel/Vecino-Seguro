@@ -9,7 +9,7 @@ import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { obtenerCategoria } from "@/lib/categorias";
 import { coloresDeCategoria } from "@/lib/estilos/fijos";
 import { sinAvisosALaVista } from "@/lib/mapa/a-la-vista";
-import { trazarTrayecto } from "@/lib/mapa/camara";
+import { HOJA, trazarTrayecto, yaSeVe } from "@/lib/mapa/camara";
 import {
   avisosAGeoJSON,
   circulosAGeoJSON,
@@ -28,7 +28,7 @@ import type { Coordenada } from "@/lib/tipos";
 import { coordenadaDeDistrito, listaDistritos } from "@/lib/zonas";
 import type { ContactoEnMapa, PropsMapa } from "./tipos";
 import { CapaAgrupada, CapaDistritos, ControlesMapa, Mapa, useMapa } from "./mapcn/mapa";
-import { useEscritorio } from "./useEscritorio";
+import { useEscritorio, useMediaAltura } from "./useEscritorio";
 
 /**
  * Mapa con MapLibre GL y un mapa base de OpenFreeMap (ADR-119). Mismo contrato que
@@ -73,18 +73,23 @@ function Seguir({
   lng,
   zoom,
   clave,
-  conHoja,
+  hoja,
+  siSeVe,
 }: {
   lat: number;
   lng: number;
   zoom: number;
   /** Cambia cuando la persona pide ir a un sitio (botón, aviso): ahí se ve el camino. Si no, se salta. */
   clave: string;
-  /** La hoja de detalle va a subir sobre el mapa: el punto queda arriba, donde no lo tape. */
-  conHoja: boolean;
+  /** Cuánto de la pantalla va a tapar la hoja de detalle: el punto queda encima, a la vista. */
+  hoja: number;
+  /** Con él, un destino que ya se ve bien no mueve el mapa: se avisa dónde se quedó. */
+  siSeVe: PropsMapa["onMover"] | null;
 }) {
   const { mapa } = useMapa();
   const clavePrevia = useRef(clave);
+  const seQueda = useRef(siSeVe);
+  seQueda.current = siSeVe;
   useEffect(() => {
     if (!mapa) return;
     // También en el primer paso: el mapa se crea con el encuadre que había al empezar a
@@ -98,18 +103,28 @@ function Seguir({
     }
     clavePrevia.current = clave;
     const { top = 0, bottom = 0 } = mapa.getPadding();
+    const recuadro = mapa.getContainer().getBoundingClientRect();
+    const margen = { arriba: top, abajo: bottom };
+    const destino = mapa.project(center);
+    // A medio vuelo no se decide: se sigue hasta el aviso nuevo.
+    const quieto = !mapa.isMoving() && yaSeVe({ punto: destino, mapa: recuadro, margen, zoom: mapa.getZoom() });
+    if (seQueda.current && quieto) {
+      const c = mapa.getCenter();
+      seQueda.current({ lat: c.lat, lng: c.lng }, mapa.getZoom());
+      return;
+    }
     const { modo, duration, offset } = trazarTrayecto({
-      mapa: mapa.getContainer().getBoundingClientRect(),
-      margen: { arriba: top, abajo: bottom },
+      mapa: recuadro,
+      margen,
       altoPantalla: window.innerHeight,
-      destino: mapa.project(center),
+      destino,
       cambioDeZoom: zoom - mapa.getZoom(),
-      conHoja,
+      hoja,
     });
     // Con movimiento reducido MapLibre convierte los dos en un salto.
     if (modo === "volar") mapa.flyTo({ center, zoom, duration, offset });
     else mapa.easeTo({ center, zoom, duration, offset });
-  }, [mapa, clave, lat, lng, zoom, conHoja]);
+  }, [mapa, clave, lat, lng, zoom, hoja]);
   return null;
 }
 
@@ -329,12 +344,15 @@ export default function MapaMapLibre({
   intento,
   onMover,
   onSeleccionar,
+  onGrupo,
+  onApuntar,
   onVista,
   onFallo,
   onListo,
 }: PropsMapa) {
   const { estilo } = useEstilo();
   const escritorio = useEscritorio();
+  const aMedias = useMediaAltura();
 
   const datos = useMemo(
     () => avisosAGeoJSON(reportes, (id) => obtenerCategoria(id).nombre),
@@ -411,7 +429,8 @@ export default function MapaMapLibre({
         lng={centro.lng}
         zoom={zoom}
         clave={`${intento}:${seleccionado ?? ""}`}
-        conHoja={seleccionado !== null && !escritorio}
+        hoja={seleccionado === null || escritorio ? 0 : aMedias ? HOJA.media : HOJA.entera}
+        siSeVe={seleccionado !== null && escritorio ? onMover : null}
       />
       <VigilaVista avisos={datos.features} onVista={onVista} />
       <CapaDistritos distritos={distritos} texto={paleta.texto} halo={paleta.halo} />
@@ -420,6 +439,8 @@ export default function MapaMapLibre({
         datos={datos as unknown as GeoJSON.FeatureCollection<GeoJSON.Point>}
         colores={coloresCapa}
         onAvisoClick={onSeleccionar}
+        onGrupoClick={onGrupo}
+        onApuntar={onApuntar}
         opacidad={opacidad}
       />
       <AnimatePresence>

@@ -451,6 +451,10 @@ export interface PropsCapaAgrupada {
     categorias: Record<IdCategoria, string>;
   };
   onAvisoClick: (id: string) => void;
+  /** Los avisos del grupo que se tocó. Con `true`, quien lo usa ya los muestra y el mapa no se mueve. */
+  onGrupoClick: (ids: string[]) => boolean;
+  /** El aviso bajo el ratón; `null` al salir. */
+  onApuntar: (id: string | null) => void;
   /** Menos que 1 cuando hay un aviso abierto: los demás se apagan. */
   opacidad?: Opacidad;
 }
@@ -496,11 +500,22 @@ function ponerImagenes(mapa: MapLibreGL.Map, colores: PropsCapaAgrupada["colores
  * con el icono en otra capa, el de un punto tapado saldría encima del que lo tapa.
  * Todo está dos veces para poder fundir un filtro con el siguiente (relevo.ts).
  */
-export function CapaAgrupada({ datos, colores, onAvisoClick, opacidad = 1 }: PropsCapaAgrupada) {
+export function CapaAgrupada({
+  datos,
+  colores,
+  onAvisoClick,
+  onGrupoClick,
+  onApuntar,
+  opacidad = 1,
+}: PropsCapaAgrupada) {
   const { mapa, listo } = useMapa();
   const conMovimiento = useMovimiento();
   const alClick = useRef(onAvisoClick);
   alClick.current = onAvisoClick;
+  const alGrupo = useRef(onGrupoClick);
+  alGrupo.current = onGrupoClick;
+  const alApuntar = useRef(onApuntar);
+  alApuntar.current = onApuntar;
   const inicial = useRef({ datos, colores });
   inicial.current = { datos, colores };
   /** Con qué colores se hicieron las imágenes de los puntos. */
@@ -578,7 +593,12 @@ export function CapaAgrupada({ datos, colores, onAvisoClick, opacidad = 1 }: Pro
       dobleToque.pausar(e.originalEvent);
       const fuente = mapa.getSource(f.source) as MapLibreGL.GeoJSONSource;
       const centro = (f.geometry as GeoJSON.Point).coordinates as [number, number];
-      void fuente.getClusterExpansionZoom(grupoId).then((z) => {
+      const cuantos = f.properties?.point_count as number;
+      void Promise.all([
+        fuente.getClusterExpansionZoom(grupoId),
+        fuente.getClusterLeaves(grupoId, cuantos, 0),
+      ]).then(([z, avisos]) => {
+        if (alGrupo.current(avisos.map((a) => String(a.properties?.id)))) return;
         // Medio nivel más: el grupo se abre a mitad de camino y sus avisos se separan mientras el mapa se acerca.
         // `porUsuario`: sin esta marca, la siguiente lectura del GPS devolvía el mapa atrás.
         mapa.flyTo({ center: centro, zoom: z + 0.5, duration: 400 }, { porUsuario: true });
@@ -601,6 +621,12 @@ export function CapaAgrupada({ datos, colores, onAvisoClick, opacidad = 1 }: Pro
     };
     const manito = () => void (mapa.getCanvas().style.cursor = "pointer");
     const flecha = () => void (mapa.getCanvas().style.cursor = "");
+    const apuntar = (e: MapLibreGL.MapLayerMouseEvent) =>
+      alApuntar.current((e.features?.[0]?.properties?.id as string | undefined) ?? null);
+    const dejarDeApuntar = () => alApuntar.current(null);
+    const puntos = JUEGOS.map((juego) => `${juego}-puntos`);
+    mapa.on("mousemove", puntos, apuntar);
+    mapa.on("mouseleave", puntos, dejarDeApuntar);
     mapa.on("click", alTocar);
     mapa.on("mouseenter", CAPAS_TOCABLES, manito);
     mapa.on("mouseleave", CAPAS_TOCABLES, flecha);
@@ -610,6 +636,8 @@ export function CapaAgrupada({ datos, colores, onAvisoClick, opacidad = 1 }: Pro
       dobleToque.soltar();
       mapa.setMissingStyleImageResolver(null);
       mapa.off("click", alTocar);
+      mapa.off("mousemove", puntos, apuntar);
+      mapa.off("mouseleave", puntos, dejarDeApuntar);
       mapa.off("mouseenter", CAPAS_TOCABLES, manito);
       mapa.off("mouseleave", CAPAS_TOCABLES, flecha);
       try {

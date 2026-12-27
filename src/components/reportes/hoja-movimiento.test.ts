@@ -96,7 +96,7 @@ describe("cascada del contenido (ADR-143)", () => {
     const sinEmergencia = '.cascada > :not(.accion-inmediata, [href^="tel:"], :has(.accion-inmediata, [href^="tel:"])) {';
     expect(cascada.split(sinEmergencia)).toHaveLength(3);
     expect(cascada.match(/animation: /g)).toHaveLength(2);
-    expect(leer("src/components/reportes/HojaDetalle.tsx")).toContain('className="cascada space-y-5');
+    expect(leer("src/components/reportes/HojaDetalle.tsx")).toContain('className={`cascada px-4');
   });
 
   it("los retrasos son los de Motion, y los últimos entran juntos", () => {

@@ -1,4 +1,3 @@
-import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { CLASES_DE_LETRA } from "./letras";
@@ -12,6 +11,7 @@ import { ProveedorMovimiento } from "@/components/movimiento/ProveedorMovimiento
 import { AvisoVotacion } from "@/components/promocion/AvisoVotacion";
 import { RedesSociales } from "@/components/promocion/RedesSociales";
 import { AppProvider } from "@/components/proveedores/AppProvider";
+import { Estadisticas } from "@/components/proveedores/Estadisticas";
 import { ProveedorEstilo } from "@/components/proveedores/EstiloProvider";
 import { CirculoProvider } from "@/components/proveedores/CirculoProvider";
 import { SesionProvider } from "@/components/proveedores/SesionProvider";
@@ -133,8 +133,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </ProveedorMovimiento>
         {/* Guarda la pagina con el 105, el 116 y el 106 para cuando falle una navegacion (ADR-127). */}
         <RegistroSinConexion />
-        {/* Metricas agregadas sin cookies; solo emite en produccion sobre Vercel (ADR-052). */}
-        <Analytics />
+        <Estadisticas />
       </body>
     </html>
   );

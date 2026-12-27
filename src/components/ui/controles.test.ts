@@ -270,16 +270,16 @@ describe("Hoja de detalle: abrir, cerrar y cambiar de aviso", () => {
     // Otro aviso empieza sin preguntas ni errores del anterior.
     expect(hoja).toMatch(/<Contenido\s+key=\{reporte\.id\}/);
     for (const p of ["src/components/mapa/MapaReportes.tsx", "src/components/cuenta/PanelCuenta.tsx"])
-      expect(leer(p), p).toContain("<HojaDetalle reporte={detalle} onCerrar=");
+      expect(leer(p), p).toMatch(/<HojaDetalle\s+reporte=\{detalle\}\s+onCerrar=/);
   });
 
   it("el foco vuelve al último aviso abierto, también si se abrió mientras la hoja bajaba (V2-029)", () => {
     const hoja = leer("src/components/reportes/HojaDetalle.tsx");
-    expect(hoja).toContain("}, [abierta, reporte.id]);");
+    expect(hoja).toContain("}, [abierta, pagina, reporte.id]);");
     expect(hoja).toContain('if (!recuadro) return focoAlCerrar(origen.current, document.getElementById("contenido"));');
     // Solo «Ver en el mapa» lleva el foco a otro sitio, y se olvida al abrir otro aviso (ADR-145).
     expect(hoja).toContain("haciaElMapa.current ? mapa?.current : null");
-    expect(hoja).toMatch(/if \(!abierta\) return;\s*haciaElMapa\.current = false;/);
+    expect(hoja).toMatch(/if \(!abierta\) \{[\s\S]{0,250}return;\s*\}\s*haciaElMapa\.current = false;/);
   });
 
   it("si lo que la abrió ya no está (se borró), el foco va al contenido y no a body", async () => {
@@ -288,10 +288,13 @@ describe("Hoja de detalle: abrir, cerrar y cambiar de aviso", () => {
     const elemento = (isConnected: boolean) => ({ isConnected }) as HTMLElement;
     const vivo = elemento(true);
     expect(focoAlCerrar(vivo, contenido)).toBe(vivo);
-    // Sin origen (se tocó el mapa) decide Base UI, como siempre.
-    expect(focoAlCerrar(null, contenido)).toBe(true);
     await Promise.resolve();
     expect(enfocado).not.toHaveBeenCalled();
+    // Sin origen (se abrió con un enlace, ADR-150): Base UI lo dejaba en `body`.
+    expect(focoAlCerrar(null, contenido)).toBe(false);
+    await Promise.resolve();
+    expect(enfocado).toHaveBeenCalledOnce();
+    enfocado.mockClear();
     // `false`: Base UI no lo mueve después.
     expect(focoAlCerrar(elemento(false), contenido)).toBe(false);
     await Promise.resolve();

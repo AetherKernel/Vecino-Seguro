@@ -121,7 +121,9 @@ export function BarraPestanas() {
                 onNavigate={() => startTransition(() => setDestino(pestana.href))}
                 // Tocar la pestaña en la que ya se está la devuelve a como se abrió. Con Ctrl o Mayús se abre aparte.
                 onClick={(e) => {
-                  if (ruta === pestana.href && !e.ctrlKey && !e.metaKey && !e.shiftKey) repetirPestana(pestana.href);
+                  if (ruta !== pestana.href || e.ctrlKey || e.metaKey || e.shiftKey) return;
+                  // Si la pantalla lo resuelve sola, no se navega: chocaría con el «Atrás» que cierra el aviso (ADR-150).
+                  if (repetirPestana(pestana.href)) e.preventDefault();
                 }}
                 className={`toque max-[14rem]:min-w-0! flex w-full flex-col items-center gap-1 lateral:flex-row lateral:justify-start lateral:gap-3 lateral:rounded-xl lateral:px-3 ${columna ? "apaisado:justify-center apaisado:gap-[4px] apaisado:overflow-hidden apaisado:py-[2px]" : ""} ${
                   pestana.destacada

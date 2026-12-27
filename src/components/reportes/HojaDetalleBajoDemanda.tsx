@@ -8,6 +8,9 @@ import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonReintento } from "@/components/ui/BotonReintento";
 import { useSinConexion } from "@/components/ui/useSinConexion";
 import { useSinToqueRepetido } from "@/components/ui/useSinToqueRepetido";
+import { Icono } from "@/components/ui/Icono";
+import { obtenerCategoria } from "@/lib/categorias";
+import { pasoDeTecla, USAN_LAS_FLECHAS, type Recorrido } from "@/lib/mapa/recorrido";
 import type { Reporte } from "@/lib/tipos";
 import { focoAlCerrar } from "./foco-al-cerrar";
 
@@ -17,6 +20,8 @@ interface PropsHoja {
   onCerrar: () => void;
   alCerrarse: () => void;
   mapa?: RefObject<HTMLElement | null>;
+  aMedias?: boolean;
+  pagina?: RefObject<number | null>;
 }
 
 /** Qué se dice cuando el detalle no se pudo descargar, en la hoja y en el panel. */
@@ -54,7 +59,7 @@ function FalloDelDetalle({
 const HojaCargada = bajoDemanda<PropsHoja>(
   () => import("@/components/reportes/HojaDetalle").then((m) => m.HojaDetalle),
   {
-    fallo: ({ onCerrar, alCerrarse }, estado) => (
+    fallo: ({ onCerrar, alCerrarse, pagina }, estado) => (
       <div
         role="alert"
         className="tarjeta fixed inset-x-4 bottom-24 z-[60] mx-auto max-w-md space-y-3 p-4 shadow-lg"
@@ -64,6 +69,8 @@ const HojaCargada = bajoDemanda<PropsHoja>(
           onCerrar={() => {
             onCerrar();
             alCerrarse();
+            if (typeof pagina?.current === "number") window.scrollTo({ top: pagina.current, behavior: "instant" });
+            if (pagina) pagina.current = null;
           }}
         />
       </div>
@@ -80,11 +87,17 @@ export function HojaDetalle({
   reporte,
   onCerrar,
   mapa,
+  aMedias,
+  pagina,
 }: {
   reporte: Reporte | null;
   onCerrar: () => void;
   /** El recuadro del mapa, si la pantalla tiene uno: la hoja ofrece «Ver en el mapa» y lleva ahí. */
   mapa?: RefObject<HTMLElement | null>;
+  /** Se abre a media altura, para que el mapa se vea encima. */
+  aMedias?: boolean;
+  /** Dónde estaba la página antes de subir al mapa: la hoja la devuelve ahí al cerrarse. */
+  pagina?: RefObject<number | null>;
 }) {
   useSinToqueRepetido(reporte?.id);
   const [ultimo, setUltimo] = useState(reporte);
@@ -99,6 +112,8 @@ export function HojaDetalle({
       onCerrar={onCerrar}
       alCerrarse={alCerrarse}
       mapa={mapa}
+      aMedias={aMedias}
+      pagina={pagina}
     />
   );
 }
@@ -116,6 +131,52 @@ const ContenidoCargado = bajoDemanda<{ reporte: Reporte; onCerrar: () => void; e
 );
 
 /**
+ * «Anterior», «3 de 56» y «Siguiente». Va fuera del aviso, que se monta de nuevo con cada uno: así el botón
+ * sigue bajo el ratón y conserva el foco. En el extremo se apaga sin perderlo.
+ */
+function Recorrer({
+  recorrido,
+  reporte,
+  onIr,
+}: {
+  recorrido: Recorrido;
+  reporte: Reporte;
+  onIr: (id: string) => void;
+}) {
+  const boton = (hacia: "anterior" | "siguiente") => {
+    const id = recorrido[hacia];
+    return {
+      variante: "secundario" as const,
+      tamano: "chico" as const,
+      "data-repetible": "",
+      "aria-disabled": id === null,
+      "aria-keyshortcuts": hacia === "anterior" ? "ArrowLeft" : "ArrowRight",
+      className: "aria-disabled:cursor-default aria-disabled:opacity-50",
+      onClick: () => id !== null && onIr(id),
+    };
+  };
+  return (
+    <div data-recorrer="" className="hidden items-center justify-between gap-2 border-b border-borde px-4 py-2 lg:flex">
+      <Boton {...boton("anterior")}>
+        <Icono nombre="flecha" className="h-4 w-4 rotate-180" />
+        Anterior
+      </Boton>
+      <p role="status" className="text-center text-xs tabular-nums text-tenue">
+        {recorrido.lugar}
+        {/* El foco se queda en el botón: quien no ve la ficha necesita oír qué se abrió. */}
+        <span className="sr-only">
+          : {obtenerCategoria(reporte.categoria).nombre}, {reporte.zonaNombre}
+        </span>
+      </p>
+      <Boton {...boton("siguiente")}>
+        Siguiente
+        <Icono nombre="flecha" className="h-4 w-4" />
+      </Boton>
+    </div>
+  );
+}
+
+/**
  * El detalle en el panel de la derecha (pantallas anchas, V2-057): tapa la lista en vez de la
  * pantalla entera, así el mapa sigue a la vista y se puede tocar otro aviso. No es modal; Escape
  * o «Volver a la lista» lo cierran y el foco vuelve a lo que lo abrió. Va siempre montado, y quien
@@ -124,14 +185,21 @@ const ContenidoCargado = bajoDemanda<{ reporte: Reporte; onCerrar: () => void; e
 export function DetalleEnPanel({
   reporte,
   onCerrar,
+  recorrido = null,
+  onIr,
   className = "",
 }: {
   reporte: Reporte | null;
   onCerrar: () => void;
+  /** Qué hay antes y después en la lista. */
+  recorrido?: Recorrido | null;
+  /** Abre otro aviso sin volver a la lista. */
+  onIr: (id: string) => void;
   className?: string;
 }) {
   const panel = useRef<HTMLElement>(null);
   const origen = useRef<HTMLElement | null>(null);
+  const ultimo = useRef<string | null>(null);
   const id = reporte?.id ?? null;
   const abierto = useRef(false);
   useSinToqueRepetido(id);
@@ -146,8 +214,9 @@ export function DetalleEnPanel({
       // Si ya estaba abierto, el otro aviso solo se aclara: la cascada es para cuando llega el panel.
       panel.current?.toggleAttribute("data-cambia", abierto.current);
       abierto.current = true;
+      ultimo.current = id;
       panel.current?.scrollTo(0, 0);
-      panel.current?.focus({ preventScroll: true });
+      if (!activo?.closest("[data-recorrer]")) panel.current?.focus({ preventScroll: true });
       return;
     }
     if (!abierto.current) return;
@@ -156,9 +225,13 @@ export function DetalleEnPanel({
     // sigue aquí mientras sale, así que lo que quedó enfocado dentro cuenta como perdido.
     if (activo && activo !== document.body && !panel.current?.contains(activo)) return;
     const contenido = document.getElementById("contenido");
-    const destino = focoAlCerrar(origen.current, contenido);
+    // Si se abrió desde la lista y se pasó a otros, la fila que toca es la del último.
+    const fila =
+      origen.current?.closest("[data-fila]") && ultimo.current !== null
+        ? document.querySelector<HTMLElement>(`[data-fila="${CSS.escape(ultimo.current)}"] button`)
+        : null;
+    const destino = focoAlCerrar(fila ?? origen.current, contenido);
     if (destino instanceof HTMLElement) destino.focus({ preventScroll: true });
-    else if (destino) contenido?.focus({ preventScroll: true });
   }, [id]);
 
   // En `document` y no en el panel: si el foco se perdió (el botón tocado ya no está), igual cierra.
@@ -166,10 +239,16 @@ export function DetalleEnPanel({
     if (id === null) return;
     const alTeclear = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !e.defaultPrevented) onCerrar();
+      const paso = pasoDeTecla(e);
+      if (!paso || (e.target instanceof Element && e.target.closest(USAN_LAS_FLECHAS))) return;
+      const otro = recorrido?.[paso];
+      if (!otro) return;
+      e.preventDefault();
+      onIr(otro);
     };
     document.addEventListener("keydown", alTeclear);
     return () => document.removeEventListener("keydown", alTeclear);
-  }, [id, onCerrar]);
+  }, [id, onCerrar, onIr, recorrido]);
 
   return (
     <AnimatePresence>
@@ -181,6 +260,7 @@ export function DetalleEnPanel({
           aria-label="Detalle del reporte"
           className={`relative overflow-y-auto overscroll-contain bg-superficie pb-8 outline-none! ${className}`}
         >
+          {recorrido ? <Recorrer recorrido={recorrido} reporte={reporte} onIr={onIr} /> : null}
           <ContenidoCargado key={reporte.id} reporte={reporte} onCerrar={onCerrar} enPanel />
         </PanelLateral>
       ) : null}

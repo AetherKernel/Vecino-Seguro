@@ -72,8 +72,14 @@ const CSP = [
  */
 const cspSoloReporta = process.env.CSP_MODO === "report-only";
 
+/** Direccion del backend en contenedor, sin barra final. Vacia = no hay reenvio. */
+const direccionDelBackend = () => process.env.BACKEND_URL?.trim().replace(/\/+$/, "") ?? "";
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Solo si hay backend o no, nunca su direccion: BACKEND_URL es de servidor y las pantallas tienen que
+  // saber si ofrecen los sismos del IGP (ADR-152, src/lib/config.ts).
+  env: { HAY_BACKEND: direccionDelBackend() ? "1" : "" },
   // Un dato menos que regalar sobre el stack.
   poweredByHeader: false,
   // La beta no depende de dominios de imagenes externos: la evidencia se guarda
@@ -97,7 +103,7 @@ const nextConfig: NextConfig = {
    * El lookahead negativo deja pasar /api/authors pero no /api/auth ni /api/auth/...
    */
   async rewrites() {
-    const backend = process.env.BACKEND_URL?.trim().replace(/\/+$/, "");
+    const backend = direccionDelBackend();
     if (!backend) return [];
     return [
       {

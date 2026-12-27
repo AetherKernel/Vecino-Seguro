@@ -22,8 +22,8 @@ const usado: MemoriaMapa = {
   filas: { avisos: 20, sismos: 0 },
   desplazamiento: { pagina: 900, panel: 0 },
 };
-const enComas = { verLaRed: false, distrito: "Comas", centroDistrito: comas, yo: null };
-const sinDistrito = { verLaRed: false, distrito: null, centroDistrito: null, yo: null };
+const enComas = { conEnlace: false, distrito: "Comas", centroDistrito: comas, yo: null };
+const sinDistrito = { conEnlace: false, distrito: null, centroDistrito: null, yo: null };
 
 describe("comoAbreElMapa", () => {
   it("la primera vez, el distrito de Inicio; sin distrito, el encuadre de siempre", () => {
@@ -47,8 +47,8 @@ describe("comoAbreElMapa", () => {
     expect(comoAbreElMapa(usado, sinDistrito).vista).toEqual(miCuadra);
   });
 
-  it("tras publicar empieza de cero: nada viejo esconde el aviso nuevo", () => {
-    expect(comoAbreElMapa(usado, { ...enComas, verLaRed: true })).toEqual({
+  it("con el enlace de un aviso, también tras publicar, empieza de cero: nada viejo lo esconde", () => {
+    expect(comoAbreElMapa(usado, { ...enComas, conEnlace: true })).toEqual({
       ...MAPA_NUEVO,
       orden: "recientes",
       distrito: "Comas",
