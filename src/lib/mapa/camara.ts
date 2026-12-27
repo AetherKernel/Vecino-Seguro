@@ -3,8 +3,11 @@
  * mueve el mapa es `Seguir` (MapaMapLibre.tsx).
  */
 
-/** Mitad de lo que siempre queda libre sobre la hoja de detalle, que ocupa como mucho el 85 % (`max-h-[85dvh]`). */
-const MEDIA_FRANJA = 0.075;
+/**
+ * Cuánto de la pantalla tapa la hoja de detalle en el teléfono. Se abre a media altura, con el mapa encima; en una
+ * pantalla baja sube entera (`max-h-[85dvh]`), porque a la mitad no cabría ni la descripción (ADR-151).
+ */
+export const HOJA = { media: 0.45, entera: 0.85 };
 /** Sitio para el aviso elegido con su halo abierto. */
 const AIRE = 40;
 
@@ -52,7 +55,7 @@ export function trazarTrayecto({
   altoPantalla,
   destino,
   cambioDeZoom,
-  conHoja,
+  hoja,
 }: {
   /** El recuadro del mapa en la pantalla. */
   mapa: { top: number; bottom: number; width: number; height: number };
@@ -62,8 +65,8 @@ export function trazarTrayecto({
   /** Dónde cae ahora el destino, desde la esquina del mapa. */
   destino: { x: number; y: number };
   cambioDeZoom: number;
-  /** La hoja de detalle va a subir sobre el mapa. */
-  conHoja: boolean;
+  /** Qué parte de la pantalla va a tapar la hoja de detalle, desde abajo (`HOJA`); 0 si no sube. */
+  hoja: number;
 }): Trayecto {
   const medioLibre = margen.arriba + (mapa.height - margen.arriba - margen.abajo) / 2;
   const distancia = Math.hypot(destino.x - mapa.width / 2, destino.y - medioLibre);
@@ -72,16 +75,18 @@ export function trazarTrayecto({
   const deslizar = Math.abs(cambioDeZoom) < 0.5 && distancia <= Math.max(mapa.width, mapa.height);
   const aLaVista = mapa.bottom > 0 && mapa.top < altoPantalla;
   const medio = mapa.top + medioLibre;
-  // Lo más arriba que dejan los filtros y la pantalla: cuánto mide la hoja depende del aviso y todavía no se
-  // sabe. En un mapa bajo (teléfono acostado) los filtros caben en una fila y se queda en el medio.
-  const y = Math.min(
-    Math.max(Math.min(mapa.top + margen.arriba + AIRE, medio), altoPantalla * MEDIA_FRANJA),
-    mapa.bottom - AIRE,
-  );
+  // En medio de lo que se ve del mapa: bajo los filtros y sobre la hoja. Si ahí no cabe (teléfono acostado), en
+  // medio de la franja que la hoja deja libre.
+  const techo = Math.max(mapa.top + margen.arriba, 0);
+  const suelo = Math.min(mapa.bottom - margen.abajo, altoPantalla * (1 - hoja));
+  const y =
+    suelo - techo >= AIRE
+      ? (techo + suelo) / 2
+      : Math.min(Math.max(Math.min(mapa.top + margen.arriba + AIRE, medio), (altoPantalla * (1 - hoja)) / 2), mapa.bottom - AIRE);
   return {
     modo: deslizar ? "deslizar" : "volar",
     // Con el mapa fuera de la pantalla no hay nada que mirar, y dibujarlo le quitaría cuadros a la hoja.
     duration: !aLaVista ? 0 : deslizar ? 400 : 600,
-    offset: [0, conHoja ? Math.round(y - medio) : 0],
+    offset: [0, hoja > 0 ? Math.round(y - medio) : 0],
   };
 }

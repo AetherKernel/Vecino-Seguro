@@ -15,6 +15,9 @@ const LADO_A_LADO = `${ANCHO_ESCRITORIO}, ${APAISADO}`;
 /** Echado y con la letra grande para el alto que hay (V2-113): es la variante `apretado` de globals.css. */
 export const APRETADO = `${APAISADO} and (max-height: 20em)`;
 
+/** Con menos alto, media hoja no deja ver ni la descripción: sube entera, como antes (ADR-151). */
+export const CABE_MEDIA_HOJA = "(min-height: 501px)";
+
 /**
  * Si el detalle se abre en el panel o en la hoja. Solo para eso: la disposición la decide el CSS,
  * que ya es correcta en el primer dibujo. En el servidor, y al hidratar, responde que no.
@@ -28,6 +31,11 @@ export function useApretado(): boolean {
   return useSyncExternalStore(suscribirApretado, apretado, () => false);
 }
 
+/** Si la hoja de detalle se abre a media altura, con el mapa a la vista encima. */
+export function useMediaAltura(): boolean {
+  return useSyncExternalStore(suscribirMediaHoja, cabeMediaHoja, () => false);
+}
+
 const suscribirA = (texto: string) => (avisar: () => void) => {
   const consulta = window.matchMedia(texto);
   consulta.addEventListener("change", avisar);
@@ -36,5 +44,7 @@ const suscribirA = (texto: string) => (avisar: () => void) => {
 // Fuera de los hooks: con una función nueva en cada dibujo, React se volvería a suscribir cada vez.
 const suscribirLadoALado = suscribirA(LADO_A_LADO);
 const suscribirApretado = suscribirA(APRETADO);
+const suscribirMediaHoja = suscribirA(CABE_MEDIA_HOJA);
+const cabeMediaHoja = () => window.matchMedia(CABE_MEDIA_HOJA).matches;
 const ladoALado = () => window.matchMedia(LADO_A_LADO).matches;
 const apretado = () => window.matchMedia(APRETADO).matches;

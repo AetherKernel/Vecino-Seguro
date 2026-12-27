@@ -20,6 +20,8 @@ interface PropsHoja {
   onCerrar: () => void;
   alCerrarse: () => void;
   mapa?: RefObject<HTMLElement | null>;
+  aMedias?: boolean;
+  pagina?: RefObject<number | null>;
 }
 
 /** Qué se dice cuando el detalle no se pudo descargar, en la hoja y en el panel. */
@@ -57,7 +59,7 @@ function FalloDelDetalle({
 const HojaCargada = bajoDemanda<PropsHoja>(
   () => import("@/components/reportes/HojaDetalle").then((m) => m.HojaDetalle),
   {
-    fallo: ({ onCerrar, alCerrarse }, estado) => (
+    fallo: ({ onCerrar, alCerrarse, pagina }, estado) => (
       <div
         role="alert"
         className="tarjeta fixed inset-x-4 bottom-24 z-[60] mx-auto max-w-md space-y-3 p-4 shadow-lg"
@@ -67,6 +69,8 @@ const HojaCargada = bajoDemanda<PropsHoja>(
           onCerrar={() => {
             onCerrar();
             alCerrarse();
+            if (typeof pagina?.current === "number") window.scrollTo({ top: pagina.current, behavior: "instant" });
+            if (pagina) pagina.current = null;
           }}
         />
       </div>
@@ -83,11 +87,17 @@ export function HojaDetalle({
   reporte,
   onCerrar,
   mapa,
+  aMedias,
+  pagina,
 }: {
   reporte: Reporte | null;
   onCerrar: () => void;
   /** El recuadro del mapa, si la pantalla tiene uno: la hoja ofrece «Ver en el mapa» y lleva ahí. */
   mapa?: RefObject<HTMLElement | null>;
+  /** Se abre a media altura, para que el mapa se vea encima. */
+  aMedias?: boolean;
+  /** Dónde estaba la página antes de subir al mapa: la hoja la devuelve ahí al cerrarse. */
+  pagina?: RefObject<number | null>;
 }) {
   useSinToqueRepetido(reporte?.id);
   const [ultimo, setUltimo] = useState(reporte);
@@ -102,6 +112,8 @@ export function HojaDetalle({
       onCerrar={onCerrar}
       alCerrarse={alCerrarse}
       mapa={mapa}
+      aMedias={aMedias}
+      pagina={pagina}
     />
   );
 }
@@ -220,7 +232,6 @@ export function DetalleEnPanel({
         : null;
     const destino = focoAlCerrar(fila ?? origen.current, contenido);
     if (destino instanceof HTMLElement) destino.focus({ preventScroll: true });
-    else if (destino) contenido?.focus({ preventScroll: true });
   }, [id]);
 
   // En `document` y no en el panel: si el foco se perdió (el botón tocado ya no está), igual cierra.

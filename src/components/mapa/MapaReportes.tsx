@@ -73,7 +73,7 @@ import { ListaDeEsquina } from "./ListaDeEsquina";
 import { ListaPorPartes } from "./ListaPorPartes";
 import type { ContactoEnMapa, PropsMapa } from "./tipos";
 import { useAnclaAlGirar } from "./useAnclaAlGirar";
-import { useApretado, useEscritorio } from "./useEscritorio";
+import { useApretado, useEscritorio, useMediaAltura } from "./useEscritorio";
 import { useEnlaceDeAviso } from "./useEnlaceDeAviso";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 import { alRepetirPestana } from "@/lib/pestanas";
@@ -353,7 +353,9 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   /** Otra lista u otro filtro empiezan arriba: el panel de escritorio conservaba el desplazamiento. */
   const cajaLista = useRef<HTMLDivElement>(null);
   const desde = orden === "cerca" ? referencia : null;
-  useAnclaAlGirar(cajaLista);
+  /** Dónde estaba la página al subir la hoja a media altura; `null` sin ella. La devuelve la hoja al cerrarse. */
+  const paginaPrevia = useRef<number | null>(null);
+  useAnclaAlGirar(cajaLista, paginaPrevia);
   const queLista = `${filtro}-${lista}-${rango}-${claveDeOrden(desde)}`;
   const listaPrevia = useRef(queLista);
   useLayoutEffect(() => {
@@ -395,7 +397,8 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     // En el siguiente cuadro, antes de que se vea: al cambiar de pantalla la app sube la página.
     const cuadro = requestAnimationFrame(() => {
       const d = abre.desplazamiento;
-      if (d.pagina > 0) window.scrollTo({ top: d.pagina, behavior: "instant" });
+      // Con un aviso por abrir, la página va al mapa.
+      if (d.pagina > 0 && pedido === null) window.scrollTo({ top: d.pagina, behavior: "instant" });
       if (d.panel > 0) panel?.scrollTo({ top: d.panel, behavior: "instant" });
     });
     return () => {
@@ -548,6 +551,19 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     const aviso = losReportes.current.find((r) => r.id === id);
     if (aviso) setVista({ centro: aviso.coordenada, zoom: ZOOM_AVISO });
   }, [apuntar]);
+  // En el teléfono la ficha sube a media altura y el mapa queda encima: si se abrió desde la lista, la página sube
+  // hasta él y al cerrar vuelve a donde estaba (ADR-151). Antes que la cámara, que mide dónde quedó el mapa.
+  const cabeMedia = useMediaAltura();
+  const aMedias = cabeMedia && !escritorio && !falloBase;
+  const estabaAbierta = useRef(false);
+  useLayoutEffect(() => {
+    const abierta = aMedias && seleccionado !== null;
+    if (abierta && !estabaAbierta.current) {
+      paginaPrevia.current = window.scrollY;
+      recuadro.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    } else if (!aMedias) paginaPrevia.current = null;
+    estabaAbierta.current = abierta;
+  }, [aMedias, seleccionado]);
   const recorrido = useMemo(() => recorridoDesde(enOrden.map((a) => a.id), seleccionado), [enOrden, seleccionado]);
 
   // El aviso abierto y la dirección van juntos: «Atrás» lo cierra y «Adelante» lo vuelve a abrir (ADR-150).
@@ -613,6 +629,8 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     // El botón se va al tocarlo: el foco pasa al mapa (V2-084).
     recuadro.current?.focus({ preventScroll: true });
   };
+  /** Con la hoja a media altura, las pastillas de abajo no se pueden tocar y rozaban el punto del aviso. */
+  const conPastillas = !(aMedias && detalle);
   const mostrarVerTodos =
     nadaAqui && !detalle && !falloBase && !avisoUbicacion && !cargando && visibles.length > 0;
 
@@ -837,13 +855,13 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             ) : null}
           </div>
 
-          {!mostrarVerTodos && posicionUsuario && precisionM !== null && precisionM > MARGEN_AMPLIO_M ? (
+          {!mostrarVerTodos && conPastillas && posicionUsuario && precisionM !== null && precisionM > MARGEN_AMPLIO_M ? (
             <p className="chip-ubicacion pointer-events-none absolute bottom-9 left-3 z-[1100] max-w-[calc(100%-2.5rem-136px)] rounded-[22px] border border-borde bg-superficie px-3.5 py-1.5 text-center text-xs font-medium leading-tight text-suave shadow-lg">
               Ubicación aproximada: puede fallar por unos {enCientos(precisionM)}
             </p>
           ) : null}
 
-          {!mostrarVerTodos && !posicionUsuario && !avisoUbicacion && estadoUbicacion !== "no_soportada" ? (
+          {!mostrarVerTodos && conPastillas && !posicionUsuario && !avisoUbicacion && estadoUbicacion !== "no_soportada" ? (
             <button
               type="button"
               onClick={ubicarme}
@@ -1049,7 +1067,13 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           className="z-10 lg:-ml-px lg:border-l lg:border-borde lg:col-start-2 lg:row-span-2 lg:row-start-1 apaisado:sticky apaisado:top-0 apaisado:col-start-2 apaisado:row-span-2 apaisado:row-start-1 apaisado:h-dvh apaisado:self-start apaisado:border-l apaisado:border-borde apretado:col-start-1 apretado:col-end-3"
         />
       ) : (
-        <HojaDetalle reporte={detalle} onCerrar={cerrarDetalle} mapa={falloBase ? undefined : recuadro} />
+        <HojaDetalle
+          reporte={detalle}
+          onCerrar={cerrarDetalle}
+          mapa={falloBase ? undefined : recuadro}
+          aMedias={aMedias}
+          pagina={paginaPrevia}
+        />
       )}
     </div>
   );

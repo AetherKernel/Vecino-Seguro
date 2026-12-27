@@ -22,6 +22,6 @@ describe("girar el teléfono no pierde el sitio de la lista (V2-104)", () => {
 
   it("el Mapa lo usa", () => {
     const mapa = readFileSync(new URL("../../components/mapa/MapaReportes.tsx", import.meta.url), "utf8");
-    expect(mapa).toContain("useAnclaAlGirar(cajaLista)");
+    expect(mapa).toContain("useAnclaAlGirar(cajaLista, paginaPrevia)");
   });
 });
