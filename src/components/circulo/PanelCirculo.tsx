@@ -1,11 +1,12 @@
 "use client";
 
 import { signIn } from "next-auth/react";
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
+import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { PreguntaContactosDeAntes } from "@/components/circulo/AvisosDeAntes";
 import { VincularCirculo } from "@/components/circulo/VincularCirculo";
 import { Contador } from "@/components/movimiento/Contador";
@@ -17,15 +18,19 @@ import { CampoLista, CampoTexto } from "@/components/ui/Campo";
 import { Icono } from "@/components/ui/Icono";
 import { Interruptor } from "@/components/ui/Interruptor";
 import { Aviso, EtiquetaSimulado, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
+import { useSinToqueRepetido } from "@/components/ui/useSinToqueRepetido";
 import { obtenerCategoria } from "@/lib/categorias";
 import {
   RADIOS_DISPONIBLES_M,
   TEXTO_CONTACTO_ANTERIOR,
+  agruparAvisos,
   esVinculoAnterior,
   estadoDeContacto,
   reporteMasCercano,
   telefonoParaLlamar,
   validarTelefono,
+  type AvisoCercania,
+  type AvisosDePersona,
   type ContactoCirculo,
 } from "@/lib/circulo";
 import { tiempoRelativo } from "@/lib/formato";
@@ -44,6 +49,123 @@ function BotonLlamar({ telefono }: { telefono: string }) {
       <Icono nombre="telefono" className="h-4 w-4 shrink-0" />
       Llamar
     </BotonEnlace>
+  );
+}
+
+/** Lo que pasó, a qué distancia de esa persona, dónde y hace cuánto. */
+function DetalleDeAviso({ aviso }: { aviso: AvisoCercania }) {
+  return (
+    <>
+      <p className="mt-0.5 text-base leading-relaxed text-suave">
+        {obtenerCategoria(aviso.categoria).nombre} a {aviso.distanciaM} m · {aviso.zonaNombre} ·{" "}
+        {tiempoRelativo(aviso.creadoEn)}
+      </p>
+      {aviso.descripcion ? <p className="mt-1 text-base leading-relaxed text-tenue">{aviso.descripcion}</p> : null}
+    </>
+  );
+}
+
+/**
+ * Los avisos de una persona en una tarjeta (ADR-148): a la vista el más urgente, con su distancia, y cuántos
+ * hay detrás. «Ver todos» los despliega; no se quita ni se retrasa ninguno.
+ */
+function TarjetaDeAvisos({
+  grupo,
+  correr,
+  onDescartar,
+}: {
+  grupo: AvisosDePersona;
+  correr: () => void;
+  onDescartar: (aviso: AvisoCercania) => void;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const idResto = useId();
+  const tarjeta = useRef<HTMLDivElement>(null);
+  const descartando = useRef(false);
+  const aviso = grupo.principal;
+  const mas = grupo.resto.length;
+
+  // El botón tocado se va con su aviso. El foco queda en la tarjeta y no en el «Descartar» del siguiente:
+  // otro Enter no descarta uno que no se ha leído.
+  useLayoutEffect(() => {
+    if (!descartando.current) return;
+    descartando.current = false;
+    tarjeta.current?.focus({ preventScroll: true });
+  }, [aviso.clave, mas]);
+
+  const descartar = (cual: AvisoCercania) => {
+    descartando.current = true;
+    onDescartar(cual);
+  };
+
+  return (
+    <div
+      ref={tarjeta}
+      tabIndex={-1}
+      data-grupo={grupo.contactoId}
+      className="tarjeta rounded-2xl border border-alerta/45 bg-alerta/10 p-4 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-marca"
+    >
+      <div key={aviso.clave} role="alert">
+        {/* Con letra grande el texto baja de renglón en vez de partir las palabras. */}
+        <div className="flex flex-wrap items-start gap-3">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-alerta/20 text-alerta">
+            <Icono nombre="campana" className="h-5 w-5" />
+          </span>
+          <div className="min-w-[min(100%,9rem)] flex-1">
+            <p className="text-base font-semibold text-texto">Reporte cerca de {aviso.contactoNombre}</p>
+            <DetalleDeAviso aviso={aviso} />
+
+            <FilaBotones className="mt-3">
+              {aviso.contactoTelefono !== "" ? (
+                <BotonLlamar telefono={aviso.contactoTelefono} />
+              ) : (
+                <p className="flex-1 self-center text-base leading-relaxed text-tenue">
+                  Sin teléfono de {aviso.contactoNombre}: avísale por otro medio.
+                </p>
+              )}
+              <Boton onClick={() => descartar(aviso)} variante="secundario">
+                Descartar
+              </Boton>
+            </FilaBotones>
+          </div>
+        </div>
+        {/* Dentro de la alerta: con lector de pantalla también se oye que llegó otro. */}
+        {mas > 0 ? (
+          <p className="mt-3 border-t border-alerta/45 pt-3 text-base font-medium text-texto">
+            {mas === 1 ? "1 aviso más" : `${mas} avisos más`} cerca de {aviso.contactoNombre}
+          </p>
+        ) : null}
+      </div>
+
+      {mas > 0 ? (
+        <>
+          <Boton
+            variante="secundario"
+            aria-expanded={abierto}
+            aria-controls={idResto}
+            onClick={() => {
+              correr();
+              setAbierto(!abierto);
+            }}
+            className="mt-2 w-full"
+          >
+            {abierto ? "Ver menos" : "Ver todos"}
+          </Boton>
+          <ul id={idResto} hidden={!abierto} className="desplegado">
+            {abierto
+              ? grupo.resto.map((otro) => (
+                  <li key={otro.clave} className="mt-3 border-t border-alerta/45 pt-3">
+                    <DetalleDeAviso aviso={otro} />
+                    <Boton onClick={() => descartar(otro)} variante="secundario" className="mt-2 w-full">
+                      Descartar
+                    </Boton>
+                  </li>
+                ))
+              : null}
+          </ul>
+        </>
+      ) : null}
+    </div>
   );
 }
 
@@ -359,6 +481,9 @@ export function PanelCirculo() {
   const tocadoEn = useRef<number | null>(null);
   const miCirculo = useRef<HTMLElement>(null);
 
+  // Al descartar, otro aviso queda bajo el dedo: el segundo toque de un toque doble no se lo lleva sin leer.
+  useSinToqueRepetido(avisos);
+
   const vaciar = () => {
     tocadoEn.current = Date.now();
     reiniciarCirculo();
@@ -380,51 +505,22 @@ export function PanelCirculo() {
           <TituloSeccion>
             Avisos (<Contador valor={avisos.length} />)
           </TituloSeccion>
+          {/* Arriba de las tarjetas: con varios avisos, llamar no puede quedar al final (ADR-148). */}
+          <div className="mb-2 space-y-1.5">
+            <p className="text-sm font-semibold text-texto">Si es urgente, llama.</p>
+            <LlamarEmergencia />
+          </div>
           <ListaViva cuando={corrida}>
-            {avisos.map((aviso) => (
-              <div
-                key={aviso.clave}
-                className="tarjeta rounded-2xl border border-alerta/45 bg-alerta/10 p-4"
-                role="alert"
-              >
-                {/* Con letra grande el texto baja de renglón en vez de partir las palabras. */}
-                <div className="flex flex-wrap items-start gap-3">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-alerta/20 text-alerta">
-                    <Icono nombre="campana" className="h-5 w-5" />
-                  </span>
-                  <div className="min-w-[min(100%,9rem)] flex-1">
-                    <p className="text-base font-semibold text-texto">
-                      Reporte cerca de {aviso.contactoNombre}
-                    </p>
-                    <p className="mt-0.5 text-base leading-relaxed text-suave">
-                      {obtenerCategoria(aviso.categoria).nombre} a {aviso.distanciaM} m ·{" "}
-                      {aviso.zonaNombre} · {tiempoRelativo(aviso.creadoEn)}
-                    </p>
-                    {aviso.descripcion ? (
-                      <p className="mt-1 text-base leading-relaxed text-tenue">{aviso.descripcion}</p>
-                    ) : null}
-
-                    <FilaBotones className="mt-3">
-                      {aviso.contactoTelefono !== "" ? (
-                        <BotonLlamar telefono={aviso.contactoTelefono} />
-                      ) : (
-                        <p className="flex-1 self-center text-base leading-relaxed text-tenue">
-                          Sin teléfono de {aviso.contactoNombre}: avísale por otro medio.
-                        </p>
-                      )}
-                      <Boton
-                        onClick={() => {
-                          correr();
-                          descartarAviso(aviso.clave);
-                        }}
-                        variante="secundario"
-                      >
-                        Descartar
-                      </Boton>
-                    </FilaBotones>
-                  </div>
-                </div>
-              </div>
+            {agruparAvisos(avisos).map((grupo) => (
+              <TarjetaDeAvisos
+                key={grupo.contactoId}
+                grupo={grupo}
+                correr={correr}
+                onDescartar={(aviso) => {
+                  correr();
+                  descartarAviso(aviso.clave);
+                }}
+              />
             ))}
           </ListaViva>
         </section>

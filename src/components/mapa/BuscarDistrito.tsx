@@ -13,9 +13,15 @@ import type { Coordenada } from "@/lib/tipos";
  * igual que en un selector del sistema.
  */
 export function BuscarDistrito({
+  elegido,
   onElegir,
+  onBorrar,
 }: {
+  /** El distrito que se lee en la caja. Lo lleva quien la usa: al ir a «Mi ubicación» se vacía (V2-110). */
+  elegido: string | null;
   onElegir: (distrito: string, centro: Coordenada) => void;
+  /** La persona borró a mano lo que había. */
+  onBorrar: () => void;
 }) {
   const distritos = useMemo(() => listaDistritos(), []);
   const [abierto, setAbierto] = useState(false);
@@ -38,9 +44,10 @@ export function BuscarDistrito({
   return (
     <Combobox.Root
       items={distritos}
+      value={elegido}
       onOpenChange={setAbierto}
       onValueChange={(valor) => {
-        if (typeof valor !== "string") return;
+        if (typeof valor !== "string") return onBorrar();
         const centro = coordenadaDeDistrito(valor);
         if (centro) onElegir(valor, centro);
       }}

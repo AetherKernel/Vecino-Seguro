@@ -63,6 +63,7 @@ import { BotonTrafico } from "./BotonTrafico";
 import { EstadoVacio } from "./EstadoVacio";
 import { ListaPorPartes } from "./ListaPorPartes";
 import type { ContactoEnMapa, PropsMapa } from "./tipos";
+import { useAnclaAlGirar } from "./useAnclaAlGirar";
 import { useEscritorio } from "./useEscritorio";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 import { textoSinSismos } from "@/lib/sismos-oficiales";
@@ -297,6 +298,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   /** Otra lista u otro filtro empiezan arriba: el panel de escritorio conservaba el desplazamiento. */
   const cajaLista = useRef<HTMLDivElement>(null);
   const desde = orden === "cerca" ? referencia : null;
+  useAnclaAlGirar(cajaLista);
   const queLista = `${filtro}-${lista}-${rango}-${claveDeOrden(desde)}`;
   const listaPrevia = useRef(queLista);
   useLayoutEffect(() => {
@@ -383,12 +385,19 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   // Antes de que la persona mueva el mapa: lo que muestra a la vez los avisos de la red (todos,
   // no los filtrados: filtrar no debe cambiar de distrito) y su ubicación.
   const [datosEncuadre, setDatosEncuadre] = useState(SIN_DATOS_ENCUADRE);
+  /** Lo que se ve del mapa bajo los filtros y sobre los créditos; se mide una vez, al entrar (V2-107). */
+  const [libre, setLibre] = useState<{ ancho: number; alto: number } | null>(null);
   useEffect(() => {
     setDatosEncuadre((previo) => fijarEncuadre(previo, { usuario: posicionUsuario, avisos: reportes }));
   }, [posicionUsuario, reportes]);
+  useLayoutEffect(() => {
+    const caja = recuadro.current;
+    // Los créditos todavía no están: se les guardan los 44 px de sus enlaces.
+    if (caja) setLibre({ ancho: caja.clientWidth, alto: caja.clientHeight - (filtros.current?.offsetHeight ?? 0) - 44 });
+  }, []);
   const inicial = useMemo(
-    () => encuadreInicial(datosEncuadre.usuario, datosEncuadre.avisos),
-    [datosEncuadre],
+    () => encuadreInicial(datosEncuadre.usuario, datosEncuadre.avisos, libre),
+    [datosEncuadre, libre],
   );
 
   const centro = useMemo<Coordenada>(() => {
@@ -399,6 +408,9 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
 
   const zoom = detalle ? ZOOM_AVISO : (vista?.zoom ?? inicial.zoom);
 
+  /** Lo que dice el buscador: el distrito buscado, mientras el mapa no haya ido a «Mi ubicación» (V2-110). */
+  const [buscado, setBuscado] = useState<string | null>(null);
+  const olvidarBuscado = useCallback(() => setBuscado(null), []);
   /** Pidió ver su ubicación y todavía no se conoce: el mapa va a ella en cuanto llegue. */
   const pendiente = useRef(false);
   const irAMi = useCallback((punto: Coordenada) => {
@@ -407,6 +419,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     setVista({ centro: punto, zoom: zoomParaMargen(precisionM, punto.lat, lado) });
     setReferencia(desdeTi(punto, precisionM));
     setOrden("cerca");
+    setBuscado(null);
   }, [precisionM]);
   const ubicarme = () => {
     // Si ya se conoce la posicion, centrar. Si no, pedir el permiso — que exige
@@ -467,6 +480,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     pendiente.current = false;
     setIntento((n) => n + 1);
     setSeleccionado(null);
+    setBuscado(distrito);
     setVista({ centro: centroDistrito, zoom: ZOOM_DISTRITO });
     setReferencia({ de: "distrito", nombre: distrito });
     setOrden("cerca");
@@ -475,12 +489,15 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   return (
     <div
       data-pantalla-ancha=""
-      className="flex flex-col lg:grid lg:h-dvh lg:min-h-[480px] lg:overflow-x-clip lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_minmax(0,1fr)] min-[90rem]:grid-cols-[minmax(0,1fr)_28rem]"
+      className="flex flex-col lg:grid lg:h-dvh lg:min-h-[480px] lg:overflow-x-clip lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_minmax(0,1fr)] min-[90rem]:grid-cols-[minmax(0,1fr)_28rem] apaisado:grid apaisado:grid-cols-[minmax(0,1fr)_max(248px,min(22rem,36%),min(14rem,50%))] apaisado:grid-rows-[auto_minmax(0,1fr)]"
     >
-      <div inert={tapado} className="lg:col-start-2 lg:row-start-1">
+      <div
+        inert={tapado}
+        className="lg:col-start-2 lg:row-start-1 apaisado:col-start-2 apaisado:row-start-1 apaisado:[&_header]:pt-3 apaisado:[&_header_p]:hidden apaisado:[&_header_*]:whitespace-normal"
+      >
         {encabezado}
         <div className="px-4 pb-3">
-          <Buscador onElegir={irADistrito} />
+          <Buscador elegido={buscado} onElegir={irADistrito} onBorrar={olvidarBuscado} />
         </div>
         {/* El mapa se dibuja en un canvas: los avisos, completos, están en la lista (V2-014). */}
         <a
@@ -495,7 +512,8 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           Ir a la lista de avisos
         </a>
       </div>
-      <div className="flex min-h-0 flex-col lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:border-r lg:border-borde">
+      {/* Echado, el mapa se queda a la vista y la página es la que baja la lista (ADR-147). */}
+      <div className="flex min-h-0 flex-col lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:border-r lg:border-borde apaisado:sticky apaisado:top-0 apaisado:col-start-1 apaisado:row-span-2 apaisado:row-start-1 apaisado:h-dvh apaisado:self-start apaisado:border-r apaisado:border-borde">
         {/*
           `isolate` es importante y no es decorativo: Leaflet usa z-index hasta 1000 en sus
           propios controles y su contenedor NO crea contexto de apilamiento, asi que sin esto
@@ -512,7 +530,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           tabIndex={-1}
           role="region"
           aria-label="Mapa de avisos. Los avisos también están en la lista."
-          className="recuadro-mapa relative isolate h-[50dvh] min-h-[200px] [@media(min-height:501px)]:min-h-[calc(3.875rem+2*max(44px,1rem+18px)+96px)] w-full overflow-hidden border-b border-borde md:h-[58dvh] lg:h-auto lg:flex-1 lg:border-b-0"
+          className="recuadro-mapa relative isolate h-[50dvh] min-h-[200px] [@media(min-height:501px)]:min-h-[calc(3.875rem+2*max(44px,1rem+18px)+96px)] w-full overflow-hidden border-b border-borde md:h-[58dvh] lg:h-auto lg:flex-1 lg:border-b-0 apaisado:h-auto apaisado:min-h-0! apaisado:flex-1 apaisado:border-b-0"
         >
           {motor === null ? (
             <CargandoMapa />
@@ -565,7 +583,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           */}
           <div
             ref={filtros}
-            className="pointer-events-none absolute inset-x-0 top-0 z-[1100] flex flex-col gap-1.5 px-3 py-3 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:py-2"
+            className="pointer-events-none absolute inset-x-0 top-0 z-[1100] flex flex-col gap-1.5 px-3 py-3 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:py-2 apaisado:flex-col! apaisado:py-3!"
           >
             {/* Fila 2 (ADR-043): el rango de fechas, debajo del tipo de hallazgo. */}
             <GrupoChips
@@ -575,7 +593,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
               onCambio={setRango}
               visto
               desplaza
-              className="pointer-events-auto order-2 [@media(max-height:500px)]:flex-1"
+              className="pointer-events-auto order-2 [@media(max-height:500px)]:flex-1 apaisado:flex-none!"
             />
 
             <GrupoChips<IdCategoria | "todo">
@@ -595,7 +613,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
               alQuitar={() => setFiltro(null)}
               visto
               desplaza
-              className="pointer-events-auto order-1 [@media(max-height:500px)]:flex-1"
+              className="pointer-events-auto order-1 [@media(max-height:500px)]:flex-1 apaisado:flex-none!"
             />
           </div>
 
@@ -661,7 +679,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
         ) : null}
       </div>
 
-      <div inert={tapado} className="flex min-h-0 flex-col lg:col-start-2 lg:row-start-2">
+      <div inert={tapado} className="flex min-h-0 flex-col lg:col-start-2 lg:row-start-2 apaisado:col-start-2 apaisado:row-start-2">
         {falloBase ? avisoUbicacion : null}
 
         <GrupoChips
@@ -698,23 +716,24 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             <Relevo clave={lista} desde={lista === "avisos" ? "izquierda" : "derecha"} className="space-y-2">
               {lista === "avisos" ? (
                 <>
-                  {/* Con letra grande no caben al lado: «Cuenta» baja de línea en vez de ensanchar la página (V2-078). */}
+                  {/*
+                    El título largo se parte al lado de «Entrar» en vez de mandarlo a otra fila (V2-109). Con letra
+                    grande, si ya no le quedan 9rem, el botón baja de línea y no ensancha la página (V2-078).
+                  */}
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                    <h2 className="etiqueta-seccion">
+                    <h2 className="etiqueta-seccion min-w-[min(100%,9rem)] flex-1 text-balance">
                       {conteo(visibles.length) === undefined
                         ? "Reportes"
                         : `${visibles.length} reporte${visibles.length === 1 ? "" : "s"}`}
                       {rango !== "todo" ? ` · ${RANGOS_FECHA.find((r) => r.id === rango)?.etiqueta}` : ""}
                       {desde && visibles.length > 1 ? ` · ${textoDeOrden(desde)}` : ""}
                     </h2>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {reportes.some((r) => r.esSemilla) ? (
-                        <span className="text-xs text-tenue">Incluye datos sembrados de demo</span>
-                      ) : null}
-                      {/* Mirar el mapa no pide cuenta (ADR-043); entrar queda a un toque. */}
-                      <AccesoRapido />
-                    </div>
+                    {/* Mirar el mapa no pide cuenta (ADR-043); entrar queda a un toque. */}
+                    <AccesoRapido />
                   </div>
+                  {reportes.some((r) => r.esSemilla) ? (
+                    <p className="text-xs text-tenue">Incluye datos sembrados de demo</p>
+                  ) : null}
 
                   {referencia && visibles.length > 1 ? (
                     <GrupoChips<OrdenLista>
@@ -816,7 +835,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             />
           </div>
           {/* El pie de la app: en escritorio la página no se desplaza y el del layout no se vería. */}
-          <footer className="hidden px-4 pb-4 lg:block">
+          <footer className="hidden px-4 pb-4 lg:block apaisado:block">
             <RedesSociales conTitulo />
             <PieLegal />
           </footer>
@@ -828,7 +847,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           reporte={detalle}
           onCerrar={cerrarDetalle}
           // Su borde cae sobre el de la columna del mapa: quieto no cambia nada y, al moverse, marca el canto.
-          className="z-10 lg:-ml-px lg:border-l lg:border-borde lg:col-start-2 lg:row-span-2 lg:row-start-1"
+          className="z-10 lg:-ml-px lg:border-l lg:border-borde lg:col-start-2 lg:row-span-2 lg:row-start-1 apaisado:sticky apaisado:top-0 apaisado:col-start-2 apaisado:row-span-2 apaisado:row-start-1 apaisado:h-dvh apaisado:self-start apaisado:border-l apaisado:border-borde"
         />
       ) : (
         <HojaDetalle reporte={detalle} onCerrar={cerrarDetalle} mapa={falloBase ? undefined : recuadro} />

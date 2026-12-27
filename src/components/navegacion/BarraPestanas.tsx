@@ -64,6 +64,9 @@ export function BarraPestanas() {
     ? PESTANAS.filter((p) => RUTAS_VISITANTE.includes(p.href))
     : PESTANAS.filter((p) => !p.requiereSesion || circuloHabilitado);
   const celda = visibles.findIndex((p) => p.href === (destino ?? ruta));
+  // Con el teléfono echado, en el Mapa la barra va a la izquierda, angosta y en columna (ADR-147): abajo se
+  // llevaba el alto que le falta al mapa y el círculo de «Reportar» tapaba sus botones (V2-095).
+  const columna = ruta === "/mapa";
 
   return (
     <nav
@@ -78,7 +81,11 @@ export function BarraPestanas() {
        * En un reloj (menos de 224 px) cinco pestañas de 44 px no caben y «Cuenta» quedaba
        * cortada: ahí se reparten el ancho (V2-063). El alto sigue siendo de 44.
        */
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-borde bg-superficie/95 backdrop-blur safe-abajo lateral:inset-y-0 lateral:right-auto lateral:w-60 lateral:border-r lateral:border-t-0 lateral:pb-0"
+      className={`fixed inset-x-0 bottom-0 z-50 border-t border-borde bg-superficie/95 backdrop-blur safe-abajo lateral:inset-y-0 lateral:right-auto lateral:w-60 lateral:border-r lateral:border-t-0 lateral:pb-0 ${
+        columna
+          ? "apaisado:inset-y-0 apaisado:right-auto apaisado:w-[calc(76px+env(safe-area-inset-left,0px))] apaisado:overflow-y-auto apaisado:border-r apaisado:border-t-0 apaisado:pb-0 apaisado:pl-[env(safe-area-inset-left,0px)]"
+          : ""
+      }`}
     >
       {/* Solo en escritorio: la barra lateral tiene sitio para la marca. */}
       <div className="hidden items-center gap-3.5 px-5 pb-2 pt-6 lateral:flex">
@@ -87,7 +94,11 @@ export function BarraPestanas() {
       </div>
 
       {/* Celdas iguales, a lo ancho o a lo alto: el fondo de la elegida se corre un número entero de celdas. */}
-      <ul className="mx-auto grid max-w-lg auto-cols-fr grid-flow-col px-1 lateral:mx-0 lateral:max-w-none lateral:grid-flow-row lateral:auto-rows-fr lateral:gap-2 lateral:px-3 lateral:pt-2">
+      <ul
+        className={`mx-auto grid max-w-lg auto-cols-fr grid-flow-col px-1 lateral:mx-0 lateral:max-w-none lateral:grid-flow-row lateral:auto-rows-fr lateral:gap-2 lateral:px-3 lateral:pt-2 ${
+          columna ? "apaisado:min-h-full apaisado:max-w-none apaisado:grid-flow-row apaisado:auto-rows-fr" : ""
+        }`}
+      >
         {visibles.map((pestana, i) => {
           const elegida = i === celda;
           return (
@@ -97,7 +108,9 @@ export function BarraPestanas() {
                   // Si cambia cuántas pestañas hay (al entrar o salir de la cuenta), aparece ya en su sitio.
                   key={visibles.length}
                   aria-hidden="true"
-                  className={`pointer-events-none absolute inset-1 -z-10 translate-x-[calc(var(--celda)*(100%+0.5rem))] rounded-xl bg-marca/10 lateral:inset-0 lateral:translate-x-0 lateral:translate-y-[calc(var(--celda)*(100%+0.5rem))] ${GESTO}`}
+                  className={`pointer-events-none absolute inset-1 -z-10 translate-x-[calc(var(--celda)*(100%+0.5rem))] rounded-xl bg-marca/10 lateral:inset-0 lateral:translate-x-0 lateral:translate-y-[calc(var(--celda)*(100%+0.5rem))] ${GESTO} ${
+                    columna ? "apaisado:translate-x-0 apaisado:translate-y-[calc(var(--celda)*(100%+0.5rem))]" : ""
+                  }`}
                   style={{ "--celda": celda } as CSSProperties}
                 />
               ) : null}
@@ -106,23 +119,23 @@ export function BarraPestanas() {
                 aria-current={ruta === pestana.href ? "page" : undefined}
                 aria-label={pestana.destacada ? "Reportar: crear un reporte nuevo" : undefined}
                 onNavigate={() => startTransition(() => setDestino(pestana.href))}
-                className={`toque max-[14rem]:min-w-0! flex w-full flex-col items-center gap-1 lateral:flex-row lateral:justify-start lateral:gap-3 lateral:rounded-xl lateral:px-3 ${
+                className={`toque max-[14rem]:min-w-0! flex w-full flex-col items-center gap-1 lateral:flex-row lateral:justify-start lateral:gap-3 lateral:rounded-xl lateral:px-3 ${columna ? "apaisado:justify-center apaisado:gap-[4px] apaisado:overflow-hidden apaisado:py-[2px]" : ""} ${
                   pestana.destacada
-                    ? `-mt-5 pb-2 lateral:mt-0 lateral:border lateral:pb-0 ${elegida ? "lateral:border-transparent" : "lateral:border-marca/60"}`
+                    ? `-mt-5 pb-2 lateral:mt-0 lateral:border lateral:pb-0 ${columna ? "apaisado:mt-0 apaisado:pb-0" : ""} ${elegida ? "lateral:border-transparent" : "lateral:border-marca/60"}`
                     : `justify-center py-2.5 transition lateral:py-2 ${elegida ? "text-marca" : "text-tenue lateral:hover:bg-superficie-alta"}`
                 }`}
               >
                 {pestana.destacada ? (
                   <>
                     <span
-                      className={`grid h-12 w-12 place-items-center rounded-full border-4 border-fondo shadow-lg transition lateral:h-6 lateral:w-6 lateral:border-0 lateral:bg-transparent lateral:shadow-none ${
+                      className={`grid h-12 w-12 place-items-center rounded-full border-4 border-fondo shadow-lg transition lateral:h-6 lateral:w-6 lateral:border-0 lateral:bg-transparent lateral:shadow-none ${columna ? "apaisado:h-[28px] apaisado:w-[28px] apaisado:border-0 apaisado:shadow-none" : ""} ${
                         elegida ? "bg-marca-oscura text-marca" : "bg-marca text-sobre-marca"
                       } lateral:text-marca`}
                     >
-                      <Icono nombre={pestana.icono} className={`h-6 w-6 lateral:h-5 lateral:w-5 ${GESTO} ${elegida ? "scale-110" : ""}`} />
+                      <Icono nombre={pestana.icono} className={`h-6 w-6 lateral:h-5 lateral:w-5 ${columna ? "apaisado:h-[20px] apaisado:w-[20px]" : ""} ${GESTO} ${elegida ? "scale-110" : ""}`} />
                     </span>
                     <span
-                      className={`text-[length:min(0.75rem,3.4vw)] font-semibold transition lateral:text-sm lateral:text-marca ${elegida ? "text-marca" : "text-suave"}`}
+                      className={`text-[length:min(0.75rem,3.4vw)] font-semibold transition lateral:text-sm lateral:text-marca ${columna ? "apaisado:text-[length:min(0.75rem,14px)]" : ""} ${elegida ? "text-marca" : "text-suave"}`}
                     >
                       {pestana.etiqueta}
                     </span>
@@ -131,7 +144,11 @@ export function BarraPestanas() {
                   <>
                     <Icono nombre={pestana.icono} className={`h-5 w-5 shrink-0 ${GESTO} ${elegida ? "scale-110" : ""}`} />
                     {/* `truncate` recorta la cola de la «p»: el relleno le hace sitio y el margen lo devuelve. */}
-                    <span className="-mb-0.5 max-w-full truncate px-0.5 pb-0.5 text-[length:min(0.75rem,3.4vw)] font-medium leading-none lateral:px-0 lateral:text-sm">
+                    <span
+                      className={`-mb-0.5 max-w-full truncate px-0.5 pb-0.5 text-[length:min(0.75rem,3.4vw)] font-medium leading-none lateral:px-0 lateral:text-sm ${
+                        columna ? "apaisado:text-[length:min(0.75rem,14px)]" : ""
+                      }`}
+                    >
                       {pestana.etiqueta}
                     </span>
                   </>

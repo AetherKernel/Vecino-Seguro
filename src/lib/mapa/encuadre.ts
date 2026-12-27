@@ -54,10 +54,14 @@ const mercatorY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + aRad(lat) / 2
  *  - Con un solo punto: ese punto, a zoom 14.
  *  - Con varios: la caja que los contiene (sin el 10 % más lejano de cada lado si hay 10 o
  *    más, para que un aviso perdido no encoja todo), con zoom suficiente para verla entera.
+ *
+ * Con `libre` (lo que no tapan los filtros ni los créditos) esa caja tiene que caber ahí: un grupo bajo un filtro
+ * no se puede tocar, el dedo cae en el filtro (V2-107). Solo aleja; en una pantalla amplia no cambia nada.
  */
 export function encuadreInicial(
   usuario: Coordenada | null,
   avisos: readonly { coordenada: Coordenada }[],
+  libre?: { ancho: number; alto: number } | null,
 ): Encuadre {
   const puntos: Coordenada[] = avisos.map((a) => a.coordenada);
   if (puntos.length === 0 && !usuario) return { centro: CENTRO_LIMA, zoom: ZOOM_POR_DEFECTO };
@@ -81,7 +85,11 @@ export function encuadreInicial(
   // A zoom z el mundo mide 256·2^z px y 2π radianes; con un margen de ~15 % por lado.
   const zx = anchoRad > 0 ? Math.log2((ANCHO_PX * 0.7 * 2 * Math.PI) / (256 * anchoRad)) : Infinity;
   const zy = altoRad > 0 ? Math.log2((ALTO_PX * 0.7 * 2 * Math.PI) / (256 * altoRad)) : Infinity;
-  const zoom = Math.min(ZOOM_MAXIMO, Math.max(ZOOM_MINIMO, Math.floor(Math.min(zx, zy) * 2) / 2));
+  // MapLibre dibuja el mundo al doble (512·2^z): con un 10 % de aire por lado para el círculo del grupo.
+  const cabe = (px: number, rad: number) =>
+    rad > 0 && px > 0 ? Math.log2((Math.max(120, px) * 0.8 * 2 * Math.PI) / (512 * rad)) : Infinity;
+  const enLoLibre = libre ? Math.min(cabe(libre.ancho, anchoRad), cabe(libre.alto, altoRad)) : Infinity;
+  const zoom = Math.min(ZOOM_MAXIMO, Math.max(ZOOM_MINIMO, Math.floor(Math.min(zx, zy, enLoLibre) * 2) / 2));
   return { centro, zoom };
 }
 

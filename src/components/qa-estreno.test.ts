@@ -785,7 +785,7 @@ describe("Lectura: párrafos a 16 px y códigos que se copian", () => {
 describe("QA sobre 1d62d91 (V2-077, V2-078, V2-081)", () => {
   it("con letra al 200 % las filas bajan de línea en vez de ensanchar la página (V2-078)", () => {
     expect(leer("./mapa/MapaReportes.tsx")).toMatch(
-      /flex flex-wrap items-center justify-between gap-x-3 gap-y-1">\s*<h2 className="etiqueta-seccion">\s*\{conteo\(visibles\.length\)/,
+      /flex flex-wrap items-center justify-between gap-x-3 gap-y-1">\s*<h2 className="etiqueta-seccion min-w-\[min\(100%,9rem\)\] flex-1 text-balance">\s*\{conteo\(visibles\.length\)/,
     );
     expect(leer("./inicio/AccesoRapido.tsx")).not.toMatch(/toque flex shrink-0/);
     expect(leer("./reportes/TarjetaReporte.tsx")).toContain("min-w-[min(100%,9rem)] flex-1");
@@ -807,5 +807,25 @@ describe("QA sobre 1d62d91 (V2-077, V2-078, V2-081)", () => {
     expect(f).not.toMatch(/cargando=|\sdisabled=/);
     expect(f).toContain("if (probando) return;");
     expect(f).toMatch(/Date\.now\(\) - ultimoIntento < 2_000\) boton\.current\?\.focus/);
+  });
+});
+
+describe("QA sobre 49723ab (V2-109)", () => {
+  const mapa = leer("./mapa/MapaReportes.tsx");
+
+  it("el título largo de la lista cede el sitio: se parte al lado de «Entrar» y no lo empuja a otra fila", () => {
+    expect(mapa).toContain('<h2 className="etiqueta-seccion min-w-[min(100%,9rem)] flex-1 text-balance">');
+  });
+
+  it("en esa fila, junto al título solo va el botón: la nota de la demo tiene su línea", () => {
+    expect(mapa).toMatch(/<\/h2>\s*\{\/\*[^*]*\*\/\}\s*<AccesoRapido \/>\s*<\/div>\s*\{reportes\.some\(\(r\) => r\.esSemilla\)/);
+  });
+});
+
+describe("QA sobre 49723ab (V2-111)", () => {
+  it("desde 360 px cada muestra de estilo mide al menos 10rem: con menos, «Infraestructura» se corta", () => {
+    expect(leer("./cuenta/SelectorEstilos.tsx")).toContain(
+      "min-[22.5rem]:grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))]",
+    );
   });
 });
