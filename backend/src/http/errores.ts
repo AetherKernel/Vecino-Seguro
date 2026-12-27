@@ -8,6 +8,7 @@ export const STATUS_POR_CODIGO: Record<CodigoErrorApi, number> = {
   entrada_invalida: 400,
   limite_tasa: 429,
   error_interno: 500,
+  servicio_ocupado: 503,
   limite_horario: 429,
   zona_en_espera: 429,
   es_tuyo: 403,
@@ -17,6 +18,26 @@ export const STATUS_POR_CODIGO: Record<CodigoErrorApi, number> = {
   sin_consentimiento: 403,
   denuncia_repetida: 409,
 };
+
+/** Codigos de Postgres que significan "no hay sitio o tardo demasiado", no "algo esta mal". */
+const CODIGOS_SATURACION = new Set([
+  "53300", // too_many_connections
+  "57014", // query_canceled: vencio statement_timeout, tambien esperando un candado
+]);
+
+/**
+ * La base no alcanzo a atender (ADR-153). El pool avisa que no hubo conexion a tiempo con un error sin codigo:
+ * solo se reconoce por su texto, y una prueba con el pool real falla si pg lo cambia.
+ */
+export function esBaseSaturada(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const codigo = (error as { code?: unknown }).code;
+  if (typeof codigo === "string") return CODIGOS_SATURACION.has(codigo);
+  return (
+    error.message === "timeout exceeded when trying to connect" ||
+    error.message === "Connection terminated due to connection timeout"
+  );
+}
 
 export interface OpcionesError {
   /** Sobrescribe el status por defecto del codigo (413, 415...). */

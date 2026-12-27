@@ -48,12 +48,11 @@ describe("entrada para funciones (ADR-124)", () => {
     expect(pool?.totalCount).toBe(0);
   });
 
-  it("el contenedor conserva sus valores: 10 conexiones y los tiempos por defecto de pg", () => {
+  it("no pide el tope por consulta: PgBouncer rechaza ese parametro al conectar", () => {
     let pool: pg.Pool | undefined;
-    crearRepositorioPostgres({ urlConexion: URL_BD, alCrearPool: (p) => (pool = p) });
-    expect(pool?.options.max).toBe(10);
-    expect(pool?.options.connectionTimeoutMillis).toBeUndefined();
-    expect(pool?.options.idleTimeoutMillis).toBe(10_000);
+    crearRepositorioPostgres({ urlConexion: URL_BD, ...POOL_FUNCIONES, alCrearPool: (p) => (pool = p) });
+    expect(pool?.options.statement_timeout).toBeUndefined();
+    expect(pool?.options.idle_in_transaction_session_timeout).toBeUndefined();
   });
 
   it.each([
