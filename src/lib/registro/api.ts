@@ -73,13 +73,17 @@ export function reporteDesdeApi(p: ReportePublico): Reporte {
 const MENSAJE_SIN_CONEXION =
   "No pudimos comunicarnos con la red de vecinos. Revisa tu conexión e intenta de nuevo.";
 
+const MENSAJE_TARDA = "La red de vecinos está tardando en responder. Intenta de nuevo en un momento.";
+
 const MENSAJE_RESPUESTA_INCOMPLETA =
   "La red de vecinos respondió algo que no entendemos. Intenta de nuevo en un momento.";
 
 function mensajeDeEstado(status: number): string {
   if (status === 401) return "Entra con tu cuenta para hacer esto.";
   if (status === 404) return "Esto ya no está disponible.";
-  if (status === 429) return "Hiciste demasiadas peticiones seguidas. Espera un momento.";
+  // El 429 del backend trae su propio mensaje. Sin el, lo pone Cloud Run al quedarse sin instancias (ADR-153):
+  // no es culpa de quien llama.
+  if (status === 429) return "Hay muchos vecinos conectados a la vez. Intenta de nuevo en un momento.";
   if (status >= 500) return "La red de vecinos tiene un problema ahora mismo. Intenta más tarde.";
   return MENSAJE_RESPUESTA_INCOMPLETA;
 }
@@ -109,9 +113,10 @@ export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): Adaptado
         body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
-    } catch {
-      // Sin red, servidor caido o corte por tiempo.
-      return fallo("sin_conexion", MENSAJE_SIN_CONEXION);
+    } catch (error) {
+      // Sin red o servidor caido. Si solo se acabo el tiempo, la conexion del vecino no es el problema.
+      const tarda = error instanceof Error && error.name === "TimeoutError";
+      return fallo("sin_conexion", tarda ? MENSAJE_TARDA : MENSAJE_SIN_CONEXION);
     }
 
     let datos: unknown = null;

@@ -80,6 +80,13 @@ export const LIMITES_TASA = {
   escalamiento: { ip: 10 },
 } as const;
 
+/**
+ * Peticiones que una instancia atiende a la vez; las que pasan reciben un 503 enseguida (ADR-153). Cloud Run debe
+ * admitir mas que esto (`max_instance_request_concurrency`): si no, la espera se forma antes de llegar aqui y
+ * el telefono se rinde sin saber por que.
+ */
+export const MAX_EN_CURSO = 100;
+
 /** Topes de tamano de cuerpo, en bytes. */
 export const TOPES_CUERPO = {
   json: 8 * 1024,

@@ -1,6 +1,6 @@
 # 06 · API y MCP
 
-> Actualizado: 2026-12-24. Tipos en `src/lib/api/contrato.ts`; rutas en `backend/src/app.ts`.
+> Actualizado: 2026-12-27. Tipos en `src/lib/api/contrato.ts`; rutas en `backend/src/app.ts`.
 
 Vercel ejecuta `/api/auth/[...nextauth]` (Google, Auth.js v5) y reenvía el resto de `/api/...` a `BACKEND_URL` con
 la cookie, que el backend descifra con `AUTH_SECRET`. En Ensayo, sin `BACKEND_URL` y con `BACKEND_EN_VERCEL=1`, esas rutas
@@ -23,6 +23,10 @@ las atiende la misma app dentro de Vercel (ADR-124): cerrada responde 404 y sin 
 Con `PROXY_SECRET` en los dos servidores (ADR-132), Vercel agrega `x-vecino-ip` y `x-vecino-proxy` y el límite por IP solo cree en esa IP
 (IPv4, o la red /64 de una IPv6). `CF-Connecting-IP` solo cuenta en los dominios de `DOMINIO_CLOUDFLARE`, por defecto `www.vecinoseguro.tech`;
 una llamada sin el secreto comparte un cupo único. Sin la variable cuenta `x-forwarded-for`.
+
+Con el servicio lleno (ADR-153), 503 `servicio_ocupado` y `Retry-After`: enseguida si la instancia ya atiende 100
+peticiones (`MAX_EN_CURSO`), o cuando la base no da una conexión o una respuesta a tiempo. `/api/salud` y `/api/sismos` no se rechazan
+por eso: los sismos salen de la memoria y, en ese caso, no gastan cupo.
 
 Errores: `ErrorApi`. Límites por sesión y por IP guardados en Postgres. Ninguna ruta recibe identidad real ni
 coordenadas sin truncar; la posición del Círculo es exacta, pero llega en un sobre cifrado que el servidor no puede abrir.

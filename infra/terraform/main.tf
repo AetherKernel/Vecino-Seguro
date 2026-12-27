@@ -112,8 +112,9 @@ resource "google_cloud_run_v2_service" "api" {
   labels              = local.etiquetas
 
   template {
-    service_account                  = google_service_account.api.email
-    max_instance_request_concurrency = 40
+    service_account = google_service_account.api.email
+    # Mas que MAX_EN_CURSO (backend/src/config.ts): lo que sobra lo rechaza la API con un mensaje claro (ADR-153).
+    max_instance_request_concurrency = 250
     timeout                          = "15s"
 
     scaling {
