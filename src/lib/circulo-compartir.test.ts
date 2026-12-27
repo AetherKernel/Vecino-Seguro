@@ -112,8 +112,8 @@ describe("cómo volver a permitir la ubicación", () => {
     for (const plataforma of ["android", "ios"] as const) {
       expect(pasosParaActivarUbicacion(plataforma)).not.toMatch(/candado|dirección/);
     }
-    expect(pasosParaActivarUbicacion("android")).toContain("«Configuración de sitios»");
-    expect(pasosParaActivarUbicacion("ios")).toContain("«Localización»");
+    expect(pasosParaActivarUbicacion("android")).toContain("Configuración de sitios");
+    expect(pasosParaActivarUbicacion("ios")).toContain("Localización");
     expect(pasosParaActivarUbicacion("escritorio")).toContain("candado");
   });
 });

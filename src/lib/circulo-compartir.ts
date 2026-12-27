@@ -187,10 +187,10 @@ export function preguntaDeCorte(alias: string, envio: EstadoDeEnvio): string {
  */
 export function pasosParaActivarUbicacion(plataforma: Plataforma): string {
   if (plataforma === "android") {
-    return "En Chrome, toca ⋮ → «Configuración» → «Configuración de sitios» → «Ubicación» y permite este sitio.";
+    return "En Chrome, toca ⋮ → Configuración → Configuración de sitios → Ubicación y permite este sitio.";
   }
   if (plataforma === "ios") {
-    return "Abre Ajustes → «Privacidad y seguridad» → «Localización» y revisa que esté encendida y permitida para Safari.";
+    return "Abre Ajustes → Privacidad y seguridad → Localización y revisa que esté encendida y permitida para Safari.";
   }
   return "Toca el candado o el ícono junto a la dirección y pon «Ubicación» en «Permitir».";
 }
