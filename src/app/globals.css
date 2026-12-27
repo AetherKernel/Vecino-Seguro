@@ -771,8 +771,9 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 }
 
 /* Alto contraste (ADR-118): todo boton con fondo de superficie lleva un borde visible. En ese
-   estilo `borde` es blanco, asi que el borde da 3:1 o mas contra el fondo y la superficie. */
-:root[data-contraste="alto"] .toque[class*="bg-superficie"]:not([class*="border"]) {
+   estilo `borde` es blanco, asi que el borde da 3:1 o mas contra el fondo y la superficie.
+   La clase debe empezar por `bg-superficie`: `hover:bg-superficie-alta` no es fondo en reposo (V2-102). */
+:root[data-contraste="alto"] .toque:is([class^="bg-superficie"], [class*=" bg-superficie"]):not([class*="border"]) {
   border: 1px solid var(--color-borde);
 }
 
