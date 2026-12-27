@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**103 decisiones registradas · 58 esperan validacion humana**
+**104 decisiones registradas · 59 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -68,6 +68,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-146 | La lista del Mapa empieza por lo más cercano y dice cómo está ordenada | José: tocar «Mi ubicación» en el Mapa y mirar si el orden y las distancias tienen sentido en tu zona. Decidir si conviene que lo cercano vaya antes que lo reciente. |
 | ADR-147 | Con el teléfono echado, el Mapa pone la barra a la izquierda y la lista o la ficha a la derecha | José: abrir el Mapa con tu teléfono echado, abrir un aviso, girarlo y decidir si la barra a la izquierda se siente bien. Falta probarlo en un teléfono real y en Safari. |
 | ADR-148 | En Círculo, los avisos van juntos por persona: a la vista el más urgente y cuántos hay detrás | José: acepta tu propio código entre dos cuentas de prueba con varios avisos recientes y decide si el aviso que queda a la vista es el que querrías ver primero (hoy manda la categoría sobre la distancia) y si los tres números deben ir arriba de las tarjetas. |
+| ADR-149 | El Mapa ayuda a volver a los avisos, cada grupo dice qué hay dentro y el aviso abierto se muestra como un lugar aproximado | José: en Ensayo y con tu teléfono, decidir si los iconos dentro de cada grupo se entienden, si el anillo de tu ubicación no resulta demasiado grande, si atenuar los demás avisos y el círculo de 80 m ayudan o estorban, y si tocar «Mapa» debe devolver el primer encuadre. Falta probarlo en un teléfono real, en Safari y con lector de pantalla. |
 
 ## Indice
 
@@ -176,6 +177,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-146](#adr-146) | La lista del Mapa empieza por lo más cercano y dice cómo está ordenada | IA | propuesta | alta | Producto y UX |
 | [ADR-147](#adr-147) | Con el teléfono echado, el Mapa pone la barra a la izquierda y la lista o la ficha a la derecha | IA | propuesta | alta | Producto y UX |
 | [ADR-148](#adr-148) | En Círculo, los avisos van juntos por persona: a la vista el más urgente y cuántos hay detrás | IA | propuesta | alta | Producto y UX, Problema e impacto |
+| [ADR-149](#adr-149) | El Mapa ayuda a volver a los avisos, cada grupo dice qué hay dentro y el aviso abierto se muestra como un lugar aproximado | IA | propuesta | alta | Producto y UX, Problema e impacto |
 
 ---
 
@@ -3462,6 +3464,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - La barra cambia de sitio al pasar del Mapa a otra pantalla con el teléfono echado.
 - En la columna del mapa angosta (menos de 45rem de pantalla) no sale el chip «Ver mi ubicación»; queda el botón redondo.
 - Ver un aviso en el mapa pasa a costar un toque.
+- Con la letra grande para el alto que hay (en teléfono echado, el alto no pasa de 20 veces la letra elegida; V2-113), la ficha ocupa también la columna del mapa, su cabecera queda con la categoría y «Cerrar», y el 105, 116 y 106 pasan arriba: mientras está abierta no se ve el mapa.
 
 **Costo de revertir.** Bajo: se quita la variante «apaisado» y sus clases; no hay datos guardados.
 
@@ -3504,3 +3507,41 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/circulo.ts`, `src/lib/circulo.test.ts`, `src/components/circulo/PanelCirculo.tsx`, `src/components/circulo/avisos-juntos.test.ts`
 
 > **Necesita decision humana:** José: acepta tu propio código entre dos cuentas de prueba con varios avisos recientes y decide si el aviso que queda a la vista es el que querrías ver primero (hoy manda la categoría sobre la distancia) y si los tres números deben ir arriba de las tarjetas.
+
+---
+
+## ADR-149
+
+### El Mapa ayuda a volver a los avisos, cada grupo dice qué hay dentro y el aviso abierto se muestra como un lugar aproximado
+
+`2026-12-27` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Con dos deslizamientos el mapa del teléfono quedaba sin ningún aviso y volver pedía alejar tres veces; en una pantalla grande abría como si fuera un teléfono. Un grupo era un disco oscuro que no decía qué había dentro, el punto azul de la persona tapaba su número y se parecía a un sismo, y el aviso abierto solo crecía un poco, como si marcara una puerta exacta cuando el lugar puede estar hasta 78 m más allá (mejoras 6, 7 y 11 de la revisión del Mapa).
+
+**Alternativas descartadas.**
+
+- *Que el mapa vuelva solo a los avisos cuando no queda ninguno a la vista* — El mapa se movería sin que nadie lo pida y no dejaría mirar una zona sin avisos, que también es un dato.
+- *Un aro solo de colores en cada grupo* — El color sería la única señal del tipo.
+- *Una insignia con el tipo que más hay* — Esconde los demás tipos: ocho focos apagados taparían un robo.
+- *Dibujar cada grupo como un elemento HTML encima del mapa* — Se perdería el fundido entre filtros (ADR-143) y costaría más con 200 avisos.
+- *Atenuar los demás avisos también en Alto contraste* — Bajaría el contraste a quien pidió más.
+
+**Decision.** Si no queda ningún aviso en la parte libre del mapa sale «No hay avisos aquí · Ver todos», que encuadra todos sin recortar ninguno. Tocar «Mapa» estando en Mapa sube al inicio y vuelve al primer encuadre, sin cambiar los filtros. La tarjeta de «No pudimos cargar el mapa» suma «Ver los avisos» donde la lista queda debajo. El primer encuadre usa el tamaño real del mapa. Cada grupo lleva un aro con un arco por tipo, en proporción (12 partes), y debajo del número el icono de cada tipo presente; mide de 46 a 60 px y la agrupación pasa de 44 a 60 px. «Tu ubicación» es un anillo con cuatro marcas alrededor de lo que haya ahí, con su punto central debajo de los avisos. El aviso elegido lleva un aro de 3 px y un círculo a trazos de 80 m en la coordenada guardada; mientras está abierto, los demás bajan al 45 % de opacidad (salvo en Alto contraste) y la ficha dice «lugar aproximado».
+
+**Consecuencias.**
+
+- En una pantalla grande el mapa abre más cerca que antes.
+- Con más radio de agrupación, los puntos sueltos aparecen un poco más tarde al acercar.
+- Los grupos y el anillo de la ubicación son más grandes y tapan más calles y nombres de distrito.
+- Tocar «Mapa» estando en Mapa descarta el lugar que se estaba mirando.
+- El aro y el círculo de 80 m se quedan en el último aviso abierto al cerrarlo; la atenuación solo mientras está abierto.
+- El mapa de respaldo (Leaflet) no agrupa, así que no tiene aros por tipo.
+- No se guarda ni se envía nada nuevo, y no se muestra ningún punto más exacto que la coordenada redondeada.
+
+**Costo de revertir.** Bajo: es presentación; no cambia datos guardados ni el contrato con el servidor.
+
+**Sirve a.** Producto y UX, Problema e impacto
+
+**Evidencia en el codigo.** `src/components/mapa/MapaReportes.tsx`, `src/lib/mapa/a-la-vista.test.ts`, `src/lib/mapa/encuadre.test.ts`, `src/lib/mapa/marcas.test.ts`, `src/lib/mapa/ubicacion.test.ts`, `src/lib/mapa/elegido.test.ts`
+
+> **Necesita decision humana:** José: en Ensayo y con tu teléfono, decidir si los iconos dentro de cada grupo se entienden, si el anillo de tu ubicación no resulta demasiado grande, si atenuar los demás avisos y el círculo de 80 m ayudan o estorban, y si tocar «Mapa» debe devolver el primer encuadre. Falta probarlo en un teléfono real, en Safari y con lector de pantalla.

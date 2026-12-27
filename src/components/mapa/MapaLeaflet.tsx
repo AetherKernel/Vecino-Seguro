@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Circle,
+  CircleMarker,
   MapContainer,
   Marker,
   TileLayer,
@@ -16,11 +17,15 @@ import {
   ZoomControl,
 } from "react-leaflet";
 import { MENOS_MOVIMIENTO } from "@/components/movimiento/ProveedorMovimiento";
+import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { PuntoElegido, PuntoSenalado } from "@/components/movimiento/PuntoElegido";
 import { obtenerCategoria } from "@/lib/categorias";
 import { posicionesParaMapa } from "@/lib/geo";
+import { sinAvisosALaVista } from "@/lib/mapa/a-la-vista";
 import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
+import { opacidadDeLosDemas, RADIO_APROXIMADO_M } from "@/lib/mapa/elegido";
 import { svgDeCategoria } from "@/lib/mapa/marcas";
+import { LADO_ANILLO, svgDeUbicacion } from "@/lib/mapa/ubicacion";
 import type { Coordenada, IdCategoria } from "@/lib/tipos";
 import type { PropsMapa } from "./tipos";
 
@@ -48,9 +53,9 @@ function iconoReporte(categoria: IdCategoria): L.DivIcon {
 
 const ICONO_USUARIO = L.divIcon({
   className: "",
-  html: '<div class="pulso-yo"></div>',
-  iconSize: [16, 16],
-  iconAnchor: [8, 8],
+  html: `<div class="anillo-yo" role="img" aria-label="Tu ubicación">${svgDeUbicacion()}</div>`,
+  iconSize: [LADO_ANILLO, LADO_ANILLO],
+  iconAnchor: [LADO_ANILLO / 2, LADO_ANILLO / 2],
 });
 
 /** Contacto del Círculo, con el mismo marcador que el mapa completo. */
@@ -150,6 +155,27 @@ function Seguir({
   return null;
 }
 
+/** Le dice a la pantalla si quedó algún aviso en la parte libre del mapa, para ofrecer «Ver todos». */
+function VigilaVista({
+  posiciones,
+  filtros,
+  onVista,
+}: { posiciones: Coordenada[] } & Pick<PropsMapa, "filtros" | "onVista">) {
+  const map = useMap();
+  useEffect(() => {
+    const mirar = () => {
+      const { x: ancho, y: alto } = map.getSize();
+      const puntos = posiciones.map((p) => map.latLngToContainerPoint([p.lat, p.lng]));
+      const arriba = filtros.current?.offsetHeight ?? 0;
+      onVista(sinAvisosALaVista(puntos, { ancho, alto, arriba, abajo: 0 }));
+    };
+    mirar();
+    map.on("moveend resize", mirar);
+    return () => void map.off("moveend resize", mirar);
+  }, [map, posiciones, filtros, onVista]);
+  return null;
+}
+
 /** El aviso elegido (o el señalado en la lista), encima de su punto y por debajo de los contactos. El toque pasa de largo hasta el punto. */
 function SobreElPunto({
   posicion,
@@ -186,14 +212,17 @@ export default function MapaLeaflet({
   reportes,
   centro,
   zoom,
+  seleccionado,
   marcado,
   senalado,
+  filtros,
   posicionUsuario,
   contactos,
   precisionUsuarioM,
   intento,
   onMover,
   onSeleccionar,
+  onVista,
 }: PropsMapa) {
   const marcadores = useMemo(() => {
     const posiciones = posicionesParaMapa(reportes);
@@ -203,8 +232,11 @@ export default function MapaLeaflet({
       icono: iconoReporte(reporte.categoria),
     }));
   }, [reportes]);
+  const posiciones = useMemo(() => marcadores.map((m) => m.posicion), [marcadores]);
   const elegido = marcadores.find(({ reporte }) => reporte.id === marcado);
   const apuntado = marcadores.find(({ reporte }) => reporte.id === senalado);
+  const { estilo } = useEstilo();
+  const demas = opacidadDeLosDemas(estilo.contraste);
   // Leaflet no mira esta preferencia por su cuenta; MapLibre sí.
   const animar = !window.matchMedia(MENOS_MOVIMIENTO).matches;
 
@@ -227,6 +259,7 @@ export default function MapaLeaflet({
       {/* Botones + y − para quien no puede hacer pinza (V2-004). */}
       <ZoomControl position="bottomright" zoomInTitle="Acercar el mapa" zoomOutTitle="Alejar el mapa" />
       <AjustarTamano />
+      <VigilaVista posiciones={posiciones} filtros={filtros} onVista={onVista} />
       <Encuadre onMover={onMover} />
       <Seguir lat={centro.lat} lng={centro.lng} zoom={zoom} intento={intento} animar={animar} />
 
@@ -237,8 +270,19 @@ export default function MapaLeaflet({
           icon={icono}
           title={`${obtenerCategoria(reporte.categoria).nombre} en ${reporte.zonaNombre}`}
           eventHandlers={{ click: () => onSeleccionar(reporte.id) }}
+          opacity={seleccionado === null || seleccionado === reporte.id ? 1 : demas}
         />
       ))}
+      {/* El lugar del aviso elegido, a trazos: es aproximado. Va en la coordenada guardada. */}
+      {elegido ? (
+        <Circle
+          center={[elegido.reporte.coordenada.lat, elegido.reporte.coordenada.lng]}
+          radius={RADIO_APROXIMADO_M}
+          className="radio-aviso"
+          interactive={false}
+          pathOptions={{ weight: 1.5, dashArray: "6 4", opacity: 0.8, fillOpacity: 0.1 }}
+        />
+      ) : null}
       <AnimatePresence>
         {elegido ? (
           <SobreElPunto
@@ -310,11 +354,22 @@ export default function MapaLeaflet({
       ) : null}
 
       {posicionUsuario ? (
-        <Marker
-          position={[posicionUsuario.lat, posicionUsuario.lng]}
-          icon={ICONO_USUARIO}
-          zIndexOffset={1000}
-        />
+        <>
+          <CircleMarker
+            center={[posicionUsuario.lat, posicionUsuario.lng]}
+            radius={6}
+            className="punto-yo"
+            interactive={false}
+            pathOptions={{ weight: 2.5, fillOpacity: 1 }}
+          />
+          <Marker
+            position={[posicionUsuario.lat, posicionUsuario.lng]}
+            icon={ICONO_USUARIO}
+            zIndexOffset={1000}
+            interactive={false}
+            keyboard={false}
+          />
+        </>
       ) : null}
     </MapContainer>
   );

@@ -36,6 +36,8 @@ export interface PropsMapa {
   /** `porUsuario`: el movimiento lo hizo la persona (gesto o botones), no un vuelo de la pantalla. */
   onMover: (centro: Coordenada, zoom: number, porUsuario?: boolean) => void;
   onSeleccionar: (id: string) => void;
+  /** Tras cada movimiento o cambio de avisos: `true` si no queda ninguno en la parte del mapa que se ve. */
+  onVista: (sinAvisos: boolean) => void;
   /** Solo MapLibre: el mapa base no se pudo cargar. */
   onFallo?: (motivo: string) => void;
   /** Cuando el mapa base ya dibujó (también si llega tarde, después de un fallo). */

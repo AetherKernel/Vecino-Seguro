@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CENTRO_LIMA, encuadreInicial, fijarEncuadre, SIN_DATOS_ENCUADRE, zoomParaMargen } from "./encuadre";
+import { CENTRO_LIMA, encuadreDeTodos, encuadreInicial, fijarEncuadre, SIN_DATOS_ENCUADRE, zoomParaMargen } from "./encuadre";
 
 const aviso = (lat: number, lng: number) => ({ coordenada: { lat, lng } });
 
@@ -91,7 +91,33 @@ describe("el encuadre inicial cabe en lo que no tapan los filtros (V2-107)", () 
     expect(zoom).toBeLessThan(encuadreInicial(null, avisos).zoom);
   });
 
-  it("con sitio de sobra no cambia", () => {
-    expect(encuadreInicial(null, avisos, { ancho: 900, alto: 900 })).toEqual(encuadreInicial(null, avisos));
+  it("con un mapa grande se acerca, y todo sigue entrando (VS-26)", () => {
+    const { zoom } = encuadreInicial(null, avisos, { ancho: 900, alto: 900 });
+    const y = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+    expect(((y(-11.94) - y(-12.16)) * 512 * 2 ** zoom) / (2 * Math.PI)).toBeLessThanOrEqual(900);
+    expect(zoom).toBeGreaterThan(encuadreInicial(null, avisos).zoom);
+  });
+});
+
+describe("«Ver todos» (VS-26)", () => {
+  const cerca = Array.from({ length: 30 }, (_, i) => aviso(-12.05 + i * 0.002, -77.03 + i * 0.002));
+  const todos = [...cerca, aviso(-11.2, -77.9)];
+
+  it("no deja fuera ni al más lejano", () => {
+    for (const libre of [{ ancho: 360, alto: 190 }, { ancho: 1200, alto: 700 }]) {
+      const { centro, zoom } = encuadreDeTodos(todos, libre)!;
+      const pxPorRad = (512 * 2 ** zoom) / (2 * Math.PI);
+      const y = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+      for (const { coordenada: c } of todos) {
+        expect(Math.abs(((c.lng - centro.lng) * Math.PI) / 180) * pxPorRad).toBeLessThanOrEqual(libre.ancho / 2);
+        expect(Math.abs(y(c.lat) - y(centro.lat)) * pxPorRad).toBeLessThanOrEqual(libre.alto / 2);
+      }
+    }
+  });
+
+  it("con un solo aviso se queda cerca, y sin avisos no hay a dónde ir", () => {
+    const libre = { ancho: 360, alto: 190 };
+    expect(encuadreDeTodos([aviso(-12.1, -77)], libre)).toEqual({ centro: { lat: -12.1, lng: -77 }, zoom: 14 });
+    expect(encuadreDeTodos([], libre)).toBeNull();
   });
 });
