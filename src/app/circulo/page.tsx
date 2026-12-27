@@ -5,7 +5,7 @@ export const metadata = {
   title: "Círculo",
   robots: { index: false, follow: false },
   description:
-    "Con la red compartida activa, recibe un aviso cuando ocurre un reporte cerca de alguien de tu familia que comparte su ubicación contigo, con su teléfono a un toque.",
+    "Mira los avisos cerca de quien te comparte su ubicación y llámale con un toque.",
 };
 
 export default function PaginaCirculo() {
@@ -13,7 +13,7 @@ export default function PaginaCirculo() {
     <div>
       <Encabezado
         titulo="Mi círculo"
-        bajada="Con la red compartida activa: si pasa algo cerca de alguien que te comparte su ubicación, te avisamos y le llamas al toque."
+        bajada="Mira los avisos cerca de quien te comparte su ubicación y llámale con un toque."
       />
       <PanelCirculo />
     </div>

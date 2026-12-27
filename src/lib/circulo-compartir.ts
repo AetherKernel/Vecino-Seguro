@@ -1,3 +1,4 @@
+import type { Plataforma } from "./instalacion";
 import { vigenciaDe, type OtorgamientoCirculo } from "./circulo-vinculos";
 
 /**
@@ -180,6 +181,16 @@ export function preguntaDeCorte(alias: string, envio: EstadoDeEnvio): string {
   return `${pregunta} Si ya le llegaba, verá que dejaste de compartir.`;
 }
 
-/** Cómo volver a activar la ubicación cuando el navegador ya la bloqueó. */
-export const PASOS_PARA_ACTIVAR_UBICACION =
-  "Toca el candado de la barra de direcciones, entra a «Permisos», pon «Ubicación» en «Permitir» y vuelve a abrir esta página.";
+/**
+ * Cómo volver a permitir la ubicación cuando ya se bloqueó. La app instalada no tiene barra de direcciones,
+ * así que en el celular se va por los ajustes: los de Chrome en Android y los del teléfono en iPhone.
+ */
+export function pasosParaActivarUbicacion(plataforma: Plataforma): string {
+  if (plataforma === "android") {
+    return "En Chrome, toca ⋮ → «Configuración» → «Configuración de sitios» → «Ubicación» y permite este sitio.";
+  }
+  if (plataforma === "ios") {
+    return "Abre Ajustes → «Privacidad y seguridad» → «Localización» y revisa que esté encendida y permitida para Safari.";
+  }
+  return "Toca el candado o el ícono junto a la dirección y pon «Ubicación» en «Permitir».";
+}

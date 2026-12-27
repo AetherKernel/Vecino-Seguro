@@ -36,6 +36,7 @@ import {
   type ContactoCirculo,
 } from "@/lib/circulo";
 import { tiempoRelativo } from "@/lib/formato";
+import { distanciaAproximada } from "@/lib/mapa/orden";
 
 /**
  * Circulo de cuidado (ADR-101).
@@ -58,7 +59,7 @@ function DetalleDeAviso({ aviso }: { aviso: AvisoCercania }) {
   return (
     <>
       <p className="mt-0.5 text-base leading-relaxed text-suave">
-        {obtenerCategoria(aviso.categoria).nombre} a {aviso.distanciaM} m · {aviso.zonaNombre} ·{" "}
+        {obtenerCategoria(aviso.categoria).nombre} {distanciaAproximada(aviso.distanciaM)} · {aviso.zonaNombre} ·{" "}
         {tiempoRelativo(aviso.creadoEn)}
       </p>
       {aviso.descripcion ? <p className="mt-1 text-base leading-relaxed text-tenue">{aviso.descripcion}</p> : null}
@@ -86,7 +87,7 @@ function TarjetaDeAvisos({
   const aviso = grupo.principal;
   const mas = grupo.resto.length;
 
-  // El botón tocado se va con su aviso. El foco queda en la tarjeta y no en el «Descartar» del siguiente:
+  // El botón tocado se va con su aviso. El foco queda en la tarjeta y no en el «Quitar este aviso» del siguiente:
   // otro Enter no descarta uno que no se ha leído.
   useLayoutEffect(() => {
     if (!descartando.current) return;
@@ -125,7 +126,7 @@ function TarjetaDeAvisos({
                 </p>
               )}
               <Boton onClick={() => descartar(aviso)} variante="secundario">
-                Descartar
+                Quitar este aviso
               </Boton>
             </FilaBotones>
           </div>
@@ -158,7 +159,7 @@ function TarjetaDeAvisos({
                   <li key={otro.clave} className="mt-3 border-t border-alerta/45 pt-3">
                     <DetalleDeAviso aviso={otro} />
                     <Boton onClick={() => descartar(otro)} variante="secundario" className="mt-2 w-full">
-                      Descartar
+                      Quitar este aviso
                     </Boton>
                   </li>
                 ))
@@ -257,7 +258,7 @@ function FichaContacto({
       {enRiesgo && cercano ? (
         <div className="mt-3 rounded-xl border border-alerta/40 bg-alerta/10 p-3">
           <p className="text-base font-medium text-texto">
-            {obtenerCategoria(cercano.reporte.categoria).nombre} a {cercano.distanciaM} m
+            {obtenerCategoria(cercano.reporte.categoria).nombre} {distanciaAproximada(cercano.distanciaM)}
           </p>
           <p className="mt-0.5 text-base leading-relaxed text-suave">
             {cercano.reporte.descripcion || "Sin descripción"} ·{" "}
@@ -266,7 +267,7 @@ function FichaContacto({
         </div>
       ) : estado === "en_linea" && cercano ? (
         <p className="mt-2 text-base leading-relaxed text-tenue">
-          Sin novedades cerca. Lo más próximo está a {cercano.distanciaM} m.
+          Sin novedades cerca. Lo más próximo está {distanciaAproximada(cercano.distanciaM)}.
         </p>
       ) : null}
 
@@ -454,9 +455,8 @@ function AccesoRequerido() {
         </span>
         <h2 className="mt-4 text-base font-semibold text-texto">El círculo necesita tu cuenta</h2>
         <p className="mt-2 text-base leading-relaxed text-suave">
-          Es la única parte de la app que la pide, y por una razón concreta: aquí se guardan los
-          teléfonos de tu familia y las ubicaciones que te comparten. Es el dato más sensible del
-          producto, y con una cuenta detrás puedes revocarlo.
+          Aquí se guardan los teléfonos de tu familia y las ubicaciones que te comparten. Por eso
+          pedimos que entres con tu cuenta.
         </p>
         <p className="mt-2 text-base leading-relaxed text-tenue">
           Si ves esto es que se cerró la sesión: vuelve a entrar para recuperar tu círculo.
@@ -551,20 +551,25 @@ export function PanelCirculo() {
       ) : null}
 
       {permiso === "default" ? (
-        <button
-          type="button"
-          onClick={() => void solicitarPermiso()}
-          className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-tenue bg-superficie text-sm font-medium text-texto"
-        >
-          <Icono nombre="campana" className="h-4 w-4" />
-          Activar avisos en el teléfono
-        </button>
+        <div className="space-y-2">
+          <button
+            type="button"
+            onClick={() => void solicitarPermiso()}
+            className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-tenue bg-superficie text-sm font-medium text-texto"
+          >
+            <Icono nombre="campana" className="h-4 w-4" />
+            Permitir notificaciones
+          </button>
+          <p className="text-base leading-relaxed text-tenue">
+            Solo llegan mientras la app siga abierta; si cambias a otra, el teléfono puede detenerla.
+            Si la cierras, no llegan.
+          </p>
+        </div>
       ) : null}
 
       {permiso === "denied" ? (
         <Aviso tono="info" icono="campana">
-          Bloqueaste las notificaciones para este sitio. Los avisos siguen apareciendo aquí dentro,
-          pero no llegarán con la app cerrada.
+          Bloqueaste las notificaciones. Verás los avisos solo cuando abras el Círculo.
         </Aviso>
       ) : null}
 
@@ -597,7 +602,8 @@ export function PanelCirculo() {
           <ListaViva cuando={corrida}>
             {contactos.length === 0 ? (
               <Aviso tono="info" icono="personas">
-                Tu círculo está vacío. Agrega a alguien y te avisamos si pasa algo cerca de donde está.
+                Tu círculo está vacío. Envía un código a alguien: cuando lo acepte y comparta su ubicación, verás aquí
+                los avisos cerca de esa persona.
               </Aviso>
             ) : null}
             {contactos.map((c) => (
@@ -622,7 +628,7 @@ export function PanelCirculo() {
             "Si aparece un reporte dentro del radio que elegiste alrededor de esa persona, te avisamos.",
             "El aviso trae su teléfono a un toque, porque lo primero que uno hace es llamar.",
             "Los teléfonos se quedan en tu dispositivo. Las posiciones viajan cifradas de extremo a extremo: nuestro servidor solo ve datos cerrados que no puede leer.",
-            "Quien comparte elige por cuánto tiempo (15 min, 1 h, 8 h o hasta que lo detenga) y puede cortar cuando quiera con Dejar de compartir. Lo ves en unos segundos.",
+            "Quien comparte elige por cuánto tiempo (15 min, 1 h, 8 h o hasta que lo detenga) y puede cortar cuando quiera con Dejar de compartir. Si ambos tienen conexión, lo ves en unos segundos. Si no, su último punto puede verse unos 15 minutos más.",
             "Cada código se puede aceptar durante 24 horas.",
           ].map((linea) => (
             <li key={linea} className="flex gap-2 text-base leading-relaxed text-suave">

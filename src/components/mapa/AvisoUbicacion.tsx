@@ -1,5 +1,5 @@
 import { Boton } from "@/components/ui/Boton";
-import { PASOS_PARA_ACTIVAR_UBICACION } from "@/lib/circulo-compartir";
+import { usePasosDeUbicacion } from "@/components/ubicacion/usePasosDeUbicacion";
 
 export type ProblemaUbicacion = "bloqueada" | "sin_lectura";
 
@@ -20,6 +20,7 @@ export function AvisoUbicacion({
   onReintentar: () => void;
   onCerrar: () => void;
 }) {
+  const pasos = usePasosDeUbicacion();
   return (
     <div
       role="alert"
@@ -33,7 +34,9 @@ export function AvisoUbicacion({
         {problema === "bloqueada" ? "Ubicación bloqueada" : "No pudimos ubicarte"}
       </p>
       <p className="text-sm leading-snug text-suave">
-        {problema === "bloqueada" ? PASOS_PARA_ACTIVAR_UBICACION : "Revisa que el GPS esté encendido."}
+        {problema === "bloqueada"
+          ? `${pasos} Luego vuelve aquí.`
+          : "Activa la ubicación del teléfono y toca «Reintentar»."}
       </p>
       <div className="flex flex-wrap gap-2">
         {problema === "sin_lectura" ? (

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CONFIRMAR_SIN_LECTURA,
-  CONFIRMAR_SIN_PERMISO,
+  confirmarSinPermiso,
   esMejorElQueHay,
   esperaMejorPunto,
   esReciente,
@@ -61,9 +61,9 @@ describe("puntoParaConfirmar", () => {
   it("sin permiso, el motivo habla del permiso del sitio y no de la ubicación del teléfono", async () => {
     const quitado = leido(1_000, 0);
     expect(await puntoParaConfirmar(quitado, AHORA, () => Promise.reject("sin_permiso"))).toEqual({
-      motivo: CONFIRMAR_SIN_PERMISO,
+      motivo: confirmarSinPermiso(),
     });
-    expect(CONFIRMAR_SIN_PERMISO).toContain("este sitio no tiene permiso");
+    expect(confirmarSinPermiso()).toContain("este sitio no tiene permiso");
   });
 
   it("con un margen grande frente a los 300 m no confirma, y dice cuánto es", async () => {
@@ -80,7 +80,7 @@ describe("puntoParaConfirmar", () => {
       motivo: textoMargenGrande(900),
     });
     expect(await puntoParaConfirmar(impreciso, AHORA, () => Promise.reject("sin_permiso"))).toEqual({
-      motivo: CONFIRMAR_SIN_PERMISO,
+      motivo: confirmarSinPermiso(),
     });
   });
 
@@ -221,7 +221,7 @@ describe("las pantallas no usan un punto viejo sin decirlo", () => {
     );
     // Sin punto, con el último punto y con un margen grande.
     expect(flujo.match(/onClick=\{reintentarGps\}/g)).toHaveLength(3);
-    expect(flujo).toMatch(/\) : precisionPobre \? \([\s\S]{0,600}puede estar lejos\s+de donde estás[\s\S]{0,300}\{alDia \? \(\s*<Boton onClick=\{reintentarGps\}/);
+    expect(flujo).toMatch(/\) : precisionPobre \? \([\s\S]{0,600}puede fallar por unos[\s\S]{0,300}\{alDia \? \(\s*<Boton onClick=\{reintentarGps\}/);
     expect(flujo.match(/setReintentando\(true\)/g)).toHaveLength(1);
   });
 

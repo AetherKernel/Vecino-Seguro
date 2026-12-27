@@ -170,8 +170,8 @@ function Franja({
               : ""}
           </p>
           <p className="mt-1 text-base leading-relaxed text-tenue">
-            Magnitud {sismo.magnitud.toFixed(1)} {sismo.tipoMagnitud}, detectado por el {sismo.fuente}.
-            La app avisa, no mide.
+            Magnitud {sismo.magnitud.toFixed(1)} {sismo.tipoMagnitud}. Dato del {sismo.fuente}. La app
+            no detecta sismos: muestra los que publica el {sismo.fuente} y solo mientras la tienes abierta.
           </p>
 
           {miIntensidad ? (

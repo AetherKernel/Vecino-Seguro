@@ -35,7 +35,9 @@ const COMO_FUNCIONA = [
   },
   {
     titulo: "Queda guardado",
-    detalle: "Tu reporte queda con fecha y hora. La red solo ve tu alias, y solo tú puedes borrarlo.",
+    detalle: `Tu aviso queda con fecha y hora. ${
+      CONFIG.modoRegistro === "api" ? "Tus vecinos ven tu alias, no tu nombre." : "No lleva tu nombre."
+    } Puedes borrar tu aviso cuando quieras.`,
   },
   {
     titulo: "Tu cuadra puede enterarse",
@@ -124,9 +126,9 @@ export default function PaginaInicio() {
                 <span className="flex flex-wrap items-center justify-center gap-x-1.5 text-sm font-semibold text-texto">
                   <Icono nombre="circulo" className="h-4 w-4" />
                   {/* El texto baja debajo del icono solo si su palabra más larga no cabe al lado (V2-078). */}
-                  <span className="grow basis-[min-content]">Cuidar a mi familia</span>
+                  <span className="grow basis-[min-content]">Mi familia</span>
                 </span>
-                <span className="text-xs text-tenue">Comparte tu ubicación</span>
+                <span className="text-xs text-tenue">Vean dónde está cada quien</span>
               </Link>
             </div>
           </section>

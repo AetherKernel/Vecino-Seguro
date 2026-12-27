@@ -7,6 +7,7 @@ import QRCode from "qrcode";
 import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
+import { usePasosDeUbicacion } from "@/components/ubicacion/usePasosDeUbicacion";
 import { AvisosDeCorte, type Tocado } from "@/components/circulo/AvisosDeCorte";
 import { Boton, clasesDeBoton, FilaBotones } from "@/components/ui/Boton";
 import { CampoTexto } from "@/components/ui/Campo";
@@ -22,7 +23,6 @@ import {
   type OtorgamientoCirculo,
 } from "@/lib/circulo-vinculos";
 import {
-  PASOS_PARA_ACTIVAR_UBICACION,
   TEXTO_PERMISOS_SIN_CUENTA,
   TEXTO_UBICACION_EXACTA,
   estadoDeCompartir,
@@ -431,7 +431,7 @@ function LeerCodigo({
           variante="secundario"
           className="shrink-0"
         >
-          Usar
+          Continuar
         </Boton>
       </div>
 
@@ -483,8 +483,9 @@ function Consentimiento({
       <p className="text-base leading-relaxed text-suave">
         Si aceptas, tu posición viajará cifrada y solo esa persona podrá abrirla. Tú eliges
         por cuánto tiempo, y puedes cortar cuando quieras con &ldquo;Dejar de
-        compartir&rdquo;, sin esperar el plazo: tu teléfono deja de enviar al momento. Esa
-        persona verá en unos segundos que dejaste de compartir.
+        compartir&rdquo;, sin esperar el plazo: tu teléfono deja de enviar al momento. Si ambos
+        tienen conexión, esa persona lo verá en unos segundos. Si no, tu último punto puede verse
+        unos 15 minutos más.
       </p>
 
       <div>
@@ -567,6 +568,7 @@ export function VincularCirculo({
   } = useCirculo();
   const ubicacion = useUbicacion();
   const { solicitar } = ubicacion;
+  const pasos = usePasosDeUbicacion();
   const [vista, setVista] = useState<Vista>("cerrado");
   const [pendiente, setPendiente] = useState<InvitacionCirculo | null>(null);
   const [ahora, setAhora] = useState(() => Date.now());
@@ -650,7 +652,7 @@ export function VincularCirculo({
 
   return (
     <section ref={seccion} tabIndex={-1} className="scroll-mt-4 space-y-2 outline-none">
-      <TituloSeccion>Vincular por QR o enlace</TituloSeccion>
+      <TituloSeccion>Compartir ubicación con tu familia</TituloSeccion>
 
       {aviso ? (
         <div role="alert">
@@ -700,11 +702,11 @@ export function VincularCirculo({
         <FilaBotones>
           <Boton onClick={() => setVista("mostrar")}>
             <Icono nombre="personas" className="h-4 w-4" />
-            Mostrar mi código
+            Quiero ver a alguien
           </Boton>
           <Boton onClick={() => setVista("leer")} variante="secundario">
             <Icono nombre="camara" className="h-4 w-4" />
-            Leer un código
+            Quiero que me vean
           </Boton>
         </FilaBotones>
       ) : null}
@@ -763,7 +765,7 @@ export function VincularCirculo({
         <div role="alert">
           <Aviso tono="alerta" icono="alerta">
             No se está compartiendo nada: la ubicación de este teléfono está bloqueada.{" "}
-            {PASOS_PARA_ACTIVAR_UBICACION}
+            {pasos} Luego vuelve aquí.
           </Aviso>
           <Boton onClick={solicitar} variante="secundario" className="mt-2 w-full">
             Volver a intentar

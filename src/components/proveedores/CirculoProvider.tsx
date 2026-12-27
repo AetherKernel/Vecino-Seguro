@@ -72,6 +72,7 @@ import {
   posicionSimulada,
   semillaDeTexto,
 } from "@/lib/circulo-simulacion";
+import { distanciaAproximada } from "@/lib/mapa/orden";
 import { INTERVALO_OCULTO_MS, sondearALaVista } from "@/lib/sondeo";
 import {
   anotarEnvio,
@@ -583,7 +584,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     for (const aviso of avisosParaElTelefono(nuevos, contactos)) {
       const categoria = obtenerCategoria(aviso.categoria);
       void mostrarNotificacion(`Reporte cerca de ${aviso.contactoNombre}`, {
-        body: `${categoria.nombre} a ${aviso.distanciaM} m · ${aviso.zonaNombre}`,
+        body: `${categoria.nombre} ${distanciaAproximada(aviso.distanciaM)} · ${aviso.zonaNombre}`,
         icon: "/icono-192.png",
         // Reemplaza la notificacion anterior del mismo contacto en vez de apilarlas.
         tag: `circulo-${aviso.contactoId}`,
