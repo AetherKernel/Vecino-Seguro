@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Circle,
+  CircleMarker,
   MapContainer,
   Marker,
   TileLayer,
@@ -22,6 +23,7 @@ import { posicionesParaMapa } from "@/lib/geo";
 import { sinAvisosALaVista } from "@/lib/mapa/a-la-vista";
 import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
 import { svgDeCategoria } from "@/lib/mapa/marcas";
+import { LADO_ANILLO, svgDeUbicacion } from "@/lib/mapa/ubicacion";
 import type { Coordenada, IdCategoria } from "@/lib/tipos";
 import type { PropsMapa } from "./tipos";
 
@@ -49,9 +51,9 @@ function iconoReporte(categoria: IdCategoria): L.DivIcon {
 
 const ICONO_USUARIO = L.divIcon({
   className: "",
-  html: '<div class="pulso-yo"></div>',
-  iconSize: [16, 16],
-  iconAnchor: [8, 8],
+  html: `<div class="anillo-yo" role="img" aria-label="Tu ubicación">${svgDeUbicacion()}</div>`,
+  iconSize: [LADO_ANILLO, LADO_ANILLO],
+  iconAnchor: [LADO_ANILLO / 2, LADO_ANILLO / 2],
 });
 
 /** Contacto del Círculo, con el mismo marcador que el mapa completo. */
@@ -336,11 +338,22 @@ export default function MapaLeaflet({
       ) : null}
 
       {posicionUsuario ? (
-        <Marker
-          position={[posicionUsuario.lat, posicionUsuario.lng]}
-          icon={ICONO_USUARIO}
-          zIndexOffset={1000}
-        />
+        <>
+          <CircleMarker
+            center={[posicionUsuario.lat, posicionUsuario.lng]}
+            radius={6}
+            className="punto-yo"
+            interactive={false}
+            pathOptions={{ weight: 2.5, fillOpacity: 1 }}
+          />
+          <Marker
+            position={[posicionUsuario.lat, posicionUsuario.lng]}
+            icon={ICONO_USUARIO}
+            zIndexOffset={1000}
+            interactive={false}
+            keyboard={false}
+          />
+        </>
       ) : null}
     </MapContainer>
   );

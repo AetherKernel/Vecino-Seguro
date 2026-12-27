@@ -524,13 +524,17 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   }
 }
 
-.pulso-yo {
-  width: 16px;
-  height: 16px;
-  border-radius: 9999px;
-  background: var(--color-info);
-  border: 3px solid var(--color-fondo);
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-info) 18%, transparent);
+/* «Tu ubicación» (ubicacion.ts): un anillo alrededor de lo que haya ahí. El toque pasa de largo. */
+.anillo-yo {
+  pointer-events: none;
+}
+.anillo-yo svg {
+  display: block;
+}
+/* Su centro en el mapa de respaldo, debajo de los avisos. */
+.punto-yo {
+  stroke: var(--color-fondo);
+  fill: var(--color-info);
 }
 
 /* --- Animaciones --------------------------------------------------------- */

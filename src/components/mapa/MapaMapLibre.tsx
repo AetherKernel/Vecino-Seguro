@@ -20,7 +20,9 @@ import {
 import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
 import { ORIGEN_MAPA, urlEstiloMapa } from "@/lib/mapa/estilo";
 import { paletaMapa } from "@/lib/mapa/paleta";
+import { svgDeUbicacion } from "@/lib/mapa/ubicacion";
 import { DURACION } from "@/lib/movimiento";
+import type { Coordenada } from "@/lib/tipos";
 import { coordenadaDeDistrito, listaDistritos } from "@/lib/zonas";
 import type { ContactoEnMapa, PropsMapa } from "./tipos";
 import { CapaAgrupada, CapaDistritos, ControlesMapa, Mapa, useMapa } from "./mapcn/mapa";
@@ -137,11 +139,19 @@ function VigilaVista({
   return null;
 }
 
-/** Radios de aviso de los contactos y precisión del GPS, como polígonos. */
-function CapaCirculos({ circulos }: { circulos: CirculoEnMapa[] }) {
+/**
+ * Radios de aviso de los contactos y precisión del GPS, como polígonos, y el centro de «Tu ubicación». Van debajo
+ * de los avisos: un grupo en el mismo sitio tapa el punto y el anillo lo rodea.
+ */
+function CapaCirculos({ circulos, yo }: { circulos: CirculoEnMapa[]; yo: Coordenada | null }) {
   const { mapa, listo } = useMapa();
   const { estilo } = useEstilo();
-  const datos = useMemo(() => circulosAGeoJSON(circulos), [circulos]);
+  const datos = useMemo<GeoJSON.FeatureCollection>(() => {
+    const centro: GeoJSON.Feature[] = yo
+      ? [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [yo.lng, yo.lat] } }]
+      : [];
+    return { type: "FeatureCollection", features: [...circulosAGeoJSON(circulos).features, ...centro] };
+  }, [circulos, yo]);
   const colores = estilo.colores;
   const inicial = useRef({ datos, colores });
   inicial.current = { datos, colores };
@@ -169,9 +179,16 @@ function CapaCirculos({ circulos }: { circulos: CirculoEnMapa[] }) {
         "line-opacity": 0.6,
       },
     });
+    mapa.addLayer({
+      id: `${CAPA_CIRCULOS}-yo`,
+      type: "circle",
+      source: FUENTE_CIRCULOS,
+      filter: ["==", ["geometry-type"], "Point"],
+      paint: { "circle-radius": 6, "circle-color": c.info, "circle-stroke-width": 2.5, "circle-stroke-color": c.fondo },
+    });
     return () => {
       try {
-        for (const id of [`${CAPA_CIRCULOS}-borde`, CAPA_CIRCULOS]) {
+        for (const id of [`${CAPA_CIRCULOS}-yo`, `${CAPA_CIRCULOS}-borde`, CAPA_CIRCULOS]) {
           if (mapa.getLayer(id)) mapa.removeLayer(id);
         }
         if (mapa.getSource(FUENTE_CIRCULOS)) mapa.removeSource(FUENTE_CIRCULOS);
@@ -271,7 +288,8 @@ function Marcadores({
     }
     if (posicionUsuario) {
       const el = document.createElement("div");
-      el.className = "pulso-yo";
+      el.className = "anillo-yo";
+      el.innerHTML = svgDeUbicacion();
       el.setAttribute("role", "img");
       el.setAttribute("aria-label", "Tu ubicación");
       creados.push(
@@ -379,7 +397,7 @@ export default function MapaMapLibre({
       />
       <VigilaVista avisos={datos.features} onVista={onVista} />
       <CapaDistritos distritos={distritos} texto={paleta.texto} halo={paleta.halo} />
-      <CapaCirculos circulos={circulos} />
+      <CapaCirculos circulos={circulos} yo={posicionUsuario} />
       <CapaAgrupada
         datos={datos as unknown as GeoJSON.FeatureCollection<GeoJSON.Point>}
         colores={coloresCapa}
