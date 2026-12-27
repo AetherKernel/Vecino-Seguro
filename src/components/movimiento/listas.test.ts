@@ -64,7 +64,7 @@ describe("Mi círculo", () => {
 
   it("al entrar en la pantalla la alerta se ve entera desde el primer cuadro: dentro está «Llamar»", () => {
     // `tarjeta` la deja fuera de la entrada de lado (globals.css); con `aparecer` el botón se fundía cada vez.
-    expect(panel).toMatch(/key=\{aviso\.clave\}\s*className="tarjeta [^"]*"\s*role="alert"/);
+    expect(panel).toMatch(/data-grupo=\{grupo\.contactoId\}\s*className="tarjeta [^"]*"\s*>\s*<div key=\{aviso\.clave\} role="alert">/);
     expect(panel).not.toMatch(/\baparecer\b/);
   });
 

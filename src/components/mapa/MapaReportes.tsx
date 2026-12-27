@@ -408,6 +408,9 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
 
   const zoom = detalle ? ZOOM_AVISO : (vista?.zoom ?? inicial.zoom);
 
+  /** Lo que dice el buscador: el distrito buscado, mientras el mapa no haya ido a «Mi ubicación» (V2-110). */
+  const [buscado, setBuscado] = useState<string | null>(null);
+  const olvidarBuscado = useCallback(() => setBuscado(null), []);
   /** Pidió ver su ubicación y todavía no se conoce: el mapa va a ella en cuanto llegue. */
   const pendiente = useRef(false);
   const irAMi = useCallback((punto: Coordenada) => {
@@ -416,6 +419,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     setVista({ centro: punto, zoom: zoomParaMargen(precisionM, punto.lat, lado) });
     setReferencia(desdeTi(punto, precisionM));
     setOrden("cerca");
+    setBuscado(null);
   }, [precisionM]);
   const ubicarme = () => {
     // Si ya se conoce la posicion, centrar. Si no, pedir el permiso — que exige
@@ -476,6 +480,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     pendiente.current = false;
     setIntento((n) => n + 1);
     setSeleccionado(null);
+    setBuscado(distrito);
     setVista({ centro: centroDistrito, zoom: ZOOM_DISTRITO });
     setReferencia({ de: "distrito", nombre: distrito });
     setOrden("cerca");
@@ -492,7 +497,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
       >
         {encabezado}
         <div className="px-4 pb-3">
-          <Buscador onElegir={irADistrito} />
+          <Buscador elegido={buscado} onElegir={irADistrito} onBorrar={olvidarBuscado} />
         </div>
         {/* El mapa se dibuja en un canvas: los avisos, completos, están en la lista (V2-014). */}
         <a
@@ -711,23 +716,24 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             <Relevo clave={lista} desde={lista === "avisos" ? "izquierda" : "derecha"} className="space-y-2">
               {lista === "avisos" ? (
                 <>
-                  {/* Con letra grande no caben al lado: «Cuenta» baja de línea en vez de ensanchar la página (V2-078). */}
+                  {/*
+                    El título largo se parte al lado de «Entrar» en vez de mandarlo a otra fila (V2-109). Con letra
+                    grande, si ya no le quedan 9rem, el botón baja de línea y no ensancha la página (V2-078).
+                  */}
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                    <h2 className="etiqueta-seccion">
+                    <h2 className="etiqueta-seccion min-w-[min(100%,9rem)] flex-1 text-balance">
                       {conteo(visibles.length) === undefined
                         ? "Reportes"
                         : `${visibles.length} reporte${visibles.length === 1 ? "" : "s"}`}
                       {rango !== "todo" ? ` · ${RANGOS_FECHA.find((r) => r.id === rango)?.etiqueta}` : ""}
                       {desde && visibles.length > 1 ? ` · ${textoDeOrden(desde)}` : ""}
                     </h2>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {reportes.some((r) => r.esSemilla) ? (
-                        <span className="text-xs text-tenue">Incluye datos sembrados de demo</span>
-                      ) : null}
-                      {/* Mirar el mapa no pide cuenta (ADR-043); entrar queda a un toque. */}
-                      <AccesoRapido />
-                    </div>
+                    {/* Mirar el mapa no pide cuenta (ADR-043); entrar queda a un toque. */}
+                    <AccesoRapido />
                   </div>
+                  {reportes.some((r) => r.esSemilla) ? (
+                    <p className="text-xs text-tenue">Incluye datos sembrados de demo</p>
+                  ) : null}
 
                   {referencia && visibles.length > 1 ? (
                     <GrupoChips<OrdenLista>

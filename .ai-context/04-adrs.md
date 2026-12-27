@@ -148,3 +148,6 @@ La lista del Mapa empieza por lo más cercano, o por el distrito elegido, y dice
 
 ## ADR-147
 Con el teléfono echado, el Mapa pone la barra a la izquierda y la lista o la ficha a la derecha; las demás pantallas no cambian (propuesta).
+
+## ADR-148
+En Círculo, los avisos van juntos por persona: a la vista el más urgente y cuántos hay detrás (propuesta).
