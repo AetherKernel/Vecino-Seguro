@@ -443,8 +443,20 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 /* El aviso elegido (PuntoElegido.tsx), igual en los dos mapas: el disco de marcas.ts, 1,36 veces más grande,
    y detrás su halo. */
 .punto-elegido {
+  position: relative;
   display: grid;
   transform: scale(1.36);
+}
+/* El aro que solo lleva él: 44 px de diámetro y 3 de grosor, ya con la escala, y un filo del color del fondo. */
+.punto-elegido::after {
+  content: "";
+  position: absolute;
+  inset: calc((22px - 44px / 1.36) / 2);
+  border-radius: 9999px;
+  /* Con sombras y no con `border`: el navegador redondea el ancho de un borde y no quedaban los 3 px. */
+  box-shadow:
+    inset 0 0 0 calc(3px / 1.36) var(--color-texto),
+    0 0 0 calc(2px / 1.36) var(--color-fondo);
 }
 .punto-elegido > span,
 .punto-senalado > span {
@@ -685,6 +697,10 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 .radio-precision {
   stroke: var(--color-info);
   fill: var(--color-info);
+}
+.radio-aviso {
+  stroke: var(--color-texto);
+  fill: var(--color-texto);
 }
 
 /* Mapa principal (MapLibre, ADR-119): la atribucion de OpenMapTiles y OpenStreetMap va siempre

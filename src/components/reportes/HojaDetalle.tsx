@@ -189,7 +189,7 @@ export function Contenido({
           <div className="min-w-0">
             <p className="break-words text-sm font-semibold text-texto">{categoria.nombre}</p>
             <p className="break-words text-xs text-tenue">
-              {reporte.zonaNombre} · {tiempoRelativo(reporte.creadoEn)}
+              {reporte.zonaNombre} · lugar aproximado · {tiempoRelativo(reporte.creadoEn)}
             </p>
           </div>
         </div>

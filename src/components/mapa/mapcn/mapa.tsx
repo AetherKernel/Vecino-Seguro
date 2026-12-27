@@ -47,7 +47,7 @@ import {
 import { masCercano } from "@/lib/mapa/toque";
 import type { PaletaMapa } from "@/lib/mapa/paleta";
 import { estiloPrecargado, type EstiloResuelto } from "@/lib/mapa/precarga";
-import { crearRelevo, JUEGOS, ponerOpacidad, SIN_AVISOS } from "@/lib/mapa/relevo";
+import { crearRelevo, JUEGOS, ponerOpacidad, SIN_AVISOS, type Opacidad } from "@/lib/mapa/relevo";
 import {
   recolorearCapa,
   recolorearEstiloMapa,
@@ -451,6 +451,8 @@ export interface PropsCapaAgrupada {
     categorias: Record<IdCategoria, string>;
   };
   onAvisoClick: (id: string) => void;
+  /** Menos que 1 cuando hay un aviso abierto: los demás se apagan. */
+  opacidad?: Opacidad;
 }
 
 /** Lo que se puede tocar, en los dos juegos de capas (relevo.ts). */
@@ -494,7 +496,7 @@ function ponerImagenes(mapa: MapLibreGL.Map, colores: PropsCapaAgrupada["colores
  * con el icono en otra capa, el de un punto tapado saldría encima del que lo tapa.
  * Todo está dos veces para poder fundir un filtro con el siguiente (relevo.ts).
  */
-export function CapaAgrupada({ datos, colores, onAvisoClick }: PropsCapaAgrupada) {
+export function CapaAgrupada({ datos, colores, onAvisoClick, opacidad = 1 }: PropsCapaAgrupada) {
   const { mapa, listo } = useMapa();
   const conMovimiento = useMovimiento();
   const alClick = useRef(onAvisoClick);
@@ -628,6 +630,11 @@ export function CapaAgrupada({ datos, colores, onAvisoClick }: PropsCapaAgrupada
     if (!mapa || !listo) return;
     void relevo.current?.cambiar(datos, conMovimiento ? DURACION.media * 1000 : 0);
   }, [mapa, listo, datos, conMovimiento]);
+
+  useEffect(() => {
+    if (!mapa || !listo) return;
+    relevo.current?.atenuar(opacidad, conMovimiento ? DURACION.media * 1000 : 0);
+  }, [mapa, listo, opacidad, conMovimiento]);
 
   // Otro estilo de la app con el mismo mapa base.
   useEffect(() => {

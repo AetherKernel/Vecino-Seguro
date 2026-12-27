@@ -18,8 +18,10 @@ import {
   type PropiedadesAviso,
 } from "@/lib/mapa/geojson";
 import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
+import { opacidadConElegido, RADIO_APROXIMADO_M } from "@/lib/mapa/elegido";
 import { ORIGEN_MAPA, urlEstiloMapa } from "@/lib/mapa/estilo";
 import { paletaMapa } from "@/lib/mapa/paleta";
+import type { Opacidad } from "@/lib/mapa/relevo";
 import { svgDeUbicacion } from "@/lib/mapa/ubicacion";
 import { DURACION } from "@/lib/movimiento";
 import type { Coordenada } from "@/lib/tipos";
@@ -176,8 +178,16 @@ function CapaCirculos({ circulos, yo }: { circulos: CirculoEnMapa[]; yo: Coorden
       paint: {
         "line-color": ["match", ["get", "tipo"], "alerta", c.alerta, "precision", c.info, c.texto],
         "line-width": ["match", ["get", "tipo"], "alerta", BORDE_RADIO.alerta, BORDE_RADIO.contacto],
-        "line-opacity": 0.6,
+        "line-opacity": ["match", ["get", "tipo"], "aviso", 0, 0.6],
       },
+    });
+    // El lugar del aviso abierto: a trazos, porque es aproximado.
+    mapa.addLayer({
+      id: `${CAPA_CIRCULOS}-aviso`,
+      type: "line",
+      source: FUENTE_CIRCULOS,
+      filter: ["==", ["get", "tipo"], "aviso"],
+      paint: { "line-color": c.texto, "line-width": 1.5, "line-dasharray": [3, 2], "line-opacity": 0.8 },
     });
     mapa.addLayer({
       id: `${CAPA_CIRCULOS}-yo`,
@@ -188,7 +198,8 @@ function CapaCirculos({ circulos, yo }: { circulos: CirculoEnMapa[]; yo: Coorden
     });
     return () => {
       try {
-        for (const id of [`${CAPA_CIRCULOS}-yo`, `${CAPA_CIRCULOS}-borde`, CAPA_CIRCULOS]) {
+        for (const capa of ["-yo", "-aviso", "-borde", ""]) {
+          const id = `${CAPA_CIRCULOS}${capa}`;
           if (mapa.getLayer(id)) mapa.removeLayer(id);
         }
         if (mapa.getSource(FUENTE_CIRCULOS)) mapa.removeSource(FUENTE_CIRCULOS);
@@ -333,6 +344,12 @@ export default function MapaMapLibre({
     id === null ? undefined : datos.features.find((f) => f.properties.id === id);
   const elegido = buscar(marcado);
   const apuntado = buscar(senalado);
+  /** El círculo va en la coordenada guardada, no donde se reparte el punto para poder tocarlo. */
+  const lugar = reportes.find((r) => r.id === marcado)?.coordenada;
+  const opacidad = useMemo(
+    () => opacidadConElegido(seleccionado, estilo.contraste) as Opacidad,
+    [seleccionado, estilo.contraste],
+  );
 
   const circulos = useMemo<CirculoEnMapa[]>(() => {
     const lista: CirculoEnMapa[] = (contactos ?? []).map((c) => ({
@@ -343,8 +360,9 @@ export default function MapaMapLibre({
     if (posicionUsuario && precisionUsuarioM && precisionUsuarioM > 30) {
       lista.push({ centro: posicionUsuario, radioM: precisionUsuarioM, tipo: "precision" });
     }
+    if (lugar) lista.push({ centro: lugar, radioM: RADIO_APROXIMADO_M, tipo: "aviso" });
     return lista;
-  }, [contactos, posicionUsuario, precisionUsuarioM]);
+  }, [contactos, posicionUsuario, precisionUsuarioM, lugar]);
 
   const coloresCapa = useMemo(
     () => ({
@@ -402,6 +420,7 @@ export default function MapaMapLibre({
         datos={datos as unknown as GeoJSON.FeatureCollection<GeoJSON.Point>}
         colores={coloresCapa}
         onAvisoClick={onSeleccionar}
+        opacidad={opacidad}
       />
       <AnimatePresence>
         {elegido ? (

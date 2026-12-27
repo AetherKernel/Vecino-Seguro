@@ -20,11 +20,14 @@ export const SIN_AVISOS: GeoJSON.FeatureCollection<GeoJSON.Point> = { type: "Fea
 
 type MapaDelRelevo = Pick<MapLibreGL.Map, "getSource" | "isSourceLoaded" | "once" | "setPaintProperty">;
 
+/** Un número, o una expresión cuando unos avisos se ven menos que otros (con uno abierto). */
+export type Opacidad = number | MapLibreGL.ExpressionSpecification;
+
 /** Lleva un juego a `opacidad`; MapLibre calcula los pasos intermedios, desde donde esté. */
 export function ponerOpacidad(
   mapa: Pick<MapLibreGL.Map, "setPaintProperty">,
   juego: Juego,
-  opacidad: 0 | 1,
+  opacidad: Opacidad,
   transicion: { duration: number; delay: number },
 ) {
   for (const [capa, propiedad] of OPACIDADES) {
@@ -38,11 +41,18 @@ export function crearRelevo(mapa: MapaDelRelevo, puestos: GeoJSON.FeatureCollect
   let visto: Juego = JUEGOS[0];
   let ultimos = puestos;
   let turno = 0;
+  /** Con qué opacidad se ve el juego a la vista. */
+  let plena: Opacidad = 1;
   const fuente = (juego: Juego) => mapa.getSource<MapLibreGL.GeoJSONSource>(juego);
 
   return {
     /** El juego que responde al toque. */
     visto: () => visto,
+    /** Cambia cuánto se ve cada aviso del juego a la vista, y del que lo releve. */
+    atenuar(opacidad: Opacidad, ms: number): void {
+      plena = opacidad;
+      ponerOpacidad(mapa, visto, plena, { duration: ms, delay: 0 });
+    },
     /** Deja a medias lo que hubiera pendiente: el estilo del mapa cambió o la pantalla se fue. */
     soltar: () => void turno++,
     /** `ms`: lo que dura el cambio entero; 0 lo hace de golpe. */
@@ -64,7 +74,7 @@ export function crearRelevo(mapa: MapaDelRelevo, puestos: GeoJSON.FeatureCollect
 
       visto = entra;
       // El que se va espera a que el otro esté a medias: lo que sigue en los dos no llega a clarear.
-      ponerOpacidad(mapa, entra, 1, { duration: (ms * 2) / 3, delay: 0 });
+      ponerOpacidad(mapa, entra, plena, { duration: (ms * 2) / 3, delay: 0 });
       ponerOpacidad(mapa, sale, 0, { duration: (ms * 2) / 3, delay: ms / 3 });
       const fin = performance.now() + ms;
       // Se vacía: aunque ya no se vea, sus números le quitarían sitio a los nombres de las calles.

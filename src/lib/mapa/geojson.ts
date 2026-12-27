@@ -80,8 +80,8 @@ export function circuloAPoligono(
 }
 
 export interface PropiedadesCirculo {
-  /** `alerta` rojo, `contacto` del color del texto, `precision` azul de info. */
-  tipo: "alerta" | "contacto" | "precision";
+  /** `alerta` rojo, `contacto` del color del texto, `precision` azul de info, `aviso` el lugar aproximado. */
+  tipo: "alerta" | "contacto" | "precision" | "aviso";
 }
 
 export interface CirculoEnMapa {

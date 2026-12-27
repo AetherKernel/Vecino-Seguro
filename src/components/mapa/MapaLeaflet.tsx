@@ -17,11 +17,13 @@ import {
   ZoomControl,
 } from "react-leaflet";
 import { MENOS_MOVIMIENTO } from "@/components/movimiento/ProveedorMovimiento";
+import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { PuntoElegido, PuntoSenalado } from "@/components/movimiento/PuntoElegido";
 import { obtenerCategoria } from "@/lib/categorias";
 import { posicionesParaMapa } from "@/lib/geo";
 import { sinAvisosALaVista } from "@/lib/mapa/a-la-vista";
 import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
+import { opacidadDeLosDemas, RADIO_APROXIMADO_M } from "@/lib/mapa/elegido";
 import { svgDeCategoria } from "@/lib/mapa/marcas";
 import { LADO_ANILLO, svgDeUbicacion } from "@/lib/mapa/ubicacion";
 import type { Coordenada, IdCategoria } from "@/lib/tipos";
@@ -210,6 +212,7 @@ export default function MapaLeaflet({
   reportes,
   centro,
   zoom,
+  seleccionado,
   marcado,
   senalado,
   filtros,
@@ -232,6 +235,8 @@ export default function MapaLeaflet({
   const posiciones = useMemo(() => marcadores.map((m) => m.posicion), [marcadores]);
   const elegido = marcadores.find(({ reporte }) => reporte.id === marcado);
   const apuntado = marcadores.find(({ reporte }) => reporte.id === senalado);
+  const { estilo } = useEstilo();
+  const demas = opacidadDeLosDemas(estilo.contraste);
   // Leaflet no mira esta preferencia por su cuenta; MapLibre sí.
   const animar = !window.matchMedia(MENOS_MOVIMIENTO).matches;
 
@@ -265,8 +270,19 @@ export default function MapaLeaflet({
           icon={icono}
           title={`${obtenerCategoria(reporte.categoria).nombre} en ${reporte.zonaNombre}`}
           eventHandlers={{ click: () => onSeleccionar(reporte.id) }}
+          opacity={seleccionado === null || seleccionado === reporte.id ? 1 : demas}
         />
       ))}
+      {/* El lugar del aviso elegido, a trazos: es aproximado. Va en la coordenada guardada. */}
+      {elegido ? (
+        <Circle
+          center={[elegido.reporte.coordenada.lat, elegido.reporte.coordenada.lng]}
+          radius={RADIO_APROXIMADO_M}
+          className="radio-aviso"
+          interactive={false}
+          pathOptions={{ weight: 1.5, dashArray: "6 4", opacity: 0.8, fillOpacity: 0.1 }}
+        />
+      ) : null}
       <AnimatePresence>
         {elegido ? (
           <SobreElPunto
