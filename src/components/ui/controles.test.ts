@@ -288,10 +288,13 @@ describe("Hoja de detalle: abrir, cerrar y cambiar de aviso", () => {
     const elemento = (isConnected: boolean) => ({ isConnected }) as HTMLElement;
     const vivo = elemento(true);
     expect(focoAlCerrar(vivo, contenido)).toBe(vivo);
-    // Sin origen (se tocó el mapa) decide Base UI, como siempre.
-    expect(focoAlCerrar(null, contenido)).toBe(true);
     await Promise.resolve();
     expect(enfocado).not.toHaveBeenCalled();
+    // Sin origen (se abrió con un enlace, ADR-150): Base UI lo dejaba en `body`.
+    expect(focoAlCerrar(null, contenido)).toBe(false);
+    await Promise.resolve();
+    expect(enfocado).toHaveBeenCalledOnce();
+    enfocado.mockClear();
     // `false`: Base UI no lo mueve después.
     expect(focoAlCerrar(elemento(false), contenido)).toBe(false);
     await Promise.resolve();
