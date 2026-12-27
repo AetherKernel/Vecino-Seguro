@@ -14,7 +14,9 @@ describe("Aviso de las alertas de sismo de Android", () => {
   });
 
   it("dice dónde activarlas, quién las envía y que pueden no llegar", () => {
-    expect(aviso).toContain("Ajustes → Seguridad y emergencia → Alertas de terremotos");
+    expect(aviso).toContain("Ajustes → Seguridad y emergencia");
+    expect(aviso).toContain("(o «de sismos»)");
+    expect(aviso).toContain("mira en Ubicación o busca «terremotos» o «sismos»");
     expect(aviso).toContain("No las envía Vecino Seguro y pueden no llegar");
   });
 
