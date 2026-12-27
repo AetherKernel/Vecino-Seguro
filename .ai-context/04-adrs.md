@@ -1,6 +1,6 @@
 # 04 · ADRs
 
-> Actualizado: 2026-12-25
+> Actualizado: 2026-12-27
 
 Las decisiones viven en [src/data/decisiones.json](../src/data/decisiones.json), validadas por
 `scripts/validate-data.mjs` y publicadas en [docs/DECISIONES.md](../docs/DECISIONES.md) (generado). Esta pestaña no las
@@ -145,3 +145,6 @@ El Mapa deja ver dónde fue un aviso («Ver en el mapa», grupos hasta el zoom 1
 
 ## ADR-146
 La lista del Mapa empieza por lo más cercano, o por el distrito elegido, y dice cómo está ordenada; la distancia es aproximada y se calcula en el teléfono (propuesta).
+
+## ADR-147
+Con el teléfono echado, el Mapa pone la barra a la izquierda y la lista o la ficha a la derecha; las demás pantallas no cambian (propuesta).
