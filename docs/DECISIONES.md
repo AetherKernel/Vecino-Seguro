@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**104 decisiones registradas · 59 esperan validacion humana**
+**105 decisiones registradas · 60 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -69,6 +69,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-147 | Con el teléfono echado, el Mapa pone la barra a la izquierda y la lista o la ficha a la derecha | José: abrir el Mapa con tu teléfono echado, abrir un aviso, girarlo y decidir si la barra a la izquierda se siente bien. Falta probarlo en un teléfono real y en Safari. |
 | ADR-148 | En Círculo, los avisos van juntos por persona: a la vista el más urgente y cuántos hay detrás | José: acepta tu propio código entre dos cuentas de prueba con varios avisos recientes y decide si el aviso que queda a la vista es el que querrías ver primero (hoy manda la categoría sobre la distancia) y si los tres números deben ir arriba de las tarjetas. |
 | ADR-149 | El Mapa ayuda a volver a los avisos, cada grupo dice qué hay dentro y el aviso abierto se muestra como un lugar aproximado | José: en Ensayo y con tu teléfono, decidir si los iconos dentro de cada grupo se entienden, si el anillo de tu ubicación no resulta demasiado grande, si atenuar los demás avisos y el círculo de 80 m ayudan o estorban, y si tocar «Mapa» debe devolver el primer encuadre. Falta probarlo en un teléfono real, en Safari y con lector de pantalla. |
+| ADR-152 | Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en cada teléfono | José: confirmar que al publicar el paso 8 los vecinos deben seguir viendo la alarma de sismos de Inicio, aunque los avisos compartidos se enciendan después. |
 
 ## Indice
 
@@ -178,6 +179,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-147](#adr-147) | Con el teléfono echado, el Mapa pone la barra a la izquierda y la lista o la ficha a la derecha | IA | propuesta | alta | Producto y UX |
 | [ADR-148](#adr-148) | En Círculo, los avisos van juntos por persona: a la vista el más urgente y cuántos hay detrás | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-149](#adr-149) | El Mapa ayuda a volver a los avisos, cada grupo dice qué hay dentro y el aviso abierto se muestra como un lugar aproximado | IA | propuesta | alta | Producto y UX, Problema e impacto |
+| [ADR-152](#adr-152) | Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en cada teléfono | IA | propuesta | alta | Producto y UX, Problema e impacto |
 
 ---
 
@@ -3545,3 +3547,36 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/components/mapa/MapaReportes.tsx`, `src/lib/mapa/a-la-vista.test.ts`, `src/lib/mapa/encuadre.test.ts`, `src/lib/mapa/marcas.test.ts`, `src/lib/mapa/ubicacion.test.ts`, `src/lib/mapa/elegido.test.ts`
 
 > **Necesita decision humana:** José: en Ensayo y con tu teléfono, decidir si los iconos dentro de cada grupo se entienden, si el anillo de tu ubicación no resulta demasiado grande, si atenuar los demás avisos y el círculo de 80 m ayudan o estorban, y si tocar «Mapa» debe devolver el primer encuadre. Falta probarlo en un teléfono real, en Safari y con lector de pantalla.
+
+---
+
+## ADR-152
+
+### Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en cada teléfono
+
+`2026-12-27` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** La puesta en marcha (docs/DIA-26.md, paso 8) publica la versión nueva con BACKEND_URL y NEXT_PUBLIC_REGISTRO_MODO=simulado, y deja los avisos compartidos para después. CONFIG.haySismos solo miraba ese modo: con el servidor puesto y respondiendo /api/sismos, Inicio perdía la alarma de sismos y su frase, que la app pública sí tiene hoy. Se comprobó compilando la app con esas variables.
+
+**Alternativas descartadas.**
+
+- *Poner NEXT_PUBLIC_REGISTRO_MODO=api en el mismo paso* — Encendería los avisos compartidos a la vez que el servidor. La guía los separa para que José lo decida aparte y cada cambio se pueda deshacer solo.
+- *Otra variable NEXT_PUBLIC_ que José marque a mano* — Es un paso más que se puede olvidar o contradecir a BACKEND_URL.
+- *Mostrar siempre los sismos y avisar si /api/sismos no existe* — Sin servidor, la portada y los metadatos prometerían algo que no funciona.
+
+**Decision.** next.config.ts fija al construir HAY_BACKEND: «1» si hay BACKEND_URL y vacía si no. CONFIG.haySismos es verdadero con HAY_BACKEND=1 o con el modo «api», que es el caso de Ensayo (sin BACKEND_URL, ADR-124). Dónde viven los avisos lo sigue diciendo solo CONFIG.modoRegistro.
+
+**Consecuencias.**
+
+- Al publicar el paso 8, Inicio conserva la alarma de sismos y los textos que la mencionan.
+- El navegador puede saber si hay backend, pero no su dirección.
+- Poner o quitar BACKEND_URL cambia los textos solo al volver a construir, igual que el reenvío.
+- Si el servidor se cae, la app sigue ofreciendo los sismos y dice que no pudo cargarlos.
+
+**Costo de revertir.** Bajo: una línea en src/lib/config.ts y otra en next.config.ts.
+
+**Sirve a.** Producto y UX, Problema e impacto
+
+**Evidencia en el codigo.** `next.config.ts`, `src/lib/config.ts`, `src/app/textos-por-modo.test.ts`, `docs/DIA-26.md`
+
+> **Necesita decision humana:** José: confirmar que al publicar el paso 8 los vecinos deben seguir viendo la alarma de sismos de Inicio, aunque los avisos compartidos se enciendan después.

@@ -61,6 +61,23 @@ describe("textos que dependen del modo de registro", () => {
     }
   });
 
+  it("con el servidor puesto y los avisos todavía en el teléfono, los sismos se ofrecen igual (ADR-152)", async () => {
+    vi.stubEnv("HAY_BACKEND", "1");
+    const html = await landing("simulado");
+    expect(html).toContain("sismos del IGP");
+    expect(html).toContain("en tu teléfono");
+    expect(html).not.toContain("nuestro servidor");
+  });
+
+  it("next.config avisa a las pantallas si hay backend, sin darles su dirección", async () => {
+    for (const [url, esperado] of [["https://api.ejemplo.test/", "1"], ["  ", ""], ["", ""]] as const) {
+      vi.resetModules();
+      vi.stubEnv("BACKEND_URL", url);
+      const { default: configNext } = await import("../../next.config");
+      expect(configNext.env).toEqual({ HAY_BACKEND: esperado });
+    }
+  });
+
   it("ninguna portada promete un aviso a la autoridad «en preparación»", () => {
     for (const ruta of ["./page.tsx", "./landing/page.tsx"]) {
       expect(leer(ruta)).not.toMatch(/en preparaci[oó]n/);

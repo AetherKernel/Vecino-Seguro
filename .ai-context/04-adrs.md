@@ -154,3 +154,6 @@ En Círculo, los avisos van juntos por persona: a la vista el más urgente y cu�
 
 ## ADR-149
 El Mapa ayuda a volver a los avisos, cada grupo dice qué hay dentro y el aviso abierto se muestra como un lugar aproximado (propuesta).
+
+## ADR-152
+Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en cada teléfono (propuesta).
