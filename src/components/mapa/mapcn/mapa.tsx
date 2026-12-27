@@ -39,13 +39,15 @@ import {
   imagenDeCategoria,
   imagenDeGrupo,
   LADO_MARCA,
-  RADIOS_GRUPO,
+  leerNombreDeGrupo,
+  nombreDeGrupo,
+  SUMAS_DE_GRUPO,
   type ImagenMarca,
 } from "@/lib/mapa/marcas";
 import { masCercano } from "@/lib/mapa/toque";
 import type { PaletaMapa } from "@/lib/mapa/paleta";
 import { estiloPrecargado, type EstiloResuelto } from "@/lib/mapa/precarga";
-import { crearRelevo, JUEGOS, ponerOpacidad, SIN_AVISOS } from "@/lib/mapa/relevo";
+import { crearRelevo, JUEGOS, ponerOpacidad, SIN_AVISOS, type Opacidad } from "@/lib/mapa/relevo";
 import {
   recolorearCapa,
   recolorearEstiloMapa,
@@ -449,6 +451,8 @@ export interface PropsCapaAgrupada {
     categorias: Record<IdCategoria, string>;
   };
   onAvisoClick: (id: string) => void;
+  /** Menos que 1 cuando hay un aviso abierto: los demás se apagan. */
+  opacidad?: Opacidad;
 }
 
 /** Lo que se puede tocar, en los dos juegos de capas (relevo.ts). */
@@ -457,22 +461,32 @@ const CAPAS_TOCABLES = JUEGOS.flatMap((juego) => [`${juego}-grupos`, `${juego}-p
 const MARGEN_TOQUE = (44 - LADO_MARCA) / 2;
 
 const imagenDe = (categoria: string) => `aviso-${categoria}`;
-const imagenDelGrupo = (radio: number) => `grupo-${radio}`;
 
-/** Pone en el mapa la imagen de cada categoría y de cada grupo, o la cambia si ya estaba (otro estilo de la app). */
+const densidadDeImagen = () => Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio)));
+
+/** Pone una imagen en el mapa, o la cambia si ya estaba (otro estilo de la app). */
+function ponerImagen(mapa: MapLibreGL.Map, nombre: string, imagen: ImagenMarca, densidad: number) {
+  // Cambia de tamaño si la ventana pasó a otra pantalla: se quita y se vuelve a poner.
+  if (mapa.hasImage(nombre)) mapa.removeImage(nombre);
+  mapa.addImage(nombre, imagen, { pixelRatio: densidad });
+}
+
+/** La del grupo `nombre`, con su aro. Los nombres que no son de un grupo no se tocan. */
+function ponerImagenDeGrupo(mapa: MapLibreGL.Map, nombre: string, colores: PropsCapaAgrupada["colores"]) {
+  const grupo = leerNombreDeGrupo(nombre);
+  if (!grupo) return;
+  const densidad = densidadDeImagen();
+  const { grupo: disco, contorno, textoGrupo: texto, categorias } = colores;
+  ponerImagen(mapa, nombre, imagenDeGrupo(grupo, { disco, contorno, texto, categorias }, densidad), densidad);
+}
+
+/** La imagen de cada categoría, y otra vez las de los grupos que ya se pidieron. */
 function ponerImagenes(mapa: MapLibreGL.Map, colores: PropsCapaAgrupada["colores"]) {
-  const densidad = Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio)));
-  const poner = (nombre: string, imagen: ImagenMarca) => {
-    // Cambia de tamaño si la ventana pasó a otra pantalla: se quita y se vuelve a poner.
-    if (mapa.hasImage(nombre)) mapa.removeImage(nombre);
-    mapa.addImage(nombre, imagen, { pixelRatio: densidad });
-  };
+  const densidad = densidadDeImagen();
   for (const [id, color] of Object.entries(colores.categorias) as [IdCategoria, string][]) {
-    poner(imagenDe(id), imagenDeCategoria(id, color, colores.contorno, densidad));
+    ponerImagen(mapa, imagenDe(id), imagenDeCategoria(id, color, colores.contorno, densidad), densidad);
   }
-  for (const radio of RADIOS_GRUPO) {
-    poner(imagenDelGrupo(radio), imagenDeGrupo(radio, colores.grupo, colores.contorno, densidad));
-  }
+  for (const nombre of mapa.listImages()) ponerImagenDeGrupo(mapa, nombre, colores);
 }
 
 /**
@@ -482,7 +496,7 @@ function ponerImagenes(mapa: MapLibreGL.Map, colores: PropsCapaAgrupada["colores
  * con el icono en otra capa, el de un punto tapado saldría encima del que lo tapa.
  * Todo está dos veces para poder fundir un filtro con el siguiente (relevo.ts).
  */
-export function CapaAgrupada({ datos, colores, onAvisoClick }: PropsCapaAgrupada) {
+export function CapaAgrupada({ datos, colores, onAvisoClick, opacidad = 1 }: PropsCapaAgrupada) {
   const { mapa, listo } = useMapa();
   const conMovimiento = useMovimiento();
   const alClick = useRef(onAvisoClick);
@@ -499,6 +513,8 @@ export function CapaAgrupada({ datos, colores, onAvisoClick }: PropsCapaAgrupada
     const { datos: d, colores: c } = inicial.current;
     ponerImagenes(mapa, c);
     coloresPuestos.current = c;
+    // Las de los grupos se dibujan cuando MapLibre las pide: depende de qué haya en cada uno.
+    mapa.setMissingStyleImageResolver((nombre) => ponerImagenDeGrupo(mapa, nombre, coloresPuestos.current));
     for (const juego of JUEGOS) {
       const aLaVista = juego === JUEGOS[0];
       mapa.addSource(juego, {
@@ -507,9 +523,10 @@ export function CapaAgrupada({ datos, colores, onAvisoClick }: PropsCapaAgrupada
         cluster: true,
         // En la misma esquina quedan a 33 px en el zoom 16: antes de eso se ven como una mancha (ADR-145).
         clusterMaxZoom: 16,
-        clusterRadius: 44,
+        // Los discos miden de 46 a 60 px: con menos radio se encimaban.
+        clusterRadius: 60,
+        clusterProperties: SUMAS_DE_GRUPO,
       });
-      const [chico, mediano, grande] = RADIOS_GRUPO;
       mapa.addLayer({
         id: `${juego}-grupos`,
         type: "symbol",
@@ -518,20 +535,14 @@ export function CapaAgrupada({ datos, colores, onAvisoClick }: PropsCapaAgrupada
         layout: {
           // El disco es una imagen, no un círculo: así MapLibre lo funde con su número cuando el grupo se
           // abre. Con dos capas el círculo desaparecía de golpe y el número se quedaba flotando.
-          "icon-image": [
-            "step",
-            ["get", "point_count"],
-            imagenDelGrupo(chico),
-            10,
-            imagenDelGrupo(mediano),
-            50,
-            imagenDelGrupo(grande),
-          ],
+          "icon-image": nombreDeGrupo() as MapLibreGL.ExpressionSpecification,
           "icon-allow-overlap": true,
           "icon-ignore-placement": true,
           "text-field": ["get", "point_count_abbreviated"],
           "text-font": ["Noto Sans Bold"],
           "text-size": 13,
+          // Arriba del centro: debajo van los iconos de lo que hay dentro.
+          "text-offset": [0, -0.3],
           "text-allow-overlap": true,
         },
         paint: { "text-color": c.textoGrupo },
@@ -597,6 +608,7 @@ export function CapaAgrupada({ datos, colores, onAvisoClick }: PropsCapaAgrupada
     return () => {
       r.soltar();
       dobleToque.soltar();
+      mapa.setMissingStyleImageResolver(null);
       mapa.off("click", alTocar);
       mapa.off("mouseenter", CAPAS_TOCABLES, manito);
       mapa.off("mouseleave", CAPAS_TOCABLES, flecha);
@@ -618,6 +630,11 @@ export function CapaAgrupada({ datos, colores, onAvisoClick }: PropsCapaAgrupada
     if (!mapa || !listo) return;
     void relevo.current?.cambiar(datos, conMovimiento ? DURACION.media * 1000 : 0);
   }, [mapa, listo, datos, conMovimiento]);
+
+  useEffect(() => {
+    if (!mapa || !listo) return;
+    relevo.current?.atenuar(opacidad, conMovimiento ? DURACION.media * 1000 : 0);
+  }, [mapa, listo, opacidad, conMovimiento]);
 
   // Otro estilo de la app con el mismo mapa base.
   useEffect(() => {

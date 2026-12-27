@@ -25,11 +25,13 @@ import { CONFIG } from "@/lib/config";
 import { estadoDeContacto, reporteMasCercano } from "@/lib/circulo";
 import { conexionLenta } from "@/lib/mapa/conexion";
 import {
+  encuadreDeTodos,
   encuadreInicial,
   fijarEncuadre,
   MARGEN_AMPLIO_M,
   SIN_DATOS_ENCUADRE,
   zoomParaMargen,
+  type AreaLibre,
   type Encuadre,
 } from "@/lib/mapa/encuadre";
 import { filtrarAvisos, RANGOS_FECHA, type IdRango } from "@/lib/mapa/filtros";
@@ -64,8 +66,9 @@ import { EstadoVacio } from "./EstadoVacio";
 import { ListaPorPartes } from "./ListaPorPartes";
 import type { ContactoEnMapa, PropsMapa } from "./tipos";
 import { useAnclaAlGirar } from "./useAnclaAlGirar";
-import { useEscritorio } from "./useEscritorio";
+import { useApretado, useEscritorio } from "./useEscritorio";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
+import { alRepetirPestana } from "@/lib/pestanas";
 import { textoSinSismos } from "@/lib/sismos-oficiales";
 import { leerZonaElegida } from "@/lib/zona-elegida";
 import { coordenadaDeDistrito } from "@/lib/zonas";
@@ -101,10 +104,13 @@ function TarjetaFalloMapa({
   fallos,
   probando,
   onReintentar,
+  onVerAvisos = () => document.getElementById("lista-avisos")?.focus(),
 }: {
   fallos: number;
   probando?: boolean;
   onReintentar: () => void;
+  /** La lista no depende del mapa: el foco va a ella y la página baja hasta ahí. */
+  onVerAvisos?: () => void;
 }) {
   const sinConexion = useSinConexion();
   return (
@@ -117,7 +123,15 @@ function TarjetaFalloMapa({
       <p className="text-base leading-relaxed text-suave">
         {textoFalloMapa({ fallos, sinConexion })}
       </p>
-      <BotonReintento fallos={fallos} reintentar={onReintentar} probando={probando} className="mx-auto" />
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <BotonReintento fallos={fallos} reintentar={onReintentar} probando={probando} />
+        {/* Al lado de la lista no hace falta. */}
+        <div className="lg:hidden apaisado:hidden">
+          <Boton variante="secundario" onClick={onVerAvisos}>
+            Ver los avisos
+          </Boton>
+        </div>
+      </div>
       <p className="text-xs text-suave">Si estás en peligro, llama ahora.</p>
       <LlamarEmergencia />
     </div>
@@ -238,6 +252,16 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   }, []);
   const recuadro = useRef<HTMLDivElement>(null);
   const filtros = useRef<HTMLDivElement>(null);
+  /** Lo que se ve del mapa bajo los filtros y sobre los créditos, en este momento (V2-107). */
+  const medirLibre = useCallback((): AreaLibre | null => {
+    const caja = recuadro.current;
+    // Los créditos pueden no estar todavía: se les guardan los 44 px de sus enlaces.
+    return caja
+      ? { ancho: caja.clientWidth, alto: caja.clientHeight - (filtros.current?.offsetHeight ?? 0) - 44 }
+      : null;
+  }, []);
+  /** El mapa avisa que ya no queda ningún aviso a la vista (se arrastró lejos o se acercó demasiado). */
+  const [nadaAqui, setNadaAqui] = useState(false);
   const abrirMapaCompleto = () => {
     // El botón desaparece al tocarlo: el foco pasa al mapa que se pidió (V2-084).
     recuadro.current?.focus({ preventScroll: true });
@@ -292,6 +316,9 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const cerrarDetalle = () => setSeleccionado((actual) => (actual === detalle?.id ? null : actual));
   /** En escritorio el detalle tapa la lista: sigue ahí, con su desplazamiento, pero no se puede tocar. */
   const tapado = escritorio && detalle !== null;
+  // Echado y con letra grande la ficha no cabe en la columna: tapa también el mapa, que deja de recibir el foco.
+  const apretado = useApretado();
+  const mapaTapado = apretado && detalle !== null;
   /** El último que se abrió: su fila sigue marcada al cerrarlo, para saber cuál se estaba viendo. */
   const marcado = seleccionado ?? copia?.id ?? null;
 
@@ -385,16 +412,12 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   // Antes de que la persona mueva el mapa: lo que muestra a la vez los avisos de la red (todos,
   // no los filtrados: filtrar no debe cambiar de distrito) y su ubicación.
   const [datosEncuadre, setDatosEncuadre] = useState(SIN_DATOS_ENCUADRE);
-  /** Lo que se ve del mapa bajo los filtros y sobre los créditos; se mide una vez, al entrar (V2-107). */
-  const [libre, setLibre] = useState<{ ancho: number; alto: number } | null>(null);
+  /** El área libre se mide al entrar, y otra vez si se pide el primer encuadre. */
+  const [libre, setLibre] = useState<AreaLibre | null>(null);
   useEffect(() => {
     setDatosEncuadre((previo) => fijarEncuadre(previo, { usuario: posicionUsuario, avisos: reportes }));
   }, [posicionUsuario, reportes]);
-  useLayoutEffect(() => {
-    const caja = recuadro.current;
-    // Los créditos todavía no están: se les guardan los 44 px de sus enlaces.
-    if (caja) setLibre({ ancho: caja.clientWidth, alto: caja.clientHeight - (filtros.current?.offsetHeight ?? 0) - 44 });
-  }, []);
+  useLayoutEffect(() => setLibre(medirLibre()), [medirLibre]);
   const inicial = useMemo(
     () => encuadreInicial(datosEncuadre.usuario, datosEncuadre.avisos, libre),
     [datosEncuadre, libre],
@@ -486,6 +509,38 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     setOrden("cerca");
   }, []);
 
+  /** «Ver todos»: el mapa va a donde entran todos los avisos de la lista. */
+  const verTodos = () => {
+    const area = medirLibre();
+    const destino = area && encuadreDeTodos(visibles, area);
+    if (!destino) return;
+    pendiente.current = false;
+    setNadaAqui(false);
+    setVista(destino);
+    setIntento((n) => n + 1);
+    // El botón se va al tocarlo: el foco pasa al mapa (V2-084).
+    recuadro.current?.focus({ preventScroll: true });
+  };
+  const mostrarVerTodos =
+    nadaAqui && !detalle && !falloBase && !avisoUbicacion && !cargando && visibles.length > 0;
+
+  /** Tocar «Mapa» estando en Mapa: sube al inicio y vuelve al primer encuadre. Los filtros se quedan. */
+  const alPrincipio = useRef(() => {});
+  alPrincipio.current = () => {
+    const distrito = leerZonaElegida();
+    const centroDistrito = distrito ? coordenadaDeDistrito(distrito) : null;
+    pendiente.current = false;
+    setSeleccionado(null);
+    setBuscado(null);
+    setDatosEncuadre({ usuario: posicionUsuario, avisos: reportes });
+    setLibre(medirLibre());
+    setVista(comoAbreElMapa(null, { verLaRed: false, distrito, centroDistrito, yo: null }).vista);
+    setIntento((n) => n + 1);
+    window.scrollTo({ top: 0, behavior: "instant" });
+    cajaLista.current?.scrollTo(0, 0);
+  };
+  useEffect(() => alRepetirPestana("/mapa", () => alPrincipio.current()), []);
+
   return (
     <div
       data-pantalla-ancha=""
@@ -513,7 +568,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
         </a>
       </div>
       {/* Echado, el mapa se queda a la vista y la página es la que baja la lista (ADR-147). */}
-      <div className="flex min-h-0 flex-col lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:border-r lg:border-borde apaisado:sticky apaisado:top-0 apaisado:col-start-1 apaisado:row-span-2 apaisado:row-start-1 apaisado:h-dvh apaisado:self-start apaisado:border-r apaisado:border-borde">
+      <div inert={mapaTapado} className="flex min-h-0 flex-col lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:border-r lg:border-borde apaisado:sticky apaisado:top-0 apaisado:col-start-1 apaisado:row-span-2 apaisado:row-start-1 apaisado:h-dvh apaisado:self-start apaisado:border-r apaisado:border-borde">
         {/*
           `isolate` es importante y no es decorativo: Leaflet usa z-index hasta 1000 en sus
           propios controles y su contenedor NO crea contexto de apilamiento, asi que sin esto
@@ -555,6 +610,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                   if (porUsuario === true) pendiente.current = false;
                 },
                 onSeleccionar: abrirAviso,
+                onVista: setNadaAqui,
               };
               return motor === "maplibre" ? (
                 <MapaMapLibre key={reintentos} {...propiedades} onFallo={alFallarMapa} onListo={alListoMapa} />
@@ -567,6 +623,10 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           {falloBase ? (
             <TarjetaFalloMapa
               fallos={reintentosFallidos + 1}
+              onVerAvisos={() => {
+                setLista("avisos");
+                document.getElementById("lista-avisos")?.focus();
+              }}
               onReintentar={() => {
                 setFalloBase(false);
                 setReintentos((n) => n + 1);
@@ -642,13 +702,34 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
 
           {!falloBase ? avisoUbicacion : null}
 
-          {posicionUsuario && precisionM !== null && precisionM > MARGEN_AMPLIO_M ? (
+          {/*
+            Ocupa el sitio del chip de ubicación mientras no queda nada a la vista: arriba chocaba con los filtros y
+            los controles con letra grande, y el botón redondo sigue ahí. La caja está siempre: así se anuncia.
+          */}
+          <div
+            role="status"
+            className="pointer-events-none absolute bottom-9 left-3 z-[1100] max-w-[calc(100%-86px)] max-[359px]:bottom-[96px]"
+          >
+            {mostrarVerTodos ? (
+              <button
+                type="button"
+                onClick={verTodos}
+                className="toque pointer-events-auto rounded-[22px] border border-tenue bg-superficie px-[14px] py-2 text-center text-sm leading-tight text-texto shadow-lg"
+              >
+                {/* En pantallas angostas o con letra grande la frase entera tapaba el zoom: queda para el lector de pantalla. */}
+                <span className="max-[359px]:sr-only max-[14rem]:sr-only">No hay avisos aquí · </span>
+                <span className="font-semibold underline">Ver todos</span>
+              </button>
+            ) : null}
+          </div>
+
+          {!mostrarVerTodos && posicionUsuario && precisionM !== null && precisionM > MARGEN_AMPLIO_M ? (
             <p className="chip-ubicacion pointer-events-none absolute bottom-9 left-3 z-[1100] max-w-[calc(100%-2.5rem-136px)] rounded-[22px] border border-borde bg-superficie px-3.5 py-1.5 text-center text-xs font-medium leading-tight text-suave shadow-lg">
               Ubicación aproximada: puede fallar por unos {enCientos(precisionM)}
             </p>
           ) : null}
 
-          {!posicionUsuario && !avisoUbicacion && estadoUbicacion !== "no_soportada" ? (
+          {!mostrarVerTodos && !posicionUsuario && !avisoUbicacion && estadoUbicacion !== "no_soportada" ? (
             <button
               type="button"
               onClick={ubicarme}
@@ -847,7 +928,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           reporte={detalle}
           onCerrar={cerrarDetalle}
           // Su borde cae sobre el de la columna del mapa: quieto no cambia nada y, al moverse, marca el canto.
-          className="z-10 lg:-ml-px lg:border-l lg:border-borde lg:col-start-2 lg:row-span-2 lg:row-start-1 apaisado:sticky apaisado:top-0 apaisado:col-start-2 apaisado:row-span-2 apaisado:row-start-1 apaisado:h-dvh apaisado:self-start apaisado:border-l apaisado:border-borde"
+          className="z-10 lg:-ml-px lg:border-l lg:border-borde lg:col-start-2 lg:row-span-2 lg:row-start-1 apaisado:sticky apaisado:top-0 apaisado:col-start-2 apaisado:row-span-2 apaisado:row-start-1 apaisado:h-dvh apaisado:self-start apaisado:border-l apaisado:border-borde apretado:col-start-1 apretado:col-end-3"
         />
       ) : (
         <HojaDetalle reporte={detalle} onCerrar={cerrarDetalle} mapa={falloBase ? undefined : recuadro} />

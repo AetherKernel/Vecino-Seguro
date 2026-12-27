@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ladoDeEntrada, RUTAS_PESTANAS } from "./pestanas";
+import { alRepetirPestana, ladoDeEntrada, repetirPestana, RUTAS_PESTANAS } from "./pestanas";
 
 describe("de qué lado entra cada pantalla (ADR-143)", () => {
   it("sigue el orden de la barra, y al revés entra por el otro lado", () => {
@@ -14,5 +14,18 @@ describe("de qué lado entra cada pantalla (ADR-143)", () => {
     expect(ladoDeEntrada("/cuenta", "/acerca")).toBe(1);
     expect(ladoDeEntrada("/privacidad", "/cuenta")).toBe(-1);
     expect(ladoDeEntrada("/privacidad", "/terminos")).toBe(0);
+  });
+});
+
+describe("tocar la pestaña en la que ya se está (VS-26)", () => {
+  it("avisa solo a quien escucha esa pestaña, y deja de avisar al soltarla", () => {
+    let veces = 0;
+    const soltar = alRepetirPestana("/mapa", () => veces++);
+    repetirPestana("/mapa");
+    repetirPestana("/");
+    expect(veces).toBe(1);
+    soltar();
+    repetirPestana("/mapa");
+    expect(veces).toBe(1);
   });
 });

@@ -9,7 +9,7 @@ import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { RedesSociales } from "@/components/promocion/RedesSociales";
 import { Icono, type NombreIcono } from "@/components/ui/Icono";
 import { SimboloMarca } from "@/components/ui/SimboloMarca";
-import type { RutaPestana } from "@/lib/pestanas";
+import { repetirPestana, type RutaPestana } from "@/lib/pestanas";
 
 /**
  * Barra inferior fija.
@@ -119,6 +119,10 @@ export function BarraPestanas() {
                 aria-current={ruta === pestana.href ? "page" : undefined}
                 aria-label={pestana.destacada ? "Reportar: crear un reporte nuevo" : undefined}
                 onNavigate={() => startTransition(() => setDestino(pestana.href))}
+                // Tocar la pestaña en la que ya se está la devuelve a como se abrió. Con Ctrl o Mayús se abre aparte.
+                onClick={(e) => {
+                  if (ruta === pestana.href && !e.ctrlKey && !e.metaKey && !e.shiftKey) repetirPestana(pestana.href);
+                }}
                 className={`toque max-[14rem]:min-w-0! flex w-full flex-col items-center gap-1 lateral:flex-row lateral:justify-start lateral:gap-3 lateral:rounded-xl lateral:px-3 ${columna ? "apaisado:justify-center apaisado:gap-[4px] apaisado:overflow-hidden apaisado:py-[2px]" : ""} ${
                   pestana.destacada
                     ? `-mt-5 pb-2 lateral:mt-0 lateral:border lateral:pb-0 ${columna ? "apaisado:mt-0 apaisado:pb-0" : ""} ${elegida ? "lateral:border-transparent" : "lateral:border-marca/60"}`

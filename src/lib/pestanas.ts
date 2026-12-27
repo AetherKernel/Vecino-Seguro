@@ -3,6 +3,20 @@ export const RUTAS_PESTANAS = ["/", "/mapa", "/reportar", "/circulo", "/cuenta"]
 
 export type RutaPestana = (typeof RUTAS_PESTANAS)[number];
 
+const alRepetir = new Map<RutaPestana, Set<() => void>>();
+
+/** Escucha cuando se toca la pestaña en la que ya se está. Devuelve cómo dejar de escuchar. */
+export function alRepetirPestana(ruta: RutaPestana, fn: () => void): () => void {
+  const oyentes = alRepetir.get(ruta) ?? new Set();
+  alRepetir.set(ruta, oyentes.add(fn));
+  return () => void oyentes.delete(fn);
+}
+
+/** La barra avisa: esa pantalla vuelve a como se abrió. */
+export function repetirPestana(ruta: RutaPestana): void {
+  alRepetir.get(ruta)?.forEach((fn) => fn());
+}
+
 /** Por dónde entra la pantalla nueva: 1, desde la derecha; -1, desde la izquierda; 0, sin moverse de lado. */
 export type Lado = -1 | 0 | 1;
 

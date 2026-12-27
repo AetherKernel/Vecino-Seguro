@@ -8,6 +8,7 @@ import { PuntoElegido, PuntoSenalado } from "@/components/movimiento/PuntoElegid
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { obtenerCategoria } from "@/lib/categorias";
 import { coloresDeCategoria } from "@/lib/estilos/fijos";
+import { sinAvisosALaVista } from "@/lib/mapa/a-la-vista";
 import { trazarTrayecto } from "@/lib/mapa/camara";
 import {
   avisosAGeoJSON,
@@ -17,9 +18,13 @@ import {
   type PropiedadesAviso,
 } from "@/lib/mapa/geojson";
 import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
+import { opacidadConElegido, RADIO_APROXIMADO_M } from "@/lib/mapa/elegido";
 import { ORIGEN_MAPA, urlEstiloMapa } from "@/lib/mapa/estilo";
 import { paletaMapa } from "@/lib/mapa/paleta";
+import type { Opacidad } from "@/lib/mapa/relevo";
+import { svgDeUbicacion } from "@/lib/mapa/ubicacion";
 import { DURACION } from "@/lib/movimiento";
+import type { Coordenada } from "@/lib/tipos";
 import { coordenadaDeDistrito, listaDistritos } from "@/lib/zonas";
 import type { ContactoEnMapa, PropsMapa } from "./tipos";
 import { CapaAgrupada, CapaDistritos, ControlesMapa, Mapa, useMapa } from "./mapcn/mapa";
@@ -108,11 +113,47 @@ function Seguir({
   return null;
 }
 
-/** Radios de aviso de los contactos y precisión del GPS, como polígonos. */
-function CapaCirculos({ circulos }: { circulos: CirculoEnMapa[] }) {
+/** Le dice a la pantalla si quedó algún aviso en la parte libre del mapa, para ofrecer «Ver todos». */
+function VigilaVista({
+  avisos,
+  onVista,
+}: {
+  avisos: FeaturePunto<PropiedadesAviso>[];
+  onVista: PropsMapa["onVista"];
+}) {
+  const { mapa, listo } = useMapa();
+  useEffect(() => {
+    if (!mapa || !listo) return;
+    const mirar = () => {
+      const { top = 0, bottom = 0 } = mapa.getPadding();
+      const { clientWidth: ancho, clientHeight: alto } = mapa.getContainer();
+      const puntos = avisos.map((f) => mapa.project(f.geometry.coordinates));
+      onVista(sinAvisosALaVista(puntos, { ancho, alto, arriba: top, abajo: bottom }));
+    };
+    mirar();
+    mapa.on("moveend", mirar);
+    mapa.on("resize", mirar);
+    return () => {
+      mapa.off("moveend", mirar);
+      mapa.off("resize", mirar);
+    };
+  }, [mapa, listo, avisos, onVista]);
+  return null;
+}
+
+/**
+ * Radios de aviso de los contactos y precisión del GPS, como polígonos, y el centro de «Tu ubicación». Van debajo
+ * de los avisos: un grupo en el mismo sitio tapa el punto y el anillo lo rodea.
+ */
+function CapaCirculos({ circulos, yo }: { circulos: CirculoEnMapa[]; yo: Coordenada | null }) {
   const { mapa, listo } = useMapa();
   const { estilo } = useEstilo();
-  const datos = useMemo(() => circulosAGeoJSON(circulos), [circulos]);
+  const datos = useMemo<GeoJSON.FeatureCollection>(() => {
+    const centro: GeoJSON.Feature[] = yo
+      ? [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [yo.lng, yo.lat] } }]
+      : [];
+    return { type: "FeatureCollection", features: [...circulosAGeoJSON(circulos).features, ...centro] };
+  }, [circulos, yo]);
   const colores = estilo.colores;
   const inicial = useRef({ datos, colores });
   inicial.current = { datos, colores };
@@ -137,12 +178,28 @@ function CapaCirculos({ circulos }: { circulos: CirculoEnMapa[] }) {
       paint: {
         "line-color": ["match", ["get", "tipo"], "alerta", c.alerta, "precision", c.info, c.texto],
         "line-width": ["match", ["get", "tipo"], "alerta", BORDE_RADIO.alerta, BORDE_RADIO.contacto],
-        "line-opacity": 0.6,
+        "line-opacity": ["match", ["get", "tipo"], "aviso", 0, 0.6],
       },
+    });
+    // El lugar del aviso abierto: a trazos, porque es aproximado.
+    mapa.addLayer({
+      id: `${CAPA_CIRCULOS}-aviso`,
+      type: "line",
+      source: FUENTE_CIRCULOS,
+      filter: ["==", ["get", "tipo"], "aviso"],
+      paint: { "line-color": c.texto, "line-width": 1.5, "line-dasharray": [3, 2], "line-opacity": 0.8 },
+    });
+    mapa.addLayer({
+      id: `${CAPA_CIRCULOS}-yo`,
+      type: "circle",
+      source: FUENTE_CIRCULOS,
+      filter: ["==", ["geometry-type"], "Point"],
+      paint: { "circle-radius": 6, "circle-color": c.info, "circle-stroke-width": 2.5, "circle-stroke-color": c.fondo },
     });
     return () => {
       try {
-        for (const id of [`${CAPA_CIRCULOS}-borde`, CAPA_CIRCULOS]) {
+        for (const capa of ["-yo", "-aviso", "-borde", ""]) {
+          const id = `${CAPA_CIRCULOS}${capa}`;
           if (mapa.getLayer(id)) mapa.removeLayer(id);
         }
         if (mapa.getSource(FUENTE_CIRCULOS)) mapa.removeSource(FUENTE_CIRCULOS);
@@ -242,7 +299,8 @@ function Marcadores({
     }
     if (posicionUsuario) {
       const el = document.createElement("div");
-      el.className = "pulso-yo";
+      el.className = "anillo-yo";
+      el.innerHTML = svgDeUbicacion();
       el.setAttribute("role", "img");
       el.setAttribute("aria-label", "Tu ubicación");
       creados.push(
@@ -271,6 +329,7 @@ export default function MapaMapLibre({
   intento,
   onMover,
   onSeleccionar,
+  onVista,
   onFallo,
   onListo,
 }: PropsMapa) {
@@ -285,6 +344,12 @@ export default function MapaMapLibre({
     id === null ? undefined : datos.features.find((f) => f.properties.id === id);
   const elegido = buscar(marcado);
   const apuntado = buscar(senalado);
+  /** El círculo va en la coordenada guardada, no donde se reparte el punto para poder tocarlo. */
+  const lugar = reportes.find((r) => r.id === marcado)?.coordenada;
+  const opacidad = useMemo(
+    () => opacidadConElegido(seleccionado, estilo.contraste) as Opacidad,
+    [seleccionado, estilo.contraste],
+  );
 
   const circulos = useMemo<CirculoEnMapa[]>(() => {
     const lista: CirculoEnMapa[] = (contactos ?? []).map((c) => ({
@@ -295,8 +360,9 @@ export default function MapaMapLibre({
     if (posicionUsuario && precisionUsuarioM && precisionUsuarioM > 30) {
       lista.push({ centro: posicionUsuario, radioM: precisionUsuarioM, tipo: "precision" });
     }
+    if (lugar) lista.push({ centro: lugar, radioM: RADIO_APROXIMADO_M, tipo: "aviso" });
     return lista;
-  }, [contactos, posicionUsuario, precisionUsuarioM]);
+  }, [contactos, posicionUsuario, precisionUsuarioM, lugar]);
 
   const coloresCapa = useMemo(
     () => ({
@@ -347,12 +413,14 @@ export default function MapaMapLibre({
         clave={`${intento}:${seleccionado ?? ""}`}
         conHoja={seleccionado !== null && !escritorio}
       />
+      <VigilaVista avisos={datos.features} onVista={onVista} />
       <CapaDistritos distritos={distritos} texto={paleta.texto} halo={paleta.halo} />
-      <CapaCirculos circulos={circulos} />
+      <CapaCirculos circulos={circulos} yo={posicionUsuario} />
       <CapaAgrupada
         datos={datos as unknown as GeoJSON.FeatureCollection<GeoJSON.Point>}
         colores={coloresCapa}
         onAvisoClick={onSeleccionar}
+        opacidad={opacidad}
       />
       <AnimatePresence>
         {elegido ? (

@@ -29,7 +29,13 @@ export function fijarEncuadre(previo: DatosEncuadre, nuevo: DatosEncuadre): Dato
   return igual ? previo : { usuario, avisos };
 }
 
-/** Tamaño del mapa con el que se calcula el encuadre: el de un teléfono chico, para que en pantallas grandes sobre espacio y no falte. */
+/** Lo que se ve del mapa, en px: sin los filtros ni los créditos. */
+export interface AreaLibre {
+  ancho: number;
+  alto: number;
+}
+
+/** Sin medida del mapa todavía (la primera pintada) se calcula con la de un teléfono chico. */
 const ANCHO_PX = 320;
 const ALTO_PX = 300;
 const ZOOM_MAXIMO = 14;
@@ -45,29 +51,10 @@ const aRad = (grados: number) => (grados * Math.PI) / 180;
 /** Y de Mercator (en radianes) para una latitud. */
 const mercatorY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + aRad(lat) / 2));
 
-/**
- * Dónde mira el mapa antes de que la persona lo mueva: lo que muestra a la vez los avisos de
- * la red y la ubicación de la persona si se conoce. Depende solo de lo que se sabe, no de en
- * qué orden llegaron los datos (antes seguía al primer aviso, que cambiaba según la carga).
- *
- *  - Sin avisos ni ubicación: Lima.
- *  - Con un solo punto: ese punto, a zoom 14.
- *  - Con varios: la caja que los contiene (sin el 10 % más lejano de cada lado si hay 10 o
- *    más, para que un aviso perdido no encoja todo), con zoom suficiente para verla entera.
- *
- * Con `libre` (lo que no tapan los filtros ni los créditos) esa caja tiene que caber ahí: un grupo bajo un filtro
- * no se puede tocar, el dedo cae en el filtro (V2-107). Solo aleja; en una pantalla amplia no cambia nada.
- */
-export function encuadreInicial(
-  usuario: Coordenada | null,
-  avisos: readonly { coordenada: Coordenada }[],
-  libre?: { ancho: number; alto: number } | null,
-): Encuadre {
-  const puntos: Coordenada[] = avisos.map((a) => a.coordenada);
-  if (puntos.length === 0 && !usuario) return { centro: CENTRO_LIMA, zoom: ZOOM_POR_DEFECTO };
+/** La caja que contiene los puntos, dejando fuera de cada lado la fracción `recorte`. */
+function cajaDe(puntos: readonly Coordenada[], recorte: number, usuario: Coordenada | null) {
   const lats = puntos.map((p) => p.lat).sort((a, b) => a - b);
   const lngs = puntos.map((p) => p.lng).sort((a, b) => a - b);
-  const recorte = puntos.length >= 10 ? 0.1 : 0;
   let minLat = lats.length ? percentil(lats, recorte) : (usuario as Coordenada).lat;
   let maxLat = lats.length ? percentil(lats, 1 - recorte) : minLat;
   let minLng = lngs.length ? percentil(lngs, recorte) : (usuario as Coordenada).lng;
@@ -78,19 +65,64 @@ export function encuadreInicial(
     minLng = Math.min(minLng, usuario.lng);
     maxLng = Math.max(maxLng, usuario.lng);
   }
-  const centro = { lat: (minLat + maxLat) / 2, lng: (minLng + maxLng) / 2 };
-  const anchoRad = aRad(maxLng - minLng);
-  const altoRad = mercatorY(maxLat) - mercatorY(minLat);
+  return {
+    centro: { lat: (minLat + maxLat) / 2, lng: (minLng + maxLng) / 2 },
+    anchoRad: aRad(maxLng - minLng),
+    altoRad: mercatorY(maxLat) - mercatorY(minLat),
+  };
+}
+
+/**
+ * El acercamiento con el que `rad` radianes caben en `px`. MapLibre dibuja el mundo al doble que Leaflet
+ * (512·2^z), y queda un 10 % de aire por lado para el círculo del grupo.
+ */
+const cabe = (px: number, rad: number) =>
+  rad > 0 ? Math.log2((Math.max(120, px) * 0.8 * 2 * Math.PI) / (512 * rad)) : Infinity;
+
+/**
+ * Dónde mira el mapa antes de que la persona lo mueva: lo que muestra a la vez los avisos de
+ * la red y la ubicación de la persona si se conoce. Depende solo de lo que se sabe, no de en
+ * qué orden llegaron los datos (antes seguía al primer aviso, que cambiaba según la carga).
+ *
+ *  - Sin avisos ni ubicación: Lima.
+ *  - Con un solo punto: ese punto, a zoom 14.
+ *  - Con varios: la caja que los contiene (sin el 10 % más lejano de cada lado si hay 10 o
+ *    más, para que un aviso perdido no encoja todo), con zoom suficiente para verla entera.
+ *
+ * Con `libre` (lo que no tapan los filtros ni los créditos) la caja se calcula con el tamaño real del mapa: en
+ * el teléfono se aleja hasta que entra, porque un grupo bajo un filtro no se puede tocar (V2-107), y en una
+ * pantalla grande se acerca en vez de abrir como si fuera un teléfono.
+ */
+export function encuadreInicial(
+  usuario: Coordenada | null,
+  avisos: readonly { coordenada: Coordenada }[],
+  libre?: AreaLibre | null,
+): Encuadre {
+  const puntos: Coordenada[] = avisos.map((a) => a.coordenada);
+  if (puntos.length === 0 && !usuario) return { centro: CENTRO_LIMA, zoom: ZOOM_POR_DEFECTO };
+  const { centro, anchoRad, altoRad } = cajaDe(puntos, puntos.length >= 10 ? 0.1 : 0, usuario);
   if (anchoRad < 1e-6 && altoRad < 1e-6) return { centro, zoom: ZOOM_MAXIMO };
-  // A zoom z el mundo mide 256·2^z px y 2π radianes; con un margen de ~15 % por lado.
-  const zx = anchoRad > 0 ? Math.log2((ANCHO_PX * 0.7 * 2 * Math.PI) / (256 * anchoRad)) : Infinity;
-  const zy = altoRad > 0 ? Math.log2((ALTO_PX * 0.7 * 2 * Math.PI) / (256 * altoRad)) : Infinity;
-  // MapLibre dibuja el mundo al doble (512·2^z): con un 10 % de aire por lado para el círculo del grupo.
-  const cabe = (px: number, rad: number) =>
-    rad > 0 && px > 0 ? Math.log2((Math.max(120, px) * 0.8 * 2 * Math.PI) / (512 * rad)) : Infinity;
-  const enLoLibre = libre ? Math.min(cabe(libre.ancho, anchoRad), cabe(libre.alto, altoRad)) : Infinity;
-  const zoom = Math.min(ZOOM_MAXIMO, Math.max(ZOOM_MINIMO, Math.floor(Math.min(zx, zy, enLoLibre) * 2) / 2));
-  return { centro, zoom };
+  // A zoom z el mundo de Leaflet mide 256·2^z px y 2π radianes; con un margen de ~15 % por lado.
+  const enUnTelefonoChico = Math.min(
+    anchoRad > 0 ? Math.log2((ANCHO_PX * 0.7 * 2 * Math.PI) / (256 * anchoRad)) : Infinity,
+    altoRad > 0 ? Math.log2((ALTO_PX * 0.7 * 2 * Math.PI) / (256 * altoRad)) : Infinity,
+  );
+  const cabeEn = libre ? Math.min(cabe(libre.ancho, anchoRad), cabe(libre.alto, altoRad)) : enUnTelefonoChico;
+  return { centro, zoom: Math.min(ZOOM_MAXIMO, Math.max(ZOOM_MINIMO, Math.floor(cabeEn * 2) / 2)) };
+}
+
+/** Hasta dónde puede alejarse «Ver todos»: un aviso en la otra punta del país también tiene que entrar. */
+const ZOOM_MINIMO_TODOS = 4;
+
+/** «Ver todos»: ningún aviso se queda fuera, ni siquiera el más lejano. `null` si no hay avisos. */
+export function encuadreDeTodos(
+  avisos: readonly { coordenada: Coordenada }[],
+  libre: AreaLibre,
+): Encuadre | null {
+  if (avisos.length === 0) return null;
+  const { centro, anchoRad, altoRad } = cajaDe(avisos.map((a) => a.coordenada), 0, null);
+  const zoom = Math.floor(Math.min(cabe(libre.ancho, anchoRad), cabe(libre.alto, altoRad)) * 10) / 10;
+  return { centro, zoom: Math.min(ZOOM_MAXIMO, Math.max(ZOOM_MINIMO_TODOS, zoom)) };
 }
 
 /** Desde este margen la ubicación ya no dice en qué cuadra está la persona: en una PC viene del wifi (V2-097). */

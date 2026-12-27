@@ -1,3 +1,5 @@
+import { CATEGORIAS } from "@/lib/categorias";
+import { razonContraste } from "@/lib/estilos/contraste";
 import type { IdCategoria } from "@/lib/tipos";
 
 /**
@@ -127,19 +129,6 @@ export function imagenDeCategoria(
   return pintarDisco(RADIO_PUNTO, CONTORNO, color, contorno, densidad, DIBUJOS[id]);
 }
 
-/** Radios del disco de un grupo, en px: hasta 9 avisos, hasta 49 y más. */
-export const RADIOS_GRUPO = [16, 20, 26] as const;
-
-/** El disco de un grupo de avisos. Su número lo escribe el mapa encima, en la misma capa. */
-export function imagenDeGrupo(
-  radio: number,
-  color: string,
-  contorno: string,
-  densidad: number,
-): ImagenMarca {
-  return pintarDisco(radio, 2, color, contorno, densidad, { lado: 24, lineas: [] });
-}
-
 function pintarDisco(
   radio: number,
   borde: number,
@@ -177,6 +166,158 @@ function pintarDisco(
       }
       const p = (fila * lado + col) * 4;
       for (let k = 0; k < 3; k++) data[p + k] = relleno[k]! * (1 - enTinta) + tinta[k]! * enTinta;
+      data[p + 3] = 255 * alfa;
+    }
+  }
+  return { width: lado, height: lado, data };
+}
+
+// --- Grupos -------------------------------------------------------------------------------
+/*
+ * Un grupo dice qué hay dentro: un aro con un arco por tipo, en proporción y con el color de cada categoría, y
+ * debajo del número el icono de cada tipo presente, para que no dependa solo del color.
+ */
+
+/** Radio total del disco de un grupo, en px: hasta 9 avisos, hasta 49 y más. El chico ya mide más de 44. */
+export const RADIOS_GRUPO = [23, 26, 30] as const;
+/** En cuántas partes se reparte el aro. Pocas: cada reparto distinto es una imagen más. */
+export const PARTES_ARO = 12;
+
+/** El orden de los arcos y de los iconos: el del catálogo. */
+const TIPOS = CATEGORIAS.map((c) => c.id);
+
+/** Lo que MapLibre suma en cada grupo: cuántos avisos tiene de cada tipo (`c0`, `c1`, `c2`). */
+export const SUMAS_DE_GRUPO: Record<string, [unknown, unknown]> = Object.fromEntries(
+  TIPOS.map((id, i) => [`c${i}`, ["+", ["case", ["==", ["get", "categoria"], id], 1, 0]]]),
+);
+
+/**
+ * El nombre de la imagen de cada grupo, como expresión de MapLibre: `grupo-<tamaño>-<c0>-<c1>-<c2>`, con las
+ * partes del aro de cada tipo. Un tipo presente tiene al menos una parte, aunque sea uno entre cientos.
+ */
+export function nombreDeGrupo(): unknown[] {
+  return [
+    "concat",
+    "grupo-",
+    ["step", ["get", "point_count"], "0", 10, "1", 50, "2"],
+    ...TIPOS.flatMap((_, i) => [
+      "-",
+      [
+        "case",
+        [">", ["get", `c${i}`], 0],
+        ["max", 1, ["round", ["/", ["*", ["get", `c${i}`], PARTES_ARO], ["get", "point_count"]]]],
+        0,
+      ],
+    ]),
+  ];
+}
+
+export interface Grupo {
+  radio: number;
+  /** Partes del aro de cada tipo, en el orden del catálogo. */
+  partes: number[];
+}
+
+/** `null` si ese nombre no es de un grupo: MapLibre también pide por aquí las imágenes del mapa base. */
+export function leerNombreDeGrupo(nombre: string): Grupo | null {
+  const hallado = /^grupo-([0-2])-(\d+)-(\d+)-(\d+)$/.exec(nombre);
+  if (!hallado) return null;
+  const [, tamano, ...partes] = hallado;
+  return { radio: RADIOS_GRUPO[Number(tamano)]!, partes: partes.map(Number) };
+}
+
+export interface ColoresDeGrupo {
+  disco: string;
+  /** El fondo del estilo: rodea el aro y separa sus arcos (3:1 o más con las categorías). */
+  contorno: string;
+  /** El color del número: el de un icono cuyo color no llegaría a 3:1 sobre el disco. */
+  texto: string;
+  categorias: Record<IdCategoria, string>;
+}
+
+/** Contorno de fuera, ancho del aro, separación con el disco y hueco entre dos arcos, en px. */
+const BORDE_GRUPO = 1.5;
+export const ANCHO_ARO = 4.5;
+const SEPARACION = 0.75;
+const HUECO = 1.5;
+/** Iconos bajo el número: su lado, a cuánto del centro van y cada cuánto, en px. */
+const LADO_ICONO = 8;
+export const ICONOS_Y = 7.5;
+export const PASO_ICONOS = 9.5;
+const GROSOR_ICONO = 1.5;
+
+/** Las líneas del icono de una categoría, centradas y a `LADO_ICONO` px en su lado más largo. */
+function iconoChico(id: IdCategoria): Punto[][] {
+  const puntos = DIBUJOS[id].lineas.flat();
+  const xs = puntos.map((p) => p[0]);
+  const ys = puntos.map((p) => p[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const escala = LADO_ICONO / Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  return DIBUJOS[id].lineas.map((l) => l.map(([x, y]) => [(x - cx) * escala, (y - cy) * escala] as const));
+}
+
+export function imagenDeGrupo({ radio, partes }: Grupo, colores: ColoresDeGrupo, densidad: number): ImagenMarca {
+  const ancho = 2 * Math.ceil(radio + 0.5);
+  const lado = ancho * densidad;
+  const data = new Uint8ClampedArray(lado * lado * 4);
+  const fuera = radio - BORDE_GRUPO;
+  const dentro = fuera - ANCHO_ARO;
+  const disco = dentro - SEPARACION;
+  const contorno = rgb(colores.contorno);
+  const relleno = rgb(colores.disco);
+  const cubre = (d: number) => Math.max(0, Math.min(1, d * densidad + 0.5));
+  const mezclar = (a: number[], b: number[], t: number) => a.map((v, k) => v * (1 - t) + b[k]! * t);
+
+  const presentes = TIPOS.map((id, i) => ({ id, parte: partes[i] ?? 0 })).filter((t) => t.parte > 0);
+  const total = presentes.reduce((n, t) => n + t.parte, 0);
+  let acumulado = 0;
+  const arcos = presentes.map(({ id, parte }) => {
+    const desde = (acumulado / total) * 2 * Math.PI;
+    acumulado += parte;
+    return { id, desde, hasta: (acumulado / total) * 2 * Math.PI, color: rgb(colores.categorias[id]) };
+  });
+  const iconos = presentes.map(({ id }, i) => {
+    const color = colores.categorias[id];
+    const x0 = (i - (presentes.length - 1) / 2) * PASO_ICONOS;
+    return {
+      color: rgb(razonContraste(color, colores.disco) >= 3 ? color : colores.texto),
+      lineas: iconoChico(id).map((l) => l.map(([x, y]) => [x + x0, y + ICONOS_Y] as const)),
+    };
+  });
+
+  for (let fila = 0; fila < lado; fila++) {
+    for (let col = 0; col < lado; col++) {
+      const x = (col + 0.5) / densidad - ancho / 2;
+      const y = (fila + 0.5) / densidad - ancho / 2;
+      const r = Math.sqrt(x * x + y * y);
+      const alfa = cubre(radio - r);
+      if (alfa === 0) continue;
+
+      // El aro: desde las 12, en el sentido del reloj.
+      const angulo = (Math.atan2(x, -y) + 2 * Math.PI) % (2 * Math.PI);
+      const arco = arcos.find((a) => angulo < a.hasta) ?? arcos.at(-1);
+      let aro = arco?.color ?? contorno;
+      if (arco && arcos.length > 1) {
+        const alBorde = Math.min(angulo - arco.desde, arco.hasta - angulo) * r;
+        aro = mezclar(contorno, aro, cubre(alBorde - HUECO / 2));
+      }
+      // De dentro hacia fuera: disco, separación, aro y contorno.
+      let color = mezclar(contorno, relleno, cubre(disco - r));
+      color = mezclar(color, aro, cubre(r - dentro));
+      color = mezclar(color, contorno, cubre(r - fuera));
+
+      if (r < disco) {
+        for (const icono of iconos) {
+          let d2 = Infinity;
+          for (const linea of icono.lineas) {
+            for (let i = 1; i < linea.length; i++) d2 = Math.min(d2, distancia2ASegmento(x, y, linea[i - 1]!, linea[i]!));
+          }
+          color = mezclar(color, icono.color, cubre(GROSOR_ICONO / 2 - Math.sqrt(d2)));
+        }
+      }
+      const p = (fila * lado + col) * 4;
+      for (let k = 0; k < 3; k++) data[p + k] = color[k]!;
       data[p + 3] = 255 * alfa;
     }
   }
