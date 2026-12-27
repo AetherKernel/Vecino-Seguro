@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { CABE_MEDIA_HOJA } from "@/components/mapa/useEscritorio";
 import { HOJA } from "@/lib/mapa/camara";
 
 const leer = (ruta: string) => readFileSync(ruta, "utf8");
@@ -27,6 +28,15 @@ describe("la ficha a media altura en el teléfono (mejora 2, ADR-151)", () => {
   it("subirla no exige arrastrar: hay un botón, y el teclado la sube al llegar a lo que no se ve", () => {
     expect(hoja).toContain("Ver todo el aviso");
     expect(hoja).toMatch(/matches\(":focus-visible"\)/);
+  });
+
+  it("el 105, 116 y 106 se ven sin subirla, y la descripción larga no los empuja fuera", () => {
+    const arriba = hoja.indexOf('<section aria-label="Si es urgente, llama">');
+    expect(arriba).toBeGreaterThan(hoja.indexOf("{reporte.descripcion}"));
+    expect(arriba).toBeLessThan(hoja.indexOf('"Ver todo el aviso"'));
+    expect(hoja).toContain('onVerTodo ? "line-clamp-2 [@media(min-height:740px)]:line-clamp-4" : ""');
+    // Con la letra grande no cabrían: se abre entera.
+    expect(CABE_MEDIA_HOJA).toMatch(/\(min-height: 31\.3125em\)/);
   });
 
   it("solo donde hay un mapa encima: en Cuenta y con el mapa caído se abre entera", () => {

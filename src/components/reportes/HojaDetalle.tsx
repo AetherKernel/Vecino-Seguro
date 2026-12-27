@@ -145,6 +145,7 @@ export function HojaDetalle({
                 reporte={reporte}
                 onCerrar={onCerrar}
                 onVerTodo={enMedia ? () => setParada(1) : undefined}
+                conMapaEncima={aMedias}
                 onVerEnMapa={
                   mapa &&
                   (() => {
@@ -176,6 +177,7 @@ export function Contenido({
   onCerrar,
   onVerEnMapa,
   onVerTodo,
+  conMapaEncima = false,
   enPanel = false,
 }: {
   reporte: Reporte;
@@ -184,6 +186,8 @@ export function Contenido({
   onVerEnMapa?: () => void;
   /** La hoja está a media altura, con el mapa a la vista: en vez de «Ver en el mapa» se ofrece subirla. */
   onVerTodo?: () => void;
+  /** La hoja se abre a media altura: el 105, 116 y 106 van arriba, para que se vean sin subirla (ADR-151). */
+  conMapaEncima?: boolean;
   /** En el panel de escritorio se vuelve a la lista que quedó debajo. */
   enPanel?: boolean;
 }) {
@@ -232,12 +236,8 @@ export function Contenido({
       {reporte.zonaNombre} · lugar aproximado · {tiempoRelativo(reporte.creadoEn)}
     </>
   );
-  const urgencia = (
-    <section>
-      <TituloSeccion nivel={3}>Si es urgente, llama</TituloSeccion>
-      <div className="mb-2">
-        <LlamarEmergencia />
-      </div>
+  const notaDeUrgencia = (
+    <div>
       <p className="text-base leading-relaxed text-tenue">
         La app todavía no avisa a la policía ni al serenazgo por ti.
       </p>
@@ -254,6 +254,15 @@ export function Contenido({
           />
         </div>
       ) : null}
+    </div>
+  );
+  const urgencia = (
+    <section>
+      <TituloSeccion nivel={3}>Si es urgente, llama</TituloSeccion>
+      <div className="mb-2">
+        <LlamarEmergencia />
+      </div>
+      {notaDeUrgencia}
     </section>
   );
 
@@ -282,7 +291,7 @@ export function Contenido({
         </Boton>
       </div>
 
-      <div className="cascada space-y-5 px-4 pt-4">
+      <div className={`cascada px-4 ${conMapaEncima ? "space-y-3 pt-3" : "space-y-5 pt-4"}`}>
         <div className="hidden apretado:block">
           {urgencia}
           <p className="mt-5 break-words text-xs text-tenue">{donde}</p>
@@ -296,7 +305,20 @@ export function Contenido({
         ) : null}
 
         {reporte.descripcion ? (
-          <p className="text-base leading-relaxed text-texto">{reporte.descripcion}</p>
+          <p
+            className={`text-base leading-relaxed text-texto ${
+              onVerTodo ? "line-clamp-2 [@media(min-height:740px)]:line-clamp-4" : ""
+            }`}
+          >
+            {reporte.descripcion}
+          </p>
+        ) : null}
+
+        {/* A media altura es lo primero que tiene que quedar a la vista; sigue aquí al subir la hoja, para que no salte. */}
+        {conMapaEncima ? (
+          <section aria-label="Si es urgente, llama">
+            <LlamarEmergencia />
+          </section>
         ) : null}
 
         {onVerEnMapa || seComparte ? (
@@ -318,40 +340,6 @@ export function Contenido({
             className="w-full rounded-xl border border-borde object-cover"
           />
         ) : null}
-
-        <section>
-          {/* Los números del registro son para quien audita; el vecino no los necesita a la vista. */}
-          <Tarjeta como="details" relleno="ninguno">
-            <summary className="toque flex cursor-pointer flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-1 text-sm font-semibold text-texto">
-              <span>Datos del registro</span>
-              {reporte.registro.simulado ? (
-                <EtiquetaSimulado titulo="Se guardó solo en este teléfono: aún no se comparte con otros vecinos" />
-              ) : null}
-            </summary>
-            <div className="divide-y divide-borde border-t border-borde px-4 py-1">
-              <Dato etiqueta="Registro" valor={`n.° ${reporte.registro.secuencia}`} />
-              <Dato
-                etiqueta="Código del reporte"
-                valor={<CodigoCopiable codigo={reporte.contentHash} nombre="el código del reporte" />}
-              />
-              <Dato
-                etiqueta="Ubicación aproximada"
-                valor={formatearCoordenada(reporte.coordenada)}
-                mono
-              />
-              {reporte.evidencia ? (
-                <Dato
-                  etiqueta="Foto"
-                  valor={
-                    reporte.evidencia.bytes > 0
-                      ? `Adjunta · ${formatearBytes(reporte.evidencia.bytes)}`
-                      : "Adjunta"
-                  }
-                />
-              ) : null}
-            </div>
-          </Tarjeta>
-        </section>
 
         <section>
           <TituloSeccion nivel={3}>
@@ -397,7 +385,41 @@ export function Contenido({
           )}
         </section>
 
-        <div className="apretado:hidden">{urgencia}</div>
+        {conMapaEncima ? notaDeUrgencia : <div className="apretado:hidden">{urgencia}</div>}
+
+        <section>
+          {/* Los números del registro son para quien audita; el vecino no los necesita a la vista. */}
+          <Tarjeta como="details" relleno="ninguno">
+            <summary className="toque flex cursor-pointer flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-1 text-sm font-semibold text-texto">
+              <span>Datos del registro</span>
+              {reporte.registro.simulado ? (
+                <EtiquetaSimulado titulo="Se guardó solo en este teléfono: aún no se comparte con otros vecinos" />
+              ) : null}
+            </summary>
+            <div className="divide-y divide-borde border-t border-borde px-4 py-1">
+              <Dato etiqueta="Registro" valor={`n.° ${reporte.registro.secuencia}`} />
+              <Dato
+                etiqueta="Código del reporte"
+                valor={<CodigoCopiable codigo={reporte.contentHash} nombre="el código del reporte" />}
+              />
+              <Dato
+                etiqueta="Ubicación aproximada"
+                valor={formatearCoordenada(reporte.coordenada)}
+                mono
+              />
+              {reporte.evidencia ? (
+                <Dato
+                  etiqueta="Foto"
+                  valor={
+                    reporte.evidencia.bytes > 0
+                      ? `Adjunta · ${formatearBytes(reporte.evidencia.bytes)}`
+                      : "Adjunta"
+                  }
+                />
+              ) : null}
+            </div>
+          </Tarjeta>
+        </section>
 
         {esMio ? (
           <section>
