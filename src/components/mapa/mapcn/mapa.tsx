@@ -553,18 +553,18 @@ export function CapaAgrupada({ datos, colores, onAvisoClick }: PropsCapaAgrupada
     const r = crearRelevo(mapa, d);
     relevo.current = r;
 
-    const dobleToque = pausarDobleToque(mapa);
+    const dobleToque = pausarDobleToque(mapa, mapa.getContainer());
     // Un solo escucha para todo el mapa: atado a la capa de puntos, MapLibre solo avisa si se
     // toca el círculo dibujado, y el margen de toque no servía de nada.
     const alTocar = (e: MapLibreGL.MapMouseEvent) => {
       const grupo = mapa.queryRenderedFeatures(e.point, { layers: [`${r.visto()}-grupos`] })[0];
-      if (grupo) abrirGrupo(grupo);
+      if (grupo) abrirGrupo(grupo, e);
       else abrirPunto(e);
     };
-    const abrirGrupo = (f: MapLibreGL.MapGeoJSONFeature) => {
+    const abrirGrupo = (f: MapLibreGL.MapGeoJSONFeature, e: MapLibreGL.MapMouseEvent) => {
       const grupoId = f.properties?.cluster_id as number | undefined;
       if (grupoId === undefined) return;
-      dobleToque.pausar();
+      dobleToque.pausar(e.originalEvent);
       const fuente = mapa.getSource(f.source) as MapLibreGL.GeoJSONSource;
       const centro = (f.geometry as GeoJSON.Point).coordinates as [number, number];
       void fuente.getClusterExpansionZoom(grupoId).then((z) => {
@@ -585,7 +585,7 @@ export function CapaAgrupada({ datos, colores, onAvisoClick }: PropsCapaAgrupada
       );
       const avisoId = f?.properties?.id as string | undefined;
       if (!avisoId) return;
-      dobleToque.pausar();
+      dobleToque.pausar(e.originalEvent);
       alClick.current(avisoId);
     };
     const manito = () => void (mapa.getCanvas().style.cursor = "pointer");
