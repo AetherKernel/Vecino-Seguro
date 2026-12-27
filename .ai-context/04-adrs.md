@@ -151,3 +151,6 @@ Con el teléfono echado, el Mapa pone la barra a la izquierda y la lista o la fi
 
 ## ADR-148
 En Círculo, los avisos van juntos por persona: a la vista el más urgente y cuántos hay detrás (propuesta).
+
+## ADR-149
+El Mapa ayuda a volver a los avisos, cada grupo dice qué hay dentro y el aviso abierto se muestra como un lugar aproximado (propuesta).

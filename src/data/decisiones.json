@@ -4365,6 +4365,62 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "José: acepta tu propio código entre dos cuentas de prueba con varios avisos recientes y decide si el aviso que queda a la vista es el que querrías ver primero (hoy manda la categoría sobre la distancia) y si los tres números deben ir arriba de las tarjetas."
+    },
+    {
+      "id": "ADR-149",
+      "titulo": "El Mapa ayuda a volver a los avisos, cada grupo dice qué hay dentro y el aviso abierto se muestra como un lugar aproximado",
+      "fecha": "2026-12-27",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "Con dos deslizamientos el mapa del teléfono quedaba sin ningún aviso y volver pedía alejar tres veces; en una pantalla grande abría como si fuera un teléfono. Un grupo era un disco oscuro que no decía qué había dentro, el punto azul de la persona tapaba su número y se parecía a un sismo, y el aviso abierto solo crecía un poco, como si marcara una puerta exacta cuando el lugar puede estar hasta 78 m más allá (mejoras 6, 7 y 11 de la revisión del Mapa).",
+      "opciones": [
+        {
+          "nombre": "Que el mapa vuelva solo a los avisos cuando no queda ninguno a la vista",
+          "descartada_porque": "El mapa se movería sin que nadie lo pida y no dejaría mirar una zona sin avisos, que también es un dato."
+        },
+        {
+          "nombre": "Un aro solo de colores en cada grupo",
+          "descartada_porque": "El color sería la única señal del tipo."
+        },
+        {
+          "nombre": "Una insignia con el tipo que más hay",
+          "descartada_porque": "Esconde los demás tipos: ocho focos apagados taparían un robo."
+        },
+        {
+          "nombre": "Dibujar cada grupo como un elemento HTML encima del mapa",
+          "descartada_porque": "Se perdería el fundido entre filtros (ADR-143) y costaría más con 200 avisos."
+        },
+        {
+          "nombre": "Atenuar los demás avisos también en Alto contraste",
+          "descartada_porque": "Bajaría el contraste a quien pidió más."
+        }
+      ],
+      "decision": "Si no queda ningún aviso en la parte libre del mapa sale «No hay avisos aquí · Ver todos», que encuadra todos sin recortar ninguno. Tocar «Mapa» estando en Mapa sube al inicio y vuelve al primer encuadre, sin cambiar los filtros. La tarjeta de «No pudimos cargar el mapa» suma «Ver los avisos» donde la lista queda debajo. El primer encuadre usa el tamaño real del mapa. Cada grupo lleva un aro con un arco por tipo, en proporción (12 partes), y debajo del número el icono de cada tipo presente; mide de 46 a 60 px y la agrupación pasa de 44 a 60 px. «Tu ubicación» es un anillo con cuatro marcas alrededor de lo que haya ahí, con su punto central debajo de los avisos. El aviso elegido lleva un aro de 3 px y un círculo a trazos de 80 m en la coordenada guardada; mientras está abierto, los demás bajan al 45 % de opacidad (salvo en Alto contraste) y la ficha dice «lugar aproximado».",
+      "consecuencias": [
+        "En una pantalla grande el mapa abre más cerca que antes.",
+        "Con más radio de agrupación, los puntos sueltos aparecen un poco más tarde al acercar.",
+        "Los grupos y el anillo de la ubicación son más grandes y tapan más calles y nombres de distrito.",
+        "Tocar «Mapa» estando en Mapa descarta el lugar que se estaba mirando.",
+        "El aro y el círculo de 80 m se quedan en el último aviso abierto al cerrarlo; la atenuación solo mientras está abierto.",
+        "El mapa de respaldo (Leaflet) no agrupa, así que no tiene aros por tipo.",
+        "No se guarda ni se envía nada nuevo, y no se muestra ningún punto más exacto que la coordenada redondeada."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: es presentación; no cambia datos guardados ni el contrato con el servidor.",
+      "criterios_rubrica": [
+        "ux",
+        "problema"
+      ],
+      "evidencia": [
+        "src/components/mapa/MapaReportes.tsx",
+        "src/lib/mapa/a-la-vista.test.ts",
+        "src/lib/mapa/encuadre.test.ts",
+        "src/lib/mapa/marcas.test.ts",
+        "src/lib/mapa/ubicacion.test.ts",
+        "src/lib/mapa/elegido.test.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "José: en Ensayo y con tu teléfono, decidir si los iconos dentro de cada grupo se entienden, si el anillo de tu ubicación no resulta demasiado grande, si atenuar los demás avisos y el círculo de 80 m ayudan o estorban, y si tocar «Mapa» debe devolver el primer encuadre. Falta probarlo en un teléfono real, en Safari y con lector de pantalla."
     }
   ]
 }
