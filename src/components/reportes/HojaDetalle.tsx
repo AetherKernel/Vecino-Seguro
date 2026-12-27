@@ -18,6 +18,8 @@ import { LIMITES_ANTISYBIL } from "@/lib/antisybil";
 import { obtenerCategoria, tinte } from "@/lib/categorias";
 import { formatearBytes, tiempoRelativo } from "@/lib/formato";
 import { formatearCoordenada } from "@/lib/geo";
+import { useSinToqueRepetido } from "@/components/ui/useSinToqueRepetido";
+import { HOJA } from "@/lib/mapa/camara";
 import type { Reporte } from "@/lib/tipos";
 
 /**
@@ -33,6 +35,8 @@ export function HojaDetalle({
   onCerrar,
   alCerrarse,
   mapa,
+  aMedias = false,
+  pagina,
 }: {
   reporte: Reporte;
   abierta: boolean;
@@ -42,15 +46,24 @@ export function HojaDetalle({
   alCerrarse: () => void;
   /** El recuadro del mapa. Sin él no se ofrece «Ver en el mapa». */
   mapa?: RefObject<HTMLElement | null>;
+  /** Se abre a media altura y sube entera al arrastrarla o con «Ver todo el aviso» (ADR-151). */
+  aMedias?: boolean;
+  /** A dónde vuelve la página al cerrarla, si para abrirla subió al mapa. Con «Ver en el mapa» se olvida. */
+  pagina?: RefObject<number | null>;
 }) {
   // Nace cerrada y se abre enseguida: montada ya abierta, Base UI no anima la entrada.
   const [montada, setMontada] = useState(false);
   useEffect(() => setMontada(true), []);
   const popup = useRef<HTMLDivElement | null>(null);
+  const [parada, setParada] = useState<number>(HOJA.media);
+  const enMedia = aMedias && parada !== 1;
+  // Al subir, bajo el dedo queda otro botón.
+  useSinToqueRepetido(parada);
   // Si se abre otro aviso mientras baja, es la misma hoja: que empiece por arriba.
   // Con llaves: en Chrome `scrollTo` devuelve una promesa y React la tomaría por la limpieza del efecto.
   useEffect(() => {
     popup.current?.scrollTo(0, 0);
+    setParada(HOJA.media);
   }, [reporte.id]);
   // Al cerrar, el foco vuelve al aviso que se abrió (`focoAlCerrar`). Se guarda aquí porque, si se
   // abre otro mientras la hoja baja, Base UI sigue recordando el primero.
@@ -63,19 +76,29 @@ export function HojaDetalle({
     if (recuadro && recuadro.getBoundingClientRect().top < 0) recuadro.scrollIntoView({ block: "start" });
   };
   useLayoutEffect(() => {
-    if (!abierta) return;
+    if (!abierta) {
+      // Ya, y no al terminar de bajar: lo que aparece detrás es la lista donde estaba.
+      volverA(pagina);
+      return;
+    }
     haciaElMapa.current = false;
     const activo = document.activeElement;
     const sirve =
       activo instanceof HTMLElement && activo !== document.body && !popup.current?.contains(activo);
     origen.current = sirve ? activo : null;
-  }, [abierta, reporte.id]);
+  }, [abierta, pagina, reporte.id]);
 
   return (
     // Base UI (ADR-120): foco atrapado, Escape, fondo que no se desplaza y la hoja se arrastra
     // hacia abajo para cerrarla. El contenido y las acciones son los de siempre.
     <Drawer.Root
       open={abierta && montada}
+      snapPoints={aMedias ? PARADAS : undefined}
+      snapPoint={aMedias ? parada : undefined}
+      // `null` es que se va a cerrar arrastrando: de eso avisa `onOpenChange`.
+      onSnapPointChange={(p) => typeof p === "number" && setParada(p)}
+      // De entera pasa por la media altura antes de cerrarse, aunque se lance rápido.
+      snapToSequentialPoints
       onOpenChange={(abrir) => {
         if (!abrir) onCerrar();
       }}
@@ -83,6 +106,8 @@ export function HojaDetalle({
         if (quedoAbierta || !montada || abierta) return;
         // Otra vez: donde la barra de desplazamiento ocupa sitio, Base UI devuelve la página a donde estaba.
         if (haciaElMapa.current) subirAlMapa();
+        volverA(pagina);
+        if (pagina) pagina.current = null;
         alCerrarse();
       }}
     >
@@ -99,7 +124,16 @@ export function HojaDetalle({
               return false;
             }}
             aria-label="Detalle del reporte"
-            className="hoja-popup max-h-[85dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border-t border-borde bg-superficie pb-8 outline-none"
+            // Con el teclado se llega a lo que a media altura queda bajo el borde de la pantalla.
+            onFocus={(e) => {
+              const { target } = e;
+              if (!enMedia || target === popup.current || !target.matches(":focus-visible")) return;
+              if (target.getBoundingClientRect().bottom > window.innerHeight) setParada(1);
+            }}
+            // A media altura no se desplaza por dentro: deslizar hacia arriba la sube.
+            className={`hoja-popup max-h-[85dvh] w-full max-w-lg overscroll-contain rounded-t-3xl border-t border-borde bg-superficie pb-8 outline-none ${
+              aMedias ? "min-h-[50dvh]" : ""
+            } ${enMedia ? "overflow-hidden" : "overflow-y-auto"}`}
           >
             {/* El asa va fuera de `Drawer.Content`, que con el ratón no arrastra. */}
             <div aria-hidden="true" className="relative z-20 -mb-2 h-5 cursor-grab pt-2">
@@ -110,10 +144,13 @@ export function HojaDetalle({
                 key={reporte.id}
                 reporte={reporte}
                 onCerrar={onCerrar}
+                onVerTodo={enMedia ? () => setParada(1) : undefined}
+                conMapaEncima={aMedias}
                 onVerEnMapa={
                   mapa &&
                   (() => {
                     haciaElMapa.current = true;
+                    if (pagina) pagina.current = null;
                     // Antes de cerrar: la cámara mira si el mapa está a la vista para animarse.
                     subirAlMapa();
                     onCerrar();
@@ -128,17 +165,29 @@ export function HojaDetalle({
   );
 }
 
+const PARADAS = [HOJA.media, 1];
+
+function volverA(pagina: RefObject<number | null> | undefined) {
+  if (typeof pagina?.current === "number") window.scrollTo({ top: pagina.current, behavior: "instant" });
+}
+
 /** Lo de dentro de la hoja, y del panel en escritorio. Con otro aviso empieza de cero: ni preguntas ni errores del anterior. */
 export function Contenido({
   reporte: reporteInicial,
   onCerrar,
   onVerEnMapa,
+  onVerTodo,
+  conMapaEncima = false,
   enPanel = false,
 }: {
   reporte: Reporte;
   onCerrar: () => void;
   /** Cierra la hoja y deja a la vista el punto del aviso. */
   onVerEnMapa?: () => void;
+  /** La hoja está a media altura, con el mapa a la vista: en vez de «Ver en el mapa» se ofrece subirla. */
+  onVerTodo?: () => void;
+  /** La hoja se abre a media altura: el 105, 116 y 106 van arriba, para que se vean sin subirla (ADR-151). */
+  conMapaEncima?: boolean;
   /** En el panel de escritorio se vuelve a la lista que quedó debajo. */
   enPanel?: boolean;
 }) {
@@ -187,12 +236,8 @@ export function Contenido({
       {reporte.zonaNombre} · lugar aproximado · {tiempoRelativo(reporte.creadoEn)}
     </>
   );
-  const urgencia = (
-    <section>
-      <TituloSeccion nivel={3}>Si es urgente, llama</TituloSeccion>
-      <div className="mb-2">
-        <LlamarEmergencia />
-      </div>
+  const notaDeUrgencia = (
+    <div>
       <p className="text-base leading-relaxed text-tenue">
         La app todavía no avisa a la policía ni al serenazgo por ti.
       </p>
@@ -209,6 +254,15 @@ export function Contenido({
           />
         </div>
       ) : null}
+    </div>
+  );
+  const urgencia = (
+    <section>
+      <TituloSeccion nivel={3}>Si es urgente, llama</TituloSeccion>
+      <div className="mb-2">
+        <LlamarEmergencia />
+      </div>
+      {notaDeUrgencia}
     </section>
   );
 
@@ -237,7 +291,7 @@ export function Contenido({
         </Boton>
       </div>
 
-      <div className="cascada space-y-5 px-4 pt-4">
+      <div className={`cascada px-4 ${conMapaEncima ? "space-y-3 pt-3" : "space-y-5 pt-4"}`}>
         <div className="hidden apretado:block">
           {urgencia}
           <p className="mt-5 break-words text-xs text-tenue">{donde}</p>
@@ -251,15 +305,28 @@ export function Contenido({
         ) : null}
 
         {reporte.descripcion ? (
-          <p className="text-base leading-relaxed text-texto">{reporte.descripcion}</p>
+          <p
+            className={`text-base leading-relaxed text-texto ${
+              onVerTodo ? "line-clamp-2 [@media(min-height:46.25em)]:line-clamp-4" : ""
+            }`}
+          >
+            {reporte.descripcion}
+          </p>
+        ) : null}
+
+        {/* A media altura es lo primero que tiene que quedar a la vista; sigue aquí al subir la hoja, para que no salte. */}
+        {conMapaEncima ? (
+          <section aria-label="Si es urgente, llama">
+            <LlamarEmergencia />
+          </section>
         ) : null}
 
         {onVerEnMapa || seComparte ? (
           <div className="space-y-2">
             {onVerEnMapa ? (
-              <Boton onClick={onVerEnMapa} variante="secundario" className="w-full">
-                <Icono nombre="mapa" className="h-4 w-4" />
-                Ver en el mapa
+              <Boton onClick={onVerTodo ?? onVerEnMapa} variante="secundario" className="w-full">
+                <Icono nombre={onVerTodo ? "flecha" : "mapa"} className={`h-4 w-4 ${onVerTodo ? "-rotate-90" : ""}`} />
+                {onVerTodo ? "Ver todo el aviso" : "Ver en el mapa"}
               </Boton>
             ) : null}
             {seComparte ? <CompartirAviso reporte={reporte} /> : null}
@@ -273,40 +340,6 @@ export function Contenido({
             className="w-full rounded-xl border border-borde object-cover"
           />
         ) : null}
-
-        <section>
-          {/* Los números del registro son para quien audita; el vecino no los necesita a la vista. */}
-          <Tarjeta como="details" relleno="ninguno">
-            <summary className="toque flex cursor-pointer flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-1 text-sm font-semibold text-texto">
-              <span>Datos del registro</span>
-              {reporte.registro.simulado ? (
-                <EtiquetaSimulado titulo="Se guardó solo en este teléfono: aún no se comparte con otros vecinos" />
-              ) : null}
-            </summary>
-            <div className="divide-y divide-borde border-t border-borde px-4 py-1">
-              <Dato etiqueta="Registro" valor={`n.° ${reporte.registro.secuencia}`} />
-              <Dato
-                etiqueta="Código del reporte"
-                valor={<CodigoCopiable codigo={reporte.contentHash} nombre="el código del reporte" />}
-              />
-              <Dato
-                etiqueta="Ubicación aproximada"
-                valor={formatearCoordenada(reporte.coordenada)}
-                mono
-              />
-              {reporte.evidencia ? (
-                <Dato
-                  etiqueta="Foto"
-                  valor={
-                    reporte.evidencia.bytes > 0
-                      ? `Adjunta · ${formatearBytes(reporte.evidencia.bytes)}`
-                      : "Adjunta"
-                  }
-                />
-              ) : null}
-            </div>
-          </Tarjeta>
-        </section>
 
         <section>
           <TituloSeccion nivel={3}>
@@ -352,7 +385,41 @@ export function Contenido({
           )}
         </section>
 
-        <div className="apretado:hidden">{urgencia}</div>
+        {conMapaEncima ? notaDeUrgencia : <div className="apretado:hidden">{urgencia}</div>}
+
+        <section>
+          {/* Los números del registro son para quien audita; el vecino no los necesita a la vista. */}
+          <Tarjeta como="details" relleno="ninguno">
+            <summary className="toque flex cursor-pointer flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-1 text-sm font-semibold text-texto">
+              <span>Datos del registro</span>
+              {reporte.registro.simulado ? (
+                <EtiquetaSimulado titulo="Se guardó solo en este teléfono: aún no se comparte con otros vecinos" />
+              ) : null}
+            </summary>
+            <div className="divide-y divide-borde border-t border-borde px-4 py-1">
+              <Dato etiqueta="Registro" valor={`n.° ${reporte.registro.secuencia}`} />
+              <Dato
+                etiqueta="Código del reporte"
+                valor={<CodigoCopiable codigo={reporte.contentHash} nombre="el código del reporte" />}
+              />
+              <Dato
+                etiqueta="Ubicación aproximada"
+                valor={formatearCoordenada(reporte.coordenada)}
+                mono
+              />
+              {reporte.evidencia ? (
+                <Dato
+                  etiqueta="Foto"
+                  valor={
+                    reporte.evidencia.bytes > 0
+                      ? `Adjunta · ${formatearBytes(reporte.evidencia.bytes)}`
+                      : "Adjunta"
+                  }
+                />
+              ) : null}
+            </div>
+          </Tarjeta>
+        </section>
 
         {esMio ? (
           <section>

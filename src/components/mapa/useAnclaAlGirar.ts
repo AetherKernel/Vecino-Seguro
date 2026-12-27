@@ -6,8 +6,11 @@ import { anclaDeLista, cuantoBajar, type Ancla } from "@/lib/mapa/ancla";
 /** Lo que tarda en asentarse la pantalla girada: cambia la ficha de hoja a panel y se suelta el bloqueo de la hoja. */
 const ASENTARSE_MS = 150;
 
-/** Al cambiar el ancho de la pantalla, la lista vuelve a la fila que se estaba leyendo (V2-104). */
-export function useAnclaAlGirar(lista: RefObject<HTMLElement | null>) {
+/**
+ * Al cambiar el ancho de la pantalla, la lista vuelve a la fila que se estaba leyendo (V2-104). Con la hoja a
+ * media altura la página está en el mapa: no se mueve, y se corrige a dónde vuelve al cerrarla (`pagina`).
+ */
+export function useAnclaAlGirar(lista: RefObject<HTMLElement | null>, pagina: RefObject<number | null>) {
   useEffect(() => {
     let ancho = window.innerWidth;
     let ancla: Ancla | null = null;
@@ -16,7 +19,7 @@ export function useAnclaAlGirar(lista: RefObject<HTMLElement | null>) {
     const filas = () => Array.from(lista.current?.querySelectorAll<HTMLElement>("[data-fila]") ?? []);
     const alBajar = () => {
       // Los desplazamientos que provoca el giro, y el nuestro, no son la persona leyendo.
-      if (girando || window.innerWidth !== ancho) return;
+      if (girando || window.innerWidth !== ancho || pagina.current !== null) return;
       ancla = anclaDeLista(
         filas().map((f) => {
           const { top, bottom } = f.getBoundingClientRect();
@@ -34,7 +37,8 @@ export function useAnclaAlGirar(lista: RefObject<HTMLElement | null>) {
         const fila = ancla && filas().find((f) => f.dataset.fila === ancla?.id);
         if (ancla && fila) {
           const top = cuantoBajar(fila.getBoundingClientRect().top, ancla, window.innerHeight);
-          window.scrollBy({ top, behavior: "instant" });
+          if (pagina.current !== null) pagina.current = window.scrollY + top;
+          else window.scrollBy({ top, behavior: "instant" });
         }
         // El aviso del desplazamiento llega en el cuadro siguiente.
         requestAnimationFrame(() => requestAnimationFrame(() => (girando = false)));
@@ -47,5 +51,5 @@ export function useAnclaAlGirar(lista: RefObject<HTMLElement | null>) {
       window.removeEventListener("scroll", alBajar);
       window.removeEventListener("resize", alGirar);
     };
-  }, [lista]);
+  }, [lista, pagina]);
 }

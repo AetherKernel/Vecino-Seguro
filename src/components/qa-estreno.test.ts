@@ -828,6 +828,11 @@ describe("QA sobre 49723ab (V2-111)", () => {
       "min-[22.5rem]:grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))]",
     );
   });
+
+  it("a 320 px, con dos columnas, la palabra entra porque la tarjeta y la muestra llevan menos relleno", () => {
+    expect(leer("./cuenta/SelectorEstilos.tsx")).toContain("max-[359px]:p-1");
+    expect(leer("./cuenta/VistaPrevia.tsx").match(/max-\[359px\]:px?-1/g)).toHaveLength(3);
+  });
 });
 
 describe("QA sobre d2a1de6 (V2-114 y V2-115)", () => {
