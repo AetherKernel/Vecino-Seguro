@@ -11,6 +11,7 @@ import { useApp } from "@/components/proveedores/AppProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { TarjetaReporte } from "@/components/reportes/TarjetaReporte";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
+import { AlertasDeAndroid } from "@/components/sismos/AlertasDeAndroid";
 import { TarjetaSismo } from "@/components/sismos/ListaSismos";
 import { useSismosOficiales } from "@/components/sismos/useSismosOficiales";
 import { Boton } from "@/components/ui/Boton";
@@ -884,6 +885,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                       <span className="text-xs text-ambar">El IGP no responde ahora</span>
                     ) : null}
                   </div>
+                  <AlertasDeAndroid />
                   <Relevo
                     clave={sismos.cargando ? "cargando" : sismos.sismos.length === 0 ? "vacia" : "filas"}
                     className="space-y-2"
