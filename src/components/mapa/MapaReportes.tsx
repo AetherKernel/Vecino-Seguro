@@ -66,7 +66,7 @@ import { EstadoVacio } from "./EstadoVacio";
 import { ListaPorPartes } from "./ListaPorPartes";
 import type { ContactoEnMapa, PropsMapa } from "./tipos";
 import { useAnclaAlGirar } from "./useAnclaAlGirar";
-import { useEscritorio } from "./useEscritorio";
+import { useApretado, useEscritorio } from "./useEscritorio";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 import { alRepetirPestana } from "@/lib/pestanas";
 import { textoSinSismos } from "@/lib/sismos-oficiales";
@@ -316,6 +316,9 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const cerrarDetalle = () => setSeleccionado((actual) => (actual === detalle?.id ? null : actual));
   /** En escritorio el detalle tapa la lista: sigue ahí, con su desplazamiento, pero no se puede tocar. */
   const tapado = escritorio && detalle !== null;
+  // Echado y con letra grande la ficha no cabe en la columna: tapa también el mapa, que deja de recibir el foco.
+  const apretado = useApretado();
+  const mapaTapado = apretado && detalle !== null;
   /** El último que se abrió: su fila sigue marcada al cerrarlo, para saber cuál se estaba viendo. */
   const marcado = seleccionado ?? copia?.id ?? null;
 
@@ -565,7 +568,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
         </a>
       </div>
       {/* Echado, el mapa se queda a la vista y la página es la que baja la lista (ADR-147). */}
-      <div className="flex min-h-0 flex-col lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:border-r lg:border-borde apaisado:sticky apaisado:top-0 apaisado:col-start-1 apaisado:row-span-2 apaisado:row-start-1 apaisado:h-dvh apaisado:self-start apaisado:border-r apaisado:border-borde">
+      <div inert={mapaTapado} className="flex min-h-0 flex-col lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:border-r lg:border-borde apaisado:sticky apaisado:top-0 apaisado:col-start-1 apaisado:row-span-2 apaisado:row-start-1 apaisado:h-dvh apaisado:self-start apaisado:border-r apaisado:border-borde">
         {/*
           `isolate` es importante y no es decorativo: Leaflet usa z-index hasta 1000 en sus
           propios controles y su contenedor NO crea contexto de apilamiento, asi que sin esto
@@ -925,7 +928,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           reporte={detalle}
           onCerrar={cerrarDetalle}
           // Su borde cae sobre el de la columna del mapa: quieto no cambia nada y, al moverse, marca el canto.
-          className="z-10 lg:-ml-px lg:border-l lg:border-borde lg:col-start-2 lg:row-span-2 lg:row-start-1 apaisado:sticky apaisado:top-0 apaisado:col-start-2 apaisado:row-span-2 apaisado:row-start-1 apaisado:h-dvh apaisado:self-start apaisado:border-l apaisado:border-borde"
+          className="z-10 lg:-ml-px lg:border-l lg:border-borde lg:col-start-2 lg:row-span-2 lg:row-start-1 apaisado:sticky apaisado:top-0 apaisado:col-start-2 apaisado:row-span-2 apaisado:row-start-1 apaisado:h-dvh apaisado:self-start apaisado:border-l apaisado:border-borde apretado:col-start-1 apretado:col-end-3"
         />
       ) : (
         <HojaDetalle reporte={detalle} onCerrar={cerrarDetalle} mapa={falloBase ? undefined : recuadro} />

@@ -176,6 +176,38 @@ export function Contenido({
     else setErrorBorrado(resultado.mensaje);
   };
 
+  // Echado y con letra grande (V2-113) la cabecera lleva solo la categoría y «Cerrar»: el lugar baja con la
+  // ficha y el 105, 116 y 106 pasan arriba. Se escriben en los dos sitios y el CSS deja uno.
+  const donde = (
+    <>
+      {reporte.zonaNombre} · lugar aproximado · {tiempoRelativo(reporte.creadoEn)}
+    </>
+  );
+  const urgencia = (
+    <section>
+      <TituloSeccion nivel={3}>Si es urgente, llama</TituloSeccion>
+      <div className="mb-2">
+        <LlamarEmergencia />
+      </div>
+      <p className="text-base leading-relaxed text-tenue">
+        La app todavía no avisa a la policía ni al serenazgo por ti.
+      </p>
+      {/* Un aviso enviado antes de ADR-116 conserva su estado en el detalle. */}
+      {reporte.escalamiento ? (
+        <div className="mt-2">
+          <EstadoDelAviso
+            folio={reporte.escalamiento.folio}
+            simulado={reporte.escalamiento.simulado}
+            aceptado={reporte.escalamiento.aceptado}
+            motivo={
+              reporte.escalamiento.simulado ? undefined : reporte.escalamiento.mensaje
+            }
+          />
+        </div>
+      ) : null}
+    </section>
+  );
+
   return (
     <>
       <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-borde bg-superficie px-4 pb-3 pt-3">
@@ -188,9 +220,7 @@ export function Contenido({
           </span>
           <div className="min-w-0">
             <p className="break-words text-sm font-semibold text-texto">{categoria.nombre}</p>
-            <p className="break-words text-xs text-tenue">
-              {reporte.zonaNombre} · lugar aproximado · {tiempoRelativo(reporte.creadoEn)}
-            </p>
+            <p className="break-words text-xs text-tenue apretado:hidden">{donde}</p>
           </div>
         </div>
         <Boton
@@ -204,6 +234,11 @@ export function Contenido({
       </div>
 
       <div className="cascada space-y-5 px-4 pt-4">
+        <div className="hidden apretado:block">
+          {urgencia}
+          <p className="mt-5 break-words text-xs text-tenue">{donde}</p>
+        </div>
+
         {reporte.oculto ? (
           <Aviso tono="alerta" icono="alerta">
             En revisión: otros vecinos reportaron este aviso y nadie más lo ve mientras el
@@ -308,28 +343,7 @@ export function Contenido({
           )}
         </section>
 
-        <section>
-          <TituloSeccion nivel={3}>Si es urgente, llama</TituloSeccion>
-          <div className="mb-2">
-            <LlamarEmergencia />
-          </div>
-          <p className="text-base leading-relaxed text-tenue">
-            La app todavía no avisa a la policía ni al serenazgo por ti.
-          </p>
-          {/* Un aviso enviado antes de ADR-116 conserva su estado en el detalle. */}
-          {reporte.escalamiento ? (
-            <div className="mt-2">
-              <EstadoDelAviso
-                folio={reporte.escalamiento.folio}
-                simulado={reporte.escalamiento.simulado}
-                aceptado={reporte.escalamiento.aceptado}
-                motivo={
-                  reporte.escalamiento.simulado ? undefined : reporte.escalamiento.mensaje
-                }
-              />
-            </div>
-          ) : null}
-        </section>
+        <div className="apretado:hidden">{urgencia}</div>
 
         {esMio ? (
           <section>

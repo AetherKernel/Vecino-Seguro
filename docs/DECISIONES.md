@@ -3464,6 +3464,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - La barra cambia de sitio al pasar del Mapa a otra pantalla con el teléfono echado.
 - En la columna del mapa angosta (menos de 45rem de pantalla) no sale el chip «Ver mi ubicación»; queda el botón redondo.
 - Ver un aviso en el mapa pasa a costar un toque.
+- Con la letra grande para el alto que hay (en teléfono echado, el alto no pasa de 20 veces la letra elegida; V2-113), la ficha ocupa también la columna del mapa, su cabecera queda con la categoría y «Cerrar», y el 105, 116 y 106 pasan arriba: mientras está abierta no se ve el mapa.
 
 **Costo de revertir.** Bajo: se quita la variante «apaisado» y sus clases; no hay datos guardados.
 
