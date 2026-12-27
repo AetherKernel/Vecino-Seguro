@@ -20,6 +20,7 @@ Carpeta temporal de la rama `JoseFlores`. No se une a `staging` ni a `main`: cua
 4. **Hospitales:** `hospitales.md`. La lista de 206 ya está en la app; la de 212 espera el visto bueno de José.
 5. **GPS en iPhone:** `gps-iphone.patch` (R-47). Se aplica solo si un iPhone real, quieto y con la pantalla encendida, deja de compartir su ubicación. Choca en un párrafo de `.ai-context/01-logica.md`.
 6. **Tráfico con TomTom:** `trafico-tomtom.patch`. En pausa: falta confirmar la licencia y no hay clave. Choca con el Mapa actual en seis archivos, por eso no se unió.
+7. **Idea de José (27/12): usar los teléfonos como sismógrafo.** Reabre lo que ADR-019 descartó. La web solo lee el acelerómetro con la app abierta en pantalla. Detectar de fondo pide una app Android nativa (en iPhone, Apple no lo permite), un servidor que cruce muchos teléfonos quietos y enchufados, y bastantes usuarios por zona. Android ya trae las alertas de sismo de Google (llegaron a Lima en 2023) y la costa tiene las sirenas del SASPe. Propuesta: ahora, explicar en la app cómo activar las de Android; después del estreno, un prototipo que solo registre y se compare con el IGP, sin alertar.
 
 ## Espera a José
 
