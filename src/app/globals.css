@@ -732,6 +732,17 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   outline-offset: -2px;
 }
 
+/* La tira que sigue más allá del borde se difumina por ese lado: se nota que hay más (V2-106). */
+[data-mas="derecha"] {
+  mask-image: linear-gradient(to left, transparent, #000 2.5rem);
+}
+[data-mas="izquierda"] {
+  mask-image: linear-gradient(to right, transparent, #000 2.5rem);
+}
+[data-mas="ambos"] {
+  mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+}
+
 /* Controles sobre el mapa (ADR-118): el mapa es una imagen cualquiera, no un fondo del estilo,
    asi que un tinte translucido encima no tiene contraste garantizado. Estos chips ponen la
    superficie del estilo OPACA por debajo y el tinte encima: es exactamente el par «acento sobre

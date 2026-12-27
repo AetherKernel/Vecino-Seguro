@@ -5,7 +5,7 @@ import * as m from "motion/react-m";
 import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from "react";
 import { Icono } from "@/components/ui/Icono";
 import { RESORTE, TRANSICION } from "@/lib/movimiento";
-import { cuantoCorrer } from "@/lib/tira";
+import { cuantoCorrer, ladosConMas, pasoDeRueda } from "@/lib/tira";
 import { useEntrada } from "./ProveedorMovimiento";
 
 /**
@@ -35,6 +35,31 @@ export function GrupoConSeleccion({
     // También con 0: si la tira seguía corriéndose por el toque anterior, se detiene aquí con el elegido a la vista.
     void grupo.current.scrollBy({ left });
   }, [desplaza, elegido]);
+  // Con ratón no había cómo llegar a lo que no cabe: la rueda corre la tira y el borde se difumina (V2-106).
+  useEffect(() => {
+    const tira = grupo.current;
+    if (!desplaza || !tira) return;
+    const marcar = () => {
+      const mas = ladosConMas(tira.scrollLeft, tira.clientWidth, tira.scrollWidth);
+      if (mas) tira.dataset.mas = mas;
+      else delete tira.dataset.mas;
+    };
+    const alRodar = (e: WheelEvent) => {
+      const left = pasoDeRueda(e, tira.scrollLeft, tira.clientWidth, tira.scrollWidth);
+      if (left === 0) return;
+      e.preventDefault();
+      tira.scrollBy({ left, behavior: "instant" });
+    };
+    const observador = new ResizeObserver(marcar);
+    for (const el of [tira, ...tira.children]) observador.observe(el);
+    tira.addEventListener("scroll", marcar, { passive: true });
+    tira.addEventListener("wheel", alRodar, { passive: false });
+    return () => {
+      observador.disconnect();
+      tira.removeEventListener("scroll", marcar);
+      tira.removeEventListener("wheel", alRodar);
+    };
+  }, [desplaza]);
   return (
     <LayoutGroup id={useId()}>
       <m.div ref={grupo} layoutScroll={desplaza} role="group" aria-label={etiqueta} className={className}>
