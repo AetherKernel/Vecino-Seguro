@@ -4736,7 +4736,7 @@
       "requiere_validacion_humana": false
     },
     {
-      "id": "ADR-157",
+      "id": "ADR-158",
       "titulo": "Enviar otro código reutiliza el contacto y da de baja el vínculo anterior",
       "fecha": "2026-12-28",
       "autor": "IA",
@@ -4777,7 +4777,7 @@
       "requiere_validacion_humana": false
     },
     {
-      "id": "ADR-158",
+      "id": "ADR-159",
       "titulo": "Con una ubicación imprecisa se dice el margen y no se afirma la distancia a una persona",
       "fecha": "2026-12-28",
       "autor": "IA",
@@ -4815,7 +4815,7 @@
       "nota_para_humano": "José: revisar la frase que se lee antes de aceptar compartir («verá tu ubicación sin redondear, tan precisa como la dé tu teléfono»). La privacidad sigue diciendo «ubicación exacta»; no se tocó."
     },
     {
-      "id": "ADR-159",
+      "id": "ADR-160",
       "titulo": "«Atrás» en el paso 2 de Reportar vuelve al paso 1",
       "fecha": "2026-12-28",
       "autor": "IA",

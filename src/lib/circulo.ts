@@ -58,7 +58,7 @@ export interface ContactoCirculo {
   dejoDeCompartir?: boolean;
   /** Hasta cuando se puede aceptar la invitacion que se le envio (ADR-107). */
   invitacionExpiraEn?: number;
-  /** Margen en metros del último punto que envió, tal como lo dio su teléfono (ADR-158). */
+  /** Margen en metros del último punto que envió, tal como lo dio su teléfono (ADR-159). */
   precisionM?: number | null;
   /** Hasta cuando comparte, segun su ultimo sobre. null = hasta que lo detenga. */
   comparteHasta?: number | null;

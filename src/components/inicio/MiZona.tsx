@@ -29,7 +29,7 @@ export function MiZona() {
   const [quiereGps, setQuiereGps] = useState(false);
   /** En qué terminó el pedido al GPS, cuando no dio un distrito. */
   const [sinDistrito, setSinDistrito] = useState<"denegada" | "error" | "fuera" | null>(null);
-  /** El distrito salió de un punto con este margen (ADR-158). */
+  /** El distrito salió de un punto con este margen (ADR-159). */
   const [margenDelDistrito, setMargenDelDistrito] = useState<string | null>(null);
   const [listo, setListo] = useState(false);
   /** Solo se funde el resumen que llega después que la pantalla. «Reintentar» nunca. */

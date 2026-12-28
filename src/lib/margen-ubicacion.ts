@@ -7,7 +7,7 @@ export const fraseDeMargen = (precisionM: number | null | undefined): string | n
     ? `puede fallar por unos ${enCientos(precisionM)}`
     : null;
 
-/** Lo que hay que decir antes de dar distancias desde el punto de este teléfono (ADR-158). */
+/** Lo que hay que decir antes de dar distancias desde el punto de este teléfono (ADR-159). */
 export function avisosDelPunto(precisionM: number | null, sinLecturaDesde: number | null): string[] {
   const margen = fraseDeMargen(precisionM);
   return [

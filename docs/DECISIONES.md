@@ -74,7 +74,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-152 | Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en cada teléfono | José: confirmar que al publicar el paso 8 los vecinos deben seguir viendo la alarma de sismos de Inicio, aunque los avisos compartidos se enciendan después. |
 | ADR-153 | Cinco conexiones por instancia, y lo que el servidor no alcanza a atender recibe enseguida un mensaje claro | José: decidir si te parece bien que, con el servicio lleno, la app pida reintentar en vez de dejar esperando, y si el texto se entiende. Al abrir al público, mirar en Cloud Run cuántas respuestas 503 salen: si son frecuentes en días normales, toca una base con procesador propio. |
 | ADR-155 | Leer se cuenta por persona y no por dirección de internet; avisos y sismos salen de la memoria | José: decidir si 30 publicaciones por minuto por dirección alcanza cuando muchos vecinos la comparten. No se subió porque ese tope frena avisos falsos. Al abrir al público, mirar cuántas respuestas 429 salen y en qué rutas. |
-| ADR-158 | Con una ubicación imprecisa se dice el margen y no se afirma la distancia a una persona | José: revisar la frase que se lee antes de aceptar compartir («verá tu ubicación sin redondear, tan precisa como la dé tu teléfono»). La privacidad sigue diciendo «ubicación exacta»; no se tocó. |
+| ADR-159 | Con una ubicación imprecisa se dice el margen y no se afirma la distancia a una persona | José: revisar la frase que se lee antes de aceptar compartir («verá tu ubicación sin redondear, tan precisa como la dé tu teléfono»). La privacidad sigue diciendo «ubicación exacta»; no se tocó. |
 
 ## Indice
 
@@ -190,9 +190,9 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-153](#adr-153) | Cinco conexiones por instancia, y lo que el servidor no alcanza a atender recibe enseguida un mensaje claro | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-155](#adr-155) | Leer se cuenta por persona y no por dirección de internet; avisos y sismos salen de la memoria | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-156](#adr-156) | Un contacto guardado solo con su teléfono no tiene ubicación, y una posición inventada no suena en el teléfono | IA | propuesta | alta | Producto y UX, Problema e impacto |
-| [ADR-157](#adr-157) | Enviar otro código reutiliza el contacto y da de baja el vínculo anterior | IA | propuesta | alta | Producto y UX, Problema e impacto |
-| [ADR-158](#adr-158) | Con una ubicación imprecisa se dice el margen y no se afirma la distancia a una persona | IA | propuesta | alta | Producto y UX, Problema e impacto |
-| [ADR-159](#adr-159) | «Atrás» en el paso 2 de Reportar vuelve al paso 1 | IA | propuesta | alta | Producto y UX, Problema e impacto |
+| [ADR-158](#adr-158) | Enviar otro código reutiliza el contacto y da de baja el vínculo anterior | IA | propuesta | alta | Producto y UX, Problema e impacto |
+| [ADR-159](#adr-159) | Con una ubicación imprecisa se dice el margen y no se afirma la distancia a una persona | IA | propuesta | alta | Producto y UX, Problema e impacto |
+| [ADR-160](#adr-160) | «Atrás» en el paso 2 de Reportar vuelve al paso 1 | IA | propuesta | alta | Producto y UX, Problema e impacto |
 
 ---
 
@@ -3774,7 +3774,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ---
 
-## ADR-157
+## ADR-158
 
 ### Enviar otro código reutiliza el contacto y da de baja el vínculo anterior
 
@@ -3804,7 +3804,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ---
 
-## ADR-158
+## ADR-159
 
 ### Con una ubicación imprecisa se dice el margen y no se afirma la distancia a una persona
 
@@ -3834,7 +3834,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ---
 
-## ADR-159
+## ADR-160
 
 ### «Atrás» en el paso 2 de Reportar vuelve al paso 1
 

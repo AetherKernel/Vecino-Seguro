@@ -5,7 +5,7 @@ const MARCA = "vsPasoReporte";
 
 export type AlVolverAtras = "al_paso_1" | "empezar_de_nuevo" | "quedarse" | null;
 
-/** Qué hace el «Atrás» del teléfono según en qué paso de Reportar se está (ADR-159). */
+/** Qué hace el «Atrás» del teléfono según en qué paso de Reportar se está (ADR-160). */
 export function alVolverAtras(paso: PasoReporte, publicado: boolean): AlVolverAtras {
   if (paso === "detalle") return "al_paso_1";
   if (paso === "enviando") return "quedarse";

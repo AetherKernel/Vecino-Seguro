@@ -216,7 +216,7 @@ export function FlujoReporte() {
     void pedirUbicacion();
   };
 
-  // «Atrás» del teléfono en el paso 2 vuelve al paso 1 sin perder el texto ni la foto (ADR-159).
+  // «Atrás» del teléfono en el paso 2 vuelve al paso 1 sin perder el texto ni la foto (ADR-160).
   const atras = useRef<AtrasDeReporte | null>(null);
   const alNavegar = useRef<(hacia: "atras" | "adelante") => void>(() => {});
   useEffect(() => {

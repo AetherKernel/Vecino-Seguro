@@ -66,7 +66,7 @@ function DetalleDeAviso({ aviso }: { aviso: AvisoCercania }) {
         {margen ? "" : ` ${distanciaAproximada(aviso.distanciaM)}`} · {aviso.zonaNombre} ·{" "}
         {tiempoRelativo(aviso.creadoEn)}
       </p>
-      {/* Con un margen amplio, «a 60 m» sería falso (ADR-158). */}
+      {/* Con un margen amplio, «a 60 m» sería falso (ADR-159). */}
       {margen ? (
         <p className="mt-1 text-base leading-relaxed text-ambar">La ubicación de {aviso.contactoNombre} {margen}.</p>
       ) : null}

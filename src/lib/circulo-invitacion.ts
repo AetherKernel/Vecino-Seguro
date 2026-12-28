@@ -9,7 +9,7 @@ import type { ResultadoCanal } from "./circulo-transporte";
 import type { InvitacionCirculo } from "./circulo-vinculos";
 
 /**
- * Qué se ofrece sobre el código de un contacto (ADR-157). "primero": solo está su teléfono. "ver": el
+ * Qué se ofrece sobre el código de un contacto (ADR-158). "primero": solo está su teléfono. "ver": el
  * código sigue vigente y nadie lo aceptó. "otro": el anterior ya no sirve. null: está compartiendo o
  * puede estar haciéndolo, y un código nuevo lo cortaría.
  */

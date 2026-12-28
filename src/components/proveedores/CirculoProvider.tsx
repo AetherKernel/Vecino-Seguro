@@ -129,7 +129,7 @@ export type { PermisoNotificacion };
 /** "vencida": paso el plazo del codigo. "cortada": ya se habia dejado de compartir con el. */
 export type ResultadoAceptar = "ok" | "vencida" | "cortada";
 
-/** `reemplazaId` solo cuenta al crear una invitación: el contacto que la recibe (ADR-157). */
+/** `reemplazaId` solo cuenta al crear una invitación: el contacto que la recibe (ADR-158). */
 export type NuevoContacto = DatosDeInvitado;
 
 type ContactosSinCuenta = "por_responder" | "ajenos" | null;
@@ -184,7 +184,7 @@ interface EstadoCirculo {
   ) => Promise<
     { canal: "ok" | "no_disponible"; enlace: string; vinculoId: string } | { canal: "fallo" }
   >;
-  /** El enlace que ya se generó para alguien que todavía no lo acepta; null si no sirve (ADR-157). */
+  /** El enlace que ya se generó para alguien que todavía no lo acepta; null si no sirve (ADR-158). */
   codigoVigente: (contactoId: string) => { enlace: string; vinculoId: string } | null;
   /** Acepta una invitacion leida de un QR o enlace: desde ahora TU compartes con esa persona. */
   aceptarInvitacion: (invitacion: InvitacionCirculo, duracionId: string) => ResultadoAceptar;

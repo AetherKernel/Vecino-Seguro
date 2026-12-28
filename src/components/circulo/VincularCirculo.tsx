@@ -76,7 +76,7 @@ function MostrarCodigo({
   para,
   onCerrar,
 }: {
-  /** Contacto del círculo que recibe el código: el primero, otro nuevo o el que ya tiene (ADR-157). */
+  /** Contacto del círculo que recibe el código: el primero, otro nuevo o el que ya tiene (ADR-158). */
   para: ContactoCirculo | null;
   onCerrar: () => void;
 }) {
