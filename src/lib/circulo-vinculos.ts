@@ -187,22 +187,46 @@ export function marcarInservible(
 }
 
 /**
- * La lista de permisos al aceptar un codigo. Sale lo que ya se sabe que no sirve de quien se llama igual (V2-140);
- * nunca uno que funciona: el alias lo puede copiar cualquiera, y un codigo ajeno no debe poder cortar uno bueno.
- * `desconocidos` son los vinculos que el canal dijo no conocer.
+ * La lista de permisos al aceptar un codigo, o null si no se puede aceptar: antes de reemplazar un permiso
+ * se compara la clave, y uno que sirve no se cambia por otro con la misma id y distinta clave (V2-146).
+ * Sale lo que ya se sabe que no sirve de quien se llama igual (V2-140); nunca uno que funciona: el alias lo
+ * puede copiar cualquiera. `desconocidos` son los vinculos que el canal dijo no conocer.
  */
 export function permisosTrasAceptar(
   lista: readonly OtorgamientoCirculo[],
   nuevo: OtorgamientoCirculo,
   desconocidos: ReadonlySet<string>,
-): OtorgamientoCirculo[] {
+): OtorgamientoCirculo[] | null {
   const noSirve = (o: OtorgamientoCirculo) => o.inservible !== undefined || desconocidos.has(o.vinculoId);
+  if (lista.some((o) => o.vinculoId === nuevo.vinculoId && o.clave !== nuevo.clave && !noSirve(o))) return null;
   return [
     nuevo,
     ...lista.filter(
       (o) => o.vinculoId !== nuevo.vinculoId && !(o.aliasObservador === nuevo.aliasObservador && noSirve(o)),
     ),
   ];
+}
+
+/** Si ya comparte, y funciona, con otro que se llama igual que quien manda el codigo (V2-147). */
+export const comparteConOtroDeEseNombre = (
+  lista: readonly OtorgamientoCirculo[],
+  invitacion: Pick<InvitacionCirculo, "id" | "alias">,
+  ahora: number,
+): boolean =>
+  lista.some(
+    (o) =>
+      o.vinculoId !== invitacion.id &&
+      o.aliasObservador === invitacion.alias &&
+      o.inservible === undefined &&
+      vigenciaDe(o, ahora) === "activo",
+  );
+
+/** Los nombres que salen en mas de un renglon: ahi hace falta otro dato para distinguirlos (V2-147). */
+export function nombresRepetidos(lista: readonly OtorgamientoCirculo[]): ReadonlySet<string> {
+  const vistos = new Set<string>();
+  const repetidos = new Set<string>();
+  for (const { aliasObservador } of lista) (vistos.has(aliasObservador) ? repetidos : vistos).add(aliasObservador);
+  return repetidos;
 }
 
 export type VigenciaOtorgamiento = "activo" | "expirado" | "revocado";
