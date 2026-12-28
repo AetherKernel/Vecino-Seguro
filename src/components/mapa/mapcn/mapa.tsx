@@ -45,6 +45,7 @@ import {
   SUMAS_DE_GRUPO,
   type ImagenMarca,
 } from "@/lib/mapa/marcas";
+import { ANCHO_NOMBRE, corrimientos, LETRA_DISTRITOS } from "@/lib/mapa/nombres";
 import { velocidadDeRueda } from "@/lib/mapa/rueda";
 import { masCercano } from "@/lib/mapa/toque";
 import type { PaletaMapa } from "@/lib/mapa/paleta";
@@ -708,25 +709,6 @@ export function CapaAgrupada({
 
 const FUENTE_DISTRITOS = "vs-distritos";
 const CAPA_DISTRITOS = "vs-distritos-nombres";
-/**
- * Dónde probar cada nombre si un grupo ocupa su sitio, en orden y en `em`: `top` lo baja y `bottom` lo sube. A los
- * lados no: el nombre es ancho y acabaría sobre el distrito vecino. De lejos los distritos están muy juntos y se
- * corre menos; si no cabe, no sale hasta acercar el mapa (ADR-161).
- */
-const CERCA: MapLibreGL.VariableAnchorOffsetCollectionSpecification = [
-  "center", [0, 0],
-  "top", [0, 0.4],
-  "bottom", [0, -0.4],
-  "top", [0, 1.2],
-  "bottom", [0, -1.2],
-];
-const CORRIMIENTOS: MapLibreGL.ExpressionSpecification = [
-  "step",
-  ["zoom"],
-  ["literal", CERCA],
-  11,
-  ["literal", [...CERCA, "top", [0, 2.2], "bottom", [0, -2.2]]],
-];
 
 /**
  * Nombres de los distritos de Lima y Callao para la vista general (ADR-119). Las teselas del
@@ -750,6 +732,7 @@ export function CapaDistritos({
   useEffect(() => {
     if (!mapa || !listo) return;
     const { distritos: d, texto: t, halo: h } = inicial.current;
+    const { desde, hasta } = LETRA_DISTRITOS;
     mapa.addSource(FUENTE_DISTRITOS, { type: "geojson", data: d });
     mapa.addLayer({
       id: CAPA_DISTRITOS,
@@ -760,10 +743,10 @@ export function CapaDistritos({
       layout: {
         "text-field": ["get", "nombre"],
         "text-font": ["Noto Sans Bold"],
-        "text-size": ["interpolate", ["linear"], ["zoom"], 9, 11, 12, 14],
+        "text-size": ["interpolate", ["linear"], ["zoom"], ...[desde, hasta].flatMap((l) => [l.zoom, l.px])],
         "text-padding": 4,
-        "text-max-width": 7,
-        "text-variable-anchor-offset": CORRIMIENTOS,
+        "text-max-width": ANCHO_NOMBRE,
+        "text-variable-anchor-offset": corrimientos(),
       },
       paint: { "text-color": t, "text-halo-color": h, "text-halo-width": 2 },
     });

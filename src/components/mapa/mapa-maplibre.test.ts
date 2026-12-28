@@ -189,11 +189,9 @@ describe("mapa MapLibre", () => {
     expect(grupos).toContain('"text-allow-overlap": true');
     // Los avisos sueltos, solo mientras los distritos los rotula la app.
     expect(m).toContain('"icon-ignore-placement": ["step", ["zoom"], false, ZOOM_DISTRITOS_DEL_MAPA, true]');
-    // A los lados no: el nombre acabaría sobre el distrito vecino.
-    const cerca = m.slice(m.indexOf("const CERCA"), m.indexOf("function CapaDistritos"));
-    expect(cerca).toContain('"center", [0, 0]');
-    expect(cerca).not.toMatch(/"(left|right)"/);
-    expect(m).toContain('"text-variable-anchor-offset": CORRIMIENTOS');
+    expect(m).toContain('"text-variable-anchor-offset": corrimientos()');
+    // Cuánto se corre cada uno sin parecer del vecino: src/lib/mapa/nombres.test.ts.
+    expect(leer("src/components/mapa/MapaMapLibre.tsx")).toContain("margenDeNombres(lista)");
   });
 
   it("la velocidad de la rueda se decide antes de que MapLibre lea el evento", () => {
