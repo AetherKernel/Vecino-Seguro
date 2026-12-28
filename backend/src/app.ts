@@ -55,7 +55,14 @@ import {
   validarSolicitudPublicar,
   VINCULO_VALIDO,
 } from "./http/validacion";
-import { ReporteRepetido, type FilaReporte, type NuevoReporte, type Repositorio, type SobreGuardado } from "./puertos";
+import {
+  ReporteRepetido,
+  type FilaReporte,
+  type NuevoReporte,
+  type ReporteInsertado,
+  type Repositorio,
+  type SobreGuardado,
+} from "./puertos";
 
 /**
  * API de Vecino Seguro (ADR-105): la capa HTTP del backend.
@@ -431,22 +438,14 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
       evidenciaCid: solicitud.evidencia?.cid ?? null,
       evidenciaBytes: solicitud.evidencia?.bytes ?? null,
     };
-    let nuevo: FilaReporte;
-    try {
-      nuevo = await repo.insertarReporte(aGuardar, t);
-    } catch (error) {
-      if (!(error instanceof ReporteRepetido)) throw error;
-      // El mismo envio llego dos veces a la vez y el otro entro primero.
-      return c.json(yaPublicado(error.publicado, sesion), 200);
-    }
-
     // Corroboracion automatica (ADR-014): coincidir en el espacio y el minuto con otros
     // vecinos es la senal de presencia. Es mutua, como en la politica: el reporte nuevo
     // confirma a los previos cercanos (su autor es el corroborador) y esos autores
-    // confirman al nuevo, que es lo que le da la recompensa completa.
-    const corroboro: string[] = [];
-    for (const previo of previos) {
-      const coincide =
+    // confirman al nuevo. Se guarda junto con el aviso, en una sola escritura (ADR-161).
+    // Un aviso en revision ni se confirma ni confirma (pero si cuenta para los limites).
+    const coinciden = previos.filter(
+      (previo) =>
+        !previo.oculto &&
         buscarCorroboraciones({
           autorDireccion: sesion.direccion,
           zonaId,
@@ -454,20 +453,26 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
           coordenada,
           ahora: t,
           reportesPrevios: [aEvaluable(previo)],
-        }).length > 0;
-      // Un aviso en revision ni se confirma ni confirma (pero si cuenta para los limites).
-      if (!coincide || previo.oculto) continue;
+        }).length > 0,
+    );
 
-      const sobrePrevio = await repo.agregarCorroboracion(previo.id, sesion.direccion, t);
-      if (sobrePrevio?.insertada) corroboro.push(previo.id);
-      await repo.agregarCorroboracion(nuevo.id, previo.autorDireccion, t);
+    let nuevo: ReporteInsertado;
+    try {
+      nuevo = await repo.insertarReporte(
+        aGuardar,
+        t,
+        coinciden.map((previo) => previo.id),
+      );
+    } catch (error) {
+      if (!(error instanceof ReporteRepetido)) throw error;
+      // El mismo envio llego dos veces a la vez y el otro entro primero.
+      return c.json(yaPublicado(error.publicado, sesion), 200);
     }
 
-    const final = corroboro.length > 0 ? ((await repo.obtenerReporte(nuevo.id)) ?? nuevo) : nuevo;
     const cuerpo: RespuestaPublicarReporte = {
       ok: true,
-      reporte: aReportePublico(final, sesion.direccion),
-      corroboro,
+      reporte: aReportePublico(nuevo, sesion.direccion),
+      corroboro: nuevo.corroboro,
     };
     return c.json(cuerpo, 201);
   });

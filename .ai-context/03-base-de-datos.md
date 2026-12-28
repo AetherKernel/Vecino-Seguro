@@ -1,6 +1,6 @@
 # 03 · Base de datos
 
-> Actualizado: 2026-12-27
+> Actualizado: 2026-12-28
 
 ## Motor y migraciones
 
@@ -35,7 +35,9 @@ Pruebas de integración: con `DATABASE_URL_PRUEBAS` (local y CI) o, contra una r
 
 `compromiso = SHA-256(sal‖contenido)` y `hashEntrada = SHA-256(hashAnterior‖tipo‖compromiso‖registradoEn)`, con campos
 de largo fijo; la primera entrada usa 0x y 64 ceros. Codificación exacta y verificador: `backend/src/db/registro.ts`.
-Borrar un reporte o una cuenta elimina filas y sales y anexa una sola entrada `supresion`.
+Borrar un reporte o una cuenta elimina filas y sales y anexa una sola entrada `supresion`. Las escrituras del registro van
+de una en una (candado de transacción), también entre instancias: un aviso y todas sus confirmaciones automáticas entran
+juntos (ADR-161).
 
 ## Fuera de la base
 

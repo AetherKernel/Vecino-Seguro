@@ -13,6 +13,7 @@ import type {
   EstadoBuzon,
   FilaReporte,
   NuevoReporte,
+  ReporteInsertado,
   Repositorio,
   ResultadoCorroboracionGuardada,
   ResultadoCuota,
@@ -106,7 +107,11 @@ export class RepositorioMemoria implements Repositorio {
     return [...this.reportes.values()].filter((g) => g.fila.creadoEn >= desde).map((g) => this.aFila(g));
   }
 
-  async insertarReporte(nuevo: NuevoReporte, ahora: number): Promise<FilaReporte> {
+  async insertarReporte(
+    nuevo: NuevoReporte,
+    ahora: number,
+    coinciden: readonly string[] = [],
+  ): Promise<ReporteInsertado> {
     // Igual que el CHECK de la base (migracion 0006): nunca se guarda una coordenada sin redondear.
     if (!estaRedondeada(nuevo.coordenada)) throw new Error("check: la coordenada llego sin redondear (ADR-115)");
     // Sin `await` entre mirar y guardar: hace de candado.
@@ -116,7 +121,14 @@ export class RepositorioMemoria implements Repositorio {
     const reciboRegistro = this.encadenar("reporte", sha256(`${sal}|${nuevo.contentHash}`), ahora);
     const guardado: Guardado = { fila: { ...nuevo, corroboradores: [], oculto: false }, sal, reciboRegistro };
     this.reportes.set(nuevo.id, guardado);
-    return this.aFila(guardado);
+    const corroboro: string[] = [];
+    for (const id of new Set(coinciden)) {
+      const previo = this.reportes.get(id);
+      if (!previo || previo.fila.oculto) continue;
+      if (this.corroborar(id, nuevo.autorDireccion, ahora)?.insertada) corroboro.push(id);
+      this.corroborar(nuevo.id, previo.fila.autorDireccion, ahora);
+    }
+    return { ...this.aFila(guardado), corroboro };
   }
 
   async agregarCorroboracion(
@@ -124,6 +136,10 @@ export class RepositorioMemoria implements Repositorio {
     corroborador: string,
     ahora: number,
   ): Promise<ResultadoCorroboracionGuardada | null> {
+    return this.corroborar(reporteId, corroborador, ahora);
+  }
+
+  private corroborar(reporteId: string, corroborador: string, ahora: number): ResultadoCorroboracionGuardada | null {
     const g = this.reportes.get(reporteId);
     if (!g) return null;
     const existe = this.corroboraciones.some(

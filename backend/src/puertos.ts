@@ -114,14 +114,23 @@ export class ReporteRepetido extends Error {
   }
 }
 
+export interface ReporteInsertado extends FilaReporte {
+  /** Ids de los reportes anteriores que este acaba de confirmar. */
+  corroboro: string[];
+}
+
 export interface Repositorio {
   /* Reportes */
   listarReportes(opciones: { desde: number; limite: number }): Promise<FilaReporte[]>;
   obtenerReporte(id: string): Promise<FilaReporte | null>;
   /** Todos los reportes (de cualquier autor) creados desde `desde`: alimenta la politica anti-Sybil. */
   reportesDesde(desde: number): Promise<FilaReporte[]>;
-  /** Lanza `ReporteRepetido` si el id ya esta guardado. */
-  insertarReporte(nuevo: NuevoReporte, ahora: number): Promise<FilaReporte>;
+  /**
+   * Guarda el reporte y, en la misma escritura, las confirmaciones mutuas con los reportes `coinciden` (ADR-161): el
+   * autor nuevo confirma cada uno y sus autores confirman el nuevo. Un reporte borrado u oculto se salta.
+   * Lanza `ReporteRepetido` si el id ya esta guardado.
+   */
+  insertarReporte(nuevo: NuevoReporte, ahora: number, coinciden?: readonly string[]): Promise<ReporteInsertado>;
   agregarCorroboracion(
     reporteId: string,
     corroborador: string,
