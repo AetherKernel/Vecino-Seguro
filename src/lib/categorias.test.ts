@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATEGORIAS, categoriaPorIndice, obtenerCategoria } from "./categorias";
+import { CATEGORIAS, categoriaPorIndice, obtenerCategoria, textoAlElegirCategoria } from "./categorias";
 
 /** La base de datos ya guarda estos indices: no se renombran ni se reordenan. */
 describe("categorias", () => {
@@ -34,5 +34,19 @@ describe("categorias", () => {
         expect(s.length).toBeLessThanOrEqual(280);
       }
     }
+  });
+});
+
+describe("el texto al volver a elegir categoría (V2-120)", () => {
+  const chip = obtenerCategoria("infraestructura").sugerencias[0] ?? "";
+
+  it("la misma categoría conserva también la opción rápida: el reintento sigue siendo el mismo aviso", () => {
+    expect(textoAlElegirCategoria("infraestructura", "infraestructura", chip)).toBe(chip);
+  });
+
+  it("otra categoría borra la opción rápida y respeta lo escrito a mano", () => {
+    expect(textoAlElegirCategoria("infraestructura", "actividad_sospechosa", chip)).toBe("");
+    expect(textoAlElegirCategoria("infraestructura", "actividad_sospechosa", "Vi algo raro")).toBe("Vi algo raro");
+    expect(textoAlElegirCategoria(null, "infraestructura", chip)).toBe(chip);
   });
 });

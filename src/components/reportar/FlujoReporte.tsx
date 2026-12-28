@@ -31,7 +31,7 @@ import {
   suscribirBorrador,
   type BorradorReporte,
 } from "@/lib/borrador-reporte";
-import { CATEGORIAS, esIdCategoria, obtenerCategoria, tinte } from "@/lib/categorias";
+import { CATEGORIAS, esIdCategoria, obtenerCategoria, textoAlElegirCategoria, tinte } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import { irAlPaso, TEXTO_ETAPA, type EtapaFlujo, type ResultadoFlujo } from "@/lib/flujo-reporte";
 import { formatearCoordenada } from "@/lib/geo";
@@ -368,12 +368,8 @@ export function FlujoReporte() {
             style={{ borderRadius: radio }}
             type="button"
             onClick={() => {
-              // Si lo escrito venia de un chip de la categoria anterior, se limpia: si no,
-              // "Robo en curso" acabaria publicado como descripcion de un poste sin luz.
-              // Lo que la persona escribio a mano se respeta.
-              const eraDeUnChip =
-                categoria !== null && obtenerCategoria(categoria).sugerencias.includes(descripcion);
-              anotar({ categoria: c.id, ...(eraDeUnChip ? { descripcion: "" } : {}) });
+              const queda = textoAlElegirCategoria(categoria, c.id, descripcion);
+              anotar({ categoria: c.id, ...(queda === descripcion ? {} : { descripcion: queda }) });
               setPaso("detalle");
             }}
             className="tarjeta flex w-full flex-wrap items-start gap-3.5 p-4 text-left transition motion-safe:active:scale-[0.99]"
