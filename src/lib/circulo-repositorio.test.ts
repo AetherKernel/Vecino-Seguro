@@ -2,11 +2,14 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   alCambiarEnOtraPestana,
+  borrarPuntosInventados,
+  cargarContactos,
   cargarOtorgamientos,
   cortadoEnOtraPestana,
   guardarOtorgamientos,
   limpiarCirculo,
 } from "./circulo-repositorio";
+import type { ContactoCirculo } from "./circulo";
 import type { OtorgamientoCirculo } from "./circulo-vinculos";
 
 const otorgamiento = (vinculoId: string, clave: string): OtorgamientoCirculo => ({
@@ -32,6 +35,63 @@ describe("permisos del Círculo guardados en el teléfono", () => {
     const bueno = otorgamiento("bueno", "MTIzNDU2Nzg5MDEyMzQ1Ng");
     guardarOtorgamientos([bueno, otorgamiento("malo", "Y29ydGE")]);
     expect(cargarOtorgamientos()).toEqual([bueno]);
+  });
+});
+
+describe("puntos inventados guardados por la versión anterior", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const CLAVE_GUARDADA = "vecino-seguro:circulo:v1";
+  const rosa: ContactoCirculo = {
+    id: "c-abc",
+    nombre: "Rosa",
+    telefono: "+51 987 654 321",
+    relacion: "Madre",
+    alias: "sin vincular",
+    compartiendo: true,
+    coordenada: { lat: -12.05, lng: -77.03 },
+    actualizadoEn: 5,
+    radioAvisoM: 1000,
+  };
+
+  function almacen() {
+    const guardado = new Map<string, string>();
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (k: string) => guardado.get(k) ?? null,
+        setItem: (k: string, v: string) => void guardado.set(k, v),
+      },
+    });
+    return guardado;
+  }
+
+  it("se quitan de lo guardado y el contacto se queda", () => {
+    const guardado = almacen();
+    guardado.set(CLAVE_GUARDADA, JSON.stringify([rosa]));
+    const limpia = { ...rosa, compartiendo: false, coordenada: null, actualizadoEn: 0 };
+    expect(cargarContactos()).toEqual([limpia]);
+    borrarPuntosInventados();
+    expect(JSON.parse(guardado.get(CLAVE_GUARDADA) ?? "null")).toEqual([limpia]);
+  });
+
+  it("sin nada guardado no se escribe una lista vacía", () => {
+    const guardado = almacen();
+    borrarPuntosInventados();
+    expect(guardado.has(CLAVE_GUARDADA)).toBe(false);
+  });
+});
+
+describe("el Círculo no inventa la ubicación de nadie", () => {
+  const leerFuente = (ruta: string) => readFileSync(new URL(ruta, import.meta.url), "utf8");
+
+  it("el interruptor es solo de los contactos de demostración", () => {
+    const panel = leerFuente("../components/circulo/PanelCirculo.tsx");
+    expect(panel).toContain('{contacto.origen === "demo" ? (');
+    expect(panel).toContain("{TEXTO_SOLO_TELEFONO}");
+    const proveedor = leerFuente("../components/proveedores/CirculoProvider.tsx");
+    expect(proveedor).toContain('if (c.id !== id || c.origen !== "demo") return c;');
+    expect(proveedor).toContain("avisosParaElTelefono(nuevos, contactos)");
+    expect(proveedor).toContain("borrarPuntosInventados();");
   });
 });
 

@@ -11,9 +11,8 @@ import type { Coordenada, IdCategoria, Reporte } from "./tipos";
  * Es una funcionalidad exploratoria: vive en una rama aparte y no esta en el alcance
  * del MVP del 12 de agosto.
  *
- * Lo que si es real aqui: la geometria, las reglas de frescura y la deduplicacion de
- * avisos son funciones puras con tests. Lo simulado es el transporte — hoy la ubicacion
- * del contacto se mueve localmente; en la version real llegaria desde su dispositivo.
+ * La posicion llega cifrada desde el telefono del contacto (ADR-046). La inventada queda solo para los
+ * contactos de demostracion y nunca manda notificaciones.
  */
 
 /** Pasado este tiempo sin recibir posicion, se considera que no hay senal. */
@@ -59,6 +58,21 @@ export interface ContactoCirculo {
 
 export type EstadoContacto = "sin_compartir" | "sin_senal" | "en_linea";
 
+/** Solo tiene ubicación quien la envía por un vínculo, o un contacto de demostración (ADR-046). */
+export const puedeTenerUbicacion = (contacto: Pick<ContactoCirculo, "origen">): boolean =>
+  contacto.origen === "vinculo" || contacto.origen === "demo";
+
+/**
+ * Antes se inventaba un punto al encender «Comparte su ubicación» en un contacto agregado a mano, y
+ * quedaba guardado. Se quita el punto y el contacto se queda (ADR-046).
+ */
+export const sinPuntoInventado = (contacto: ContactoCirculo): ContactoCirculo =>
+  puedeTenerUbicacion(contacto) || (!contacto.compartiendo && !contacto.coordenada)
+    ? contacto
+    : { ...contacto, compartiendo: false, coordenada: null, actualizadoEn: 0 };
+
+export const TEXTO_SOLO_TELEFONO = "Solo guardaste su teléfono. La app no sabe dónde está.";
+
 export interface AvisoCercania {
   /** Clave estable contacto+reporte: evita avisar dos veces por lo mismo. */
   clave: string;
@@ -74,7 +88,9 @@ export interface AvisoCercania {
 }
 
 export function estadoDeContacto(contacto: ContactoCirculo, ahora: number): EstadoContacto {
-  if (!contacto.compartiendo || !contacto.coordenada) return "sin_compartir";
+  if (!puedeTenerUbicacion(contacto) || !contacto.compartiendo || !contacto.coordenada) {
+    return "sin_compartir";
+  }
   if (ahora - contacto.actualizadoEn > FRESCURA_UBICACION_MS) return "sin_senal";
   return "en_linea";
 }
@@ -141,6 +157,13 @@ export function evaluarAvisos(
   // Lo mas cercano primero: es lo que mas urge mirar.
   return avisos.sort((a, b) => a.distanciaM - b.distanciaM);
 }
+
+/** Los avisos que además suenan en el teléfono: nunca los que salen de una posición inventada. */
+export const avisosParaElTelefono = (
+  avisos: readonly AvisoCercania[],
+  contactos: readonly ContactoCirculo[],
+): AvisoCercania[] =>
+  avisos.filter((a) => contactos.some((c) => c.id === a.contactoId && c.origen === "vinculo"));
 
 /** Reporte mas cercano a un contacto, para mostrar su situacion aunque no haya aviso nuevo. */
 export function reporteMasCercano(

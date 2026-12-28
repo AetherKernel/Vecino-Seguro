@@ -23,6 +23,7 @@ import { obtenerCategoria } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import {
   RADIO_AVISO_POR_DEFECTO_M,
+  avisosParaElTelefono,
   evaluarAvisos,
   perdioFrescura,
   type AvisoCercania,
@@ -34,6 +35,7 @@ import { crearCortes, type CortePendiente } from "@/lib/circulo-corte";
 import {
   BASES_DEMO,
   alCambiarEnOtraPestana,
+  borrarPuntosInventados,
   cargarAvisados,
   cargarContactos,
   cargarOtorgamientos,
@@ -177,6 +179,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     }
 
     const ahora = Date.now();
+    borrarPuntosInventados();
     const guardados = cargarContactos();
     // Sin datos de demo (ADR-040) el circulo arranca vacio: los contactos los agrega
     // la persona. En una prueba real, contactos inventados solo confunden los avisos.
@@ -189,7 +192,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     if (CONFIG.datosDemo) {
       for (const { id, base } of BASES_DEMO) registrarBase(id, base);
     }
-    // Un contacto agregado a mano conserva su ultima posicion como punto base.
+    // Un contacto de demo conserva su ultima posicion como punto base.
     for (const c of iniciales) {
       if (!bases.current.has(c.id) && c.coordenada) registrarBase(c.id, c.coordenada);
     }
@@ -411,7 +414,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     guardarAvisados(avisados.current);
     setAvisos((previos) => [...nuevos, ...previos].slice(0, 20));
 
-    for (const aviso of nuevos) {
+    for (const aviso of avisosParaElTelefono(nuevos, contactos)) {
       const categoria = obtenerCategoria(aviso.categoria);
       void mostrarNotificacion(`Reporte cerca de ${aviso.contactoNombre}`, {
         body: `${categoria.nombre} a ${aviso.distanciaM} m · ${aviso.zonaNombre}`,
@@ -430,30 +433,23 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
   const agregarContacto = useCallback<EstadoCirculo["agregarContacto"]>(
     (datos) => {
       const id = `c-${Date.now().toString(36)}`;
-      // El punto base se dispersa de forma determinista para que dos contactos
-      // nuevos no queden exactamente encima uno del otro en el mapa.
-      const semilla = semillaDeTexto(id);
-      registrarBase(id, {
-        lat: CENTRO_LIMA.lat + (semilla - 0.5) * 0.08,
-        lng: CENTRO_LIMA.lng + (semilla - 0.5) * 0.06,
-      });
-
       const nuevo: ContactoCirculo = {
         id,
         nombre: datos.nombre.trim(),
         telefono: datos.telefono.trim(),
         relacion: datos.relacion.trim() || "Contacto",
         alias: "sin vincular",
-        // Compartir es decision del contacto, no tuya: nace como invitacion pendiente.
+        // Solo nombre y telefono: sin un vinculo no hay ubicacion.
         compartiendo: false,
         coordenada: null,
         actualizadoEn: 0,
         radioAvisoM: datos.radioAvisoM || RADIO_AVISO_POR_DEFECTO_M,
+        origen: "manual",
       };
 
       persistir([...contactos, nuevo]);
     },
-    [contactos, persistir, registrarBase],
+    [contactos, persistir],
   );
 
   const eliminarContacto = useCallback<EstadoCirculo["eliminarContacto"]>(
@@ -469,7 +465,8 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       const ahora = Date.now();
       persistir(
         contactos.map((c) => {
-          if (c.id !== id) return c;
+          // El interruptor es solo de los contactos de demo: a una persona no se le inventa un punto.
+          if (c.id !== id || c.origen !== "demo") return c;
           const activando = !c.compartiendo;
           if (!activando) return { ...c, compartiendo: false };
 
