@@ -1,4 +1,4 @@
-import { CIRCULO_API } from "./api/contrato";
+import { CIRCULO_API, MOTIVOS_VINCULO_INUTIL, type MotivoVinculoInutil } from "./api/contrato";
 import { esClaveDeCirculo } from "./circulo-cifrado";
 import { aBase64url, desdeBase64url } from "./codificacion";
 import type { Coordenada } from "./tipos";
@@ -168,6 +168,41 @@ export interface OtorgamientoCirculo {
   /** null = indefinido: hasta que la persona lo revoque. */
   expiraEn: number | null;
   revocadoEn: number | null;
+  /** El canal ya no admite envios con este permiso, y por que (ADR-162). No se vuelve a intentar. */
+  inservible?: MotivoVinculoInutil;
+}
+
+export const esMotivoInutil = (resultado: string): resultado is MotivoVinculoInutil =>
+  (MOTIVOS_VINCULO_INUTIL as readonly string[]).includes(resultado);
+
+/** Anota el rechazo en el permiso con el que se envio; si el codigo se volvio a aceptar, ya es otro. */
+export function marcarInservible(
+  lista: readonly OtorgamientoCirculo[],
+  enviado: Pick<OtorgamientoCirculo, "vinculoId" | "otorgadoEn">,
+  motivo: MotivoVinculoInutil,
+): OtorgamientoCirculo[] {
+  return lista.map((o) =>
+    o.vinculoId === enviado.vinculoId && o.otorgadoEn === enviado.otorgadoEn ? { ...o, inservible: motivo } : o,
+  );
+}
+
+/**
+ * La lista de permisos al aceptar un codigo. Sale lo que ya se sabe que no sirve de quien se llama igual (V2-140);
+ * nunca uno que funciona: el alias lo puede copiar cualquiera, y un codigo ajeno no debe poder cortar uno bueno.
+ * `desconocidos` son los vinculos que el canal dijo no conocer.
+ */
+export function permisosTrasAceptar(
+  lista: readonly OtorgamientoCirculo[],
+  nuevo: OtorgamientoCirculo,
+  desconocidos: ReadonlySet<string>,
+): OtorgamientoCirculo[] {
+  const noSirve = (o: OtorgamientoCirculo) => o.inservible !== undefined || desconocidos.has(o.vinculoId);
+  return [
+    nuevo,
+    ...lista.filter(
+      (o) => o.vinculoId !== nuevo.vinculoId && !(o.aliasObservador === nuevo.aliasObservador && noSirve(o)),
+    ),
+  ];
 }
 
 export type VigenciaOtorgamiento = "activo" | "expirado" | "revocado";

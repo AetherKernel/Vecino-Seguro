@@ -88,6 +88,27 @@ describe("canal del circulo", () => {
     }
   });
 
+  it.each([
+    ["invitacion_vencida", 410],
+    ["token_invalido", 403],
+    ["revocado", 403],
+  ] as const)("reconoce el vínculo que ya no sirve: %s (ADR-162)", async (motivo, status) => {
+    conRespuesta({ ok: false, codigo: "prohibido", mensaje: "x", proximoPermitidoEn: null, motivo }, status);
+    expect(await publicarSobre("v1", CLAVE, sobre, 300)).toBe(motivo);
+  });
+
+  it.each([
+    ["un 403 sin motivo, de un servidor anterior o de un intermediario", { codigo: "prohibido" }, 403],
+    ["un 410 que no es del canal", {}, 410],
+    ["la sesión vencida", { codigo: "no_autenticado" }, 401],
+    ["demasiadas escrituras", { codigo: "limite_tasa" }, 429],
+    ["el servidor ocupado", { codigo: "servicio_ocupado" }, 503],
+    ["un motivo en un error que se puede reintentar", { motivo: "revocado" }, 500],
+  ])("se sigue reintentando con %s", async (_caso, cuerpo, status) => {
+    conRespuesta(cuerpo, status);
+    expect(await publicarSobre("v1", CLAVE, sobre, 300)).toBe("fallo");
+  });
+
   it("lee el sobre y si el vinculo fue revocado", async () => {
     conRespuesta({ ok: true, sobre: null, revocado: true, efimero: false });
     expect(await leerSobre("v1")).toEqual({ sobre: null, revocado: true });

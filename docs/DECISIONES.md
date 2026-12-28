@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**116 decisiones registradas · 66 esperan validacion humana**
+**117 decisiones registradas · 67 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -76,6 +76,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-154 | Los filtros del Mapa van en una sola fila, con la fecha en un botón | José: ya aprobaste la fila única con la fecha en un botón. Falta que la pruebes en un teléfono real y decidas si se nota que hay más tipos hacia la derecha. Siguen sin decidir los créditos plegables, que son lo que falta para la meta a 320×568, y dejar un solo control de ubicación, que a 360×640 daría 58 % también antes de ubicarse. |
 | ADR-155 | Leer se cuenta por persona y no por dirección de internet; avisos y sismos salen de la memoria | José: decidir si 30 publicaciones por minuto por dirección alcanza cuando muchos vecinos la comparten. No se subió porque ese tope frena avisos falsos. Al abrir al público, mirar cuántas respuestas 429 salen y en qué rutas. |
 | ADR-159 | Con una ubicación imprecisa se dice el margen y no se afirma la distancia a una persona | José: revisar la frase que se lee antes de aceptar compartir («verá tu ubicación sin redondear, tan precisa como la dé tu teléfono»). La privacidad sigue diciendo «ubicación exacta»; no se tocó. |
+| ADR-162 | El canal dice por qué un código del Círculo ya no sirve y la app deja de insistir | Cambia la respuesta de la API: el servidor y la app deben desplegarse con este campo para que se note. |
 
 ## Indice
 
@@ -197,6 +198,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-159](#adr-159) | Con una ubicación imprecisa se dice el margen y no se afirma la distancia a una persona | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-160](#adr-160) | «Atrás» en el paso 2 de Reportar vuelve al paso 1 | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-161](#adr-161) | Los nombres de distrito esquivan los grupos del Mapa sin salir de su zona | IA | propuesta | alta | Producto y UX |
+| [ADR-162](#adr-162) | El canal dice por qué un código del Círculo ya no sirve y la app deja de insistir | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
 
 ---
 
@@ -3968,3 +3970,36 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Sirve a.** Producto y UX
 
 **Evidencia en el codigo.** `src/lib/mapa/nombres.ts`, `src/lib/mapa/nombres.test.ts`, `src/components/mapa/mapcn/mapa.tsx`, `src/components/mapa/mapa-maplibre.test.ts`
+
+---
+
+## ADR-162
+
+### El canal dice por qué un código del Círculo ya no sirve y la app deja de insistir
+
+`2026-12-28` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Con el código vencido, dado de baja o usado por otro teléfono, quien compartía leía «revisa tu conexión», se reintentaba cada 20 s y al aceptar uno nuevo quedaban dos renglones iguales (V2-140). Dos de los tres casos responden con el mismo 403 «prohibido».
+
+**Alternativas descartadas.**
+
+- *Guiarse por el texto del mensaje* — Es para la persona y puede cambiar sin aviso.
+- *Guiarse por el 403 o el 410* — No distingue los casos, y un intermediario también puede responder 403.
+- *Un código de error nuevo para cada caso* — Una app anterior no los conocería.
+- *Retirar el renglón viejo con solo aceptar otro del mismo alias* — El alias lo puede copiar cualquiera: un código ajeno cortaría uno que funciona.
+
+**Decision.** El error de escritura del buzón agrega «motivo»: invitacion_vencida, token_invalido o revocado. Con uno de ellos el teléfono anota el permiso, deja de enviar con él y lo muestra aparte, con qué pasó y qué hacer. Al aceptar un código salen solo los del mismo alias que ya se sabe que no sirven. Sesión vencida, límites y fallos del servidor se reintentan como antes.
+
+**Consecuencias.**
+
+- Una app anterior ignora el campo. Con un servidor anterior, la app nueva reintenta como antes.
+- Si la persona acepta el código nuevo antes de que un envío descubra que el viejo no sirve, el viejo queda aparte hasta que lo quite.
+- Un buzón que nadie reclamó no se da de baja: si aún no vence, quien aceptó ese código puede escribir en él aunque el otro ya use uno nuevo.
+
+**Costo de revertir.** Bajo: quitar el campo del error y la marca del permiso; lo guardado sigue leyéndose.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/lib/api/contrato.ts`, `backend/src/circulo.test.ts`, `src/lib/circulo-canal.test.ts`, `src/lib/circulo-publicador.test.ts`, `src/lib/circulo-vinculos.test.ts`
+
+> **Necesita decision humana:** Cambia la respuesta de la API: el servidor y la app deben desplegarse con este campo para que se note.

@@ -33,6 +33,7 @@
 - Un código del Círculo con una clave que no mide 16 bytes se rechaza al leerlo (`esClaveDeCirculo`): con ella no saldría ninguna posición.
 - Solo tienen ubicación los contactos vinculados y los de demostración (`puedeTenerUbicacion`, ADR-156). Uno agregado a mano ofrece enviarle un código, que lo convierte en vinculado; el punto inventado que hubiera guardado se quita al leer (`sinPuntoInventado`). Los avisos de demostración no mandan notificaciones.
 - A un contacto que ya está se le puede ver el código vigente o enviar otro sin duplicarlo (`accionDeCodigo`, `registrarCodigoNuevo`, ADR-158); el vínculo anterior se revoca al quedar registrado el nuevo.
+- Un código que el canal ya no admite (vencido, dado de baja o usado por otro teléfono) se muestra aparte y no se reintenta (`inservible`, ADR-162). Al aceptar otro salen solo los del mismo alias que ya se sabe que no sirven (`permisosTrasAceptar`).
 - Con un margen de más de 500 m no se afirma la distancia a una persona: se dice «puede fallar por unos X» (`fraseDeMargen`, ADR-159). Hospitales dice antes de las distancias el margen y si el punto es el último conocido.
 - «Usar mi ubicación» de Inicio se cierra con la primera respuesta del GPS, con un fallo o al elegir de la lista (`respuestaDelGps`): una lectura tardía no cambia el distrito.
 - «Atrás» en el paso 2 de Reportar vuelve al paso 1 con lo escrito (`src/lib/atras-reporte.ts`, ADR-160).

@@ -52,13 +52,12 @@ export function quienInterviene(modoApi: boolean): readonly string[] {
 
 /**
  * Lo que dice la confirmación de «Borrar mi cuenta» antes del último toque. Según el modo: sin
- * backend no hay nada en un servidor, y en los dos nombra el Círculo y el alias, que se borran
- * del teléfono (V2-031).
+ * backend no hay nada en un servidor, y en los dos nombra lo que se borra del teléfono (V2-031, V2-126).
  */
 export function textoConfirmarBorrado(modoApi: boolean): string {
   return modoApi
-    ? "Se borran tus avisos, tus confirmaciones, las denuncias que hiciste sobre avisos de otros y lo que aceptaste; y de este teléfono, tu Círculo y tu alias. No se pueden recuperar. Tu cuenta de Google no se toca."
-    : "Se borran tus avisos, tus confirmaciones, tu Círculo, tu alias y lo que la app recuerda en este teléfono. No se pueden recuperar. Tu cuenta de Google no se toca.";
+    ? "Se borran tus avisos, tus confirmaciones, las denuncias que hiciste sobre avisos de otros y lo que aceptaste; y de este teléfono, tu Círculo, tu alias, tu distrito, los estilos que creaste y lo demás que la app recuerda. No se pueden recuperar. Tu cuenta de Google no se toca."
+    : "Se borran tus avisos, tus confirmaciones, tu Círculo, tu alias, tu distrito, los estilos que creaste y lo demás que la app recuerda en este teléfono. No se pueden recuperar. Tu cuenta de Google no se toca.";
 }
 
 /**

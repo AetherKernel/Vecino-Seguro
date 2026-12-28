@@ -169,9 +169,10 @@ describe("vínculos creados en la versión anterior", () => {
     }
   });
 
-  it("solo confirman el corte el «ok» y el vínculo desconocido sin envíos perdidos; un 404 sin backend, no", () => {
+  it("solo confirman el corte el «ok», un buzón de otro teléfono y el vínculo desconocido sin envíos perdidos", () => {
+    // Un 404 sin backend y los demás fallos no confirman nada.
     expect(leer("../components/proveedores/CirculoProvider.tsx")).toContain(
-      'return resultado === "ok" || (resultado === "sin_vinculo" && !dudoso);',
+      'return resultado === "ok" || resultado === "token_invalido" || (resultado === "sin_vinculo" && !dudoso);',
     );
   });
 });

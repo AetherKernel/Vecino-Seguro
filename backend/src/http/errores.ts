@@ -1,4 +1,4 @@
-import type { CodigoErrorApi, ErrorApi } from "../../../src/lib/api/contrato";
+import type { CodigoErrorApi, ErrorApi, MotivoVinculoInutil } from "../../../src/lib/api/contrato";
 
 /** Status HTTP de cada codigo del contrato. */
 export const STATUS_POR_CODIGO: Record<CodigoErrorApi, number> = {
@@ -43,6 +43,8 @@ export interface OpcionesError {
   /** Sobrescribe el status por defecto del codigo (413, 415...). */
   status?: number;
   proximoPermitidoEn?: number | null;
+  /** Solo en el buzon del circulo (ADR-162): se agrega a la respuesta. */
+  motivo?: MotivoVinculoInutil;
 }
 
 /** Se lanza desde cualquier capa; `app.onError` la convierte en un `ErrorApi`. */
@@ -50,12 +52,14 @@ export class ErrorHttp extends Error {
   readonly status: number;
   readonly codigo: CodigoErrorApi;
   readonly proximoPermitidoEn: number | null;
+  readonly motivo: MotivoVinculoInutil | undefined;
 
   constructor(codigo: CodigoErrorApi, mensaje: string, opciones: OpcionesError = {}) {
     super(mensaje);
     this.codigo = codigo;
     this.status = opciones.status ?? STATUS_POR_CODIGO[codigo];
     this.proximoPermitidoEn = opciones.proximoPermitidoEn ?? null;
+    this.motivo = opciones.motivo;
   }
 
   /**
@@ -68,6 +72,7 @@ export class ErrorHttp extends Error {
       codigo: this.codigo,
       mensaje: this.message,
       proximoPermitidoEn: this.proximoPermitidoEn,
+      ...(this.motivo ? { motivo: this.motivo } : {}),
     };
     return legacy ? { ...base, error: this.message } : base;
   }
