@@ -181,6 +181,26 @@ describe("mapa MapLibre", () => {
     expect(leer("src/components/mapa/MapaReportes.tsx")).toContain("fijarEncuadre(previo,");
   });
 
+  it("los nombres esquivan los grupos, y un grupo nunca se esconde por un nombre (ADR-161)", () => {
+    const m = codigo("src/components/mapa/mapcn/mapa.tsx");
+    const grupos = m.slice(m.indexOf("id: `${juego}-grupos`"), m.indexOf("id: `${juego}-puntos`"));
+    expect(grupos).toContain('"icon-ignore-placement": false');
+    expect(grupos).toContain('"icon-allow-overlap": true');
+    expect(grupos).toContain('"text-allow-overlap": true');
+    // Los avisos sueltos, solo mientras los distritos los rotula la app.
+    expect(m).toContain('"icon-ignore-placement": ["step", ["zoom"], false, ZOOM_DISTRITOS_DEL_MAPA, true]');
+    // A los lados no: el nombre acabaría sobre el distrito vecino.
+    const cerca = m.slice(m.indexOf("const CERCA"), m.indexOf("function CapaDistritos"));
+    expect(cerca).toContain('"center", [0, 0]');
+    expect(cerca).not.toMatch(/"(left|right)"/);
+    expect(m).toContain('"text-variable-anchor-offset": CORRIMIENTOS');
+  });
+
+  it("la velocidad de la rueda se decide antes de que MapLibre lea el evento", () => {
+    const m = codigo("src/components/mapa/mapcn/mapa.tsx");
+    expect(m).toMatch(/addEventListener\("wheel", \(ev\) => m\.scrollZoom\.setWheelZoomRate\(velocidadDeRueda\(ev\)\), \{\s*capture: true,\s*passive: true/);
+  });
+
   it("el margen de toque de los avisos funciona: el clic se escucha en todo el mapa", () => {
     const m = leer("src/components/mapa/mapcn/mapa.tsx");
     expect(m).toContain('mapa.on("click", alTocar)');

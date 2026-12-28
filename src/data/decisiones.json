@@ -4955,6 +4955,48 @@
         "src/components/reportar/FlujoReporte.tsx"
       ],
       "requiere_validacion_humana": false
+    },
+    {
+      "id": "ADR-161",
+      "titulo": "Los nombres de distrito esquivan los grupos del Mapa y la rueda del ratón acerca más rápido",
+      "fecha": "2026-12-28",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "Los grupos se dibujaban encima de los nombres de distrito, que quedaban pisados e ilegibles justo donde hay más avisos. Y con la rueda del ratón, ir de Lima entera (nivel 10) a una calle (nivel 16) tomaba 40 golpes.",
+      "opciones": [
+        {
+          "nombre": "Ocultar el nombre cuando choca, sin moverlo",
+          "descartada_porque": "A 1280×800 y nivel 10 se leían 15 nombres; corriéndolos, 18."
+        },
+        {
+          "nombre": "Moverlo a cualquier lado del grupo, también a la izquierda y a la derecha",
+          "descartada_porque": "Salían más nombres, pero a 390×844 y nivel 10 la mitad quedaba más cerca de otro distrito que del suyo."
+        },
+        {
+          "nombre": "Subir la velocidad de la rueda a secas",
+          "descartada_porque": "MapLibre toma por rueda también un gesto rápido de dos dedos en un panel táctil, y lo aceleraría."
+        }
+      ],
+      "decision": "Los grupos guardan su sitio en el mapa. Un nombre de distrito que choca con uno prueba un poco más abajo o más arriba y, si tampoco cabe, no sale hasta acercar el mapa. Desde el nivel 11, donde los distritos están más separados, puede correrse más. De lejos también esquivan los avisos sueltos. La rueda acerca el triple solo si el evento es un golpe de ratón (`wheelDeltaY` múltiplo de 120, sin Ctrl).",
+      "consecuencias": [
+        "Ningún nombre queda debajo de un grupo, y un grupo nunca se esconde por un nombre.",
+        "De lejos, algún distrito con un grupo encima no muestra su nombre; el buscador lo encuentra siempre.",
+        "De lejos, algún nombre corrido puede quedar más cerca del centro del distrito vecino.",
+        "Los nombres del mapa base no se corren: si chocan con un grupo, se ocultan.",
+        "De Lima entera a una calle son unos 16 golpes de rueda en vez de 40. El panel táctil, el pellizco y los botones + y − siguen igual, y un ratón que no informa golpes completos conserva la velocidad de antes."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: volver a ignorar el sitio de los grupos y quitar el escucha de la rueda.",
+      "criterios_rubrica": [
+        "ux"
+      ],
+      "evidencia": [
+        "src/components/mapa/mapcn/mapa.tsx",
+        "src/components/mapa/mapa-maplibre.test.ts",
+        "src/lib/mapa/rueda.ts",
+        "src/lib/mapa/rueda.test.ts"
+      ],
+      "requiere_validacion_humana": false
     }
   ]
 }

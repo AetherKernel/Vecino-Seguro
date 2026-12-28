@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**115 decisiones registradas · 66 esperan validacion humana**
+**116 decisiones registradas · 66 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -196,6 +196,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-158](#adr-158) | Enviar otro código reutiliza el contacto y da de baja el vínculo anterior | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-159](#adr-159) | Con una ubicación imprecisa se dice el margen y no se afirma la distancia a una persona | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-160](#adr-160) | «Atrás» en el paso 2 de Reportar vuelve al paso 1 | IA | propuesta | alta | Producto y UX, Problema e impacto |
+| [ADR-161](#adr-161) | Los nombres de distrito esquivan los grupos del Mapa y la rueda del ratón acerca más rápido | IA | propuesta | alta | Producto y UX |
 
 ---
 
@@ -3936,3 +3937,35 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Sirve a.** Producto y UX, Problema e impacto
 
 **Evidencia en el codigo.** `src/lib/atras-reporte.ts`, `src/lib/atras-reporte.test.ts`, `src/components/reportar/FlujoReporte.tsx`
+
+---
+
+## ADR-161
+
+### Los nombres de distrito esquivan los grupos del Mapa y la rueda del ratón acerca más rápido
+
+`2026-12-28` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Los grupos se dibujaban encima de los nombres de distrito, que quedaban pisados e ilegibles justo donde hay más avisos. Y con la rueda del ratón, ir de Lima entera (nivel 10) a una calle (nivel 16) tomaba 40 golpes.
+
+**Alternativas descartadas.**
+
+- *Ocultar el nombre cuando choca, sin moverlo* — A 1280×800 y nivel 10 se leían 15 nombres; corriéndolos, 18.
+- *Moverlo a cualquier lado del grupo, también a la izquierda y a la derecha* — Salían más nombres, pero a 390×844 y nivel 10 la mitad quedaba más cerca de otro distrito que del suyo.
+- *Subir la velocidad de la rueda a secas* — MapLibre toma por rueda también un gesto rápido de dos dedos en un panel táctil, y lo aceleraría.
+
+**Decision.** Los grupos guardan su sitio en el mapa. Un nombre de distrito que choca con uno prueba un poco más abajo o más arriba y, si tampoco cabe, no sale hasta acercar el mapa. Desde el nivel 11, donde los distritos están más separados, puede correrse más. De lejos también esquivan los avisos sueltos. La rueda acerca el triple solo si el evento es un golpe de ratón (`wheelDeltaY` múltiplo de 120, sin Ctrl).
+
+**Consecuencias.**
+
+- Ningún nombre queda debajo de un grupo, y un grupo nunca se esconde por un nombre.
+- De lejos, algún distrito con un grupo encima no muestra su nombre; el buscador lo encuentra siempre.
+- De lejos, algún nombre corrido puede quedar más cerca del centro del distrito vecino.
+- Los nombres del mapa base no se corren: si chocan con un grupo, se ocultan.
+- De Lima entera a una calle son unos 16 golpes de rueda en vez de 40. El panel táctil, el pellizco y los botones + y − siguen igual, y un ratón que no informa golpes completos conserva la velocidad de antes.
+
+**Costo de revertir.** Bajo: volver a ignorar el sitio de los grupos y quitar el escucha de la rueda.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `src/components/mapa/mapcn/mapa.tsx`, `src/components/mapa/mapa-maplibre.test.ts`, `src/lib/mapa/rueda.ts`, `src/lib/mapa/rueda.test.ts`

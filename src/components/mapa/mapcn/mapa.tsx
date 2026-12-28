@@ -45,6 +45,7 @@ import {
   SUMAS_DE_GRUPO,
   type ImagenMarca,
 } from "@/lib/mapa/marcas";
+import { velocidadDeRueda } from "@/lib/mapa/rueda";
 import { masCercano } from "@/lib/mapa/toque";
 import type { PaletaMapa } from "@/lib/mapa/paleta";
 import { estiloPrecargado, type EstiloResuelto } from "@/lib/mapa/precarga";
@@ -188,6 +189,11 @@ export function Mapa({
           },
         });
         instancia = m;
+        // En captura: antes de que MapLibre lea el mismo evento.
+        m.getContainer().addEventListener("wheel", (ev) => m.scrollZoom.setWheelZoomRate(velocidadDeRueda(ev)), {
+          capture: true,
+          passive: true,
+        });
         // Si la precarga falló, MapLibre pide el TileJSON por su cuenta y la atribución llega en inglés.
         dejarDeTraducir = observarAtribucion(contenedor.current);
         temporizador = setTimeout(v.tiempoAgotado, ESPERA_MAXIMA_MS);
@@ -571,7 +577,8 @@ export function CapaAgrupada({
           // abre. Con dos capas el círculo desaparecía de golpe y el número se quedaba flotando.
           "icon-image": nombreDeGrupo() as MapLibreGL.ExpressionSpecification,
           "icon-allow-overlap": true,
-          "icon-ignore-placement": true,
+          // Guarda su sitio: los nombres del mapa se apartan o se ocultan en vez de quedar debajo (ADR-161).
+          "icon-ignore-placement": false,
           "text-field": ["get", "point_count_abbreviated"],
           "text-font": ["Noto Sans Bold"],
           "text-size": 13,
@@ -588,9 +595,10 @@ export function CapaAgrupada({
         filter: ["!", ["has", "point_count"]],
         layout: {
           "icon-image": ["concat", imagenDe(""), ["get", "categoria"]],
-          // Un aviso nunca se esconde por chocar con otro ni con un nombre de calle.
+          // Un aviso nunca se esconde por chocar con otro ni con un nombre de calle. De lejos también guarda su sitio;
+          // de cerca son muchos y borrarían los nombres de las calles.
           "icon-allow-overlap": true,
-          "icon-ignore-placement": true,
+          "icon-ignore-placement": ["step", ["zoom"], false, ZOOM_DISTRITOS_DEL_MAPA, true],
         },
       });
       if (!aLaVista) ponerOpacidad(mapa, juego, 0, { duration: 0, delay: 0 });
@@ -700,6 +708,25 @@ export function CapaAgrupada({
 
 const FUENTE_DISTRITOS = "vs-distritos";
 const CAPA_DISTRITOS = "vs-distritos-nombres";
+/**
+ * Dónde probar cada nombre si un grupo ocupa su sitio, en orden y en `em`: `top` lo baja y `bottom` lo sube. A los
+ * lados no: el nombre es ancho y acabaría sobre el distrito vecino. De lejos los distritos están muy juntos y se
+ * corre menos; si no cabe, no sale hasta acercar el mapa (ADR-161).
+ */
+const CERCA: MapLibreGL.VariableAnchorOffsetCollectionSpecification = [
+  "center", [0, 0],
+  "top", [0, 0.4],
+  "bottom", [0, -0.4],
+  "top", [0, 1.2],
+  "bottom", [0, -1.2],
+];
+const CORRIMIENTOS: MapLibreGL.ExpressionSpecification = [
+  "step",
+  ["zoom"],
+  ["literal", CERCA],
+  11,
+  ["literal", [...CERCA, "top", [0, 2.2], "bottom", [0, -2.2]]],
+];
 
 /**
  * Nombres de los distritos de Lima y Callao para la vista general (ADR-119). Las teselas del
@@ -736,6 +763,7 @@ export function CapaDistritos({
         "text-size": ["interpolate", ["linear"], ["zoom"], 9, 11, 12, 14],
         "text-padding": 4,
         "text-max-width": 7,
+        "text-variable-anchor-offset": CORRIMIENTOS,
       },
       paint: { "text-color": t, "text-halo-color": h, "text-halo-width": 2 },
     });
