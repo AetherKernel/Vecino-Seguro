@@ -169,4 +169,11 @@ export const TELEFONOS = {
     fuente: "https://www.disamar.mil.pe/contactanos/",
     fecha: "2026-12-24",
   },
+  "renipress-00008146": {
+    // Donrose
+    telefono: null,
+    motivo: "El registro dice un celular; EsSalud publica 553-4230, sin otra fuente.",
+    fuente: "https://www.essalud.gob.pe/nuestras-redes-asistenciales/ventanilla/",
+    fecha: "2026-12-25",
+  },
 };

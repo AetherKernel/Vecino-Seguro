@@ -7,7 +7,8 @@
  *   1. RENIPRESS (SUSALUD) en datosabiertos.gob.pe: el conjunto "Registro Nacional de
  *      Entidades Prestadoras de Servicios de Salud - RENIPRESS" (licencia ODC-By), un CSV por
  *      mes. Se usan los establecimientos con estado ACTIVO, con internamiento o categoria
- *      I-4 o superior. Si no traen coordenadas, el punto lo pone OpenStreetMap cuando el nombre
+ *      I-4 o superior, y los de `INCLUIDOS` (sin camas, con urgencias revisadas una por una).
+ *      Si no traen coordenadas, el punto lo pone OpenStreetMap cuando el nombre
  *      coincide (`ubicarConOsm`); si no, no entran. NO se copia nada que no se muestre.
  *   2. OpenStreetMap (Overpass): amenity=hospital, healthcare=hospital y amenity=clinic con
  *      emergency=yes. Datos de ODbL: (c) colaboradores de OpenStreetMap.
@@ -277,6 +278,7 @@ const lista = corregirHospitales(combinar(renipress, osm))
     ...h,
     // El registro viene sin tildes: se restauran antes de guardar (lo que lee el vecino).
     nombre: restaurarTildes(h.nombre),
+    clasificacion: restaurarTildes(h.clasificacion),
     distrito: restaurarTildes(h.distrito),
     direccion: restaurarTildes(h.direccion),
     horario24h: h.horario ? es24Horas(h.horario) : null,

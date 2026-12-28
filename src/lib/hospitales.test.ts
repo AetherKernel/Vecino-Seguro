@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CORREGIDOS,
   EXCLUIDOS,
+  INCLUIDOS,
   NO_ATIENDE_URGENCIAS,
   PUNTOS_REVISADOS,
 } from "../../scripts/correcciones-hospitales.mjs";
@@ -257,8 +258,8 @@ describe("hospitales.json", () => {
   });
 
   it("los puntos movidos a su entrada (24/12) están en los datos, sin fichas de más ni repetidas", () => {
-    expect(todos).toHaveLength(206);
-    expect(new Set(todos.map((h) => h.id)).size).toBe(206);
+    expect(todos).toHaveLength(211);
+    expect(new Set(todos.map((h) => h.id)).size).toBe(211);
     expect(Object.keys(PUNTOS_REVISADOS).sort()).toEqual(["renipress-00006206", "renipress-00006218"]);
     for (const [id, punto] of Object.entries(PUNTOS_REVISADOS)) {
       expect(todos.find((h) => h.id === id)).toMatchObject(punto);
@@ -422,7 +423,7 @@ describe("correcciones revisadas a mano", () => {
     ...[
       "00006206", "00006214", "00005948", "00005617", "00008489", "00008502", "00010533",
       "00008317", "00008564", "00009188", "00008353", "00010434", "00010751", "00013591",
-      "00014718", "00010098", "00006217", "00008266",
+      "00014718", "00010098", "00006217", "00008266", "00008146",
     ].map((codigo): [string, null] => [codigo, null]),
   ])("teléfono revisado con fuentes oficiales: %s -> %s", (codigo, esperado) => {
     const ficha = todos.find((h) => h.id === `renipress-${codigo}`)!;
@@ -432,7 +433,7 @@ describe("correcciones revisadas a mano", () => {
   });
 
   it("cada teléfono revisado dice su motivo, su fuente y su fecha", () => {
-    expect(Object.keys(TELEFONOS)).toHaveLength(23);
+    expect(Object.keys(TELEFONOS)).toHaveLength(24);
     for (const [id, { motivo, fuente, fecha }] of Object.entries(TELEFONOS)) {
       expect(motivo.length, id).toBeGreaterThan(20);
       expect(fuente.length, id).toBeGreaterThan(10);
@@ -440,7 +441,7 @@ describe("correcciones revisadas a mano", () => {
     }
   });
 
-  // Dónde estaban las 21 fichas quitadas el 24/12 (solo OpenStreetMap, sin emergencia confirmada).
+  // Dónde estaban 20 fichas quitadas el 24/12 (solo OpenStreetMap, sin emergencia confirmada).
   const QUITADAS_SIN_EMERGENCIA: readonly (readonly [string, number, number])[] = [
     ["osm-way-437642241", -12.164236, -76.969694],
     ["osm-node-1943486021", -12.06981, -77.079366],
@@ -457,7 +458,6 @@ describe("correcciones revisadas a mano", () => {
     ["osm-way-391969601", -12.147997, -76.983953],
     ["osm-node-5082616122", -12.060909, -77.029457],
     ["osm-way-391908588", -12.036912, -77.034891],
-    ["osm-way-468780933", -11.886505, -77.124386],
     ["osm-way-439055671", -11.970734, -77.077803],
     ["osm-way-1569285459", -12.034073, -77.024289],
     ["osm-node-5008524121", -12.087713, -77.0547],
@@ -465,8 +465,8 @@ describe("correcciones revisadas a mano", () => {
     ["osm-way-169309866", -12.008531, -77.00396],
   ];
 
-  it("las 21 fichas sin emergencia confirmada están excluidas por id, con motivo, fuente y fecha", () => {
-    expect(QUITADAS_SIN_EMERGENCIA).toHaveLength(21);
+  it("las 20 fichas sin emergencia confirmada están excluidas por id, con motivo, fuente y fecha", () => {
+    expect(QUITADAS_SIN_EMERGENCIA).toHaveLength(20);
     const ids = new Set(todos.map((h) => h.id));
     for (const [id] of QUITADAS_SIN_EMERGENCIA) {
       expect(ids.has(id), id).toBe(false);
@@ -482,6 +482,38 @@ describe("correcciones revisadas a mano", () => {
     for (const [id, lat, lng] of QUITADAS_SIN_EMERGENCIA) {
       const [primero] = hospitalesCercanos({ lat, lng }, todos, 1);
       expect(primero!.distanciaM, id).toBeLessThan(2000);
+    }
+  });
+
+  // Agregados el 28/12, con un punto dentro de cada centro según RENIPRESS u OpenStreetMap.
+  it.each([
+    ["00008146", "Centro de Atención Primaria Hna. María Donrose", "Centro de salud de EsSalud · Ventanilla", null, -11.886524, -77.124394],
+    ["00008438", "Policlínico Juan José Rodríguez Lazo", "Policlínico de EsSalud · Chorrillos", "+5114671453", -12.178341, -77.004513],
+    ["00016353", "Clínica Monteluz", "Clínica privada · Puente Piedra", "+5115502947", -11.843333, -77.10187],
+    ["00012666", "Clínica Providencia", "Clínica privada · San Miguel", "+5116606000", -12.075037, -77.091435],
+    ["00008351", "Clínica San Bernardo", "Clínica privada · Pueblo Libre", "+5114600437", -12.085126, -77.062421],
+  ])("%s: %s sale una vez, con su distrito, su punto y su teléfono", (codigo, nombre, descripcion, telefono, lat, lon) => {
+    const id = `renipress-${codigo}`;
+    expect(todos.filter((h) => h.nombre === nombre).map((h) => h.id)).toEqual([id]);
+    const ficha = todos.find((h) => h.id === id)!;
+    expect(ficha).toMatchObject({ lat, lon, horario24h: true });
+    expect(descripcionParaVecino(ficha)).toBe(descripcion);
+    expect(numeroMarcable(ficha.telefono)).toBe(telefono);
+    expect(hospitalesCercanos({ lat, lng: lon }, todos, 1)[0]!.establecimiento.id).toBe(id);
+    // Ninguna otra ficha a menos de 50 m: no es el mismo lugar con otro código.
+    expect(hospitalesCercanos({ lat, lng: lon }, todos, 2)[1]!.distanciaM).toBeGreaterThan(50);
+  });
+
+  it("la sede La Molina de San Felipe no se muestra, y el script dice por qué", () => {
+    expect(todos.map((h) => h.id)).not.toContain("renipress-00034355");
+    expect(todos.filter((h) => /san felipe/i.test(h.nombre) && h.distrito === "La Molina")).toEqual([]);
+    expect(EXCLUIDOS["renipress-00034355"]).toMatch(/ambulatoria/);
+  });
+
+  it("cada centro sin camas incluido a mano está en la lista y dice su prueba y su fecha", () => {
+    for (const [id, prueba] of Object.entries(INCLUIDOS)) {
+      expect(todos.map((h) => h.id)).toContain(id);
+      expect(prueba, id).toMatch(/https:\/\/\S+ \(\d{4}-\d{2}-\d{2}\)\.$/);
     }
   });
 

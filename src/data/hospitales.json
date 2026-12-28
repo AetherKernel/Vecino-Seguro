@@ -1,5 +1,5 @@
 {
-  "generado": "2026-12-26",
+  "generado": "2026-12-28",
   "aviso": "Estar en esta lista no garantiza que el establecimiento atienda urgencias a esa hora: en una emergencia se llama al 106 (SAMU).",
   "fuentes": [
     {
@@ -65,6 +65,23 @@
       "horario": "24 HORAS",
       "lat": -11.83266,
       "lon": -77.141904,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00008146",
+      "nombre": "Centro de Atención Primaria Hna. María Donrose",
+      "clasificacion": "Centros de Salud o Centros Médicos",
+      "institucion": "EsSalud",
+      "categoria": "I-3",
+      "distrito": "Ventanilla",
+      "direccion": "Avenida Gonzales Ganoza S/n I Sector Izquierdo Urb Antonio Moreno de Caceres",
+      "telefono": null,
+      "horario": "24 HORAS",
+      "lat": -11.886524,
+      "lon": -77.124394,
       "fuentes": [
         "renipress"
       ],
@@ -1514,6 +1531,23 @@
       "horario24h": true
     },
     {
+      "id": "renipress-00016353",
+      "nombre": "Clínica Monteluz",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Puente Piedra",
+      "direccion": "Av. Buenos Aires Nº 2307",
+      "telefono": "01-5502947",
+      "horario": "24.00 HORAS",
+      "lat": -11.843333,
+      "lon": -77.10187,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
       "id": "renipress-00011113",
       "nombre": "Clínica Monterrico",
       "clasificacion": "Hospitales o Clínicas de Atención Especializada",
@@ -1633,6 +1667,23 @@
       "horario24h": true
     },
     {
+      "id": "renipress-00012666",
+      "nombre": "Clínica Providencia",
+      "clasificacion": "Hospitales o Clínicas de Atención General",
+      "institucion": "Privado",
+      "categoria": "II-2",
+      "distrito": "San Miguel",
+      "direccion": "Calle Carlos Gonzales 250 Urb. Maranga",
+      "telefono": "01-6606000",
+      "horario": "24 HORAS",
+      "lat": -12.075037,
+      "lon": -77.091435,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
       "id": "renipress-00012220",
       "nombre": "Clínica Real los Laureles",
       "clasificacion": "Hospitales o Clínicas de Atención Especializada",
@@ -1713,6 +1764,23 @@
       "horario": "00:00-24:00",
       "lat": -12.166449,
       "lon": -76.961014,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
+    },
+    {
+      "id": "renipress-00008351",
+      "nombre": "Clínica San Bernardo",
+      "clasificacion": "Hospitales o Clínicas de Atención Especializada",
+      "institucion": "Privado",
+      "categoria": "II-E",
+      "distrito": "Pueblo Libre",
+      "direccion": "Jr. San José 161",
+      "telefono": "01-4600437",
+      "horario": "24 HORAS",
+      "lat": -12.085126,
+      "lon": -77.062421,
       "fuentes": [
         "renipress"
       ],
@@ -3490,6 +3558,23 @@
         "renipress"
       ],
       "horario24h": false
+    },
+    {
+      "id": "renipress-00008438",
+      "nombre": "Policlínico Juan José Rodríguez Lazo",
+      "clasificacion": "Policlinicos",
+      "institucion": "EsSalud",
+      "categoria": "I-3",
+      "distrito": "Chorrillos",
+      "direccion": "Av.guardia Peruana Cuadra 8 S/n Chorrillos",
+      "telefono": "01-4671453",
+      "horario": "24 HORAS",
+      "lat": -12.178341,
+      "lon": -77.004513,
+      "fuentes": [
+        "renipress"
+      ],
+      "horario24h": true
     },
     {
       "id": "renipress-00018171",

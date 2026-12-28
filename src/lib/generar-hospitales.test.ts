@@ -66,6 +66,13 @@ function generar(): ArchivoHospitales {
         fila(`0000010${i}`, `HOSPITAL HORARIO ${"ABCDEF"[i]}`, "ATE", -12.2 - i / 100, -76.9).replace("24 HORAS", horario),
       ),
       fila("00008266", "CENTRO MEDICO NAVAL", "BELLAVISTA", -12.06179, -77.090137),
+      // Sin camas y de categoría I-3: solo entra el que está en INCLUIDOS.
+      ...[["00008146", "CENTRO DONROSE", -11.886524], ["00000005", "CENTRO SIN CAMAS", -11.9]].map(([codigo, nombre, lat]) =>
+        fila(String(codigo), String(nombre), "VENTANILLA", Number(lat), -77.124394)
+          .replace("CON INTERNAMIENTO", "SIN INTERNAMIENTO")
+          .replace("II-1", "I-3"),
+      ),
+      fila("00034355", "CLINICA SAN FELIPE - SEDE LA MOLINA", "LA MOLINA", -12.083898, -76.928714),
     ].join("\n"),
   );
   writeFileSync(
@@ -179,6 +186,17 @@ describe("generar-hospitales.mjs", () => {
   it("reconoce las 24 horas como las escribe el registro, y no un horario que solo termina a esa hora", () => {
     const de = (i: number) => establecimientos.find((h) => h.id === `renipress-0000010${i}`)?.horario24h;
     expect([0, 1, 2, 3, 4, 5].map(de)).toEqual([true, true, true, true, false, false]);
+  });
+
+  it("un centro sin camas entra solo si se revisó, y San Felipe de La Molina no vuelve", () => {
+    const ids = establecimientos.map((h) => h.id);
+    expect(ids).not.toContain("renipress-00000005");
+    expect(ids).not.toContain("renipress-00034355");
+    expect(establecimientos.find((h) => h.id === "renipress-00008146")).toMatchObject({
+      nombre: "Centro de Atención Primaria Hna. María Donrose",
+      clasificacion: "Hospitales o Clínicas de Atención General",
+      telefono: null,
+    });
   });
 
   it("si el nombre se repite o no esta en OpenStreetMap, no adivina el punto", () => {
