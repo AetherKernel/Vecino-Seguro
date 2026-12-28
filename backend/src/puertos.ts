@@ -126,7 +126,7 @@ export interface Repositorio {
   /** Todos los reportes (de cualquier autor) creados desde `desde`: alimenta la politica anti-Sybil. */
   reportesDesde(desde: number): Promise<FilaReporte[]>;
   /**
-   * Guarda el reporte y, en la misma escritura, las confirmaciones mutuas con los reportes `coinciden` (ADR-161): el
+   * Guarda el reporte y, en la misma escritura, las confirmaciones mutuas con los reportes `coinciden` (ADR-163): el
    * autor nuevo confirma cada uno y sus autores confirman el nuevo. Un reporte borrado u oculto se salta.
    * Lanza `ReporteRepetido` si el id ya esta guardado.
    */

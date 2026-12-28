@@ -81,7 +81,7 @@ describe("limite por zona: espera de 15 minutos", () => {
 });
 
 describe("corroboracion automatica entre reportes", () => {
-  it("muchos vecinos en la misma cuadra se confirman en la misma escritura del aviso (ADR-161)", async () => {
+  it("muchos vecinos en la misma cuadra se confirman en la misma escritura del aviso (ADR-163)", async () => {
     const m = montar();
     let sueltas = 0;
     const agregar = m.repo.agregarCorroboracion.bind(m.repo);

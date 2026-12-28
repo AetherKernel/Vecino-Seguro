@@ -215,7 +215,7 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
     });
   });
 
-  describe("confirmaciones junto con el aviso (ADR-161)", () => {
+  describe("confirmaciones junto con el aviso (ADR-163)", () => {
     const vecino = (i: number) => `0x${i.toString(16).padStart(40, "0")}`;
 
     it("el nuevo confirma a los que coinciden y sus autores lo confirman, con la cadena entera", async () => {

@@ -441,7 +441,7 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     // Corroboracion automatica (ADR-014): coincidir en el espacio y el minuto con otros
     // vecinos es la senal de presencia. Es mutua, como en la politica: el reporte nuevo
     // confirma a los previos cercanos (su autor es el corroborador) y esos autores
-    // confirman al nuevo. Se guarda junto con el aviso, en una sola escritura (ADR-161).
+    // confirman al nuevo. Se guarda junto con el aviso, en una sola escritura (ADR-163).
     // Un aviso en revision ni se confirma ni confirma (pero si cuenta para los limites).
     const coinciden = previos.filter(
       (previo) =>

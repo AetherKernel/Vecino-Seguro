@@ -181,7 +181,7 @@ async function anexar(
 }
 
 /**
- * Confirmaciones mutuas entre un reporte recien insertado y los que coinciden con el (ADR-161). Tres consultas, sean
+ * Confirmaciones mutuas entre un reporte recien insertado y los que coinciden con el (ADR-163). Tres consultas, sean
  * dos vecinos o doscientos: una por confirmacion dejaba a los demas esperando el candado. Exige tener ya el candado.
  * Devuelve los reportes que el nuevo confirmo.
  */
