@@ -3,6 +3,7 @@ import {
   GRACIA_SIN_GPS_MS,
   claveDePrimerEnvio,
   estadoDeCompartir,
+  pasosParaActivarUbicacion,
   pendientesDePrimerEnvio,
   puntoVigente,
 } from "./circulo-compartir";
@@ -103,5 +104,16 @@ describe("primera posición sin esperar al latido", () => {
     const enviados = new Set([claveDePrimerEnvio(antes)]);
     const renovado = otorgamiento("a", { otorgadoEn: AHORA });
     expect(ids(pendientesDePrimerEnvio([renovado], enviados, true, AHORA))).toEqual(["a"]);
+  });
+});
+
+describe("cómo volver a permitir la ubicación", () => {
+  it("en el celular no manda a una barra de direcciones que la app instalada no tiene", () => {
+    for (const plataforma of ["android", "ios"] as const) {
+      expect(pasosParaActivarUbicacion(plataforma)).not.toMatch(/candado|dirección/);
+    }
+    expect(pasosParaActivarUbicacion("android")).toContain("Configuración de sitios");
+    expect(pasosParaActivarUbicacion("ios")).toContain("Localización");
+    expect(pasosParaActivarUbicacion("escritorio")).toContain("candado");
   });
 });

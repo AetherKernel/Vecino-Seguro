@@ -68,12 +68,11 @@ export function TarjetaReporte({
             {reporte.corroboraciones > 0 ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-exito/12 px-2 py-0.5 text-xs font-medium text-exito">
                 <Icono nombre="check" className="h-3 w-3" />
-                {reporte.corroboraciones} corrobora
-                {reporte.corroboraciones > 1 ? "n" : ""}
+                {reporte.corroboraciones === 1 ? "1 lo confirmó" : `${reporte.corroboraciones} lo confirmaron`}
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 rounded-full bg-superficie-alta px-2 py-0.5 text-xs text-tenue">
-                Sin corroborar
+                Sin confirmar
               </span>
             )}
 
@@ -84,10 +83,13 @@ export function TarjetaReporte({
               </span>
             ) : null}
 
-            <span className="inline-flex items-center gap-1 rounded-full bg-superficie-alta px-2 py-0.5 text-xs text-suave">
-              <Icono nombre="registro" className="h-3 w-3" />
-              {reporte.registro.simulado ? "Guardado en tu teléfono" : "Registrado"}
-            </span>
+            {/* Uno en revisión ya no lo ven los vecinos (ADR-108). */}
+            {reporte.oculto && !reporte.registro.simulado ? null : (
+              <span className="inline-flex items-center gap-1 rounded-full bg-superficie-alta px-2 py-0.5 text-xs text-suave">
+                <Icono nombre="registro" className="h-3 w-3" />
+                {reporte.registro.simulado ? "Guardado en tu teléfono" : "Visible para vecinos"}
+              </span>
+            )}
           </div>
         </div>
       </div>

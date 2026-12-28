@@ -126,6 +126,12 @@ export function MiZona() {
             Tu navegador no nos dejó usar la ubicación. Elige tu distrito de la lista.
           </p>
         ) : null}
+        {(estado === "error" && quiereGps) || estado === "no_soportada" ? (
+          <p role="status" className="text-base leading-relaxed text-tenue">
+            {estado === "error" ? "No pudimos saber dónde estás." : "Este navegador no puede dar tu ubicación."}{" "}
+            Elige tu distrito de la lista.
+          </p>
+        ) : null}
         {fueraDeLima ? (
           <p className="text-base leading-relaxed text-tenue">
             Todavía no cubrimos tu ciudad. {CONFIG.haySismos ? "Los sismos y los" : "Los"} teléfonos de

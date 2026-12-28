@@ -48,7 +48,7 @@ import {
   type LecturaDePunto,
 } from "@/lib/punto-para-reportar";
 import type { Coordenada, IdCategoria } from "@/lib/tipos";
-import { PASOS_PARA_ACTIVAR_UBICACION } from "@/lib/circulo-compartir";
+import { usePasosDeUbicacion } from "@/components/ubicacion/usePasosDeUbicacion";
 import { describirZona, listaDistritos } from "@/lib/zonas";
 
 /**
@@ -168,6 +168,7 @@ export function FlujoReporte() {
   }, []);
 
   /** Cada lectura lleva su número: si se pide otra, lo que conteste la anterior ya no cuenta. */
+  const pasos = usePasosDeUbicacion();
   const lecturaVigente = useRef(0);
   const pedirUbicacion = useCallback(async () => {
     const mia = ++lecturaVigente.current;
@@ -600,10 +601,8 @@ export function FlujoReporte() {
                       ) : precisionPobre ? (
                         <div className="mt-2 space-y-2.5">
                           <p className="text-base leading-relaxed text-ambar">
-                            Tu navegador te ubicó con un margen de ±{Math.round(precisionM)} m
-                            (probablemente por wifi, no por GPS). El punto del mapa puede estar lejos
-                            de donde estás y el distrito de abajo puede estar mal. Toca «Reintentar
-                            GPS», o publica solo si te sirve así.
+                            Tu ubicación no es exacta: puede fallar por unos {Math.round(precisionM)} m.
+                            {alDia ? " Acércate a una ventana y toca «Reintentar GPS», o publica así." : ""}
                           </p>
                           {alDia ? (
                             <Boton onClick={reintentarGps} variante="secundario" className="w-full">
@@ -657,9 +656,8 @@ export function FlujoReporte() {
                 {estadoGps === "error" || !CONFIG.datosDemo ? (
                   <p className="text-base leading-relaxed text-tenue">
                     {estadoGps === "error"
-                      ? `${PASOS_PARA_ACTIVAR_UBICACION} También puedes activarla en los ajustes del navegador y tocar «Reintentar GPS».`
-                      : "Activa la ubicación de este sitio en los ajustes del navegador y toca «Reintentar GPS»."}{" "}
-                    No publicamos avisos en un punto aproximado.
+                      ? `Revisa que la ubicación del teléfono esté encendida. ${pasos} Luego toca «Reintentar GPS». Sin tu ubicación no se puede publicar el aviso.`
+                      : "Activa la ubicación de este sitio en los ajustes del navegador y toca «Reintentar GPS»."}
                   </p>
                 ) : null}
                 <FilaBotones>
@@ -807,8 +805,7 @@ export function FlujoReporte() {
           </div>
           {esLimite ? (
             <p className="text-base leading-relaxed text-tenue">
-              Este límite evita que una sola cuenta inunde la red. Lo aplica el servidor, no
-              solo la app.
+              Hay un límite para evitar avisos falsos o repetidos.
             </p>
           ) : null}
           {/* En todos los fallos: ni la espera ni la falta de red impiden llamar. */}

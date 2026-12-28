@@ -64,19 +64,27 @@ export function cargarConfig(env: Entorno): Config {
   };
 }
 
-/** Limites de frecuencia por ruta y por actor, en el registro global de la base. */
+/**
+ * Limites de frecuencia por minuto. Muchos vecinos pueden compartir una IP (datos moviles, un edificio, un mercado):
+ * con sesion se cuenta a la persona, y la IP solo frena un abuso (ADR-155). Lo que publica, confirma o denuncia
+ * conserva un tope bajo por IP: es lo que frena los avisos falsos.
+ */
 export const LIMITES_TASA = {
   ventanaMs: 60_000,
-  lectura: { ip: 120 },
+  /** Avisos y sismos, que salen de la memoria. `ip` es para quien no tiene sesion. En memoria. */
+  lectura: { sesion: 60, ip: 1_200 },
+  /** Todo lo que hacen juntas, desde una IP, las personas con sesion: lecturas, Circulo y consentimiento. En memoria. */
+  conSesion: { ip: 10_000 },
+  registro: { ip: 120 },
   publicar: { sesion: 10, ip: 30 },
   corroborar: { sesion: 20, ip: 60 },
   borrar: { sesion: 10, ip: 30 },
   misDatos: { sesion: 10, ip: 30 },
-  consentimiento: { sesion: 30, ip: 120 },
+  consentimiento: { sesion: 30 },
   denunciar: { sesion: 10, ip: 30 },
   // Cada persona con quien se comparte gasta 3 por minuto, más una ronda cada vez que se vuelve a la app.
-  circuloEscribir: { sesion: 30, ip: 60 },
-  circuloLeer: { sesion: 60, ip: 120 },
+  circuloEscribir: { sesion: 30 },
+  circuloLeer: { sesion: 60 },
   escalamiento: { ip: 10 },
 } as const;
 
@@ -86,6 +94,9 @@ export const LIMITES_TASA = {
  * el telefono se rinde sin saber por que.
  */
 export const MAX_EN_CURSO = 100;
+
+/** Cuanto se reutiliza la lista de avisos, igual para todos, antes de volver a la base (ADR-155). */
+export const MEMORIA_AVISOS_MS = 2_000;
 
 /** Topes de tamano de cuerpo, en bytes. */
 export const TOPES_CUERPO = {

@@ -52,6 +52,7 @@ import {
   SIN_LECTURAS,
 } from "@/lib/orden-lecturas";
 import { leerPunto, puntoParaConfirmar } from "@/lib/punto-para-reportar";
+import { pasosDeEsteAparato } from "@/components/ubicacion/usePasosDeUbicacion";
 import { obtenerAdaptadorDeRegistro, type AdaptadorRegistro } from "@/lib/registro";
 import { sondearALaVista } from "@/lib/sondeo";
 import { obtenerAdaptadorDeEvidencia } from "@/lib/storage";
@@ -376,6 +377,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         { coordenada, precisionM, actualizadoEn, sinLecturaDesde },
         Date.now(),
         leerPunto,
+        pasosDeEsteAparato(),
       );
       if ("motivo" in lectura) return { ok: false, mensaje: lectura.motivo };
       const resultado = await registro.corroborar(idReporte, lectura.punto, identidad);
@@ -422,7 +424,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         ok: true,
         mensaje: resultado.oculto
           ? "Registramos tu denuncia. El aviso dejó de mostrarse mientras el equipo lo revisa."
-          : "Gracias. El equipo revisará este aviso.",
+          : "Gracias. Registramos tu denuncia. Si se juntan más, el aviso se oculta.",
       };
     },
     [cambiar, identidad, pedirConsentimiento, registro],

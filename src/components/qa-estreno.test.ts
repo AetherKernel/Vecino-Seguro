@@ -23,7 +23,7 @@ describe("Círculo: aceptar pide la ubicación en el mismo toque (V1-009)", () =
     expect(fuente).toMatch(/estadoDeCompartir\(\s*ubicacion\.estado,\s*puntoVigente\(ubicacion, Date\.now\(\)\),\s*sinEnviarDesde,/);
     expect(fuente).toContain('compartir === "compartiendo"');
     expect(fuente).toContain("Aceptaste compartir tu ubicación con");
-    expect(fuente).toContain("PASOS_PARA_ACTIVAR_UBICACION");
+    expect(fuente).toContain("usePasosDeUbicacion()");
   });
 
   it("avisa cuando el enlace de invitación está cortado (V1-010)", () => {
@@ -44,7 +44,7 @@ describe("Mapa: la ubicación bloqueada explica qué hacer (V1-002)", () => {
   it("al tocar el pin o la píldora con el permiso denegado, muestra los pasos", () => {
     const fuente = leer("./mapa/MapaReportes.tsx");
     expect(fuente).toContain('estadoUbicacion === "denegada"');
-    expect(leer("./mapa/AvisoUbicacion.tsx")).toContain("PASOS_PARA_ACTIVAR_UBICACION");
+    expect(leer("./mapa/AvisoUbicacion.tsx")).toContain("usePasosDeUbicacion()");
     // Junto al botón que se tocó y, si el mapa falló, debajo de él (V2-098).
     expect(fuente).toContain("{!falloBase ? avisoUbicacion : null}");
     expect(fuente).toContain("{falloBase ? avisoUbicacion : null}");
@@ -192,11 +192,10 @@ describe("Restos de la segunda vuelta de QA (grupo F)", () => {
 
   it("sin GPS, Reportar dice cómo activarlo (V1-034)", () => {
     const f = leer("./reportar/FlujoReporte.tsx");
-    expect(f).toContain("${PASOS_PARA_ACTIVAR_UBICACION} También puedes activarla en los ajustes del navegador");
+    expect(f).toContain("${pasos} Luego toca «Reintentar GPS».");
     // Una sola vez: con la demo apagada salía arriba y abajo de «Reintentar GPS».
-    expect(f.match(/No publicamos avisos en un punto aproximado/g)).toHaveLength(1);
-    expect(f.match(/ajustes del navegador y tocar? «Reintentar GPS»/g)).toHaveLength(2);
-    expect(f).toMatch(/estadoGps === "error"\s+\? `\$\{PASOS[^`]*`\s+: "Activa la ubicación/);
+    expect(f.match(/Sin tu ubicación no se puede publicar el aviso/g)).toHaveLength(1);
+    expect(f).toMatch(/estadoGps === "error"\s+\? `Revisa[^`]*`\s+: "Activa la ubicación/);
   });
 
   it("los errores de vincular y el enlace caducado se anuncian una sola vez", () => {
@@ -392,8 +391,8 @@ describe("Cortar el compartir no pasa inadvertido (integración)", () => {
   it("el consentimiento y la confirmación dicen que la otra persona se entera", () => {
     const f = leer("./circulo/VincularCirculo.tsx");
     expect(f).not.toMatch(/sin\s+avisar/);
-    expect(f).toContain("Esa");
-    expect(f).toContain("verá en unos segundos que dejaste de compartir");
+    expect(f).toMatch(/esa persona lo verá en unos segundos/);
+    expect(f).toContain("tu último punto puede verse");
     expect(f).toContain("pregunta={preguntaDeCorte(o.aliasObservador, envioDe(o))}");
   });
 
@@ -571,7 +570,7 @@ describe("QA sobre la integración del 24 de diciembre", () => {
   });
 
   it("textos: «donde está» sin tilde y sin prometer sismos donde no hay (V2-052, V2-044)", () => {
-    expect(leer("./circulo/PanelCirculo.tsx")).toContain("cerca de donde está.");
+    expect(leer("./circulo/PanelCirculo.tsx")).toContain("los avisos cerca de esa persona.");
     expect(leer("../app/page.tsx")).toContain('CONFIG.haySismos ? "Avisos y sismos cerca" : "Avisos cerca"');
   });
 
@@ -792,7 +791,7 @@ describe("QA sobre 1d62d91 (V2-077, V2-078, V2-081)", () => {
     // Un `fieldset` mide por defecto lo que su palabra más larga.
     for (const f of ["SelectorEstilos", "EditorEstilo"])
       expect(leer(`./cuenta/${f}.tsx`), f).not.toContain("<fieldset>");
-    expect(leer("../app/page.tsx")).toContain('<span className="grow basis-[min-content]">Cuidar a mi familia</span>');
+    expect(leer("../app/page.tsx")).toContain('<span className="grow basis-[min-content]">Mi familia</span>');
   });
 
   it("el anillo de foco de los controles del mapa va por dentro: el recuadro lo recortaba (V2-081)", () => {

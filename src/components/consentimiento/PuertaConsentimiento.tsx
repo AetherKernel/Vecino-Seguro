@@ -96,6 +96,11 @@ function Formulario({ oculto }: { oculto: boolean }) {
           {TEXTO_CORREO}
         </Casilla>
       </Tarjeta>
+      {/* Aclaración aparte: las frases que se aceptan son las de la Parte D y no cambian. */}
+      <p className="mt-2 text-xs leading-relaxed text-suave">
+        Todavía no enviamos estas notificaciones ni correos. Guardamos tu elección para cuando
+        empecemos.
+      </p>
 
       <div className="mt-4">
         <p className="text-xs leading-relaxed text-suave">{TEXTO_PROVEEDORES}</p>

@@ -199,7 +199,7 @@ export function evaluarReporte(entrada: EntradaEvaluacion): ResultadoEvaluacion 
   const enVentana = propios.filter((r) => ahora - r.creadoEn < LIMITES_ANTISYBIL.ventanaMs);
   if (enVentana.length >= LIMITES_ANTISYBIL.maxReportesPorVentana) {
     const masAntiguo = Math.min(...enVentana.map((r) => r.creadoEn));
-    const mensaje = `Llegaste al límite de ${LIMITES_ANTISYBIL.maxReportesPorVentana} reportes por hora. Es el freno anti-bots.`;
+    const mensaje = `Ya publicaste ${LIMITES_ANTISYBIL.maxReportesPorVentana} avisos en una hora. Espera un poco.`;
     return {
       permitido: false,
       codigo: "limite_horario",

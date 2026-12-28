@@ -165,7 +165,7 @@ export function irAlPaso(antes: AvancePaso, paso: PasoReporte): AvancePaso {
 
 /** Texto de cada etapa, para la pantalla de progreso. */
 export const TEXTO_ETAPA: Record<EtapaFlujo, string> = {
-  validando: "Revisando límites anti-bots",
+  validando: "Revisando tu aviso",
   subiendo_evidencia: "Subiendo la foto",
   guardando: "Guardando en el registro",
   listo: "Reporte publicado",

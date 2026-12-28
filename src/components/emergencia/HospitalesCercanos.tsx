@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
+import { usePasosDeUbicacion } from "@/components/ubicacion/usePasosDeUbicacion";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Tarjeta } from "@/components/ui/primitivos";
@@ -23,6 +24,7 @@ import {
  */
 export function HospitalesCercanos() {
   const { coordenada, estado, solicitar } = useUbicacion();
+  const pasos = usePasosDeUbicacion();
   const cercanos = useMemo(
     () => (coordenada ? hospitalesCercanos(coordenada, undefined, 5) : []),
     [coordenada],
@@ -50,8 +52,15 @@ export function HospitalesCercanos() {
           </Boton>
           {estado === "denegada" ? (
             <p className="text-base leading-relaxed text-tenue">
-              El permiso de ubicación está bloqueado en tu navegador. Puedes activarlo desde el
-              candado de la barra de direcciones.
+              El permiso de ubicación está bloqueado. {pasos} Luego vuelve aquí.
+            </p>
+          ) : null}
+          {estado === "error" || estado === "no_soportada" ? (
+            <p role="status" className="text-base leading-relaxed text-tenue">
+              {estado === "error"
+                ? "No pudimos saber dónde estás. Activa la ubicación del teléfono y vuelve a tocar el botón."
+                : "Este navegador no puede dar tu ubicación."}{" "}
+              En una emergencia, llama al 106.
             </p>
           ) : null}
         </div>

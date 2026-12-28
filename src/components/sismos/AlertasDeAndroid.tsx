@@ -22,7 +22,7 @@ export function AlertasDeAndroid() {
         Activa las alertas de sismo de tu Android
       </summary>
       <div className="desplegado space-y-2 px-4 pb-4 text-base leading-relaxed text-suave">
-        <p>Google puede avisarte unos segundos antes de que llegue la sacudida.</p>
+        <p>Google puede avisarte unos segundos antes de que llegue la sacudida. Suelen venir activadas.</p>
         <p>
           Entra en <strong className="font-medium text-texto">Ajustes → Seguridad y emergencia</strong> y revisa que{" "}
           <strong className="font-medium text-texto">Alertas de terremotos</strong> (o «de sismos») esté activado. Si no lo
