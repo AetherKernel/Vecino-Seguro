@@ -103,10 +103,10 @@ export function esperarAQueLleguen(repos: readonly Repositorio[], cuantos: numbe
   const todos = new Promise<void>((listo) => (abrir = listo));
   for (const repo of repos) {
     const insertar = repo.insertarReporte.bind(repo);
-    repo.insertarReporte = async (nuevo, ahora) => {
+    repo.insertarReporte = async (nuevo, ahora, coinciden) => {
       if (--faltan <= 0) abrir();
       await todos;
-      return insertar(nuevo, ahora);
+      return insertar(nuevo, ahora, coinciden);
     };
   }
 }

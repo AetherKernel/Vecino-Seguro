@@ -155,6 +155,15 @@ async function leerReporte(db: Consultable, id: string): Promise<FilaReporte | n
   return fila ? aFilaReporte(fila) : null;
 }
 
+/** La ultima entrada del registro, a la que se engancha la siguiente. Exige tener ya el candado de la transaccion. */
+async function leerUltima(db: Consultable): Promise<Pick<EntradaRegistro, "secuencia" | "hashEntrada"> | null> {
+  const { rows } = await db.query<{ secuencia: string; hash_entrada: string }>(
+    "SELECT secuencia, hash_entrada FROM registro_hashes ORDER BY secuencia DESC LIMIT 1",
+  );
+  const ultima = rows[0];
+  return ultima ? { secuencia: Number(ultima.secuencia), hashEntrada: ultima.hash_entrada } : null;
+}
+
 /** Anexa una entrada al registro. Exige tener ya el candado de la transaccion. */
 async function anexar(
   db: Consultable,
@@ -162,22 +171,86 @@ async function anexar(
   compromiso: string,
   registradoEn: number,
 ): Promise<EntradaRegistro> {
-  const { rows } = await db.query<{ secuencia: string; hash_entrada: string }>(
-    "SELECT secuencia, hash_entrada FROM registro_hashes ORDER BY secuencia DESC LIMIT 1",
-  );
-  const ultima = rows[0];
-  const entrada = construirEntrada(
-    ultima ? { secuencia: Number(ultima.secuencia), hashEntrada: ultima.hash_entrada } : null,
-    tipo,
-    compromiso,
-    registradoEn,
-  );
+  const entrada = construirEntrada(await leerUltima(db), tipo, compromiso, registradoEn);
   await db.query(
     `INSERT INTO registro_hashes (secuencia, tipo, compromiso, hash_anterior, hash_entrada, registrado_en)
      VALUES ($1, $2, $3, $4, $5, $6)`,
     [entrada.secuencia, entrada.tipo, entrada.compromiso, entrada.hashAnterior, entrada.hashEntrada, entrada.registradoEn],
   );
   return entrada;
+}
+
+/**
+ * Confirmaciones mutuas entre un reporte recien insertado y los que coinciden con el (ADR-163). Tres consultas, sean
+ * dos vecinos o doscientos: una por confirmacion dejaba a los demas esperando el candado. Exige tener ya el candado.
+ * Devuelve los reportes que el nuevo confirmo.
+ */
+async function confirmarEntreSi(
+  db: Consultable,
+  nuevo: NuevoReporte,
+  coinciden: readonly string[],
+  ahora: number,
+): Promise<string[]> {
+  if (coinciden.length === 0) return [];
+  const { rows: previos } = await db.query<{ id: string; autor: string; content_hash: string; ya: boolean }>(
+    `SELECT r.id, r.autor_direccion AS autor, r.content_hash,
+            EXISTS (SELECT 1 FROM corroboraciones c WHERE c.reporte_id = r.id AND c.corroborador = $2) AS ya
+     FROM unnest($1::text[]) WITH ORDINALITY AS pedido (id, orden)
+     JOIN reportes r ON r.id = pedido.id
+     WHERE NOT r.oculto
+     ORDER BY pedido.orden`,
+    [[...new Set(coinciden)], nuevo.autorDireccion],
+  );
+
+  const corroboro: string[] = [];
+  const confirmaronElNuevo = new Set<string>();
+  const nuevas: Array<{ reporteId: string; corroborador: string; contentHash: string }> = [];
+  for (const previo of previos) {
+    if (!previo.ya) {
+      corroboro.push(previo.id);
+      nuevas.push({ reporteId: previo.id, corroborador: nuevo.autorDireccion, contentHash: previo.content_hash });
+    }
+    if (confirmaronElNuevo.has(previo.autor)) continue;
+    confirmaronElNuevo.add(previo.autor);
+    nuevas.push({ reporteId: nuevo.id, corroborador: previo.autor, contentHash: nuevo.contentHash });
+  }
+  if (nuevas.length === 0) return corroboro;
+
+  let ultima = await leerUltima(db);
+  const filas = nuevas.map(({ reporteId, corroborador, contentHash }) => {
+    const sal = generarSal();
+    const compromiso = calcularCompromiso(sal, contenidoCorroboracion(contentHash, corroborador, ahora));
+    const entrada = construirEntrada(ultima, "corroboracion", compromiso, ahora);
+    ultima = entrada;
+    return { reporteId, corroborador, sal, entrada };
+  });
+  await db.query(
+    `INSERT INTO registro_hashes (secuencia, tipo, compromiso, hash_anterior, hash_entrada, registrado_en)
+     SELECT f.secuencia, 'corroboracion', f.compromiso, f.hash_anterior, f.hash_entrada, $5
+     FROM unnest($1::bigint[], $2::text[], $3::text[], $4::text[])
+       AS f (secuencia, compromiso, hash_anterior, hash_entrada)
+     ORDER BY f.secuencia`,
+    [
+      filas.map((f) => f.entrada.secuencia),
+      filas.map((f) => f.entrada.compromiso),
+      filas.map((f) => f.entrada.hashAnterior),
+      filas.map((f) => f.entrada.hashEntrada),
+      ahora,
+    ],
+  );
+  await db.query(
+    `INSERT INTO corroboraciones (reporte_id, corroborador, creado_en, sal, secuencia)
+     SELECT f.reporte_id, f.corroborador, $5, f.sal, f.secuencia
+     FROM unnest($1::text[], $2::text[], $3::bytea[], $4::bigint[]) AS f (reporte_id, corroborador, sal, secuencia)`,
+    [
+      filas.map((f) => f.reporteId),
+      filas.map((f) => f.corroborador),
+      filas.map((f) => f.sal),
+      filas.map((f) => f.entrada.secuencia),
+      ahora,
+    ],
+  );
+  return corroboro;
 }
 
 async function leerConsentimiento(db: Consultable, autorDireccion: string): Promise<Consentimiento | null> {
@@ -320,7 +393,7 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
       return rows.map(aFilaReporte);
     },
 
-    async insertarReporte(nuevo: NuevoReporte, ahora) {
+    async insertarReporte(nuevo: NuevoReporte, ahora, coinciden = []) {
       return transaccionConRegistro(async (db) => {
         // Con el candado tomado: nadie puede guardarlo ni borrarlo entre esta lectura y el INSERT.
         const publicado = await leerReporte(db, nuevo.id);
@@ -352,9 +425,10 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
             entrada.secuencia,
           ],
         );
+        const corroboro = await confirmarEntreSi(db, nuevo, coinciden, ahora);
         const reporte = await leerReporte(db, nuevo.id);
         if (!reporte) throw new Error("El reporte recien insertado no se pudo leer");
-        return reporte;
+        return { ...reporte, corroboro };
       });
     },
 

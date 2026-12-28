@@ -6,7 +6,7 @@ import type { NuevoReporte, Repositorio } from "../puertos";
 import { sembrarDemo } from "./demo";
 import { crearRepositorioPostgres } from "./postgres";
 import { URL_PRUEBAS, crearEsquemaDePrueba, type EsquemaDePrueba } from "./pruebas-bd";
-import { HASH_GENESIS, verificarCadena } from "./registro";
+import { HASH_GENESIS, calcularCompromiso, contenidoCorroboracion, verificarCadena } from "./registro";
 
 const T0 = 1_760_000_000_000;
 const MIN = 60_000;
@@ -96,7 +96,9 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
 
       const entradas = await verificarRegistro();
       expect(entradas[0]).toMatchObject({ tipo: "reporte", hashEntrada: guardado.registro.hashEntrada });
-      expect(await repo.obtenerReporte("r1")).toEqual(guardado);
+      const { corroboro, ...fila } = guardado;
+      expect(corroboro).toEqual([]);
+      expect(await repo.obtenerReporte("r1")).toEqual(fila);
       expect(await repo.obtenerReporte("no-existe")).toBeNull();
     });
 
@@ -210,6 +212,63 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
       // Con reportes que lo referencian, la llave foranea ya lo impide; el disparador cubre el resto.
       await expect(esquema.consultar("TRUNCATE registro_hashes")).rejects.toThrow();
       await verificarRegistro();
+    });
+  });
+
+  describe("confirmaciones junto con el aviso (ADR-163)", () => {
+    const vecino = (i: number) => `0x${i.toString(16).padStart(40, "0")}`;
+
+    it("el nuevo confirma a los que coinciden y sus autores lo confirman, con la cadena entera", async () => {
+      for (let i = 1; i <= 60; i++) await repo.insertarReporte(reporte(`p${i}`, { autorDireccion: vecino(i) }), T0 + i);
+      const ids = Array.from({ length: 60 }, (_, i) => `p${i + 1}`);
+
+      const nuevo = await repo.insertarReporte(reporte("nuevo"), T0 + MIN, ids);
+
+      expect(nuevo.corroboro).toEqual(ids);
+      expect(nuevo.corroboradores).toEqual(ids.map((_, i) => vecino(i + 1)));
+      expect((await repo.obtenerReporte("p60"))?.corroboradores).toEqual([ANA]);
+      const entradas = await verificarRegistro();
+      expect(entradas.slice(60).map((e) => e.tipo)).toEqual(["reporte", ...Array<string>(120).fill("corroboracion")]);
+    });
+
+    it("cada compromiso se puede comprobar con la sal de su fila", async () => {
+      const previo = await repo.insertarReporte(reporte("previo", { autorDireccion: BETO }), T0);
+      const nuevo = await repo.insertarReporte(reporte("nuevo"), T0 + MIN, ["previo"]);
+      const { rows } = await esquema.consultar(
+        "SELECT c.reporte_id, c.corroborador, c.sal, h.compromiso FROM corroboraciones c JOIN registro_hashes h USING (secuencia)",
+      );
+      expect(rows).toHaveLength(2);
+      for (const f of rows as Array<{ reporte_id: string; corroborador: string; sal: Buffer; compromiso: string }>) {
+        const contentHash = f.reporte_id === "nuevo" ? nuevo.contentHash : previo.contentHash;
+        expect(f.compromiso).toBe(calcularCompromiso(f.sal, contenidoCorroboracion(contentHash, f.corroborador, T0 + MIN)));
+      }
+    });
+
+    it("se salta el borrado y el oculto, y no repite lo ya confirmado ni a un mismo autor", async () => {
+      await repo.insertarReporte(reporte("beto1", { autorDireccion: BETO }), T0);
+      await repo.insertarReporte(reporte("beto2", { autorDireccion: BETO }), T0 + 1);
+      await repo.insertarReporte(reporte("oculto", { autorDireccion: CARO }), T0 + 2);
+      await esquema.consultar("UPDATE reportes SET oculto = true WHERE id = 'oculto'");
+      await repo.agregarCorroboracion("beto1", ANA, T0 + 3);
+
+      const nuevo = await repo.insertarReporte(reporte("nuevo"), T0 + MIN, ["beto1", "beto2", "oculto", "borrado", "beto2"]);
+
+      expect(nuevo.corroboro).toEqual(["beto2"]);
+      expect(nuevo.corroboradores).toEqual([BETO]);
+      expect((await repo.obtenerReporte("oculto"))?.corroboradores).toEqual([]);
+      expect((await verificarRegistro()).length).toBe(3 + 1 + 1 + 2);
+    });
+
+    it("muchos a la vez desde dos instancias no se estorban ni rompen la cadena", async () => {
+      const otra = abrir(5);
+      await repo.insertarReporte(reporte("base", { autorDireccion: BETO }), T0);
+      await Promise.all(
+        Array.from({ length: 30 }, (_, i) =>
+          (i % 2 ? repo : otra).insertarReporte(reporte(`n${i}`, { autorDireccion: vecino(i + 1) }), T0 + i, ["base"]),
+        ),
+      );
+      expect((await repo.obtenerReporte("base"))?.corroboradores).toHaveLength(30);
+      expect((await verificarRegistro()).length).toBe(1 + 30 * 3);
     });
   });
 

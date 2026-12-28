@@ -193,3 +193,6 @@ Los nombres de distrito esquivan los grupos del Mapa sin salir de su zona (propu
 
 ## ADR-162
 El canal dice por qué un código del Círculo ya no sirve y la app deja de insistir (propuesta).
+
+## ADR-163
+El aviso y todas sus confirmaciones se guardan en una sola escritura (propuesta).

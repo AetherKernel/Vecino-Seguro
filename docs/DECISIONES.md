@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**117 decisiones registradas · 67 esperan validacion humana**
+**118 decisiones registradas · 67 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -199,6 +199,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-160](#adr-160) | «Atrás» en el paso 2 de Reportar vuelve al paso 1 | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-161](#adr-161) | Los nombres de distrito esquivan los grupos del Mapa sin salir de su zona | IA | propuesta | alta | Producto y UX |
 | [ADR-162](#adr-162) | El canal dice por qué un código del Círculo ya no sirve y la app deja de insistir | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
+| [ADR-163](#adr-163) | El aviso y todas sus confirmaciones se guardan en una sola escritura | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
 
 ---
 
@@ -4003,3 +4004,35 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/api/contrato.ts`, `backend/src/circulo.test.ts`, `src/lib/circulo-canal.test.ts`, `src/lib/circulo-publicador.test.ts`, `src/lib/circulo-vinculos.test.ts`
 
 > **Necesita decision humana:** Cambia la respuesta de la API: el servidor y la app deben desplegarse con este campo para que se note.
+
+---
+
+## ADR-163
+
+### El aviso y todas sus confirmaciones se guardan en una sola escritura
+
+`2026-12-28` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Un aviso confirma a los de la misma categoría a menos de 300 m y 30 minutos, y ellos lo confirman a él (ADR-014). Cada confirmación era una escritura aparte, y todas esperan el mismo turno para no romper el registro encadenado: el aviso número 50 de una cuadra hacía 99. En una prueba local con 500 vecinos y una demora simulada de unos 15 ms por escritura, 50 avisos de sismo en la misma cuadra sumaban unas 2500 escrituras: los últimos esperaban de 6 a 10 segundos, la app se rendía y, con el Círculo abierto, otras peticiones recibían «Hay muchos vecinos conectados a la vez». Pasa igual con más instancias, porque el turno está en la base. Es justo lo que ocurre tras un sismo. Con este cambio, la misma prueba da 38 ms en vez de 9 segundos (percentil 95 de publicar).
+
+**Alternativas descartadas.**
+
+- *Subir las conexiones o las instancias* — Todas esperan el mismo turno en la base: con dos instancias fallaba igual.
+- *Guardar las confirmaciones después de responder* — La persona no vería cuántos vecinos lo confirmaron, y Cloud Run casi no da procesador fuera de una petición: se podrían perder.
+- *Poner un tope de confirmaciones automáticas por aviso* — Cambia una regla que la gente ve, el número de vecinos que lo confirmaron. Queda como paso siguiente si un barrio entero publica a la vez.
+- *Quitar las confirmaciones del registro encadenado* — Cambia lo que el registro promete (ADR-105).
+
+**Decision.** `insertarReporte` recibe los avisos que coinciden y guarda, en una sola transacción, el aviso, todas sus confirmaciones y sus entradas del registro. Usa la misma cantidad de consultas con dos vecinos que con doscientos. Las entradas, su orden y su codificación son los mismos de antes: el registro anterior sigue siendo válido y no hace falta migración. Con el turno tomado se vuelve a mirar cada aviso: si ya se borró o quedó oculto, no se confirma ni confirma.
+
+**Consecuencias.**
+
+- El aviso y sus confirmaciones se guardan todos o ninguno: antes, un corte a la mitad dejaba confirmaciones sueltas.
+- Dos vecinos que publican en el mismo instante pueden no confirmarse entre sí, igual que antes: cada uno revisa los avisos cercanos antes de tomar el turno.
+- Las confirmaciones siguen creciendo con el cuadrado de los avisos: 200 en una cuadra y en media hora son unas 40 000 filas. Se escriben rápido, pero ocupan espacio.
+- El botón «Yo también lo vi» no cambia: es una sola confirmación.
+
+**Costo de revertir.** Bajo: volver al bucle en la ruta de publicar; lo guardado no cambia.
+
+**Sirve a.** Implementacion tecnica, Problema e impacto
+
+**Evidencia en el codigo.** `backend/src/db/postgres.ts`, `backend/src/db/postgres.test.ts`, `backend/src/app.ts`, `backend/src/antisybil-servidor.test.ts`
