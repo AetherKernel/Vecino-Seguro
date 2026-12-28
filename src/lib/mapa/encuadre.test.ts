@@ -39,6 +39,25 @@ describe("encuadreInicial", () => {
     expect(con.zoom).toBeGreaterThanOrEqual(sin.zoom - 1);
   });
 
+  it("con letra al doble a 320 px (92 px libres) se aleja un nivel más; con la letra normal, no (ADR-154)", () => {
+    const lima = Array.from({ length: 12 }, (_, i) => aviso(-12.15 + i * 0.02, -77.05));
+    expect(encuadreInicial(null, lima, { ancho: 232, alto: 92 }).zoom).toBeLessThan(9);
+    expect(encuadreInicial(null, lima, { ancho: 232, alto: 92 }).zoom).toBeGreaterThanOrEqual(8);
+    expect(encuadreInicial(null, lima, { ancho: 232, alto: 128 }).zoom).toBeGreaterThanOrEqual(9);
+  });
+
+  it("si basta alejarse medio nivel, los de la orilla también entran (V2-107)", () => {
+    const cerca = Array.from({ length: 12 }, (_, i) => aviso(-12.05 + i * 0.01, -77.03));
+    const orilla = aviso(-12.07, -77.03);
+    const libre = { ancho: 440, alto: 480 };
+    const { centro, zoom } = encuadreInicial(null, [...cerca, orilla], libre);
+    const y = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+    for (const { coordenada } of [...cerca, orilla]) {
+      const px = Math.abs(y(coordenada.lat) - y(centro.lat)) * ((512 * 2 ** zoom) / (2 * Math.PI));
+      expect(px).toBeLessThanOrEqual(libre.alto / 2);
+    }
+  });
+
   it("el zoom queda entre 9 y 14", () => {
     const e = encuadreInicial(null, [aviso(-5, -80), aviso(-18, -70)]);
     expect(e.zoom).toBe(9);
