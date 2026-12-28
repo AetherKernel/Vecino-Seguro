@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**113 decisiones registradas · 65 esperan validacion humana**
+**114 decisiones registradas · 66 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -73,6 +73,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-151 | Leer varios avisos sin perder el mapa: lista por esquina, «Anterior» y «Siguiente», sin vuelos de más y ficha a media altura | José: en un teléfono real, tocar un grupo de una sola esquina y decidir si la lista se entiende y si está bien que tape parte del mapa. Abrir un aviso desde la lista y decidir si la media altura basta o si «Yo también lo vi» debe quedar siempre a la vista. En la computadora, leer cinco avisos con «Siguiente» y decidir si el mapa se mueve cuando debe. Falta probarlo en Safari y con lector de pantalla. |
 | ADR-152 | Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en cada teléfono | José: confirmar que al publicar el paso 8 los vecinos deben seguir viendo la alarma de sismos de Inicio, aunque los avisos compartidos se enciendan después. |
 | ADR-153 | Cinco conexiones por instancia, y lo que el servidor no alcanza a atender recibe enseguida un mensaje claro | José: decidir si te parece bien que, con el servicio lleno, la app pida reintentar en vez de dejar esperando, y si el texto se entiende. Al abrir al público, mirar en Cloud Run cuántas respuestas 503 salen: si son frecuentes en días normales, toca una base con procesador propio. |
+| ADR-154 | Los filtros del Mapa van en una sola fila, con la fecha en un botón | José: ya aprobaste la fila única con la fecha en un botón. Falta que la pruebes en un teléfono real y decidas si se nota que hay más tipos hacia la derecha. Siguen sin decidir los créditos plegables, que son lo que falta para la meta a 320×568, y dejar un solo control de ubicación, que a 360×640 daría 58 % también antes de ubicarse. |
 | ADR-155 | Leer se cuenta por persona y no por dirección de internet; avisos y sismos salen de la memoria | José: decidir si 30 publicaciones por minuto por dirección alcanza cuando muchos vecinos la comparten. No se subió porque ese tope frena avisos falsos. Al abrir al público, mirar cuántas respuestas 429 salen y en qué rutas. |
 | ADR-159 | Con una ubicación imprecisa se dice el margen y no se afirma la distancia a una persona | José: revisar la frase que se lee antes de aceptar compartir («verá tu ubicación sin redondear, tan precisa como la dé tu teléfono»). La privacidad sigue diciendo «ubicación exacta»; no se tocó. |
 
@@ -188,6 +189,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-151](#adr-151) | Leer varios avisos sin perder el mapa: lista por esquina, «Anterior» y «Siguiente», sin vuelos de más y ficha a media altura | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-152](#adr-152) | Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en cada teléfono | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-153](#adr-153) | Cinco conexiones por instancia, y lo que el servidor no alcanza a atender recibe enseguida un mensaje claro | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
+| [ADR-154](#adr-154) | Los filtros del Mapa van en una sola fila, con la fecha en un botón | IA+Humano | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-155](#adr-155) | Leer se cuenta por persona y no por dirección de internet; avisos y sismos salen de la memoria | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-156](#adr-156) | Un contacto guardado solo con su teléfono no tiene ubicación, y una posición inventada no suena en el teléfono | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-158](#adr-158) | Enviar otro código reutiliza el contacto y da de baja el vínculo anterior | IA | propuesta | alta | Producto y UX, Problema e impacto |
@@ -2336,7 +2338,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Google Places o una API con clave* — Requiere clave, facturación y enviar la ubicación; José pidió explícitamente no usar nada con costo ni clave.
 - *Capa de tráfico propia con un proveedor con clave* — Costo y datos del usuario hacia el proveedor; queda para una decisión posterior (opción B de la propuesta del bloque C).
 
-**Decision.** scripts/generar-hospitales.mjs une RENIPRESS y OpenStreetMap en src/data/hospitales.json (206 establecimientos: RENIPRESS al 2026-11-30 y OpenStreetMap al 2026-12-20; sin nombres de personas). Se incluyen los que tienen estado ACTIVO, con camas de internamiento o categoría I-4 o superior (los especializados II-E y III-E solo si dicen que atienden 24 horas), y los de OSM con emergencias o con un nombre que lo identifica como hospital o clínica, y se unen cuando coinciden por cercanía y nombre. Las fichas que no atienden urgencias o cuyo punto no se pudo confirmar se quitan, igual que las que solo vienen de OpenStreetMap y no tienen emergencia confirmada (revisión del 2026-12-24, excluidas por id con motivo, fuente y fecha), y los datos mal cargados se corrigen, en scripts/correcciones-hospitales.mjs, que el generador aplica antes de unir las fuentes y otra vez al final. Los teléfonos de los hospitales públicos de categoría II y III se contrastaron con fuentes oficiales el 2026-12-24 (scripts/telefonos-hospitales.mjs, con motivo, fuente y fecha por ficha): se corrige con una página oficial leída y otra fuente que la respalde; si las fuentes se contradicen, se quita y la tarjeta dice «Teléfono por confirmar» y ofrece el 106. Si una fila de RENIPRESS no trae punto, toma el de la única ficha de OpenStreetMap con el mismo nombre. La app ordena por distancia en el teléfono (src/lib/hospitales.ts), muestra el horario tal como lo dice el registro (salvo en categoría II y III sin un horario claro de 24 horas, donde dice «Horario por confirmar»: el parcial suele ser el de consultorios y haría creer que la emergencia está cerrada), cada fuente con su fecha y su licencia (la atribución que piden ODC-By y ODbL), y siempre recuerda el 106. El botón de tráfico abre https://www.google.com/maps con el parámetro de la capa de tráfico y el centro del distrito de referencia, nunca la coordenada exacta.
+**Decision.** scripts/generar-hospitales.mjs une RENIPRESS y OpenStreetMap en src/data/hospitales.json (211 establecimientos: RENIPRESS al 2026-11-30 y OpenStreetMap al 2026-12-25; sin nombres de personas). Se incluyen los que tienen estado ACTIVO, con camas de internamiento o categoría I-4 o superior (los especializados II-E y III-E solo si dicen que atienden 24 horas), los centros sin camas cuya atención de urgencias se comprobó uno por uno (INCLUIDOS, con su fuente), y los de OSM con emergencias o con un nombre que lo identifica como hospital o clínica, y se unen cuando coinciden por cercanía y nombre. Las fichas que no atienden urgencias o cuyo punto no se pudo confirmar se quitan, igual que las que solo vienen de OpenStreetMap y no tienen emergencia confirmada (revisión del 2026-12-24, excluidas por id con motivo, fuente y fecha), y los datos mal cargados se corrigen, en scripts/correcciones-hospitales.mjs, que el generador aplica antes de unir las fuentes y otra vez al final. Los teléfonos de los hospitales públicos de categoría II y III se contrastaron con fuentes oficiales el 2026-12-24 (scripts/telefonos-hospitales.mjs, con motivo, fuente y fecha por ficha): se corrige con una página oficial leída y otra fuente que la respalde; si las fuentes se contradicen, se quita y la tarjeta dice «Teléfono por confirmar» y ofrece el 106. Si una fila de RENIPRESS no trae punto, toma el de la única ficha de OpenStreetMap con el mismo nombre. La app ordena por distancia en el teléfono (src/lib/hospitales.ts), muestra el horario tal como lo dice el registro (salvo en categoría II y III sin un horario claro de 24 horas, donde dice «Horario por confirmar»: el parcial suele ser el de consultorios y haría creer que la emergencia está cerrada), cada fuente con su fecha y su licencia (la atribución que piden ODC-By y ODbL), y siempre recuerda el 106. El botón de tráfico abre https://www.google.com/maps con el parámetro de la capa de tráfico y el centro del distrito de referencia, nunca la coordenada exacta.
 
 **Consecuencias.**
 
@@ -3578,7 +3580,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Solo capturar «Atrás», sin cambiar la dirección* — Resuelve el botón, pero no deja mandar el aviso ni llegar a él después de publicar.
 - *«Compartir» también en modo local* — El aviso está solo en ese teléfono: el enlace no le abriría a nadie.
 
-**Decision.** Abrir un aviso pone /mapa?aviso=ID. El primero agrega una entrada al historial y los siguientes la cambian; cerrarlo, con su botón o con «Atrás», vuelve a la de antes. Si se llegó con un enlace, cerrarlo se queda en el Mapa y «Atrás» sale a donde se estaba. Un enlace quita los filtros que esconderían el aviso. Si el aviso no está, el Mapa lo dice arriba, sin contar por qué. «Compartir» abre el menú del teléfono o copia el enlace, con el tipo y el distrito, y solo sale en avisos del servidor que no estén en revisión. Tras publicar, «Ver en el mapa» abre ese aviso. Las estadísticas de visitas reciben la dirección sin el aviso.
+**Decision.** Abrir un aviso pone /mapa?aviso=ID. El primero agrega una entrada al historial y los siguientes la cambian; cerrarlo, con su botón o con «Atrás», vuelve a la de antes. Si se llegó con un enlace, cerrarlo se queda en el Mapa y «Atrás» sale a donde se estaba. Un enlace quita los filtros que esconderían el aviso. Si el aviso no está, el Mapa lo dice arriba, sin contar por qué. «Compartir» abre el menú del teléfono o copia el enlace, con el tipo y el distrito, y solo sale en avisos del servidor que no estén en revisión. Tras publicar, «Ver en el mapa» abre ese aviso. Las estadísticas de visitas reciben la dirección sin el aviso. En Cuenta la ficha también es una entrada del historial, así «Atrás» la cierra sin salir de la pantalla; la dirección no cambia, porque desde ahí no se comparte.
 
 **Consecuencias.**
 
@@ -3592,7 +3594,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Sirve a.** Producto y UX, Problema e impacto
 
-**Evidencia en el codigo.** `src/lib/mapa/enlace.ts`, `src/lib/mapa/enlace.test.ts`, `src/components/mapa/useEnlaceDeAviso.ts`, `src/components/reportes/CompartirAviso.tsx`, `src/components/proveedores/Estadisticas.tsx`
+**Evidencia en el codigo.** `src/lib/mapa/enlace.ts`, `src/lib/mapa/enlace.test.ts`, `src/components/mapa/useEnlaceDeAviso.ts`, `src/components/reportes/CompartirAviso.tsx`, `src/components/proveedores/Estadisticas.tsx`, `src/lib/ficha-en-historial.ts`
 
 > **Necesita decision humana:** José: decidir si está bien que un aviso se pueda mandar por WhatsApp y que el historial del navegador guarde cuáles se abrieron. En un iPhone y un Android reales, abrir cinco avisos y tocar «Atrás» una vez: debe quedar el Mapa. Falta probarlo en Safari, en Firefox y con la app instalada.
 
@@ -3618,7 +3620,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Ficha a media altura sin bloquear el mapa, para moverlo con ella abierta* — Pierde el foco atrapado y cerrar tocando fuera, y tocar otro punto con la ficha abierta pide otro diseño.
 - *Dejar la página donde estaba al abrir desde la lista* — Encima de la ficha quedarían otras tarjetas y no el mapa, que es lo que se quiere ver.
 
-**Decision.** Tocar un grupo cuyos avisos son todos de la misma esquina muestra «N avisos en esta esquina» sobre el mapa, sin moverlo, del más reciente al más antiguo. Si hay más de una esquina, el mapa se acerca como antes. El mapa de respaldo, que no agrupa, muestra la misma lista mientras los puntos están encimados. Al verlos sueltos, el círculo que los reparte crece con la cantidad para que dos vecinos queden a 28 px o más. Con la ficha al lado del mapa (computadora), «Anterior», «3 de 56» y «Siguiente» recorren la lista en su orden, igual que las flechas izquierda y derecha. El mapa se queda quieto si el aviso ya se ve en su cuadra (zoom 15 o más, en la parte libre) y vuela si no. Dejar el ratón sobre un punto resalta su tarjeta y la trae a la vista. En el teléfono la ficha se abre al 45 % de la pantalla, sin oscurecer el mapa, con el punto a la vista entre los filtros y ella. Sube entera al arrastrarla, con «Ver todo el aviso» o al llegar con el teclado a algo que no se ve; de entera baja primero a la mitad y luego se cierra. Si se abrió desde la lista, la página sube al mapa y al cerrar vuelve a donde estaba. A media altura el 105, 116 y 106 van justo después de la descripción. Con menos de 512 px de alto (el doble si la letra es del doble), en Cuenta o si el mapa no cargó, se abre entera como antes.
+**Decision.** Tocar un grupo cuyos avisos son todos de la misma esquina muestra «N avisos en esta esquina» sobre el mapa, sin moverlo, del más reciente al más antiguo. Si hay más de una esquina, el mapa se acerca como antes. El mapa de respaldo, que no agrupa, muestra la misma lista mientras los puntos están encimados. Al verlos sueltos, el círculo que los reparte crece con la cantidad para que dos vecinos queden a 28 px o más. Con la ficha al lado del mapa (computadora), «Anterior», «3 de 56» y «Siguiente» recorren la lista en su orden, igual que las flechas izquierda y derecha. El mapa se queda quieto si el aviso ya se ve en su cuadra (zoom 15 o más, en la parte libre) y vuela si no. Dejar el ratón sobre un punto resalta su tarjeta y la trae a la vista. En el teléfono la ficha se abre al 45 % de la pantalla, sin oscurecer el mapa, con el punto a la vista entre los filtros y ella. Sube entera al arrastrarla, con «Ver todo el aviso» o al llegar con el teclado a algo que no se ve; de entera baja primero a la mitad y luego se cierra. Si se abrió desde la lista, la página sube al mapa y al cerrar vuelve a donde estaba. A media altura el 105, 116 y 106 van justo después de la descripción. Con menos de 552 px de alto (34,5 em: el doble si la letra es del doble), que es donde «Ver todo el aviso» entra entero, en Cuenta o si el mapa no cargó, se abre entera. Si es por el alto, el 105, 116 y 106 van antes de la descripción, y el lugar y la hora, después de ellos. Ahí la cabecera, que es fija, es un solo renglón con «Cerrar»; si el nombre de la categoría no entra, sale entero junto al lugar.
 
 **Consecuencias.**
 
@@ -3706,6 +3708,42 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `backend/src/conexiones.test.ts`, `backend/src/db/postgres.ts`, `backend/src/config.ts`, `backend/src/app.ts`, `infra/terraform/main.tf`, `infra/terraform/variables.tf`, `src/lib/registro/api.test.ts`
 
 > **Necesita decision humana:** José: decidir si te parece bien que, con el servicio lleno, la app pida reintentar en vez de dejar esperando, y si el texto se entiende. Al abrir al público, mirar en Cloud Run cuántas respuestas 503 salen: si son frecuentes en días normales, toca una base con procesador propio.
+
+---
+
+## ADR-154
+
+### Los filtros del Mapa van en una sola fila, con la fecha en un botón
+
+`2026-12-27` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** ADR-043 puso la fecha en una segunda fila, debajo del tipo de aviso. En un celular, las dos filas, los controles y los créditos dejaban libre el 25 % del mapa a 360×640 y el 13 % a 320×568, medido como el rectángulo más grande sin nada encima (mejora 1 de la revisión del Mapa). Al abrir, un grupo podía quedar debajo de un filtro, donde no se puede tocar (V2-107).
+
+**Alternativas descartadas.**
+
+- *Dejar las dos filas* — Es lo que más tapa el mapa en un celular, y la fecha se cambia menos que el tipo.
+- *Tipos y fechas en la misma tira que se desliza* — Son dos elecciones distintas: mezcladas no se sabe cuál es cuál, y la fecha elegida quedaría fuera de la vista.
+- *Un menú de Base UI o un <select> nativo para la fecha* — El menú descarga más código para cuatro opciones, y el select no deja ver las opciones con el estilo de la app. Los chips que ya había sirven igual dentro de un panel.
+- *Alejar el primer encuadre hasta que entren todos los avisos* — Probado: a 360×640 los tres grupos de Lima se juntaban en uno solo, que no dice dónde pasa algo.
+
+**Decision.** José aprobó el 27/12/2026 una sola fila de filtros con la fecha en un botón; en ese punto cambia ADR-043. Los tipos van en una tira que se desliza (dedo, rueda o teclado) y difumina el borde por donde sigue. Al final de la fila, un botón dice la fecha elegida y abre las cuatro opciones de siempre: se elige en dos toques, y se cierra al elegir, con Escape, tocando fuera o al salir con Tab. Con una fecha distinta de «Siempre» lleva la marca. Si el mapa mide 14 rem de ancho o menos (letra muy grande), el botón baja a una segunda fila. Ahí el zoom va al lado de la fecha y la brújula encima del botón redondo de ubicación (o los tres junto a él, si no caben), y se quita «Ver mi ubicación», que hace lo mismo que el redondo. Con menos de 120 px de alto libre, el primer encuadre se aleja un nivel más. El zoom y la brújula suben al sitio que dejó la segunda fila. El primer encuadre y «Ver todos» descuentan también la columna de controles y los créditos de dos renglones; los avisos de la orilla entran si basta alejarse medio nivel.
+
+**Consecuencias.**
+
+- Mapa libre a 360×640: de 25 % a 48 %, y de 30 % a 58 % cuando ya se conoce la ubicación, porque se va el botón «Ver mi ubicación». A 320×568: de 13 % a 31 %, y a 33 % con ubicación.
+- A 320×568 no se llega a la meta de 40 %: los créditos ocupan dos renglones (88 px). Sin ellos serían 41 % con ubicación.
+- Cambiar la fecha cuesta un toque más que antes.
+- A 360 px se ven enteros «Todo» y casi todo «Actividad»; a los otros dos tipos se llega deslizando, igual que antes.
+- Al abrir el Mapa ningún grupo queda tapado desde 360 px; a 320×568 dos o tres pueden asomar solo en parte.
+- Con la letra al doble, el mapa libre pasa de 13 % a 22 % a 320×568 y de 10 % a 34 % a 360×640. A cambio, en esos dos tamaños Lima abre en un solo grupo, que sí se puede tocar.
+
+**Costo de revertir.** Bajo: es presentación. Se vuelve a poner el grupo de fechas como segunda fila y se corrige desde dónde bajan los controles.
+
+**Sirve a.** Producto y UX, Problema e impacto
+
+**Evidencia en el codigo.** `src/components/mapa/FiltroFecha.tsx`, `src/components/mapa/filtro-fecha.test.ts`, `src/components/mapa/MapaReportes.tsx`, `src/lib/mapa/controles.ts`, `src/lib/mapa/encuadre.ts`, `src/app/globals.css`
+
+> **Necesita decision humana:** José: ya aprobaste la fila única con la fecha en un botón. Falta que la pruebes en un teléfono real y decidas si se nota que hay más tipos hacia la derecha. Siguen sin decidir los créditos plegables, que son lo que falta para la meta a 320×568, y dejar un solo control de ubicación, que a 360×640 daría 58 % también antes de ubicarse.
 
 ---
 

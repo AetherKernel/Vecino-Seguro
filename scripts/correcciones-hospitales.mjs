@@ -88,15 +88,21 @@ const SIN_EMERGENCIA_CONFIRMADA = {
 const POR_CONFIRMAR = {
   "osm-way-428111371": "Hospital de Rehabilitación del Callao (II-E): fuentes contradictorias, un directorio dice emergencias 24 h y otro de 8:00 a 20:00; sin emergencia confirmada. https://www.diresacallao.gob.pe/wdiresa/documentos/estadistica/Anu-ID_1261-FILE0001462026.pdf (2026-12-24).",
   "osm-way-1525966280": "Hospital de Especialidades Quirúrgicas San Juan de Miraflores (EsSalud, II-E): las notas hablan de cirugías programadas, no de emergencia; sin emergencia confirmada. https://andina.pe/agencia/noticia-essalud-hospital-especialidades-implementara-cirugias-cataratas-1075042.aspx (2026-12-24).",
-  "osm-way-468780933": "Policlínico Hna. María Donrose Sutmoller (EsSalud, Ventanilla): en 2015 EsSalud decía que tenía emergencia 24 h y su página actual no lo menciona; sin emergencia confirmada. Es la primera que conviene confirmar. https://www.essalud.gob.pe/nuestras-redes-asistenciales/ventanilla/ (2026-12-24).",
   "osm-node-5569642261": "Clínica María Huarhua (Villa María del Triunfo): su web hoy lleva a un dominio ajeno y no hay señales de actividad reciente; sin emergencia confirmada. https://www.establecimientosdesalud.info/lima-sur/hospital-clinica-maria-huarhua-eirl-villa-maria-del-triunfo/ (2026-12-24).",
 };
 
 /**
  * Centros sin camas y de categoría I-3 que la regla general deja fuera y sí reciben urgencias, revisados uno por
- * uno: ficha y prueba. Hoy no hay ninguno.
+ * uno: ficha y prueba (elegidos por José el 2026-12-28).
  */
-export const INCLUIDOS = {};
+export const INCLUIDOS = {
+  "renipress-00008438":
+    "Policlínico Juan José Rodríguez Lazo (EsSalud, Chorrillos): 24 horas en RENIPRESS; atendió heridos de noche. " +
+    "https://caretas.pe/nacional/essalud-brinda-atencion-de-emergencia-a-heridos-tras-balacera-en-concierto-de-agua-marina/ (2026-12-25).",
+  "renipress-00008146":
+    "Centro de Atención Primaria Donrose (EsSalud, Ventanilla): 24 horas en RENIPRESS y emergencia según EsSalud. " +
+    "https://www.essalud.gob.pe/centro-asistencial-de-essalud-de-ventanilla-cumplio-15-anos-de-creacion/ (2026-12-25).",
+};
 
 /** Fichas que no pueden aparecer en «hospitales cercanos». */
 export const EXCLUIDOS = {
@@ -113,6 +119,8 @@ export const EXCLUIDOS = {
   "osm-way-433817288":
     "Centro Médico Naval repetido: es la ficha renipress-00008266, a unos 340 m. Traía el 207-1600, " +
     "que es de la Dirección de Salud de la Marina y no del hospital (disamar.mil.pe, 2026-12-24).",
+  "osm-way-468780933":
+    "Policlínico Hna. María Donrose Sutmoller (Ventanilla), repetido: es la ficha renipress-00008146 (2026-12-28).",
   "osm-way-438039050":
     "Hospital de la Solidaridad (San Martín de Porres), repetido: su código, 9242, está en BAJA DEFINITIVA. RENIPRESS (2026-11-30).",
   "renipress-00026299":
@@ -131,11 +139,9 @@ export const EXCLUIDOS = {
     "Arthromeds (Lince): traumatología; dice 24 horas, pero no que reciba urgencias sin cita; sin emergencia " +
     "confirmada. https://clinicarthromeds.pe/ (2026-12-25).",
   "renipress-00034355":
-    "Clínica San Felipe, sede La Molina: ambulatoria y de corta estancia; pendiente de decidir si se muestra. " +
-    "https://acp.org.pe/noticlinicas/clinica-san-felipe-inaugura-nueva-sede-en-la-molina/ (2026-12-25).",
-  "renipress-00016353":
-    "Clínica Monteluz (Puente Piedra): emergencias según su web; pendiente de decidir si se muestra. " +
-    "https://www.lamolina.edu.pe/Academico/Bienestar/Seguro/RED_CLINICAS.pdf (2026-12-25).",
+    "Clínica San Felipe, sede La Molina: anuncia urgencias de 24 horas, pero Pacífico la marca como ambulatoria y de " +
+    "cirugías de corta estancia (lista de prestadores SCTR, octubre de 2026): un caso grave puede necesitar traslado. " +
+    "Se decidió no mostrarla (2026-12-28).",
 };
 
 /** Lo mismo por nombre, por si la fuente publica la ficha con otro código. */
@@ -175,6 +181,21 @@ const OTROS_DATOS = {
   "renipress-00008281": { nombre: "Clínica Maison de Santé de Lima", lat: -12.057463, lon: -77.033902 },
   // La Luz: el registro no trae punto; es el de OpenStreetMap (node 6652462590).
   "renipress-00011087": { nombre: "Clínica La Luz", lat: -12.076278, lon: -77.035938 },
+  // Cinco centros agregados el 2026-12-28, con emergencia confirmada por otra fuente. Providencia: su web, Mapfre 2026
+  // y Rímac 2025; el registro no trae punto y su teléfono es otro: el de aquí es el de la lista de Pacífico.
+  "renipress-00012666": { telefono: "01-6606000", lat: -12.075037, lon: -77.091435 },
+  // San Bernardo: su web y Rímac 2025; el registro no trae punto ni número de calle, y le pone 051 al teléfono.
+  "renipress-00008351": {
+    nombre: "Clínica San Bernardo",
+    direccion: "Jr. San José 161",
+    telefono: "01-4600437",
+    lat: -12.085126,
+    lon: -77.062421,
+  },
+  // Monteluz: red de accidentes de Chubb, mayo de 2024. El registro junta dos teléfonos: queda el primero.
+  "renipress-00016353": { telefono: "01-5502947" },
+  "renipress-00008438": { nombre: "Policlínico Juan José Rodríguez Lazo" },
+  "renipress-00008146": { nombre: "Centro de Atención Primaria Hna. María Donrose" },
   // RENIPRESS lo ubica en Av. Rímac, San Juan de Lurigancho, pero su dirección es el pasaje San
   // Germán (Rímac). El edificio está en OpenStreetMap (way 391950856, operador: Policía Nacional
   // del Perú) y el Centro Materno Infantil Rímac, de la misma calle, queda a 95 m de ese punto.

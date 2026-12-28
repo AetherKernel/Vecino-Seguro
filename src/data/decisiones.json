@@ -2750,7 +2750,7 @@
           "descartada_porque": "Costo y datos del usuario hacia el proveedor; queda para una decisión posterior (opción B de la propuesta del bloque C)."
         }
       ],
-      "decision": "scripts/generar-hospitales.mjs une RENIPRESS y OpenStreetMap en src/data/hospitales.json (206 establecimientos: RENIPRESS al 2026-11-30 y OpenStreetMap al 2026-12-20; sin nombres de personas). Se incluyen los que tienen estado ACTIVO, con camas de internamiento o categoría I-4 o superior (los especializados II-E y III-E solo si dicen que atienden 24 horas), y los de OSM con emergencias o con un nombre que lo identifica como hospital o clínica, y se unen cuando coinciden por cercanía y nombre. Las fichas que no atienden urgencias o cuyo punto no se pudo confirmar se quitan, igual que las que solo vienen de OpenStreetMap y no tienen emergencia confirmada (revisión del 2026-12-24, excluidas por id con motivo, fuente y fecha), y los datos mal cargados se corrigen, en scripts/correcciones-hospitales.mjs, que el generador aplica antes de unir las fuentes y otra vez al final. Los teléfonos de los hospitales públicos de categoría II y III se contrastaron con fuentes oficiales el 2026-12-24 (scripts/telefonos-hospitales.mjs, con motivo, fuente y fecha por ficha): se corrige con una página oficial leída y otra fuente que la respalde; si las fuentes se contradicen, se quita y la tarjeta dice «Teléfono por confirmar» y ofrece el 106. Si una fila de RENIPRESS no trae punto, toma el de la única ficha de OpenStreetMap con el mismo nombre. La app ordena por distancia en el teléfono (src/lib/hospitales.ts), muestra el horario tal como lo dice el registro (salvo en categoría II y III sin un horario claro de 24 horas, donde dice «Horario por confirmar»: el parcial suele ser el de consultorios y haría creer que la emergencia está cerrada), cada fuente con su fecha y su licencia (la atribución que piden ODC-By y ODbL), y siempre recuerda el 106. El botón de tráfico abre https://www.google.com/maps con el parámetro de la capa de tráfico y el centro del distrito de referencia, nunca la coordenada exacta.",
+      "decision": "scripts/generar-hospitales.mjs une RENIPRESS y OpenStreetMap en src/data/hospitales.json (211 establecimientos: RENIPRESS al 2026-11-30 y OpenStreetMap al 2026-12-25; sin nombres de personas). Se incluyen los que tienen estado ACTIVO, con camas de internamiento o categoría I-4 o superior (los especializados II-E y III-E solo si dicen que atienden 24 horas), los centros sin camas cuya atención de urgencias se comprobó uno por uno (INCLUIDOS, con su fuente), y los de OSM con emergencias o con un nombre que lo identifica como hospital o clínica, y se unen cuando coinciden por cercanía y nombre. Las fichas que no atienden urgencias o cuyo punto no se pudo confirmar se quitan, igual que las que solo vienen de OpenStreetMap y no tienen emergencia confirmada (revisión del 2026-12-24, excluidas por id con motivo, fuente y fecha), y los datos mal cargados se corrigen, en scripts/correcciones-hospitales.mjs, que el generador aplica antes de unir las fuentes y otra vez al final. Los teléfonos de los hospitales públicos de categoría II y III se contrastaron con fuentes oficiales el 2026-12-24 (scripts/telefonos-hospitales.mjs, con motivo, fuente y fecha por ficha): se corrige con una página oficial leída y otra fuente que la respalde; si las fuentes se contradicen, se quita y la tarjeta dice «Teléfono por confirmar» y ofrece el 106. Si una fila de RENIPRESS no trae punto, toma el de la única ficha de OpenStreetMap con el mismo nombre. La app ordena por distancia en el teléfono (src/lib/hospitales.ts), muestra el horario tal como lo dice el registro (salvo en categoría II y III sin un horario claro de 24 horas, donde dice «Horario por confirmar»: el parcial suele ser el de consultorios y haría creer que la emergencia está cerrada), cada fuente con su fecha y su licencia (la atribución que piden ODC-By y ODbL), y siempre recuerda el 106. El botón de tráfico abre https://www.google.com/maps con el parámetro de la capa de tráfico y el centro del distrito de referencia, nunca la coordenada exacta.",
       "consecuencias": [
         "El archivo envejece: hay que regenerarlo con una descarga nueva de RENIPRESS (un CSV por mes) y OSM; la fecha de cada fuente está a la vista. En el archivo de 2026 NORTE es la latitud y ESTE la longitud (el de 2017 los traía cruzados); el script lo documenta y se verificó contra Lima.",
         "El horario del registro es texto libre, a veces cortado a 20 caracteres: la app no promete más de lo que dice y pide llamar antes.",
@@ -4448,7 +4448,7 @@
           "descartada_porque": "El aviso está solo en ese teléfono: el enlace no le abriría a nadie."
         }
       ],
-      "decision": "Abrir un aviso pone /mapa?aviso=ID. El primero agrega una entrada al historial y los siguientes la cambian; cerrarlo, con su botón o con «Atrás», vuelve a la de antes. Si se llegó con un enlace, cerrarlo se queda en el Mapa y «Atrás» sale a donde se estaba. Un enlace quita los filtros que esconderían el aviso. Si el aviso no está, el Mapa lo dice arriba, sin contar por qué. «Compartir» abre el menú del teléfono o copia el enlace, con el tipo y el distrito, y solo sale en avisos del servidor que no estén en revisión. Tras publicar, «Ver en el mapa» abre ese aviso. Las estadísticas de visitas reciben la dirección sin el aviso.",
+      "decision": "Abrir un aviso pone /mapa?aviso=ID. El primero agrega una entrada al historial y los siguientes la cambian; cerrarlo, con su botón o con «Atrás», vuelve a la de antes. Si se llegó con un enlace, cerrarlo se queda en el Mapa y «Atrás» sale a donde se estaba. Un enlace quita los filtros que esconderían el aviso. Si el aviso no está, el Mapa lo dice arriba, sin contar por qué. «Compartir» abre el menú del teléfono o copia el enlace, con el tipo y el distrito, y solo sale en avisos del servidor que no estén en revisión. Tras publicar, «Ver en el mapa» abre ese aviso. Las estadísticas de visitas reciben la dirección sin el aviso. En Cuenta la ficha también es una entrada del historial, así «Atrás» la cierra sin salir de la pantalla; la dirección no cambia, porque desde ahí no se comparte.",
       "consecuencias": [
         "El historial del navegador guarda qué avisos se abrieron en ese teléfono, y quien recibe un enlace lo ve en su chat.",
         "Al abrir la app desde un enlace, los registros técnicos del alojamiento anotan la dirección con el id del aviso, que no dice quién lo publicó ni dónde.",
@@ -4467,7 +4467,8 @@
         "src/lib/mapa/enlace.test.ts",
         "src/components/mapa/useEnlaceDeAviso.ts",
         "src/components/reportes/CompartirAviso.tsx",
-        "src/components/proveedores/Estadisticas.tsx"
+        "src/components/proveedores/Estadisticas.tsx",
+        "src/lib/ficha-en-historial.ts"
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "José: decidir si está bien que un aviso se pueda mandar por WhatsApp y que el historial del navegador guarde cuáles se abrieron. En un iPhone y un Android reales, abrir cinco avisos y tocar «Atrás» una vez: debe quedar el Mapa. Falta probarlo en Safari, en Firefox y con la app instalada."
@@ -4517,7 +4518,7 @@
           "descartada_porque": "Encima de la ficha quedarían otras tarjetas y no el mapa, que es lo que se quiere ver."
         }
       ],
-      "decision": "Tocar un grupo cuyos avisos son todos de la misma esquina muestra «N avisos en esta esquina» sobre el mapa, sin moverlo, del más reciente al más antiguo. Si hay más de una esquina, el mapa se acerca como antes. El mapa de respaldo, que no agrupa, muestra la misma lista mientras los puntos están encimados. Al verlos sueltos, el círculo que los reparte crece con la cantidad para que dos vecinos queden a 28 px o más. Con la ficha al lado del mapa (computadora), «Anterior», «3 de 56» y «Siguiente» recorren la lista en su orden, igual que las flechas izquierda y derecha. El mapa se queda quieto si el aviso ya se ve en su cuadra (zoom 15 o más, en la parte libre) y vuela si no. Dejar el ratón sobre un punto resalta su tarjeta y la trae a la vista. En el teléfono la ficha se abre al 45 % de la pantalla, sin oscurecer el mapa, con el punto a la vista entre los filtros y ella. Sube entera al arrastrarla, con «Ver todo el aviso» o al llegar con el teclado a algo que no se ve; de entera baja primero a la mitad y luego se cierra. Si se abrió desde la lista, la página sube al mapa y al cerrar vuelve a donde estaba. A media altura el 105, 116 y 106 van justo después de la descripción. Con menos de 512 px de alto (el doble si la letra es del doble), en Cuenta o si el mapa no cargó, se abre entera como antes.",
+      "decision": "Tocar un grupo cuyos avisos son todos de la misma esquina muestra «N avisos en esta esquina» sobre el mapa, sin moverlo, del más reciente al más antiguo. Si hay más de una esquina, el mapa se acerca como antes. El mapa de respaldo, que no agrupa, muestra la misma lista mientras los puntos están encimados. Al verlos sueltos, el círculo que los reparte crece con la cantidad para que dos vecinos queden a 28 px o más. Con la ficha al lado del mapa (computadora), «Anterior», «3 de 56» y «Siguiente» recorren la lista en su orden, igual que las flechas izquierda y derecha. El mapa se queda quieto si el aviso ya se ve en su cuadra (zoom 15 o más, en la parte libre) y vuela si no. Dejar el ratón sobre un punto resalta su tarjeta y la trae a la vista. En el teléfono la ficha se abre al 45 % de la pantalla, sin oscurecer el mapa, con el punto a la vista entre los filtros y ella. Sube entera al arrastrarla, con «Ver todo el aviso» o al llegar con el teclado a algo que no se ve; de entera baja primero a la mitad y luego se cierra. Si se abrió desde la lista, la página sube al mapa y al cerrar vuelve a donde estaba. A media altura el 105, 116 y 106 van justo después de la descripción. Con menos de 552 px de alto (34,5 em: el doble si la letra es del doble), que es donde «Ver todo el aviso» entra entero, en Cuenta o si el mapa no cargó, se abre entera. Si es por el alto, el 105, 116 y 106 van antes de la descripción, y el lugar y la hora, después de ellos. Ahí la cabecera, que es fija, es un solo renglón con «Cerrar»; si el nombre de la categoría no entra, sale entero junto al lugar.",
       "consecuencias": [
         "Cualquier aviso de la esquina se abre en dos toques.",
         "La lista tapa parte del mapa; se cierra con su botón, con Escape o al mover el mapa.",
@@ -4642,6 +4643,57 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "José: decidir si te parece bien que, con el servicio lleno, la app pida reintentar en vez de dejar esperando, y si el texto se entiende. Al abrir al público, mirar en Cloud Run cuántas respuestas 503 salen: si son frecuentes en días normales, toca una base con procesador propio."
+    },
+    {
+      "id": "ADR-154",
+      "titulo": "Los filtros del Mapa van en una sola fila, con la fecha en un botón",
+      "fecha": "2026-12-27",
+      "autor": "IA+Humano",
+      "estado": "propuesta",
+      "contexto": "ADR-043 puso la fecha en una segunda fila, debajo del tipo de aviso. En un celular, las dos filas, los controles y los créditos dejaban libre el 25 % del mapa a 360×640 y el 13 % a 320×568, medido como el rectángulo más grande sin nada encima (mejora 1 de la revisión del Mapa). Al abrir, un grupo podía quedar debajo de un filtro, donde no se puede tocar (V2-107).",
+      "opciones": [
+        {
+          "nombre": "Dejar las dos filas",
+          "descartada_porque": "Es lo que más tapa el mapa en un celular, y la fecha se cambia menos que el tipo."
+        },
+        {
+          "nombre": "Tipos y fechas en la misma tira que se desliza",
+          "descartada_porque": "Son dos elecciones distintas: mezcladas no se sabe cuál es cuál, y la fecha elegida quedaría fuera de la vista."
+        },
+        {
+          "nombre": "Un menú de Base UI o un <select> nativo para la fecha",
+          "descartada_porque": "El menú descarga más código para cuatro opciones, y el select no deja ver las opciones con el estilo de la app. Los chips que ya había sirven igual dentro de un panel."
+        },
+        {
+          "nombre": "Alejar el primer encuadre hasta que entren todos los avisos",
+          "descartada_porque": "Probado: a 360×640 los tres grupos de Lima se juntaban en uno solo, que no dice dónde pasa algo."
+        }
+      ],
+      "decision": "José aprobó el 27/12/2026 una sola fila de filtros con la fecha en un botón; en ese punto cambia ADR-043. Los tipos van en una tira que se desliza (dedo, rueda o teclado) y difumina el borde por donde sigue. Al final de la fila, un botón dice la fecha elegida y abre las cuatro opciones de siempre: se elige en dos toques, y se cierra al elegir, con Escape, tocando fuera o al salir con Tab. Con una fecha distinta de «Siempre» lleva la marca. Si el mapa mide 14 rem de ancho o menos (letra muy grande), el botón baja a una segunda fila. Ahí el zoom va al lado de la fecha y la brújula encima del botón redondo de ubicación (o los tres junto a él, si no caben), y se quita «Ver mi ubicación», que hace lo mismo que el redondo. Con menos de 120 px de alto libre, el primer encuadre se aleja un nivel más. El zoom y la brújula suben al sitio que dejó la segunda fila. El primer encuadre y «Ver todos» descuentan también la columna de controles y los créditos de dos renglones; los avisos de la orilla entran si basta alejarse medio nivel.",
+      "consecuencias": [
+        "Mapa libre a 360×640: de 25 % a 48 %, y de 30 % a 58 % cuando ya se conoce la ubicación, porque se va el botón «Ver mi ubicación». A 320×568: de 13 % a 31 %, y a 33 % con ubicación.",
+        "A 320×568 no se llega a la meta de 40 %: los créditos ocupan dos renglones (88 px). Sin ellos serían 41 % con ubicación.",
+        "Cambiar la fecha cuesta un toque más que antes.",
+        "A 360 px se ven enteros «Todo» y casi todo «Actividad»; a los otros dos tipos se llega deslizando, igual que antes.",
+        "Al abrir el Mapa ningún grupo queda tapado desde 360 px; a 320×568 dos o tres pueden asomar solo en parte.",
+        "Con la letra al doble, el mapa libre pasa de 13 % a 22 % a 320×568 y de 10 % a 34 % a 360×640. A cambio, en esos dos tamaños Lima abre en un solo grupo, que sí se puede tocar."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: es presentación. Se vuelve a poner el grupo de fechas como segunda fila y se corrige desde dónde bajan los controles.",
+      "criterios_rubrica": [
+        "ux",
+        "problema"
+      ],
+      "evidencia": [
+        "src/components/mapa/FiltroFecha.tsx",
+        "src/components/mapa/filtro-fecha.test.ts",
+        "src/components/mapa/MapaReportes.tsx",
+        "src/lib/mapa/controles.ts",
+        "src/lib/mapa/encuadre.ts",
+        "src/app/globals.css"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "José: ya aprobaste la fila única con la fecha en un botón. Falta que la pruebes en un teléfono real y decidas si se nota que hay más tipos hacia la derecha. Siguen sin decidir los créditos plegables, que son lo que falta para la meta a 320×568, y dejar un solo control de ubicación, que a 360×640 daría 58 % también antes de ubicarse."
     },
     {
       "id": "ADR-155",

@@ -33,7 +33,7 @@ import { MENOS_MOVIMIENTO, useMovimiento } from "@/components/movimiento/Proveed
 import { Icono } from "@/components/ui/Icono";
 import { cargarMapLibre, type BibliotecaMapa } from "@/lib/mapa/biblioteca";
 import { observarAtribucion } from "@/lib/mapa/atribucion-dom";
-import { controlesEnFila } from "@/lib/mapa/controles";
+import { ARRIBA_DE_CONTROLES, CONTROLES_ABAJO, repartoDeControles, type RepartoDeControles } from "@/lib/mapa/controles";
 import { pausarDobleToque } from "@/lib/mapa/doble-toque";
 import {
   imagenDeCategoria,
@@ -355,7 +355,7 @@ function Brujula({ onClick }: { onClick: () => void }) {
 /** Zoom y brújula. «Mi ubicación» lo pone la pantalla, porque el permiso lo gestiona el proveedor de ubicación. */
 export function ControlesMapa({ className = "" }: { className?: string }) {
   const { mapa } = useMapa();
-  const [enFila, setEnFila] = useState(false);
+  const [reparto, setReparto] = useState<RepartoDeControles>("columna");
   /** El acercamiento al que va el botón: tocarlo otra vez a mitad de camino suma desde ahí, no desde donde va (V2-101). */
   const meta = useRef<Viaje | null>(null);
   const acercar = (niveles: 1 | -1) => {
@@ -384,7 +384,7 @@ export function ControlesMapa({ className = "" }: { className?: string }) {
     const contenedor = mapa.getContainer();
     const medir = () => {
       const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
-      setEnFila(controlesEnFila(contenedor.clientHeight, rem));
+      setReparto(repartoDeControles(contenedor.clientHeight, rem, contenedor.clientWidth));
     };
     medir();
     const observador = new ResizeObserver(medir);
@@ -407,15 +407,29 @@ export function ControlesMapa({ className = "" }: { className?: string }) {
   }, [mapa]);
 
   if (!mapa) return null;
+  const repartidos = reparto === "repartidos";
   return (
     <div
-      className={`absolute z-10 flex gap-2 ${enFila ? "flex-row" : "top-28 flex-col"} ${className}`}
+      className={
+        repartidos ? "contents" : `absolute z-10 flex gap-2 ${reparto === "columna" ? "flex-col" : "flex-row"} ${className}`
+      }
       // Misma base que el botón de ubicación (bottom-9, 44 px): encima, con un hueco de 0,5 rem.
-      style={enFila ? { bottom: "calc(2.25rem + 44px + 0.5rem)" } : undefined}
+      style={
+        reparto === "fila"
+          ? { bottom: "calc(2.25rem + 44px + 0.5rem)" }
+          : reparto === "abajo"
+            ? CONTROLES_ABAJO
+            : { top: ARRIBA_DE_CONTROLES }
+      }
     >
       <div
         className={`flex divide-borde overflow-hidden rounded-xl border border-tenue bg-superficie shadow-lg backdrop-blur ${
-          enFila ? "flex-row divide-x" : "flex-col divide-y"
+          reparto === "columna" ? "flex-col divide-y" : "flex-row divide-x"
+        } ${
+          repartidos
+            ? // El renglón de la fecha: el margen de la capa de filtros, un chip y 0,5 rem.
+              `absolute z-10 top-[calc(1.25rem+max(44px,1rem+18px))] ${className}`
+            : ""
         }`}
       >
         <BotonControl
@@ -431,7 +445,11 @@ export function ControlesMapa({ className = "" }: { className?: string }) {
           <Icono nombre="menos" className="h-5 w-5" />
         </BotonControl>
       </div>
-      <div className="overflow-hidden rounded-xl border border-tenue bg-superficie shadow-lg backdrop-blur">
+      <div
+        className={`overflow-hidden rounded-xl border border-tenue bg-superficie shadow-lg backdrop-blur ${
+          repartidos ? `absolute bottom-[calc(2.25rem+44px+8px)] z-10 ${className}` : ""
+        }`}
+      >
         <Brujula onClick={() => mapa.resetNorthPitch({ duration: 250 }, { porUsuario: true })} />
       </div>
     </div>

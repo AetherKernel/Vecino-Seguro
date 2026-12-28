@@ -66,6 +66,7 @@ import { soportaWebGL2 } from "@/lib/mapa/webgl";
 import { DetalleEnPanel, HojaDetalle } from "@/components/reportes/HojaDetalleBajoDemanda";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { AvisoPerdido } from "./AvisoPerdido";
+import { FiltroFecha } from "./FiltroFecha";
 import { AvisoUbicacion } from "./AvisoUbicacion";
 import { BotonTrafico } from "./BotonTrafico";
 import { EstadoVacio } from "./EstadoVacio";
@@ -104,7 +105,7 @@ const CargandoMapa = () => {
 
 /**
  * «No pudimos cargar el mapa»: la lista no depende de él. No flota: su margen de arriba es
- * lo que ocupan los filtros (dos filas de 44 px más sus espacios; una en pantallas bajas) y el
+ * lo que ocupan los filtros (una fila de 44 px más sus espacios; dos con letra muy grande) y el
  * recuadro del mapa crece con ella (`data-fallo-mapa`), así cabe entera con letra grande (V2-047).
  * Lleva el 105, 116 y 106: sin mapa y sin red, llamar sigue funcionando.
  */
@@ -125,7 +126,7 @@ function TarjetaFalloMapa({
     <div
       role="alert"
       data-fallo-mapa=""
-      className="tarjeta relative z-[1100] mb-2 ml-3 mr-16 mt-[calc(88px+1.875rem)] space-y-2 self-center p-3 text-center [@media(max-height:500px)]:mt-[calc(44px+1rem)]"
+      className="tarjeta relative z-[1100] mb-2 ml-3 mr-16 mt-[calc(44px+2rem)] space-y-2 self-center p-3 text-center max-[14rem]:mt-[calc(88px+3rem)]"
     >
       <p className="text-base font-semibold text-texto">No pudimos cargar el mapa</p>
       <p className="text-base leading-relaxed text-suave">
@@ -280,13 +281,17 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   }, []);
   const recuadro = useRef<HTMLDivElement>(null);
   const filtros = useRef<HTMLDivElement>(null);
-  /** Lo que se ve del mapa bajo los filtros y sobre los créditos, en este momento (V2-107). */
+  /** Lo que se ve del mapa bajo los filtros, sobre los créditos y entre los controles, en este momento (V2-107). */
   const medirLibre = useCallback((): AreaLibre | null => {
     const caja = recuadro.current;
-    // Los créditos pueden no estar todavía: se les guardan los 44 px de sus enlaces.
-    return caja
-      ? { ancho: caja.clientWidth, alto: caja.clientHeight - (filtros.current?.offsetHeight ?? 0) - 44 }
-      : null;
+    if (!caja) return null;
+    // Los créditos pueden no estar todavía: se les guardan los 44 px de sus enlaces, que angosto van en dos renglones.
+    const creditos = caja.clientWidth < 360 ? 88 : 44;
+    return {
+      // La columna de controles, a la derecha; a la izquierda, lo mismo, porque el encuadre va centrado.
+      ancho: caja.clientWidth - 2 * 44,
+      alto: caja.clientHeight - (filtros.current?.offsetHeight ?? 0) - creditos,
+    };
   }, []);
   /** El mapa avisa que ya no queda ningún aviso a la vista (se arrastró lejos o se acercó demasiado). */
   const [nadaAqui, setNadaAqui] = useState(false);
@@ -316,7 +321,11 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     precisionM,
     estado: estadoUbicacion,
     solicitar,
+    sinLecturaDesde,
   } = useUbicacion();
+  const margenAmplioM = precisionM !== null && precisionM > MARGEN_AMPLIO_M ? precisionM : null;
+  /** El GPS se cortó o se quitó el permiso: el punto se queda, y se dice que es el último (V2-122). */
+  const ultimaConocida = posicionUsuario !== null && sinLecturaDesde !== null;
 
   const { visibles, totales } = useMemo(
     () => filtrarAvisos(reportes, { categoria: filtro, rango }, Date.now()),
@@ -699,7 +708,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   
           `min-h` evita que en horizontal el mapa se quede en ~170 px, donde los chips de
           arriba y los botones de abajo se lo comen entero. De pie, además, suma lo que ocupan con
-          letra grande: las dos filas de filtros, los controles en fila y el botón de ubicación (V2-087).
+          letra grande: los filtros (la fecha baja a una segunda fila), los controles en fila y el botón de ubicación (V2-087).
         */}
         <div
           ref={recuadro}
@@ -768,39 +777,39 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             a 320 px los chips median 430 px y no habia forma de arrastrar para alcanzar el
             ultimo: el filtro de sismos era inaccesible.
           */}
-          <div
-            ref={filtros}
-            className="pointer-events-none absolute inset-x-0 top-0 z-[1100] flex flex-col gap-1.5 px-3 py-3 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:py-2 apaisado:flex-col! apaisado:py-3!"
-          >
-            {/* Fila 2 (ADR-043): el rango de fechas, debajo del tipo de hallazgo. */}
-            <GrupoChips
-              etiqueta="Desde cuándo"
-              opciones={RANGOS_FECHA.map((r) => ({ valor: r.id, texto: r.etiqueta, nombre: r.nombre }))}
-              valor={rango}
+          <div className="@container pointer-events-none absolute inset-0 z-[1100] flex flex-col has-aria-expanded:z-[1120]">
+            <FiltroFecha
+              rango={rango}
               onCambio={setRango}
-              visto
-              desplaza
-              className="pointer-events-auto order-2 [@media(max-height:500px)]:flex-1 apaisado:flex-none!"
-            />
-
-            <GrupoChips<IdCategoria | "todo">
-              etiqueta="Qué se muestra"
-              opciones={[
-                { valor: "todo", texto: "Todo", cuenta: conteo(totales.todo) },
-                ...CATEGORIAS.map((c) => ({
-                  valor: c.id,
-                  texto: c.id === "sismo_sentido" ? "Sentido" : (c.nombre.split(" ")[0] ?? c.nombre),
-                  cuenta: conteo(totales[c.id]),
-                  nombre: c.id === "sismo_sentido" ? "Sismos sentidos por vecinos" : undefined,
-                  categoria: { color: c.color, icono: c.icono },
-                })),
-              ]}
-              valor={filtro ?? "todo"}
-              onCambio={(v) => setFiltro(v === "todo" ? null : v)}
-              alQuitar={() => setFiltro(null)}
-              visto
-              desplaza
-              className="pointer-events-auto order-1 [@media(max-height:500px)]:flex-1 apaisado:flex-none!"
+              onAbrir={() => setEsquina(null)}
+              fila={(fecha) => (
+                // Con letra muy grande la fecha baja de renglón: al lado no dejaría leer ni un tipo.
+                <div
+                  ref={filtros}
+                  className="flex shrink-0 items-start gap-2 px-3 py-3 @max-[14rem]:flex-col [@media(max-height:500px)]:@min-[14rem]:py-2"
+                >
+                  <GrupoChips<IdCategoria | "todo">
+                    etiqueta="Qué se muestra"
+                    opciones={[
+                      { valor: "todo", texto: "Todo", cuenta: conteo(totales.todo) },
+                      ...CATEGORIAS.map((c) => ({
+                        valor: c.id,
+                        texto: c.id === "sismo_sentido" ? "Sentido" : (c.nombre.split(" ")[0] ?? c.nombre),
+                        cuenta: conteo(totales[c.id]),
+                        nombre: c.id === "sismo_sentido" ? "Sismos sentidos por vecinos" : undefined,
+                        categoria: { color: c.color, icono: c.icono },
+                      })),
+                    ]}
+                    valor={filtro ?? "todo"}
+                    onCambio={(v) => setFiltro(v === "todo" ? null : v)}
+                    alQuitar={() => setFiltro(null)}
+                    visto
+                    desplaza
+                    className="pointer-events-auto"
+                  />
+                  {fecha}
+                </div>
+              )}
             />
           </div>
 
@@ -810,7 +819,9 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             disabled={estadoUbicacion === "buscando"}
             aria-label={
               posicionUsuario
-                ? "Centrar en mi ubicación"
+                ? ultimaConocida
+                  ? "Centrar en mi última ubicación conocida"
+                  : "Centrar en mi ubicación"
                 : estadoUbicacion === "denegada"
                   ? "Mostrar mi ubicación. Está bloqueada"
                   : "Mostrar mi ubicación"
@@ -837,10 +848,11 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             Ocupa el sitio del chip de ubicación mientras no queda nada a la vista: arriba chocaba con los filtros y
             los controles con letra grande, y el botón redondo sigue ahí. La caja está siempre: así se anuncia. Su ancho
             deja libres los 160 px del zoom y la brújula: con letra grande, la frase baja de línea y no los tapa (V2-114).
+            Echado y con letra grande, los controles pueden ir abajo (`CONTROLES_ABAJO`): va encima de ellos (V2-116).
           */}
           <div
             role="status"
-            className="pointer-events-none absolute bottom-9 left-3 z-[1100] max-w-[calc(100%-1.5rem-160px)] max-[359px]:bottom-[96px]"
+            className="pointer-events-none absolute bottom-9 left-3 z-[1100] max-w-[calc(100%-1.5rem-160px)] max-[359px]:bottom-[96px] max-[14rem]:max-w-[calc(100%-2rem-60px)] apretado:max-w-[calc(100%-2rem-60px)] apretado:bottom-[calc(max(2.25rem,76px)+52px)]"
           >
             {mostrarVerTodos ? (
               <button
@@ -849,15 +861,16 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                 className="toque pointer-events-auto rounded-[22px] border border-tenue bg-superficie px-[14px] py-2 text-center text-sm leading-tight text-texto shadow-lg"
               >
                 {/* En pantallas angostas o con letra grande la frase entera tapaba el zoom: queda para el lector de pantalla. */}
-                <span className="max-[359px]:sr-only max-[14rem]:sr-only">No hay avisos aquí · </span>
-                <span className="font-semibold underline">Ver todos</span>
+                <span className="max-[359px]:sr-only max-[14rem]:sr-only apretado:sr-only">No hay avisos aquí · </span>
+                <span className="font-semibold whitespace-nowrap underline">Ver todos</span>
               </button>
             ) : null}
           </div>
 
-          {!mostrarVerTodos && conPastillas && posicionUsuario && precisionM !== null && precisionM > MARGEN_AMPLIO_M ? (
+          {!mostrarVerTodos && conPastillas && posicionUsuario && (ultimaConocida || margenAmplioM !== null) ? (
             <p className="chip-ubicacion pointer-events-none absolute bottom-9 left-3 z-[1100] max-w-[calc(100%-2.5rem-136px)] rounded-[22px] border border-borde bg-superficie px-3.5 py-1.5 text-center text-xs font-medium leading-tight text-suave shadow-lg">
-              Ubicación aproximada: puede fallar por unos {enCientos(precisionM)}
+              {ultimaConocida ? "Última ubicación conocida" : "Ubicación aproximada"}
+              {margenAmplioM !== null ? `: puede fallar por unos ${enCientos(margenAmplioM)}` : ""}
             </p>
           ) : null}
 
@@ -939,7 +952,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                         ? "Reportes"
                         : `${visibles.length} reporte${visibles.length === 1 ? "" : "s"}`}
                       {rango !== "todo" ? ` · ${RANGOS_FECHA.find((r) => r.id === rango)?.etiqueta}` : ""}
-                      {desde && visibles.length > 1 ? ` · ${textoDeOrden(desde)}` : ""}
+                      {desde && visibles.length > 1 ? ` · ${textoDeOrden(desde, ultimaConocida)}` : ""}
                     </h2>
                     {/* Mirar el mapa no pide cuenta (ADR-043); entrar queda a un toque. */}
                     <AccesoRapido />

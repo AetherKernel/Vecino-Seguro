@@ -10,6 +10,7 @@ import { PreferenciasAvisos } from "@/components/cuenta/PreferenciasAvisos";
 import { RevelacionSelectiva } from "@/components/cuenta/RevelacionSelectiva";
 import { AvisosBreves } from "@/components/ui/AvisosBreves";
 import { SelectorEstilos } from "@/components/cuenta/SelectorEstilos";
+import { useFichaEnHistorial } from "@/components/cuenta/useFichaEnHistorial";
 import { HojaDetalle } from "@/components/reportes/HojaDetalleBajoDemanda";
 import { TarjetaReporte } from "@/components/reportes/TarjetaReporte";
 import { Boton } from "@/components/ui/Boton";
@@ -22,7 +23,6 @@ import { cargarIdentidadExistente } from "@/lib/identidad";
 import { archivoDeMisDatos, avisosQueQuedaronAqui, CIRCULO_EN_MIS_DATOS } from "@/lib/mis-datos";
 import type { Lado } from "@/lib/pestanas";
 import { crearAlmacenNavegador, soloLoPropio, type ReporteLocal } from "@/lib/registro/local";
-import type { Reporte } from "@/lib/tipos";
 
 /**
  * Cuenta: quien eres para la red, cuanto te han confirmado, con que reglas, y lo que
@@ -61,7 +61,8 @@ function ContenidoCuenta() {
   const contados = estadoMisReportes === "listo";
   /** Hasta leer el Círculo del teléfono no se sabe qué se compartió: ni va al archivo ni se promete. */
   const { listo: circuloListo, otorgamientos } = useCirculo();
-  const [detalle, setDetalle] = useState<Reporte | null>(null);
+  const ficha = useFichaEnHistorial();
+  const detalle = misReportes.find((r) => r.id === ficha.id) ?? null;
   const [parte, setParte] = useState<Parte>("cuenta");
   /** Cada parte entra por el lado de su botón, igual que la marca. 0 si no se tocó: al abrir ya entró la pantalla. */
   const [lado, setLado] = useState<Lado>(0);
@@ -211,7 +212,7 @@ function ContenidoCuenta() {
           ) : (
             <div className="space-y-2">
               {misReportes.map((r) => (
-                <TarjetaReporte key={r.id} reporte={r} onClick={() => setDetalle(r)} />
+                <TarjetaReporte key={r.id} reporte={r} onClick={() => ficha.abrir(r.id)} />
               ))}
             </div>
           )}
@@ -317,7 +318,7 @@ function ContenidoCuenta() {
         ) : null}
       </div>
 
-      <HojaDetalle reporte={detalle} onCerrar={() => setDetalle((actual) => (actual?.id === detalle?.id ? null : actual))} />
+      <HojaDetalle reporte={detalle} onCerrar={() => ficha.cerrar(ficha.id)} />
     </div>
   );
 }

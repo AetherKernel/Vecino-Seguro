@@ -25,7 +25,7 @@ export function VistaPrevia({ estilo }: { estilo: EstiloApp }) {
         {CATEGORIAS.map((c) => (
           <span
             key={c.id}
-            className="inline-flex max-w-full items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-medium max-[359px]:px-1"
+            className="inline-flex max-w-full items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-medium max-[359px]:px-1 max-[11rem]:gap-0.5 max-[11rem]:px-0.5"
             style={{ color: c.color, background: tinte(c.color, 14) }}
           >
             <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: c.color }} />
