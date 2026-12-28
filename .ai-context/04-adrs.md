@@ -172,3 +172,6 @@ Leer se cuenta por persona y no por dirección de internet; avisos y sismos sale
 
 ## ADR-156
 Un contacto guardado solo con su teléfono no tiene ubicación, y una posición inventada no suena en el teléfono (propuesta).
+
+## ADR-157
+Al reintentar un envío sin respuesta, la app recibe el aviso que ya se publicó y no crea otro (propuesta).

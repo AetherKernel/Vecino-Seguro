@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { MODERACION_API, MOTIVOS_DENUNCIA, VERSION_TERMINOS } from "../../../src/lib/api/contrato";
+import { CABECERA_ENVIO, MODERACION_API, MOTIVOS_DENUNCIA, VERSION_TERMINOS } from "../../../src/lib/api/contrato";
 import { crearApp } from "../app";
-import { CONFIG_BASE, pedir, reporteValido, type Montaje } from "../pruebas/ayudas";
+import { CONFIG_BASE, esperarAQueLleguen, pedir, reporteValido, type Montaje } from "../pruebas/ayudas";
 import type { NuevoReporte, Repositorio } from "../puertos";
 import { sembrarDemo } from "./demo";
 import { crearRepositorioPostgres } from "./postgres";
@@ -670,6 +670,37 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
       expect(lista.json.reportes).toMatchObject([{ descripcion: "" }]);
       const entradas = await verificarRegistro();
       expect(entradas.map((e) => e.tipo)).toEqual(["reporte"]);
+    });
+  });
+
+  describe("el mismo envio otra vez (ADR-157)", () => {
+    const CUANTOS = 5;
+
+    it("varios a la vez y uno mas tarde: una sola fila, una sola entrada en la cadena y el mismo aviso", async () => {
+      // Cada uno por su instancia, con su propia conexion.
+      const instancias = Array.from({ length: CUANTOS }, () => abrir(2));
+      const montada = (r: Repositorio) =>
+        ({ app: crearApp({ repo: r, ahora: () => T0, config: CONFIG_BASE, log: () => {} }) }) as Montaje;
+      await pedir(montada(repo), "PUT", "/api/consentimiento", {
+        como: "ana",
+        cuerpo: { versionTerminos: VERSION_TERMINOS, notificaciones: false, correoNovedades: false },
+      });
+
+      esperarAQueLleguen(instancias, CUANTOS);
+      const publicar = (r: Repositorio) =>
+        pedir(montada(r), "POST", "/api/reportes", {
+          como: "ana",
+          cuerpo: reporteValido(),
+          cabeceras: { [CABECERA_ENVIO]: "envio-de-prueba-0001" },
+        });
+
+      const respuestas = await Promise.all(instancias.map(publicar));
+      respuestas.push(await publicar(repo));
+
+      expect(respuestas.map((r) => r.status).sort()).toEqual([...Array<number>(CUANTOS).fill(200), 201]);
+      expect(new Set(respuestas.map((r) => (r.json.reporte as { id: string }).id)).size).toBe(1);
+      expect(await repo.reportesDesde(0)).toHaveLength(1);
+      expect((await verificarRegistro()).map((e) => e.tipo)).toEqual(["reporte"]);
     });
   });
 

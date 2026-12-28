@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**110 decisiones registradas · 64 esperan validacion humana**
+**111 decisiones registradas · 64 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -189,6 +189,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-153](#adr-153) | Cinco conexiones por instancia, y lo que el servidor no alcanza a atender recibe enseguida un mensaje claro | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-155](#adr-155) | Leer se cuenta por persona y no por dirección de internet; avisos y sismos salen de la memoria | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-156](#adr-156) | Un contacto guardado solo con su teléfono no tiene ubicación, y una posición inventada no suena en el teléfono | IA | propuesta | alta | Producto y UX, Problema e impacto |
+| [ADR-157](#adr-157) | Al reintentar un envío sin respuesta, la app recibe el aviso que ya se publicó y no crea otro | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
 
 ---
 
@@ -3767,3 +3768,37 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Sirve a.** Producto y UX, Problema e impacto
 
 **Evidencia en el codigo.** `src/lib/circulo.ts`, `src/lib/circulo-repositorio.ts`, `src/components/circulo/PanelCirculo.tsx`, `src/components/proveedores/CirculoProvider.tsx`, `src/lib/circulo.test.ts`
+
+---
+
+## ADR-157
+
+### Al reintentar un envío sin respuesta, la app recibe el aviso que ya se publicó y no crea otro
+
+`2026-12-28` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Con una conexión inestable, el servidor puede guardar el aviso y la respuesta no llegar al teléfono. La persona tocaba «Reintentar» y leía «Ya reportaste en esta zona hace poco. Puedes volver a reportar aquí en 15 min». El aviso estaba publicado, pero nada lo decía. El servidor no tenía cómo distinguir un reintento de un aviso nuevo.
+
+**Alternativas descartadas.**
+
+- *Guardar el identificador del envío en una columna o tabla nueva* — Pide una migración y otra regla de borrado. La clave primaria de los avisos ya impide que haya dos iguales.
+- *Que el servidor compare el contenido con el último aviso de esa persona* — Sin un identificador, dos avisos sin texto de la misma categoría se confunden y el segundo se perdería sin que nadie lo note.
+- *Cambiar solo el mensaje por «puede que tu aviso ya se haya publicado»* — Deja a la persona con la duda y la obliga a buscar su aviso en el Mapa.
+- *Mandar el identificador en el cuerpo del aviso* — El servidor rechaza los campos que no conoce: una app nueva con un servidor anterior no podría publicar. Una cabecera desconocida se ignora.
+
+**Decision.** La app acompaña cada aviso con un identificador al azar en la cabecera `idempotency-key` y lo repite si reintenta. El servidor calcula el id del aviso con la persona de la sesión, ese identificador y lo escrito (categoría, texto, zona elegida a mano y foto). Si ese aviso ya existe, responde 200 con él, antes de revisar la espera de 15 minutos. Si dos envíos iguales llegan a la vez, la clave primaria acepta uno y el otro recibe el mismo aviso. La app considera que es el mismo envío si dice lo mismo, sale a 300 m o menos del anterior y no pasaron 15 minutos desde el último intento. El identificador es opcional: sin él todo funciona como antes. No hace falta migración.
+
+**Consecuencias.**
+
+- El reintento gasta el cupo por minuto como cualquier envío, y un aviso distinto sigue esperando sus 15 minutos.
+- Con el identificador de otra persona sale otro id, así que no se puede saber si ese envío existe.
+- La app guarda el identificador solo en memoria: si se cierra o se recarga antes de reintentar, vuelve a salir el mensaje de los 15 minutos.
+- Si la lista del teléfono ya incluye el aviso cuando la persona reintenta, la revisión que la app hace antes de enviar todavía muestra la espera de 15 minutos.
+- Si la persona cambia el texto o la foto antes de reintentar, es un aviso distinto y le toca esperar.
+- La respuesta del reintento no dice a qué otros avisos confirmó; la app lo ve al volver a leer la lista.
+
+**Costo de revertir.** Bajo: se deja de mandar la cabecera y el servidor vuelve a usar un id al azar; los avisos guardados no cambian.
+
+**Sirve a.** Implementacion tecnica, Problema e impacto
+
+**Evidencia en el codigo.** `backend/src/reintento.test.ts`, `backend/src/db/postgres.test.ts`, `backend/src/http/envio.ts`, `backend/src/app.ts`, `src/lib/registro/api.ts`, `src/lib/registro/api.test.ts`
