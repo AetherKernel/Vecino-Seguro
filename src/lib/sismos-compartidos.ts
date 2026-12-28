@@ -28,7 +28,7 @@ interface RespuestaApi {
 }
 
 /** 2 minutos: el IGP tarda en publicar; pedirlo más seguido no adelanta nada y castiga a un servicio público. */
-const INTERVALO_REFRESCO_MS = 2 * 60 * 1000;
+export const INTERVALO_REFRESCO_MS = 2 * 60 * 1000;
 
 const alEmpezar = (): EstadoSismos => ({
   sismos: [],

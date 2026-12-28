@@ -278,7 +278,7 @@ describe("Tanda 1 de la segunda vuelta de QA (v2)", () => {
 
   it("sin sismos del IGP, el mapa vacío no los promete ni dice «Fuente sin responder» (V2-006)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
-    expect(f).toContain("El IGP no responde ahora");
+    expect(f).toContain("sismos.sismos.length > 0 ? (\n                      <span className=\"text-xs text-ambar\">{IGP_SIN_RESPUESTA}</span>");
     expect(f).not.toContain("Fuente sin responder");
   });
 
@@ -759,7 +759,7 @@ describe("Lectura: párrafos a 16 px y códigos que se copian", () => {
     // Uno va pegado al fondo: si crece tapa «Reintentar GPS» (V2-075). El otro es la ficha del hospital, un dato.
     expect(chicos).toEqual([
       "./emergencia/HospitalesCercanos.tsx: {descripcionParaVecino(e)}</p>",
-      "./reportar/FlujoReporte.tsx: {MOTIVO_PUNTO_VENCIDO}",
+      "./reportar/FlujoReporte.tsx: {motivoVencido}",
     ]);
   });
 

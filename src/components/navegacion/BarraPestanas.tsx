@@ -117,7 +117,7 @@ export function BarraPestanas() {
               <Link
                 href={pestana.href}
                 aria-current={ruta === pestana.href ? "page" : undefined}
-                aria-label={pestana.destacada ? "Reportar: crear un reporte nuevo" : undefined}
+                aria-label={pestana.destacada ? "Reportar: publicar un aviso nuevo" : undefined}
                 onNavigate={() => startTransition(() => setDestino(pestana.href))}
                 // Tocar la pestaña en la que ya se está la devuelve a como se abrió. Con Ctrl o Mayús se abre aparte.
                 onClick={(e) => {

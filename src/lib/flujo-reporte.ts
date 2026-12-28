@@ -1,4 +1,4 @@
-import { evaluarReporte, type ReporteEvaluable } from "./antisybil";
+import { evaluarReporte, LIMITES_ANTISYBIL, type ReporteEvaluable } from "./antisybil";
 import { truncarCoordenada, zonaIdDe } from "./geo";
 import type { Lado } from "./pestanas";
 import type { AdaptadorRegistro, CodigoFalloRegistro } from "./registro";
@@ -48,6 +48,8 @@ export type ResultadoFlujo =
       codigo: CodigoFalloRegistro | "error";
       mensaje: string;
       proximoPermitidoEn: number | null;
+      /** Se envió y no llegó respuesta: pudo publicarse. */
+      sinRespuesta?: true;
     };
 
 /**
@@ -123,6 +125,7 @@ export async function crearReporte(
         codigo: resultado.codigo,
         mensaje: resultado.mensaje,
         proximoPermitidoEn: resultado.proximoPermitidoEn,
+        ...(resultado.sinRespuesta ? { sinRespuesta: true } : {}),
       };
     }
 
@@ -141,11 +144,30 @@ export async function crearReporte(
       codigo: "error",
       mensaje:
         error instanceof Error
-          ? `No se pudo completar el reporte: ${error.message}`
-          : "No se pudo completar el reporte.",
+          ? `No se pudo publicar el aviso: ${error.message}`
+          : "No se pudo publicar el aviso.",
       proximoPermitidoEn: null,
     };
   }
+}
+
+/**
+ * Hasta cuándo volver a mandarlo cuenta como el mismo envío (`pendienteDe`, en `registro/api.ts`), o null si no hay
+ * ninguno en duda. Un fallo que no aclara nada, como la sesión vencida, deja la duda anterior.
+ */
+export function dudaTrasEnviar(previa: number | null, res: ResultadoFlujo, enviadoEn: number): number | null {
+  if (res.ok || res.codigo === "limite_horario" || res.codigo === "zona_en_espera") return null;
+  return res.sinRespuesta ? enviadoEn + LIMITES_ANTISYBIL.esperaMismaZonaMs : previa;
+}
+
+/** Qué hacer con un aviso que quizá salió. Solo promete lo que se cumple: a tiempo, igual y cerca. */
+export function textoEnvioEnDuda(hasta: number, boton: "Reintentar" | "Publicar aviso"): string {
+  const hora = new Intl.DateTimeFormat("es-PE", { hour: "2-digit", minute: "2-digit", hour12: false }).format(hasta);
+  const paso =
+    boton === "Reintentar"
+      ? "Toca «Reintentar» para comprobarlo"
+      : "Con la ubicación nueva, toca «Publicar aviso» sin cambiar nada";
+  return `Puede que ya haya salido. ${paso}: hasta las ${hora}, y sin alejarte, no se publica dos veces.`;
 }
 
 /** Los pasos de la pantalla, en orden: de él sale por qué lado entra cada uno. */
@@ -172,5 +194,5 @@ export const TEXTO_ETAPA: Record<EtapaFlujo, string> = {
   validando: "Revisando tu aviso",
   subiendo_evidencia: "Subiendo la foto",
   guardando: "Guardando en el registro",
-  listo: "Reporte publicado",
+  listo: "Aviso publicado",
 };

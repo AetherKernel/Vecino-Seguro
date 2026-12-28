@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   crearReporte,
+  dudaTrasEnviar,
   irAlPaso,
+  textoEnvioEnDuda,
   type AvancePaso,
   type DependenciasFlujo,
   type EtapaFlujo,
@@ -156,6 +158,45 @@ describe("flujo de reporte", () => {
   });
 });
 
+describe("un envío sin respuesta quizá salió (ADR-157)", () => {
+  const QUINCE_MIN = 15 * 60_000;
+  const falla = (codigo: string, sinRespuesta?: true) =>
+    ({ ok: false, codigo, mensaje: "x", proximoPermitidoEn: null, sinRespuesta }) as Parameters<typeof dudaTrasEnviar>[1];
+
+  it("queda en duda los mismos 15 minutos en que repetirlo cuenta como el mismo envío", () => {
+    expect(dudaTrasEnviar(null, falla("sin_conexion", true), AHORA)).toBe(AHORA + QUINCE_MIN);
+    // Cada intento sin respuesta vuelve a contar, como en `registro/api.ts`.
+    expect(dudaTrasEnviar(AHORA, falla("sin_conexion", true), AHORA + 60_000)).toBe(AHORA + 60_000 + QUINCE_MIN);
+  });
+
+  it("los límites y un aviso publicado la aclaran; los demás fallos no la crean ni la borran", () => {
+    for (const codigo of ["limite_horario", "zona_en_espera"]) expect(dudaTrasEnviar(AHORA, falla(codigo), AHORA)).toBeNull();
+    for (const codigo of ["error", "servicio_ocupado", "no_autenticado", "limite_tasa"]) {
+      expect(dudaTrasEnviar(null, falla(codigo), AHORA)).toBeNull();
+      expect(dudaTrasEnviar(AHORA, falla(codigo), AHORA)).toBe(AHORA);
+    }
+  });
+
+  it("no promete más de lo que se cumple: dice hasta qué hora y sin alejarse", () => {
+    const hasta = new Date(2026, 11, 28, 15, 45, 50).getTime();
+    expect(textoEnvioEnDuda(hasta, "Reintentar")).toBe(
+      "Puede que ya haya salido. Toca «Reintentar» para comprobarlo: hasta las 15:45, y sin alejarte, no se publica dos veces.",
+    );
+    expect(textoEnvioEnDuda(hasta, "Publicar aviso")).toContain("toca «Publicar aviso» sin cambiar nada: hasta las 15:45");
+  });
+
+  it("la duda llega del registro a la pantalla; en el modo que guarda en el teléfono no existe", async () => {
+    const { d } = deps();
+    d.registro.publicarReporte = async () => ({ ...falla("sin_conexion", true), codigo: "sin_conexion" }) as never;
+    expect(await crearReporte(base(), d)).toMatchObject({ ok: false, sinRespuesta: true });
+    // Si falla antes de enviar, como al subir la foto, no salió.
+    d.evidencia.subir = async () => {
+      throw new Error("sin red");
+    };
+    expect(await crearReporte(base({ archivo: new File(["x"], "f.jpg") }), d)).not.toHaveProperty("sinRespuesta");
+  });
+});
+
 describe("irAlPaso: por qué lado entra cada paso", () => {
   const recorre = (...pasos: PasoReporte[]) =>
     pasos.reduce<AvancePaso>(irAlPaso, { paso: "categoria", lado: 0, cambios: 0 });
@@ -164,7 +205,7 @@ describe("irAlPaso: por qué lado entra cada paso", () => {
     expect(recorre("detalle")).toEqual({ paso: "detalle", lado: 1, cambios: 1 });
     expect(recorre("detalle", "categoria")).toEqual({ paso: "categoria", lado: -1, cambios: 2 });
     expect(recorre("detalle", "enviando", "resultado").lado).toBe(1);
-    // «Volver a mi reporte» y «Otro reporte».
+    // «Volver a mi aviso» y «Otro aviso».
     expect(recorre("detalle", "enviando", "resultado", "detalle").lado).toBe(-1);
     expect(recorre("detalle", "enviando", "resultado", "categoria").lado).toBe(-1);
   });

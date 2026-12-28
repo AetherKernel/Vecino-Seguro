@@ -132,8 +132,8 @@ export function AccesoGoogle() {
           <p className="mt-2 text-xs leading-relaxed text-tenue">
             Al cerrar sesión vuelves a tu nombre de usuario local.{" "}
             {CONFIG.modoRegistro === "api"
-              ? "Tus reportes siguen en nuestro servidor con tu alias y reaparecen cuando vuelvas a entrar."
-              : "Tus reportes se guardan en este teléfono: siguen aquí cuando vuelvas a entrar."}
+              ? "Tus avisos siguen en nuestro servidor con tu alias y reaparecen cuando vuelvas a entrar."
+              : "Tus avisos se guardan en este teléfono: siguen aquí cuando vuelvas a entrar."}
           </p>
         </Tarjeta>
       </section>
@@ -146,7 +146,7 @@ export function AccesoGoogle() {
       {avisoError}
       <Tarjeta como="div">
         <p className="text-xs leading-relaxed text-suave">
-          No hay sesión iniciada. Entrar te devuelve tu mismo alias y tus reportes; no te
+          No hay sesión iniciada. Entrar te devuelve tu mismo alias y tus avisos; no te
           identifica ante la red vecinal, que sigue viendo solo el alias.
         </p>
 

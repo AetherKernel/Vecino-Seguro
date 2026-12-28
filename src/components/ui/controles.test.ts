@@ -47,6 +47,8 @@ describe("GrupoChips", () => {
       );
     expect(con(0)).toContain('aria-label="Todo (0)"');
     expect(con(3).replace(/<[^>]*>/g, "")).toBe("Todo (3)");
+    // Con letra grande baja entero: «Avisos» y «(56)», no «Avisos (» y «56)» (VS-40).
+    expect(con(3)).toMatch(/Todo <span class="whitespace-nowrap">\((?:(?!<\/button>).)*\)<\/span><\/span><\/button>/);
     expect(con(3, "Todos los avisos")).toContain('aria-label="Todos los avisos (3)"');
     expect(con().replace(/<[^>]*>/g, "")).toBe("Todo");
     expect(con()).not.toContain('aria-label="Todo');

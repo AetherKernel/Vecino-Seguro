@@ -39,7 +39,8 @@ const VER_PARA_JURADO = false;
 const PARTES = [
   { valor: "cuenta", texto: "Cuenta" },
   { valor: "estilos", texto: "Estilos" },
-  { valor: "reportes", texto: "Reportes" },
+  // «Tus avisos» y no «Avisos»: en Cuenta también se encienden los avisos del teléfono.
+  { valor: "reportes", texto: "Tus avisos" },
   { valor: "datos", texto: "Datos" },
 ] as const;
 type Parte = (typeof PARTES)[number]["valor"];
@@ -173,7 +174,7 @@ function ContenidoCuenta() {
         <section>
           <TituloSeccion>Tu actividad</TituloSeccion>
           <Tarjeta como="div" relleno="ninguno" className="divide-y divide-borde px-4 py-1">
-            <Dato etiqueta="Reportes publicados" valor={contados ? misReportes.length : "—"} />
+            <Dato etiqueta="Avisos publicados" valor={contados ? misReportes.length : "—"} />
             <Dato
               etiqueta="Confirmaciones de otros vecinos"
               valor={contados ? misReportes.reduce((total, r) => total + r.corroboraciones, 0) : "—"}
@@ -190,14 +191,14 @@ function ContenidoCuenta() {
 
       <div hidden={parte !== "reportes"} {...entrada}>
         <section>
-          <TituloSeccion>Tus reportes{contados ? ` (${misReportes.length})` : ""}</TituloSeccion>
+          <TituloSeccion>Tus avisos{contados ? ` (${misReportes.length})` : ""}</TituloSeccion>
           {estadoMisReportes === "fallo" ? (
             <div role="alert" className={misReportes.length > 0 ? "mb-2" : undefined}>
               <Aviso tono="alerta" icono="alerta">
                 {/* Lo recién publicado sí se ve: hay que decir que faltan los demás. */}
                 {misReportes.length > 0
-                  ? "No pudimos cargar tus otros reportes. Lo intentaremos otra vez en un minuto."
-                  : "No pudimos cargar tus reportes. Lo intentaremos otra vez en un minuto."}
+                  ? "No pudimos cargar tus otros avisos. Lo intentaremos otra vez en un minuto."
+                  : "No pudimos cargar tus avisos. Lo intentaremos otra vez en un minuto."}
               </Aviso>
             </div>
           ) : null}
@@ -255,7 +256,7 @@ function ContenidoCuenta() {
           <Tarjeta como="div" className="space-y-3">
             <p className="lectura text-suave">
               Tienes derecho a saber qué guardamos de ti y a que lo borremos (Ley 29733): tu alias,
-              tus reportes con la ubicación aproximada, tus confirmaciones, los avisos que reportaste
+              tus avisos con la ubicación aproximada, tus confirmaciones, los avisos que denunciaste
               y lo que aceptaste. {registro.explicacion}
             </p>
 
@@ -311,7 +312,7 @@ function ContenidoCuenta() {
               {reiniciando ? "Reiniciando…" : "Reiniciar datos de demostración"}
             </Boton>
             <p className="lectura mt-2 text-tenue">
-              Borra los reportes de este dispositivo y vuelve a sembrar la red de ejemplo. Útil antes
+              Borra los avisos de este dispositivo y vuelve a sembrar la red de ejemplo. Útil antes
               de presentar.
             </p>
           </section>

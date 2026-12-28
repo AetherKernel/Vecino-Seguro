@@ -392,7 +392,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           r.id === actualizado.id ? { ...actualizado, evidencia: r.evidencia ?? actualizado.evidencia } : r,
         ),
       );
-      return { ok: true, mensaje: "Listo, confirmaste este reporte." };
+      return { ok: true, mensaje: "Listo, confirmaste este aviso." };
     },
     [actualizadoEn, cambiar, coordenada, identidad, pedirConsentimiento, precisionM, registro, sinLecturaDesde],
   );
@@ -439,7 +439,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!resultado.ok) return { ok: false, mensaje: resultado.mensaje };
 
       cambiar(identidad, (previos) => previos.filter((r) => r.id !== idReporte));
-      return { ok: true, mensaje: "Tu reporte se borró." };
+      return { ok: true, mensaje: "Tu aviso se borró." };
     },
     [cambiar, identidad, registro],
   );
@@ -476,7 +476,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await recargar();
     return {
       ok: true,
-      mensaje: `Borramos ${resultado.reportesBorrados} reporte(s) y ${resultado.corroboracionesBorradas} confirmación(es).`,
+      mensaje: `Borramos ${resultado.reportesBorrados} aviso(s) y ${resultado.corroboracionesBorradas} confirmación(es).`,
     };
   }, [cambiar, identidad, recargar, registro, restablecerEstilo]);
 

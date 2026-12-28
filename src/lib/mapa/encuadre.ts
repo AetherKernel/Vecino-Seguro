@@ -43,6 +43,10 @@ const ZOOM_MINIMO = 9;
 /** Con menos alto libre que esto (letra al doble en un teléfono chico) se aleja un nivel más. */
 const POCO_ALTO_PX = 120;
 const ZOOM_POR_DEFECTO = 12;
+/** Los avisos a menos de esto se dibujan en un solo grupo: el `clusterRadius` del mapa. */
+export const RADIO_GRUPO_PX = 60;
+/** Lo que tiene que verse alrededor del centro de un grupo para poder tocarlo. */
+const AIRE_GRUPO_PX = 12;
 
 function percentil(ordenados: number[], p: number): number {
   const i = Math.min(ordenados.length - 1, Math.max(0, Math.round(p * (ordenados.length - 1))));
@@ -82,6 +86,29 @@ const cabe = (px: number, rad: number) =>
   rad > 0 ? Math.log2((Math.max(60, px) * 0.8 * 2 * Math.PI) / (512 * rad)) : Infinity;
 
 /**
+ * Con los avisos más abiertos que el mapa libre, lo que hay que ver son sus grupos, que ocupan menos: el mismo
+ * acercamiento, centrado en ellos. Alejarse un paso bajo el mínimo junta Lima en un solo grupo (V2-107). Si ni así
+ * entran, se queda como estaba.
+ */
+function centrarEnGrupos(encuadre: Encuadre, puntos: readonly Coordenada[], usuario: Coordenada | null, libre: AreaLibre): Encuadre {
+  const pxPorRad = (512 * 2 ** encuadre.zoom) / (2 * Math.PI);
+  let faltan = puntos.map((p) => ({ p, x: aRad(p.lng) * pxPorRad, y: mercatorY(p.lat) * pxPorRad }));
+  const grupos: Coordenada[] = [];
+  for (let primero = faltan[0]; primero; primero = faltan[0]) {
+    const { x, y } = primero;
+    const cerca = (o: { x: number; y: number }) => Math.hypot(o.x - x, o.y - y) <= RADIO_GRUPO_PX;
+    const juntos = faltan.filter(cerca);
+    faltan = faltan.filter((o) => !cerca(o));
+    const media = (de: (c: Coordenada) => number) => juntos.reduce((suma, o) => suma + de(o.p), 0) / juntos.length;
+    grupos.push({ lat: media((c) => c.lat), lng: media((c) => c.lng) });
+  }
+  const { centro, anchoRad, altoRad } = cajaDe(grupos, 0, usuario);
+  const entran =
+    anchoRad * pxPorRad + 2 * AIRE_GRUPO_PX <= libre.ancho && altoRad * pxPorRad + 2 * AIRE_GRUPO_PX <= libre.alto;
+  return entran ? { ...encuadre, centro } : encuadre;
+}
+
+/**
  * Dónde mira el mapa antes de que la persona lo mueva: lo que muestra a la vez los avisos de
  * la red y la ubicación de la persona si se conoce. Depende solo de lo que se sabe, no de en
  * qué orden llegaron los datos (antes seguía al primer aviso, que cambiaba según la carga).
@@ -95,7 +122,8 @@ const cabe = (px: number, rad: number) =>
  * Con `libre` (lo que no tapan los filtros ni los créditos) la caja se calcula con el tamaño real del mapa: en
  * el teléfono se aleja hasta que entra, porque un grupo bajo un filtro no se puede tocar (V2-107), y en una
  * pantalla grande se acerca en vez de abrir como si fuera un teléfono. Con muy poco alto libre se aleja un nivel
- * más: Lima queda en un solo grupo, pero se puede tocar (ADR-154).
+ * más: Lima queda en un solo grupo, pero se puede tocar (ADR-154). Si la caja no entra pero sus grupos sí, el
+ * mapa se centra en los grupos.
  */
 export function encuadreInicial(
   usuario: Coordenada | null,
@@ -110,9 +138,10 @@ export function encuadreInicial(
     zoom: Math.min(ZOOM_MAXIMO, Math.max(minimo, zoom)),
   });
   const todos = encuadreDe(cajaDe(puntos, 0, usuario), libre);
-  if (puntos.length < 10) return acotado(todos);
-  const sinLejanos = acotado(encuadreDe(cajaDe(puntos, 0.1, usuario), libre));
-  return todos.zoom >= Math.max(minimo, sinLejanos.zoom - 0.5) ? acotado(todos) : sinLejanos;
+  const sinLejanos = puntos.length < 10 ? null : acotado(encuadreDe(cajaDe(puntos, 0.1, usuario), libre));
+  const elegido =
+    sinLejanos && todos.zoom < Math.max(minimo, sinLejanos.zoom - 0.5) ? sinLejanos : acotado(todos);
+  return libre && elegido.zoom > todos.zoom ? centrarEnGrupos(elegido, puntos, usuario, libre) : elegido;
 }
 
 function encuadreDe({ centro, anchoRad, altoRad }: ReturnType<typeof cajaDe>, libre?: AreaLibre | null): Encuadre {

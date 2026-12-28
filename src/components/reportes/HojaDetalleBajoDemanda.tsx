@@ -257,7 +257,7 @@ export function DetalleEnPanel({
           key="detalle"
           ref={panel}
           tabIndex={-1}
-          aria-label="Detalle del reporte"
+          aria-label="Detalle del aviso"
           className={`relative overflow-y-auto overscroll-contain bg-superficie pb-8 outline-none! ${className}`}
         >
           {recorrido ? <Recorrer recorrido={recorrido} reporte={reporte} onIr={onIr} /> : null}

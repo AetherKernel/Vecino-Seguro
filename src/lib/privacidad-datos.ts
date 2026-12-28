@@ -57,8 +57,8 @@ export function quienInterviene(modoApi: boolean): readonly string[] {
  */
 export function textoConfirmarBorrado(modoApi: boolean): string {
   return modoApi
-    ? "Se borran tus avisos, tus confirmaciones, los reportes que hiciste sobre avisos ajenos y lo que aceptaste; y de este teléfono, tu Círculo y tu alias. No se pueden recuperar. Tu cuenta de Google no se toca."
-    : "Se borran tus reportes, tus confirmaciones, tu Círculo, tu alias y lo que la app recuerda en este teléfono. No se pueden recuperar. Tu cuenta de Google no se toca.";
+    ? "Se borran tus avisos, tus confirmaciones, las denuncias que hiciste sobre avisos de otros y lo que aceptaste; y de este teléfono, tu Círculo y tu alias. No se pueden recuperar. Tu cuenta de Google no se toca."
+    : "Se borran tus avisos, tus confirmaciones, tu Círculo, tu alias y lo que la app recuerda en este teléfono. No se pueden recuperar. Tu cuenta de Google no se toca.";
 }
 
 /**
@@ -66,7 +66,7 @@ export function textoConfirmarBorrado(modoApi: boolean): string {
  * es cada cosa, así que también se va lo de otras personas que lo usaron.
  */
 export function textoConfirmarBorradoTelefono(modoApi: boolean): string {
-  return `Se borra todo lo que la app guardó en este teléfono, también si lo usó otra persona: los reportes guardados aquí, el Círculo, el alias y lo que recuerda. No se puede recuperar.${
+  return `Se borra todo lo que la app guardó en este teléfono, también si lo usó otra persona: los avisos guardados aquí, el Círculo, el alias y lo que recuerda. No se puede recuperar.${
     modoApi
       ? " Los avisos que están en nuestro servidor siguen ahí: para borrarlos, entra con Google."
       : ""
@@ -81,7 +81,7 @@ export function textoBorradoListo(que: "cuenta" | "telefono", modoApi: boolean):
   if (que === "cuenta") {
     return modoApi
       ? "Listo: borramos tus avisos y tus datos de nuestro servidor, y lo de este teléfono."
-      : "Listo: borramos tus reportes y tus datos de este teléfono.";
+      : "Listo: borramos tus avisos y tus datos de este teléfono.";
   }
   return `Listo: borramos solo lo de este teléfono.${
     modoApi ? " Tus avisos del servidor siguen ahí: para borrarlos, entra con Google." : ""
@@ -98,7 +98,7 @@ export function loQueNoSeBorra(modoApi: boolean): readonly string[] {
       : []),
     "Tu cuenta de Google y el permiso que le diste a Vecino Seguro: para quitarlo, entra a la configuración de tu cuenta de Google.",
     "Lo que otra persona ya vio o guardó en su teléfono.",
-    "Si otra cuenta usó la app en este teléfono, su Círculo y los reportes que guardó aquí se quedan, igual que los contactos de antes que dijiste que no eran tuyos. Para quitarlos, cierra la sesión, vuelve a esta página y toca «Borrar solo lo de este teléfono».",
+    "Si otra cuenta usó la app en este teléfono, su Círculo y los avisos que guardó aquí se quedan, igual que los contactos de antes que dijiste que no eran tuyos. Para quitarlos, cierra la sesión, vuelve a esta página y toca «Borrar solo lo de este teléfono».",
     "Los permisos del navegador (ubicación, notificaciones) y la copia de la app instalada: se quitan desde los ajustes del navegador o desinstalándola.",
     "Los registros técnicos y las estadísticas de visitas del alojamiento (Vercel), que pueden incluir tu dirección de internet.",
     ...LO_ANTERIOR_A_ESTA_VERSION,

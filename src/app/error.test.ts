@@ -109,6 +109,6 @@ describe("los botones de la pantalla de error", () => {
   it("dice que pudo ser una versión nueva, no solo la conexión", () => {
     const textos = JSON.stringify(ErrorApp({ error: deDescarga(), reset }));
     expect(textos).toContain("Puede que la app se haya actualizado o que fallara la conexión.");
-    expect(textos).toContain("Tus reportes siguen guardados.");
+    expect(textos).toContain("Tus avisos siguen guardados.");
   });
 });

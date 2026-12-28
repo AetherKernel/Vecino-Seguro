@@ -10,13 +10,14 @@ interface Props {
 /** Confirmacion del envio. En modo local no promete que alguien mas lo vea. */
 export function CabeceraResultado({ soloLocal, zonaNombre }: Props) {
   return (
-    <div data-quieto className="flex items-center gap-3 rounded-2xl border border-exito/40 bg-exito/10 p-4">
+    <div data-quieto className="flex flex-wrap items-center gap-3 rounded-2xl border border-exito/40 bg-exito/10 p-4">
       <Crece className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-exito text-sobre-exito">
         <Icono nombre="check" className="h-6 w-6" />
       </Crece>
-      <div>
+      {/* Con letra grande el texto baja de renglón en vez de salirse de la tarjeta. */}
+      <div className="min-w-[min(100%,9rem)] flex-1">
         <p className="text-base font-semibold text-texto">
-          {soloLocal ? "Reporte guardado" : "Reporte publicado"}
+          {soloLocal ? "Aviso guardado" : "Aviso publicado"}
         </p>
         <p className="text-xs text-suave">
           {soloLocal
