@@ -1,4 +1,4 @@
-/** Cuánto acerca el mapa cada golpe de la rueda del ratón. MapLibre trae 1/450: cuarenta golpes de Lima a una calle. */
+/** Cuánto acerca el mapa cada golpe de la rueda del ratón. MapLibre trae 1/450: cuarenta golpes de Lima a una calle; así, dieciséis. */
 export const VELOCIDAD_RATON = 1 / 150;
 /** La de MapLibre. */
 export const VELOCIDAD_NORMAL = 1 / 450;

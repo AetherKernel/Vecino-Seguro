@@ -189,4 +189,4 @@ Con una ubicación imprecisa se dice el margen y no se afirma la distancia a una
 «Atrás» en el paso 2 de Reportar vuelve al paso 1 sin perder lo escrito (propuesta).
 
 ## ADR-161
-Los nombres de distrito esquivan los grupos del Mapa, y la rueda del ratón acerca más rápido (propuesta).
+Los nombres de distrito esquivan los grupos del Mapa sin salir de su zona (propuesta).

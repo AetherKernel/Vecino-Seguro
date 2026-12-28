@@ -3,7 +3,7 @@ import { VELOCIDAD_NORMAL, VELOCIDAD_RATON, velocidadDeRueda } from "./rueda";
 
 const evento = (deltaY: number, wheelDeltaY?: number, extra = {}) => ({ deltaX: 0, deltaY, wheelDeltaY, ctrlKey: false, ...extra });
 
-describe("solo la rueda del ratón acerca el mapa más rápido (ADR-161)", () => {
+describe("solo la rueda del ratón acerca el mapa más rápido (VS-43)", () => {
   it("un golpe de rueda, también con la pantalla al 125 % o varios golpes juntos", () => {
     for (const e of [evento(-100, 120), evento(100, -120), evento(-80, 120), evento(-300, 360)])
       expect(velocidadDeRueda(e)).toBe(VELOCIDAD_RATON);
