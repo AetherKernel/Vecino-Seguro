@@ -69,10 +69,13 @@ describe("Reportar: la espera deja ver cómo llamar (V1-006)", () => {
 
   it("también los ofrece si el reporte falla por la red o el servidor, no solo por la espera", () => {
     const desdeFallo = fuente.slice(fuente.indexOf("if (!resultado.ok)"));
-    const hastaNumeros = desdeFallo.slice(0, desdeFallo.indexOf("<LlamarEmergencia"));
-    // El único condicional antes de los números es el del límite, y ya está cerrado.
-    expect(hastaNumeros).not.toContain("esFalloTecnico ?");
-    expect(hastaNumeros).toMatch(/\{esLimite \? \([\s\S]*?\) : null\}[\s\S]*<section/);
+    const fallo = desdeFallo.slice(0, desdeFallo.indexOf("const { reporte } = resultado"));
+    // Los dos bloques (con letra grande y con letra normal) cuelgan directo de la pantalla, sin condición: una
+    // dentro de `{x ? (` llevaría más sangría. El de abajo va cuando el condicional del límite ya cerró.
+    const bloques = fallo.match(/\n {10}<section\n[\s\S]*?\n {10}<\/section>/g) ?? [];
+    expect(bloques).toHaveLength(2);
+    for (const b of bloques) expect(b).toMatch(/\n {12}<LlamarEmergencia \/>/);
+    expect(fallo).toMatch(/\{esLimite \? \([\s\S]*?\) : null\}[\s\S]*<section/);
   });
 
   it("no dice que la foto y el texto siguen guardados si no hay nada", () => {
