@@ -16,7 +16,7 @@ export function CabeceraResultado({ soloLocal, zonaNombre }: Props) {
       </Crece>
       <div>
         <p className="text-base font-semibold text-texto">
-          {soloLocal ? "Reporte guardado" : "Reporte publicado"}
+          {soloLocal ? "Aviso guardado" : "Aviso publicado"}
         </p>
         <p className="text-xs text-suave">
           {soloLocal

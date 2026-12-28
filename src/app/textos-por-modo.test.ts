@@ -100,7 +100,7 @@ describe("textos que dependen del modo de registro", () => {
       'modoApi: CONFIG.modoRegistro === "api"',
     );
     const acceso = leer("../components/cuenta/AccesoGoogle.tsx");
-    expect(acceso).toMatch(/CONFIG\.modoRegistro === "api"\s*\? "Tus reportes siguen en nuestro servidor/);
+    expect(acceso).toMatch(/CONFIG\.modoRegistro === "api"\s*\? "Tus avisos siguen en nuestro servidor/);
   });
 
   it("la pantalla de error no afirma dónde están guardados los reportes", () => {
