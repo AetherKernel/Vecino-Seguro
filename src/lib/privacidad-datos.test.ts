@@ -64,6 +64,7 @@ describe("privacidad-datos: hechos según el modo de registro", () => {
     expect(textoConfirmarBorradoTelefono(true)).toMatch(/en nuestro servidor siguen ahí: para borrarlos, entra con Google/);
     for (const modo of [true, false]) {
       expect(textoConfirmarBorradoTelefono(modo)).toContain("también si lo usó otra persona");
+      expect(textoConfirmarBorradoTelefono(modo)).toContain("el distrito, los estilos creados");
     }
     const acceso = leer("../components/cuenta/AccesoBorrarCuenta.tsx");
     const sinSesion = acceso.slice(acceso.indexOf('disponible && status !== "authenticated"'));

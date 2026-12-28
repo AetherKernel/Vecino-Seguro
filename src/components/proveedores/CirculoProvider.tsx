@@ -129,7 +129,7 @@ import type { Coordenada } from "@/lib/tipos";
 export type { PermisoNotificacion };
 
 /** "vencida": paso el plazo del codigo. "cortada": ya se habia dejado de compartir con el. */
-export type ResultadoAceptar = "ok" | "vencida" | "cortada";
+export type ResultadoAceptar = "ok" | "vencida" | "cortada" | "otra_clave";
 
 /** `reemplazaId` solo cuenta al crear una invitación: el contacto que la recibe (ADR-158). */
 export type NuevoContacto = DatosDeInvitado;
@@ -836,7 +836,9 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
           .filter(([, e]) => e.resultado === "sin_vinculo")
           .map(([id]) => id),
       );
-      persistirOtorgamientos(permisosTrasAceptar(otorgamientos, nuevo, desconocidos));
+      const siguientes = permisosTrasAceptar(otorgamientos, nuevo, desconocidos);
+      if (siguientes === null) return "otra_clave";
+      persistirOtorgamientos(siguientes);
       return "ok";
     },
     [envios, otorgamientos, persistirOtorgamientos],

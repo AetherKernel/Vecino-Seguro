@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**119 decisiones registradas · 67 esperan validacion humana**
+**120 decisiones registradas · 68 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -77,6 +77,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-155 | Leer se cuenta por persona y no por dirección de internet; avisos y sismos salen de la memoria | José: decidir si 30 publicaciones por minuto por dirección alcanza cuando muchos vecinos la comparten. No se subió porque ese tope frena avisos falsos. Al abrir al público, mirar cuántas respuestas 429 salen y en qué rutas. |
 | ADR-159 | Con una ubicación imprecisa se dice el margen y no se afirma la distancia a una persona | José: revisar la frase que se lee antes de aceptar compartir («verá tu ubicación sin redondear, tan precisa como la dé tu teléfono»). La privacidad sigue diciendo «ubicación exacta»; no se tocó. |
 | ADR-162 | El canal dice por qué un código del Círculo ya no sirve y la app deja de insistir | Cambia la respuesta de la API: el servidor y la app deben desplegarse con este campo para que se note. |
+| ADR-165 | Un permiso del Círculo que sirve no se reemplaza con otra clave | Regla de seguridad del Círculo: confirmar que rechazar el código es lo que se quiere. |
 
 ## Indice
 
@@ -201,6 +202,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-162](#adr-162) | El canal dice por qué un código del Círculo ya no sirve y la app deja de insistir | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-163](#adr-163) | El aviso y todas sus confirmaciones se guardan en una sola escritura | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-164](#adr-164) | La lista de avisos solo viaja cuando cambió | IA | propuesta | alta | Implementacion tecnica |
+| [ADR-165](#adr-165) | Un permiso del Círculo que sirve no se reemplaza con otra clave | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
 
 ---
 
@@ -4071,3 +4073,34 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Sirve a.** Implementacion tecnica
 
 **Evidencia en el codigo.** `src/lib/api/contrato.ts`, `src/lib/registro/api.ts`, `backend/src/app.ts`, `backend/src/db/postgres.ts`, `backend/src/lista-version.test.ts`
+
+---
+
+## ADR-165
+
+### Un permiso del Círculo que sirve no se reemplaza con otra clave
+
+`2026-12-28` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Al aceptar un código se sustituía el permiso con la misma id sin comparar la clave (V2-146), y dos renglones con el mismo alias eran iguales a la vista (V2-147).
+
+**Alternativas descartadas.**
+
+- *Guardar los dos permisos con la misma id* — La lista, el corte y los envíos van por la id: se mezclarían.
+- *Reemplazar tras una confirmación* — Cada código nuevo trae id y clave propias: no hay caso legítimo que pedir.
+- *Rechazar también cuando el guardado ya no sirve* — No protege nada y dejaría a la persona sin poder aceptar.
+
+**Decision.** Antes de reemplazar un permiso se compara la clave. Con la misma clave se renueva el plazo. Con otra, mientras el guardado sirva, el código no se acepta y la persona lee por qué; si ya se sabe que no sirve, se reemplaza. Antes de aceptar se avisa si ya se comparte con alguien del mismo alias, y los renglones con nombre repetido dicen cuándo se aceptaron.
+
+**Consecuencias.**
+
+- Un permiso que se dejó de compartir sigue sin poder reabrirse, como antes.
+- La lista de contactos de quien observa no cambia: solo crece con códigos que genera esa persona, cada uno con id y clave nuevas.
+
+**Costo de revertir.** Bajo: es una regla de la app; no cambia lo guardado ni la API.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/lib/circulo-vinculos.ts`, `src/lib/circulo-vinculos.test.ts`
+
+> **Necesita decision humana:** Regla de seguridad del Círculo: confirmar que rechazar el código es lo que se quiere.

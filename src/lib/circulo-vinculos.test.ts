@@ -16,6 +16,8 @@ import {
   esPosicionCompartida,
   leerInvitacion,
   marcarInservible,
+  comparteConOtroDeEseNombre,
+  nombresRepetidos,
   permisosTrasAceptar,
   plazoDeInvitacion,
   restanteLegible,
@@ -24,7 +26,7 @@ import {
   type OtorgamientoCirculo,
   type PosicionCompartida,
 } from "./circulo-vinculos";
-import { pendientesDePrimerEnvio, textoCodigoInservible } from "./circulo-compartir";
+import { pendientesDePrimerEnvio, textoAceptado, textoCodigoInservible } from "./circulo-compartir";
 import { aBase64url } from "./codificacion";
 
 const AHORA = 1_754_500_000_000;
@@ -270,15 +272,15 @@ describe("un código que ya no sirve (V2-140)", () => {
     const sinVinculo = permiso("anterior", "Ana");
     const lista = [vencido, bueno, deOtra, sinVinculo];
 
-    const tras = permisosTrasAceptar(lista, permiso("nuevo", "Ana"), new Set(["anterior"]));
+    const tras = permisosTrasAceptar(lista, permiso("nuevo", "Ana"), new Set(["anterior"])) ?? [];
     expect(ids(tras)).toEqual(["nuevo", "bueno", "rosa"]);
     // Un código con el mismo alias no quita uno que funciona: el alias lo puede copiar cualquiera.
-    expect(ids(permisosTrasAceptar([bueno], permiso("falso", "Ana"), new Set()))).toEqual(["falso", "bueno"]);
+    expect(ids(permisosTrasAceptar([bueno], permiso("falso", "Ana"), new Set()) ?? [])).toEqual(["falso", "bueno"]);
   });
 
   it("volver a aceptar el mismo código lo reemplaza y vuelve a intentarlo", () => {
     const muerto = { ...permiso("a", "Ana"), inservible: "token_invalido" as const };
-    const tras = permisosTrasAceptar([muerto], permiso("a", "Ana"), new Set());
+    const tras = permisosTrasAceptar([muerto], permiso("a", "Ana"), new Set()) ?? [];
     expect(tras).toEqual([permiso("a", "Ana")]);
     expect(pendientesDePrimerEnvio(tras, new Set(), true, 200)).toHaveLength(1);
     expect(pendientesDePrimerEnvio([muerto], new Set(), true, 200)).toEqual([]);
@@ -293,4 +295,65 @@ describe("un código que ya no sirve (V2-140)", () => {
       expect(texto).not.toMatch(/conexión|señal|intentar/);
     },
   );
+});
+
+describe("aceptar un código con una id que ya existe (V2-146)", () => {
+  const permiso = (over: Partial<OtorgamientoCirculo> = {}): OtorgamientoCirculo => ({
+    vinculoId: "a",
+    clave: "clave",
+    aliasObservador: "Ana",
+    otorgadoEn: 100,
+    expiraEn: null,
+    revocadoEn: null,
+    ...over,
+  });
+  const ninguno = new Set<string>();
+
+  it("se compara la clave antes de reemplazar: con otra no entra y el que sirve sigue igual", () => {
+    const lista = [permiso()];
+    expect(permisosTrasAceptar(lista, permiso({ clave: "otra", otorgadoEn: 200 }), ninguno)).toBeNull();
+    expect(lista).toEqual([permiso()]);
+    // Acabado el plazo que se eligió, la clave guardada sigue siendo la del vínculo.
+    expect(permisosTrasAceptar([permiso({ expiraEn: 150 })], permiso({ clave: "otra" }), ninguno)).toBeNull();
+  });
+
+  it("con la misma clave renueva el plazo", () => {
+    const renovado = permiso({ otorgadoEn: 200, expiraEn: 900 });
+    expect(permisosTrasAceptar([permiso()], renovado, ninguno)).toEqual([renovado]);
+  });
+
+  it("si el guardado ya se sabe que no sirve, no hay nada que proteger y se reemplaza", () => {
+    const otro = permiso({ clave: "otra", otorgadoEn: 200 });
+    const muerto = permiso({ inservible: "invitacion_vencida" });
+    expect(permisosTrasAceptar([muerto], otro, ninguno)).toEqual([otro]);
+    expect(permisosTrasAceptar([permiso()], otro, new Set(["a"]))).toEqual([otro]);
+  });
+});
+
+describe("dos renglones con el mismo nombre (V2-147)", () => {
+  const permiso = (vinculoId: string, over: Partial<OtorgamientoCirculo> = {}): OtorgamientoCirculo => ({
+    vinculoId,
+    clave: "clave",
+    aliasObservador: "Ana",
+    otorgadoEn: AHORA,
+    expiraEn: null,
+    revocadoEn: null,
+    ...over,
+  });
+
+  it("antes de aceptar avisa solo si ya comparte, y funciona, con otro del mismo nombre", () => {
+    const codigo = { id: "nuevo", alias: "Ana" };
+    expect(comparteConOtroDeEseNombre([permiso("a")], codigo, AHORA)).toBe(true);
+    expect(comparteConOtroDeEseNombre([permiso("nuevo")], codigo, AHORA)).toBe(false);
+    expect(comparteConOtroDeEseNombre([permiso("a", { inservible: "revocado" })], codigo, AHORA)).toBe(false);
+    expect(comparteConOtroDeEseNombre([permiso("a", { revocadoEn: AHORA })], codigo, AHORA)).toBe(false);
+    expect(comparteConOtroDeEseNombre([permiso("a", { aliasObservador: "Rosa" })], codigo, AHORA)).toBe(false);
+  });
+
+  it("marca los nombres repetidos y dice cuándo se aceptó cada uno", () => {
+    const lista = [permiso("a"), permiso("b"), permiso("c", { aliasObservador: "Rosa" })];
+    expect([...nombresRepetidos(lista)]).toEqual(["Ana"]);
+    expect(textoAceptado(AHORA, AHORA)).toMatch(/^hoy a las \d{2}:\d{2}$/);
+    expect(textoAceptado(AHORA - 3 * 86_400_000, AHORA)).toMatch(/^el .+ a las \d{2}:\d{2}$/);
+  });
 });
