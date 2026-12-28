@@ -35,6 +35,7 @@ import { cargarMapLibre, type BibliotecaMapa } from "@/lib/mapa/biblioteca";
 import { observarAtribucion } from "@/lib/mapa/atribucion-dom";
 import { ARRIBA_DE_CONTROLES, CONTROLES_ABAJO, repartoDeControles, type RepartoDeControles } from "@/lib/mapa/controles";
 import { pausarDobleToque } from "@/lib/mapa/doble-toque";
+import { RADIO_GRUPO_PX } from "@/lib/mapa/encuadre";
 import {
   imagenDeCategoria,
   imagenDeGrupo,
@@ -557,7 +558,7 @@ export function CapaAgrupada({
         // En la misma esquina quedan a 33 px en el zoom 16: antes de eso se ven como una mancha (ADR-145).
         clusterMaxZoom: 16,
         // Los discos miden de 46 a 60 px: con menos radio se encimaban.
-        clusterRadius: 60,
+        clusterRadius: RADIO_GRUPO_PX,
         clusterProperties: SUMAS_DE_GRUPO,
       });
       mapa.addLayer({

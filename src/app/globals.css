@@ -777,6 +777,23 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
 }
 
+/* Lo mismo hacia arriba y abajo, según el alto de la caja: la opción del medio se lee entera (V2-136). */
+[data-mas-alto="abajo"] {
+  mask-image: linear-gradient(to top, transparent, #000 min(30%, 44px));
+}
+[data-mas-alto="arriba"] {
+  mask-image: linear-gradient(to bottom, transparent, #000 min(30%, 44px));
+}
+[data-mas-alto="ambos"] {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 min(30%, 44px),
+    #000 calc(100% - min(30%, 44px)),
+    transparent
+  );
+}
+
 /* Controles sobre el mapa (ADR-118): el mapa es una imagen cualquiera, no un fondo del estilo,
    asi que un tinte translucido encima no tiene contraste garantizado. Estos chips ponen la
    superficie del estilo OPACA por debajo y el tinte encima: es exactamente el par «acento sobre
