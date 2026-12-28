@@ -1,6 +1,6 @@
 # 06 · API y MCP
 
-> Actualizado: 2026-12-27. Tipos en `src/lib/api/contrato.ts`; rutas en `backend/src/app.ts`.
+> Actualizado: 2026-12-28. Tipos en `src/lib/api/contrato.ts`; rutas en `backend/src/app.ts`.
 
 Vercel ejecuta `/api/auth/[...nextauth]` (Google, Auth.js v5) y reenvía el resto de `/api/...` a `BACKEND_URL` con
 la cookie, que el backend descifra con `AUTH_SECRET`. En Ensayo, sin `BACKEND_URL` y con `BACKEND_EN_VERCEL=1`, esas rutas
@@ -8,7 +8,7 @@ las atiende la misma app dentro de Vercel (ADR-124): cerrada responde 404 y sin 
 
 | Ruta | Sesión | Qué hace |
 |---|---|---|
-| `GET /api/reportes` | opcional | Listado (hasta 30 días); omite los ocultos salvo al autor |
+| `GET /api/reportes` | opcional | Listado (hasta 30 días); omite los ocultos salvo al autor. Con `version`, si nada cambió para quien pregunta responde `sinCambios` sin la lista (ADR-164) |
 | `POST /api/reportes` | sí y consentimiento | Publica; aplica anti-Sybil y corrobora a los cercanos. Con la cabecera `idempotency-key`, repetir un envío ya guardado responde 200 con ese aviso (ADR-157) |
 | `POST /api/reportes/:id/corroboraciones` | sí y consentimiento | "Yo también lo vi" (hasta 300 m) |
 | `POST /api/reportes/:id/denuncias` | sí y consentimiento | Denuncia; al tercer denunciante el aviso se oculta |
@@ -32,8 +32,8 @@ peticiones (`MAX_EN_CURSO`), o cuando la base no da una conexión o una respuest
 `/api/sismos` no se rechazan por atender muchas a la vez: los dos últimos salen de la memoria.
 
 Límites por minuto (ADR-155, `LIMITES_TASA`): leer cuenta por sesión; el tope por IP es alto y vive en la memoria de cada instancia
-(`http/cupos.ts`). Lo que publica, confirma, denuncia o borra cuenta por sesión y por IP en Postgres. La lista de avisos se relee cada
-2 s; con `reciente=1` y sesión, en el momento.
+(`http/cupos.ts`). Lo que publica, confirma, denuncia o borra cuenta por sesión y por IP en Postgres. Cada 2 s, o en
+el momento con `reciente=1` y sesión, el servidor pregunta a la base si algún aviso cambió y solo entonces relee la lista (ADR-164).
 
 Errores: `ErrorApi`. Ninguna ruta recibe identidad real ni
 coordenadas sin truncar; la posición del Círculo es exacta, pero llega en un sobre cifrado que el servidor no puede abrir.

@@ -19,7 +19,7 @@ pública sigue guardando los avisos en cada teléfono.
 |---|---|---|---|
 | 1 | Crear el espacio de Vecino Seguro en Google y ponerle la tarjeta | José | 10 min |
 | 2 | Dejar la computadora lista para hablar con Google | José | 3 min |
-| 3 | Escribir el número de la cuenta de pago en la configuración | José | 2 min |
+| 3 | Escribir el número de la cuenta de pago en la configuración | José | 5 min |
 | 4 | Crear la base de datos y los cajones donde van las claves | José | 15 min |
 | 5 | Crear el usuario de la base y guardar las claves | José | 10 min |
 | 6 | Crear el resto: el servidor y las alertas de gasto | José | 5 min |
@@ -96,7 +96,7 @@ Terraform. Lo crea José con `gcloud` en el paso 5.
     (todo lo de Vercel se hace en el panel web), pero sirve para revisar variables y despliegues sin el navegador.
 - Revisar que los requisitos de código están fusionados en `staging` y que el CI, incluido el job «Terraform», está en
   verde.
-- Comprobar que `staging` sigue entrando en `main` sin conflictos (el 27 de diciembre daba `0`).
+- Comprobar que `staging` sigue entrando en `main` sin conflictos (el 28 de diciembre daba `0`).
   Desde un checkout del repositorio:
 
   ```powershell
@@ -525,7 +525,7 @@ Dos salidas. ADR-132 elige la B, que está en `staging` desde el PR 38 y se acti
 
 ## Respaldo y restauración de Barrio Real
 
-Cloud SQL, como lo crea `main.tf:272-275`: respaldo automático diario (guarda los últimos 7) y recuperación a un punto
+Cloud SQL, como lo crea `main.tf:273-276`: respaldo automático diario (guarda los últimos 7) y recuperación a un punto
 en el tiempo con los registros de los últimos 7 días, que es el máximo en la edición Enterprise. En esa edición la
 recuperación a un punto viene apagada si no se pide; `main.tf` la pide (`point_in_time_recovery_enabled = true`)
 ([referencia de `gcloud sql instances create`](https://docs.cloud.google.com/sdk/gcloud/reference/sql/instances/create)).
@@ -569,8 +569,10 @@ Cuesta centavos al mes (un archivo de pocos KB con sus versiones). Volver atrás
 ## Costo mensual estimado
 
 Precios de lista en USD para São Paulo (`southamerica-east1`), consultados el 24 de diciembre de 2026. Las páginas de
-precios de Google no muestran fecha. Se convierte a soles al tipo de cambio del día. Supone tráfico bajo (unas 50 000
-peticiones al mes de 100 ms) y una base de menos de 1 GB.
+precios de Google no muestran fecha. Se convierte a soles al tipo de cambio del día. Supone una base de menos de 1 GB y
+1000 horas al mes de app a la vista entre todos (100 vecinos, 20 minutos al día). Cada hora a la vista son 90 peticiones
+(avisos cada minuto, sismos cada 2) y 360 más con un contacto del Círculo en los dos sentidos: entre 90 000 y 450 000 al
+mes. Cloud Run no cobra los primeros 2 millones.
 
 | Concepto | Supuesto | USD/mes | Fuente |
 |---|---|---|---|
@@ -587,8 +589,13 @@ peticiones al mes de 100 ms) y una base de menos de 1 GB.
   hace, esa fila baja a unos $8,8.
 - `db-g1-small` no tiene el acuerdo de nivel de servicio (SLA) de Cloud SQL, según la misma página de precios.
 - Con alta disponibilidad (HA), la base costaría el doble ($76,65 más $0,51 por GB de disco). No está en este plan.
-- No se estimaron la salida de datos a internet ni los registros de PITR. Con esta carga deberían ser centavos;
-  revisarlo en el informe de facturación a la semana.
+- Salida de datos a internet, sin contar en la tabla: hacia Sudamérica cuesta $0,19 por GiB
+  ([Google Cloud, precios de red](https://cloud.google.com/vpc/network-pricing), revisada el 28 de diciembre de 2026). La
+  lista con 300 avisos pesa 206 KB, entre 35 y 55 KB comprimida, y solo viaja cuando cambió; si no, son 0,6 KB (ADR-164,
+  medido en local). Si cambia cada 10 minutos, una hora a la vista baja unos 0,4 MB: 0,4 GB al mes, menos de $0,10. No está
+  confirmado que Vercel pida la lista comprimida a Cloud Run; si no la pide, serían 1,5 GB y unos $0,30. Para saberlo, ver
+  «salida de datos» en el informe de facturación a la semana.
+- Tampoco se estimaron los registros de PITR. Con esta carga deberían ser centavos.
 - El presupuesto de `presupuesto.tf` avisa al 50, 75 y 90 % de `presupuesto_usd` (300 por defecto): **avisa, no
   corta**. El tope real de Cloud Run es `max_instancias`; Cloud SQL cobra lo mismo con o sin uso.
 
@@ -648,8 +655,12 @@ Con el cómputo mínimo de 0,25 CU (el que usa Neon en sus ejemplos; no está co
 
 Si se agota, Neon suspende la base hasta el mes siguiente y Ensayo responde 503 con `baseDeDatos: false`. El Círculo
 consultando cada 20 segundos no cambia mucho el total de horas: lo que importa es **cuántas horas al día hay al menos
-una app consultando**. Pesa en el autoescalado solo con muchos usuarios a la vez. El almacenamiento (decenas de MB) y la
-salida de datos (respuestas de cientos de bytes) quedan muy por debajo del límite.
+una app consultando**. Pesa en el autoescalado solo con muchos usuarios a la vez. El almacenamiento (decenas de MB) queda
+muy por debajo del límite.
+
+La salida de datos depende de cuántas veces cambian los avisos, no de cuánta gente mira (ADR-164). Preguntar si algo cambió
+trae 0,1 KB; la lista entera, 145 KB con 300 avisos, solo se relee si cambió, una vez por cada instancia encendida. Los 5 GB
+alcanzan para unas 34 000 relecturas al mes, unas 1100 al día.
 
 Para que no se agote: cerrar las pestañas de prueba. El plan Launch cobra $0,106 por CU-hora
 sin mínimo mensual: 24 horas todos los días serían unos $19 al mes más $0,35 por GB.

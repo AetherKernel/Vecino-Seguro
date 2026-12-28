@@ -152,10 +152,21 @@ export interface ReportePublico {
 /**
  * GET /api/reportes?desde=<epoch ms>&limite=<n> — publico, sin sesion. La lista puede tener hasta 2 s (ADR-155);
  * con `reciente=1`, y sesion, se lee de nuevo: lo pide quien acaba de cambiar algo.
+ *
+ * `version` es la huella de `reportes` tal como los ve quien pregunta (ADR-164). Si la app la manda de vuelta en
+ * `&version=` y la lista sigue igual, recibe `RespuestaListaSinCambios`. Va en la direccion y no en If-None-Match
+ * porque Vercel puede quitar esa cabecera antes de llamar a la API.
  */
 export interface RespuestaListarReportes {
   ok: true;
+  version: string;
   reportes: ReportePublico[];
+}
+
+/** Solo la recibe quien mando `version`: una app anterior no la manda y sigue recibiendo la lista entera. */
+export interface RespuestaListaSinCambios {
+  ok: true;
+  sinCambios: true;
 }
 
 /**

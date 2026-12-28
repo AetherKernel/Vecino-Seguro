@@ -254,6 +254,65 @@ describe("adaptador api", () => {
     expect(urls.map((u) => u.endsWith("&reciente=1"))).toEqual([false, true, false]);
   });
 
+  describe("no vuelve a bajar una lista que no cambió (ADR-164)", () => {
+    const lista = (id: string, version?: string) => ({ ok: true, version, reportes: [publico({ id })] });
+    const montar = (...cuerpos: unknown[]) => {
+      const versiones: Array<string | null> = [];
+      const adaptador = crearAdaptadorApi({
+        ahora: () => AHORA,
+        fetchFn: async (url) => {
+          versiones.push(new URL(String(url), "https://x.test").searchParams.get("version"));
+          return json(cuerpos.shift());
+        },
+      });
+      const ids = async () => {
+        const r = await adaptador.listarReportes(null);
+        return r.ok ? r.reportes.map((x) => x.id) : r.codigo;
+      };
+      return { ids, versiones };
+    };
+
+    it("manda la versión que tiene y, si nada cambió, devuelve la misma lista", async () => {
+      const { ids, versiones } = montar(lista("a", "v1"), { ok: true, sinCambios: true }, lista("b", "v2"), { ok: true, sinCambios: true });
+      expect([await ids(), await ids(), await ids(), await ids()]).toEqual([["a"], ["a"], ["b"], ["b"]]);
+      expect(versiones).toEqual([null, "v1", "v1", "v2"]);
+    });
+
+    it("sin cambios entrega otra lista con los mismos avisos: la pantalla se dibuja y «hace 5 min» no se congela", async () => {
+      const cuerpos = [lista("a", "v1"), { ok: true, sinCambios: true }];
+      const adaptador = crearAdaptadorApi({ ahora: () => AHORA, fetchFn: async () => json(cuerpos.shift()) });
+      const [antes, despues] = [await adaptador.listarReportes(null), await adaptador.listarReportes(null)];
+      if (!antes.ok || !despues.ok) throw new Error("no se leyó la lista");
+      expect(despues.reportes).toEqual(antes.reportes);
+      expect(despues.reportes).not.toBe(antes.reportes);
+      expect(despues.reportes[0]).toBe(antes.reportes[0]);
+    });
+
+    it("con un servidor anterior, que no manda versión, sigue pidiendo la lista entera", async () => {
+      const { ids, versiones } = montar(lista("a"), lista("b"));
+      expect([await ids(), await ids()]).toEqual([["a"], ["b"]]);
+      expect(versiones).toEqual([null, null]);
+    });
+
+    it("si se cruzan dos lecturas, «sin cambios» vale para la lista por la que se preguntó", async () => {
+      const espera: Array<(r: Response) => void> = [];
+      const adaptador = crearAdaptadorApi({ ahora: () => AHORA, fetchFn: () => new Promise((r) => espera.push(r)) });
+      const leer = () => adaptador.listarReportes(null).then((r) => r.ok && r.reportes.map((x) => x.id));
+      const primera = leer();
+      espera[0]?.(json(lista("a", "v1")));
+      await primera;
+      const [lenta, rapida] = [leer(), leer()];
+      espera[2]?.(json(lista("b", "v2")));
+      expect(await rapida).toEqual(["b"]);
+      espera[1]?.(json({ ok: true, sinCambios: true }));
+      expect(await lenta).toEqual(["a"]);
+    });
+
+    it("un «sin cambios» que nadie pidió es una respuesta incompleta", async () => {
+      expect(await montar({ ok: true, sinCambios: true }).ids()).toBe("sin_conexion");
+    });
+  });
+
   it("si no hay red, dice sin_conexion en lugar de lanzar", async () => {
     const { adaptador } = crear(new TypeError("fetch failed"));
     const r = await adaptador.listarReportes(null);

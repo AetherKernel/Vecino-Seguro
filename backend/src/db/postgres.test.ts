@@ -215,6 +215,36 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
     });
   });
 
+  it("la version cambia con todo lo que cambia la lista, y con nada mas (ADR-164)", async () => {
+    const TODO = { desde: 0, limite: 500 };
+    let antes = await repo.versionDeReportes(TODO);
+    const cambia = async (que: string, hacer: () => Promise<unknown>, esperado = true) => {
+      await hacer();
+      const ahora = await repo.versionDeReportes(TODO);
+      expect(ahora !== antes, que).toBe(esperado);
+      antes = ahora;
+    };
+    const denunciar = (quien: string) => repo.registrarDenuncia("r1", quien, "falso_o_enganoso", null, 2, T0);
+
+    await cambia("nada", async () => {}, false);
+    await cambia("publicar", () => repo.insertarReporte(reporte("r1"), T0));
+    await cambia("confirmar", () => repo.agregarCorroboracion("r1", BETO, T0));
+    await cambia("una denuncia que no oculta", () => denunciar(BETO), false);
+    await cambia("la que oculta", () => denunciar(CARO));
+    await cambia("volver a mostrarlo a mano", () => esquema.consultar("UPDATE reportes SET oculto = false WHERE id = 'r1'"));
+    await cambia("quien confirmo borra sus datos", () => repo.borrarDatosDeAutor(BETO, T0));
+    await cambia("aceptar los terminos", () => repo.guardarConsentimiento(ANA, {
+      versionTerminos: VERSION_TERMINOS, aceptadoEn: T0, notificaciones: false, correoNovedades: false,
+    }), false);
+    await cambia("gastar un cupo", () => repo.consumirCuota("x", 1000, 5, T0), false);
+    await cambia("borrar", () => repo.borrarReporte("r1", ANA, T0));
+    await cambia("borrar a mano", async () => {
+      await repo.insertarReporte(reporte("r2"), T0);
+      antes = await repo.versionDeReportes(TODO);
+      await esquema.consultar("DELETE FROM reportes WHERE id = 'r2'");
+    });
+  });
+
   describe("confirmaciones junto con el aviso (ADR-163)", () => {
     const vecino = (i: number) => `0x${i.toString(16).padStart(40, "0")}`;
 
@@ -257,6 +287,48 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
       expect(nuevo.corroboradores).toEqual([BETO]);
       expect((await repo.obtenerReporte("oculto"))?.corroboradores).toEqual([]);
       expect((await verificarRegistro()).length).toBe(3 + 1 + 1 + 2);
+    });
+
+    it("la cadena sigue valida con confirmaciones guardadas una por una, antes y despues", async () => {
+      const unaPorUna = async (id: string, autor: string, previos: Array<[string, string]>, t: number) => {
+        await repo.insertarReporte(reporte(id, { autorDireccion: autor }), t);
+        for (const [previo, autorPrevio] of previos) {
+          await repo.agregarCorroboracion(previo, autor, t);
+          await repo.agregarCorroboracion(id, autorPrevio, t);
+        }
+      };
+      await unaPorUna("a1", ANA, [], T0);
+      await unaPorUna("b1", BETO, [["a1", ANA]], T0 + 1);
+      const junto = await repo.insertarReporte(reporte("c1", { autorDireccion: CARO }), T0 + 2, ["a1", "b1"]);
+      await unaPorUna("d1", vecino(4), [["c1", CARO]], T0 + 3);
+
+      expect(junto.corroboradores).toEqual([ANA, BETO]);
+      expect((await repo.obtenerReporte("a1"))?.corroboradores).toEqual([BETO, CARO]);
+      expect((await verificarRegistro()).length).toBe(1 + 3 + 5 + 3);
+    });
+
+    it("dos vecinos publican a la vez en la misma cuadra: entran los dos y el siguiente confirma a ambos", async () => {
+      const otra = abrir(2);
+      const montada = (r: Repositorio) =>
+        ({ app: crearApp({ repo: r, ahora: () => T0, config: CONFIG_BASE, log: () => {} }) }) as Montaje;
+      const publicar = (r: Repositorio, como: string) =>
+        pedir(montada(r), "POST", "/api/reportes", { como, cuerpo: reporteValido() });
+      for (const como of ["ana", "beto", "caro"]) {
+        await pedir(montada(repo), "PUT", "/api/consentimiento", {
+          como,
+          cuerpo: { versionTerminos: VERSION_TERMINOS, notificaciones: false, correoNovedades: false },
+        });
+      }
+      esperarAQueLleguen([repo, otra], 2);
+
+      const juntos = await Promise.all([publicar(repo, "ana"), publicar(otra, "beto")]);
+      const tercero = await publicar(repo, "caro");
+
+      expect(juntos.map((r) => r.status)).toEqual([201, 201]);
+      expect(tercero.status).toBe(201);
+      const ids = juntos.map((r) => (r.json.reporte as { id: string }).id);
+      expect([...(tercero.json.corroboro as string[])].sort()).toEqual([...ids].sort());
+      expect((await verificarRegistro()).length).toBe(3 + 4);
     });
 
     it("muchos a la vez desde dos instancias no se estorban ni rompen la cadena", async () => {

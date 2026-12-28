@@ -91,6 +91,14 @@ export class RepositorioMemoria implements Repositorio {
   /* --- Reportes --- */
 
   async listarReportes(o: { desde: number; limite: number }): Promise<FilaReporte[]> {
+    return this.lista(o);
+  }
+
+  async versionDeReportes(o: { desde: number; limite: number }): Promise<string> {
+    return JSON.stringify(this.lista(o));
+  }
+
+  private lista(o: { desde: number; limite: number }): FilaReporte[] {
     return [...this.reportes.values()]
       .filter((g) => g.fila.creadoEn >= o.desde)
       .sort((a, b) => b.fila.creadoEn - a.fila.creadoEn)

@@ -196,3 +196,6 @@ El canal dice por qué un código del Círculo ya no sirve y la app deja de insi
 
 ## ADR-163
 El aviso y todas sus confirmaciones se guardan en una sola escritura (propuesta).
+
+## ADR-164
+La lista de avisos solo viaja cuando cambió: versión por persona, consulta corta a la base y gzip (propuesta).
