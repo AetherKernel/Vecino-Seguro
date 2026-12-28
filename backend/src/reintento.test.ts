@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { CABECERA_ENVIO } from "../../src/lib/api/contrato";
 import { crearReporte } from "../../src/lib/flujo-reporte";
 import { crearAdaptadorApi } from "../../src/lib/registro/api";
-import type { Evidencia, IdCategoria, Reporte } from "../../src/lib/tipos";
+import { obtenerAdaptadorDeEvidencia } from "../../src/lib/storage";
+import type { IdCategoria, Reporte } from "../../src/lib/tipos";
 import { esperarAQueLleguen, montar, pedir, reporteValido, T0, type Montaje } from "./pruebas/ayudas";
 
 /** ADR-157: el servidor guardo el aviso, la respuesta se perdio y la app lo manda otra vez. */
@@ -92,12 +93,18 @@ describe("reintento de un envio (ADR-157)", () => {
     expect(estados).toEqual([201, ...Array<number>(9).fill(200), 429]);
   });
 
-  it("si el aviso se borro, el mismo envio publica uno nuevo", async () => {
+  it("si ya borro el aviso, el reintento no lo vuelve a publicar y lo explica", async () => {
     const m = montar();
     const primero = await publicar(m, "ana", ENVIO);
     await pedir(m, "DELETE", `/api/reportes/${idDe(primero)}`, { como: "ana" });
-    expect((await publicar(m, "ana", ENVIO)).status).toBe(201);
-    expect(m.repo.reportes.size).toBe(1);
+
+    const r = await publicar(m, "ana", ENVIO);
+    expect(r.status).toBe(404);
+    expect(r.json).toMatchObject({ ok: false, codigo: "no_encontrado" });
+    expect(r.json.mensaje).toContain("ya lo borraste");
+    expect(m.repo.reportes.size).toBe(0);
+    // Un aviso nuevo, aunque diga lo mismo, si se publica.
+    expect((await publicar(m, "ana", "envio-de-prueba-0002")).status).toBe(201);
   });
 
   it("si guardar falla por otra causa, no se da por publicado", async () => {
@@ -121,7 +128,6 @@ describe("reintento de un envio (ADR-157)", () => {
 describe("reintento de punta a punta: la app contra el servidor (ADR-157)", () => {
   type Red = "bien" | "no_llega" | "se_pierde_la_respuesta";
 
-  const FOTO: Evidencia = { cid: "bafyfotodeprueba", miniatura: null, bytes: 10, simulado: true };
   const ANA = { seudonimo: "vecino-0001", direccion: "0xana", creadoEn: T0, simulado: true };
   const AVISO = {
     categoria: "infraestructura" as IdCategoria,
@@ -145,7 +151,8 @@ describe("reintento de punta a punta: la app contra el servidor (ADR-157)", () =
         return respuesta;
       },
     });
-    const evidencia = { id: "simulado" as const, simulado: true, subir: async () => FOTO, urlGateway: (cid: string) => cid };
+    // El de verdad: el CID sale de los bytes de la foto, asi que el reintento manda el mismo.
+    const evidencia = obtenerAdaptadorDeEvidencia();
     return {
       m,
       registro,
@@ -209,6 +216,28 @@ describe("reintento de punta a punta: la app contra el servidor (ADR-157)", () =
     expect((await t.publicar("bien")).ok).toBe(true);
     expect(t.m.repo.reportes.size).toBe(1);
     expect(t.esReintento()).toBe(false);
+  });
+
+  it("lo borro en otra pestana antes de reintentar: se le explica, y publicar de nuevo es decision suya", async () => {
+    const t = telefono();
+    await t.publicar("se_pierde_la_respuesta");
+    const [visto] = await t.actualizarLista();
+    await pedir(t.m, "DELETE", `/api/reportes/${visto?.id ?? ""}`, { como: "ana" });
+
+    expect(await t.publicar("bien")).toMatchObject({ ok: false, codigo: "no_encontrado" });
+    expect(t.m.repo.reportes.size).toBe(0);
+    await t.actualizarLista();
+    expect((await t.publicar("bien")).ok).toBe(true);
+    expect(t.m.repo.reportes.size).toBe(1);
+  });
+
+  it("si en vez de reintentar cambia la foto por otra, es otro aviso y espera", async () => {
+    const t = telefono();
+    const foto = (texto: string) => new File([texto], "foto.jpg", { type: "image/jpeg" });
+    await t.publicar("se_pierde_la_respuesta", { archivo: foto("una") });
+    await t.actualizarLista();
+    expect(await t.publicar("bien", { archivo: foto("otra") })).toMatchObject({ ok: false, codigo: "zona_en_espera" });
+    expect(t.m.repo.reportes.size).toBe(1);
   });
 
   it("tras un envio con respuesta ya no hay reintento: repetirlo espera", async () => {

@@ -4,6 +4,7 @@ import type {
   MotivoDenuncia,
   ReciboRegistro,
 } from "../../src/lib/api/contrato";
+import { LIMITES_ANTISYBIL } from "../../src/lib/antisybil";
 import type { Coordenada, IdCategoria } from "../../src/lib/tipos";
 
 /**
@@ -107,19 +108,36 @@ export type ResultadoEscrituraBuzon =
   | "token_invalido"
   | "revocado";
 
+/**
+ * El id ya se uso (ADR-157): `publicado` es el reporte que lo tiene, o null si su autor lo borro hace menos de
+ * `MARCA_BORRADO_MS`. Lo lanza `insertarReporte`, que no guarda nada.
+ */
+export class ReporteRepetido extends Error {
+  constructor(readonly publicado: FilaReporte | null) {
+    super(publicado ? "ese reporte ya existe" : "ese reporte se borro hace poco");
+  }
+}
+
+/** Lo que la app sigue llamando reintento desde el ultimo envio: despues ya no repite el identificador. */
+export const MARCA_BORRADO_MS = LIMITES_ANTISYBIL.esperaMismaZonaMs;
+
 export interface Repositorio {
   /* Reportes */
   listarReportes(opciones: { desde: number; limite: number }): Promise<FilaReporte[]>;
   obtenerReporte(id: string): Promise<FilaReporte | null>;
   /** Todos los reportes (de cualquier autor) creados desde `desde`: alimenta la politica anti-Sybil. */
   reportesDesde(desde: number): Promise<FilaReporte[]>;
+  /** Lanza `ReporteRepetido` si el id ya se uso. */
   insertarReporte(nuevo: NuevoReporte, ahora: number): Promise<FilaReporte>;
   agregarCorroboracion(
     reporteId: string,
     corroborador: string,
     ahora: number,
   ): Promise<ResultadoCorroboracionGuardada | null>;
-  /** Borra si `autorDireccion` es el autor. false si no existe o no es suyo. */
+  /**
+   * Borra si `autorDireccion` es el autor. false si no existe o no es suyo. Anota el id, y nada mas, durante
+   * `MARCA_BORRADO_MS`: un reintento que llegue despues no puede volver a publicar lo borrado.
+   */
   borrarReporte(id: string, autorDireccion: string, ahora: number): Promise<boolean>;
 
   /*

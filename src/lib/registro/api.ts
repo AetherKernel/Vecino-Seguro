@@ -48,8 +48,8 @@ interface EnvioPendiente {
   enviadoEn: number;
 }
 
-/** El servidor reviso los limites y dijo que no: el envio no se habia publicado. */
-const ENVIO_DESCARTADO: readonly string[] = ["limite_horario", "zona_en_espera"];
+/** El servidor ya resolvio ese envio: no se publico por los limites, o se publico y la persona lo borro. */
+const ENVIO_DESCARTADO: readonly string[] = ["limite_horario", "zona_en_espera", "no_encontrado"];
 
 function mismoPunto(a: Coordenada, b: Coordenada): boolean {
   const [x, y] = [truncarCoordenada(a), truncarCoordenada(b)];

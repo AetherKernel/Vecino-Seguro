@@ -7,6 +7,7 @@ import type {
 } from "../../../src/lib/api/contrato";
 import { aMicrogrados, desdeMicrogrados } from "../../../src/lib/geo";
 import type { IdCategoria } from "../../../src/lib/tipos";
+import { MARCA_BORRADO_MS, ReporteRepetido } from "../puertos";
 import type {
   DatosDeAutor,
   FilaReporte,
@@ -44,6 +45,9 @@ const CANDADO_REGISTRO = 7_405_190_002;
 
 /** Cada cuanto, como maximo, esta instancia purga cuotas y sobres vencidos. */
 const INTERVALO_LIMPIEZA_MS = 60_000;
+
+/** Fila de `limites_tasa` que recuerda un id recien borrado (ADR-157). */
+const marcaDeBorrado = (id: string) => `borrado:${id}`;
 
 /** Una fila del buzon (invitacion, reclamo, revocacion) se conserva 30 dias desde su ultima actividad (ADR-107). */
 export const RETENCION_BUZON_MS = 30 * 24 * 60 * 60 * 1000;
@@ -321,6 +325,14 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
 
     async insertarReporte(nuevo: NuevoReporte, ahora) {
       return transaccionConRegistro(async (db) => {
+        const { rows: usos } = await db.query<{ existe: boolean; borrado: boolean }>(
+          `SELECT EXISTS (SELECT 1 FROM reportes WHERE id = $1) AS existe,
+                  EXISTS (SELECT 1 FROM limites_tasa WHERE clave = $2 AND expira_en > $3) AS borrado`,
+          [nuevo.id, marcaDeBorrado(nuevo.id), ahora],
+        );
+        if (usos[0]?.existe) throw new ReporteRepetido(await leerReporte(db, nuevo.id));
+        if (usos[0]?.borrado) throw new ReporteRepetido(null);
+
         const sal = generarSal();
         const compromiso = calcularCompromiso(sal, nuevo.contentHash);
         const entrada = await anexar(db, "reporte", compromiso, ahora);
@@ -387,6 +399,12 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
         ]);
         if (!rowCount) return false;
         await anexar(db, "supresion", compromisoDeSupresion(), ahora);
+        // En la tabla de cuotas porque caduca igual y ya se limpia sola (ADR-157).
+        await db.query(
+          `INSERT INTO limites_tasa (clave, ventana_inicio, expira_en, conteo) VALUES ($1, $2, $3, 1)
+           ON CONFLICT (clave) DO UPDATE SET expira_en = EXCLUDED.expira_en`,
+          [marcaDeBorrado(id), ahora, ahora + MARCA_BORRADO_MS],
+        );
         return true;
       });
     },

@@ -55,7 +55,7 @@ import {
   validarSolicitudPublicar,
   VINCULO_VALIDO,
 } from "./http/validacion";
-import type { FilaReporte, NuevoReporte, Repositorio, SobreGuardado } from "./puertos";
+import { ReporteRepetido, type FilaReporte, type NuevoReporte, type Repositorio, type SobreGuardado } from "./puertos";
 
 /**
  * API de Vecino Seguro (ADR-105): la capa HTTP del backend.
@@ -88,6 +88,8 @@ interface Variables {
 
 type Contexto = Context<{ Variables: Variables }>;
 
+const MENSAJE_YA_BORRADO =
+  "Este aviso sí se había publicado y ya lo borraste, así que no se publicó otra vez. Si quieres publicarlo de nuevo, vuelve a tu reporte y toca «Publicar reporte».";
 const MENSAJE_SIN_SESION = "Necesitas iniciar sesión para hacer esto.";
 const MENSAJE_LIMITE = "Demasiadas solicitudes. Espera un momento.";
 const MENSAJE_OCUPADO = "Hay muchos vecinos conectados a la vez. Intenta de nuevo en un momento.";
@@ -435,10 +437,10 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     try {
       nuevo = await repo.insertarReporte(aGuardar, t);
     } catch (error) {
-      // El mismo envio llego dos veces a la vez y el otro entro primero: la clave primaria rechazo este.
-      const otro = envio === null ? null : await repo.obtenerReporte(id);
-      if (!otro) throw error;
-      return c.json(yaPublicado(otro, sesion), 200);
+      if (!(error instanceof ReporteRepetido)) throw error;
+      // El mismo envio llego dos veces a la vez y el otro entro primero, o la persona ya borro lo que se publico.
+      if (error.publicado) return c.json(yaPublicado(error.publicado, sesion), 200);
+      throw new ErrorHttp("no_encontrado", MENSAJE_YA_BORRADO);
     }
 
     // Corroboracion automatica (ADR-014): coincidir en el espacio y el minuto con otros
