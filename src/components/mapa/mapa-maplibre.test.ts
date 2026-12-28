@@ -196,7 +196,7 @@ describe("mapa MapLibre", () => {
 
   it("la velocidad de la rueda se decide antes de que MapLibre lea el evento", () => {
     const m = codigo("src/components/mapa/mapcn/mapa.tsx");
-    expect(m).toMatch(/addEventListener\("wheel", \(ev\) => m\.scrollZoom\.setWheelZoomRate\(velocidadDeRueda\(ev\)\), \{\s*capture: true,\s*passive: true/);
+    expect(m).toMatch(/addEventListener\(\s*"wheel",\s*\(ev\) =>\s*m\.scrollZoom\.setWheelZoomRate\(velocidadDeRueda\(ev, zoomDePagina\(window\.outerWidth, window\.innerWidth\)\)\),\s*\{ capture: true, passive: true \}/);
   });
 
   it("el margen de toque de los avisos funciona: el clic se escucha en todo el mapa", () => {

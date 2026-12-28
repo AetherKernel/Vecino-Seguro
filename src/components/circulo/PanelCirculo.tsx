@@ -385,7 +385,7 @@ function FormularioContacto() {
         onClick={() => setAbierto(true)}
         className="toque flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-borde bg-superficie text-sm text-suave"
       >
-        <Icono nombre="personas" className="h-4 w-4" />
+        <Icono nombre="personas" className="h-4 w-4 shrink-0" />
         Agregar a alguien a mi círculo
       </button>
     );

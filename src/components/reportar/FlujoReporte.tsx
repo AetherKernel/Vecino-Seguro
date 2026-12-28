@@ -13,6 +13,7 @@ import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { Crece } from "@/components/movimiento/Crece";
 import { useApp } from "@/components/proveedores/AppProvider";
+import { useRedibujarA } from "@/components/reportar/useRedibujarA";
 import { CabeceraResultado } from "@/components/reportar/CabeceraResultado";
 import { CodigoCopiable } from "@/components/reportes/CodigoCopiable";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
@@ -166,6 +167,7 @@ export function FlujoReporte() {
   const [resultado, setResultado] = useState<ResultadoFlujo | null>(null);
   /** Un envío quedó sin respuesta: hasta esta hora, mandarlo otra vez no publica otro. */
   const [enDudaHasta, setEnDudaHasta] = useState<number | null>(null);
+  useRedibujarA(enDudaHasta);
   const motivoVencido = enDudaHasta === null ? MOTIVO_PUNTO_VENCIDO : MOTIVO_SIN_REINTENTAR;
 
   const inputArchivo = useRef<HTMLInputElement>(null);
@@ -438,6 +440,12 @@ export function FlujoReporte() {
         aria-label="Paso 2: cuenta qué viste"
         className={`space-y-4 px-4 outline-none ${entrada}`}
       >
+        {/* Lo primero del paso: junto a la ubicación quedaba bajo el borde de la pantalla (V2-142). */}
+        {puntoVencido && enDudaHasta !== null ? (
+          <p role="alert" className="text-base leading-relaxed text-ambar">
+            {textoEnvioEnDuda(enDudaHasta, "Publicar aviso", Date.now())}
+          </p>
+        ) : null}
         <Boton onClick={() => setPaso("categoria")} variante="texto">
           <Icono nombre="flecha" className="h-3.5 w-3.5 rotate-180" />
           Cambiar categoría
@@ -564,12 +572,12 @@ export function FlujoReporte() {
           <TituloSeccion>Ubicación</TituloSeccion>
           <Tarjeta como="div" relleno="chico">
             {/* Si el GPS no contesta, el motivo se lee aquí: pegado al fondo tapaba «Reintentar GPS» (V2-075). */}
-            {puntoVencido ? (
+            {puntoVencido && (estadoGps === "error" || enDudaHasta === null) ? (
               <p role="alert" className="mb-2 text-base leading-relaxed text-ambar">
                 {estadoGps === "error" ? motivoVencido : ""}{" "}
                 {enDudaHasta === null
                   ? "Lo que escribiste y tu foto siguen aquí: cuando salga la ubicación nueva, vuelve a tocar «Publicar aviso»."
-                  : textoEnvioEnDuda(enDudaHasta, "Publicar aviso")}
+                  : null}
               </p>
             ) : null}
             {coordenada ? (
@@ -873,7 +881,9 @@ export function FlujoReporte() {
           ) : null}
 
           {resultado.sinRespuesta && enDudaHasta !== null ? (
-            <p className="text-base leading-relaxed text-suave">{textoEnvioEnDuda(enDudaHasta, "Reintentar")}</p>
+            <p role="status" className="text-base leading-relaxed text-suave">
+              {textoEnvioEnDuda(enDudaHasta, "Reintentar", Date.now())}
+            </p>
           ) : null}
           <Boton
             onClick={() => {
