@@ -9,7 +9,7 @@ import {
   type EnvioAlCirculo,
 } from "./circulo-compartir";
 import { crearPublicador } from "./circulo-publicador";
-import type { OtorgamientoCirculo } from "./circulo-vinculos";
+import { marcarInservible, type OtorgamientoCirculo } from "./circulo-vinculos";
 import {
   UBICACION_INICIAL,
   crearSeguidorDeUbicacion,
@@ -50,6 +50,7 @@ function compartiendo() {
     cortadoEnOtraPestana: cortado,
     enviar,
     anotar: (id, envio) => (e.envios = anotarEnvio(e.envios, id, envio)),
+    inservible: (o, motivo) => (e.permisos = marcarInservible(e.permisos, o, motivo)),
     alPausar: (desde) => {
       e.sinEnviarDesde = desde;
       if (desde !== null) e.envios = sinEnviosBuenos(e.envios);
@@ -192,6 +193,30 @@ describe("un permiso cortado", () => {
     });
     await pasan(TURNO_MS);
     expect(t.cortar).toHaveBeenCalledWith(PEPE, true);
+  });
+
+  it("un código que el canal ya no admite no se vuelve a enviar ni se corta (V2-140)", async () => {
+    const t = compartiendo();
+    t.enviar.mockResolvedValue("invitacion_vencida");
+    await t.leer(-12);
+    await pasan(TURNO_MS);
+    expect(t.e.permisos[0]?.inservible).toBe("invitacion_vencida");
+    const enviados = t.enviar.mock.calls.length;
+    await pasan(TURNO_MS * 3);
+    expect(t.enviar).toHaveBeenCalledTimes(enviados);
+    expect(t.cortar).not.toHaveBeenCalled();
+    expect(t.e.envios).toEqual({});
+  });
+
+  it("un fallo que puede pasar se sigue reintentando", async () => {
+    const t = compartiendo();
+    t.enviar.mockResolvedValue("fallo");
+    await t.leer(-12);
+    await pasan(TURNO_MS);
+    const enviados = t.enviar.mock.calls.length;
+    await pasan(TURNO_MS);
+    expect(t.enviar.mock.calls.length).toBeGreaterThan(enviados);
+    expect(t.e.permisos[0]?.inservible).toBeUndefined();
   });
 
   it("si lo cortó otra ventana, no sale nada", async () => {

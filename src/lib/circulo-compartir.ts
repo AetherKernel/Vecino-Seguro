@@ -1,4 +1,5 @@
 import type { Plataforma } from "./instalacion";
+import type { MotivoVinculoInutil } from "./api/contrato";
 import { vigenciaDe, type OtorgamientoCirculo } from "./circulo-vinculos";
 
 /**
@@ -76,7 +77,7 @@ export function pendientesDePrimerEnvio(
 ): OtorgamientoCirculo[] {
   if (!hayPosicion) return [];
   return otorgamientos.filter(
-    (o) => vigenciaDe(o, ahora) === "activo" && !enviados.has(claveDePrimerEnvio(o)),
+    (o) => vigenciaDe(o, ahora) === "activo" && o.inservible === undefined && !enviados.has(claveDePrimerEnvio(o)),
   );
 }
 
@@ -139,6 +140,18 @@ export const sinEnviosBuenos = (
  */
 export const textoVinculoInservible = (alias: string | null): string =>
   `Este vínculo ya no funciona: puede ser de la versión anterior o haber pasado mucho tiempo sin uso. Tu ubicación no le llega a ${alias ?? "nadie"}. Toca «Dejar de compartir» y pídele a tu contacto un código nuevo.`;
+
+const INSERVIBLE: Record<MotivoVinculoInutil, (alias: string) => string> = {
+  invitacion_vencida: (alias) =>
+    `El código de ${alias} venció sin usarse, así que tu ubicación no le llega.`,
+  revocado: (alias) => `Este código de ${alias} se dio de baja: por él ya no le llega tu ubicación.`,
+  token_invalido: (alias) =>
+    `Este código de ${alias} ya lo está usando otro teléfono: por él no le llega tu ubicación.`,
+};
+
+/** Qué pasó con un código que ya no sirve y qué hacer (V2-140). */
+export const textoCodigoInservible = (motivo: MotivoVinculoInutil, alias: string): string =>
+  `${INSERVIBLE[motivo](alias)} Si ya te mandó otro, ábrelo y acéptalo; si no, pídeselo.`;
 
 /** Permisos guardados sin cuenta (ADR-139): no se sabe quién los aceptó. */
 export const TEXTO_PERMISOS_SIN_CUENTA =

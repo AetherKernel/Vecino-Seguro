@@ -190,3 +190,6 @@ Con una ubicación imprecisa se dice el margen y no se afirma la distancia a una
 
 ## ADR-161
 Los nombres de distrito esquivan los grupos del Mapa sin salir de su zona (propuesta).
+
+## ADR-162
+El canal dice por qué un código del Círculo ya no sirve y la app deja de insistir (propuesta).

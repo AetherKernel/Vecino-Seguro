@@ -1,7 +1,9 @@
 import {
   CIRCULO_API,
+  MOTIVOS_VINCULO_INUTIL,
   PREFIJO_API,
   type ErrorApi,
+  type MotivoVinculoInutil,
   type SolicitudPublicarSobre,
 } from "./api/contrato";
 import { tokenDeEscritura, type SobreCifrado } from "./circulo-cifrado";
@@ -19,9 +21,10 @@ import { tokenDeEscritura, type SobreCifrado } from "./circulo-cifrado";
  * "no_disponible": no hay backend detras de /api (Next responde 404, sin un ErrorApi).
  * "sin_vinculo": hay canal, pero no conoce ese vinculo: nunca registro su invitacion. Es lo que
  * pasa con los creados en la version anterior, y no se arregla reintentando.
- * "fallo": hay canal pero la llamada no salio (red, sesion, rechazo).
+ * "invitacion_vencida", "token_invalido", "revocado": el canal dice que ese vinculo ya no admite envios (ADR-162).
+ * "fallo": hay canal pero la llamada no salio (red, sesion, limite, servidor). Se reintenta.
  */
-export type ResultadoCanal = "ok" | "no_disponible" | "sin_vinculo" | "fallo";
+export type ResultadoCanal = "ok" | "no_disponible" | "sin_vinculo" | "fallo" | MotivoVinculoInutil;
 
 export interface LecturaBuzon {
   sobre: SobreCifrado | null;
@@ -33,13 +36,16 @@ const rutaDe = (vinculoId: string) => `${PREFIJO_API}/circulo/${encodeURICompone
 
 async function resultadoDe(respuesta: Response): Promise<ResultadoCanal> {
   if (respuesta.ok) return "ok";
-  if (respuesta.status !== 404) return "fallo";
+  if (![403, 404, 410].includes(respuesta.status)) return "fallo";
+  let error: Partial<ErrorApi> | null = null;
   try {
-    const error = (await respuesta.json()) as Partial<ErrorApi> | null;
-    return error?.codigo === "no_encontrado" ? "sin_vinculo" : "no_disponible";
+    error = (await respuesta.json()) as Partial<ErrorApi> | null;
   } catch {
-    return "no_disponible";
+    // sin ErrorApi: la respuesta no salio del canal
   }
+  if (respuesta.status === 404) return error?.codigo === "no_encontrado" ? "sin_vinculo" : "no_disponible";
+  // Un 403 que no dice por que puede ser de un intermediario: se sigue intentando.
+  return MOTIVOS_VINCULO_INUTIL.find((m) => m === error?.motivo) ?? "fallo";
 }
 
 async function cabecerasDeEscritura(clave: string): Promise<Record<string, string>> {
