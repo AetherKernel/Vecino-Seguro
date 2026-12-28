@@ -376,7 +376,7 @@ describe("Últimos leves de la v2 (V2-010, 013, 014, 017)", () => {
 
   it("los filtros van en una sola fila, también en pantallas bajas (V2-017, ADR-154)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
-    expect(f).toContain('className="flex shrink-0 items-start gap-2 px-3 py-3 @max-[14rem]:flex-col [@media(max-height:500px)]:py-2"');
+    expect(f).toContain('className="flex shrink-0 items-start gap-2 px-3 py-3 @max-[14rem]:flex-col [@media(max-height:500px)]:@min-[14rem]:py-2"');
   });
 
   it("el mapa y el buscador hablan español (V2-013)", () => {
@@ -423,13 +423,17 @@ describe("Capa de carga y atribución del mapa completo (V2-018, V2-021)", () =>
 describe("Controles del mapa con poco alto (V2-022)", () => {
   it("con un mapa bajo van en fila, anclados abajo justo encima de «Mostrar mi ubicación»", () => {
     const f = leer("./mapa/mapcn/mapa.tsx");
-    expect(f).toContain("controlesEnFila(contenedor.clientHeight, rem, contenedor.clientWidth)");
+    expect(f).toContain("repartoDeControles(contenedor.clientHeight, rem, contenedor.clientWidth)");
     expect(f).toContain('bottom: "calc(2.25rem + 44px + 0.5rem)"');
     // La misma base (bottom-9) y los mismos 44 px que el botón de ubicación.
     expect(leer("./mapa/MapaReportes.tsx")).toContain("toque absolute bottom-9 right-3");
     // La posición ya no depende de un top fijo en rem ni de una media query solo en píxeles.
     expect(leer("./mapa/MapaMapLibre.tsx")).toContain('<ControlesMapa className="right-3" />');
     expect(f).not.toContain("max-height:500px");
+    // Con la fecha en segunda fila, el zoom va en su renglón y la brújula encima del botón redondo (ADR-154).
+    expect(f).toContain("top-[calc(1.25rem+max(44px,1rem+18px))]");
+    expect(f).toContain("bottom-[calc(2.25rem+44px+8px)]");
+    expect(leer("../app/globals.css")).toMatch(/@media \(max-width: 14rem\) \{\s*\.recuadro-mapa button\.chip-ubicacion \{\s*display: none;/);
   });
 
   it("de pie, el recuadro crece con la letra: los filtros no tapan los controles (V2-087)", () => {

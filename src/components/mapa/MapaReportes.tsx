@@ -782,7 +782,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                 // Con letra muy grande la fecha baja de renglón: al lado no dejaría leer ni un tipo.
                 <div
                   ref={filtros}
-                  className="flex shrink-0 items-start gap-2 px-3 py-3 @max-[14rem]:flex-col [@media(max-height:500px)]:py-2"
+                  className="flex shrink-0 items-start gap-2 px-3 py-3 @max-[14rem]:flex-col [@media(max-height:500px)]:@min-[14rem]:py-2"
                 >
                   <GrupoChips<IdCategoria | "todo">
                     etiqueta="Qué se muestra"

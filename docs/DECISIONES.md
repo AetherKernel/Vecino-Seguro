@@ -3719,7 +3719,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Un menú de Base UI o un <select> nativo para la fecha* — El menú descarga más código para cuatro opciones, y el select no deja ver las opciones con el estilo de la app. Los chips que ya había sirven igual dentro de un panel.
 - *Alejar el primer encuadre hasta que entren todos los avisos* — Probado: a 360×640 los tres grupos de Lima se juntaban en uno solo, que no dice dónde pasa algo.
 
-**Decision.** José aprobó el 27/12/2026 una sola fila de filtros con la fecha en un botón; en ese punto cambia ADR-043. Los tipos van en una tira que se desliza (dedo, rueda o teclado) y difumina el borde por donde sigue. Al final de la fila, un botón dice la fecha elegida y abre las cuatro opciones de siempre: se elige en dos toques, y se cierra al elegir, con Escape, tocando fuera o al salir con Tab. Con una fecha distinta de «Siempre» lleva la marca. Si el mapa mide 14 rem de ancho o menos (letra muy grande), el botón baja a una segunda fila. El zoom y la brújula suben al sitio que dejó la segunda fila. El primer encuadre y «Ver todos» descuentan también la columna de controles y los créditos de dos renglones; los avisos de la orilla entran si basta alejarse medio nivel.
+**Decision.** José aprobó el 27/12/2026 una sola fila de filtros con la fecha en un botón; en ese punto cambia ADR-043. Los tipos van en una tira que se desliza (dedo, rueda o teclado) y difumina el borde por donde sigue. Al final de la fila, un botón dice la fecha elegida y abre las cuatro opciones de siempre: se elige en dos toques, y se cierra al elegir, con Escape, tocando fuera o al salir con Tab. Con una fecha distinta de «Siempre» lleva la marca. Si el mapa mide 14 rem de ancho o menos (letra muy grande), el botón baja a una segunda fila. Ahí el zoom va al lado de la fecha y la brújula encima del botón redondo de ubicación (o los tres junto a él, si no caben), y se quita «Ver mi ubicación», que hace lo mismo que el redondo. Con menos de 120 px de alto libre, el primer encuadre se aleja un nivel más. El zoom y la brújula suben al sitio que dejó la segunda fila. El primer encuadre y «Ver todos» descuentan también la columna de controles y los créditos de dos renglones; los avisos de la orilla entran si basta alejarse medio nivel.
 
 **Consecuencias.**
 
@@ -3728,11 +3728,12 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - Cambiar la fecha cuesta un toque más que antes.
 - A 360 px se ven enteros «Todo» y casi todo «Actividad»; a los otros dos tipos se llega deslizando, igual que antes.
 - Al abrir el Mapa ningún grupo queda tapado desde 360 px; a 320×568 dos o tres pueden asomar solo en parte.
+- Con la letra al doble, el mapa libre pasa de 13 % a 22 % a 320×568 y de 10 % a 34 % a 360×640. A cambio, en esos dos tamaños Lima abre en un solo grupo, que sí se puede tocar.
 
 **Costo de revertir.** Bajo: es presentación. Se vuelve a poner el grupo de fechas como segunda fila y se corrige desde dónde bajan los controles.
 
 **Sirve a.** Producto y UX, Problema e impacto
 
-**Evidencia en el codigo.** `src/components/mapa/FiltroFecha.tsx`, `src/components/mapa/filtro-fecha.test.ts`, `src/components/mapa/MapaReportes.tsx`, `src/lib/mapa/controles.ts`, `src/lib/mapa/encuadre.ts`
+**Evidencia en el codigo.** `src/components/mapa/FiltroFecha.tsx`, `src/components/mapa/filtro-fecha.test.ts`, `src/components/mapa/MapaReportes.tsx`, `src/lib/mapa/controles.ts`, `src/lib/mapa/encuadre.ts`, `src/app/globals.css`
 
 > **Necesita decision humana:** José: ya aprobaste la fila única con la fecha en un botón. Falta que la pruebes en un teléfono real y decidas si se nota que hay más tipos hacia la derecha. Siguen sin decidir los créditos plegables, que son lo que falta para la meta a 320×568, y dejar un solo control de ubicación, que a 360×640 daría 58 % también antes de ubicarse.
