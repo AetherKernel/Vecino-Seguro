@@ -81,6 +81,18 @@ describe("el permiso de la ubicación mientras se comparte (ADR-138)", () => {
     expect(estadoDeCompartir(t.ahora().estado, t.vigente(), null, AHORA)).toBe("esperando_permiso");
   });
 
+  it("pedirla después de restablecerlo vuelve a preguntar, y la vieja sigue siendo la última hasta otra lectura (V2-139)", () => {
+    const t = telefono();
+    t.seguidor.permisoAlAbrir("granted");
+    t.leer(-12);
+    t.seguidor.permisoCambio("prompt");
+    t.seguidor.seguir();
+    expect(t.vigilancias.size).toBe(1);
+    expect(t.ahora()).toMatchObject({ estado: "buscando", coordenada: { lat: -12 }, sinLecturaDesde: 0 });
+    t.leer(-12.1);
+    expect(t.ahora()).toMatchObject({ estado: "lista", coordenada: { lat: -12.1 }, sinLecturaDesde: null });
+  });
+
   it("si nadie había pedido la ubicación, pasar a «preguntar» no cambia nada", () => {
     const t = telefono();
     t.seguidor.permisoAlAbrir("prompt");

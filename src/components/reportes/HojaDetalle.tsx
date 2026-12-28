@@ -205,6 +205,7 @@ export function Contenido({
   /** Motivo por el que se rechazo la ultima corroboracion, para decirlo en pantalla. */
   const [rechazoCorroboracion, setRechazoCorroboracion] = useState<string | null>(null);
   const categoria = obtenerCategoria(reporte.categoria);
+  const cabecera = useRef<HTMLDivElement>(null);
 
   const esMio = reporte.esMio;
   const yaCorrobore = reporte.corroboradoPorMi;
@@ -276,7 +277,7 @@ export function Contenido({
 
   return (
     <>
-      <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-borde bg-superficie px-4 pb-3 pt-3 apretado:py-1.5 ficha-entera:items-center ficha-entera:py-1.5">
+      <div ref={cabecera} className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-borde bg-superficie px-4 pb-3 pt-3 apretado:py-1.5 ficha-entera:items-center ficha-entera:py-1.5">
         <div className="flex min-w-0 items-start gap-2.5 ficha-entera:items-center">
           <span
             className="grid h-9 w-9 shrink-0 place-items-center rounded-lg max-[14rem]:hidden"
@@ -489,7 +490,7 @@ export function Contenido({
             )}
           </section>
         ) : (
-          <ReportarAviso key={reporte.id} idReporte={reporte.id} />
+          <ReportarAviso key={reporte.id} idReporte={reporte.id} cabecera={cabecera} />
         )}
       </div>
     </>

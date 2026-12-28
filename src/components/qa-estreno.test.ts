@@ -53,7 +53,15 @@ describe("Mapa: la ubicación bloqueada explica qué hacer (V1-002)", () => {
   it("también si la rechaza en ese momento: con el mapa caído no hay píldora que lo diga", () => {
     const fuente = leer("./mapa/MapaReportes.tsx");
     expect(fuente).toMatch(/solicitar\(\);\n\s*setAyudaBloqueo\(true\);/);
-    expect(fuente).toContain('ayudaBloqueo && estadoUbicacion === "denegada" && !posicionUsuario');
+    expect(fuente).toContain('ayudaBloqueo && estadoUbicacion === "denegada" && (!posicionUsuario || ultimaConocida)');
+  });
+
+  it("con una última ubicación conocida, el botón centra en ella y además la vuelve a pedir (V2-139)", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    const boton = f.slice(f.indexOf("const ubicarme = () => {"), f.indexOf("const problemaUbicacion"));
+    expect(boton).toMatch(/irAMi\(posicionUsuario\);[^}]*if \(!ultimaConocida\) return;\s*\}\s*pendiente\.current = true;\s*solicitar\(\);/);
+    // La vieja no cuenta como respuesta a ese pedido, y la ayuda no queda esperando para salir sola.
+    expect(f).toMatch(/if \(!posicionUsuario \|\| ultimaConocida\) return;[^}]*setAyudaBloqueo\(false\);/);
   });
 });
 
@@ -686,7 +694,7 @@ describe("QA sobre la integración del 24 de diciembre", () => {
     // El detalle se cierra en los dos casos: con la posición ya conocida y al pedirla.
     expect(ubicarme.indexOf("setSeleccionado(null)")).toBeLessThan(ubicarme.indexOf("if (posicionUsuario)"));
     expect(ubicarme).toMatch(/pendiente\.current = true;\s*solicitar\(\);/);
-    expect(f).toMatch(/if \(!posicionUsuario \|\| !pendiente\.current\) return;[\s\S]{0,160}irAMi\(posicionUsuario\)/);
+    expect(f).toMatch(/if \(!pendiente\.current\) return;\s*pendiente\.current = false;[\s\S]{0,100}irAMi\(posicionUsuario\)/);
     // Lo cancela lo que la persona hace después, no un vuelo de la propia pantalla.
     expect(f).toContain("if (porUsuario === true) pendiente.current = false;");
     expect(f).toMatch(/const irADistrito = [^\n]*\n\s*pendiente\.current = false;/);
