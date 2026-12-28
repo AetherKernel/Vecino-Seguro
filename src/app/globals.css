@@ -10,6 +10,12 @@
 
 /* `lateral:` pide ancho y también alto, para no dar la barra lateral a un celular en horizontal (V2-062).
    Desde 64rem no mira el alto: ahí el mapa va en dos columnas y una barra abajo lo taparía. */
+/* Los lados de la pantalla y de las tarjetas miden 1rem, pero no crecen con la letra grande: a 320 px ese ancho
+   es para que las palabras entren enteras (V2-134). Con letra normal no cambia nada. */
+@utility relleno-lados {
+  padding-inline: max(8px, min(1rem, calc(20px - 0.25rem)));
+}
+
 @custom-variant lateral (@media (min-width: 48rem) and (min-height: 30rem), @media (min-width: 64rem));
 /* Teléfono echado (ADR-147): en el Mapa, la barra a la izquierda, el mapa al centro y la lista a la derecha. En px:
    con letra grande un límite en rem no cambiaría con la pantalla. Es la misma consulta que `useEscritorio`. */

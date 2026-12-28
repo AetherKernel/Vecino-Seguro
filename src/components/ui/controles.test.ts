@@ -247,12 +247,17 @@ describe("Borde y letra de los controles", () => {
 describe("Tarjeta y TituloSeccion", () => {
   it("cada tarjeta lleva un solo relleno, para que no gane el que no se pidió", () => {
     const clase = (p: object) => /class="([^"]*)"/.exec(renderToStaticMarkup(createElement(Tarjeta, p)))?.[1];
-    expect(clase({})).toBe("tarjeta p-4");
+    expect(clase({})).toBe("tarjeta relleno-lados py-4");
     expect(clase({ relleno: "chico" })).toBe("tarjeta p-[16px]");
     expect(clase({ relleno: "ninguno", className: "overflow-hidden" })).toBe("tarjeta overflow-hidden");
     expect(renderToStaticMarkup(createElement(Tarjeta, { como: "ul", id: "l", hidden: true }))).toMatch(
       /^<ul id="l" hidden=""/,
     );
+  });
+
+  it("con la letra grande los lados no crecen: una palabra larga entra entera a 320 px (V2-134)", () => {
+    expect(leer("src/app/globals.css")).toContain("padding-inline: max(8px, min(1rem, calc(20px - 0.25rem)));");
+    expect(leer("src/app/page.tsx")).not.toMatch(/<(header|section|footer) className="[^"]*\bpx-4\b/);
   });
 
   it("el título respeta su nivel y baja la acción de renglón si no cabe", () => {
