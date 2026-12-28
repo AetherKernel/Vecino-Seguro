@@ -107,12 +107,20 @@ export type ResultadoEscrituraBuzon =
   | "token_invalido"
   | "revocado";
 
+/** Ese id ya esta guardado (ADR-157). Lo lanza `insertarReporte`, que no guarda nada, con el reporte que lo tiene. */
+export class ReporteRepetido extends Error {
+  constructor(readonly publicado: FilaReporte) {
+    super("ese reporte ya existe");
+  }
+}
+
 export interface Repositorio {
   /* Reportes */
   listarReportes(opciones: { desde: number; limite: number }): Promise<FilaReporte[]>;
   obtenerReporte(id: string): Promise<FilaReporte | null>;
   /** Todos los reportes (de cualquier autor) creados desde `desde`: alimenta la politica anti-Sybil. */
   reportesDesde(desde: number): Promise<FilaReporte[]>;
+  /** Lanza `ReporteRepetido` si el id ya esta guardado. */
   insertarReporte(nuevo: NuevoReporte, ahora: number): Promise<FilaReporte>;
   agregarCorroboracion(
     reporteId: string,

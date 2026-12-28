@@ -75,6 +75,12 @@ export interface AdaptadorRegistro {
     identidad: Identidad,
   ): Promise<ResultadoRegistro<{ reporte: Reporte; corroboro: string[] }>>;
 
+  /**
+   * ¿Es otra vez un envío que quedó sin respuesta? Pudo publicarse, así que lo decide el servidor y no la lista de este
+   * teléfono, donde el aviso puede estar ya (ADR-157). Solo la implementación con servidor.
+   */
+  esReintento?(solicitud: Omit<SolicitudRegistro, "evidencia">, identidad: Identidad): boolean;
+
   /** Confirmar el reporte de otro exige estar a menos de 300 m del hecho (ADR-041). */
   corroborar(
     idReporte: string,

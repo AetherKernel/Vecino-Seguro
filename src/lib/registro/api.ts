@@ -1,4 +1,6 @@
+import { LIMITES_ANTISYBIL } from "../antisybil";
 import {
+  CABECERA_ENVIO,
   LIMITES_API,
   PREFIJO_API,
   type Consentimiento,
@@ -6,8 +8,9 @@ import {
   type ReportePublico,
   type RespuestaMisDatos,
 } from "../api/contrato";
-import { truncarCoordenada } from "../geo";
-import type { Reporte } from "../tipos";
+import { aBase64url } from "../codificacion";
+import { distanciaMetros, truncarCoordenada } from "../geo";
+import type { Identidad, Reporte } from "../tipos";
 import {
   fallo,
   type AdaptadorRegistro,
@@ -34,6 +37,19 @@ export interface OpcionesAdaptadorApi {
   fetchFn?: typeof fetch;
   ahora?: () => number;
 }
+
+/** Un aviso enviado cuya respuesta no llego: pudo publicarse o no (ADR-157). */
+interface EnvioPendiente {
+  /** Va en `CABECERA_ENVIO`, igual en cada reintento. */
+  id: string;
+  autor: string;
+  solicitud: Omit<SolicitudRegistro, "evidencia">;
+  /** Ultimo intento, epoch ms. */
+  enviadoEn: number;
+}
+
+/** El servidor reviso los limites y dijo que no: el envio no se habia publicado. */
+const ENVIO_DESCARTADO: readonly string[] = ["limite_horario", "zona_en_espera"];
 
 const esObjeto = (valor: unknown): valor is Record<string, unknown> =>
   typeof valor === "object" && valor !== null;
@@ -103,18 +119,37 @@ export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): Adaptado
   const llamar: typeof fetch = opciones.fetchFn ?? ((...args) => fetch(...args));
 
   let ultimoCambio = Number.NEGATIVE_INFINITY;
+  let pendiente: EnvioPendiente | null = null;
+
+  /**
+   * El envio pendiente, si este aviso es ese mismo. Tiene que decir lo mismo, salir de cerca y ser reciente: dos avisos
+   * sin texto en sitios distintos son dos avisos, y dar el segundo por publicado lo perderia. Pasados los 15 minutos
+   * de espera por zona, repetirlo ya es publicar otro.
+   */
+  function pendienteDe(solicitud: EnvioPendiente["solicitud"], { direccion }: Identidad): EnvioPendiente | null {
+    if (pendiente?.autor !== direccion) return null;
+    if (ahora() - pendiente.enviadoEn >= LIMITES_ANTISYBIL.esperaMismaZonaMs) return null;
+    const previa = pendiente.solicitud;
+    const igual =
+      previa.categoria === solicitud.categoria &&
+      previa.descripcion === solicitud.descripcion &&
+      previa.zonaNombreManual === solicitud.zonaNombreManual &&
+      distanciaMetros(previa.coordenada, solicitud.coordenada) <= LIMITES_ANTISYBIL.radioCorroboracionM;
+    return igual ? pendiente : null;
+  }
 
   /** Una llamada: devuelve el cuerpo JSON si el servidor dijo `ok: true`, o el fallo. */
   async function pedir(
     metodo: "GET" | "POST" | "PUT" | "DELETE",
     ruta: string,
     cuerpo?: unknown,
+    cabeceras?: Record<string, string>,
   ): Promise<{ ok: true; datos: Record<string, unknown> } | FalloRegistro> {
     let respuesta: Response;
     try {
       respuesta = await llamar(`${PREFIJO_API}${ruta}`, {
         method: metodo,
-        headers: cuerpo === undefined ? undefined : { "content-type": "application/json" },
+        headers: cuerpo === undefined ? undefined : { "content-type": "application/json", ...cabeceras },
         body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
@@ -171,19 +206,35 @@ export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): Adaptado
       return { ok: true, reportes: validos };
     },
 
-    async publicarReporte(solicitud: SolicitudRegistro) {
+    esReintento: (solicitud, identidad) => pendienteDe(solicitud, identidad) !== null,
+
+    async publicarReporte(solicitud: SolicitudRegistro, identidad: Identidad) {
       // La miniatura se queda en el telefono: el contrato no la admite.
       const { categoria, descripcion, coordenada, zonaNombreManual, evidencia } = solicitud;
-      const r = await pedir("POST", "/reportes", {
-        categoria,
-        descripcion,
-        coordenada,
-        zonaNombreManual,
-        evidencia,
-      });
-      if (!r.ok) return r;
+      const envio: EnvioPendiente = {
+        id: pendienteDe(solicitud, identidad)?.id ?? aBase64url(crypto.getRandomValues(new Uint8Array(16))),
+        autor: identidad.direccion,
+        solicitud: { categoria, descripcion, coordenada, zonaNombreManual },
+        enviadoEn: ahora(),
+      };
+      // Se anota antes de enviar: si la persona lo manda otra vez mientras tanto, es el mismo envio.
+      pendiente = envio;
+      const resuelto = () => {
+        if (pendiente?.id === envio.id) pendiente = null;
+      };
+      const r = await pedir(
+        "POST",
+        "/reportes",
+        { categoria, descripcion, coordenada, zonaNombreManual, evidencia },
+        { [CABECERA_ENVIO]: envio.id },
+      );
+      if (!r.ok) {
+        if (ENVIO_DESCARTADO.includes(r.codigo)) resuelto();
+        return r;
+      }
       const reporte = leerReporte(r.datos.reporte);
       if (!reporte) return incompleto();
+      resuelto();
       const corroboro = Array.isArray(r.datos.corroboro)
         ? r.datos.corroboro.filter((id): id is string => typeof id === "string")
         : [];
