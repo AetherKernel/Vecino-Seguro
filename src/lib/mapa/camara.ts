@@ -41,6 +41,13 @@ export function yaSeVe({
   );
 }
 
+/**
+ * Con el mapa oculto (la pantalla de los términos lo deja montado, de 0×0) no se vuela: Leaflet divide entre su
+ * tamaño y se cae. Se coloca sin animación, y al aparecer ya está en su sitio.
+ */
+export const puedeVolar = (tamano: { x: number; y: number }, animar: boolean): boolean =>
+  animar && Math.max(tamano.x, tamano.y) > 0;
+
 export interface Trayecto {
   /** `volar` (`flyTo`) centra primero y se acerca después; `deslizar` (`easeTo`) no toca el acercamiento. */
   modo: "volar" | "deslizar";
