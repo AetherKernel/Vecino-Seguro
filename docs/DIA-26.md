@@ -19,7 +19,7 @@ pública sigue guardando los avisos en cada teléfono.
 |---|---|---|---|
 | 1 | Crear el espacio de Vecino Seguro en Google y ponerle la tarjeta | José | 10 min |
 | 2 | Dejar la computadora lista para hablar con Google | José | 3 min |
-| 3 | Escribir el número de la cuenta de pago en la configuración | José | 2 min |
+| 3 | Escribir el número de la cuenta de pago en la configuración | José | 5 min |
 | 4 | Crear la base de datos y los cajones donde van las claves | José | 15 min |
 | 5 | Crear el usuario de la base y guardar las claves | José | 10 min |
 | 6 | Crear el resto: el servidor y las alertas de gasto | José | 5 min |
@@ -96,7 +96,7 @@ Terraform. Lo crea José con `gcloud` en el paso 5.
     (todo lo de Vercel se hace en el panel web), pero sirve para revisar variables y despliegues sin el navegador.
 - Revisar que los requisitos de código están fusionados en `staging` y que el CI, incluido el job «Terraform», está en
   verde.
-- Comprobar que `staging` sigue entrando en `main` sin conflictos (el 27 de diciembre daba `0`).
+- Comprobar que `staging` sigue entrando en `main` sin conflictos (el 28 de diciembre daba `0`).
   Desde un checkout del repositorio:
 
   ```powershell
@@ -525,7 +525,7 @@ Dos salidas. ADR-132 elige la B, que está en `staging` desde el PR 38 y se acti
 
 ## Respaldo y restauración de Barrio Real
 
-Cloud SQL, como lo crea `main.tf:272-275`: respaldo automático diario (guarda los últimos 7) y recuperación a un punto
+Cloud SQL, como lo crea `main.tf:273-276`: respaldo automático diario (guarda los últimos 7) y recuperación a un punto
 en el tiempo con los registros de los últimos 7 días, que es el máximo en la edición Enterprise. En esa edición la
 recuperación a un punto viene apagada si no se pide; `main.tf` la pide (`point_in_time_recovery_enabled = true`)
 ([referencia de `gcloud sql instances create`](https://docs.cloud.google.com/sdk/gcloud/reference/sql/instances/create)).
