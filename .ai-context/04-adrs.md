@@ -169,3 +169,9 @@ Cinco conexiones por instancia, y lo que el servidor no alcanza a atender recibe
 
 ## ADR-154
 Los filtros del Mapa van en una sola fila, con la fecha en un botón; cambia ADR-043 en ese punto, que José aprobó (propuesta).
+
+## ADR-155
+Leer se cuenta por persona y no por dirección de internet; avisos y sismos salen de la memoria (propuesta).
+
+## ADR-156
+Un contacto guardado solo con su teléfono no tiene ubicación, y una posición inventada no suena en el teléfono (propuesta).

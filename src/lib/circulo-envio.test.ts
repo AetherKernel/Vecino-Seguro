@@ -66,6 +66,7 @@ describe("el último punto deja de verse a los 15 minutos", () => {
     compartiendo: true,
     coordenada: { lat: -12.0464, lng: -77.0428 },
     actualizadoEn: AHORA,
+    origen: "vinculo",
   } as ContactoCirculo;
   const borde = AHORA + FRESCURA_UBICACION_MS;
 

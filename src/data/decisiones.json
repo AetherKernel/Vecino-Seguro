@@ -4693,6 +4693,98 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "José: ya aprobaste la fila única con la fecha en un botón. Falta que la pruebes en un teléfono real y decidas si se nota que hay más tipos hacia la derecha. Siguen sin decidir los créditos plegables, que son lo que falta para la meta a 320×568, y dejar un solo control de ubicación, que a 360×640 daría 58 % también antes de ubicarse."
+    },
+    {
+      "id": "ADR-155",
+      "titulo": "Leer se cuenta por persona y no por dirección de internet; avisos y sismos salen de la memoria",
+      "fecha": "2026-12-27",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "La API contaba 120 lecturas por minuto por dirección IP, y en el Círculo 120 consultas y 60 envíos. Muchos vecinos pueden salir a internet con la misma dirección: el wifi de un edificio o de un mercado, o datos móviles cuando la operadora reparte una dirección entre varios clientes (CGNAT). En el navegador, un teléfono con la app a la vista pide 1 vez por minuto los avisos y 1 vez cada dos los sismos, y con el Círculo suma 3 consultas por minuto por cada persona que ve y 3 envíos por cada una a la que comparte. Con eso cabían 80 teléfonos por dirección mirando Inicio o el Mapa, y 10 o 6 compartiendo con dos o tres personas. Tras un sismo un barrio entero podía leer «Demasiadas solicitudes». No encontramos una cifra pública de cuántos clientes comparten dirección en el Perú.",
+      "opciones": [
+        {
+          "nombre": "Solo subir el tope por IP",
+          "descartada_porque": "Cualquier número sería una apuesta sobre cuántos vecinos comparten dirección, y cada lectura seguiría escribiendo un contador en la base."
+        },
+        {
+          "nombre": "Quitar los límites de lectura",
+          "descartada_porque": "Un solo equipo podría pedir la lista de avisos sin parar: ocupa el servidor y se paga cada respuesta que sale."
+        },
+        {
+          "nombre": "Guardar la respuesta en la red de Vercel",
+          "descartada_porque": "La lista dice cuáles avisos son míos y cuáles confirmé: guardarla fuera de la API obliga a separar esos datos y cambiar la app. Queda como paso siguiente si el uso lo pide."
+        },
+        {
+          "nombre": "Un almacén de contadores compartido (Redis)",
+          "descartada_porque": "Da una cuenta exacta entre instancias, pero es otro servicio que pagar y vigilar para frenar abusos de lectura."
+        }
+      ],
+      "decision": "Con sesión, cada persona tiene su propio cupo de lectura: 60 por minuto para avisos y sismos juntos, 60 para consultar el Círculo y 30 para enviar, y todas las sesiones de una misma IP comparten un tope de 10 000. Sin sesión solo se conoce la IP: 1200 lecturas por minuto. Los topes de lectura por IP se cuentan en la memoria de cada instancia y no en la base. La lista de avisos se lee de la base una vez cada 2 segundos y se reparte a todos; lo propio de cada quien se agrega al responder. Tras publicar, confirmar, denunciar o borrar, la app pide durante 10 segundos la lista recién leída. Publicar, confirmar, denunciar, borrar y los datos propios conservan su tope bajo por IP, pero primero se cuenta a la persona: quien insiste ya no gasta el cupo de quienes comparten su dirección. Si una instancia atiende demasiadas peticiones a la vez, los avisos ya no se rechazan, igual que los sismos; si la base no responde, sí. Cambia en parte ADR-153.",
+      "consecuencias": [
+        "Un aviso de otra persona puede tardar hasta 2 segundos más en aparecer, o en dejar de mostrarse si se oculta o se borra.",
+        "Cada instancia cuenta lo suyo: con 3 instancias, el tope real por IP de las lecturas puede ser el triple. El cupo por persona del Círculo sigue en la base y es exacto.",
+        "Más de 800 teléfonos sin sesión mirando Inicio o el Mapa detrás de una misma dirección, o más de unos 500 con sesión y el Círculo abierto con tres personas, pueden volver a ver el rechazo.",
+        "Publicar sigue limitado a 30 por minuto por IP: tras un sismo, el vecino número 31 de una misma dirección espera hasta un minuto para publicar.",
+        "Leer avisos y sismos ya no escribe en la base."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: son valores de configuración, un contador y una lista en memoria; no cambia datos guardados.",
+      "criterios_rubrica": [
+        "tecnica",
+        "problema"
+      ],
+      "evidencia": [
+        "backend/src/limites-compartidos.test.ts",
+        "backend/src/config.ts",
+        "backend/src/http/cupos.ts",
+        "backend/src/http/memoria-corta.ts",
+        "backend/src/app.ts",
+        "src/lib/registro/api.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "José: decidir si 30 publicaciones por minuto por dirección alcanza cuando muchos vecinos la comparten. No se subió porque ese tope frena avisos falsos. Al abrir al público, mirar cuántas respuestas 429 salen y en qué rutas."
+    },
+    {
+      "id": "ADR-156",
+      "titulo": "Un contacto guardado solo con su teléfono no tiene ubicación, y una posición inventada no suena en el teléfono",
+      "fecha": "2026-12-27",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "La ficha de un contacto agregado a mano traía el interruptor «Comparte su ubicación». Al encenderlo, la app inventaba un punto en Lima, lo cruzaba con avisos reales y podía notificar «Reporte cerca de Rosa» sin decir que era una prueba. ADR-046 ya dejaba el movimiento simulado solo para los contactos de demostración.",
+      "opciones": [
+        {
+          "nombre": "Dejar el interruptor y decir en la notificación que es una prueba",
+          "descartada_porque": "Una familia no necesita ver a alguien donde no está, ni siquiera rotulado."
+        },
+        {
+          "nombre": "Mostrar el interruptor solo con datos de demostración también para los agregados a mano",
+          "descartada_porque": "Quien guardó a una persona real seguiría pudiendo ponerla en un punto inventado."
+        },
+        {
+          "nombre": "Que «Enviarle un código» cree un segundo contacto",
+          "descartada_porque": "Quedaría la misma persona dos veces en el círculo."
+        }
+      ],
+      "decision": "Solo tienen ubicación los contactos vinculados por un código y los de demostración. Un contacto agregado a mano muestra «Solo guardaste su teléfono» y un botón para enviarle un código; al generarlo, ese mismo contacto pasa a vinculado. El punto inventado que ya estuviera guardado se quita al abrir el Círculo, sin borrar el contacto. Los avisos de contactos de demostración se ven en la pantalla, pero no mandan notificaciones al teléfono (cambia ADR-101 solo en la demostración).",
+      "consecuencias": [
+        "Ningún aviso ni punto del mapa sale de una posición inventada de una persona agregada a mano.",
+        "Con datos de demostración ya no se puede enseñar la notificación del teléfono con un contacto sembrado: hace falta un vínculo de verdad.",
+        "Quien volviera a una versión anterior podría encender otra vez el interruptor; al actualizar, el punto se vuelve a quitar."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: devolver el interruptor y la notificación; los puntos quitados eran inventados y no se pierde ningún dato real.",
+      "criterios_rubrica": [
+        "ux",
+        "problema"
+      ],
+      "evidencia": [
+        "src/lib/circulo.ts",
+        "src/lib/circulo-repositorio.ts",
+        "src/components/circulo/PanelCirculo.tsx",
+        "src/components/proveedores/CirculoProvider.tsx",
+        "src/lib/circulo.test.ts"
+      ],
+      "requiere_validacion_humana": false
     }
   ]
 }

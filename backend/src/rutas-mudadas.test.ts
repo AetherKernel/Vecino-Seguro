@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LIMITES_TASA } from "./config";
 import { montar, pedir, T0 } from "./pruebas/ayudas";
 
 const IGP = [
@@ -65,7 +66,7 @@ describe("GET /api/sismos", () => {
   it("limita por IP", async () => {
     const { peticion } = igpFalso(() => Response.json(IGP));
     const m = montar({ peticion });
-    for (let i = 0; i < 120; i += 1) await pedir(m, "GET", "/api/sismos", { ip: "203.0.113.70" });
+    for (let i = 0; i < LIMITES_TASA.lectura.ip; i += 1) await pedir(m, "GET", "/api/sismos", { ip: "203.0.113.70" });
     const r = await pedir(m, "GET", "/api/sismos", { ip: "203.0.113.70" });
     expect(r.status).toBe(429);
     expect(r.json.codigo).toBe("limite_tasa");

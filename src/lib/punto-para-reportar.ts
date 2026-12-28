@@ -1,5 +1,5 @@
 import { LIMITES_ANTISYBIL } from "./antisybil";
-import { PASOS_PARA_ACTIVAR_UBICACION, puntoVigente } from "./circulo-compartir";
+import { pasosParaActivarUbicacion, puntoVigente } from "./circulo-compartir";
 import type { Coordenada } from "./tipos";
 
 /**
@@ -126,6 +126,8 @@ export async function puntoParaConfirmar(
   u: UbicacionCompartida,
   ahora: number,
   leer: () => Promise<LecturaDePunto>,
+  /** Los pasos para permitir la ubicación en este aparato. */
+  pasos?: string,
 ): Promise<{ punto: Coordenada | null } | { motivo: string }> {
   if (u.coordenada === null) return { punto: null };
   const punto = puntoReciente(u, ahora);
@@ -136,7 +138,7 @@ export async function puntoParaConfirmar(
       ? { punto: lectura.coordenada }
       : { motivo: textoMargenGrande(lectura.precisionM ?? 0) };
   } catch (fallo) {
-    if (fallo === "sin_permiso") return { motivo: CONFIRMAR_SIN_PERMISO };
+    if (fallo === "sin_permiso") return { motivo: confirmarSinPermiso(pasos) };
     // Con un punto de hace poco la ubicación está encendida: lo que falla es el margen.
     return { motivo: punto ? textoMargenGrande(u.precisionM ?? 0) : CONFIRMAR_SIN_LECTURA };
   }
@@ -145,7 +147,8 @@ export async function puntoParaConfirmar(
 export const CONFIRMAR_SIN_LECTURA =
   "No pudimos saber dónde estás ahora, así que no se confirmó. Revisa que la ubicación del teléfono esté encendida y vuelve a tocar «Yo también lo vi».";
 
-export const CONFIRMAR_SIN_PERMISO = `No se confirmó porque este sitio no tiene permiso para ver tu ubicación. ${PASOS_PARA_ACTIVAR_UBICACION}`;
+export const confirmarSinPermiso = (pasos: string = pasosParaActivarUbicacion("escritorio")): string =>
+  `No se confirmó porque este sitio no tiene permiso para ver tu ubicación. ${pasos} Luego vuelve y toca «Yo también lo vi».`;
 
 /** No aconseja salir a buscar señal: lo que se confirma puede ser un robo en curso. */
 export const textoMargenGrande = (precisionM: number): string =>

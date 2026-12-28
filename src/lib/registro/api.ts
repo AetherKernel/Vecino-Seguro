@@ -26,6 +26,9 @@ import {
 /** Cuanto se espera al servidor antes de decir que no responde. */
 const TIMEOUT_MS = 10_000;
 
+/** Tras un cambio propio, durante este rato se pide la lista recien leida y no la que el servidor guarda (ADR-155). */
+const CAMBIO_RECIENTE_MS = 10_000;
+
 export interface OpcionesAdaptadorApi {
   /** Inyectable para probar sin red. */
   fetchFn?: typeof fetch;
@@ -99,6 +102,8 @@ export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): Adaptado
   const ahora = opciones.ahora ?? (() => Date.now());
   const llamar: typeof fetch = opciones.fetchFn ?? ((...args) => fetch(...args));
 
+  let ultimoCambio = Number.NEGATIVE_INFINITY;
+
   /** Una llamada: devuelve el cuerpo JSON si el servidor dijo `ok: true`, o el fallo. */
   async function pedir(
     metodo: "GET" | "POST" | "PUT" | "DELETE",
@@ -117,6 +122,9 @@ export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): Adaptado
       // Sin red o servidor caido. Si solo se acabo el tiempo, la conexion del vecino no es el problema.
       const tarda = error instanceof Error && error.name === "TimeoutError";
       return fallo("sin_conexion", tarda ? MENSAJE_TARDA : MENSAJE_SIN_CONEXION);
+    } finally {
+      // Tambien si fallo: la respuesta pudo perderse con el cambio ya hecho.
+      if (metodo !== "GET") ultimoCambio = ahora();
     }
 
     let datos: unknown = null;
@@ -154,7 +162,8 @@ export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): Adaptado
 
     async listarReportes() {
       const desde = ahora() - LIMITES_API.ventanaListadoMaxMs;
-      const r = await pedir("GET", `/reportes?desde=${desde}&limite=${LIMITES_API.listadoMax}`);
+      const reciente = ahora() - ultimoCambio < CAMBIO_RECIENTE_MS ? "&reciente=1" : "";
+      const r = await pedir("GET", `/reportes?desde=${desde}&limite=${LIMITES_API.listadoMax}${reciente}`);
       if (!r.ok) return r;
       const { reportes } = r.datos;
       if (!Array.isArray(reportes)) return incompleto();
