@@ -105,6 +105,6 @@ describe("textos que dependen del modo de registro", () => {
 
   it("la pantalla de error no afirma dónde están guardados los reportes", () => {
     expect(leer("./error.tsx")).not.toContain("en este dispositivo");
-    expect(leer("./error.tsx")).toContain("Tus reportes siguen guardados.");
+    expect(leer("./error.tsx")).toContain("Tus avisos siguen guardados.");
   });
 });

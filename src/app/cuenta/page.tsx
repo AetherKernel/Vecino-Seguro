@@ -9,7 +9,7 @@ export default function PaginaCuenta() {
     <div>
       <Encabezado
         titulo="Tu cuenta"
-        bajada="Tu alias, tus reportes y tus datos."
+        bajada="Tu alias, tus avisos y tus datos."
         accion={<IndicadorRed />}
       />
       <PanelCuenta />

@@ -36,7 +36,7 @@ import {
   type AreaLibre,
   type Encuadre,
 } from "@/lib/mapa/encuadre";
-import { filtrarAvisos, RANGOS_FECHA, type IdRango } from "@/lib/mapa/filtros";
+import { conFiltro, filtrarAvisos, RANGOS_FECHA, type IdRango } from "@/lib/mapa/filtros";
 import {
   comoAbreElMapa,
   guardarMemoriaMapa,
@@ -78,7 +78,7 @@ import { useApretado, useEscritorio, useMediaAltura } from "./useEscritorio";
 import { useEnlaceDeAviso } from "./useEnlaceDeAviso";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 import { alRepetirPestana } from "@/lib/pestanas";
-import { textoSinSismos } from "@/lib/sismos-oficiales";
+import { IGP_SIN_RESPUESTA, textoSinSismos } from "@/lib/sismos-oficiales";
 import { leerZonaElegida } from "@/lib/zona-elegida";
 import { coordenadaDeDistrito } from "@/lib/zonas";
 
@@ -338,6 +338,9 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   );
   /** Mientras la lista no llega, o si nunca llegó, un 0 sería mentira (R-48). */
   const conteo = (n: number) => (cargando || sinLista ? undefined : n);
+  const listaLeida = !cargando && !sinLista;
+  // El filtro elegido se fue con su último aviso: sin esto la lista quedaría vacía y sin nada marcado.
+  if (filtro && !conFiltro(filtro, totales, { elegido: filtro, listaLeida })) setFiltro(null);
 
   // Si el aviso abierto deja de llegar (se ocultó con esta denuncia, V2-082), la ficha sigue con su
   // última copia hasta que la persona la cierre: ahí se dice qué pasó.
@@ -792,7 +795,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                     etiqueta="Qué se muestra"
                     opciones={[
                       { valor: "todo", texto: "Todo", cuenta: conteo(totales.todo) },
-                      ...CATEGORIAS.map((c) => ({
+                      ...CATEGORIAS.filter((c) => conFiltro(c.id, totales, { elegido: filtro, listaLeida })).map((c) => ({
                         valor: c.id,
                         texto: c.id === "sismo_sentido" ? "Sentido" : (c.nombre.split(" ")[0] ?? c.nombre),
                         cuenta: conteo(totales[c.id]),
@@ -949,8 +952,8 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                     <h2 className="etiqueta-seccion min-w-[min(100%,9rem)] flex-1 text-balance">
                       {conteo(visibles.length) === undefined
-                        ? "Reportes"
-                        : `${visibles.length} reporte${visibles.length === 1 ? "" : "s"}`}
+                        ? "Avisos"
+                        : `${visibles.length} aviso${visibles.length === 1 ? "" : "s"}`}
                       {rango !== "todo" ? ` · ${RANGOS_FECHA.find((r) => r.id === rango)?.etiqueta}` : ""}
                       {desde && visibles.length > 1 ? ` · ${textoDeOrden(desde, ultimaConocida)}` : ""}
                     </h2>
@@ -1022,8 +1025,9 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                   {/* --- Sismos oficiales (ADR-042) --- */}
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                     <h2 className="etiqueta-seccion">Sismos recientes · IGP</h2>
-                    {sismos.degradado && !sismos.noDisponible ? (
-                      <span className="text-xs text-ambar">El IGP no responde ahora</span>
+                    {/* Con la lista vacía ya lo dice ella. */}
+                    {sismos.degradado && !sismos.noDisponible && sismos.sismos.length > 0 ? (
+                      <span className="text-xs text-ambar">{IGP_SIN_RESPUESTA}</span>
                     ) : null}
                   </div>
                   <AlertasDeAndroid />

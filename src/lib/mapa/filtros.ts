@@ -25,6 +25,18 @@ export interface AvisosFiltrados<R> {
   totales: Record<IdCategoria | "todo", number>;
 }
 
+/**
+ * Las categorías que tienen filtro. `sismo_sentido` ya no se reporta a mano (ADR-042): solo sale si queda alguno
+ * en el periodo. Mientras la lista no llega se conserva el elegido, porque un 0 todavía no dice nada.
+ */
+export function conFiltro(
+  id: IdCategoria,
+  totales: AvisosFiltrados<unknown>["totales"],
+  { elegido, listaLeida }: { elegido: IdCategoria | null; listaLeida: boolean },
+): boolean {
+  return id !== "sismo_sentido" || totales[id] > 0 || (!listaLeida && elegido === id);
+}
+
 /** Los avisos de un periodo y una categoría, y los números de los filtros, que salen de los mismos avisos. */
 export function filtrarAvisos<R extends Filtrable>(
   reportes: readonly R[],
