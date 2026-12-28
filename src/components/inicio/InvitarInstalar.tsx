@@ -102,11 +102,11 @@ export function InvitarInstalar() {
         : "Se abre en su propia ventana, sin barra del navegador.";
 
   return (
-    <Tarjeta como="div" className="flex items-start gap-3" role="region" aria-label="Instalar la app">
+    <Tarjeta como="div" className="flex flex-wrap items-start gap-3" role="region" aria-label="Instalar la app">
       <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-superficie-alta text-marca">
         <Icono nombre="inicio" className="h-4 w-4" />
       </span>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-[min(100%,10rem)] flex-1">
         <h3 className="text-base font-semibold text-texto">{titulo}</h3>
         <p className="mt-0.5 text-base leading-relaxed text-suave">{texto}</p>
         <FilaBotones className="mt-3">

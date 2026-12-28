@@ -32,8 +32,11 @@ export function EtiquetaEstado({ estado }: { estado: keyof typeof ESTADOS }) {
   return <Etiqueta tono={tono}>{texto}</Etiqueta>;
 }
 
-/** Los dos miden 16 px; «chico» no crece con la letra grande, para las tarjetas con mucho texto. */
-const RELLENOS = { normal: "p-4", chico: "p-[16px]", ninguno: "" } as const;
+/**
+ * Los dos miden 16 px. «normal» crece arriba y abajo con la letra, pero no a los lados; «chico» no crece,
+ * para las tarjetas con mucho texto.
+ */
+const RELLENOS = { normal: "relleno-lados py-4", chico: "p-[16px]", ninguno: "" } as const;
 
 /** Recuadro con el fondo y el borde del estilo. El relleno va aparte para que no choque con otro. */
 export function Tarjeta({
