@@ -26,6 +26,7 @@ export type NombreIcono =
   | "campana"
   | "circulo"
   | "flecha"
+  | "desplegar"
   | "mas"
   | "menos"
   | "buscar";
@@ -152,6 +153,7 @@ const TRAZOS: Record<NombreIcono, React.ReactNode> = {
     </>
   ),
   flecha: <path d="M5 12h13m-5-5.5L18.5 12 13 17.5" />,
+  desplegar: <path d="m6 9.5 6 6 6-6" />,
 };
 
 export function Icono({

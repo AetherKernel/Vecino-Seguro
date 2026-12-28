@@ -4,12 +4,13 @@ interface Ficha {
   lat: number | null;
   lon: number | null;
 }
+export const INCLUIDOS: Readonly<Record<string, string>>;
 export const EXCLUIDOS: Readonly<Record<string, string>>;
 export const NO_ATIENDE_URGENCIAS: RegExp;
 export const CORREGIDOS: Readonly<
   Record<
     string,
-    { nombre?: string; lat?: number; lon?: number; telefono?: string | null; horario?: null }
+    { nombre?: string; direccion?: string; lat?: number; lon?: number; telefono?: string | null; horario?: null }
   >
 >;
 export const PUNTOS_REVISADOS: Readonly<Record<string, { lat: number; lon: number }>>;
