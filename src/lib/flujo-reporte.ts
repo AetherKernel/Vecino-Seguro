@@ -167,7 +167,7 @@ export function textoEnvioEnDuda(hasta: number, boton: "Reintentar" | "Publicar 
     boton === "Reintentar"
       ? "Toca «Reintentar» para comprobarlo"
       : "Con la ubicación nueva, toca «Publicar aviso» sin cambiar nada";
-  return `Puede que ya haya salido. ${paso}: hasta las ${hora}, y sin alejarte, no se publica dos veces.`;
+  return `Puede que tu aviso ya haya salido. ${paso}: hasta las ${hora}, y sin alejarte, no se publica dos veces.`;
 }
 
 /** Los pasos de la pantalla, en orden: de él sale por qué lado entra cada uno. */

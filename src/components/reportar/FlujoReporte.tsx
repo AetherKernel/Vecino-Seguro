@@ -840,6 +840,14 @@ export function FlujoReporte() {
           aria-label={resultado.sinRespuesta ? "No sabemos si tu aviso se publicó" : "No se publicó el aviso"}
           className={`space-y-4 px-4 pt-2 outline-none ${entrada}`}
         >
+          {/* Con letra grande van antes del mensaje, que los dejaba fuera de la pantalla, como en la ficha (V2-127).
+              Donde solo entra uno por fila, el nombre va al lado del número: así el motivo también asoma. */}
+          <section
+            aria-label="Si es urgente, llama"
+            className="hidden ficha-entera:block apretado:block max-[11rem]:[&_a]:flex-row max-[11rem]:[&_a]:gap-2 max-[11rem]:[&_a]:py-1.5 max-[11rem]:[&_a>span]:mt-0"
+          >
+            <LlamarEmergencia />
+          </section>
           <div role="alert">
             <Aviso tono="alerta" icono="alerta">
               {resultado.mensaje}
@@ -851,15 +859,18 @@ export function FlujoReporte() {
             </p>
           ) : null}
           {/* En todos los fallos: ni la espera ni la falta de red impiden llamar. */}
-          <section className="space-y-2" aria-label="Si es urgente, llama">
+          <section
+            className={`space-y-2 ficha-entera:hidden apretado:hidden ${esFalloTecnico ? "" : "mb-2"}`}
+            aria-label="Si es urgente, llama"
+          >
             <TituloSeccion>Si es urgente, llama ahora</TituloSeccion>
             <LlamarEmergencia />
-            {!esFalloTecnico ? (
-              <p className="text-base leading-relaxed text-tenue">
-                La espera es solo para publicar avisos en la app. Una llamada no tiene espera.
-              </p>
-            ) : null}
           </section>
+          {!esFalloTecnico ? (
+            <p className="text-base leading-relaxed text-tenue">
+              La espera es solo para publicar avisos en la app. Una llamada no tiene espera.
+            </p>
+          ) : null}
 
           {resultado.sinRespuesta && enDudaHasta !== null ? (
             <p className="text-base leading-relaxed text-suave">{textoEnvioEnDuda(enDudaHasta, "Reintentar")}</p>
