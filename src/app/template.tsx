@@ -12,7 +12,8 @@ let yaSeMovio = false;
 // Aquí y no en un efecto: hay que saberlo antes que Next, que al recibir este aviso ya dibuja la pantalla.
 if (typeof window !== "undefined") {
   window.addEventListener("popstate", (e) => {
-    yaSeMovio = e.hasUAVisualTransition;
+    // Cerrar un aviso del Mapa también es volver, pero no cambia de pantalla (ADR-150).
+    yaSeMovio = e.hasUAVisualTransition && window.location.pathname !== anterior;
   });
 }
 

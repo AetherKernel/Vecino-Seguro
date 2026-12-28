@@ -35,6 +35,7 @@ import { CONFIG } from "@/lib/config";
 import { irAlPaso, TEXTO_ETAPA, type EtapaFlujo, type ResultadoFlujo } from "@/lib/flujo-reporte";
 import { formatearCoordenada } from "@/lib/geo";
 import { limpiarYComprimirImagen } from "@/lib/imagen";
+import { rutaDeAviso } from "@/lib/mapa/enlace";
 import { RESORTE } from "@/lib/movimiento";
 import {
   esMejorElQueHay,
@@ -928,7 +929,7 @@ export function FlujoReporte() {
         )}
 
         <FilaBotones>
-          <BotonEnlace href="/mapa?vista=red" variante="secundario">
+          <BotonEnlace href={rutaDeAviso(reporte.id)} variante="secundario">
             Ver en el mapa
           </BotonEnlace>
           <Boton onClick={reiniciar} variante="secundario">

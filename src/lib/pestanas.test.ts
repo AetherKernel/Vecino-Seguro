@@ -21,11 +21,11 @@ describe("tocar la pestaña en la que ya se está (VS-26)", () => {
   it("avisa solo a quien escucha esa pestaña, y deja de avisar al soltarla", () => {
     let veces = 0;
     const soltar = alRepetirPestana("/mapa", () => veces++);
-    repetirPestana("/mapa");
-    repetirPestana("/");
+    expect(repetirPestana("/mapa")).toBe(true);
+    expect(repetirPestana("/")).toBe(false);
     expect(veces).toBe(1);
     soltar();
-    repetirPestana("/mapa");
+    expect(repetirPestana("/mapa")).toBe(false);
     expect(veces).toBe(1);
   });
 });

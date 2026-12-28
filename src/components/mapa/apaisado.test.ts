@@ -62,7 +62,7 @@ describe("Ficha con letra grande y el teléfono echado (V2-113)", () => {
 
   it("la cabecera queda con la categoría y «Cerrar», y el 105, 116 y 106 van antes que el resto", () => {
     expect(ficha).toContain('text-tenue apretado:hidden">{donde}</p>');
-    const cuerpo = ficha.slice(ficha.indexOf('className="cascada space-y-5'));
+    const cuerpo = ficha.slice(ficha.indexOf('className={`cascada px-4'));
     const arriba = cuerpo.indexOf('<div className="hidden apretado:block">');
     expect(arriba).toBeGreaterThan(-1);
     expect(arriba).toBeLessThan(cuerpo.indexOf("{reporte.oculto"));

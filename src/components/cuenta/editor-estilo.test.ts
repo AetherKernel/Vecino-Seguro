@@ -57,7 +57,8 @@ describe("Editor de estilos propios (ADR-121)", () => {
   it("con letra grande, el nombre del estilo pasa a su propio renglón en vez de desaparecer", () => {
     const e = leer("src/components/cuenta/EditorEstilo.tsx");
     expect(e).toContain("flex flex-wrap items-center gap-2 p-2");
-    expect(e).toContain("min-w-[min(100%,8rem)] flex-1 truncate");
+    // Entero, en dos renglones si hace falta (V2-111).
+    expect(e).toContain("min-w-[min(100%,8rem)] flex-1 text-sm font-semibold text-texto [overflow-wrap:break-word]");
   });
 
   it("con letra grande, «Rectos / Suaves / Redondos» pasan a menos columnas; el radio oculto muestra su foco", () => {

@@ -9,11 +9,14 @@ import { Icono } from "@/components/ui/Icono";
 export function TarjetaReporte({
   reporte,
   activo = false,
+  apuntada = false,
   distancia,
   onClick,
 }: {
   reporte: Reporte;
   activo?: boolean;
+  /** El ratón está sobre su punto en el mapa. */
+  apuntada?: boolean;
   /** «a unos 300 m», si la lista se ordena desde la ubicación de la persona. */
   distancia?: string;
   onClick: () => void;
@@ -25,8 +28,8 @@ export function TarjetaReporte({
       type="button"
       onClick={onClick}
       className={`tarjeta w-full p-3.5 text-left transition motion-safe:active:scale-[0.99] ${
-        activo ? "border-marca" : ""
-      }`}
+        activo ? "border-marca" : apuntada ? "border-texto" : ""
+      } ${apuntada ? "bg-superficie-alta" : ""}`}
     >
       {/* Con letra grande el texto baja debajo del icono, y sus pastillas caben en la tarjeta (V2-078). */}
       <div className="flex flex-wrap items-start gap-3">

@@ -887,6 +887,7 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   inset: 0;
   z-index: 60;
   background: rgb(0 0 0 / 0.6);
+  /* A media altura el avance vale 1: el mapa se ve sin oscurecer. */
   opacity: calc(1 - var(--drawer-swipe-progress, 0));
   transition: opacity var(--dur-hoja);
 }
@@ -899,7 +900,8 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 .hoja-popup {
   /* La cascada empieza con la hoja a medio subir: antes no se vería. */
   --espera: 100ms;
-  transform: translateY(var(--drawer-swipe-movement-y, 0px));
+  /* A media altura (ADR-151) Base UI da cuánto le falta por subir; sin puntos de parada es 0. */
+  transform: translateY(calc(var(--drawer-snap-point-offset, 0px) + var(--drawer-swipe-movement-y, 0px)));
   transition: transform var(--dur-resorte-hoja) var(--resorte-hoja);
   box-shadow: 0 3rem 0 var(--color-superficie);
 }
