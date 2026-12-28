@@ -180,7 +180,7 @@ describe("un envío sin respuesta quizá salió (ADR-157)", () => {
   it("no promete más de lo que se cumple: dice hasta qué hora y sin alejarse", () => {
     const hasta = new Date(2026, 11, 28, 15, 45, 50).getTime();
     expect(textoEnvioEnDuda(hasta, "Reintentar")).toBe(
-      "Puede que ya haya salido. Toca «Reintentar» para comprobarlo: hasta las 15:45, y sin alejarte, no se publica dos veces.",
+      "Puede que tu aviso ya haya salido. Toca «Reintentar» para comprobarlo: hasta las 15:45, y sin alejarte, no se publica dos veces.",
     );
     expect(textoEnvioEnDuda(hasta, "Publicar aviso")).toContain("toca «Publicar aviso» sin cambiar nada: hasta las 15:45");
   });
