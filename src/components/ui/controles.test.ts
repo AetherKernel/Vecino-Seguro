@@ -257,6 +257,12 @@ describe("Tarjeta y TituloSeccion", () => {
     );
   });
 
+  it("el interruptor baja de línea con letra grande y no parte las palabras del texto (V2-141)", () => {
+    const f = readFileSync("src/components/ui/Interruptor.tsx", "utf8");
+    expect(f).toMatch(/role="switch"[\s\S]*?className="toque flex w-full flex-wrap /);
+    expect(f).toContain("flex-1 basis-[min(100%,8.5rem)]");
+  });
+
   it("con la letra grande los lados no crecen: una palabra larga entra entera a 320 px (V2-134)", () => {
     expect(leer("src/app/globals.css")).toContain("padding-inline: max(8px, min(1rem, calc(20px - 0.25rem)));");
     expect(leer("src/app/page.tsx")).not.toMatch(/<(header|section|footer) className="[^"]*\bpx-4\b/);

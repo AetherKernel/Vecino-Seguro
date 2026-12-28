@@ -179,10 +179,20 @@ describe("un envío sin respuesta quizá salió (ADR-157)", () => {
 
   it("no promete más de lo que se cumple: dice hasta qué hora y sin alejarse", () => {
     const hasta = new Date(2026, 11, 28, 15, 45, 50).getTime();
-    expect(textoEnvioEnDuda(hasta, "Reintentar")).toBe(
+    expect(textoEnvioEnDuda(hasta, "Reintentar", hasta - 1)).toBe(
       "Puede que tu aviso ya haya salido. Toca «Reintentar» para comprobarlo: hasta las 15:45, y sin alejarte, no se publica dos veces.",
     );
-    expect(textoEnvioEnDuda(hasta, "Publicar aviso")).toContain("toca «Publicar aviso» sin cambiar nada: hasta las 15:45");
+    expect(textoEnvioEnDuda(hasta, "Publicar aviso", hasta - 1)).toContain("toca «Publicar aviso» sin cambiar nada: hasta las 15:45");
+  });
+
+  it("pasada la hora ya no dice que repetirlo no duplica: pide buscarlo antes en el Mapa (V2-142)", () => {
+    for (const boton of ["Reintentar", "Publicar aviso"] as const) {
+      const texto = textoEnvioEnDuda(AHORA, boton, AHORA);
+      expect(texto).toBe(
+        `Puede que tu aviso ya haya salido. Antes de tocar «${boton}», búscalo en el Mapa: si lo mandas otra vez, puede salir dos veces.`,
+      );
+      expect(textoEnvioEnDuda(AHORA, boton, AHORA - 1)).toContain("no se publica dos veces");
+    }
   });
 
   it("la duda llega del registro a la pantalla; en el modo que guarda en el teléfono no existe", async () => {

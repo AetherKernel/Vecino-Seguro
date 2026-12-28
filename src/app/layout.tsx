@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   // enlace compartido por WhatsApp sale sin tarjeta. urlBase() la deduce de Vercel.
   metadataBase: urlBase(),
   title: {
-    default: "Vecino Seguro — red vecinal de reporte",
+    default: "Vecino Seguro — red vecinal de avisos",
     template: "%s · Vecino Seguro",
   },
   description: DESCRIPCION,
@@ -39,13 +39,13 @@ export const metadata: Metadata = {
     type: "website",
     locale: "es_PE",
     siteName: "Vecino Seguro",
-    title: "Vecino Seguro — red vecinal de reporte",
+    title: "Vecino Seguro — red vecinal de avisos",
     description: DESCRIPCION,
     url: "/",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Vecino Seguro — red vecinal de reporte",
+    title: "Vecino Seguro — red vecinal de avisos",
     description: DESCRIPCION,
   },
   appleWebApp: {
