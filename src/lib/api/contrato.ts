@@ -74,7 +74,16 @@ export interface ErrorApi {
   mensaje: string;
   /** Epoch ms en que se puede reintentar (limites de frecuencia), o null. */
   proximoPermitidoEn: number | null;
+  /**
+   * Solo al escribir en el buzon del circulo (ADR-162): por que ese vinculo ya no admite envios. El codigo
+   * «prohibido» no basta para saberlo. Un cliente anterior lo ignora.
+   */
+  motivo?: MotivoVinculoInutil;
 }
+
+/** Con cualquiera de estos, reintentar no sirve: hace falta un codigo nuevo. */
+export const MOTIVOS_VINCULO_INUTIL = ["invitacion_vencida", "token_invalido", "revocado"] as const;
+export type MotivoVinculoInutil = (typeof MOTIVOS_VINCULO_INUTIL)[number];
 
 /* --- Registro encadenado por hashes ---------------------------------------------- */
 

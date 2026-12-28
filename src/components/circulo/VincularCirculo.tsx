@@ -29,6 +29,7 @@ import {
   estadoDeEnvio,
   preguntaDeCorte,
   puntoVigente,
+  textoCodigoInservible,
   textoVinculoInservible,
   type EstadoDeEnvio,
 } from "@/lib/circulo-compartir";
@@ -578,6 +579,7 @@ export function VincularCirculo({
   const {
     otorgamientos,
     revocarOtorgamiento,
+    olvidarInservible,
     envios,
     sinEnviarDesde,
     permisosSinCuenta,
@@ -644,7 +646,8 @@ export function VincularCirculo({
     return () => window.clearInterval(id);
   }, []);
 
-  const activos = otorgamientos.filter((o) => vigenciaDe(o, ahora) === "activo");
+  const vigentes = otorgamientos.filter((o) => vigenciaDe(o, ahora) === "activo");
+  const activos = vigentes.filter((o) => o.inservible === undefined);
   const compartir = estadoDeCompartir(
     ubicacion.estado,
     puntoVigente(ubicacion, Date.now()),
@@ -846,6 +849,28 @@ export function VincularCirculo({
           ))}
         </Tarjeta>
       ) : null}
+
+      {/* Aparte de los que funcionan: con dos nombres iguales no se puede cortar el que no era (V2-140). */}
+      {vigentes.map((o) =>
+        o.inservible === undefined ? null : (
+          <Tarjeta como="div" key={o.vinculoId} className="space-y-2">
+            <p role="status" className="text-base leading-relaxed text-ambar">
+              {textoCodigoInservible(o.inservible, o.aliasObservador)}
+            </p>
+            <Boton
+              onClick={() => {
+                olvidarInservible(o.vinculoId);
+                seccion.current?.focus({ preventScroll: true });
+              }}
+              variante="secundario"
+              className="w-full"
+              aria-label={`Quitar de la lista el código de ${o.aliasObservador}`}
+            >
+              Quitar de la lista
+            </Boton>
+          </Tarjeta>
+        ),
+      )}
     </section>
   );
 }

@@ -4955,6 +4955,53 @@
         "src/components/reportar/FlujoReporte.tsx"
       ],
       "requiere_validacion_humana": false
+    },
+    {
+      "id": "ADR-162",
+      "titulo": "El canal dice por qué un código del Círculo ya no sirve y la app deja de insistir",
+      "fecha": "2026-12-28",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "Con el código vencido, dado de baja o usado por otro teléfono, quien compartía leía «revisa tu conexión», se reintentaba cada 20 s y al aceptar uno nuevo quedaban dos renglones iguales (V2-140). Dos de los tres casos responden con el mismo 403 «prohibido».",
+      "opciones": [
+        {
+          "nombre": "Guiarse por el texto del mensaje",
+          "descartada_porque": "Es para la persona y puede cambiar sin aviso."
+        },
+        {
+          "nombre": "Guiarse por el 403 o el 410",
+          "descartada_porque": "No distingue los casos, y un intermediario también puede responder 403."
+        },
+        {
+          "nombre": "Un código de error nuevo para cada caso",
+          "descartada_porque": "Una app anterior no los conocería."
+        },
+        {
+          "nombre": "Retirar el renglón viejo con solo aceptar otro del mismo alias",
+          "descartada_porque": "El alias lo puede copiar cualquiera: un código ajeno cortaría uno que funciona."
+        }
+      ],
+      "decision": "El error de escritura del buzón agrega «motivo»: invitacion_vencida, token_invalido o revocado. Con uno de ellos el teléfono anota el permiso, deja de enviar con él y lo muestra aparte, con qué pasó y qué hacer. Al aceptar un código salen solo los del mismo alias que ya se sabe que no sirven. Sesión vencida, límites y fallos del servidor se reintentan como antes.",
+      "consecuencias": [
+        "Una app anterior ignora el campo. Con un servidor anterior, la app nueva reintenta como antes.",
+        "Si la persona acepta el código nuevo antes de que un envío descubra que el viejo no sirve, el viejo queda aparte hasta que lo quite.",
+        "Un buzón que nadie reclamó no se da de baja: si aún no vence, quien aceptó ese código puede escribir en él aunque el otro ya use uno nuevo."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: quitar el campo del error y la marca del permiso; lo guardado sigue leyéndose.",
+      "criterios_rubrica": [
+        "ux",
+        "tecnica"
+      ],
+      "evidencia": [
+        "src/lib/api/contrato.ts",
+        "backend/src/circulo.test.ts",
+        "src/lib/circulo-canal.test.ts",
+        "src/lib/circulo-publicador.test.ts",
+        "src/lib/circulo-vinculos.test.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Cambia la respuesta de la API: el servidor y la app deben desplegarse con este campo para que se note."
     }
   ]
 }

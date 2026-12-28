@@ -79,7 +79,7 @@ export async function registrarCodigoNuevo(pasos: {
 
   if (noAdmite()) return "fallo";
   const canal = await pasos.registrar();
-  if (canal === "fallo" || canal === "sin_vinculo") return "fallo";
+  if (canal !== "ok" && canal !== "no_disponible") return "fallo";
   if (!pasos.sigueLaCuenta() || noAdmite()) return "fallo";
   const anterior = buscarAnterior();
   // Sin canal el código nuevo no serviría: no se cambia un vínculo que ya existe por él.
