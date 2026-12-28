@@ -17,13 +17,13 @@ export function ResumenRed() {
   const ahora = Date.now();
   const ultimas24h = reportes.filter((r) => ahora - r.creadoEn < 24 * 3_600_000);
   const zonas = new Set(ultimas24h.map((r) => r.zonaId)).size;
-  const corroborados = ultimas24h.filter((r) => r.corroboraciones > 0).length;
+  const confirmados = ultimas24h.filter((r) => r.corroboraciones > 0).length;
   const ultimo = reportes[0];
 
   const metricas = [
-    { valor: ultimas24h.length, etiqueta: "reportes hoy" },
+    { valor: ultimas24h.length, etiqueta: "avisos hoy" },
     { valor: zonas, etiqueta: "zonas activas" },
-    { valor: corroborados, etiqueta: "corroborados" },
+    { valor: confirmados, etiqueta: "confirmados" },
   ];
 
   return (

@@ -40,6 +40,8 @@ export interface FalloRegistro {
   mensaje: string;
   /** Epoch ms en que se puede reintentar (limites de frecuencia), o null. */
   proximoPermitidoEn: number | null;
+  /** Se envio y no se sabe si el servidor lo hizo: no se puede decir que no salio (ADR-157). */
+  sinRespuesta?: true;
 }
 
 export type ResultadoRegistro<T> = ({ ok: true } & T) | FalloRegistro;
@@ -75,6 +77,12 @@ export interface AdaptadorRegistro {
     identidad: Identidad,
   ): Promise<ResultadoRegistro<{ reporte: Reporte; corroboro: string[] }>>;
 
+  /**
+   * ¿Es otra vez un envío que quedó sin respuesta? Pudo publicarse, así que lo decide el servidor y no la lista de este
+   * teléfono, donde el aviso puede estar ya (ADR-157). Solo la implementación con servidor.
+   */
+  esReintento?(solicitud: Omit<SolicitudRegistro, "evidencia">, identidad: Identidad): boolean;
+
   /** Confirmar el reporte de otro exige estar a menos de 300 m del hecho (ADR-041). */
   corroborar(
     idReporte: string,
@@ -85,7 +93,7 @@ export interface AdaptadorRegistro {
   /** Borrado real, solo del autor. */
   borrarReporte(idReporte: string, identidad: Identidad): Promise<ResultadoRegistro<object>>;
 
-  /** "Reportar este aviso" (ADR-108): uno por persona y aviso, nunca el propio. */
+  /** "Denunciar este aviso" (ADR-108): uno por persona y aviso, nunca el propio. */
   denunciar(
     idReporte: string,
     solicitud: SolicitudDenunciar,

@@ -120,8 +120,11 @@ export function GrupoChips<V extends string>({
               {o.texto}
               {o.cuenta === undefined ? null : (
                 <>
-                  {" ("}
-                  <Contador valor={o.cuenta} />)
+                  {" "}
+                  {/* Con letra grande el número baja entero, no «(» arriba y «56)» abajo. */}
+                  <span className="whitespace-nowrap">
+                    (<Contador valor={o.cuenta} />)
+                  </span>
                 </>
               )}
             </span>

@@ -146,7 +146,7 @@ describe("POST /api/escalamiento (contrato, con el interruptor encendido)", () =
     for (const malo of [{ ...ESCALAMIENTO, contentHash: "0x1234" }, { ...ESCALAMIENTO, destino: "bomberos" }, { ...ESCALAMIENTO, coordenada: { lat: "x", lng: 1 } }]) {
       const r = await pedir(m, "POST", "/api/escalamiento", { cuerpo: malo });
       expect(r.status).toBe(422);
-      expect(r.json.error).toBe("Faltan campos o el hash del reporte no es válido");
+      expect(r.json.error).toBe("Faltan campos o el hash del aviso no es válido");
     }
   });
 

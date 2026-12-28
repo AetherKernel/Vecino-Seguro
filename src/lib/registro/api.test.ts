@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { LIMITES_API, VERSION_TERMINOS, type ReportePublico } from "../api/contrato";
+import { CABECERA_ENVIO, LIMITES_API, VERSION_TERMINOS, type ReportePublico } from "../api/contrato";
 import type { Identidad } from "../tipos";
 import { crearAdaptadorApi, reporteDesdeApi } from "./api";
 
@@ -113,6 +113,92 @@ describe("adaptador api", () => {
     expect(r.ok && r.reporte.esMio).toBe(true);
   });
 
+  describe("reintento de un envio sin respuesta (ADR-157)", () => {
+    const AVISO = {
+      categoria: "infraestructura" as const,
+      descripcion: "Poste sin luz",
+      coordenada: { lat: -12.046, lng: -77.043 },
+      zonaNombreManual: null,
+      evidencia: null,
+    };
+    const PERDIDA = () => {
+      throw new TypeError("Failed to fetch");
+    };
+    const PUBLICADO = () => json({ ok: true, reporte: publico({ esMio: true }), corroboro: [] });
+    const rechazo = (codigo: string) => () =>
+      json({ ok: false, codigo, mensaje: "No.", proximoPermitidoEn: null }, 429);
+
+    /** Cada llamada gasta una respuesta; `envios` son los identificadores que salieron. */
+    function conRespuestas(...respuestas: (() => Response)[]) {
+      let t = AHORA;
+      const fetchFn = vi.fn<typeof fetch>(async () => (respuestas.shift() ?? PERDIDA)());
+      const adaptador = crearAdaptadorApi({ fetchFn, ahora: () => t });
+      return {
+        adaptador,
+        avanzar: (ms: number) => (t += ms),
+        envios: () => fetchFn.mock.calls.map(([, init]) => new Headers(init?.headers).get(CABECERA_ENVIO)),
+      };
+    }
+
+    it("repite el identificador y, con la respuesta en la mano, lo suelta", async () => {
+      const { adaptador, envios } = conRespuestas(PERDIDA, PUBLICADO, PUBLICADO);
+      expect(adaptador.esReintento?.(AVISO, IDENTIDAD)).toBe(false);
+      expect((await adaptador.publicarReporte(AVISO, IDENTIDAD)).ok).toBe(false);
+      expect(adaptador.esReintento?.(AVISO, IDENTIDAD)).toBe(true);
+      expect((await adaptador.publicarReporte(AVISO, IDENTIDAD)).ok).toBe(true);
+      expect(adaptador.esReintento?.(AVISO, IDENTIDAD)).toBe(false);
+      await adaptador.publicarReporte(AVISO, IDENTIDAD);
+
+      const [uno, dos, tres] = envios();
+      expect(uno).toMatch(/^[A-Za-z0-9_-]{16,64}$/);
+      expect(dos).toBe(uno);
+      expect(tres).not.toBe(uno);
+    });
+
+    it("dos toques seguidos son el mismo envio", async () => {
+      const { adaptador, envios } = conRespuestas(PUBLICADO, PUBLICADO);
+      await Promise.all([adaptador.publicarReporte(AVISO, IDENTIDAD), adaptador.publicarReporte(AVISO, IDENTIDAD)]);
+      expect(new Set(envios()).size).toBe(1);
+    });
+
+    it("sigue siendo el mismo si el GPS paso a la cuadricula de al lado o si el servidor pidio esperar un momento", async () => {
+      const { adaptador, envios } = conRespuestas(PERDIDA, rechazo("limite_tasa"), PUBLICADO);
+      await adaptador.publicarReporte(AVISO, IDENTIDAD);
+      await adaptador.publicarReporte({ ...AVISO, coordenada: { lat: -12.047, lng: -77.044 } }, IDENTIDAD);
+      await adaptador.publicarReporte(AVISO, IDENTIDAD);
+      expect(new Set(envios()).size).toBe(1);
+    });
+
+    it("si el servidor lo rechazo por los limites, ya no es un envio sin respuesta", async () => {
+      const { adaptador } = conRespuestas(rechazo("zona_en_espera"));
+      await adaptador.publicarReporte(AVISO, IDENTIDAD);
+      expect(adaptador.esReintento?.(AVISO, IDENTIDAD)).toBe(false);
+    });
+
+    it.each([
+      ["otro texto", { descripcion: "Bache" }],
+      ["otra categoria", { categoria: "actividad_sospechosa" as const }],
+      ["otro lugar, a mas de 300 m", { coordenada: { lat: -12.049, lng: -77.043 } }],
+      ["otra zona elegida a mano", { zonaNombreManual: "Breña" }],
+    ])("un aviso con %s lleva su propio identificador", async (_nombre, cambio) => {
+      const { adaptador, envios } = conRespuestas(PERDIDA, PUBLICADO);
+      await adaptador.publicarReporte(AVISO, IDENTIDAD);
+      expect(adaptador.esReintento?.({ ...AVISO, ...cambio }, IDENTIDAD)).toBe(false);
+      await adaptador.publicarReporte({ ...AVISO, ...cambio }, IDENTIDAD);
+      expect(new Set(envios()).size).toBe(2);
+    });
+
+    it("no se reconoce con otra cuenta ni pasados los 15 minutos", async () => {
+      const { adaptador, avanzar } = conRespuestas(PERDIDA);
+      await adaptador.publicarReporte(AVISO, IDENTIDAD);
+      expect(adaptador.esReintento?.(AVISO, { ...IDENTIDAD, direccion: `0x${"b".repeat(40)}` })).toBe(false);
+      avanzar(15 * 60_000 - 1);
+      expect(adaptador.esReintento?.(AVISO, IDENTIDAD)).toBe(true);
+      avanzar(1);
+      expect(adaptador.esReintento?.(AVISO, IDENTIDAD)).toBe(false);
+    });
+  });
+
   it("corrobora enviando la ubicacion al reporte correcto, redondeada a ~110 m (ADR-115)", async () => {
     const { adaptador, fetchFn } = crear(json({ ok: true, reporte: publico() }));
     // El GPS entrega la posicion exacta; al servidor solo llega redondeada.
@@ -179,6 +265,24 @@ describe("adaptador api", () => {
     const r = await adaptador.listarReportes(null);
     expect(r).toMatchObject({ ok: false, codigo: "sin_conexion" });
     expect(!r.ok && r.mensaje).toContain("tardando en responder");
+  });
+
+  it("distingue «no se sabe si salió» de «no salió» (ADR-157)", async () => {
+    const publicar = async (respuesta: Response | Error) => {
+      const r = await crear(respuesta).adaptador.publicarReporte(
+        { categoria: "infraestructura", descripcion: "", coordenada: { lat: -12.046, lng: -77.043 }, zonaNombreManual: null, evidencia: null },
+        IDENTIDAD,
+      );
+      return !r.ok && r.sinRespuesta === true;
+    };
+    expect(await publicar(new TypeError("fetch failed"))).toBe(true);
+    expect(await publicar(new DOMException("tiempo agotado", "TimeoutError"))).toBe(true);
+    expect(await publicar(new Response("Gateway Timeout", { status: 504 }))).toBe(true);
+    expect(await publicar(json({ ok: true, reporte: null }))).toBe(true);
+    for (const codigo of ["zona_en_espera", "limite_horario", "servicio_ocupado", "error_interno"]) {
+      expect(await publicar(json({ ok: false, codigo, mensaje: "x", proximoPermitidoEn: null }, 503))).toBe(false);
+    }
+    expect(await publicar(new Response("Rate exceeded.", { status: 429 }))).toBe(false);
   });
 
   it("con el servicio lleno dice que hay muchos vecinos, lo diga el backend o Cloud Run (ADR-153)", async () => {

@@ -46,8 +46,8 @@ export default async function PaginaBorrarCuenta({
           <>
             <p className="text-sm leading-relaxed text-suave">
               {modoApi
-                ? "Borrar tu cuenta elimina de verdad tus avisos, tus confirmaciones, los reportes que hiciste sobre avisos ajenos y lo que aceptaste. Tu cuenta de Google sigue igual."
-                : "En esta versión tus avisos viven solo en este teléfono: borrar tu cuenta elimina tus reportes, tu Círculo, tu alias y lo que la app recuerda aquí. Tu cuenta de Google sigue igual."}
+                ? "Borrar tu cuenta elimina de verdad tus avisos, tus confirmaciones, las denuncias que hiciste sobre avisos de otros y lo que aceptaste. Tu cuenta de Google sigue igual."
+                : "En esta versión tus avisos viven solo en este teléfono: borrar tu cuenta los elimina, junto con tu Círculo, tu alias y lo que la app recuerda aquí. Tu cuenta de Google sigue igual."}
             </p>
             <AccesoBorrarCuenta />
             <section className="space-y-2">
