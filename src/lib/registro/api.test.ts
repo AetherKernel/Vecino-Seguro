@@ -267,6 +267,24 @@ describe("adaptador api", () => {
     expect(!r.ok && r.mensaje).toContain("tardando en responder");
   });
 
+  it("distingue «no se sabe si salió» de «no salió» (ADR-157)", async () => {
+    const publicar = async (respuesta: Response | Error) => {
+      const r = await crear(respuesta).adaptador.publicarReporte(
+        { categoria: "infraestructura", descripcion: "", coordenada: { lat: -12.046, lng: -77.043 }, zonaNombreManual: null, evidencia: null },
+        IDENTIDAD,
+      );
+      return !r.ok && r.sinRespuesta === true;
+    };
+    expect(await publicar(new TypeError("fetch failed"))).toBe(true);
+    expect(await publicar(new DOMException("tiempo agotado", "TimeoutError"))).toBe(true);
+    expect(await publicar(new Response("Gateway Timeout", { status: 504 }))).toBe(true);
+    expect(await publicar(json({ ok: true, reporte: null }))).toBe(true);
+    for (const codigo of ["zona_en_espera", "limite_horario", "servicio_ocupado", "error_interno"]) {
+      expect(await publicar(json({ ok: false, codigo, mensaje: "x", proximoPermitidoEn: null }, 503))).toBe(false);
+    }
+    expect(await publicar(new Response("Rate exceeded.", { status: 429 }))).toBe(false);
+  });
+
   it("con el servicio lleno dice que hay muchos vecinos, lo diga el backend o Cloud Run (ADR-153)", async () => {
     const mensaje = "Hay muchos vecinos conectados a la vez. Intenta de nuevo en un momento.";
     const backend = json({ ok: false, codigo: "servicio_ocupado", mensaje, proximoPermitidoEn: null }, 503);

@@ -8,6 +8,12 @@
  * navegacion abajo, y respeto del safe-area del iPhone.
  */
 
+/* Los lados de la pantalla y de las tarjetas miden 1rem, pero no crecen con la letra grande: a 320 px ese ancho
+   es para que las palabras entren enteras (V2-134). Con letra normal no cambia nada. */
+@utility relleno-lados {
+  padding-inline: max(8px, min(1rem, calc(20px - 0.25rem)));
+}
+
 /* `lateral:` pide ancho y también alto, para no dar la barra lateral a un celular en horizontal (V2-062).
    Desde 64rem no mira el alto: ahí el mapa va en dos columnas y una barra abajo lo taparía. */
 @custom-variant lateral (@media (min-width: 48rem) and (min-height: 30rem), @media (min-width: 64rem));
@@ -775,6 +781,23 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 }
 [data-mas="ambos"] {
   mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+}
+
+/* Lo mismo hacia arriba y abajo, según el alto de la caja: la opción del medio se lee entera (V2-136). */
+[data-mas-alto="abajo"] {
+  mask-image: linear-gradient(to top, transparent, #000 min(30%, 44px));
+}
+[data-mas-alto="arriba"] {
+  mask-image: linear-gradient(to bottom, transparent, #000 min(30%, 44px));
+}
+[data-mas-alto="ambos"] {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 min(30%, 44px),
+    #000 calc(100% - min(30%, 44px)),
+    transparent
+  );
 }
 
 /* Controles sobre el mapa (ADR-118): el mapa es una imagen cualquiera, no un fondo del estilo,

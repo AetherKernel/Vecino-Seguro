@@ -18,10 +18,10 @@ export function AlertasDeAndroid() {
 
   return (
     <details className="rounded-2xl border border-borde bg-superficie">
-      <summary className="min-h-11 cursor-pointer px-4 py-3 text-base font-medium leading-snug text-texto">
+      <summary className="min-h-11 cursor-pointer relleno-lados py-3 text-base font-medium leading-snug text-texto">
         Activa las alertas de sismo de tu Android
       </summary>
-      <div className="desplegado space-y-2 px-4 pb-4 text-base leading-relaxed text-suave">
+      <div className="desplegado space-y-2 relleno-lados pb-4 text-base leading-relaxed text-suave">
         <p>Google puede avisarte unos segundos antes de que llegue la sacudida. Suelen venir activadas.</p>
         <p>
           Entra en <strong className="font-medium text-texto">Ajustes → Seguridad y emergencia</strong> y revisa que{" "}

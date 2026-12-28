@@ -33,7 +33,14 @@ import {
 } from "@/lib/borrador-reporte";
 import { CATEGORIAS, esIdCategoria, obtenerCategoria, textoAlElegirCategoria, tinte } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
-import { irAlPaso, TEXTO_ETAPA, type EtapaFlujo, type ResultadoFlujo } from "@/lib/flujo-reporte";
+import {
+  dudaTrasEnviar,
+  irAlPaso,
+  TEXTO_ETAPA,
+  textoEnvioEnDuda,
+  type EtapaFlujo,
+  type ResultadoFlujo,
+} from "@/lib/flujo-reporte";
 import { formatearCoordenada } from "@/lib/geo";
 import { limpiarYComprimirImagen } from "@/lib/imagen";
 import { rutaDeAviso } from "@/lib/mapa/enlace";
@@ -78,6 +85,8 @@ const EJEMPLO_DE_TEXTO: Partial<Record<IdCategoria, string>> = {
 };
 
 const MOTIVO_PUNTO_VENCIDO = "No se publicó porque tu ubicación era de hace más de 3 minutos.";
+/** Si el envío anterior quizá salió, no se puede decir que no se publicó. */
+const MOTIVO_SIN_REINTENTAR = "No reenviamos tu aviso: tu ubicación ya tenía más de 3 minutos.";
 
 /** navigator.vibrate no existe en iOS Safari; por eso nunca es la unica senal. */
 function vibrar(patron: number | number[]): void {
@@ -155,6 +164,9 @@ export function FlujoReporte() {
   const [puntoVencido, setPuntoVencido] = useState(false);
   const [etapa, setEtapa] = useState<EtapaFlujo>("validando");
   const [resultado, setResultado] = useState<ResultadoFlujo | null>(null);
+  /** Un envío quedó sin respuesta: hasta esta hora, mandarlo otra vez no publica otro. */
+  const [enDudaHasta, setEnDudaHasta] = useState<number | null>(null);
+  const motivoVencido = enDudaHasta === null ? MOTIVO_PUNTO_VENCIDO : MOTIVO_SIN_REINTENTAR;
 
   const inputArchivo = useRef<HTMLInputElement>(null);
   /** Cuándo se leyó el punto que está en pantalla. */
@@ -293,6 +305,7 @@ export function FlujoReporte() {
     setErrorFoto(null);
     setReintentando(false);
     setPuntoVencido(false);
+    setEnDudaHasta(null);
     ponerPunto(null);
     setZonaManual(null);
     setEstadoGps("inactivo");
@@ -320,6 +333,7 @@ export function FlujoReporte() {
     setPaso("enviando");
     setEtapa("validando");
 
+    const enviadoEn = Date.now();
     const res = await enviarReporte(
       {
         categoria,
@@ -338,6 +352,7 @@ export function FlujoReporte() {
     // Ya está publicado: si esta pantalla se quitó mientras se enviaba, no puede ofrecerse otra vez.
     // Si mientras tanto la persona empezó otro aviso, ese no se toca.
     if (res.ok && leerBorrador(cuenta) === borrador) olvidarBorrador();
+    setEnDudaHasta(dudaTrasEnviar(enDudaHasta, res, enviadoEn));
     setResultado(res);
     setPaso("resultado");
   };
@@ -432,7 +447,7 @@ export function FlujoReporte() {
         <m.div
           {...viaja(`caja-${cat.id}`, cambios - 1)}
           data-quieto={lado === 1 || undefined}
-          className="tarjeta relative z-[1] flex items-center gap-3 p-[16px]"
+          className="tarjeta relative z-[1] flex flex-wrap items-center gap-3 p-[16px]"
           style={{
             borderColor: tinte(cat.color, 33),
             borderRadius: radio,
@@ -551,8 +566,10 @@ export function FlujoReporte() {
             {/* Si el GPS no contesta, el motivo se lee aquí: pegado al fondo tapaba «Reintentar GPS» (V2-075). */}
             {puntoVencido ? (
               <p role="alert" className="mb-2 text-base leading-relaxed text-ambar">
-                {estadoGps === "error" ? MOTIVO_PUNTO_VENCIDO : ""} Lo que escribiste y tu foto siguen aquí: cuando salga la ubicación nueva, vuelve a tocar
-                «Publicar reporte».
+                {estadoGps === "error" ? motivoVencido : ""}{" "}
+                {enDudaHasta === null
+                  ? "Lo que escribiste y tu foto siguen aquí: cuando salga la ubicación nueva, vuelve a tocar «Publicar aviso»."
+                  : textoEnvioEnDuda(enDudaHasta, "Publicar aviso")}
               </p>
             ) : null}
             {coordenada ? (
@@ -676,7 +693,7 @@ export function FlujoReporte() {
                 <p className="text-base leading-relaxed text-suave">
                   {estadoGps === "error"
                     ? "No pudimos saber dónde estás: la ubicación está apagada, sin permiso o sin señal."
-                    : "Hace falta la ubicación para publicar el reporte."}
+                    : "Hace falta la ubicación para publicar el aviso."}
                 </p>
                 {estadoGps === "error" || !CONFIG.datosDemo ? (
                   <p className="text-base leading-relaxed text-tenue">
@@ -720,7 +737,7 @@ export function FlujoReporte() {
         <div className="sticky bottom-[calc(var(--alto-barra)+env(safe-area-inset-bottom,0px)+0.5rem)] z-10 -mx-4 bg-fondo px-4 pb-2 pt-3">
           {puntoVencido && estadoGps !== "error" ? (
             <p role="alert" className="mb-2 text-xs leading-relaxed text-ambar">
-              {MOTIVO_PUNTO_VENCIDO}
+              {motivoVencido}
             </p>
           ) : null}
           <Boton
@@ -733,7 +750,7 @@ export function FlujoReporte() {
             <Icono nombre="reportar" className="h-5 w-5" />
             {/* El boton explica por que esta apagado, en vez de quedarse gris y mudo. */}
             {listoParaEnviar
-              ? "Publicar reporte"
+              ? "Publicar aviso"
               : esperaPunto
                 ? "Buscando un punto más exacto…"
                 : buscando
@@ -758,10 +775,10 @@ export function FlujoReporte() {
         id="paso-reporte"
         tabIndex={-1}
         role="group"
-        aria-label="Enviando tu reporte"
+        aria-label="Enviando tu aviso"
         className={`space-y-4 px-4 outline-none ${entrada}`}
       >
-        <p className="text-base text-suave">Publicando tu reporte…</p>
+        <p className="text-base text-suave">Publicando tu aviso…</p>
         {/* Region viva: los cambios de etapa se anuncian a quien usa lector de pantalla. */}
         <ol className="space-y-5" role="status" aria-live="polite">
           {etapas.map((e, i) => {
@@ -820,7 +837,7 @@ export function FlujoReporte() {
           id="paso-reporte"
           tabIndex={-1}
           role="group"
-          aria-label="No se publicó el reporte"
+          aria-label={resultado.sinRespuesta ? "No sabemos si tu aviso se publicó" : "No se publicó el aviso"}
           className={`space-y-4 px-4 pt-2 outline-none ${entrada}`}
         >
           <div role="alert">
@@ -844,6 +861,9 @@ export function FlujoReporte() {
             ) : null}
           </section>
 
+          {resultado.sinRespuesta && enDudaHasta !== null ? (
+            <p className="text-base leading-relaxed text-suave">{textoEnvioEnDuda(enDudaHasta, "Reintentar")}</p>
+          ) : null}
           <Boton
             onClick={() => {
               setResultado(null);
@@ -854,7 +874,7 @@ export function FlujoReporte() {
             inmediato
             className="w-full"
           >
-            {esFalloTecnico ? "Reintentar" : "Volver a mi reporte"}
+            {esFalloTecnico ? "Reintentar" : "Volver a mi aviso"}
           </Boton>
           {archivo !== null || descripcion.trim() !== "" ? (
             <p className="text-center text-base leading-relaxed text-tenue">
@@ -867,7 +887,7 @@ export function FlujoReporte() {
           ) : null}
 
           <Boton onClick={reiniciar} variante="secundario" className="w-full">
-            Empezar un reporte nuevo
+            Empezar un aviso nuevo
           </Boton>
         </div>
       );
@@ -883,7 +903,7 @@ export function FlujoReporte() {
         id="paso-reporte"
         tabIndex={-1}
         role="group"
-        aria-label="Tu reporte se guardó"
+        aria-label="Tu aviso se guardó"
         className={`space-y-5 px-4 pt-2 outline-none ${entrada}`}
       >
         <CabeceraResultado soloLocal={soloLocal} zonaNombre={reporte.zonaNombre} />
@@ -909,7 +929,7 @@ export function FlujoReporte() {
               ) : null
             }
           >
-            Tu reporte
+            Tu aviso
           </TituloSeccion>
           <Tarjeta como="div" relleno="ninguno" className="divide-y divide-borde px-4 py-1">
             <Dato etiqueta="Categoría" valor={cat.nombre} />
@@ -923,8 +943,8 @@ export function FlujoReporte() {
             <div className="divide-y divide-borde border-t border-borde px-4 py-1">
               <Dato etiqueta="Registro" valor={`n.° ${reporte.registro.secuencia}`} />
               <Dato
-                etiqueta="Código del reporte"
-                valor={<CodigoCopiable codigo={reporte.contentHash} nombre="el código del reporte" />}
+                etiqueta="Código del aviso"
+                valor={<CodigoCopiable codigo={reporte.contentHash} nombre="el código del aviso" />}
               />
             </div>
           </Tarjeta>
@@ -955,7 +975,7 @@ export function FlujoReporte() {
             Ver en el mapa
           </BotonEnlace>
           <Boton onClick={reiniciar} variante="secundario">
-            Otro reporte
+            Otro aviso
           </Boton>
         </FilaBotones>
       </div>

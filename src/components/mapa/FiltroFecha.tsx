@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { GrupoChips } from "@/components/ui/GrupoChips";
 import { Icono } from "@/components/ui/Icono";
 import { useSinToqueRepetido } from "@/components/ui/useSinToqueRepetido";
 import { RANGOS_FECHA, type IdRango } from "@/lib/mapa/filtros";
+import { ladosConMas } from "@/lib/tira";
 
 const OPCIONES = RANGOS_FECHA.map((r) => ({ valor: r.id, texto: r.etiqueta, nombre: r.nombre }));
 
@@ -28,9 +29,36 @@ export function FiltroFecha({
   const [abierto, setAbierto] = useState(false);
   const boton = useRef<HTMLButtonElement>(null);
   const opciones = useRef<HTMLDivElement>(null);
+  const lista = useRef<HTMLDivElement>(null);
   const id = useId();
   // Las opciones salen y se van bajo el dedo: un doble toque no debe caer en lo que quede ahí.
   useSinToqueRepetido(abierto);
+
+  // Con letra grande o el teléfono echado no caben las cuatro: abre con la elegida a la vista y el borde por donde
+  // sigue se difumina, como la tira de tipos (V2-136).
+  useLayoutEffect(() => {
+    const caja = lista.current;
+    if (!abierto || !caja) return;
+    const marcar = () => {
+      // Se miden las opciones y no el margen que las rodea: si solo falta margen, no hay nada más que ver.
+      const grupo = caja.firstElementChild!.getBoundingClientRect();
+      const mas = ladosConMas(caja.getBoundingClientRect().top - grupo.top, caja.clientHeight, grupo.height);
+      if (mas) caja.dataset.masAlto = { izquierda: "arriba", derecha: "abajo", ambos: "ambos" }[mas];
+      else delete caja.dataset.masAlto;
+    };
+    // Al medio, lejos de los dos bordes difuminados. `scrollIntoView` movería también la página.
+    const medio = (e: Element) => e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2;
+    const elegida = caja.querySelector('[aria-pressed="true"]');
+    if (elegida) caja.scrollTop += medio(elegida) - medio(caja);
+    marcar();
+    const observador = new ResizeObserver(marcar);
+    observador.observe(caja);
+    caja.addEventListener("scroll", marcar, { passive: true });
+    return () => {
+      observador.disconnect();
+      caja.removeEventListener("scroll", marcar);
+    };
+  }, [abierto]);
 
   const cerrar = () => {
     setAbierto(false);
@@ -94,19 +122,22 @@ export function FiltroFecha({
           ref={opciones}
           id={id}
           // El ancho deja las cuatro de a dos: en una fila tapaban el mapa de lado a lado.
-          className="tarjeta pointer-events-auto mx-3 mb-2 min-h-0 max-w-[13rem] self-end overflow-y-auto overscroll-contain p-2 shadow-lg"
+          className="tarjeta pointer-events-auto mx-3 mb-2 flex min-h-0 max-w-[13rem] flex-col self-end shadow-lg"
         >
-          <GrupoChips
-            etiqueta="Desde cuándo"
-            opciones={OPCIONES}
-            valor={rango}
-            onCambio={(r) => {
-              onCambio(r);
-              cerrar();
-            }}
-            alQuitar={cerrar}
-            visto
-          />
+          {/* El difuminado va por dentro: el borde de la tarjeta se ve entero. */}
+          <div ref={lista} className="min-h-0 scroll-py-[30%] overflow-y-auto overscroll-contain p-2">
+            <GrupoChips
+              etiqueta="Desde cuándo"
+              opciones={OPCIONES}
+              valor={rango}
+              onCambio={(r) => {
+                onCambio(r);
+                cerrar();
+              }}
+              alQuitar={cerrar}
+              visto
+            />
+          </div>
         </div>
       ) : null}
     </>

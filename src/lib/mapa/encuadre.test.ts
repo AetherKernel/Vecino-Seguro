@@ -118,6 +118,46 @@ describe("el encuadre inicial cabe en lo que no tapan los filtros (V2-107)", () 
   });
 });
 
+describe("si los avisos no entran pero sus grupos sí, el mapa se centra en los grupos (V2-107)", () => {
+  // Como Lima: mucho al centro y al norte, y un grupo de cuatro al sur que quedaba bajo los créditos.
+  const racimo = (lat: number, lng: number, n: number) =>
+    Array.from({ length: n }, (_, i) => aviso(lat + ((i % 5) - 2) * 0.006, lng + ((i % 3) - 1) * 0.008));
+  const lima = [
+    ...racimo(-11.975, -77.05, 20),
+    ...racimo(-12.057, -77.118, 4),
+    ...racimo(-12.026, -76.918, 3),
+    ...racimo(-12.12, -77.02, 29),
+    ...racimo(-12.207, -76.937, 4),
+  ];
+  const y = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+  const pxBajoElCentro = (lat: number, e: { centro: { lat: number }; zoom: number }) =>
+    ((y(e.centro.lat) - y(lat)) * 512 * 2 ** e.zoom) / (2 * Math.PI);
+
+  it("a 360×640 y a 640×360, el grupo del sur y el del norte se pueden tocar, sin alejarse", () => {
+    for (const libre of [{ ancho: 272, alto: 208 }, { ancho: 227, alto: 212 }]) {
+      const e = encuadreInicial(null, lima, libre);
+      expect(e.zoom).toBe(9);
+      expect(pxBajoElCentro(-12.207, e)).toBeLessThanOrEqual(libre.alto / 2 - 10);
+      expect(pxBajoElCentro(-11.975, e)).toBeGreaterThanOrEqual(-libre.alto / 2 + 10);
+    }
+  });
+
+  it("si ni los grupos entran (320×568), se queda con la mayoría, sin el del sur", () => {
+    const e = encuadreInicial(null, lima, { ancho: 232, alto: 128 });
+    expect(e.zoom).toBe(9);
+    expect(pxBajoElCentro(-12.207, e)).toBeGreaterThan(64);
+    expect(Math.abs(pxBajoElCentro(-12.057, e))).toBeLessThan(64);
+  });
+
+  it("la ubicación de la persona también tiene que entrar", () => {
+    const libre = { ancho: 272, alto: 208 };
+    const yo = { lat: -12.25, lng: -76.95 };
+    const e = encuadreInicial(yo, lima, libre);
+    const sinMi = encuadreInicial(null, lima, libre);
+    expect(pxBajoElCentro(yo.lat, e)).toBeLessThan(pxBajoElCentro(yo.lat, sinMi));
+  });
+});
+
 describe("«Ver todos» (VS-26)", () => {
   const cerca = Array.from({ length: 30 }, (_, i) => aviso(-12.05 + i * 0.002, -77.03 + i * 0.002));
   const todos = [...cerca, aviso(-11.2, -77.9)];

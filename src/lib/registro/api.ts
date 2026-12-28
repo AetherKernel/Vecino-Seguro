@@ -107,6 +107,11 @@ function mensajeDeEstado(status: number): string {
   return MENSAJE_RESPUESTA_INCOMPLETA;
 }
 
+/** El proxy corto la espera: el servidor pudo terminar igual. */
+const SIN_RESPUESTA_DEL_SERVIDOR: readonly number[] = [502, 504];
+
+const enDuda = (f: FalloRegistro): FalloRegistro => ({ ...f, sinRespuesta: true });
+
 const esConsentimiento = (valor: unknown): valor is Consentimiento =>
   esObjeto(valor) &&
   typeof valor.versionTerminos === "string" &&
@@ -156,7 +161,7 @@ export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): Adaptado
     } catch (error) {
       // Sin red o servidor caido. Si solo se acabo el tiempo, la conexion del vecino no es el problema.
       const tarda = error instanceof Error && error.name === "TimeoutError";
-      return fallo("sin_conexion", tarda ? MENSAJE_TARDA : MENSAJE_SIN_CONEXION);
+      return enDuda(fallo("sin_conexion", tarda ? MENSAJE_TARDA : MENSAJE_SIN_CONEXION));
     } finally {
       // Tambien si fallo: la respuesta pudo perderse con el cambio ya hecho.
       if (metodo !== "GET") ultimoCambio = ahora();
@@ -174,15 +179,14 @@ export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): Adaptado
     }
     if (!respuesta.ok) {
       const codigo = respuesta.status === 401 ? "no_autenticado" : "sin_conexion";
-      return fallo(codigo, mensajeDeEstado(respuesta.status));
+      const f = fallo(codigo, mensajeDeEstado(respuesta.status));
+      return SIN_RESPUESTA_DEL_SERVIDOR.includes(respuesta.status) ? enDuda(f) : f;
     }
-    if (!esObjeto(datos) || datos.ok !== true) {
-      return fallo("sin_conexion", MENSAJE_RESPUESTA_INCOMPLETA);
-    }
+    if (!esObjeto(datos) || datos.ok !== true) return incompleto();
     return { ok: true, datos };
   }
 
-  const incompleto = () => fallo("sin_conexion", MENSAJE_RESPUESTA_INCOMPLETA);
+  const incompleto = () => enDuda(fallo("sin_conexion", MENSAJE_RESPUESTA_INCOMPLETA));
 
   const leerReporte = (valor: unknown): Reporte | null =>
     esObjeto(valor) && typeof valor.id === "string" && esObjeto(valor.registro)
@@ -193,7 +197,7 @@ export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): Adaptado
     id: "api",
     simulado: false,
     explicacion:
-      "Tus reportes se guardan en la red de vecinos y los ven los demás. Puedes borrarlos cuando quieras.",
+      "Tus avisos se guardan en la red de vecinos y los ven los demás. Puedes borrarlos cuando quieras.",
 
     async listarReportes() {
       const desde = ahora() - LIMITES_API.ventanaListadoMaxMs;

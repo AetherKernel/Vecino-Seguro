@@ -584,7 +584,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     // sigue en el panel del circulo (ADR-112).
     for (const aviso of avisosParaElTelefono(nuevos, contactos)) {
       const categoria = obtenerCategoria(aviso.categoria);
-      void mostrarNotificacion(`Reporte cerca de ${aviso.contactoNombre}`, {
+      void mostrarNotificacion(`Aviso cerca de ${aviso.contactoNombre}`, {
         body: fraseDeMargen(aviso.precisionM)
           ? `${categoria.nombre} · ${aviso.zonaNombre}. Su ubicación ${fraseDeMargen(aviso.precisionM)}.`
           : `${categoria.nombre} ${distanciaAproximada(aviso.distanciaM)} · ${aviso.zonaNombre}`,

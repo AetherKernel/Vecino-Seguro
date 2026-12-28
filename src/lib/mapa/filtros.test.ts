@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CATEGORIAS } from "@/lib/categorias";
 import type { IdCategoria } from "@/lib/tipos";
-import { filtrarAvisos, RANGOS_FECHA } from "./filtros";
+import { conFiltro, filtrarAvisos, RANGOS_FECHA } from "./filtros";
 
 const AHORA = Date.UTC(2026, 11, 24, 20);
 const HORA = 3_600_000;
@@ -18,6 +18,19 @@ const AVISOS = [
 ];
 
 describe("filtros del mapa (V2-055)", () => {
+  it("«Sentido» solo tiene filtro si queda algún aviso así en el periodo (VS-40)", () => {
+    const con = (rango: "24h" | "7d", elegido: IdCategoria | null, listaLeida = true) => {
+      const { totales } = filtrarAvisos(AVISOS, { categoria: null, rango }, AHORA);
+      return CATEGORIAS.map((c) => c.id).filter((id) => conFiltro(id, totales, { elegido, listaLeida }));
+    };
+    expect(con("7d", null)).toContain("sismo_sentido");
+    // Sin ninguno se quita aunque esté elegido; las otras se quedan con su 0.
+    expect(con("24h", "sismo_sentido")).toEqual(["actividad_sospechosa", "infraestructura"]);
+    // Mientras la lista no llega, el elegido que se recordaba no se pierde.
+    expect(con("24h", "sismo_sentido", false)).toContain("sismo_sentido");
+    expect(con("24h", null, false)).not.toContain("sismo_sentido");
+  });
+
   it("cada número es lo que muestra la lista al tocar ese filtro, en los cuatro periodos", () => {
     for (const { id: rango } of RANGOS_FECHA) {
       const { totales } = filtrarAvisos(AVISOS, { categoria: null, rango }, AHORA);

@@ -2,13 +2,13 @@ import { Suspense } from "react";
 import { FlujoReporte } from "@/components/reportar/FlujoReporte";
 import { Encabezado } from "@/components/ui/Encabezado";
 
-export const metadata = { title: "Nuevo reporte", robots: { index: false, follow: false } };
+export const metadata = { title: "Nuevo aviso", robots: { index: false, follow: false } };
 
 export default function PaginaReportar() {
   return (
     <div>
       <Encabezado
-        titulo="Nuevo reporte"
+        titulo="Nuevo aviso"
         bajada="Tres pasos. La red te ve con tu alias, nunca con tu nombre."
       />
       {/*

@@ -323,11 +323,14 @@ export function construirMapaIntensidad(
   return { sismoId, totalRespuestas: delSismo.length, zonas };
 }
 
+/** `sismos-compartidos` vuelve a preguntar solo cada 2 minutos con la app a la vista, también tras un fallo. */
+export const IGP_SIN_RESPUESTA = "El IGP no responde ahora. Lo intentaremos otra vez en 2 minutos.";
+
 /** Por qué no hay sismos que mostrar. Lo dicen igual Inicio y Mapa (V2-044). */
 export function textoSinSismos(estado: { noDisponible: boolean; degradado: boolean }): string {
   if (estado.noDisponible) {
     return "Los sismos oficiales aún no están disponibles en esta versión de la app.";
   }
-  if (estado.degradado) return "El IGP no responde en este momento. Se reintenta solo.";
+  if (estado.degradado) return IGP_SIN_RESPUESTA;
   return "El IGP no tiene sismos recientes que mostrar.";
 }

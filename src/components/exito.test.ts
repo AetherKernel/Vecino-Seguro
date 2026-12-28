@@ -51,7 +51,7 @@ describe("lo hecho va en verde fijo", () => {
     expect(renderToStaticMarkup(createElement(EtiquetaEstado, { estado: "listo" }))).toContain(">Listo<");
     const cabecera = renderToStaticMarkup(createElement(CabeceraResultado, { soloLocal: false, zonaNombre: "Lima" }));
     expect(cabecera).toContain("<svg");
-    expect(cabecera).toContain("Reporte publicado");
+    expect(cabecera).toContain("Aviso publicado");
     // Todo `Aviso` de éxito que se use en la app lleva su icono.
     for (const r of fuentes(join(process.cwd(), "src"))) {
       for (const m of readFileSync(r, "utf8").matchAll(/<Aviso tono="exito"[^>]*>/g)) expect(m[0], r).toContain("icono=");
