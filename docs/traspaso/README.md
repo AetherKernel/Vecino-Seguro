@@ -16,7 +16,8 @@ Carpeta temporal de la rama `JoseFlores`. No se une a `staging` ni a `main`: cua
 
 1. **Corregir lo que halló QA:**
    - Siete bajos del PR 91 al 96, corregidos en los PR 99 (V2-146 y V2-147, del Círculo) y 100 (V2-141 a V2-145). QA los dio por buenos en local, junto con el 97 y el 98. Falta confirmar la rueda al 80 % de zoom con un ratón real.
-   - V2-148, medio, en curso (Frontend, rama local `fix/vs-49-mapa-respaldo`): el mapa de respaldo (Leaflet) se cae si se abre `/mapa` con una cuenta que aún no aceptó los términos; «Reintentar» lo arregla. Es anterior a estos PR.
+   - V2-148, medio, corregido en el PR 101, que se une cuando pasen sus pruebas: el mapa de respaldo (Leaflet) se caía al abrir `/mapa` con una cuenta que aún no aceptó los términos. Falta que QA lo revise; solo se reproduce con las animaciones encendidas, y Windows puede tener puesto «menos movimiento».
+   - Pendiente menor, anterior: en el mapa de respaldo, si los avisos llegan unos segundos después que el mapa, no se reencuadra y se queda en Lima.
    - Se deja así: a 320×720 con letra 18 se ven 37 de los 44 px de «Ver todo el aviso» (V2-129).
    - Servidor, V2-119: corregido en el PR 89 y probado en pantalla en local. Falta comprobar en Ensayo que Vercel deja pasar la cabecera `idempotency-key`. Al cortarse la conexión, Chrome repite solo el envío hasta 6 veces: no duplica el aviso, pero gasta el cupo de 10 por minuto. Desde el PR 91, Reportar dice que el aviso quizá ya salió y hasta qué hora «Reintentar» no lo repite.
    - Sin probar del PR 90: aceptar un segundo código del Círculo entre dos teléfonos, y el «Atrás» de un Android real tocado dos veces seguidas mientras publica (Chrome puede saltarse pantallas que la página agregó sin un toque).
