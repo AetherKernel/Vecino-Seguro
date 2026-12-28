@@ -209,7 +209,8 @@ export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): Adaptado
       const version = previa ? `&version=${encodeURIComponent(previa.version)}` : "";
       const r = await pedir("GET", `/reportes?desde=${desde}&limite=${LIMITES_API.listadoMax}${version}${reciente}`);
       if (!r.ok) return r;
-      if (previa && r.datos.sinCambios === true) return { ok: true, reportes: previa.reportes };
+      // Una copia, no la misma lista: con la misma, React no vuelve a dibujar y «hace 5 min» o «Última hora» se quedan viejos.
+      if (previa && r.datos.sinCambios === true) return { ok: true, reportes: [...previa.reportes] };
       const { reportes } = r.datos;
       if (!Array.isArray(reportes)) return incompleto();
       const validos = reportes.map(leerReporte).filter((x): x is Reporte => x !== null);

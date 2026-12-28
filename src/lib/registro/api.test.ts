@@ -278,6 +278,16 @@ describe("adaptador api", () => {
       expect(versiones).toEqual([null, "v1", "v1", "v2"]);
     });
 
+    it("sin cambios entrega otra lista con los mismos avisos: la pantalla se dibuja y «hace 5 min» no se congela", async () => {
+      const cuerpos = [lista("a", "v1"), { ok: true, sinCambios: true }];
+      const adaptador = crearAdaptadorApi({ ahora: () => AHORA, fetchFn: async () => json(cuerpos.shift()) });
+      const [antes, despues] = [await adaptador.listarReportes(null), await adaptador.listarReportes(null)];
+      if (!antes.ok || !despues.ok) throw new Error("no se leyó la lista");
+      expect(despues.reportes).toEqual(antes.reportes);
+      expect(despues.reportes).not.toBe(antes.reportes);
+      expect(despues.reportes[0]).toBe(antes.reportes[0]);
+    });
+
     it("con un servidor anterior, que no manda versión, sigue pidiendo la lista entera", async () => {
       const { ids, versiones } = montar(lista("a"), lista("b"));
       expect([await ids(), await ids()]).toEqual([["a"], ["b"]]);
