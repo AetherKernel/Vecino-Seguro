@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { LIMITES_ANTISYBIL } from "@/lib/antisybil";
+import { alVolverAtras, crearAtrasDeReporte, type AtrasDeReporte } from "@/lib/atras-reporte";
 import * as m from "motion/react-m";
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -214,6 +215,34 @@ export function FlujoReporte() {
     ponerPunto(null);
     void pedirUbicacion();
   };
+
+  // «Atrás» del teléfono en el paso 2 vuelve al paso 1 sin perder el texto ni la foto (ADR-159).
+  const atras = useRef<AtrasDeReporte | null>(null);
+  const alNavegar = useRef<(hacia: "atras" | "adelante") => void>(() => {});
+  useEffect(() => {
+    alNavegar.current = (hacia) => {
+      if (hacia === "adelante") {
+        if (paso === "categoria" && categoria) setPaso("detalle");
+        return;
+      }
+      const que = alVolverAtras(paso, resultado?.ok === true);
+      if (que === "al_paso_1") setPaso("categoria");
+      else if (que === "empezar_de_nuevo") reiniciar();
+      else if (que === "quedarse") atras.current?.entrar();
+    };
+  });
+  useEffect(() => {
+    atras.current = crearAtrasDeReporte(window, (hacia) => alNavegar.current(hacia));
+    return () => atras.current?.soltar();
+  }, []);
+  const pasoAnterior = useRef(paso);
+  useEffect(() => {
+    const antes = pasoAnterior.current;
+    pasoAnterior.current = paso;
+    if (paso === "categoria" && antes !== "categoria") atras.current?.salir();
+    if (paso !== "detalle") return;
+    return atras.current?.entrar();
+  }, [paso]);
 
   // Al cambiar de paso el contenido anterior desaparece: el foco pasa al paso nuevo para que
   // el teclado y el lector de pantalla no vuelvan al inicio de la página (V1-028).

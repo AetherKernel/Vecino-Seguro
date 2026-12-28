@@ -35,8 +35,10 @@ import {
   type AvisosDePersona,
   type ContactoCirculo,
 } from "@/lib/circulo";
+import { accionDeCodigo } from "@/lib/circulo-invitacion";
 import { tiempoRelativo } from "@/lib/formato";
 import { distanciaAproximada } from "@/lib/mapa/orden";
+import { fraseDeMargen } from "@/lib/margen-ubicacion";
 
 /**
  * Circulo de cuidado (ADR-101).
@@ -56,12 +58,18 @@ function BotonLlamar({ telefono }: { telefono: string }) {
 
 /** Lo que pasó, a qué distancia de esa persona, dónde y hace cuánto. */
 function DetalleDeAviso({ aviso }: { aviso: AvisoCercania }) {
+  const margen = fraseDeMargen(aviso.precisionM);
   return (
     <>
       <p className="mt-0.5 text-base leading-relaxed text-suave">
-        {obtenerCategoria(aviso.categoria).nombre} {distanciaAproximada(aviso.distanciaM)} · {aviso.zonaNombre} ·{" "}
+        {obtenerCategoria(aviso.categoria).nombre}
+        {margen ? "" : ` ${distanciaAproximada(aviso.distanciaM)}`} · {aviso.zonaNombre} ·{" "}
         {tiempoRelativo(aviso.creadoEn)}
       </p>
+      {/* Con un margen amplio, «a 60 m» sería falso (ADR-158). */}
+      {margen ? (
+        <p className="mt-1 text-base leading-relaxed text-ambar">La ubicación de {aviso.contactoNombre} {margen}.</p>
+      ) : null}
       {aviso.descripcion ? <p className="mt-1 text-base leading-relaxed text-tenue">{aviso.descripcion}</p> : null}
     </>
   );
@@ -187,6 +195,9 @@ function FichaContacto({
   const ahora = Date.now();
   const soloTelefono = !puedeTenerUbicacion(contacto);
   const estado = estadoDeContacto(contacto, ahora);
+  const codigo = accionDeCodigo(contacto, ahora);
+  /** Solo cuando hay un punto suyo en el mapa: sin punto no hay margen que decir. */
+  const margen = estado === "sin_compartir" ? null : fraseDeMargen(contacto.precisionM);
   const cercano = estado === "en_linea" ? reporteMasCercano(contacto, reportes, ahora) : null;
   const enRiesgo = cercano !== null && cercano.distanciaM <= contacto.radioAvisoM;
 
@@ -246,26 +257,31 @@ function FichaContacto({
         <p className="mt-2.5 font-mono text-xs text-suave">{contacto.telefono}</p>
       ) : null}
 
+      {margen ? (
+        <p className="mt-2.5 text-base leading-relaxed text-ambar">Ubicación aproximada: {margen}.</p>
+      ) : null}
+
       {soloTelefono ? (
-        <div className="mt-2.5 space-y-2">
-          <p className="text-base leading-relaxed text-suave">{TEXTO_SOLO_TELEFONO}</p>
-          <Boton variante="secundario" className="w-full" onClick={onEnviarCodigo}>
-            Enviarle un código
-          </Boton>
-        </div>
+        <p className="mt-2.5 text-base leading-relaxed text-suave">{TEXTO_SOLO_TELEFONO}</p>
+      ) : null}
+      {codigo ? (
+        <Boton variante="secundario" className="mt-2 w-full" onClick={onEnviarCodigo}>
+          {{ primero: "Enviarle un código", ver: "Ver el código", otro: "Enviarle otro código" }[codigo]}
+        </Boton>
       ) : null}
 
       {enRiesgo && cercano ? (
         <div className="mt-3 rounded-xl border border-alerta/40 bg-alerta/10 p-3">
           <p className="text-base font-medium text-texto">
-            {obtenerCategoria(cercano.reporte.categoria).nombre} {distanciaAproximada(cercano.distanciaM)}
+            {obtenerCategoria(cercano.reporte.categoria).nombre}
+            {margen ? " cerca de su punto aproximado" : ` ${distanciaAproximada(cercano.distanciaM)}`}
           </p>
           <p className="mt-0.5 text-base leading-relaxed text-suave">
             {cercano.reporte.descripcion || "Sin descripción"} ·{" "}
             {tiempoRelativo(cercano.reporte.creadoEn, ahora)}
           </p>
         </div>
-      ) : estado === "en_linea" && cercano ? (
+      ) : estado === "en_linea" && cercano && !margen ? (
         <p className="mt-2 text-base leading-relaxed text-tenue">
           Sin novedades cerca. Lo más próximo está {distanciaAproximada(cercano.distanciaM)}.
         </p>

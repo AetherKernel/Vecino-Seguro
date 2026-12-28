@@ -33,6 +33,7 @@ import {
   type EstadoDeEnvio,
 } from "@/lib/circulo-compartir";
 import { validarTelefono, type ContactoCirculo } from "@/lib/circulo";
+import { accionDeCodigo } from "@/lib/circulo-invitacion";
 import { llevarA } from "@/lib/foco-aviso";
 import { consultarCanal } from "@/lib/circulo-transporte";
 import { TEXTO_UBICACION_CIRCULO } from "@/lib/textos-consentimiento";
@@ -75,11 +76,12 @@ function MostrarCodigo({
   para,
   onCerrar,
 }: {
-  /** Contacto guardado solo con su teléfono al que se le envía el código. */
+  /** Contacto del círculo que recibe el código: el primero, otro nuevo o el que ya tiene (ADR-157). */
   para: ContactoCirculo | null;
   onCerrar: () => void;
 }) {
-  const { crearInvitacion, contactos } = useCirculo();
+  const { crearInvitacion, codigoVigente, contactos } = useCirculo();
+  const [accion] = useState(() => (para ? accionDeCodigo(para, Date.now()) : null));
   const [nombre, setNombre] = useState(para?.nombre ?? "");
   /** La invitación que se generó, para saber cuándo la aceptan (V1-040). */
   const [vinculoCreado, setVinculoCreado] = useState<string | null>(null);
@@ -101,6 +103,28 @@ function MostrarCodigo({
     return () => {
       vigente = false;
     };
+  }, []);
+
+  const mostrar = async (nuevoEnlace: string, vinculoId: string) => {
+    setVinculoCreado(vinculoId);
+    setEnlace(nuevoEnlace);
+    setQr(
+      await QRCode.toDataURL(nuevoEnlace, {
+        errorCorrectionLevel: "M",
+        margin: 2,
+        width: 480,
+        color: { dark: "#0a0c0f", light: "#ffffff" },
+      }),
+    );
+  };
+
+  // «Ver el código»: se enseña el mismo, sin generar otro.
+  useEffect(() => {
+    if (accion !== "ver" || !para) return;
+    const vigente = codigoVigente(para.id);
+    if (vigente) void mostrar(vigente.enlace, vigente.vinculoId);
+    // Solo al abrir: la tarjeta se monta de nuevo si cambia el contacto o su vínculo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const generar = async () => {
@@ -125,18 +149,8 @@ function MostrarCodigo({
         setError("No pudimos registrar el código. Revisa tu conexión e intenta de nuevo.");
         return;
       }
-      const nuevoEnlace = creada.enlace;
       setSinCanal(creada.canal === "no_disponible");
-      setVinculoCreado(creada.vinculoId);
-      setEnlace(nuevoEnlace);
-      setQr(
-        await QRCode.toDataURL(nuevoEnlace, {
-          errorCorrectionLevel: "M",
-          margin: 2,
-          width: 480,
-          color: { dark: "#0a0c0f", light: "#ffffff" },
-        }),
-      );
+      await mostrar(creada.enlace, creada.vinculoId);
     } finally {
       setOcupado(false);
     }
@@ -193,8 +207,11 @@ function MostrarCodigo({
               </Aviso>
             </div>
           ) : null}
-          <p className="text-base font-medium text-texto">¿A quién quieres cuidar?</p>
+          <p className="text-base font-medium text-texto">
+            {accion === "otro" ? `Otro código para ${para?.nombre}` : "¿A quién quieres cuidar?"}
+          </p>
           <p className="text-base leading-relaxed text-suave">
+            {accion === "otro" ? "El código anterior deja de servir. " : null}
             Genera un código y muéstraselo (o mándale el enlace). Cuando lo acepte, esa
             persona decide por cuánto tiempo te comparte su ubicación.
           </p>
@@ -250,7 +267,7 @@ function MostrarCodigo({
           ) : null}
           <p className="text-center text-base leading-relaxed text-tenue">
             La clave del cifrado viaja dentro del código, nunca por nuestro servidor.
-            Sirve durante 24 horas. Quien lo acepte elige por cuánto tiempo comparte — y puede
+            Sirve durante 24 horas desde que se generó. Quien lo acepte elige por cuánto tiempo comparte — y puede
             cortar cuando quiera.
           </p>
           {sinCanal ? (
@@ -579,10 +596,9 @@ export function VincularCirculo({
   const seccion = useRef<HTMLElement>(null);
 
   // El botón está más abajo, en la ficha: se sube hasta el código.
-  const idPara = para?.id;
   useEffect(() => {
-    if (idPara !== undefined && seccion.current) llevarA(seccion.current);
-  }, [idPara]);
+    if (para !== null && seccion.current) llevarA(seccion.current);
+  }, [para]);
 
   // Si la persona llego con un enlace de invitacion (#v=...), se abre el consentimiento
   // directo: es el gesto de "el otro lo lee" hecho por WhatsApp en vez de camara.
@@ -634,6 +650,7 @@ export function VincularCirculo({
     puntoVigente(ubicacion, Date.now()),
     sinEnviarDesde,
     Date.now(),
+    ubicacion.permitida,
   );
   const envioDe = (o: OtorgamientoCirculo) => estadoDeEnvio(envios[o.vinculoId], o.otorgadoEn, Date.now());
   /** Los alias que están en ese estado, o "" si no hay ninguno. */
@@ -713,7 +730,7 @@ export function VincularCirculo({
 
       {para || vista === "mostrar" ? (
         <MostrarCodigo
-          key={para?.id ?? "nuevo"}
+          key={para ? `${para.id}:${para.vinculoId ?? ""}` : "nuevo"}
           para={para}
           onCerrar={() => {
             setVista("cerrado");
@@ -759,6 +776,13 @@ export function VincularCirculo({
           <Boton onClick={solicitar} className="mt-2 w-full">
             Permitir la ubicación
           </Boton>
+        </div>
+      ) : null}
+      {activos.length > 0 && compartir === "buscando" ? (
+        <div role="status">
+          <Aviso tono="info" icono="ubicacion">
+            Buscando tu ubicación. Todavía no se envía nada; puede tardar unos segundos.
+          </Aviso>
         </div>
       ) : null}
       {activos.length > 0 && compartir === "bloqueada" ? (

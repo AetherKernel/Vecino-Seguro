@@ -7,6 +7,8 @@ import { BotonReintento } from "@/components/ui/BotonReintento";
 import { CampoLista } from "@/components/ui/Campo";
 import { EtiquetaSimulado, Tarjeta } from "@/components/ui/primitivos";
 import { CONFIG } from "@/lib/config";
+import { fraseDeMargen } from "@/lib/margen-ubicacion";
+import { respuestaDelGps } from "@/lib/pedido-de-zona";
 import { guardarZonaElegida, leerZonaElegida } from "@/lib/zona-elegida";
 import { frasesDelResumen, resumirZona } from "@/lib/zona-resumen";
 import { describirZona, listaDistritos } from "@/lib/zonas";
@@ -21,10 +23,14 @@ import { describirZona, listaDistritos } from "@/lib/zonas";
  */
 export function MiZona() {
   const { reportes, cargando, sinLista, recargarReportes } = useApp();
-  const { coordenada, estado, solicitar } = useUbicacion();
+  const { coordenada, precisionM, sinLecturaDesde, estado, solicitar } = useUbicacion();
   const [distrito, setDistrito] = useState<string | null>(null);
   const [cambiando, setCambiando] = useState(false);
   const [quiereGps, setQuiereGps] = useState(false);
+  /** En qué terminó el pedido al GPS, cuando no dio un distrito. */
+  const [sinDistrito, setSinDistrito] = useState<"denegada" | "error" | "fuera" | null>(null);
+  /** El distrito salió de un punto con este margen (ADR-158). */
+  const [margenDelDistrito, setMargenDelDistrito] = useState<string | null>(null);
   const [listo, setListo] = useState(false);
   /** Solo se funde el resumen que llega después que la pantalla. «Reintentar» nunca. */
   const [esperaba] = useState(cargando);
@@ -60,15 +66,26 @@ export function MiZona() {
 
   // Tras tocar "Usar mi ubicación": cuando llega la coordenada, se toma su distrito.
   const zonaDelGps = coordenada ? describirZona(coordenada) : null;
+  // El pedido se apaga al responder, bien o mal: una lectura que llegue después no cambia nada (V2-117).
   useEffect(() => {
-    if (!quiereGps || !zonaDelGps) return;
+    const respuesta = quiereGps ? respuestaDelGps(estado, zonaDelGps, sinLecturaDesde) : null;
+    if (!respuesta) return;
     setQuiereGps(false);
-    if (zonaDelGps.distrito) {
-      guardarZonaElegida(zonaDelGps.distrito);
-      setDistrito(zonaDelGps.distrito);
-      setCambiando(false);
+    if ("sinDistrito" in respuesta) {
+      setSinDistrito(respuesta.sinDistrito);
+      return;
     }
-  }, [quiereGps, zonaDelGps]);
+    guardarZonaElegida(respuesta.distrito);
+    setDistrito(respuesta.distrito);
+    setMargenDelDistrito(fraseDeMargen(precisionM));
+    setCambiando(false);
+  }, [quiereGps, estado, zonaDelGps, sinLecturaDesde, precisionM]);
+
+  /** La persona decide por su cuenta: se deja de esperar al GPS. */
+  const dejarElGps = () => {
+    setQuiereGps(false);
+    setSinDistrito(null);
+  };
 
   const resumen = useMemo(
     // `ahora` se fija al calcular: la tarjeta se actualiza cuando cambian los avisos.
@@ -80,8 +97,6 @@ export function MiZona() {
   if (!listo) return <Tarjeta como="div" relleno="ninguno" className="min-h-56" aria-hidden />;
 
   const elegir = distrito === null || cambiando;
-  const fueraDeLima = quiereGps && zonaDelGps !== null && zonaDelGps.distrito === null;
-
   if (elegir) {
     return (
       <Tarjeta como="div" className="space-y-3">
@@ -98,6 +113,8 @@ export function MiZona() {
           onChange={(e) => {
             const valor = e.target.value;
             if (!valor) return;
+            dejarElGps();
+            setMargenDelDistrito(null);
             guardarZonaElegida(valor);
             setDistrito(valor);
             setCambiando(false);
@@ -113,6 +130,7 @@ export function MiZona() {
         <button
           type="button"
           onClick={() => {
+            setSinDistrito(null);
             setQuiereGps(true);
             solicitar();
           }}
@@ -121,18 +139,18 @@ export function MiZona() {
         >
           {estado === "buscando" && quiereGps ? "Buscando tu ubicación…" : "Usar mi ubicación"}
         </button>
-        {estado === "denegada" && quiereGps ? (
+        {sinDistrito === "denegada" ? (
           <p className="text-base leading-relaxed text-tenue">
             Tu navegador no nos dejó usar la ubicación. Elige tu distrito de la lista.
           </p>
         ) : null}
-        {(estado === "error" && quiereGps) || estado === "no_soportada" ? (
+        {sinDistrito === "error" || estado === "no_soportada" ? (
           <p role="status" className="text-base leading-relaxed text-tenue">
-            {estado === "error" ? "No pudimos saber dónde estás." : "Este navegador no puede dar tu ubicación."}{" "}
+            {sinDistrito === "error" ? "No pudimos saber dónde estás." : "Este navegador no puede dar tu ubicación."}{" "}
             Elige tu distrito de la lista.
           </p>
         ) : null}
-        {fueraDeLima ? (
+        {sinDistrito === "fuera" ? (
           <p className="text-base leading-relaxed text-tenue">
             Todavía no cubrimos tu ciudad. {CONFIG.haySismos ? "Los sismos y los" : "Los"} teléfonos de
             emergencia sí funcionan.
@@ -141,7 +159,10 @@ export function MiZona() {
         {distrito !== null ? (
           <button
             type="button"
-            onClick={() => setCambiando(false)}
+            onClick={() => {
+              dejarElGps();
+              setCambiando(false);
+            }}
             className="toque w-full text-xs text-tenue underline"
           >
             Cancelar
@@ -210,7 +231,9 @@ export function MiZona() {
       ) : null}
 
       <p className="text-base leading-relaxed text-tenue">
-        Mostramos tu distrito. No sabemos en qué cuadra estás.
+        {margenDelDistrito
+          ? `Tomamos el distrito de una ubicación aproximada: ${margenDelDistrito}. Si no es el tuyo, cámbialo arriba.`
+          : "Mostramos tu distrito. No sabemos en qué cuadra estás."}
       </p>
 
       {CONFIG.datosDemo ? (

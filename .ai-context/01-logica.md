@@ -1,6 +1,6 @@
 # 01 · Lógica
 
-> Actualizado: 2026-12-27. Las reglas con su código y sus tests están en el índice
+> Actualizado: 2026-12-28. Las reglas con su código y sus tests están en el índice
 > [docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md) y las reglas de producto vigentes en [CLAUDE.md](../CLAUDE.md).
 > Esta pestaña guarda solo las invariantes que ningún archivo concentra.
 
@@ -32,6 +32,12 @@
 - «Tus reportes» solo se cuenta si la lista se leyó para la cuenta que mira (`estadoDeMisReportes`, `src/lib/mis-reportes.ts`): mientras carga o si falla, Cuenta muestra «—», y si falta la lista pero hay algo recién publicado, dice que faltan los demás. Al cambiar de cuenta sin recargar, los avisos siguen a la vista pero ninguno sale como propio (V2-090). La foto de un aviso propio se conserva en memoria mientras la app está abierta: el servidor no la devuelve (V2-091).
 - Un código del Círculo con una clave que no mide 16 bytes se rechaza al leerlo (`esClaveDeCirculo`): con ella no saldría ninguna posición.
 - Solo tienen ubicación los contactos vinculados y los de demostración (`puedeTenerUbicacion`, ADR-156). Uno agregado a mano ofrece enviarle un código, que lo convierte en vinculado; el punto inventado que hubiera guardado se quita al leer (`sinPuntoInventado`). Los avisos de demostración no mandan notificaciones.
+- A un contacto que ya está se le puede ver el código vigente o enviar otro sin duplicarlo (`accionDeCodigo`, `registrarCodigoNuevo`, ADR-157); el vínculo anterior se revoca al quedar registrado el nuevo.
+- Con un margen de más de 500 m no se afirma la distancia a una persona: se dice «puede fallar por unos X» (`fraseDeMargen`, ADR-158). Hospitales dice antes de las distancias el margen y si el punto es el último conocido.
+- «Usar mi ubicación» de Inicio se cierra con la primera respuesta del GPS, con un fallo o al elegir de la lista (`respuestaDelGps`): una lectura tardía no cambia el distrito.
+- «Atrás» en el paso 2 de Reportar vuelve al paso 1 con lo escrito (`src/lib/atras-reporte.ts`, ADR-159).
+- Con el permiso ya dado y sin lectura todavía, el Círculo dice que busca, no que falta permitir (`permitida`, `estadoDeCompartir`).
+- El mensaje final del borrado distingue «Borrar mi cuenta» de «Borrar solo lo de este teléfono» (`textoBorradoListo`).
 - Los pasos para permitir la ubicación dependen del aparato (`pasosParaActivarUbicacion`): la app instalada no tiene barra de direcciones.
 - «Borrar mis datos» no crea alias ni clave nuevos mientras esa pantalla está abierta (`debeCrearIdentidad`).
 - Lo simulado se etiqueta dentro del producto.
