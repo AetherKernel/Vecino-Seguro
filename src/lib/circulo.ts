@@ -58,6 +58,8 @@ export interface ContactoCirculo {
   dejoDeCompartir?: boolean;
   /** Hasta cuando se puede aceptar la invitacion que se le envio (ADR-107). */
   invitacionExpiraEn?: number;
+  /** Margen en metros del último punto que envió, tal como lo dio su teléfono (ADR-159). */
+  precisionM?: number | null;
   /** Hasta cuando comparte, segun su ultimo sobre. null = hasta que lo detenga. */
   comparteHasta?: number | null;
 }
@@ -105,6 +107,7 @@ export function aplicarLectura(
     compartiendo: true,
     dejoDeCompartir: false,
     coordenada: posicion.coordenada,
+    precisionM: Number.isFinite(posicion.precisionM) ? posicion.precisionM : null,
     actualizadoEn: posicion.timestamp,
     alias: posicion.alias || contacto.alias,
     comparteHasta: posicion.expiraEn,
@@ -145,6 +148,8 @@ export interface AvisoCercania {
   reporteId: string;
   categoria: IdCategoria;
   distanciaM: number;
+  /** Margen del punto de la persona: con uno amplio la distancia no se afirma. */
+  precisionM?: number | null;
   zonaNombre: string;
   descripcion: string;
   creadoEn: number;
@@ -210,6 +215,7 @@ export function evaluarAvisos(
         reporteId: reporte.id,
         categoria: reporte.categoria,
         distanciaM: Math.round(distancia),
+        precisionM: contacto.precisionM ?? null,
         zonaNombre: reporte.zonaNombre,
         descripcion: reporte.descripcion,
         creadoEn: reporte.creadoEn,

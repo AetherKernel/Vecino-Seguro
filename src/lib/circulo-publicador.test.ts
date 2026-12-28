@@ -70,7 +70,7 @@ function compartiendo() {
         precisionM: 10,
         estado: "lista",
         actualizadoEn: Date.now(),
-        sinLecturaDesde: null,
+        sinLecturaDesde: null, permitida: true,
       };
       await publicador.alLeer();
     },

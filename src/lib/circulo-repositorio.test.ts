@@ -275,8 +275,8 @@ describe("contactos borrados desde otra ventana", () => {
     // Lectura en camino y latido de demo; avisados; y la invitación que esperaba al canal.
     expect(proveedor.match(/if \(contactosBorrados\(dueno\)\) return \[\];/g)).toHaveLength(2);
     expect(proveedor).toContain("contactos.length === 0 || contactosBorrados(dueno)) {");
-    expect(proveedor).toContain("contactosRef.current.map((c) => (c.id === anterior.id ? contacto : c))");
-    expect(proveedor).toContain(": [...contactosRef.current, contacto],");
+    // La invitación lee la lista de ese momento, no la de antes de esperar al canal.
+    expect(proveedor).toContain("contactos: () => contactosRef.current,");
   });
 });
 

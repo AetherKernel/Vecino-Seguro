@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { LIMITES_ANTISYBIL } from "@/lib/antisybil";
+import { alVolverAtras, crearAtrasDeReporte, type AtrasDeReporte } from "@/lib/atras-reporte";
 import * as m from "motion/react-m";
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -30,7 +31,7 @@ import {
   suscribirBorrador,
   type BorradorReporte,
 } from "@/lib/borrador-reporte";
-import { CATEGORIAS, esIdCategoria, obtenerCategoria, tinte } from "@/lib/categorias";
+import { CATEGORIAS, esIdCategoria, obtenerCategoria, textoAlElegirCategoria, tinte } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import { irAlPaso, TEXTO_ETAPA, type EtapaFlujo, type ResultadoFlujo } from "@/lib/flujo-reporte";
 import { formatearCoordenada } from "@/lib/geo";
@@ -215,6 +216,34 @@ export function FlujoReporte() {
     void pedirUbicacion();
   };
 
+  // «Atrás» del teléfono en el paso 2 vuelve al paso 1 sin perder el texto ni la foto (ADR-160).
+  const atras = useRef<AtrasDeReporte | null>(null);
+  const alNavegar = useRef<(hacia: "atras" | "adelante") => void>(() => {});
+  useEffect(() => {
+    alNavegar.current = (hacia) => {
+      if (hacia === "adelante") {
+        if (paso === "categoria" && categoria) setPaso("detalle");
+        return;
+      }
+      const que = alVolverAtras(paso, resultado?.ok === true);
+      if (que === "al_paso_1") setPaso("categoria");
+      else if (que === "empezar_de_nuevo") reiniciar();
+      else if (que === "quedarse") atras.current?.entrar();
+    };
+  });
+  useEffect(() => {
+    atras.current = crearAtrasDeReporte(window, (hacia) => alNavegar.current(hacia));
+    return () => atras.current?.soltar();
+  }, []);
+  const pasoAnterior = useRef(paso);
+  useEffect(() => {
+    const antes = pasoAnterior.current;
+    pasoAnterior.current = paso;
+    if (paso === "categoria" && antes !== "categoria") atras.current?.salir();
+    if (paso !== "detalle") return;
+    return atras.current?.entrar();
+  }, [paso]);
+
   // Al cambiar de paso el contenido anterior desaparece: el foco pasa al paso nuevo para que
   // el teclado y el lector de pantalla no vuelvan al inicio de la página (V1-028).
   const primerPaso = useRef(true);
@@ -339,12 +368,8 @@ export function FlujoReporte() {
             style={{ borderRadius: radio }}
             type="button"
             onClick={() => {
-              // Si lo escrito venia de un chip de la categoria anterior, se limpia: si no,
-              // "Robo en curso" acabaria publicado como descripcion de un poste sin luz.
-              // Lo que la persona escribio a mano se respeta.
-              const eraDeUnChip =
-                categoria !== null && obtenerCategoria(categoria).sugerencias.includes(descripcion);
-              anotar({ categoria: c.id, ...(eraDeUnChip ? { descripcion: "" } : {}) });
+              const queda = textoAlElegirCategoria(categoria, c.id, descripcion);
+              anotar({ categoria: c.id, ...(queda === descripcion ? {} : { descripcion: queda }) });
               setPaso("detalle");
             }}
             className="tarjeta flex w-full flex-wrap items-start gap-3.5 p-4 text-left transition motion-safe:active:scale-[0.99]"

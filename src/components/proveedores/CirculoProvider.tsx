@@ -30,7 +30,6 @@ import {
   evaluarAvisos,
   hayQuienComparte,
   perdioFrescura,
-  puedeTenerUbicacion,
   type AvisoCercania,
   type ContactoCirculo,
 } from "@/lib/circulo";
@@ -41,6 +40,12 @@ import {
   generarClave,
   generarVinculoId,
 } from "@/lib/circulo-cifrado";
+import {
+  aplicarCambiosDeVinculos,
+  invitacionPendiente,
+  registrarCodigoNuevo,
+  type DatosDeInvitado,
+} from "@/lib/circulo-invitacion";
 import {
   BASES_DEMO,
   DUENO_SIN_LOGIN,
@@ -73,6 +78,7 @@ import {
   semillaDeTexto,
 } from "@/lib/circulo-simulacion";
 import { distanciaAproximada } from "@/lib/mapa/orden";
+import { fraseDeMargen } from "@/lib/margen-ubicacion";
 import { INTERVALO_OCULTO_MS, sondearALaVista } from "@/lib/sondeo";
 import {
   anotarEnvio,
@@ -123,14 +129,8 @@ export type { PermisoNotificacion };
 /** "vencida": paso el plazo del codigo. "cortada": ya se habia dejado de compartir con el. */
 export type ResultadoAceptar = "ok" | "vencida" | "cortada";
 
-export interface NuevoContacto {
-  nombre: string;
-  telefono: string;
-  relacion: string;
-  radioAvisoM: number;
-  /** Solo al crear una invitacion: el contacto guardado con su telefono que pasa a vincularse. */
-  reemplazaId?: string;
-}
+/** `reemplazaId` solo cuenta al crear una invitación: el contacto que la recibe (ADR-158). */
+export type NuevoContacto = DatosDeInvitado;
 
 type ContactosSinCuenta = "por_responder" | "ajenos" | null;
 
@@ -184,6 +184,8 @@ interface EstadoCirculo {
   ) => Promise<
     { canal: "ok" | "no_disponible"; enlace: string; vinculoId: string } | { canal: "fallo" }
   >;
+  /** El enlace que ya se generó para alguien que todavía no lo acepta; null si no sirve (ADR-158). */
+  codigoVigente: (contactoId: string) => { enlace: string; vinculoId: string } | null;
   /** Acepta una invitacion leida de un QR o enlace: desde ahora TU compartes con esa persona. */
   aceptarInvitacion: (invitacion: InvitacionCirculo, duracionId: string) => ResultadoAceptar;
   /**
@@ -451,7 +453,8 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
             },
             ahora,
           );
-          if (cambio) cambios.set(contacto.id, cambio);
+          // Por vínculo: si mientras tanto recibió un código nuevo, esta lectura ya no es suya.
+          if (cambio && contacto.vinculoId) cambios.set(contacto.vinculoId, cambio);
         }),
       );
 
@@ -459,9 +462,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       setContactos((previos) => {
         // Otra ventana los borro mientras esta lectura venia en camino: no se devuelven.
         if (contactosBorrados(dueno)) return [];
-        const siguientes = previos.map((c) =>
-          cambios.has(c.id) ? { ...c, ...cambios.get(c.id) } : c,
-        );
+        const siguientes = aplicarCambiosDeVinculos(previos, cambios);
         guardarContactos(dueno, siguientes);
         return siguientes;
       });
@@ -584,7 +585,9 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     for (const aviso of avisosParaElTelefono(nuevos, contactos)) {
       const categoria = obtenerCategoria(aviso.categoria);
       void mostrarNotificacion(`Reporte cerca de ${aviso.contactoNombre}`, {
-        body: `${categoria.nombre} ${distanciaAproximada(aviso.distanciaM)} · ${aviso.zonaNombre}`,
+        body: fraseDeMargen(aviso.precisionM)
+          ? `${categoria.nombre} · ${aviso.zonaNombre}. Su ubicación ${fraseDeMargen(aviso.precisionM)}.`
+          : `${categoria.nombre} ${distanciaAproximada(aviso.distanciaM)} · ${aviso.zonaNombre}`,
         icon: "/icono-192.png",
         // Reemplaza la notificacion anterior del mismo contacto en vez de apilarlas.
         tag: `circulo-${aviso.contactoId}`,
@@ -758,37 +761,20 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
         expiraEn: plazoDeInvitacion(Date.now()),
       };
 
-      // Quien observa registra el plazo: sin eso el canal no admite la primera escritura.
-      const canal = await registrarInvitacion(invitacion.id, invitacion.expiraEn);
-      if (canal === "fallo" || canal === "sin_vinculo") return { canal: "fallo" };
-      // Mientras respondia entro otra cuenta: el contacto no es suyo.
-      if (dueno === null || duenoRef.current !== dueno) return { canal: "fallo" };
-
-      // Si el codigo es para alguien que ya estaba solo con su telefono, pasa a ser ese mismo contacto.
-      const anterior = contactosRef.current.find(
-        (c) => c.id === datos.reemplazaId && !puedeTenerUbicacion(c),
-      );
-      const contacto: ContactoCirculo = {
-        id: anterior?.id ?? `v-${invitacion.id}`,
-        nombre: datos.nombre.trim() || "Sin nombre",
-        telefono: datos.telefono.trim(),
-        relacion: datos.relacion.trim() || anterior?.relacion || "Contacto",
-        alias: "esperando aceptación",
-        compartiendo: false,
-        coordenada: null,
-        actualizadoEn: 0,
-        radioAvisoM: datos.radioAvisoM || anterior?.radioAvisoM || RADIO_AVISO_POR_DEFECTO_M,
-        origen: "vinculo",
-        vinculoId: invitacion.id,
-        clave: invitacion.k,
-        invitacionExpiraEn: invitacion.expiraEn,
-      };
-      // Del ref: mientras respondia el canal, otra ventana pudo borrar la lista.
-      persistir(
-        anterior
-          ? contactosRef.current.map((c) => (c.id === anterior.id ? contacto : c))
-          : [...contactosRef.current, contacto],
-      );
+      const canal = await registrarCodigoNuevo({
+        datos,
+        invitacion,
+        // Del ref: mientras respondia el canal, otra ventana pudo borrar la lista.
+        contactos: () => contactosRef.current,
+        ahora: Date.now,
+        // Quien observa registra el plazo: sin eso el canal no admite la primera escritura.
+        registrar: () => registrarInvitacion(invitacion.id, invitacion.expiraEn),
+        sigueLaCuenta: () => dueno !== null && duenoRef.current === dueno,
+        guardar: persistir,
+        // El mismo token con el que escribe quien acepta sale de la clave: el enlace viejo ya no publica.
+        darDeBaja: (vinculoId, clave) => void revocarSobre(vinculoId, clave),
+      });
+      if (canal === "fallo") return { canal };
 
       return {
         canal,
@@ -797,6 +783,19 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       };
     },
     [dueno, identidad, persistir],
+  );
+
+  const codigoVigente = useCallback<EstadoCirculo["codigoVigente"]>(
+    (contactoId) => {
+      const contacto = contactosRef.current.find((c) => c.id === contactoId);
+      const invitacion = contacto
+        ? invitacionPendiente(contacto, identidad?.seudonimo ?? "vecino", Date.now())
+        : null;
+      return invitacion
+        ? { enlace: enlaceDeInvitacion(window.location.origin, invitacion), vinculoId: invitacion.id }
+        : null;
+    },
+    [identidad],
   );
 
   const aceptarInvitacion = useCallback<EstadoCirculo["aceptarInvitacion"]>(
@@ -881,6 +880,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       reiniciarCirculo,
       vaciarCirculo,
       crearInvitacion,
+      codigoVigente,
       aceptarInvitacion,
       revocarOtorgamiento,
       revocarTodo,
@@ -894,6 +894,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       contactos,
       cortesPendientes,
       crearInvitacion,
+      codigoVigente,
       descartarAviso,
       eliminarContacto,
       envios,

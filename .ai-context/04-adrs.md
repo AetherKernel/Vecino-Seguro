@@ -175,3 +175,15 @@ Leer se cuenta por persona y no por dirección de internet; avisos y sismos sale
 
 ## ADR-156
 Un contacto guardado solo con su teléfono no tiene ubicación, y una posición inventada no suena en el teléfono (propuesta).
+
+## ADR-157
+Al reintentar un envío sin respuesta, la app recibe el aviso que ya se publicó y no crea otro (propuesta).
+
+## ADR-158
+Enviar otro código del Círculo usa el mismo contacto y anula el enlace anterior (propuesta).
+
+## ADR-159
+Con una ubicación imprecisa se dice el margen y no se afirma la distancia a una persona (propuesta).
+
+## ADR-160
+«Atrás» en el paso 2 de Reportar vuelve al paso 1 sin perder lo escrito (propuesta).

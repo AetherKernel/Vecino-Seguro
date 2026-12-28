@@ -66,9 +66,9 @@ export function BorrarCuenta({
               borrarTodo: (conservar) => borrarDatosLocales(undefined, conservar),
               olvidarMemoria: () => obtenerAdaptadorDeRegistro().olvidarMemoria?.(),
             }),
-          cerrarSesion: cuenta ? () => cerrarSesion({ redirectTo: "/borrar-cuenta?listo=1" }) : null,
+          cerrarSesion: cuenta ? () => cerrarSesion({ redirectTo: "/borrar-cuenta?listo=cuenta" }) : null,
           // Recarga completa: así ninguna pantalla vuelve a escribir lo recién borrado.
-          irAListo: () => window.location.assign("/borrar-cuenta?listo=1"),
+          irAListo: () => window.location.assign("/borrar-cuenta?listo=cuenta"),
         });
         if (fin === "listo") return;
         problema =

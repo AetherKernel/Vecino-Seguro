@@ -69,6 +69,12 @@ export async function crearReporte(
 ): Promise<ResultadoFlujo> {
   const ahora = deps.ahora();
   const coordenada = truncarCoordenada(solicitud.coordenada);
+  const aviso = {
+    categoria: solicitud.categoria,
+    descripcion: solicitud.descripcion.trim(),
+    coordenada,
+    zonaNombreManual: solicitud.zonaNombreManual?.trim() || null,
+  };
 
   // 1. Revisar los limites ANTES de subir nada. El registro vuelve a revisarlos con lo
   // que sabe de toda la red y tiene la ultima palabra.
@@ -82,7 +88,8 @@ export async function crearReporte(
     reportesPrevios: solicitud.reportesPrevios.map((r) => aEvaluable(r, solicitud.identidad)),
   });
 
-  if (!evaluacion.permitido) {
+  // Un envio que quedo sin respuesta pudo publicarse y estar ya en esa lista: lo decide el servidor (ADR-157).
+  if (!evaluacion.permitido && !deps.registro.esReintento?.(aviso, solicitud.identidad)) {
     return {
       ok: false,
       codigo: evaluacion.codigo === "ok" ? "error" : evaluacion.codigo,
@@ -103,10 +110,7 @@ export async function crearReporte(
     onEtapa("guardando");
     const resultado = await deps.registro.publicarReporte(
       {
-        categoria: solicitud.categoria,
-        descripcion: solicitud.descripcion.trim(),
-        coordenada,
-        zonaNombreManual: solicitud.zonaNombreManual?.trim() || null,
+        ...aviso,
         evidencia: evidencia ? { cid: evidencia.cid, bytes: evidencia.bytes } : null,
         miniatura: evidencia?.miniatura ?? null,
       },

@@ -7,6 +7,7 @@ import type {
 } from "../../../src/lib/api/contrato";
 import { aMicrogrados, desdeMicrogrados } from "../../../src/lib/geo";
 import type { IdCategoria } from "../../../src/lib/tipos";
+import { ReporteRepetido } from "../puertos";
 import type {
   DatosDeAutor,
   FilaReporte,
@@ -321,6 +322,10 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
 
     async insertarReporte(nuevo: NuevoReporte, ahora) {
       return transaccionConRegistro(async (db) => {
+        // Con el candado tomado: nadie puede guardarlo ni borrarlo entre esta lectura y el INSERT.
+        const publicado = await leerReporte(db, nuevo.id);
+        if (publicado) throw new ReporteRepetido(publicado);
+
         const sal = generarSal();
         const compromiso = calcularCompromiso(sal, nuevo.contentHash);
         const entrada = await anexar(db, "reporte", compromiso, ahora);

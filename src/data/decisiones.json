@@ -4787,6 +4787,173 @@
         "src/lib/circulo.test.ts"
       ],
       "requiere_validacion_humana": false
+    },
+    {
+      "id": "ADR-157",
+      "titulo": "Al reintentar un envío sin respuesta, la app recibe el aviso que ya se publicó y no crea otro",
+      "fecha": "2026-12-28",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "Con una conexión inestable, el servidor puede guardar el aviso y la respuesta no llegar al teléfono. La persona tocaba «Reintentar» y leía «Ya reportaste en esta zona hace poco. Puedes volver a reportar aquí en 15 min». El aviso estaba publicado, pero nada lo decía. El servidor no tenía cómo distinguir un reintento de un aviso nuevo.",
+      "opciones": [
+        {
+          "nombre": "Guardar el identificador del envío en una columna o tabla nueva",
+          "descartada_porque": "Pide una migración y otra regla de borrado. La clave primaria de los avisos ya impide que haya dos iguales."
+        },
+        {
+          "nombre": "Que el servidor compare el contenido con el último aviso de esa persona",
+          "descartada_porque": "Sin un identificador, dos avisos sin texto de la misma categoría se confunden y el segundo se perdería sin que nadie lo note."
+        },
+        {
+          "nombre": "Cambiar solo el mensaje por «puede que tu aviso ya se haya publicado»",
+          "descartada_porque": "Deja a la persona con la duda y la obliga a buscar su aviso en el Mapa."
+        },
+        {
+          "nombre": "Mandar el identificador en el cuerpo del aviso",
+          "descartada_porque": "El servidor rechaza los campos que no conoce: una app nueva con un servidor anterior no podría publicar. Una cabecera desconocida se ignora."
+        }
+      ],
+      "decision": "La app acompaña cada aviso con un identificador al azar en la cabecera `idempotency-key` y lo repite si reintenta. El servidor calcula el id del aviso con la persona de la sesión, ese identificador y lo que dice el aviso (categoría, texto, zona elegida a mano y foto). Si ese aviso ya existe, responde 200 con él, antes de revisar la espera de 15 minutos. Si dos envíos iguales llegan a la vez, se guarda uno y el otro recibe el mismo aviso. La app considera que es el mismo envío si es la misma cuenta, el aviso dice lo mismo, sale a 300 m o menos del anterior y no pasaron 15 minutos desde el último intento. El punto no entra en el id porque el GPS se mueve entre un intento y otro. En ese caso no aplica su propia revisión de los límites, porque su lista puede traer ya el aviso: decide el servidor. El identificador es opcional: sin él todo funciona como antes. No hace falta migración.",
+      "consecuencias": [
+        "El reintento gasta el cupo por minuto como cualquier envío, y un aviso distinto sigue esperando sus 15 minutos.",
+        "Con el identificador de otra persona sale otro id, así que no se puede saber si ese envío existe.",
+        "La app guarda el identificador solo en memoria: si se cierra o se recarga antes de reintentar, vuelve a salir el mensaje de los 15 minutos.",
+        "Si la persona cambia la categoría, el texto o la foto antes de reintentar, o se aleja más de 300 m, es un aviso distinto y se le aplican los límites.",
+        "Si el primer intento sí se guardó, el aviso queda con el punto de ese intento; si nunca llegó, se publica con el punto del reintento.",
+        "Si la persona borra el aviso desde otra pestaña u otro teléfono y luego toca «Reintentar», se publica de nuevo: evitarlo exige guardar rastro de lo borrado, y se prefirió que borrar no deje ninguno. En la misma pestaña no pasa, porque al salir de Reportar el aviso a medio enviar se olvida.",
+        "La foto se limpia y se reduce una sola vez, al elegirla, y su identificador sale de sus bytes: el reintento manda el mismo. Volver a elegirla puede dar otro.",
+        "La respuesta del reintento no dice a qué otros avisos confirmó; la app lo ve al volver a leer la lista."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: se deja de mandar la cabecera y el servidor vuelve a usar un id al azar; los avisos guardados no cambian.",
+      "criterios_rubrica": [
+        "tecnica",
+        "problema"
+      ],
+      "evidencia": [
+        "backend/src/reintento.test.ts",
+        "backend/src/db/postgres.test.ts",
+        "backend/src/http/envio.ts",
+        "backend/src/app.ts",
+        "src/lib/registro/api.ts",
+        "src/lib/registro/api.test.ts",
+        "src/lib/flujo-reporte.ts"
+      ],
+      "requiere_validacion_humana": false
+    },
+    {
+      "id": "ADR-158",
+      "titulo": "Enviar otro código reutiliza el contacto y da de baja el vínculo anterior",
+      "fecha": "2026-12-28",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "Si el código vencía, se perdía o la otra persona dejaba de compartir, el contacto quedaba sin salida y «Quiero ver a alguien» creaba otro igual (V2-132).",
+      "opciones": [
+        {
+          "nombre": "Generar siempre un código nuevo, también con uno vigente",
+          "descartada_porque": "El enlace que ya se envió dejaría de servir sin necesidad."
+        },
+        {
+          "nombre": "Ofrecerlo también con «Sin señal»",
+          "descartada_porque": "La persona puede seguir compartiendo con la app cerrada y se la cortaría por error."
+        },
+        {
+          "nombre": "Borrar el contacto y crear otro",
+          "descartada_porque": "Se perderían el nombre, el teléfono, la relación y el radio."
+        }
+      ],
+      "decision": "Con el código vigente y sin aceptar se vuelve a mostrar el mismo. Vencido, cortado o con su plazo acabado y el punto ya fuera del mapa, «Enviarle otro código» conserva el contacto. El vínculo anterior se revoca en el canal solo después de registrar el nuevo, y las lecturas se aplican por vínculo, no por contacto.",
+      "consecuencias": [
+        "Si falla el registro, el contacto queda como estaba.",
+        "La revocación es de mejor esfuerzo: si esa llamada falla, no se reintenta.",
+        "«Quitar del círculo» sigue borrando solo en el teléfono, sin revocar en el canal: esta decisión no lo cambia."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: quitar los botones y la revocación; no cambia el formato de nada guardado.",
+      "criterios_rubrica": [
+        "ux",
+        "problema"
+      ],
+      "evidencia": [
+        "src/lib/circulo-invitacion.ts",
+        "src/lib/circulo-invitacion.test.ts",
+        "src/components/proveedores/CirculoProvider.tsx",
+        "src/components/circulo/VincularCirculo.tsx"
+      ],
+      "requiere_validacion_humana": false
+    },
+    {
+      "id": "ADR-159",
+      "titulo": "Con una ubicación imprecisa se dice el margen y no se afirma la distancia a una persona",
+      "fecha": "2026-12-28",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "El sobre del Círculo ya traía el margen del punto, pero ninguna pantalla lo usaba: con ±5 km la familia veía «a 60 m» (V2-118). Hospitales e Inicio daban distancias sin decir que el punto era impreciso o viejo (V2-122).",
+      "opciones": [
+        {
+          "nombre": "Mostrar el margen junto a la distancia",
+          "descartada_porque": "«A 60 m» y «puede fallar por 5 km» se contradicen; el Mapa ya calla la distancia con margen amplio."
+        },
+        {
+          "nombre": "No avisar de reportes cercanos con margen amplio",
+          "descartada_porque": "Cambiaría cuándo suena un aviso, que es otra decisión."
+        }
+      ],
+      "decision": "Desde 500 m de margen (el umbral del Mapa) la tarjeta del contacto, sus avisos y la notificación dicen «puede fallar por unos X» sin distancia. Hospitales conserva las distancias y dice antes el margen y, si el GPS se cortó, que salen del último punto conocido. El consentimiento ya no promete una «ubicación exacta»: dice que se ve sin redondear, tan precisa como la dé el teléfono.",
+      "consecuencias": [
+        "El radio de los avisos se sigue midiendo desde el punto, aunque sea impreciso.",
+        "La política de privacidad y su resumen siguen diciendo «ubicación exacta» para distinguirla del redondeo de los avisos."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: quitar las frases.",
+      "criterios_rubrica": [
+        "ux",
+        "problema"
+      ],
+      "evidencia": [
+        "src/lib/margen-ubicacion.ts",
+        "src/components/circulo/PanelCirculo.tsx",
+        "src/components/emergencia/HospitalesCercanos.tsx",
+        "src/lib/circulo-compartir.ts",
+        "src/components/circulo/codigo-y-margen.test.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "José: revisar la frase que se lee antes de aceptar compartir («verá tu ubicación sin redondear, tan precisa como la dé tu teléfono»). La privacidad sigue diciendo «ubicación exacta»; no se tocó."
+    },
+    {
+      "id": "ADR-160",
+      "titulo": "«Atrás» en el paso 2 de Reportar vuelve al paso 1",
+      "fecha": "2026-12-28",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "Los pasos no entraban en el historial: «Atrás» salía de Reportar y el borrador se olvidaba (V2-120).",
+      "opciones": [
+        {
+          "nombre": "Guardar el borrador al salir de Reportar",
+          "descartada_porque": "El texto y la foto quedarían en el teléfono después de irse, que hoy no pasa."
+        },
+        {
+          "nombre": "Una ruta o un parámetro por paso",
+          "descartada_porque": "Cambiaría las direcciones de la app para un solo salto."
+        }
+      ],
+      "decision": "Al entrar al paso 2 se deja una entrada de historial sobre la misma dirección; «Atrás» la consume y vuelve al paso 1 con el texto y la foto. Volver con un botón retira la entrada.",
+      "consecuencias": [
+        "Desde el paso 2, salir de Reportar con «Atrás» toma un toque más.",
+        "Tras publicar, «Atrás» deja Reportar listo para un aviso nuevo."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: quitar la entrada de historial.",
+      "criterios_rubrica": [
+        "ux",
+        "problema"
+      ],
+      "evidencia": [
+        "src/lib/atras-reporte.ts",
+        "src/lib/atras-reporte.test.ts",
+        "src/components/reportar/FlujoReporte.tsx"
+      ],
+      "requiere_validacion_humana": false
     }
   ]
 }

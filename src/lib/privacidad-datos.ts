@@ -73,6 +73,21 @@ export function textoConfirmarBorradoTelefono(modoApi: boolean): string {
   }`;
 }
 
+/**
+ * El mensaje final (V2-126). «cuenta»: solo se llega si el borrado respondió que sí, así que con backend
+ * los avisos ya no están en el servidor. «telefono»: ahí no se tocó nada.
+ */
+export function textoBorradoListo(que: "cuenta" | "telefono", modoApi: boolean): string {
+  if (que === "cuenta") {
+    return modoApi
+      ? "Listo: borramos tus avisos y tus datos de nuestro servidor, y lo de este teléfono."
+      : "Listo: borramos tus reportes y tus datos de este teléfono.";
+  }
+  return `Listo: borramos solo lo de este teléfono.${
+    modoApi ? " Tus avisos del servidor siguen ahí: para borrarlos, entra con Google." : ""
+  }`;
+}
+
 /** Lo que «Borrar mi cuenta» no alcanza. Fuente: `datos-locales.ts`, `backend/migrations`. */
 export function loQueNoSeBorra(modoApi: boolean): readonly string[] {
   return [

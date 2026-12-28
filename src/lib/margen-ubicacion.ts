@@ -1,0 +1,19 @@
+import { MARGEN_AMPLIO_M } from "./mapa/encuadre";
+import { enCientos } from "./mapa/orden";
+
+/** La frase del Mapa, «puede fallar por unos 5 km»; null si el margen no es amplio. */
+export const fraseDeMargen = (precisionM: number | null | undefined): string | null =>
+  typeof precisionM === "number" && precisionM > MARGEN_AMPLIO_M
+    ? `puede fallar por unos ${enCientos(precisionM)}`
+    : null;
+
+/** Lo que hay que decir antes de dar distancias desde el punto de este teléfono (ADR-159). */
+export function avisosDelPunto(precisionM: number | null, sinLecturaDesde: number | null): string[] {
+  const margen = fraseDeMargen(precisionM);
+  return [
+    ...(sinLecturaDesde === null
+      ? []
+      : ["No tenemos tu ubicación de ahora: las distancias salen del último punto conocido."]),
+    ...(margen === null ? [] : [`Ubicación aproximada: ${margen}. Las distancias pueden no ser esas.`]),
+  ];
+}
