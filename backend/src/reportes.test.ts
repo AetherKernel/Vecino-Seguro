@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LIMITES_TASA } from "./config";
 import { LIMITES_API } from "../../src/lib/api/contrato";
 import { DIRECCION_EN_TEXTO, montar, pedir, reporteValido, T0 } from "./pruebas/ayudas";
 
@@ -161,15 +162,15 @@ describe("GET /api/reportes", () => {
       "x-original-forwarded-for": `198.51.100.${i.toString()}`,
       forwarded: `for=198.51.100.${i.toString()}`,
     });
-    for (let i = 0; i < 120; i += 1) await pedir(m, "GET", "/api/reportes", { ip: "203.0.113.51", cabeceras: falsas(i) });
+    for (let i = 0; i < LIMITES_TASA.lectura.ip; i += 1) await pedir(m, "GET", "/api/reportes", { ip: "203.0.113.51", cabeceras: falsas(i) });
     const r = await pedir(m, "GET", "/api/reportes", { ip: "203.0.113.51", cabeceras: falsas(200) });
     expect(r.status).toBe(429);
     expect((await pedir(m, "GET", "/api/reportes", { ip: "203.0.113.52" })).status).toBe(200);
   });
 
-  it("limita las lecturas por IP", async () => {
+  it("limita las lecturas por IP a quien no tiene sesion", async () => {
     const m = montar();
-    for (let i = 0; i < 120; i += 1) await pedir(m, "GET", "/api/reportes", { ip: "203.0.113.50" });
+    for (let i = 0; i < LIMITES_TASA.lectura.ip; i += 1) await pedir(m, "GET", "/api/reportes", { ip: "203.0.113.50" });
     const r = await pedir(m, "GET", "/api/reportes", { ip: "203.0.113.50" });
     expect(r.status).toBe(429);
     const otra = await pedir(m, "GET", "/api/reportes", { ip: "203.0.113.51" });

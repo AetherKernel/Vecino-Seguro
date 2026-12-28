@@ -149,6 +149,25 @@ describe("adaptador api", () => {
     expect(r).toEqual({ ok: false, codigo: "zona_en_espera", mensaje: "Espera un poco.", proximoPermitidoEn: AHORA + 5000 });
   });
 
+  it("tras un cambio propio pide la lista recien leida durante 10 s, y despues ya no (ADR-155)", async () => {
+    let ahora = AHORA;
+    const urls: string[] = [];
+    const adaptador = crearAdaptadorApi({
+      ahora: () => ahora,
+      fetchFn: async (url, init) => {
+        if (init?.method === "GET") urls.push(String(url));
+        return json(init?.method === "GET" ? { ok: true, reportes: [] } : { ok: true });
+      },
+    });
+    await adaptador.listarReportes(null);
+    await adaptador.borrarReporte("r1", IDENTIDAD);
+    ahora += 9_000;
+    await adaptador.listarReportes(null);
+    ahora += 1_000;
+    await adaptador.listarReportes(null);
+    expect(urls.map((u) => u.endsWith("&reciente=1"))).toEqual([false, true, false]);
+  });
+
   it("si no hay red, dice sin_conexion en lugar de lanzar", async () => {
     const { adaptador } = crear(new TypeError("fetch failed"));
     const r = await adaptador.listarReportes(null);

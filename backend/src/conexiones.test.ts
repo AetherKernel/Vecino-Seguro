@@ -86,28 +86,26 @@ describe("respuesta con la base llena", () => {
     expect((await pedir(m, "GET", "/api/reportes")).json).toMatchObject({ codigo: "error_interno" });
   });
 
-  it("los sismos se entregan igual: salen de la memoria", async () => {
+  it("los sismos se entregan igual: ni la respuesta ni su cupo tocan la base", async () => {
     const m = montar({ peticion: () => Promise.resolve(Response.json([])) });
     m.repo.consumirCuota = () => Promise.reject(llena());
     expect((await pedir(m, "GET", "/api/sismos")).status).toBe(200);
-    m.repo.consumirCuota = () => Promise.reject(new Error("otra cosa"));
-    expect((await pedir(m, "GET", "/api/sismos")).status).toBe(500);
   });
 });
 
 describe("mas peticiones de las que se alcanzan a atender", () => {
-  it("rechaza enseguida lo que sobra, sin tocar la base; la salud y los sismos pasan, y despues todo vuelve", async () => {
+  it("rechaza enseguida lo que sobra, sin tocar la base; la salud, los avisos y los sismos pasan, y despues todo vuelve", async () => {
     const m = montar({ peticion: () => Promise.resolve(Response.json([])) });
-    const listar = m.repo.listarReportes.bind(m.repo);
+    const listar = m.repo.listarRegistro.bind(m.repo);
     let soltar = () => {};
     const espera = new Promise<void>((resolver) => (soltar = resolver));
     let lecturas = 0;
-    m.repo.listarReportes = async (opciones) => {
+    m.repo.listarRegistro = async (opciones) => {
       lecturas += 1;
       await espera;
       return listar(opciones);
     };
-    const leer = (i: number) => pedir(m, "GET", "/api/reportes", { ip: `203.0.113.${i.toString()}` });
+    const leer = (i: number) => pedir(m, "GET", "/api/registro", { ip: `203.0.113.${i.toString()}` });
 
     const dentro = Array.from({ length: MAX_EN_CURSO }, (_, i) => leer(i));
     await expect.poll(() => lecturas).toBe(MAX_EN_CURSO);
@@ -115,8 +113,7 @@ describe("mas peticiones de las que se alcanzan a atender", () => {
     expect(fuera.status).toBe(503);
     expect(fuera.json).toMatchObject({ codigo: "servicio_ocupado" });
     expect(lecturas).toBe(MAX_EN_CURSO);
-    expect((await pedir(m, "GET", "/api/salud")).status).toBe(200);
-    expect((await pedir(m, "GET", "/api/sismos")).status).toBe(200);
+    for (const ruta of ["salud", "reportes", "sismos"]) expect((await pedir(m, "GET", `/api/${ruta}`)).status).toBe(200);
 
     soltar();
     expect((await Promise.all(dentro)).every((r) => r.status === 200)).toBe(true);

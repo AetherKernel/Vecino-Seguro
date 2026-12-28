@@ -59,7 +59,7 @@ la 2 y la 4 en `infra/terraform` (ADR-133), que revisa el CI, y la 3 en `staging
    recurso `google_sql_database_instance` del proveedor de Terraform, revisadas el 24 de diciembre de 2026).
 3. **IP real detrás de Cloudflare — cumplida, ya está en `staging`** (PR 38, ADR-132; sección más abajo). Solo
    funciona si el backend y Vercel comparten el secreto `PROXY_SECRET` (pasos 3 y 5, y «Alto antes de 8c»): sin él,
-   el límite por IP agrupa a muchos vecinos en un mismo cupo y les responde 429.
+   el límite por IP agrupa a muchos vecinos en un mismo cupo y puede responderles 429, sobre todo al publicar.
 4. **Orden de creación y webhook — cumplida.** Las cuentas de servicio esperan a que las APIs estén habilitadas. El
    webhook de la autoridad es un secreto opcional (`usar_webhook_autoridad`, apagado por defecto): sin él, el aviso a
    la autoridad sigue simulado y la app lo sigue diciendo.
@@ -497,9 +497,9 @@ Sin `PROXY_SECRET`, el límite de frecuencia por IP (`backend/src/config.ts`, `L
 diciembre de 2026). Conservar la IP original detrás de un proxy es una función de su plan Enterprise
 ([Vercel, proxy inverso](https://vercel.com/docs/security/reverse-proxy)). En `www.vecinoseguro.tech` quien se conecta
 a Vercel es Cloudflare, así que lo más probable es que todos los vecinos que entran por el mismo nodo de Cloudflare
-compartan un cupo: 120 lecturas por minuto entre todos, cuando cada teléfono abierto ya pide los avisos cada minuto,
-los sismos cada dos y el Círculo cada 20 segundos por contacto. Ensayo no tiene el problema porque no pasa por
-Cloudflare.
+compartan un cupo. Desde ADR-155 leer con sesión se cuenta por persona, así que el problema queda en quien no tiene
+sesión (1200 lecturas por minuto entre todos) y en lo que sigue con un tope bajo por IP: publicar, 30 por minuto entre
+todos. Ensayo no tiene el problema porque no pasa por Cloudflare.
 
 **Cómo comprobarlo hoy, sin código:** Vercel → proyecto → Logs, filtrar por el dominio `www.vecinoseguro.tech` y
 mirar la IP de origen de las peticiones. Si son direcciones de los rangos de Cloudflare
@@ -630,8 +630,8 @@ instantánea manual y 10 ramas.
 
 **El cómputo es lo que se agota, no el almacenamiento.** Neon solo suspende la base si pasan 5 minutos sin ninguna
 consulta ([ciclo de vida del cómputo](https://neon.com/docs/introduction/compute-lifecycle)). En Ensayo, cada teléfono
-o pestaña con la app a la vista consulta la base al menos cada 2 minutos, aun sin el Círculo: los avisos cada minuto
-(`AppProvider.tsx`) y los sismos cada 2 minutos, que también escriben en `limites_tasa` al cobrar el cupo por IP. El
+o pestaña con la app a la vista consulta la base cada minuto, aun sin el Círculo: los avisos cada minuto
+(`AppProvider.tsx`) y los sismos cada 2 minutos, que ya no tocan la base (ADR-155). El
 Círculo agrega una lectura cada 20 segundos por contacto vinculado y una escritura cada 20 segundos por cada persona a
 la que se le comparte la ubicación (`CirculoProvider.tsx`). Con la app oculta, esas consultas se pausan
 (`src/lib/sondeo.ts`), salvo dos casos del Círculo: quien tiene las notificaciones permitidas y un contacto que le

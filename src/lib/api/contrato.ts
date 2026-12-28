@@ -140,7 +140,10 @@ export interface ReportePublico {
   corroboradoPorMi: boolean;
 }
 
-/** GET /api/reportes?desde=<epoch ms>&limite=<n> — publico, sin sesion. */
+/**
+ * GET /api/reportes?desde=<epoch ms>&limite=<n> — publico, sin sesion. La lista puede tener hasta 2 s (ADR-155);
+ * con `reciente=1`, y sesion, se lee de nuevo: lo pide quien acaba de cambiar algo.
+ */
 export interface RespuestaListarReportes {
   ok: true;
   reportes: ReportePublico[];

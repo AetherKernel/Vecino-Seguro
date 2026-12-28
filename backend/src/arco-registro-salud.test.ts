@@ -166,10 +166,10 @@ describe("transversales", () => {
 
   it("las claves de cuota no llevan la IP ni el correo en claro", async () => {
     const m = montar();
-    await pedir(m, "GET", "/api/reportes", { ip: "203.0.113.88" });
+    await pedir(m, "GET", "/api/registro", { ip: "203.0.113.88" });
     await pedir(m, "POST", "/api/reportes", { como: "ana", cuerpo: reporteValido(), ip: "203.0.113.88" });
     const claves = m.repo.clavesDeCuota().join(" ");
     expect(claves).not.toContain("203.0.113.88");
-    expect(claves).toMatch(/ip:[0-9a-f]{32}:lectura/);
+    expect(claves).toMatch(/ip:[0-9a-f]{32}:registro/);
   });
 });
