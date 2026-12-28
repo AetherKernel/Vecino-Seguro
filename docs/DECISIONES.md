@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**109 decisiones registradas · 63 esperan validacion humana**
+**110 decisiones registradas · 64 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -73,6 +73,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-151 | Leer varios avisos sin perder el mapa: lista por esquina, «Anterior» y «Siguiente», sin vuelos de más y ficha a media altura | José: en un teléfono real, tocar un grupo de una sola esquina y decidir si la lista se entiende y si está bien que tape parte del mapa. Abrir un aviso desde la lista y decidir si la media altura basta o si «Yo también lo vi» debe quedar siempre a la vista. En la computadora, leer cinco avisos con «Siguiente» y decidir si el mapa se mueve cuando debe. Falta probarlo en Safari y con lector de pantalla. |
 | ADR-152 | Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en cada teléfono | José: confirmar que al publicar el paso 8 los vecinos deben seguir viendo la alarma de sismos de Inicio, aunque los avisos compartidos se enciendan después. |
 | ADR-153 | Cinco conexiones por instancia, y lo que el servidor no alcanza a atender recibe enseguida un mensaje claro | José: decidir si te parece bien que, con el servicio lleno, la app pida reintentar en vez de dejar esperando, y si el texto se entiende. Al abrir al público, mirar en Cloud Run cuántas respuestas 503 salen: si son frecuentes en días normales, toca una base con procesador propio. |
+| ADR-155 | Leer se cuenta por persona y no por dirección de internet; avisos y sismos salen de la memoria | José: decidir si 30 publicaciones por minuto por dirección alcanza cuando muchos vecinos la comparten. No se subió porque ese tope frena avisos falsos. Al abrir al público, mirar cuántas respuestas 429 salen y en qué rutas. |
 
 ## Indice
 
@@ -186,6 +187,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-151](#adr-151) | Leer varios avisos sin perder el mapa: lista por esquina, «Anterior» y «Siguiente», sin vuelos de más y ficha a media altura | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-152](#adr-152) | Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en cada teléfono | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-153](#adr-153) | Cinco conexiones por instancia, y lo que el servidor no alcanza a atender recibe enseguida un mensaje claro | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
+| [ADR-155](#adr-155) | Leer se cuenta por persona y no por dirección de internet; avisos y sismos salen de la memoria | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-156](#adr-156) | Un contacto guardado solo con su teléfono no tiene ubicación, y una posición inventada no suena en el teléfono | IA | propuesta | alta | Producto y UX, Problema e impacto |
 
 ---
@@ -3700,6 +3702,41 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `backend/src/conexiones.test.ts`, `backend/src/db/postgres.ts`, `backend/src/config.ts`, `backend/src/app.ts`, `infra/terraform/main.tf`, `infra/terraform/variables.tf`, `src/lib/registro/api.test.ts`
 
 > **Necesita decision humana:** José: decidir si te parece bien que, con el servicio lleno, la app pida reintentar en vez de dejar esperando, y si el texto se entiende. Al abrir al público, mirar en Cloud Run cuántas respuestas 503 salen: si son frecuentes en días normales, toca una base con procesador propio.
+
+---
+
+## ADR-155
+
+### Leer se cuenta por persona y no por dirección de internet; avisos y sismos salen de la memoria
+
+`2026-12-27` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** La API contaba 120 lecturas por minuto por dirección IP, y en el Círculo 120 consultas y 60 envíos. Muchos vecinos pueden salir a internet con la misma dirección: el wifi de un edificio o de un mercado, o datos móviles cuando la operadora reparte una dirección entre varios clientes (CGNAT). En el navegador, un teléfono con la app a la vista pide 1 vez por minuto los avisos y 1 vez cada dos los sismos, y con el Círculo suma 3 consultas por minuto por cada persona que ve y 3 envíos por cada una a la que comparte. Con eso cabían 80 teléfonos por dirección mirando Inicio o el Mapa, y 10 o 6 compartiendo con dos o tres personas. Tras un sismo un barrio entero podía leer «Demasiadas solicitudes». No encontramos una cifra pública de cuántos clientes comparten dirección en el Perú.
+
+**Alternativas descartadas.**
+
+- *Solo subir el tope por IP* — Cualquier número sería una apuesta sobre cuántos vecinos comparten dirección, y cada lectura seguiría escribiendo un contador en la base.
+- *Quitar los límites de lectura* — Un solo equipo podría pedir la lista de avisos sin parar: ocupa el servidor y se paga cada respuesta que sale.
+- *Guardar la respuesta en la red de Vercel* — La lista dice cuáles avisos son míos y cuáles confirmé: guardarla fuera de la API obliga a separar esos datos y cambiar la app. Queda como paso siguiente si el uso lo pide.
+- *Un almacén de contadores compartido (Redis)* — Da una cuenta exacta entre instancias, pero es otro servicio que pagar y vigilar para frenar abusos de lectura.
+
+**Decision.** Con sesión, cada persona tiene su propio cupo de lectura: 60 por minuto para avisos y sismos juntos, 60 para consultar el Círculo y 30 para enviar, y todas las sesiones de una misma IP comparten un tope de 10 000. Sin sesión solo se conoce la IP: 1200 lecturas por minuto. Los topes de lectura por IP se cuentan en la memoria de cada instancia y no en la base. La lista de avisos se lee de la base una vez cada 2 segundos y se reparte a todos; lo propio de cada quien se agrega al responder. Tras publicar, confirmar, denunciar o borrar, la app pide durante 10 segundos la lista recién leída. Publicar, confirmar, denunciar, borrar y los datos propios conservan su tope bajo por IP, pero primero se cuenta a la persona: quien insiste ya no gasta el cupo de quienes comparten su dirección. Si una instancia atiende demasiadas peticiones a la vez, los avisos ya no se rechazan, igual que los sismos; si la base no responde, sí. Cambia en parte ADR-153.
+
+**Consecuencias.**
+
+- Un aviso de otra persona puede tardar hasta 2 segundos más en aparecer, o en dejar de mostrarse si se oculta o se borra.
+- Cada instancia cuenta lo suyo: con 3 instancias, el tope real por IP de las lecturas puede ser el triple. El cupo por persona del Círculo sigue en la base y es exacto.
+- Más de 800 teléfonos sin sesión mirando Inicio o el Mapa detrás de una misma dirección, o más de unos 500 con sesión y el Círculo abierto con tres personas, pueden volver a ver el rechazo.
+- Publicar sigue limitado a 30 por minuto por IP: tras un sismo, el vecino número 31 de una misma dirección espera hasta un minuto para publicar.
+- Leer avisos y sismos ya no escribe en la base.
+
+**Costo de revertir.** Bajo: son valores de configuración, un contador y una lista en memoria; no cambia datos guardados.
+
+**Sirve a.** Implementacion tecnica, Problema e impacto
+
+**Evidencia en el codigo.** `backend/src/limites-compartidos.test.ts`, `backend/src/config.ts`, `backend/src/http/cupos.ts`, `backend/src/http/memoria-corta.ts`, `backend/src/app.ts`, `src/lib/registro/api.ts`
+
+> **Necesita decision humana:** José: decidir si 30 publicaciones por minuto por dirección alcanza cuando muchos vecinos la comparten. No se subió porque ese tope frena avisos falsos. Al abrir al público, mirar cuántas respuestas 429 salen y en qué rutas.
 
 ---
 
