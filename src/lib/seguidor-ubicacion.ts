@@ -16,6 +16,8 @@ export interface UbicacionDelTelefono {
    * `coordenada` se conserva para el mapa, así que por sí sola no dice dónde está el teléfono ahora.
    */
   sinLecturaDesde: number | null;
+  /** El navegador dijo que el permiso está dado, o ya entregó una lectura. */
+  permitida: boolean;
 }
 
 export const UBICACION_INICIAL: UbicacionDelTelefono = {
@@ -24,6 +26,7 @@ export const UBICACION_INICIAL: UbicacionDelTelefono = {
   estado: "inactiva",
   actualizadoEn: null,
   sinLecturaDesde: null,
+  permitida: false,
 };
 
 const OPCIONES: PositionOptions = {
@@ -70,6 +73,7 @@ export function crearSeguidorDeUbicacion({
       precisionM: Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null,
       actualizadoEn: Date.now(),
       sinLecturaDesde: null,
+      permitida: true,
       estado: "lista",
     });
   };
@@ -84,7 +88,7 @@ export function crearSeguidorDeUbicacion({
   // poder empezar otra (V1-002, V1-009). Con ella viva se quedaba sin hacer nada.
   const sinPermiso = (estado: "denegada" | "inactiva") => {
     detener();
-    cambiar({ sinLecturaDesde: 0, estado });
+    cambiar({ sinLecturaDesde: 0, estado, permitida: false });
   };
 
   const alFallar = (error: GeolocationPositionError) => {
@@ -130,14 +134,19 @@ export function crearSeguidorDeUbicacion({
     /** Lo que dice el navegador del permiso al abrir la app. */
     permisoAlAbrir: (estado: PermissionState) => {
       permiso = estado;
-      if (estado === "granted") seguir();
+      if (estado === "granted") {
+        cambiar({ permitida: true });
+        seguir();
+      }
       if (estado === "denied") cambiar({ estado: "denegada" });
     },
     /** No todos los navegadores avisan a la vigilancia cuando el permiso cambia con la app abierta. */
     permisoCambio: (estado: PermissionState) => {
       permiso = estado;
-      if (estado === "granted") seguir();
-      else if (estado === "denied") sinPermiso("denegada");
+      if (estado === "granted") {
+        cambiar({ permitida: true });
+        seguir();
+      } else if (estado === "denied") sinPermiso("denegada");
       // «Preguntar» también es haberlo quitado, si lo había. Se muestra el botón para permitirla.
       else if (vigilancia !== null || actual.estado === "denegada") sinPermiso("inactiva");
     },

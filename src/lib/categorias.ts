@@ -102,6 +102,15 @@ export function categoriaPorIndice(indice: number): Categoria | undefined {
   return CATEGORIAS.find((c) => c.indiceContrato === indice);
 }
 
+/**
+ * El texto que queda al elegir categoría: una opción rápida de OTRA se borra, para no publicar «Robo en curso»
+ * en un poste sin luz. Volver a elegir la misma la conserva, y lo escrito a mano también (V2-120).
+ */
+export function textoAlElegirCategoria(antes: IdCategoria | null, ahora: IdCategoria, texto: string): string {
+  if (antes === null || antes === ahora) return texto;
+  return obtenerCategoria(antes).sugerencias.includes(texto) ? "" : texto;
+}
+
 /** Los ids validos, para saber si un dato guardado o un parametro de URL es de fiar. */
 export function esIdCategoria(valor: string): valor is IdCategoria {
   return CATEGORIAS.some((c) => c.id === valor);

@@ -4,7 +4,7 @@ import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Encabezado } from "@/components/ui/Encabezado";
 import { Aviso, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { CONFIG } from "@/lib/config";
-import { loQueNoSeBorra } from "@/lib/privacidad-datos";
+import { loQueNoSeBorra, textoBorradoListo } from "@/lib/privacidad-datos";
 
 export const metadata: Metadata = {
   title: "Borrar mi cuenta",
@@ -22,16 +22,17 @@ export default async function PaginaBorrarCuenta({
 }) {
   const { listo } = await searchParams;
   const modoApi = CONFIG.modoRegistro === "api";
+  const borrado = listo === "cuenta" || listo === "telefono" ? listo : null;
 
   return (
     <div>
       <Encabezado titulo="Borrar mi cuenta" />
       <div className="space-y-4 px-4">
-        {listo === "1" ? (
+        {borrado ? (
           <>
             <div role="status">
               <Aviso tono="exito" icono="check">
-                Listo: borramos tus datos de este teléfono.
+                {textoBorradoListo(borrado, modoApi)}
               </Aviso>
             </div>
             <BotonEnlace

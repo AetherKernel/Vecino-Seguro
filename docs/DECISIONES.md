@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**112 decisiones registradas · 65 esperan validacion humana**
+**115 decisiones registradas · 66 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -75,6 +75,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-153 | Cinco conexiones por instancia, y lo que el servidor no alcanza a atender recibe enseguida un mensaje claro | José: decidir si te parece bien que, con el servicio lleno, la app pida reintentar en vez de dejar esperando, y si el texto se entiende. Al abrir al público, mirar en Cloud Run cuántas respuestas 503 salen: si son frecuentes en días normales, toca una base con procesador propio. |
 | ADR-154 | Los filtros del Mapa van en una sola fila, con la fecha en un botón | José: ya aprobaste la fila única con la fecha en un botón. Falta que la pruebes en un teléfono real y decidas si se nota que hay más tipos hacia la derecha. Siguen sin decidir los créditos plegables, que son lo que falta para la meta a 320×568, y dejar un solo control de ubicación, que a 360×640 daría 58 % también antes de ubicarse. |
 | ADR-155 | Leer se cuenta por persona y no por dirección de internet; avisos y sismos salen de la memoria | José: decidir si 30 publicaciones por minuto por dirección alcanza cuando muchos vecinos la comparten. No se subió porque ese tope frena avisos falsos. Al abrir al público, mirar cuántas respuestas 429 salen y en qué rutas. |
+| ADR-159 | Con una ubicación imprecisa se dice el margen y no se afirma la distancia a una persona | José: revisar la frase que se lee antes de aceptar compartir («verá tu ubicación sin redondear, tan precisa como la dé tu teléfono»). La privacidad sigue diciendo «ubicación exacta»; no se tocó. |
 
 ## Indice
 
@@ -192,6 +193,9 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-155](#adr-155) | Leer se cuenta por persona y no por dirección de internet; avisos y sismos salen de la memoria | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-156](#adr-156) | Un contacto guardado solo con su teléfono no tiene ubicación, y una posición inventada no suena en el teléfono | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-157](#adr-157) | Al reintentar un envío sin respuesta, la app recibe el aviso que ya se publicó y no crea otro | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
+| [ADR-158](#adr-158) | Enviar otro código reutiliza el contacto y da de baja el vínculo anterior | IA | propuesta | alta | Producto y UX, Problema e impacto |
+| [ADR-159](#adr-159) | Con una ubicación imprecisa se dice el margen y no se afirma la distancia a una persona | IA | propuesta | alta | Producto y UX, Problema e impacto |
+| [ADR-160](#adr-160) | «Atrás» en el paso 2 de Reportar vuelve al paso 1 | IA | propuesta | alta | Producto y UX, Problema e impacto |
 
 ---
 
@@ -3842,3 +3846,91 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Sirve a.** Implementacion tecnica, Problema e impacto
 
 **Evidencia en el codigo.** `backend/src/reintento.test.ts`, `backend/src/db/postgres.test.ts`, `backend/src/http/envio.ts`, `backend/src/app.ts`, `src/lib/registro/api.ts`, `src/lib/registro/api.test.ts`, `src/lib/flujo-reporte.ts`
+
+---
+
+## ADR-158
+
+### Enviar otro código reutiliza el contacto y da de baja el vínculo anterior
+
+`2026-12-28` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Si el código vencía, se perdía o la otra persona dejaba de compartir, el contacto quedaba sin salida y «Quiero ver a alguien» creaba otro igual (V2-132).
+
+**Alternativas descartadas.**
+
+- *Generar siempre un código nuevo, también con uno vigente* — El enlace que ya se envió dejaría de servir sin necesidad.
+- *Ofrecerlo también con «Sin señal»* — La persona puede seguir compartiendo con la app cerrada y se la cortaría por error.
+- *Borrar el contacto y crear otro* — Se perderían el nombre, el teléfono, la relación y el radio.
+
+**Decision.** Con el código vigente y sin aceptar se vuelve a mostrar el mismo. Vencido, cortado o con su plazo acabado y el punto ya fuera del mapa, «Enviarle otro código» conserva el contacto. El vínculo anterior se revoca en el canal solo después de registrar el nuevo, y las lecturas se aplican por vínculo, no por contacto.
+
+**Consecuencias.**
+
+- Si falla el registro, el contacto queda como estaba.
+- La revocación es de mejor esfuerzo: si esa llamada falla, no se reintenta.
+- «Quitar del círculo» sigue borrando solo en el teléfono, sin revocar en el canal: esta decisión no lo cambia.
+
+**Costo de revertir.** Bajo: quitar los botones y la revocación; no cambia el formato de nada guardado.
+
+**Sirve a.** Producto y UX, Problema e impacto
+
+**Evidencia en el codigo.** `src/lib/circulo-invitacion.ts`, `src/lib/circulo-invitacion.test.ts`, `src/components/proveedores/CirculoProvider.tsx`, `src/components/circulo/VincularCirculo.tsx`
+
+---
+
+## ADR-159
+
+### Con una ubicación imprecisa se dice el margen y no se afirma la distancia a una persona
+
+`2026-12-28` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** El sobre del Círculo ya traía el margen del punto, pero ninguna pantalla lo usaba: con ±5 km la familia veía «a 60 m» (V2-118). Hospitales e Inicio daban distancias sin decir que el punto era impreciso o viejo (V2-122).
+
+**Alternativas descartadas.**
+
+- *Mostrar el margen junto a la distancia* — «A 60 m» y «puede fallar por 5 km» se contradicen; el Mapa ya calla la distancia con margen amplio.
+- *No avisar de reportes cercanos con margen amplio* — Cambiaría cuándo suena un aviso, que es otra decisión.
+
+**Decision.** Desde 500 m de margen (el umbral del Mapa) la tarjeta del contacto, sus avisos y la notificación dicen «puede fallar por unos X» sin distancia. Hospitales conserva las distancias y dice antes el margen y, si el GPS se cortó, que salen del último punto conocido. El consentimiento ya no promete una «ubicación exacta»: dice que se ve sin redondear, tan precisa como la dé el teléfono.
+
+**Consecuencias.**
+
+- El radio de los avisos se sigue midiendo desde el punto, aunque sea impreciso.
+- La política de privacidad y su resumen siguen diciendo «ubicación exacta» para distinguirla del redondeo de los avisos.
+
+**Costo de revertir.** Bajo: quitar las frases.
+
+**Sirve a.** Producto y UX, Problema e impacto
+
+**Evidencia en el codigo.** `src/lib/margen-ubicacion.ts`, `src/components/circulo/PanelCirculo.tsx`, `src/components/emergencia/HospitalesCercanos.tsx`, `src/lib/circulo-compartir.ts`, `src/components/circulo/codigo-y-margen.test.ts`
+
+> **Necesita decision humana:** José: revisar la frase que se lee antes de aceptar compartir («verá tu ubicación sin redondear, tan precisa como la dé tu teléfono»). La privacidad sigue diciendo «ubicación exacta»; no se tocó.
+
+---
+
+## ADR-160
+
+### «Atrás» en el paso 2 de Reportar vuelve al paso 1
+
+`2026-12-28` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Los pasos no entraban en el historial: «Atrás» salía de Reportar y el borrador se olvidaba (V2-120).
+
+**Alternativas descartadas.**
+
+- *Guardar el borrador al salir de Reportar* — El texto y la foto quedarían en el teléfono después de irse, que hoy no pasa.
+- *Una ruta o un parámetro por paso* — Cambiaría las direcciones de la app para un solo salto.
+
+**Decision.** Al entrar al paso 2 se deja una entrada de historial sobre la misma dirección; «Atrás» la consume y vuelve al paso 1 con el texto y la foto. Volver con un botón retira la entrada.
+
+**Consecuencias.**
+
+- Desde el paso 2, salir de Reportar con «Atrás» toma un toque más.
+- Tras publicar, «Atrás» deja Reportar listo para un aviso nuevo.
+
+**Costo de revertir.** Bajo: quitar la entrada de historial.
+
+**Sirve a.** Producto y UX, Problema e impacto
+
+**Evidencia en el codigo.** `src/lib/atras-reporte.ts`, `src/lib/atras-reporte.test.ts`, `src/components/reportar/FlujoReporte.tsx`

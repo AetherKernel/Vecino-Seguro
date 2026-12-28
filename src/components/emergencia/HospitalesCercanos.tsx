@@ -17,13 +17,14 @@ import {
   numeroMarcable,
   urlComoLlegar,
 } from "@/lib/hospitales";
+import { avisosDelPunto } from "@/lib/margen-ubicacion";
 
 /**
  * Los hospitales y clinicas con urgencias mas cercanos (ADR-113). La lista es un archivo
  * estatico y la distancia se calcula aqui: la ubicacion no sale del telefono.
  */
 export function HospitalesCercanos() {
-  const { coordenada, estado, solicitar } = useUbicacion();
+  const { coordenada, precisionM, sinLecturaDesde, estado, solicitar } = useUbicacion();
   const pasos = usePasosDeUbicacion();
   const cercanos = useMemo(
     () => (coordenada ? hospitalesCercanos(coordenada, undefined, 5) : []),
@@ -65,7 +66,14 @@ export function HospitalesCercanos() {
           ) : null}
         </div>
       ) : (
-        <ListaCercanos cercanos={cercanos} />
+        <>
+          {avisosDelPunto(precisionM, sinLecturaDesde).map((aviso) => (
+            <p key={aviso} role="status" className="text-base leading-relaxed text-ambar">
+              {aviso}
+            </p>
+          ))}
+          <ListaCercanos cercanos={cercanos} />
+        </>
       )}
 
       <p className="text-base leading-relaxed text-tenue">
