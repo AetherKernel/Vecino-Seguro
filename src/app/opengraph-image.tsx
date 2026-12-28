@@ -10,7 +10,7 @@ import { ImageResponse } from "next/og";
  * WhatsApp entre jurado y equipo, y una tarjeta en blanco resta antes de que abran la app.
  */
 
-export const alt = "Vecino Seguro — red vecinal de reporte de seguridad";
+export const alt = "Vecino Seguro — red vecinal de avisos de seguridad";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

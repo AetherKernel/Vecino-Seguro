@@ -160,8 +160,13 @@ export function dudaTrasEnviar(previa: number | null, res: ResultadoFlujo, envia
   return res.sinRespuesta ? enviadoEn + LIMITES_ANTISYBIL.esperaMismaZonaMs : previa;
 }
 
-/** Qué hacer con un aviso que quizá salió. Solo promete lo que se cumple: a tiempo, igual y cerca. */
-export function textoEnvioEnDuda(hasta: number, boton: "Reintentar" | "Publicar aviso"): string {
+/**
+ * Qué hacer con un aviso que quizá salió. Solo promete lo que se cumple: a tiempo, igual y cerca. Pasada la hora,
+ * mandarlo otra vez publica otro, así que pide mirar antes (V2-142).
+ */
+export function textoEnvioEnDuda(hasta: number, boton: "Reintentar" | "Publicar aviso", ahora: number): string {
+  if (ahora >= hasta)
+    return `Puede que tu aviso ya haya salido. Antes de tocar «${boton}», búscalo en el Mapa: si lo mandas otra vez, puede salir dos veces.`;
   const hora = new Intl.DateTimeFormat("es-PE", { hour: "2-digit", minute: "2-digit", hour12: false }).format(hasta);
   const paso =
     boton === "Reintentar"

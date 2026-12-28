@@ -54,8 +54,17 @@ describe("un solo nombre para la misma cosa (VS-40)", () => {
     "./cuenta/page.tsx",
     "./reportar/page.tsx",
     "./error.tsx",
+    "./layout.tsx",
+    "./opengraph-image.tsx",
+    "./arquitectura/page.tsx",
+    "../lib/arquitectura.ts",
   ])("%s: lo publicado es un «aviso», y lo confirmado no está «corroborado»", (ruta) => {
     expect(textos(ruta).filter((t) => /\breportes?\b|corrobora/i.test(t))).toEqual([]);
+  });
+
+  it("Arquitectura también: «reporte» queda solo en rutas y archivos (V2-144)", () => {
+    const datos = leer("../data/arquitectura.json").replace(/[\w./:-]*\/[\w./:-]*/g, "");
+    expect(datos.match(/.{0,40}\breportes?\b.{0,20}/gi) ?? []).toEqual([]);
   });
 
   it("al borrar la cuenta se habla de avisos y de denuncias", () => {

@@ -46,7 +46,7 @@ import {
   type ImagenMarca,
 } from "@/lib/mapa/marcas";
 import { ANCHO_NOMBRE, corrimientos, LETRA_DISTRITOS } from "@/lib/mapa/nombres";
-import { velocidadDeRueda } from "@/lib/mapa/rueda";
+import { velocidadDeRueda, zoomDePagina } from "@/lib/mapa/rueda";
 import { masCercano } from "@/lib/mapa/toque";
 import type { PaletaMapa } from "@/lib/mapa/paleta";
 import { estiloPrecargado, type EstiloResuelto } from "@/lib/mapa/precarga";
@@ -191,10 +191,12 @@ export function Mapa({
         });
         instancia = m;
         // En captura: antes de que MapLibre lea el mismo evento.
-        m.getContainer().addEventListener("wheel", (ev) => m.scrollZoom.setWheelZoomRate(velocidadDeRueda(ev)), {
-          capture: true,
-          passive: true,
-        });
+        m.getContainer().addEventListener(
+          "wheel",
+          (ev) =>
+            m.scrollZoom.setWheelZoomRate(velocidadDeRueda(ev, zoomDePagina(window.outerWidth, window.innerWidth))),
+          { capture: true, passive: true },
+        );
         // Si la precarga falló, MapLibre pide el TileJSON por su cuenta y la atribución llega en inglés.
         dejarDeTraducir = observarAtribucion(contenedor.current);
         temporizador = setTimeout(v.tiempoAgotado, ESPERA_MAXIMA_MS);

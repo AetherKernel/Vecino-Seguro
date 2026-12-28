@@ -42,11 +42,10 @@ describe("el botón del Círculo en Inicio (V2-135)", () => {
     ["se consulta la sesión", { sesion: "loading" }],
     ["hay sesión y falta leer su lista", { sesion: "authenticated" }],
     ["no hay login y falta leer la lista", { sesion: "unauthenticated", google: false }],
-  ])("mientras %s no afirma ninguno, pero guarda el sitio de los dos", (_caso, cambio) => {
+  ])("mientras %s dice «Mi Círculo» y guarda el sitio de los otros dos (V2-143)", (_caso, cambio) => {
     Object.assign(estado, { listo: false }, cambio);
-    expect(visible()).toEqual([]);
+    expect(visible()).toEqual(["Mi Círculo"]);
     const marcado = renderToStaticMarkup(createElement(BotonCirculo));
-    expect(marcado).toContain('aria-label="Mi Círculo"');
     expect(marcado).toContain("Crear mi Círculo");
     expect(marcado).toContain("Ver mi Círculo");
   });

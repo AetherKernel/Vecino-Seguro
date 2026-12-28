@@ -29,12 +29,13 @@ export function Interruptor({
         disabled={deshabilitado}
         onClick={() => onCambio(!activo)}
         aria-describedby={detalle ? id : undefined}
-        className="toque flex w-full items-center justify-between gap-3 py-3 text-left disabled:opacity-60"
+        className="toque flex w-full flex-wrap items-center gap-x-3 gap-y-2 py-3 text-left disabled:opacity-60"
       >
-        <span className="min-w-0 text-sm leading-relaxed text-texto">{texto}</span>
+        {/* Con letra grande el interruptor baja: al lado, las palabras largas se partían (V2-141). */}
+        <span className="min-w-0 flex-1 basis-[min(100%,8.5rem)] text-sm leading-relaxed text-texto">{texto}</span>
         <span
           aria-hidden="true"
-          className={`flex h-6 w-11 shrink-0 items-center rounded-full border-2 p-0.5 transition ${
+          className={`ml-auto flex h-6 w-11 shrink-0 items-center rounded-full border-2 p-0.5 transition ${
             activo ? "border-marca bg-marca" : "border-tenue bg-superficie"
           }`}
         >

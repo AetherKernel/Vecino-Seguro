@@ -195,7 +195,12 @@ describe("las pantallas no usan un punto viejo sin decirlo", () => {
     expect(flujo).toMatch(/\{estadoGps === "error" \? motivoVencido : ""\}[\s\S]{0,80}"Lo que escribiste y tu foto/);
     // Si el envío anterior quizá salió, no afirma que no se publicó (ADR-157).
     expect(flujo).toContain("const motivoVencido = enDudaHasta === null ? MOTIVO_PUNTO_VENCIDO : MOTIVO_SIN_REINTENTAR;");
-    expect(flujo).toContain('textoEnvioEnDuda(enDudaHasta, "Publicar aviso")');
+    // Eso va al comienzo del paso, a la vista, y cambia solo al llegar la hora (V2-142).
+    const duda = flujo.indexOf('textoEnvioEnDuda(enDudaHasta, "Publicar aviso", Date.now())');
+    expect(duda).toBeGreaterThan(flujo.indexOf('aria-label="Paso 1'));
+    expect(duda).toBeLessThan(flujo.indexOf("Cambiar categoría"));
+    expect(flujo).toContain("useRedibujarA(enDudaHasta);");
+    expect(readFileSync("src/components/reportar/useRedibujarA.ts", "utf8")).toMatch(/window\.setTimeout\(redibujar, Math\.max\(0, hora - Date\.now\(\)\) \+ 50\);\s*document\.addEventListener\("visibilitychange", redibujar\);/);
     expect(flujo).toMatch(/\{puntoVencido && estadoGps !== "error" \? \(\s*<p role="alert"/);
     // «Reintentar» pasa por `enviar`; «Volver a mi aviso» suelta el punto vencido al volver.
     expect(flujo).toMatch(/if \(esFalloTecnico\) void enviar\(\);\s*else if \(!esReciente\([^)]*\(\)\)\) soltarPuntoVencido\(\);/);
