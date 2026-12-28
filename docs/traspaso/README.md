@@ -10,11 +10,13 @@ Carpeta temporal de la rama `JoseFlores`. No se une a `staging` ni a `main`: cua
 | `staging` | Ensayo (ensayo.vecinoseguro.tech), con mapa compartido, Motion, las mejoras 2, 5, 6, 7, 11, 12 y 13 del Mapa y los hallazgos de QA corregidos hasta V2-137. Últimos: PR 82 (conexiones de la base, ADR-153), PR 83 (el Círculo ya no inventa ubicaciones, ADR-156), PR 84 (leer se cuenta por persona, ADR-155), PR 85 (cinco centros de salud más, 211 en total), PR 86 (los filtros del Mapa en una sola fila, ADR-154), PR 88 (nueve hallazgos de QA en el Mapa, la ficha y los estilos), PR 89 (reintentar un envío ya no lo duplica, ADR-157), PR 90 (siete hallazgos en Inicio, Hospitales, Círculo, Reportar y el borrado, ADR-158 a ADR-160), PR 91 («aviso» es lo que se publica en toda la app; V2-107, V2-136 y V2-137), PR 92 (V2-134 y V2-135, en Inicio) y PR 93 (con letra grande, el 105, 116 y 106 salen antes del mensaje cuando falla un envío) |
 | `JoseFlores` | Lo de `staging`, más esta carpeta |
 
-**Para el estreno**, José eligió `staging` con Motion (26 de diciembre). QA revisó hasta el PR 81 (28 de diciembre) y no halló nada que lo frene; del 83 al 86 tampoco. Ahora revisa del 88 al 93. El 82 no se ha probado con carga real. Falta que confirme el servidor: los pasos están en `docs/DIA-26.md`.
+**Para el estreno**, José eligió `staging` con Motion (26 de diciembre). QA revisó hasta el PR 81 (28 de diciembre) y no halló nada que lo frene; del 83 al 86 tampoco. El 88, el 89 y casi todo el 90 también están revisados: solo falló el cambio de código del Círculo (V2-140). Ahora revisa del 91 al 93. El 82 no se ha probado con carga real. Falta que confirme el servidor: los pasos están en `docs/DIA-26.md`.
 
 ## Pendiente, en orden
 
 1. **Corregir lo que halló QA:**
+   - V2-140, medio, en curso (Implementaciones, rama local `fix/vs-44-codigo-viejo`): si un código del Círculo vence y se envía otro, quien compartía con el viejo lee que falla su conexión, y al aceptar el nuevo quedan dos renglones con el mismo nombre. El vínculo viejo se retira solo si ya no sirve, para que un código falso no corte uno bueno.
+   - Bajos, para Frontend después de `feat/vs-43-mapa`: V2-138 (con letra 32, el mensaje de que la denuncia falló sale cortado), V2-139 (el botón de ubicación del Mapa no vuelve a pedir el permiso) y lo que falta de V2-129 («Ver todo el aviso» casi oculto con letra 24).
    - Servidor, V2-119: corregido en el PR 89 y probado en pantalla en local. Falta comprobar en Ensayo que Vercel deja pasar la cabecera `idempotency-key`. Al cortarse la conexión, Chrome repite solo el envío hasta 6 veces: no duplica el aviso, pero gasta el cupo de 10 por minuto. Desde el PR 91, Reportar dice que el aviso quizá ya salió y hasta qué hora «Reintentar» no lo repite.
    - Sin probar del PR 90: aceptar un segundo código del Círculo entre dos teléfonos, y el «Atrás» de un Android real tocado dos veces seguidas mientras publica (Chrome puede saltarse pantallas que la página agregó sin un toque).
    - Se deja así: a 320×568, un grupo del sur queda bajo los créditos al abrir el Mapa (V2-107); alejarlo juntaría Lima en un solo grupo. Tampoco se toca el caso de una persona muy al sur de Lima: el Mapa se corre para incluirla y un grupo queda en parte bajo los filtros.
@@ -41,4 +43,4 @@ Celulares reales, Safari, Firefox, la app instalada, la entrada real con Google 
 
 ## Numeración
 
-Próximo ADR: 161 (157 es el reintento; 158 a 160, del PR 90: código del Círculo, margen de la ubicación y «Atrás» en Reportar). Próximo hallazgo de QA: V2-138. Último riesgo usado: R-48.
+Próximo ADR: 163; el 161 queda para los nombres de distrito del Mapa y el 162 para el código viejo del Círculo, si cambia la API (157 es el reintento; 158 a 160, del PR 90: código del Círculo, margen de la ubicación y «Atrás» en Reportar). Próximo hallazgo de QA: V2-141. Último riesgo usado: R-48.
