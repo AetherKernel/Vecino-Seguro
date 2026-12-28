@@ -17,10 +17,11 @@ export const APRETADO = `${APAISADO} and (max-height: 20em)`;
 
 /**
  * Con menos alto, media hoja no deja ver ni la descripción: sube entera, como antes (ADR-151). También en `em`: con
- * la letra al doble hace falta el doble de alto. Con menos de 34,5 em «Ver todo el aviso» quedaba bajo el borde
- * (V2-129). Es lo contrario de la variante `ficha-entera` de globals.css.
+ * la letra al doble hace falta el doble de alto. Con menos de 34,5 em, o con menos de 17,6 em de ancho, donde el nombre
+ * y el lugar llegan a cinco renglones, «Ver todo el aviso» quedaba bajo el borde (V2-129). Es lo contrario de la
+ * variante `ficha-entera` de globals.css.
  */
-export const CABE_MEDIA_HOJA = "(min-height: 501px) and (min-height: 34.5em)";
+export const CABE_MEDIA_HOJA = "(min-height: 501px) and (min-height: 34.5em) and (min-width: 17.6em)";
 
 /**
  * Si el detalle se abre en el panel o en la hoja. Solo para eso: la disposición la decide el CSS,

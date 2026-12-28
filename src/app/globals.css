@@ -23,7 +23,7 @@
 /* Echado y con la letra grande para el alto que hay (V2-113): `em` en una consulta es la letra que eligió la persona. */
 /* De pie o en una ventana baja, donde la ficha no cabe a media altura (`CABE_MEDIA_HOJA`) y se abre entera. Cada caso
    repite `@media`: sin él, Tailwind lo toma por un selector y lo descarta. */
-@custom-variant ficha-entera (@media (max-height: 34.49em) and (min-height: 480px) and (max-width: 63.99em), @media (max-height: 479px) and (max-width: 599px));
+@custom-variant ficha-entera (@media (max-height: 34.49em) and (min-height: 480px) and (max-width: 63.99em), @media (max-width: 17.59em) and (min-height: 480px), @media (max-height: 479px) and (max-width: 599px));
 @custom-variant apretado (@media (orientation: landscape) and (max-height: 479px) and (min-width: 600px) and (max-width: 1023px) and (max-height: 20em));
 
 @theme {
