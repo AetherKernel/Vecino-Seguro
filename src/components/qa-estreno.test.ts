@@ -373,10 +373,9 @@ describe("Últimos leves de la v2 (V2-010, 013, 014, 017)", () => {
     expect(f).toContain("Los avisos también están en la lista");
   });
 
-  it("en pantallas bajas los dos renglones de filtros van lado a lado (V2-017)", () => {
+  it("los filtros van en una sola fila, también en pantallas bajas (V2-017, ADR-154)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
-    expect(f.match(/\[@media\(max-height:500px\)\]:flex-1/g)?.length).toBe(2);
-    expect(f).toContain("[@media(max-height:500px)]:flex-row");
+    expect(f).toContain('className="flex shrink-0 items-start gap-2 px-3 py-3 @max-[14rem]:flex-col [@media(max-height:500px)]:@min-[14rem]:py-2"');
   });
 
   it("el mapa y el buscador hablan español (V2-013)", () => {
@@ -423,13 +422,17 @@ describe("Capa de carga y atribución del mapa completo (V2-018, V2-021)", () =>
 describe("Controles del mapa con poco alto (V2-022)", () => {
   it("con un mapa bajo van en fila, anclados abajo justo encima de «Mostrar mi ubicación»", () => {
     const f = leer("./mapa/mapcn/mapa.tsx");
-    expect(f).toContain("controlesEnFila(contenedor.clientHeight, rem)");
+    expect(f).toContain("repartoDeControles(contenedor.clientHeight, rem, contenedor.clientWidth)");
     expect(f).toContain('bottom: "calc(2.25rem + 44px + 0.5rem)"');
     // La misma base (bottom-9) y los mismos 44 px que el botón de ubicación.
     expect(leer("./mapa/MapaReportes.tsx")).toContain("toque absolute bottom-9 right-3");
     // La posición ya no depende de un top fijo en rem ni de una media query solo en píxeles.
     expect(leer("./mapa/MapaMapLibre.tsx")).toContain('<ControlesMapa className="right-3" />');
     expect(f).not.toContain("max-height:500px");
+    // Con la fecha en segunda fila, el zoom va en su renglón y la brújula encima del botón redondo (ADR-154).
+    expect(f).toContain("top-[calc(1.25rem+max(44px,1rem+18px))]");
+    expect(f).toContain("bottom-[calc(2.25rem+44px+8px)]");
+    expect(leer("../app/globals.css")).toMatch(/@media \(max-width: 14rem\) \{\s*\.recuadro-mapa button\.chip-ubicacion \{\s*display: none;/);
   });
 
   it("de pie, el recuadro crece con la letra: los filtros no tapan los controles (V2-087)", () => {
@@ -438,7 +441,6 @@ describe("Controles del mapa con poco alto (V2-022)", () => {
     // Lo que suma: filtros (márgenes 0,75 + 0,375 rem y dos filas), 8 px, los controles, 0,5 rem, el botón y su 2,25 rem.
     expect(0.75 + 0.375 + 0.5 + 2.25).toBe(3.875);
     expect(8 + 44 + 44).toBe(96);
-    expect(f).toContain("flex flex-col gap-1.5 px-3 py-3");
   });
 
   it("si la letra cambia con el mapa abierto, los controles se recolocan: una sonda de 1 rem avisa", () => {
@@ -532,7 +534,7 @@ describe("QA sobre la integración del 24 de diciembre", () => {
     const f = leer("./mapa/MapaReportes.tsx");
     const tarjeta = f.match(/function TarjetaFalloMapa[\s\S]*?\n\}\n/)?.[0] ?? "";
     expect(tarjeta).toContain("data-fallo-mapa");
-    expect(tarjeta).toContain("mt-[calc(88px+1.875rem)]");
+    expect(tarjeta).toContain("mt-[calc(44px+2rem)]");
     expect(tarjeta).not.toContain("absolute");
     expect(f).toContain("recuadro-mapa relative");
     // El chip de ubicación tapaba «Reintentar»: se oculta, y el botón redondo hace lo mismo.
@@ -588,8 +590,9 @@ describe("QA sobre la integración del 24 de diciembre", () => {
   it("el filtro elegido lleva un visto y no va en azul: «info» queda para lo pendiente (C9, ADR-128)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
     // Los dos grupos que van sobre el mapa; el visto lo dibuja GrupoChips (`ui/controles.test.ts`).
-    expect(f.match(/\n +visto\n +desplaza\n/g)).toHaveLength(2);
-    expect(f.match(/\n +desplaza\n/g)).toHaveLength(2);
+    expect(f.match(/\n +visto\n +desplaza\n/g)).toHaveLength(1);
+    expect(f.match(/\n +desplaza\n/g)).toHaveLength(1);
+    expect(leer("./mapa/FiltroFecha.tsx")).toMatch(/alQuitar=\{cerrar\}\n +visto\n/);
     for (const grupo of f.match(/<GrupoChips[\s\S]*?\n +\/>/g) ?? []) expect(grupo).not.toContain("tono=");
     expect(leer("./inicio/UltimoSismo.tsx")).not.toContain("text-info");
     expect(leer("./circulo/PanelCirculo.tsx")).not.toContain("border-info/40");

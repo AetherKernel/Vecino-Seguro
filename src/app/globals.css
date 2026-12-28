@@ -398,6 +398,13 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   margin-bottom: 4.5rem;
   margin-right: 0.75rem;
 }
+/* Con la fecha en una segunda fila (letra muy grande), apilados llegaban a los filtros: van lado a lado (ADR-154). */
+@media (max-width: 14rem), (orientation: landscape) and (max-height: 479px) and (max-width: 24rem) {
+  .mapa-oscuro.leaflet-container .leaflet-bottom.leaflet-right .leaflet-control-zoom {
+    display: flex;
+    margin-bottom: calc(2.25rem + 8px);
+  }
+}
 
 /* Tooltips de los contactos del circulo: por defecto Leaflet los pinta en blanco. */
 .mapa-oscuro.leaflet-container .leaflet-tooltip {
@@ -842,6 +849,12 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
    Queda el botón redondo. */
 @media (max-width: 319px), (max-width: 10.9375rem) {
   .recuadro-mapa .chip-ubicacion {
+    display: none;
+  }
+}
+/* Donde la fecha baja a una segunda fila, el botón tapaba el centro del mapa: el redondo hace lo mismo (ADR-154). */
+@media (max-width: 14rem) {
+  .recuadro-mapa button.chip-ubicacion {
     display: none;
   }
 }
