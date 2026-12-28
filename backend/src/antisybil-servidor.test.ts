@@ -81,6 +81,23 @@ describe("limite por zona: espera de 15 minutos", () => {
 });
 
 describe("corroboracion automatica entre reportes", () => {
+  it("muchos vecinos en la misma cuadra se confirman en la misma escritura del aviso (ADR-163)", async () => {
+    const m = montar();
+    let sueltas = 0;
+    const agregar = m.repo.agregarCorroboracion.bind(m.repo);
+    m.repo.agregarCorroboracion = (...args) => {
+      sueltas += 1;
+      return agregar(...args);
+    };
+    for (let i = 0; i < 12; i += 1) {
+      const r = await pedir(m, "POST", "/api/reportes", { como: `vecino${i}`, ip: `10.0.0.${i}`, cuerpo: reporteValido() });
+      expect(r.status).toBe(201);
+      expect(r.json.corroboro).toHaveLength(i);
+      expect((r.json.reporte as { corroboraciones: number }).corroboraciones).toBe(i);
+    }
+    expect(sueltas).toBe(0);
+  });
+
   it("un reporte de otro autor cerca y a tiempo corrobora al previo y queda confirmado", async () => {
     const m = montar();
     const idAna = idDe(await publicar(m, "ana"));
