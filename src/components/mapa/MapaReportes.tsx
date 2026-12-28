@@ -321,7 +321,11 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     precisionM,
     estado: estadoUbicacion,
     solicitar,
+    sinLecturaDesde,
   } = useUbicacion();
+  const margenAmplioM = precisionM !== null && precisionM > MARGEN_AMPLIO_M ? precisionM : null;
+  /** El GPS se cortó o se quitó el permiso: el punto se queda, y se dice que es el último (V2-122). */
+  const ultimaConocida = posicionUsuario !== null && sinLecturaDesde !== null;
 
   const { visibles, totales } = useMemo(
     () => filtrarAvisos(reportes, { categoria: filtro, rango }, Date.now()),
@@ -815,7 +819,9 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             disabled={estadoUbicacion === "buscando"}
             aria-label={
               posicionUsuario
-                ? "Centrar en mi ubicación"
+                ? ultimaConocida
+                  ? "Centrar en mi última ubicación conocida"
+                  : "Centrar en mi ubicación"
                 : estadoUbicacion === "denegada"
                   ? "Mostrar mi ubicación. Está bloqueada"
                   : "Mostrar mi ubicación"
@@ -842,10 +848,11 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             Ocupa el sitio del chip de ubicación mientras no queda nada a la vista: arriba chocaba con los filtros y
             los controles con letra grande, y el botón redondo sigue ahí. La caja está siempre: así se anuncia. Su ancho
             deja libres los 160 px del zoom y la brújula: con letra grande, la frase baja de línea y no los tapa (V2-114).
+            Echado y con letra grande, los controles pueden ir abajo (`CONTROLES_ABAJO`): va encima de ellos (V2-116).
           */}
           <div
             role="status"
-            className="pointer-events-none absolute bottom-9 left-3 z-[1100] max-w-[calc(100%-1.5rem-160px)] max-[359px]:bottom-[96px]"
+            className="pointer-events-none absolute bottom-9 left-3 z-[1100] max-w-[calc(100%-1.5rem-160px)] max-[359px]:bottom-[96px] max-[14rem]:max-w-[calc(100%-2rem-60px)] apretado:max-w-[calc(100%-2rem-60px)] apretado:bottom-[calc(max(2.25rem,76px)+52px)]"
           >
             {mostrarVerTodos ? (
               <button
@@ -854,15 +861,16 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                 className="toque pointer-events-auto rounded-[22px] border border-tenue bg-superficie px-[14px] py-2 text-center text-sm leading-tight text-texto shadow-lg"
               >
                 {/* En pantallas angostas o con letra grande la frase entera tapaba el zoom: queda para el lector de pantalla. */}
-                <span className="max-[359px]:sr-only max-[14rem]:sr-only">No hay avisos aquí · </span>
-                <span className="font-semibold underline">Ver todos</span>
+                <span className="max-[359px]:sr-only max-[14rem]:sr-only apretado:sr-only">No hay avisos aquí · </span>
+                <span className="font-semibold whitespace-nowrap underline">Ver todos</span>
               </button>
             ) : null}
           </div>
 
-          {!mostrarVerTodos && conPastillas && posicionUsuario && precisionM !== null && precisionM > MARGEN_AMPLIO_M ? (
+          {!mostrarVerTodos && conPastillas && posicionUsuario && (ultimaConocida || margenAmplioM !== null) ? (
             <p className="chip-ubicacion pointer-events-none absolute bottom-9 left-3 z-[1100] max-w-[calc(100%-2.5rem-136px)] rounded-[22px] border border-borde bg-superficie px-3.5 py-1.5 text-center text-xs font-medium leading-tight text-suave shadow-lg">
-              Ubicación aproximada: puede fallar por unos {enCientos(precisionM)}
+              {ultimaConocida ? "Última ubicación conocida" : "Ubicación aproximada"}
+              {margenAmplioM !== null ? `: puede fallar por unos ${enCientos(margenAmplioM)}` : ""}
             </p>
           ) : null}
 
@@ -944,7 +952,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                         ? "Reportes"
                         : `${visibles.length} reporte${visibles.length === 1 ? "" : "s"}`}
                       {rango !== "todo" ? ` · ${RANGOS_FECHA.find((r) => r.id === rango)?.etiqueta}` : ""}
-                      {desde && visibles.length > 1 ? ` · ${textoDeOrden(desde)}` : ""}
+                      {desde && visibles.length > 1 ? ` · ${textoDeOrden(desde, ultimaConocida)}` : ""}
                     </h2>
                     {/* Mirar el mapa no pide cuenta (ADR-043); entrar queda a un toque. */}
                     <AccesoRapido />

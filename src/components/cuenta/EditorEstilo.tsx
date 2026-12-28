@@ -13,6 +13,7 @@ import {
   borrarEstiloPropio,
   guardarEstiloPropio,
   idPropioNuevo,
+  nombreLibre,
   problemaConElNombre,
   problemasSencillos,
   revisarEstiloPropio,
@@ -308,12 +309,15 @@ function Editando({
           <>
             <p className="font-semibold text-texto">Todavía no se puede guardar:</p>
             <ul className="list-disc space-y-1 pl-4 text-suave">
+              {problemaNombre ? <li>El nombre {problemaNombre}.</li> : null}
               {sencillos.slice(0, 4).map((m) => (
                 <li key={m}>{m}.</li>
               ))}
               {sencillos.length > 4 ? <li>…y {sencillos.length - 4} más.</li> : null}
             </ul>
-            <p className="text-suave">Abre «Ajustes avanzados» para ver cuál color cambiar.</p>
+            {conNumeros.length > 0 ? (
+              <p className="text-suave">Abre «Ajustes avanzados» para ver cuál color cambiar.</p>
+            ) : null}
           </>
         )}
         {errorAlGuardar ? <p className="text-alerta">{errorAlGuardar}</p> : null}
@@ -384,8 +388,11 @@ export function EditorEstilo() {
     // Se empieza por el esquema oscuro con el color principal del estilo de fábrica: lo primero que se ve ya es un estilo válido.
     const marca = estiloPorDefecto().colores.marca;
     setEditando(
-      estiloSencillo({ esquema: "oscuro", marca, radio: "suave" }, idPropioNuevo(), "Mi estilo")
-        .estilo,
+      estiloSencillo(
+        { esquema: "oscuro", marca, radio: "suave" },
+        idPropioNuevo(),
+        nombreLibre(propios.map((p) => p.nombre)),
+      ).estilo,
     );
   };
 

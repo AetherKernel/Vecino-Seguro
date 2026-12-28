@@ -453,12 +453,13 @@ describe("Controles del mapa con poco alto (V2-022)", () => {
 });
 
 describe("Letra al 200 % en el mapa y el detalle (V2-028, V2-029)", () => {
-  it("la cabecera del detalle deja bajar el nombre de la categoría y la zona en vez de cortarlos", () => {
+  it("la cabecera del detalle deja bajar el nombre y la zona; si va en un renglón, el nombre entero sale abajo", () => {
     const f = leer("./reportes/HojaDetalle.tsx");
+    // Solo se corta donde la ficha se abre entera o va apretada, que es donde sale `nombreYDonde` (V2-133).
     expect(f).toContain(
-      '<p className="break-words text-sm font-semibold text-texto">{categoria.nombre}</p>',
+      '<p className="break-words text-sm font-semibold text-texto apretado:truncate ficha-entera:truncate">',
     );
-    expect(f).not.toMatch(/truncate[^"]*text-(sm|xs)[^"]*">\s*\{(categoria\.nombre|reporte\.zonaNombre)/);
+    expect(f).not.toMatch(/ truncate[^"]*text-(sm|xs)[^"]*">\s*\{(categoria\.nombre|reporte\.zonaNombre)/);
   });
 
   it("«Datos del registro» deja bajar la pastilla «Simulado» de renglón en vez de salirse del recuadro", () => {
@@ -623,10 +624,11 @@ describe("QA sobre la integración del 24 de diciembre", () => {
 
   it("al desaparecer el botón tocado, el foco va al mensaje de la denuncia y al mapa (V2-083, V2-084)", () => {
     const f = leer("./reportes/ReportarAviso.tsx");
-    expect(f).toContain('<div ref={mensaje} tabIndex={-1} role={respuesta.ok ? "status" : "alert"}');
+    expect(f).toContain("<div ref={mensaje} tabIndex={-1}");
     // Si falla mientras se escribe el detalle, el teclado no se cierra.
-    expect(f).toContain('if (activo?.matches("textarea")) return;');
-    expect(f).toMatch(/activo\.contains\(caja\)[^\n]*caja\.focus\(\);\s*\}, \[respuesta\]\);/);
+    expect(f).toContain('if (!activo?.matches("textarea")) caja.focus({ preventScroll: true });');
+    // Ni se le quita a quien ya está en otra parte.
+    expect(f).toContain("if (activo && !activo.contains(caja) && !caja.parentElement?.contains(activo)) return;");
     const mapa = leer("./mapa/MapaReportes.tsx");
     expect(mapa).toMatch(/const abrirMapaCompleto = \(\) => \{[^}]*recuadro\.current\?\.focus\(\{ preventScroll: true \}\);/);
     expect(mapa).toMatch(/ref=\{recuadro\}\s*tabIndex=\{-1\}\s*role="region"/);
@@ -647,7 +649,8 @@ describe("QA sobre la integración del 24 de diciembre", () => {
 
   it("si un borrado termina con otro aviso abierto, no lo cierra", () => {
     expect(leer("./mapa/MapaReportes.tsx")).toContain("actual === detalle?.id ? null : actual");
-    expect(leer("./cuenta/PanelCuenta.tsx")).toContain("actual?.id === detalle?.id ? null : actual");
+    expect(leer("./cuenta/PanelCuenta.tsx")).toContain("onCerrar={() => ficha.cerrar(ficha.id)}");
+    expect(leer("./cuenta/useFichaEnHistorial.ts")).toContain("if (actual.current === cual) poner(null);");
   });
 
   it("sin la etiqueta, el botón redondo sigue diciendo que la ubicación está bloqueada (V2-065)", () => {

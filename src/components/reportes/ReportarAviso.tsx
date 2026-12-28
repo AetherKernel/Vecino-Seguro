@@ -43,8 +43,10 @@ export function ReportarAviso({ idReporte }: { idReporte: string }) {
     const caja = mensaje.current;
     if (!respuesta || !caja) return;
     const activo = document.activeElement;
-    if (activo?.matches("textarea")) return;
-    if (!activo || activo.contains(caja) || caja.parentElement?.contains(activo)) caja.focus();
+    if (activo && !activo.contains(caja) && !caja.parentElement?.contains(activo)) return;
+    if (!activo?.matches("textarea")) caja.focus({ preventScroll: true });
+    // A la vista y sin quedar detrás de la cabecera fija: `scroll-mt` es su alto (V2-133).
+    caja.scrollIntoView({ block: "nearest" });
   }, [respuesta]);
 
   const enviar = async () => {
@@ -117,13 +119,23 @@ export function ReportarAviso({ idReporte }: { idReporte: string }) {
         </Boton>
       )}
 
-      {respuesta ? (
-        <div ref={mensaje} tabIndex={-1} role={respuesta.ok ? "status" : "alert"} className="outline-none">
-          <Aviso tono={respuesta.ok ? "exito" : "alerta"} icono={respuesta.ok ? "check" : "alerta"}>
-            {respuesta.mensaje}
-          </Aviso>
+      <div ref={mensaje} tabIndex={-1} className="scroll-mb-4 scroll-mt-28 outline-none">
+        {/* Está desde antes, vacío: un `status` que nace ya con el texto no siempre se anuncia (V2-133). */}
+        <div role="status">
+          {respuesta?.ok ? (
+            <Aviso tono="exito" icono="check">
+              {respuesta.mensaje}
+            </Aviso>
+          ) : null}
         </div>
-      ) : null}
+        {respuesta && !respuesta.ok ? (
+          <div role="alert">
+            <Aviso tono="alerta" icono="alerta">
+              {respuesta.mensaje}
+            </Aviso>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
