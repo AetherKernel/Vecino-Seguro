@@ -229,7 +229,7 @@ export function Contenido({
     else setErrorBorrado(resultado.mensaje);
   };
 
-  // Echado y con letra grande (V2-113) la cabecera lleva solo la categoría y «Cerrar»: el lugar baja con la
+  // Con letra grande (V2-113 echado, V2-127 de pie) la cabecera lleva solo la categoría y «Cerrar»: el lugar baja con la
   // ficha y el 105, 116 y 106 pasan arriba. Se escriben en los dos sitios y el CSS deja uno.
   const donde = (
     <>
@@ -271,14 +271,14 @@ export function Contenido({
       <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-borde bg-superficie px-4 pb-3 pt-3">
         <div className="flex min-w-0 items-start gap-2.5">
           <span
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg max-[11rem]:hidden"
             style={{ backgroundColor: tinte(categoria.color, 12), color: categoria.color }}
           >
             <Icono nombre={categoria.icono} className="h-5 w-5" />
           </span>
           <div className="min-w-0">
             <p className="break-words text-sm font-semibold text-texto">{categoria.nombre}</p>
-            <p className="break-words text-xs text-tenue apretado:hidden">{donde}</p>
+            <p className="break-words text-xs text-tenue apretado:hidden ficha-entera:hidden">{donde}</p>
           </div>
         </div>
         <Boton
@@ -297,6 +297,14 @@ export function Contenido({
           <p className="mt-5 break-words text-xs text-tenue">{donde}</p>
         </div>
 
+        {/* Con letra grande la ficha se abre entera: van antes de la descripción, que puede ser larga (V2-127). */}
+        {conMapaEncima ? null : (
+          <section aria-label="Si es urgente, llama" className="hidden ficha-entera:block">
+            <LlamarEmergencia />
+            <p className="mt-3 break-words text-xs text-tenue">{donde}</p>
+          </section>
+        )}
+
         {reporte.oculto ? (
           <Aviso tono="alerta" icono="alerta">
             En revisión: otros vecinos reportaron este aviso y nadie más lo ve mientras el
@@ -307,7 +315,7 @@ export function Contenido({
         {reporte.descripcion ? (
           <p
             className={`text-base leading-relaxed text-texto ${
-              onVerTodo ? "line-clamp-2 [@media(min-height:46.25em)]:line-clamp-4" : ""
+              onVerTodo ? "line-clamp-1 [@media(min-height:38em)]:line-clamp-2 [@media(min-height:46.25em)]:line-clamp-4" : ""
             }`}
           >
             {reporte.descripcion}
@@ -385,7 +393,14 @@ export function Contenido({
           )}
         </section>
 
-        {conMapaEncima ? notaDeUrgencia : <div className="apretado:hidden">{urgencia}</div>}
+        {conMapaEncima ? (
+          notaDeUrgencia
+        ) : (
+          <>
+            <div className="apretado:hidden ficha-entera:hidden">{urgencia}</div>
+            <div className="hidden ficha-entera:block">{notaDeUrgencia}</div>
+          </>
+        )}
 
         <section>
           {/* Los números del registro son para quien audita; el vecino no los necesita a la vista. */}

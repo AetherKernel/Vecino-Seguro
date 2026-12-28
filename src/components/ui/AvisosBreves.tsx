@@ -1,6 +1,7 @@
 "use client";
 
 import { Toast } from "@base-ui/react/toast";
+import { Icono } from "@/components/ui/Icono";
 import { createContext, useContext, useMemo, useRef, type ReactNode } from "react";
 
 /**
@@ -39,14 +40,16 @@ function Lista() {
     <Toast.Root
       key={aviso.id}
       toast={aviso}
-      className="aviso-breve tarjeta pointer-events-auto absolute inset-x-0 bottom-0 flex items-center gap-3 px-4 py-3 text-sm text-texto"
+      className="aviso-breve tarjeta pointer-events-auto absolute inset-x-0 bottom-0 flex items-center gap-3 px-4 py-3 text-sm text-texto max-[14rem]:gap-1 max-[14rem]:px-2 max-[14rem]:py-1.5 max-[14rem]:text-xs"
     >
       <Toast.Title className="min-w-0 flex-1 font-medium" />
       <Toast.Close
         aria-label="Cerrar aviso"
-        className="toque -mr-2 shrink-0 rounded-lg px-3 text-xs font-semibold text-suave focus-visible:outline focus-visible:outline-2 focus-visible:outline-marca"
+        className="toque -mr-2 shrink-0 rounded-lg px-3 text-xs font-semibold text-suave focus-visible:outline focus-visible:outline-2 focus-visible:outline-marca max-[14rem]:mr-0 max-[14rem]:px-0"
       >
-        Listo
+        {/* Con letra muy grande el botón dejaba una columna angosta y el aviso tapaba la pantalla (V2-123). */}
+        <span className="max-[14rem]:hidden">Listo</span>
+        <Icono nombre="cerrar" className="hidden h-5 w-5 max-[14rem]:block" />
       </Toast.Close>
     </Toast.Root>
   ));
@@ -62,7 +65,7 @@ export function AvisosBreves({ children }: { children: ReactNode }) {
             ventana: a la izquierda está la barra lateral (15 rem). */}
         <Toast.Viewport
           aria-label="Avisos"
-          className="pointer-events-none fixed inset-x-4 lateral:left-64 bottom-[calc(var(--alto-barra,4.25rem)+1.25rem)] z-[90] mx-auto h-16 max-w-md"
+          className="pointer-events-none fixed inset-x-4 max-[14rem]:inset-x-2 lateral:left-64 bottom-[calc(var(--alto-barra,4.25rem)+1.25rem)] z-[90] mx-auto h-16 max-w-md"
         >
           <Lista />
         </Toast.Viewport>

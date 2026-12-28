@@ -25,5 +25,5 @@ export function avisosDeEsquina(reportes: readonly Reporte[], clave: string | nu
   return reportes.filter((r) => claveDeEsquina(r.coordenada) === clave).sort((a, b) => b.creadoEn - a.creadoEn);
 }
 
-export const textoDeEsquina = (cuantos: number): string =>
-  cuantos === 1 ? "1 aviso en esta esquina" : `${cuantos} avisos en esta esquina`;
+export const textoDeCuantos = (cuantos: number): string => (cuantos === 1 ? "1 aviso" : `${cuantos} avisos`);
+export const textoDeEsquina = (cuantos: number): string => `${textoDeCuantos(cuantos)} en esta esquina`;

@@ -64,5 +64,9 @@ export function claveDeOrden(referencia: Referencia | null): string {
 }
 
 /** Lo que dice el título de la lista sobre su orden. */
-export const textoDeOrden = (referencia: Referencia): string =>
-  referencia.de === "ti" ? "más cerca de ti primero" : `primero ${referencia.nombre}`;
+export const textoDeOrden = (referencia: Referencia, ultimaConocida = false): string =>
+  referencia.de === "ti"
+    ? ultimaConocida
+      ? "más cerca de tu última ubicación primero"
+      : "más cerca de ti primero"
+    : `primero ${referencia.nombre}`;

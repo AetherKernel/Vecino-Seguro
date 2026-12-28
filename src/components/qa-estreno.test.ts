@@ -647,7 +647,8 @@ describe("QA sobre la integración del 24 de diciembre", () => {
 
   it("si un borrado termina con otro aviso abierto, no lo cierra", () => {
     expect(leer("./mapa/MapaReportes.tsx")).toContain("actual === detalle?.id ? null : actual");
-    expect(leer("./cuenta/PanelCuenta.tsx")).toContain("actual?.id === detalle?.id ? null : actual");
+    expect(leer("./cuenta/PanelCuenta.tsx")).toContain("onCerrar={() => ficha.cerrar(ficha.id)}");
+    expect(leer("./cuenta/useFichaEnHistorial.ts")).toContain("if (actual.current === cual) poner(null);");
   });
 
   it("sin la etiqueta, el botón redondo sigue diciendo que la ubicación está bloqueada (V2-065)", () => {
