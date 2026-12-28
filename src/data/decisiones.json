@@ -5137,6 +5137,45 @@
         "backend/src/lista-version.test.ts"
       ],
       "requiere_validacion_humana": false
+    },
+    {
+      "id": "ADR-165",
+      "titulo": "Un permiso del Círculo que sirve no se reemplaza con otra clave",
+      "fecha": "2026-12-28",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "Faltaba la regla para un código cuya id ya está guardada en el teléfono pero cuya clave es distinta (V2-146). Además, dos renglones con el mismo alias eran iguales a la vista (V2-147).",
+      "opciones": [
+        {
+          "nombre": "Guardar los dos permisos con la misma id",
+          "descartada_porque": "La lista, el corte y los envíos van por la id: se mezclarían."
+        },
+        {
+          "nombre": "Reemplazar tras una confirmación",
+          "descartada_porque": "Cada código nuevo trae id y clave propias: no hay caso legítimo que pedir."
+        },
+        {
+          "nombre": "Rechazar también cuando el guardado ya no sirve",
+          "descartada_porque": "No protege nada y dejaría a la persona sin poder aceptar."
+        }
+      ],
+      "decision": "Antes de reemplazar un permiso se compara la clave. Con la misma clave se renueva el plazo. Con otra, mientras el guardado sirva, el código no se acepta y la persona lee por qué; si ya se sabe que no sirve, se reemplaza. Antes de aceptar se avisa si ya se comparte con alguien del mismo alias, y los renglones con nombre repetido dicen cuándo se aceptaron.",
+      "consecuencias": [
+        "Un permiso que se dejó de compartir sigue sin poder reabrirse, como antes.",
+        "La lista de contactos de quien observa no cambia: solo crece con códigos que genera esa persona, cada uno con id y clave nuevas."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: es una regla de la app; no cambia lo guardado ni la API.",
+      "criterios_rubrica": [
+        "ux",
+        "tecnica"
+      ],
+      "evidencia": [
+        "src/lib/circulo-vinculos.ts",
+        "src/lib/circulo-vinculos.test.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Regla de seguridad del Círculo: confirmar que rechazar el código es lo que se quiere."
     }
   ]
 }

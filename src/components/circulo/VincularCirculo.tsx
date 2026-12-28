@@ -19,6 +19,8 @@ import {
   leerInvitacion,
   restanteLegible,
   vigenciaDe,
+  comparteConOtroDeEseNombre,
+  nombresRepetidos,
   type InvitacionCirculo,
   type OtorgamientoCirculo,
 } from "@/lib/circulo-vinculos";
@@ -29,7 +31,10 @@ import {
   estadoDeEnvio,
   preguntaDeCorte,
   puntoVigente,
+  textoAceptado,
   textoCodigoInservible,
+  textoMismoNombre,
+  TEXTO_CODIGO_NO_COINCIDE,
   textoVinculoInservible,
   type EstadoDeEnvio,
 } from "@/lib/circulo-compartir";
@@ -484,16 +489,27 @@ function Consentimiento({
   invitacion: InvitacionCirculo;
   onCerrar: () => void;
 }) {
-  const { aceptarInvitacion } = useCirculo();
+  const { aceptarInvitacion, otorgamientos, envios } = useCirculo();
   const { solicitar } = useUbicacion();
   const [duracion, setDuracion] = useState("1h");
   const [error, setError] = useState<string | null>(null);
+  const [abiertoEn] = useState(() => Date.now());
+  const mismoNombre = comparteConOtroDeEseNombre(
+    otorgamientos.filter((o) => envios[o.vinculoId]?.resultado !== "sin_vinculo"),
+    invitacion,
+    abiertoEn,
+  );
 
   return (
     <Tarjeta como="div" className="space-y-3 border-marca/30">
       <p className="text-base font-medium text-texto">
         <span className="font-mono text-marca">{invitacion.alias}</span> quiere ver tu ubicación
       </p>
+      {mismoNombre ? (
+        <Aviso tono="alerta" icono="alerta">
+          {textoMismoNombre(invitacion.alias)}
+        </Aviso>
+      ) : null}
       <p className="text-base leading-relaxed text-texto">
         <span className="font-mono text-marca">{invitacion.alias}</span> {TEXTO_UBICACION_EXACTA}
       </p>
@@ -542,7 +558,9 @@ function Consentimiento({
               setError(
                 resultado === "vencida"
                   ? TEXTO_VENCIDA
-                  : "Ya habías dejado de compartir con este código. Pide uno nuevo.",
+                  : resultado === "otra_clave"
+                    ? TEXTO_CODIGO_NO_COINCIDE
+                    : "Ya habías dejado de compartir con este código. Pide uno nuevo.",
               );
             }
           }}
@@ -648,6 +666,7 @@ export function VincularCirculo({
 
   const vigentes = otorgamientos.filter((o) => vigenciaDe(o, ahora) === "activo");
   const activos = vigentes.filter((o) => o.inservible === undefined);
+  const repetidos = nombresRepetidos(vigentes);
   const compartir = estadoDeCompartir(
     ubicacion.estado,
     puntoVigente(ubicacion, Date.now()),
@@ -827,9 +846,17 @@ export function VincularCirculo({
                   {todoSale ? "" : `${compartir === "compartiendo" ? ETIQUETA_ENVIO[envioDe(o)] : "Todavía no se comparte"} · `}
                   {restanteLegible(o.expiraEn, ahora)}
                 </p>
+                {repetidos.has(o.aliasObservador) ? (
+                  <p className="text-xs text-tenue">Aceptado {textoAceptado(o.otorgadoEn, ahora)}</p>
+                ) : null}
               </div>
               <BotonConfirmar
                 etiqueta="Dejar de compartir"
+                nombre={
+                  repetidos.has(o.aliasObservador)
+                    ? `Dejar de compartir con ${o.aliasObservador}, aceptado ${textoAceptado(o.otorgadoEn, ahora)}`
+                    : undefined
+                }
                 pregunta={preguntaDeCorte(o.aliasObservador, envioDe(o))}
                 etiquetaConfirmar="Sí, dejar"
                 onConfirmar={() => {
@@ -857,6 +884,9 @@ export function VincularCirculo({
             <p role="status" className="text-base leading-relaxed text-ambar">
               {textoCodigoInservible(o.inservible, o.aliasObservador)}
             </p>
+            {repetidos.has(o.aliasObservador) ? (
+              <p className="text-sm text-suave">Este lo habías aceptado {textoAceptado(o.otorgadoEn, ahora)}.</p>
+            ) : null}
             <Boton
               onClick={() => {
                 olvidarInservible(o.vinculoId);

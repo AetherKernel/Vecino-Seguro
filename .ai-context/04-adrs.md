@@ -199,3 +199,6 @@ El aviso y todas sus confirmaciones se guardan en una sola escritura (propuesta)
 
 ## ADR-164
 La lista de avisos solo viaja cuando cambió: versión por persona, consulta corta a la base y gzip (propuesta).
+
+## ADR-165
+Un permiso del Círculo que sirve no se reemplaza con otra clave (propuesta).
