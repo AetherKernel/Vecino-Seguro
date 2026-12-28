@@ -125,6 +125,8 @@ export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): Adaptado
 
   let ultimoCambio = Number.NEGATIVE_INFINITY;
   let pendiente: EnvioPendiente | null = null;
+  /** La ultima lista completa y su version, para no volver a bajarla si sigue igual (ADR-164). */
+  let ultimaLista: { version: string; reportes: Reporte[] } | null = null;
 
   /**
    * El envio pendiente, si este aviso es ese mismo. Tiene que decir lo mismo, salir de cerca y ser reciente: dos avisos
@@ -202,11 +204,17 @@ export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): Adaptado
     async listarReportes() {
       const desde = ahora() - LIMITES_API.ventanaListadoMaxMs;
       const reciente = ahora() - ultimoCambio < CAMBIO_RECIENTE_MS ? "&reciente=1" : "";
-      const r = await pedir("GET", `/reportes?desde=${desde}&limite=${LIMITES_API.listadoMax}${reciente}`);
+      // «Sin cambios» habla de la lista que se nombro al preguntar, aunque mientras tanto haya llegado otra.
+      const previa = ultimaLista;
+      const version = previa ? `&version=${encodeURIComponent(previa.version)}` : "";
+      const r = await pedir("GET", `/reportes?desde=${desde}&limite=${LIMITES_API.listadoMax}${version}${reciente}`);
       if (!r.ok) return r;
+      if (previa && r.datos.sinCambios === true) return { ok: true, reportes: previa.reportes };
       const { reportes } = r.datos;
       if (!Array.isArray(reportes)) return incompleto();
       const validos = reportes.map(leerReporte).filter((x): x is Reporte => x !== null);
+      // Un servidor anterior no manda version: se sigue bajando entera.
+      ultimaLista = typeof r.datos.version === "string" ? { version: r.datos.version, reportes: validos } : null;
       return { ok: true, reportes: validos };
     },
 

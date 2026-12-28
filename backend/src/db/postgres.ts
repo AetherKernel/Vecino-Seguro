@@ -380,6 +380,21 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
       return rows.map(aFilaReporte);
     },
 
+    /**
+     * Publicar, confirmar y borrar anexan al registro, asi que mueven su cabeza. Ocultar no: eso, y lo que el equipo
+     * cambie a mano en un aviso, mueve el `xmin` de la fila, que Postgres renueva en cada escritura.
+     */
+    async versionDeReportes({ desde, limite }) {
+      const { rows } = await pool.query<{ version: string }>(
+        `SELECT concat_ws(':', (SELECT MAX(secuencia) FROM registro_hashes),
+                md5(string_agg(r.id || ' ' || r.xmin::text, ',' ORDER BY r.creado_en DESC, r.id))) AS version
+         FROM (SELECT id, creado_en, xmin FROM reportes
+               WHERE creado_en >= $1 ORDER BY creado_en DESC, id LIMIT $2) r`,
+        [desde, enteroNoNegativo(limite)],
+      );
+      return rows[0]?.version ?? "";
+    },
+
     obtenerReporte(id) {
       return leerReporte(pool, id);
     },

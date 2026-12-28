@@ -122,6 +122,8 @@ export interface ReporteInsertado extends FilaReporte {
 export interface Repositorio {
   /* Reportes */
   listarReportes(opciones: { desde: number; limite: number }): Promise<FilaReporte[]>;
+  /** Un texto corto que cambia siempre que cambia lo que devolveria `listarReportes` con lo mismo (ADR-164). */
+  versionDeReportes(opciones: { desde: number; limite: number }): Promise<string>;
   obtenerReporte(id: string): Promise<FilaReporte | null>;
   /** Todos los reportes (de cualquier autor) creados desde `desde`: alimenta la politica anti-Sybil. */
   reportesDesde(desde: number): Promise<FilaReporte[]>;

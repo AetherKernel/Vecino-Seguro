@@ -215,6 +215,36 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
     });
   });
 
+  it("la version cambia con todo lo que cambia la lista, y con nada mas (ADR-164)", async () => {
+    const TODO = { desde: 0, limite: 500 };
+    let antes = await repo.versionDeReportes(TODO);
+    const cambia = async (que: string, hacer: () => Promise<unknown>, esperado = true) => {
+      await hacer();
+      const ahora = await repo.versionDeReportes(TODO);
+      expect(ahora !== antes, que).toBe(esperado);
+      antes = ahora;
+    };
+    const denunciar = (quien: string) => repo.registrarDenuncia("r1", quien, "falso_o_enganoso", null, 2, T0);
+
+    await cambia("nada", async () => {}, false);
+    await cambia("publicar", () => repo.insertarReporte(reporte("r1"), T0));
+    await cambia("confirmar", () => repo.agregarCorroboracion("r1", BETO, T0));
+    await cambia("una denuncia que no oculta", () => denunciar(BETO), false);
+    await cambia("la que oculta", () => denunciar(CARO));
+    await cambia("volver a mostrarlo a mano", () => esquema.consultar("UPDATE reportes SET oculto = false WHERE id = 'r1'"));
+    await cambia("quien confirmo borra sus datos", () => repo.borrarDatosDeAutor(BETO, T0));
+    await cambia("aceptar los terminos", () => repo.guardarConsentimiento(ANA, {
+      versionTerminos: VERSION_TERMINOS, aceptadoEn: T0, notificaciones: false, correoNovedades: false,
+    }), false);
+    await cambia("gastar un cupo", () => repo.consumirCuota("x", 1000, 5, T0), false);
+    await cambia("borrar", () => repo.borrarReporte("r1", ANA, T0));
+    await cambia("borrar a mano", async () => {
+      await repo.insertarReporte(reporte("r2"), T0);
+      antes = await repo.versionDeReportes(TODO);
+      await esquema.consultar("DELETE FROM reportes WHERE id = 'r2'");
+    });
+  });
+
   describe("confirmaciones junto con el aviso (ADR-163)", () => {
     const vecino = (i: number) => `0x${i.toString(16).padStart(40, "0")}`;
 

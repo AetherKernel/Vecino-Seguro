@@ -29,7 +29,7 @@ describe("entrada para funciones (ADR-124)", () => {
 
     const [salud, lista] = await Promise.all([m.atender(pedir("/api/salud")), m.atender(pedir("/api/reportes"))]);
     expect(salud.status).toBe(200);
-    expect(await lista.json()).toEqual({ ok: true, reportes: [] });
+    expect(await lista.json()).toMatchObject({ ok: true, reportes: [] });
     await m.atender(pedir("/api/registro"));
     expect(m.crearRepositorio).toHaveBeenCalledTimes(1);
   });
