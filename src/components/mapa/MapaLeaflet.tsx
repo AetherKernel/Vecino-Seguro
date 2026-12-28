@@ -22,7 +22,7 @@ import { PuntoElegido, PuntoSenalado } from "@/components/movimiento/PuntoElegid
 import { obtenerCategoria } from "@/lib/categorias";
 import { posicionesParaMapa } from "@/lib/geo";
 import { sinAvisosALaVista } from "@/lib/mapa/a-la-vista";
-import { yaSeVe, ZOOM_SE_VE } from "@/lib/mapa/camara";
+import { puedeVolar, yaSeVe, ZOOM_SE_VE } from "@/lib/mapa/camara";
 import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
 import { opacidadDeLosDemas, RADIO_APROXIMADO_M } from "@/lib/mapa/elegido";
 import { claveDeEsquina } from "@/lib/mapa/esquina";
@@ -129,6 +129,8 @@ function Encuadre({ onMover }: Pick<PropsMapa, "onMover">) {
       onMover({ lat: c.lat, lng: c.lng }, map.getZoom(), true);
     },
     zoomend: () => {
+      // Oculto, nadie lo movió: si se guardara, el encuadre ya no se ajustaría al aparecer.
+      if (map.getSize().x === 0) return;
       const c = map.getCenter();
       onMover({ lat: c.lat, lng: c.lng }, map.getZoom());
     },
@@ -178,7 +180,7 @@ function Seguir({
         return;
       }
     }
-    map.flyTo([lat, lng], zoom, { duration: 0.6, animate: animar });
+    map.flyTo([lat, lng], zoom, { duration: 0.6, animate: puedeVolar(map.getSize(), animar) });
   }, [animar, filtros, intento, lat, lng, map, seleccionado, zoom]);
   return null;
 }

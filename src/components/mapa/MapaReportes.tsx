@@ -482,7 +482,18 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   useEffect(() => {
     setDatosEncuadre((previo) => fijarEncuadre(previo, { usuario: posicionUsuario, avisos: reportes }));
   }, [posicionUsuario, reportes]);
-  useLayoutEffect(() => setLibre(medirLibre()), [medirLibre]);
+  useLayoutEffect(() => {
+    const caja = recuadro.current;
+    if (!caja || caja.clientWidth > 0 || typeof ResizeObserver === "undefined") return setLibre(medirLibre());
+    // Se entró con la pantalla de los términos delante: el mapa mide 0×0, y se mide cuando aparece.
+    const alAparecer = new ResizeObserver(() => {
+      if (caja.clientWidth === 0) return;
+      alAparecer.disconnect();
+      setLibre(medirLibre());
+    });
+    alAparecer.observe(caja);
+    return () => alAparecer.disconnect();
+  }, [medirLibre]);
   const inicial = useMemo(
     () => encuadreInicial(datosEncuadre.usuario, datosEncuadre.avisos, libre),
     [datosEncuadre, libre],
