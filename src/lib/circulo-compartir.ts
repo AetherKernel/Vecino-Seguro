@@ -153,6 +153,21 @@ const INSERVIBLE: Record<MotivoVinculoInutil, (alias: string) => string> = {
 export const textoCodigoInservible = (motivo: MotivoVinculoInutil, alias: string): string =>
   `${INSERVIBLE[motivo](alias)} Si ya te mandó otro, ábrelo y acéptalo; si no, pídeselo.`;
 
+export const TEXTO_CODIGO_NO_COINCIDE =
+  "Este código no coincide con uno que ya aceptaste, así que no lo usamos: el que tenías queda como estaba. Si esperabas un código nuevo, pídele a tu contacto que genere otro.";
+
+export const textoMismoNombre = (alias: string): string =>
+  `Ya compartes tu ubicación con alguien que se llama ${alias}. Los nombres se pueden repetir: si no esperabas otro código, toca «Ahora no».`;
+
+/** Cuándo se aceptó, para distinguir dos renglones con el mismo nombre (V2-147). */
+export function textoAceptado(otorgadoEn: number, ahora: number): string {
+  const momento = new Date(otorgadoEn);
+  const hora = new Intl.DateTimeFormat("es-PE", { hour: "2-digit", minute: "2-digit", hour12: false }).format(momento);
+  if (momento.toDateString() === new Date(ahora).toDateString()) return `hoy a las ${hora}`;
+  const dia = new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "short" }).format(momento);
+  return `el ${dia} a las ${hora}`;
+}
+
 /** Permisos guardados sin cuenta (ADR-139): no se sabe quién los aceptó. */
 export const TEXTO_PERMISOS_SIN_CUENTA =
   "En este teléfono hay permisos del Círculo de una versión anterior y no sabemos de qué cuenta son, así que con ellos ya no se envía tu ubicación. Para compartirla, pide un código nuevo y acéptalo con tu cuenta.";

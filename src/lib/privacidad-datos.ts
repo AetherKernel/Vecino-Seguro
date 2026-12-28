@@ -65,7 +65,7 @@ export function textoConfirmarBorrado(modoApi: boolean): string {
  * es cada cosa, así que también se va lo de otras personas que lo usaron.
  */
 export function textoConfirmarBorradoTelefono(modoApi: boolean): string {
-  return `Se borra todo lo que la app guardó en este teléfono, también si lo usó otra persona: los avisos guardados aquí, el Círculo, el alias y lo que recuerda. No se puede recuperar.${
+  return `Se borra todo lo que la app guardó en este teléfono, también si lo usó otra persona: los avisos guardados aquí, el Círculo, el alias, el distrito, los estilos creados y lo demás que recuerda. No se puede recuperar.${
     modoApi
       ? " Los avisos que están en nuestro servidor siguen ahí: para borrarlos, entra con Google."
       : ""
