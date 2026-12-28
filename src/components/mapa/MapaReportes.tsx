@@ -513,7 +513,8 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     setEsquina(null);
     if (posicionUsuario) {
       irAMi(posicionUsuario);
-      return;
+      // La última conocida se muestra ya, y además se vuelve a pedir: el permiso pudo quitarse (V2-139).
+      if (!ultimaConocida) return;
     }
     pendiente.current = true;
     solicitar();
@@ -521,7 +522,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   };
   /** Se explica a quien la pidió, no a quien solo entró a mirar. */
   const problemaUbicacion =
-    ayudaBloqueo && estadoUbicacion === "denegada" && !posicionUsuario
+    ayudaBloqueo && estadoUbicacion === "denegada" && (!posicionUsuario || ultimaConocida)
       ? "bloqueada"
       : ayudaBloqueo && estadoUbicacion === "error" && !posicionUsuario
         ? "sin_lectura"
@@ -541,13 +542,17 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     />
   ) : null;
   useEffect(() => {
-    if (estadoUbicacion === "denegada") pendiente.current = false;
-    if (!posicionUsuario || !pendiente.current) return;
+    // Si ya está en la última conocida, una lectura que llegue mucho después no mueve el mapa.
+    if (estadoUbicacion === "denegada" || (estadoUbicacion === "error" && posicionUsuario)) pendiente.current = false;
+    if (!posicionUsuario || ultimaConocida) return;
+    // Con lectura al día, la ayuda de un pedido anterior no sale sola si después se quita el permiso.
+    setAyudaBloqueo(false);
+    if (!pendiente.current) return;
     pendiente.current = false;
     setSeleccionado(null);
     setIntento((n) => n + 1);
     irAMi(posicionUsuario);
-  }, [estadoUbicacion, irAMi, posicionUsuario]);
+  }, [estadoUbicacion, irAMi, posicionUsuario, ultimaConocida]);
   /** Abrir un aviso, buscar un distrito o mover el mapa a mano deja atrás ese pedido. */
   const losReportes = useRef(reportes);
   losReportes.current = reportes;
@@ -823,7 +828,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             aria-label={
               posicionUsuario
                 ? ultimaConocida
-                  ? "Centrar en mi última ubicación conocida"
+                  ? "Centrar en mi última ubicación conocida y volver a buscarla"
                   : "Centrar en mi ubicación"
                 : estadoUbicacion === "denegada"
                   ? "Mostrar mi ubicación. Está bloqueada"

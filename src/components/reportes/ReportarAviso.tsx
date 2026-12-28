@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { CampoArea } from "@/components/ui/Campo";
@@ -22,7 +22,14 @@ const ETIQUETAS: Record<MotivoDenuncia, string> = {
 let borrador: { idReporte: string; motivo: MotivoDenuncia | null; detalle: string } | null = null;
 
 /** "Reportar este aviso" en el aviso de otro vecino (ADR-108). */
-export function ReportarAviso({ idReporte }: { idReporte: string }) {
+export function ReportarAviso({
+  idReporte,
+  cabecera,
+}: {
+  idReporte: string;
+  /** La cabecera fija de la ficha: el mensaje no puede quedar detrás. */
+  cabecera: RefObject<HTMLElement | null>;
+}) {
   const { denunciar } = useApp();
   const [previo] = useState(() => (borrador?.idReporte === idReporte ? borrador : null));
   const [abierto, setAbierto] = useState(previo !== null);
@@ -45,9 +52,11 @@ export function ReportarAviso({ idReporte }: { idReporte: string }) {
     const activo = document.activeElement;
     if (activo && !activo.contains(caja) && !caja.parentElement?.contains(activo)) return;
     if (!activo?.matches("textarea")) caja.focus({ preventScroll: true });
-    // A la vista y sin quedar detrás de la cabecera fija: `scroll-mt` es su alto (V2-133).
+    // A la vista y sin quedar detrás de la cabecera fija (V2-133). Se mide: su alto cambia con la letra, y un margen de
+    // más empuja el mensaje bajo el borde (V2-138).
+    caja.style.scrollMarginTop = `${(cabecera.current?.offsetHeight ?? 0) + 8}px`;
     caja.scrollIntoView({ block: "nearest" });
-  }, [respuesta]);
+  }, [cabecera, respuesta]);
 
   const enviar = async () => {
     if (!motivo) return;
@@ -119,7 +128,7 @@ export function ReportarAviso({ idReporte }: { idReporte: string }) {
         </Boton>
       )}
 
-      <div ref={mensaje} tabIndex={-1} className="scroll-mb-4 scroll-mt-28 outline-none">
+      <div ref={mensaje} tabIndex={-1} className="scroll-mb-4 outline-none">
         {/* Está desde antes, vacío: un `status` que nace ya con el texto no siempre se anuncia (V2-133). */}
         <div role="status">
           {respuesta?.ok ? (
