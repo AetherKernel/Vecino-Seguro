@@ -1,5 +1,5 @@
 import type { ContactoCirculo } from "./circulo";
-import { RADIO_AVISO_POR_DEFECTO_M } from "./circulo";
+import { RADIO_AVISO_POR_DEFECTO_M, sinPuntoInventado } from "./circulo";
 import { esClaveDeCirculo } from "./circulo-cifrado";
 import type { OtorgamientoCirculo } from "./circulo-vinculos";
 import type { Coordenada } from "./tipos";
@@ -81,7 +81,7 @@ export function cargarContactos(): ContactoCirculo[] | null {
     const bruto = window.localStorage.getItem(CLAVE_CONTACTOS);
     if (!bruto) return null;
     const parseado: unknown = JSON.parse(bruto);
-    return Array.isArray(parseado) ? parseado.filter(esContacto) : null;
+    return Array.isArray(parseado) ? parseado.filter(esContacto).map(sinPuntoInventado) : null;
   } catch {
     return null;
   }
@@ -93,6 +93,18 @@ export function guardarContactos(contactos: readonly ContactoCirculo[]): void {
     window.localStorage.setItem(CLAVE_CONTACTOS, JSON.stringify(contactos));
   } catch {
     console.warn("[vecino-seguro] no se pudo guardar el Círculo");
+  }
+}
+
+/** Leer ya entrega la lista sin puntos inventados; esto los quita además de lo guardado (ADR-046). */
+export function borrarPuntosInventados(): void {
+  if (typeof window === "undefined") return;
+  const lista = cargarContactos();
+  if (lista === null) return;
+  try {
+    if (window.localStorage.getItem(CLAVE_CONTACTOS) !== JSON.stringify(lista)) guardarContactos(lista);
+  } catch {
+    // sin almacenamiento: no hay nada guardado que limpiar
   }
 }
 

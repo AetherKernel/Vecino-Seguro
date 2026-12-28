@@ -1619,6 +1619,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - El buzon exige sesion de Google cuando el login esta configurado; sin configurar aplica la misma valvula que la puerta (y se corrigio de paso el panel del circulo, que exigia cuenta incluso sin login configurado, contradiciendo el README).
 - Limites honestos que quedan: solo publica con la app abierta (sin service worker de fondo); en Vercel sin KV el canal es una loteria de instancias y responde efimero:true; el rate-limit del buzon es en memoria por instancia.
 - El plazo lo hace cumplir el cliente de quien comparte (deja de publicar) mas el TTL del canal; un observador malicioso no puede alargarlo porque nunca tiene mas que sobres viejos.
+- Un contacto agregado a mano no tiene ubicación, interruptor ni avisos: la posición inventada queda solo para los contactos de demostración, que además no mandan notificaciones. Un punto inventado que haya quedado guardado se borra al abrir el Círculo, sin perder el contacto.
 
 **Costo de revertir.** Quitar la seccion de vincular y el canal; los vinculos otorgados se pierden. El movimiento simulado de demo queda intacto.
 

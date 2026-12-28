@@ -12,7 +12,9 @@ import { Aviso, EtiquetaSimulado } from "@/components/ui/primitivos";
 import { obtenerCategoria } from "@/lib/categorias";
 import {
   RADIOS_DISPONIBLES_M,
+  TEXTO_SOLO_TELEFONO,
   estadoDeContacto,
+  puedeTenerUbicacion,
   reporteMasCercano,
   telefonoParaLlamar,
   validarTelefono,
@@ -24,8 +26,7 @@ import { tiempoRelativo } from "@/lib/formato";
  * Circulo de cuidado (ADR-101).
  *
  * Un familiar comparte su ubicacion contigo; si ocurre un reporte cerca de EL, te llega
- * el aviso y su telefono esta a un toque. Lo simulado es solo el transporte de la
- * ubicacion — la geometria, los avisos y la deduplicacion son reales y estan testeados.
+ * el aviso y su telefono esta a un toque. Quien solo guardo un telefono no tiene ubicacion.
  */
 
 function BotonLlamar({ telefono, ancho = false }: { telefono: string; ancho?: boolean }) {
@@ -48,6 +49,7 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
   const [abierto, setAbierto] = useState(false);
 
   const ahora = Date.now();
+  const soloTelefono = !puedeTenerUbicacion(contacto);
   const estado = estadoDeContacto(contacto, ahora);
   const cercano = estado === "en_linea" ? reporteMasCercano(contacto, reportes, ahora) : null;
   const enRiesgo = cercano !== null && cercano.distanciaM <= contacto.radioAvisoM;
@@ -82,10 +84,12 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-texto">{contacto.nombre}</p>
           <p className="text-xs text-tenue">{contacto.relacion}</p>
-          <p className={`mt-1 flex items-center gap-1.5 text-xs ${colorEstado}`}>
-            <span className="h-1.5 w-1.5 rounded-full bg-current" />
-            {textoEstado}
-          </p>
+          {soloTelefono ? null : (
+            <p className={`mt-1 flex items-center gap-1.5 text-xs ${colorEstado}`}>
+              <span className="h-1.5 w-1.5 rounded-full bg-current" />
+              {textoEstado}
+            </p>
+          )}
         </div>
 
         {contacto.telefono !== "" ? <BotonLlamar telefono={contacto.telefono} /> : null}
@@ -93,6 +97,10 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
 
       {contacto.telefono !== "" ? (
         <p className="mt-2.5 font-mono text-xs text-suave">{contacto.telefono}</p>
+      ) : null}
+
+      {soloTelefono ? (
+        <p className="mt-2.5 text-sm leading-relaxed text-suave">{TEXTO_SOLO_TELEFONO}</p>
       ) : null}
 
       {enRiesgo && cercano ? (
@@ -128,7 +136,8 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
               Su posición llega cifrada desde su teléfono. Compartir, por cuánto tiempo y cortar es
               SU decisión: aquí no hay interruptor.
             </p>
-          ) : (
+          ) : null}
+          {contacto.origen === "demo" ? (
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="flex items-center gap-2 text-xs text-texto">
@@ -156,29 +165,32 @@ function FichaContacto({ contacto }: { contacto: ContactoCirculo }) {
                 />
               </button>
             </div>
-          )}
+          ) : null}
 
-          <div>
-            <label htmlFor={`radio-${contacto.id}`} className="block text-xs text-texto">
-              Avisarme si hay un reporte a menos de
-            </label>
-            <select
-              id={`radio-${contacto.id}`}
-              value={contacto.radioAvisoM}
-              onChange={(e) => cambiarRadio(contacto.id, Number(e.target.value))}
-              className="toque mt-1 w-full rounded-lg border border-borde-control bg-superficie-alta px-3 text-sm text-texto focus:border-marca/60 focus:outline-none"
-            >
-              {RADIOS_DISPONIBLES_M.map((r) => (
-                <option key={r} value={r}>
-                  {r >= 1000 ? `${r / 1000} km` : `${r} m`}
-                </option>
-              ))}
-            </select>
-          </div>
+          {/* Sin ubicación no hay alrededor de qué avisar. */}
+          {soloTelefono ? null : (
+            <div>
+              <label htmlFor={`radio-${contacto.id}`} className="block text-xs text-texto">
+                Avisarme si hay un reporte a menos de
+              </label>
+              <select
+                id={`radio-${contacto.id}`}
+                value={contacto.radioAvisoM}
+                onChange={(e) => cambiarRadio(contacto.id, Number(e.target.value))}
+                className="toque mt-1 w-full rounded-lg border border-borde-control bg-superficie-alta px-3 text-sm text-texto focus:border-marca/60 focus:outline-none"
+              >
+                {RADIOS_DISPONIBLES_M.map((r) => (
+                  <option key={r} value={r}>
+                    {r >= 1000 ? `${r / 1000} km` : `${r} m`}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <BotonConfirmar
             etiqueta="Quitar del círculo"
-            pregunta={`¿Quitar a ${contacto.nombre} de tu círculo? Dejarás de ver dónde está.`}
+            pregunta={`¿Quitar a ${contacto.nombre} de tu círculo? ${soloTelefono ? "Se borrará su teléfono." : "Dejarás de ver dónde está."}`}
             etiquetaConfirmar="Sí, quitar"
             onConfirmar={() => eliminarContacto(contacto.id)}
             className="toque w-full rounded-xl border border-alerta/70 text-sm font-medium text-alerta"

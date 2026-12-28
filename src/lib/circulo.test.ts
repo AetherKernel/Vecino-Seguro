@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   FRESCURA_UBICACION_MS,
+  avisosParaElTelefono,
   claveAviso,
   estadoDeContacto,
   evaluarAvisos,
   reporteMasCercano,
+  sinPuntoInventado,
   telefonoParaLlamar,
   validarTelefono,
   type ContactoCirculo,
@@ -28,6 +30,7 @@ const contacto = (over: Partial<ContactoCirculo> = {}): ContactoCirculo => ({
   coordenada: CASA,
   actualizadoEn: AHORA - MINUTO,
   radioAvisoM: 500,
+  origen: "vinculo",
   ...over,
 });
 
@@ -58,6 +61,44 @@ const reporte = (over: Partial<Reporte> = {}): Reporte =>
     esSemilla: false,
     ...over,
   }) as Reporte;
+
+describe("contacto agregado a mano", () => {
+  // Así quedaba guardado al encender «Comparte su ubicación»; no traen `origen`.
+  const encendidos = (["manual", undefined] as const).map((origen) => contacto({ origen }));
+
+  it("no tiene ubicación: ni en la ficha, ni en el mapa, ni en avisos", () => {
+    for (const c of encendidos) {
+      expect(estadoDeContacto(c, AHORA)).toBe("sin_compartir");
+      expect(evaluarAvisos([c], [reporte()], AHORA, new Set())).toEqual([]);
+    }
+  });
+
+  it("el punto inventado ya guardado se quita sin perder el contacto", () => {
+    for (const c of encendidos) {
+      expect(sinPuntoInventado(c)).toEqual({
+        ...c,
+        compartiendo: false,
+        coordenada: null,
+        actualizadoEn: 0,
+      });
+    }
+  });
+
+  it("los vinculados y los de demostración conservan su punto", () => {
+    for (const origen of ["vinculo", "demo"] as const) {
+      const c = contacto({ origen });
+      expect(sinPuntoInventado(c)).toBe(c);
+    }
+  });
+
+  it("la posición inventada de demostración sale en pantalla pero no suena en el teléfono", () => {
+    const demo = contacto({ id: "demo-mama", origen: "demo" });
+    const real = contacto({ id: "v-1" });
+    const avisos = evaluarAvisos([demo, real], [reporte()], AHORA, new Set());
+    expect(avisos.map((a) => a.contactoId).sort()).toEqual(["demo-mama", "v-1"]);
+    expect(avisosParaElTelefono(avisos, [demo, real]).map((a) => a.contactoId)).toEqual(["v-1"]);
+  });
+});
 
 describe("estado del contacto", () => {
   it("en linea cuando comparte y su posicion es fresca", () => {
