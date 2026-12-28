@@ -4082,7 +4082,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 `2026-12-28` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
 
-**Contexto.** Al aceptar un código se sustituía el permiso con la misma id sin comparar la clave (V2-146), y dos renglones con el mismo alias eran iguales a la vista (V2-147).
+**Contexto.** Faltaba la regla para un código cuya id ya está guardada en el teléfono pero cuya clave es distinta (V2-146). Además, dos renglones con el mismo alias eran iguales a la vista (V2-147).
 
 **Alternativas descartadas.**
 

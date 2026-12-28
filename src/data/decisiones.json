@@ -5144,7 +5144,7 @@
       "fecha": "2026-12-28",
       "autor": "IA",
       "estado": "propuesta",
-      "contexto": "Al aceptar un código se sustituía el permiso con la misma id sin comparar la clave (V2-146), y dos renglones con el mismo alias eran iguales a la vista (V2-147).",
+      "contexto": "Faltaba la regla para un código cuya id ya está guardada en el teléfono pero cuya clave es distinta (V2-146). Además, dos renglones con el mismo alias eran iguales a la vista (V2-147).",
       "opciones": [
         {
           "nombre": "Guardar los dos permisos con la misma id",
