@@ -53,7 +53,15 @@ describe("Mapa: la ubicación bloqueada explica qué hacer (V1-002)", () => {
   it("también si la rechaza en ese momento: con el mapa caído no hay píldora que lo diga", () => {
     const fuente = leer("./mapa/MapaReportes.tsx");
     expect(fuente).toMatch(/solicitar\(\);\n\s*setAyudaBloqueo\(true\);/);
-    expect(fuente).toContain('ayudaBloqueo && estadoUbicacion === "denegada" && !posicionUsuario');
+    expect(fuente).toContain('ayudaBloqueo && estadoUbicacion === "denegada" && (!posicionUsuario || ultimaConocida)');
+  });
+
+  it("con una última ubicación conocida, el botón centra en ella y además la vuelve a pedir (V2-139)", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    const boton = f.slice(f.indexOf("const ubicarme = () => {"), f.indexOf("const problemaUbicacion"));
+    expect(boton).toMatch(/irAMi\(posicionUsuario\);[^}]*if \(!ultimaConocida\) return;\s*\}\s*pendiente\.current = true;\s*solicitar\(\);/);
+    // La vieja no cuenta como respuesta a ese pedido, y la ayuda no queda esperando para salir sola.
+    expect(f).toMatch(/if \(!posicionUsuario \|\| ultimaConocida\) return;[^}]*setAyudaBloqueo\(false\);/);
   });
 });
 
@@ -69,10 +77,13 @@ describe("Reportar: la espera deja ver cómo llamar (V1-006)", () => {
 
   it("también los ofrece si el reporte falla por la red o el servidor, no solo por la espera", () => {
     const desdeFallo = fuente.slice(fuente.indexOf("if (!resultado.ok)"));
-    const hastaNumeros = desdeFallo.slice(0, desdeFallo.indexOf("<LlamarEmergencia"));
-    // El único condicional antes de los números es el del límite, y ya está cerrado.
-    expect(hastaNumeros).not.toContain("esFalloTecnico ?");
-    expect(hastaNumeros).toMatch(/\{esLimite \? \([\s\S]*?\) : null\}[\s\S]*<section/);
+    const fallo = desdeFallo.slice(0, desdeFallo.indexOf("const { reporte } = resultado"));
+    // Los dos bloques (con letra grande y con letra normal) cuelgan directo de la pantalla, sin condición: una
+    // dentro de `{x ? (` llevaría más sangría. El de abajo va cuando el condicional del límite ya cerró.
+    const bloques = fallo.match(/\n {10}<section\n[\s\S]*?\n {10}<\/section>/g) ?? [];
+    expect(bloques).toHaveLength(2);
+    for (const b of bloques) expect(b).toMatch(/\n {12}<LlamarEmergencia \/>/);
+    expect(fallo).toMatch(/\{esLimite \? \([\s\S]*?\) : null\}[\s\S]*<section/);
   });
 
   it("no dice que la foto y el texto siguen guardados si no hay nada", () => {
@@ -278,7 +289,7 @@ describe("Tanda 1 de la segunda vuelta de QA (v2)", () => {
 
   it("sin sismos del IGP, el mapa vacío no los promete ni dice «Fuente sin responder» (V2-006)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
-    expect(f).toContain("El IGP no responde ahora");
+    expect(f).toContain("sismos.sismos.length > 0 ? (\n                      <span className=\"text-xs text-ambar\">{IGP_SIN_RESPUESTA}</span>");
     expect(f).not.toContain("Fuente sin responder");
   });
 
@@ -683,7 +694,7 @@ describe("QA sobre la integración del 24 de diciembre", () => {
     // El detalle se cierra en los dos casos: con la posición ya conocida y al pedirla.
     expect(ubicarme.indexOf("setSeleccionado(null)")).toBeLessThan(ubicarme.indexOf("if (posicionUsuario)"));
     expect(ubicarme).toMatch(/pendiente\.current = true;\s*solicitar\(\);/);
-    expect(f).toMatch(/if \(!posicionUsuario \|\| !pendiente\.current\) return;[\s\S]{0,160}irAMi\(posicionUsuario\)/);
+    expect(f).toMatch(/if \(!pendiente\.current\) return;\s*pendiente\.current = false;[\s\S]{0,100}irAMi\(posicionUsuario\)/);
     // Lo cancela lo que la persona hace después, no un vuelo de la propia pantalla.
     expect(f).toContain("if (porUsuario === true) pendiente.current = false;");
     expect(f).toMatch(/const irADistrito = [^\n]*\n\s*pendiente\.current = false;/);
@@ -759,7 +770,7 @@ describe("Lectura: párrafos a 16 px y códigos que se copian", () => {
     // Uno va pegado al fondo: si crece tapa «Reintentar GPS» (V2-075). El otro es la ficha del hospital, un dato.
     expect(chicos).toEqual([
       "./emergencia/HospitalesCercanos.tsx: {descripcionParaVecino(e)}</p>",
-      "./reportar/FlujoReporte.tsx: {MOTIVO_PUNTO_VENCIDO}",
+      "./reportar/FlujoReporte.tsx: {motivoVencido}",
     ]);
   });
 

@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**116 decisiones registradas · 66 esperan validacion humana**
+**118 decisiones registradas · 67 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -76,6 +76,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-154 | Los filtros del Mapa van en una sola fila, con la fecha en un botón | José: ya aprobaste la fila única con la fecha en un botón. Falta que la pruebes en un teléfono real y decidas si se nota que hay más tipos hacia la derecha. Siguen sin decidir los créditos plegables, que son lo que falta para la meta a 320×568, y dejar un solo control de ubicación, que a 360×640 daría 58 % también antes de ubicarse. |
 | ADR-155 | Leer se cuenta por persona y no por dirección de internet; avisos y sismos salen de la memoria | José: decidir si 30 publicaciones por minuto por dirección alcanza cuando muchos vecinos la comparten. No se subió porque ese tope frena avisos falsos. Al abrir al público, mirar cuántas respuestas 429 salen y en qué rutas. |
 | ADR-159 | Con una ubicación imprecisa se dice el margen y no se afirma la distancia a una persona | José: revisar la frase que se lee antes de aceptar compartir («verá tu ubicación sin redondear, tan precisa como la dé tu teléfono»). La privacidad sigue diciendo «ubicación exacta»; no se tocó. |
+| ADR-162 | El canal dice por qué un código del Círculo ya no sirve y la app deja de insistir | Cambia la respuesta de la API: el servidor y la app deben desplegarse con este campo para que se note. |
 
 ## Indice
 
@@ -196,7 +197,9 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-158](#adr-158) | Enviar otro código reutiliza el contacto y da de baja el vínculo anterior | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-159](#adr-159) | Con una ubicación imprecisa se dice el margen y no se afirma la distancia a una persona | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-160](#adr-160) | «Atrás» en el paso 2 de Reportar vuelve al paso 1 | IA | propuesta | alta | Producto y UX, Problema e impacto |
-| [ADR-161](#adr-161) | El aviso y todas sus confirmaciones se guardan en una sola escritura | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
+| [ADR-161](#adr-161) | Los nombres de distrito esquivan los grupos del Mapa sin salir de su zona | IA | propuesta | alta | Producto y UX |
+| [ADR-162](#adr-162) | El canal dice por qué un código del Círculo ya no sirve y la app deja de insistir | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
+| [ADR-163](#adr-163) | El aviso y todas sus confirmaciones se guardan en una sola escritura | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
 
 ---
 
@@ -3622,7 +3625,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Ficha a media altura sin bloquear el mapa, para moverlo con ella abierta* — Pierde el foco atrapado y cerrar tocando fuera, y tocar otro punto con la ficha abierta pide otro diseño.
 - *Dejar la página donde estaba al abrir desde la lista* — Encima de la ficha quedarían otras tarjetas y no el mapa, que es lo que se quiere ver.
 
-**Decision.** Tocar un grupo cuyos avisos son todos de la misma esquina muestra «N avisos en esta esquina» sobre el mapa, sin moverlo, del más reciente al más antiguo. Si hay más de una esquina, el mapa se acerca como antes. El mapa de respaldo, que no agrupa, muestra la misma lista mientras los puntos están encimados. Al verlos sueltos, el círculo que los reparte crece con la cantidad para que dos vecinos queden a 28 px o más. Con la ficha al lado del mapa (computadora), «Anterior», «3 de 56» y «Siguiente» recorren la lista en su orden, igual que las flechas izquierda y derecha. El mapa se queda quieto si el aviso ya se ve en su cuadra (zoom 15 o más, en la parte libre) y vuela si no. Dejar el ratón sobre un punto resalta su tarjeta y la trae a la vista. En el teléfono la ficha se abre al 45 % de la pantalla, sin oscurecer el mapa, con el punto a la vista entre los filtros y ella. Sube entera al arrastrarla, con «Ver todo el aviso» o al llegar con el teclado a algo que no se ve; de entera baja primero a la mitad y luego se cierra. Si se abrió desde la lista, la página sube al mapa y al cerrar vuelve a donde estaba. A media altura el 105, 116 y 106 van justo después de la descripción. Con menos de 552 px de alto (34,5 em: el doble si la letra es del doble), que es donde «Ver todo el aviso» entra entero, en Cuenta o si el mapa no cargó, se abre entera. Si es por el alto, el 105, 116 y 106 van antes de la descripción, y el lugar y la hora, después de ellos. Ahí la cabecera, que es fija, es un solo renglón con «Cerrar»; si el nombre de la categoría no entra, sale entero junto al lugar.
+**Decision.** Tocar un grupo cuyos avisos son todos de la misma esquina muestra «N avisos en esta esquina» sobre el mapa, sin moverlo, del más reciente al más antiguo. Si hay más de una esquina, el mapa se acerca como antes. El mapa de respaldo, que no agrupa, muestra la misma lista mientras los puntos están encimados. Al verlos sueltos, el círculo que los reparte crece con la cantidad para que dos vecinos queden a 28 px o más. Con la ficha al lado del mapa (computadora), «Anterior», «3 de 56» y «Siguiente» recorren la lista en su orden, igual que las flechas izquierda y derecha. El mapa se queda quieto si el aviso ya se ve en su cuadra (zoom 15 o más, en la parte libre) y vuela si no. Dejar el ratón sobre un punto resalta su tarjeta y la trae a la vista. En el teléfono la ficha se abre al 45 % de la pantalla, sin oscurecer el mapa, con el punto a la vista entre los filtros y ella. Sube entera al arrastrarla, con «Ver todo el aviso» o al llegar con el teclado a algo que no se ve; de entera baja primero a la mitad y luego se cierra. Si se abrió desde la lista, la página sube al mapa y al cerrar vuelve a donde estaba. A media altura el 105, 116 y 106 van justo después de la descripción. Con menos de 552 px de alto (34,5 em: el doble si la letra es del doble), con menos de 17,6 em de ancho, que es donde «Ver todo el aviso» deja de entrar entero, en Cuenta o si el mapa no cargó, se abre entera. Si es por el alto o el ancho, el 105, 116 y 106 van antes de la descripción, y el lugar y la hora, después de ellos. Ahí la cabecera, que es fija, es un solo renglón con «Cerrar»; si el nombre de la categoría no entra, sale entero junto al lugar.
 
 **Consecuencias.**
 
@@ -3728,7 +3731,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Un menú de Base UI o un <select> nativo para la fecha* — El menú descarga más código para cuatro opciones, y el select no deja ver las opciones con el estilo de la app. Los chips que ya había sirven igual dentro de un panel.
 - *Alejar el primer encuadre hasta que entren todos los avisos* — Probado: a 360×640 los tres grupos de Lima se juntaban en uno solo, que no dice dónde pasa algo.
 
-**Decision.** José aprobó el 27/12/2026 una sola fila de filtros con la fecha en un botón; en ese punto cambia ADR-043. Los tipos van en una tira que se desliza (dedo, rueda o teclado) y difumina el borde por donde sigue. Al final de la fila, un botón dice la fecha elegida y abre las cuatro opciones de siempre: se elige en dos toques, y se cierra al elegir, con Escape, tocando fuera o al salir con Tab. Con una fecha distinta de «Siempre» lleva la marca. Si el mapa mide 14 rem de ancho o menos (letra muy grande), el botón baja a una segunda fila. Ahí el zoom va al lado de la fecha y la brújula encima del botón redondo de ubicación (o los tres junto a él, si no caben), y se quita «Ver mi ubicación», que hace lo mismo que el redondo. Con menos de 120 px de alto libre, el primer encuadre se aleja un nivel más. El zoom y la brújula suben al sitio que dejó la segunda fila. El primer encuadre y «Ver todos» descuentan también la columna de controles y los créditos de dos renglones; los avisos de la orilla entran si basta alejarse medio nivel.
+**Decision.** José aprobó el 27/12/2026 una sola fila de filtros con la fecha en un botón; en ese punto cambia ADR-043. Los tipos van en una tira que se desliza (dedo, rueda o teclado) y difumina el borde por donde sigue. Al final de la fila, un botón dice la fecha elegida y abre las cuatro opciones de siempre: se elige en dos toques, y se cierra al elegir, con Escape, tocando fuera o al salir con Tab. Con una fecha distinta de «Siempre» lleva la marca. Si el mapa mide 14 rem de ancho o menos (letra muy grande), el botón baja a una segunda fila. Ahí el zoom va al lado de la fecha y la brújula encima del botón redondo de ubicación (o los tres junto a él, si no caben), y se quita «Ver mi ubicación», que hace lo mismo que el redondo. Con menos de 120 px de alto libre, el primer encuadre se aleja un nivel más. El zoom y la brújula suben al sitio que dejó la segunda fila. El primer encuadre y «Ver todos» descuentan también la columna de controles y los créditos de dos renglones; los avisos de la orilla entran si basta alejarse medio nivel. Si no entran todos los avisos pero sí sus grupos, el mapa se centra en los grupos, sin alejarse. Si no caben las cuatro fechas (letra grande, teléfono acostado), se abren con la elegida a la vista y se difumina el borde por donde sigue la lista. «Sentido» solo sale si en el periodo elegido queda algún aviso así, porque ya no se reporta a mano (ADR-042); si estaba elegido y no queda ninguno, el filtro vuelve a «Todo».
 
 **Consecuencias.**
 
@@ -3736,7 +3739,8 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - A 320×568 no se llega a la meta de 40 %: los créditos ocupan dos renglones (88 px). Sin ellos serían 41 % con ubicación.
 - Cambiar la fecha cuesta un toque más que antes.
 - A 360 px se ven enteros «Todo» y casi todo «Actividad»; a los otros dos tipos se llega deslizando, igual que antes.
-- Al abrir el Mapa ningún grupo queda tapado desde 360 px; a 320×568 dos o tres pueden asomar solo en parte.
+- Al abrir el Mapa a 360×640 y a 640×360, con 60 avisos de prueba repartidos por Lima, todos los grupos se pueden tocar en su centro, aunque alguno roza un filtro o los créditos. No es una garantía para cualquier reparto de avisos.
+- A 320×568, con esos mismos avisos, el grupo del sur abre bajo los créditos y otros dos se ven en parte: quedan 128 px de alto libre y los grupos ocupan 178 entre sus centros. Se llega a ellos arrastrando el mapa o por la lista.
 - Con la letra al doble, el mapa libre pasa de 13 % a 22 % a 320×568 y de 10 % a 34 % a 360×640. A cambio, en esos dos tamaños Lima abre en un solo grupo, que sí se puede tocar.
 
 **Costo de revertir.** Bajo: es presentación. Se vuelve a poner el grupo de fechas como segunda fila y se corrige desde dónde bajan los controles.
@@ -3839,6 +3843,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - Si la persona cambia la categoría, el texto o la foto antes de reintentar, o se aleja más de 300 m, es un aviso distinto y se le aplican los límites.
 - Si el primer intento sí se guardó, el aviso queda con el punto de ese intento; si nunca llegó, se publica con el punto del reintento.
 - Si la persona borra el aviso desde otra pestaña u otro teléfono y luego toca «Reintentar», se publica de nuevo: evitarlo exige guardar rastro de lo borrado, y se prefirió que borrar no deje ninguno. En la misma pestaña no pasa, porque al salir de Reportar el aviso a medio enviar se olvida.
+- Si un envío queda sin respuesta, Reportar dice que quizá salió y hasta qué hora repetirlo no publica otro; los límites y los fallos con respuesta del servidor no lo dicen.
 - La foto se limpia y se reduce una sola vez, al elegirla, y su identificador sale de sus bytes: el reintento manda el mismo. Volver a elegirla puede dar otro.
 - La respuesta del reintento no dice a qué otros avisos confirmó; la app lo ve al volver a leer la lista.
 
@@ -3939,6 +3944,70 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 ---
 
 ## ADR-161
+
+### Los nombres de distrito esquivan los grupos del Mapa sin salir de su zona
+
+`2026-12-28` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Los grupos se dibujaban encima de los nombres de distrito, que quedaban pisados e ilegibles justo donde hay más avisos.
+
+**Alternativas descartadas.**
+
+- *Ocultar el nombre cuando choca, sin moverlo* — A 1280×800 y nivel 10, en la misma vista, se leían 15 nombres; corriéndolos un poco, 19.
+- *Moverlo a cualquier lado del grupo, también a la izquierda y a la derecha* — Salían más nombres, pero a 390×844 y nivel 10 la mitad quedaba más cerca de otro distrito que del suyo.
+- *Correrlos todos lo mismo, arriba o abajo* — Con Lima entera, Barranco quedaba en Chorrillos y Bellavista en La Perla: un nombre que parece del vecino es peor que uno oculto.
+
+**Decision.** Los grupos guardan su sitio en el mapa. Un nombre de distrito que choca con uno prueba un poco más abajo o más arriba y, si no cabe, no sale hasta acercar el mapa. Cada nombre se corre solo mientras su medio siga más cerca de su distrito que de cualquier otro, así que al acercar puede correrse más. De lejos también esquivan los avisos sueltos.
+
+**Consecuencias.**
+
+- Ningún nombre queda debajo de un grupo, y un grupo nunca se esconde por un nombre.
+- De lejos, algún distrito con un grupo encima no muestra su nombre; el buscador lo encuentra siempre. A 360×640 con Lima entera se leen 8 nombres en vez de 10.
+- «Su distrito» es el punto central de la lista de la app, no el límite real: en un distrito muy irregular puede fallar.
+- Los nombres del mapa base no se corren: si chocan con un grupo, se ocultan.
+
+**Costo de revertir.** Bajo: volver a ignorar el sitio de los grupos y quitar los corrimientos.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `src/lib/mapa/nombres.ts`, `src/lib/mapa/nombres.test.ts`, `src/components/mapa/mapcn/mapa.tsx`, `src/components/mapa/mapa-maplibre.test.ts`
+
+---
+
+## ADR-162
+
+### El canal dice por qué un código del Círculo ya no sirve y la app deja de insistir
+
+`2026-12-28` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Con el código vencido, dado de baja o usado por otro teléfono, quien compartía leía «revisa tu conexión», se reintentaba cada 20 s y al aceptar uno nuevo quedaban dos renglones iguales (V2-140). Dos de los tres casos responden con el mismo 403 «prohibido».
+
+**Alternativas descartadas.**
+
+- *Guiarse por el texto del mensaje* — Es para la persona y puede cambiar sin aviso.
+- *Guiarse por el 403 o el 410* — No distingue los casos, y un intermediario también puede responder 403.
+- *Un código de error nuevo para cada caso* — Una app anterior no los conocería.
+- *Retirar el renglón viejo con solo aceptar otro del mismo alias* — El alias lo puede copiar cualquiera: un código ajeno cortaría uno que funciona.
+
+**Decision.** El error de escritura del buzón agrega «motivo»: invitacion_vencida, token_invalido o revocado. Con uno de ellos el teléfono anota el permiso, deja de enviar con él y lo muestra aparte, con qué pasó y qué hacer. Al aceptar un código salen solo los del mismo alias que ya se sabe que no sirven. Sesión vencida, límites y fallos del servidor se reintentan como antes.
+
+**Consecuencias.**
+
+- Una app anterior ignora el campo. Con un servidor anterior, la app nueva reintenta como antes.
+- Si la persona acepta el código nuevo antes de que un envío descubra que el viejo no sirve, el viejo queda aparte hasta que lo quite.
+- Un buzón que nadie reclamó no se da de baja: si aún no vence, quien aceptó ese código puede escribir en él aunque el otro ya use uno nuevo.
+
+**Costo de revertir.** Bajo: quitar el campo del error y la marca del permiso; lo guardado sigue leyéndose.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/lib/api/contrato.ts`, `backend/src/circulo.test.ts`, `src/lib/circulo-canal.test.ts`, `src/lib/circulo-publicador.test.ts`, `src/lib/circulo-vinculos.test.ts`
+
+> **Necesita decision humana:** Cambia la respuesta de la API: el servidor y la app deben desplegarse con este campo para que se note.
+
+---
+
+## ADR-163
 
 ### El aviso y todas sus confirmaciones se guardan en una sola escritura
 

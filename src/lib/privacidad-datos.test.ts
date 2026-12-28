@@ -48,16 +48,18 @@ describe("privacidad-datos: hechos según el modo de registro", () => {
     for (const texto of [sinBackend, conBackend]) {
       expect(texto).toMatch(/Círculo/);
       expect(texto).toMatch(/alias/);
+      // También se van, y la persona los hizo o los eligió (V2-126).
+      expect(texto).toMatch(/tu distrito, los estilos que creaste y lo demás que la app recuerda/);
       expect(texto).toMatch(/No se pueden recuperar/);
       expect(texto).toMatch(/cuenta de Google no se toca/);
     }
     // Sin backend no hay nada en un servidor que borrar.
-    expect(sinBackend).not.toMatch(/servidor|avisos ajenos/);
-    expect(conBackend).toMatch(/avisos ajenos/);
+    expect(sinBackend).not.toMatch(/servidor|denuncias/);
+    expect(conBackend).toMatch(/las denuncias que hiciste sobre avisos de otros/);
   });
 
   it("sin entrar se puede borrar lo del teléfono, y se dice qué alcanza y qué no", () => {
-    expect(textoConfirmarBorradoTelefono(false)).toMatch(/los reportes guardados aquí, el Círculo.*No se puede recuperar/);
+    expect(textoConfirmarBorradoTelefono(false)).toMatch(/los avisos guardados aquí, el Círculo.*No se puede recuperar/);
     expect(textoConfirmarBorradoTelefono(false)).not.toContain("servidor");
     expect(textoConfirmarBorradoTelefono(true)).toMatch(/en nuestro servidor siguen ahí: para borrarlos, entra con Google/);
     for (const modo of [true, false]) {

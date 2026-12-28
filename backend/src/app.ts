@@ -227,7 +227,7 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
 
   const idDeRuta = (c: Contexto): string => {
     const id = c.req.param("id") ?? "";
-    if (!ID_REPORTE_VALIDO.test(id)) throw new ErrorHttp("entrada_invalida", "Id de reporte inválido.");
+    if (!ID_REPORTE_VALIDO.test(id)) throw new ErrorHttp("entrada_invalida", "Id de aviso inválido.");
     return id;
   };
 
@@ -488,7 +488,7 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     const fila = await repo.obtenerReporte(id);
     // Un aviso oculto no existe para quien no es su autor: corroborarlo lo mostraria.
     const oculto = fila?.oculto && fila.autorDireccion.toLowerCase() !== sesion.direccion.toLowerCase();
-    if (!fila || oculto) throw new ErrorHttp("no_encontrado", "Ese reporte no existe o ya fue borrado.");
+    if (!fila || oculto) throw new ErrorHttp("no_encontrado", "Ese aviso no existe o ya fue borrado.");
 
     const evaluacion = evaluarCorroboracion({
       corroborador: sesion.direccion,
@@ -505,9 +505,9 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     }
 
     const guardada = await repo.agregarCorroboracion(id, sesion.direccion, ahora());
-    if (!guardada) throw new ErrorHttp("no_encontrado", "Ese reporte no existe o ya fue borrado.");
+    if (!guardada) throw new ErrorHttp("no_encontrado", "Ese aviso no existe o ya fue borrado.");
     // Otra peticion del mismo vecino llego primero: no se duplica.
-    if (!guardada.insertada) throw new ErrorHttp("ya_corroboraste", "Ya confirmaste este reporte.");
+    if (!guardada.insertada) throw new ErrorHttp("ya_corroboraste", "Ya confirmaste este aviso.");
 
     const cuerpo: RespuestaCorroborar = {
       ok: true,
@@ -525,7 +525,7 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
 
     const solicitud = validarSolicitudDenunciar(await leerJson(c, TOPES_CUERPO.json));
     const fila = await repo.obtenerReporte(id);
-    if (!fila) throw new ErrorHttp("no_encontrado", "Ese reporte no existe o ya fue borrado.");
+    if (!fila) throw new ErrorHttp("no_encontrado", "Ese aviso no existe o ya fue borrado.");
     if (fila.autorDireccion.toLowerCase() === sesion.direccion.toLowerCase()) {
       throw new ErrorHttp("denuncia_repetida", "No puedes denunciar tu propio aviso. Si quieres, bórralo.");
     }
@@ -539,7 +539,7 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
       ahora(),
     );
     if (resultado.estado === "no_existe") {
-      throw new ErrorHttp("no_encontrado", "Ese reporte no existe o ya fue borrado.");
+      throw new ErrorHttp("no_encontrado", "Ese aviso no existe o ya fue borrado.");
     }
     if (resultado.estado === "repetida") {
       throw new ErrorHttp("denuncia_repetida", "Ya denunciaste este aviso.");
@@ -556,14 +556,14 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     await cuotaIp(c, "borrar", LIMITES_TASA.borrar.ip);
 
     const fila = await repo.obtenerReporte(id);
-    if (!fila) throw new ErrorHttp("no_encontrado", "Ese reporte no existe o ya fue borrado.");
+    if (!fila) throw new ErrorHttp("no_encontrado", "Ese aviso no existe o ya fue borrado.");
     if (fila.autorDireccion.toLowerCase() !== sesion.direccion.toLowerCase()) {
-      throw new ErrorHttp("prohibido", "Solo quien publicó un reporte puede borrarlo.");
+      throw new ErrorHttp("prohibido", "Solo quien publicó un aviso puede borrarlo.");
     }
 
     // El repositorio vuelve a comprobar la autoria dentro de la transaccion de borrado.
     const borrado = await repo.borrarReporte(id, sesion.direccion, ahora());
-    if (!borrado) throw new ErrorHttp("no_encontrado", "Ese reporte no existe o ya fue borrado.");
+    if (!borrado) throw new ErrorHttp("no_encontrado", "Ese aviso no existe o ya fue borrado.");
 
     const cuerpo: RespuestaBorrar = { ok: true };
     return c.json(cuerpo);
@@ -701,7 +701,7 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
 
     const cuerpo = validarEscalamiento(datos);
     if (!cuerpo) {
-      throw new ErrorHttp("entrada_invalida", "Faltan campos o el hash del reporte no es válido", {
+      throw new ErrorHttp("entrada_invalida", "Faltan campos o el hash del aviso no es válido", {
         status: 422,
       });
     }

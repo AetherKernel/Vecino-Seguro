@@ -33,11 +33,11 @@ export function UltimoSismo() {
   const [esperaba] = useState(cargando);
 
   return (
-    <Tarjeta como="div" className="flex items-start gap-3">
+    <Tarjeta como="div" className="flex flex-wrap items-start gap-3">
       <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-superficie-alta text-suave">
         <Icono nombre="sismo" className="h-4 w-4" />
       </span>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-[min(100%,10rem)] flex-1">
         <h3 className="text-base font-semibold text-texto">Último sismo en el Perú</h3>
         {ultimo ? (
           <div className={esperaba ? "aparecer" : undefined}>

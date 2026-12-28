@@ -4,6 +4,7 @@ import { AvisosDeAntesEnInicio } from "@/components/circulo/AvisosDeAntes";
 import { HospitalesCercanos } from "@/components/emergencia/HospitalesCercanos";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { AccesoRapido } from "@/components/inicio/AccesoRapido";
+import { BotonCirculo } from "@/components/inicio/BotonCirculo";
 import { InvitarInstalar } from "@/components/inicio/InvitarInstalar";
 import { MiZona } from "@/components/inicio/MiZona";
 import { NotaAcceso } from "@/components/inicio/NotaAcceso";
@@ -54,7 +55,7 @@ export default function PaginaInicio() {
   return (
     <div className="space-y-6 pb-2 lg:relative lg:left-1/2 lg:w-[min(60rem,calc(100vw_-_17rem))] lg:-translate-x-1/2">
       <PrecargaMapa />
-      <header className="px-4 pt-5">
+      <header className="relleno-lados pt-5">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 lateral:justify-end">
           {/* Con `lateral` la marca ya está en la barra lateral. */}
           <div className="flex items-center gap-3.5 lateral:hidden">
@@ -66,13 +67,13 @@ export default function PaginaInicio() {
         </div>
       </header>
 
-      <section className="px-4 empty:hidden">
+      <section className="relleno-lados empty:hidden">
         <AvisosDeAntesEnInicio />
       </section>
 
       <div className="space-y-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-6 lg:space-y-0">
         <div className="space-y-6">
-          <section className="px-4">
+          <section className="relleno-lados">
             <h1 className="text-3xl font-semibold leading-tight tracking-tight text-texto">
               Tu cuadra, más atenta. Sin dar tu nombre.
             </h1>
@@ -133,7 +134,7 @@ export default function PaginaInicio() {
             </div>
           </section>
 
-          <section className="space-y-2 px-4">
+          <section className="space-y-2 relleno-lados">
             <TituloSeccion>Si necesitas ayuda ahora, llama</TituloSeccion>
             <LlamarEmergencia />
             <p className="text-base font-semibold leading-relaxed text-texto">{AVISO_COMPLEMENTA}</p>
@@ -146,14 +147,14 @@ export default function PaginaInicio() {
         </div>
 
         <div className="space-y-6">
-          <section className="space-y-2 px-4">
+          <section className="space-y-2 relleno-lados">
             <TituloSeccion>Tu zona</TituloSeccion>
             <MiZona />
             <UltimoSismo />
             <AlertasDeAndroid />
           </section>
 
-          <section className="px-4">
+          <section className="relleno-lados">
             <Tarjeta como="div">
               <h2 className="text-base font-semibold text-texto">Cuida a tu familia</h2>
               <p className="mt-1 text-base leading-relaxed text-suave">
@@ -161,32 +162,26 @@ export default function PaginaInicio() {
                 Va cifrada y la puedes detener cuando quieras. Funciona mientras la app esté
                 abierta.
               </p>
-              <BotonEnlace
-                href="/circulo"
-                variante="secundario"
-                className="mt-3"
-              >
-                Crear mi Círculo
-              </BotonEnlace>
+              <BotonCirculo />
               <NotaAcceso />
             </Tarjeta>
           </section>
 
-          <section className="px-4 empty:hidden">
+          <section className="relleno-lados empty:hidden">
             <InvitarInstalar />
           </section>
         </div>
       </div>
 
-      <section className="px-4">
+      <section className="relleno-lados">
         <TituloSeccion>Cómo funciona</TituloSeccion>
         <ol className="space-y-2 lg:grid lg:grid-cols-3 lg:gap-4 lg:space-y-0">
           {COMO_FUNCIONA.map((paso, i) => (
-            <Tarjeta como="li" key={paso.titulo} relleno="chico" className="flex gap-3">
+            <Tarjeta como="li" key={paso.titulo} relleno="chico" className="flex flex-wrap gap-3">
               <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-superficie-alta text-sm font-semibold tabular-nums text-marca">
                 {i + 1}
               </span>
-              <div className="min-w-0">
+              <div className="min-w-[min(100%,10rem)] flex-1">
                 <p className="text-base font-medium text-texto">{paso.titulo}</p>
                 <p className="mt-0.5 text-base leading-relaxed text-suave">{paso.detalle}</p>
               </div>
@@ -195,7 +190,7 @@ export default function PaginaInicio() {
         </ol>
       </section>
 
-      <footer className="space-y-2 px-4 pb-2 text-center">
+      <footer className="space-y-2 relleno-lados pb-2 text-center">
         <p className="text-base leading-relaxed text-tenue">
           Vecino Seguro no es una institución del Estado ni reemplaza a la policía o al
           serenazgo.

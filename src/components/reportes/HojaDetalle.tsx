@@ -123,7 +123,7 @@ export function HojaDetalle({
               queueMicrotask(() => recuadro.focus({ preventScroll: true }));
               return false;
             }}
-            aria-label="Detalle del reporte"
+            aria-label="Detalle del aviso"
             // Con el teclado se llega a lo que a media altura queda bajo el borde de la pantalla.
             onFocus={(e) => {
               const { target } = e;
@@ -205,6 +205,7 @@ export function Contenido({
   /** Motivo por el que se rechazo la ultima corroboracion, para decirlo en pantalla. */
   const [rechazoCorroboracion, setRechazoCorroboracion] = useState<string | null>(null);
   const categoria = obtenerCategoria(reporte.categoria);
+  const cabecera = useRef<HTMLDivElement>(null);
 
   const esMio = reporte.esMio;
   const yaCorrobore = reporte.corroboradoPorMi;
@@ -276,7 +277,7 @@ export function Contenido({
 
   return (
     <>
-      <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-borde bg-superficie px-4 pb-3 pt-3 apretado:py-1.5 ficha-entera:items-center ficha-entera:py-1.5">
+      <div ref={cabecera} className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-borde bg-superficie px-4 pb-3 pt-3 apretado:py-1.5 ficha-entera:items-center ficha-entera:py-1.5">
         <div className="flex min-w-0 items-start gap-2.5 ficha-entera:items-center">
           <span
             className="grid h-9 w-9 shrink-0 place-items-center rounded-lg max-[14rem]:hidden"
@@ -317,7 +318,7 @@ export function Contenido({
 
         {reporte.oculto ? (
           <Aviso tono="alerta" icono="alerta">
-            En revisión: otros vecinos reportaron este aviso y nadie más lo ve mientras el
+            En revisión: otros vecinos denunciaron este aviso y nadie más lo ve mientras el
             equipo lo revisa.
           </Aviso>
         ) : null}
@@ -354,7 +355,7 @@ export function Contenido({
         {reporte.evidencia?.miniatura ? (
           <img
             src={reporte.evidencia.miniatura}
-            alt="Evidencia del reporte"
+            alt="Evidencia del aviso"
             className="w-full rounded-xl border border-borde object-cover"
           />
         ) : null}
@@ -369,11 +370,11 @@ export function Contenido({
           </TituloSeccion>
           {esMio ? (
             <p className="text-base leading-relaxed text-tenue">
-              Es tu reporte. La confirmación tiene que venir de otro vecino.
+              Es tu aviso. La confirmación tiene que venir de otro vecino.
             </p>
           ) : yaCorrobore ? (
             <Aviso tono="exito" icono="check">
-              Ya confirmaste este reporte.
+              Ya confirmaste este aviso.
             </Aviso>
           ) : (
             <>
@@ -424,8 +425,8 @@ export function Contenido({
             <div className="divide-y divide-borde border-t border-borde px-4 py-1">
               <Dato etiqueta="Registro" valor={`n.° ${reporte.registro.secuencia}`} />
               <Dato
-                etiqueta="Código del reporte"
-                valor={<CodigoCopiable codigo={reporte.contentHash} nombre="el código del reporte" />}
+                etiqueta="Código del aviso"
+                valor={<CodigoCopiable codigo={reporte.contentHash} nombre="el código del aviso" />}
               />
               <Dato
                 etiqueta="Ubicación aproximada"
@@ -448,11 +449,11 @@ export function Contenido({
 
         {esMio ? (
           <section>
-            <TituloSeccion nivel={3}>Tu reporte</TituloSeccion>
+            <TituloSeccion nivel={3}>Tu aviso</TituloSeccion>
             {confirmando ? (
               <div className="space-y-3">
                 <Aviso tono="alerta" icono="alerta">
-                  Vas a borrar este reporte. Desaparece de verdad y no se puede deshacer.
+                  Vas a borrar este aviso. Desaparece de verdad y no se puede deshacer.
                 </Aviso>
                 <FilaBotones>
                   <Boton
@@ -484,12 +485,12 @@ export function Contenido({
                 variante="secundario"
                 className="w-full"
               >
-                Borrar mi reporte
+                Borrar mi aviso
               </Boton>
             )}
           </section>
         ) : (
-          <ReportarAviso key={reporte.id} idReporte={reporte.id} />
+          <ReportarAviso key={reporte.id} idReporte={reporte.id} cabecera={cabecera} />
         )}
       </div>
     </>

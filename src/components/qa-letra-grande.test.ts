@@ -16,7 +16,7 @@ describe("QA del Mapa nuevo, la ficha y los estilos (VS-37)", () => {
   it("con el GPS cortado, el Mapa dice que es la última ubicación conocida (V2-122)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
     expect(f).toContain("const ultimaConocida = posicionUsuario !== null && sinLecturaDesde !== null;");
-    expect(f).toContain('"Centrar en mi última ubicación conocida"');
+    expect(f).toContain('"Centrar en mi última ubicación conocida y volver a buscarla"');
     expect(f).toContain('{ultimaConocida ? "Última ubicación conocida" : "Ubicación aproximada"}');
     const yo = desdeTi({ lat: -12, lng: -77 }, 20);
     expect(textoDeOrden(yo)).toBe("más cerca de ti primero");
@@ -53,8 +53,14 @@ describe("QA del Mapa nuevo, la ficha y los estilos (VS-37)", () => {
 
   it("el mensaje de la denuncia queda a la vista y se anuncia (V2-133)", () => {
     const f = leer("./reportes/ReportarAviso.tsx");
-    expect(f).toMatch(/caja\.scrollIntoView\(\{ block: "nearest" \}\);\s*\}, \[respuesta\]\);/);
-    expect(f).toContain('className="scroll-mb-4 scroll-mt-28 outline-none"');
+    // El margen es el alto medido de la cabecera: uno fijo en rem crecía con la letra y cortaba el mensaje (V2-138).
+    expect(f).toMatch(
+      /scrollMarginTop = `\$\{\(cabecera\.current\?\.offsetHeight \?\? 0\) \+ 8\}px`;\s*caja\.scrollIntoView\(\{ block: "nearest" \}\);/,
+    );
+    expect(f).not.toContain("scroll-mt-");
+    const ficha = leer("./reportes/HojaDetalle.tsx");
+    expect(ficha).toContain('<div ref={cabecera} className="sticky top-0');
+    expect(ficha).toContain("idReporte={reporte.id} cabecera={cabecera} />");
     // La región ya existe antes de tener texto; el error es una alerta que aparece.
     expect(f).toMatch(/<div role="status">\s*\{respuesta\?\.ok \?/);
     expect(f).toMatch(/respuesta && !respuesta\.ok \? \(\s*<div role="alert">/);

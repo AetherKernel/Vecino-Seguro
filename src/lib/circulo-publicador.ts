@@ -1,6 +1,8 @@
 import { puntoVigente, type EnvioAlCirculo } from "./circulo-compartir";
 import type { UbicacionDelTelefono } from "./seguidor-ubicacion";
-import { vigenciaDe, type OtorgamientoCirculo } from "./circulo-vinculos";
+import type { MotivoVinculoInutil } from "./api/contrato";
+import type { ResultadoCanal } from "./circulo-transporte";
+import { esMotivoInutil, vigenciaDe, type OtorgamientoCirculo } from "./circulo-vinculos";
 import type { Coordenada } from "./tipos";
 
 /**
@@ -31,8 +33,10 @@ interface Dependencias {
     permiso: OtorgamientoCirculo,
     punto: PuntoAEnviar,
     ahora: number,
-  ) => Promise<EnvioAlCirculo["resultado"]>;
+  ) => Promise<ResultadoCanal>;
   anotar: (vinculoId: string, envio: EnvioAlCirculo) => void;
+  /** El canal ya no admite este permiso: no se le vuelve a enviar. */
+  inservible: (permiso: OtorgamientoCirculo, motivo: MotivoVinculoInutil) => void;
   /** Se dejó de enviar a propósito desde ese momento, o null si se volvió a enviar. */
   alPausar: (desde: number | null) => void;
   cortar: (permiso: OtorgamientoCirculo, dudoso: boolean) => void;
@@ -84,12 +88,17 @@ export function crearPublicador(d: Dependencias) {
     await Promise.all(
       aQuienes
         .filter(
-          (o) => vigenciaDe(o, ahora) === "activo" && !d.cortadoEnOtraPestana(deQuien, o.vinculoId),
+          (o) =>
+            vigenciaDe(o, ahora) === "activo" &&
+            o.inservible === undefined &&
+            !d.cortadoEnOtraPestana(deQuien, o.vinculoId),
         )
         .map(async (o) => {
           const resultado = await d.enviar(o, { coordenada, precisionM }, ahora);
           // Entró otra cuenta: este permiso no es suyo, y que no esté en su lista no es un corte.
           if (d.dueno() !== deQuien) return;
+          // Nada llegó ni va a llegar con este permiso: tampoco hay qué cortar.
+          if (esMotivoInutil(resultado)) return d.inservible(o, resultado);
           // Cada uno se anota al terminar: uno colgado no esconde lo que pasó con los demás.
           d.anotar(o.vinculoId, { resultado, en: ahora });
           // Si se cortó mientras este envío iba en camino, pudo llegar después del corte: se repite.

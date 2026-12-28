@@ -98,6 +98,8 @@ describe("PUT /api/circulo/:vinculoId", () => {
     const r410 = await escribir(vencida);
     expect(r410.status).toBe(410);
     expect(r410.json.codigo).toBe("prohibido");
+    expect(r410.json.motivo).toBe("invitacion_vencida");
+    expect(r404.json).not.toHaveProperty("motivo");
 
     const ajeno = montar();
     await invitar(ajeno);
@@ -105,6 +107,13 @@ describe("PUT /api/circulo/:vinculoId", () => {
     const r403 = await escribir(ajeno, OTRO_TOKEN);
     expect(r403.status).toBe(403);
     expect(r403.json.codigo).toBe("prohibido");
+    expect(r403.json.motivo).toBe("token_invalido");
+
+    // Los dos 403 tienen el mismo codigo: el motivo es lo que los distingue (ADR-162).
+    expect((await revocar(ajeno)).status).toBe(200);
+    const cortado = await escribir(ajeno);
+    expect(cortado.status).toBe(403);
+    expect(cortado.json.motivo).toBe("revocado");
   });
 
   it("una vez reclamado sigue escribiendo aunque la invitacion haya vencido", async () => {

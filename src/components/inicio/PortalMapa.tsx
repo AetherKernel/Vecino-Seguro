@@ -30,8 +30,8 @@ export function PortalMapa() {
     : sinLista
       ? "No pudimos cargar los avisos"
       : recientes.length > 0
-        ? `${recientes.length} reporte${recientes.length === 1 ? "" : "s"} hoy en ${zonas} zona${zonas === 1 ? "" : "s"}. Filtra por fecha y tipo`
-        : "Estrena la red: el primer reporte puede ser el tuyo";
+        ? `${recientes.length} aviso${recientes.length === 1 ? "" : "s"} hoy en ${zonas} zona${zonas === 1 ? "" : "s"}. Filtra por fecha y tipo`
+        : "Estrena la red: el primer aviso puede ser el tuyo";
 
   // Hasta 7 marcadores, proyectados a porcentajes del lienzo. Se recortan los que caen
   // fuera de la caja de Lima para que un reporte de otra ciudad no rompa el dibujo.

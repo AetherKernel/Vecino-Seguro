@@ -40,6 +40,8 @@ export interface FalloRegistro {
   mensaje: string;
   /** Epoch ms en que se puede reintentar (limites de frecuencia), o null. */
   proximoPermitidoEn: number | null;
+  /** Se envio y no se sabe si el servidor lo hizo: no se puede decir que no salio (ADR-157). */
+  sinRespuesta?: true;
 }
 
 export type ResultadoRegistro<T> = ({ ok: true } & T) | FalloRegistro;
@@ -91,7 +93,7 @@ export interface AdaptadorRegistro {
   /** Borrado real, solo del autor. */
   borrarReporte(idReporte: string, identidad: Identidad): Promise<ResultadoRegistro<object>>;
 
-  /** "Reportar este aviso" (ADR-108): uno por persona y aviso, nunca el propio. */
+  /** "Denunciar este aviso" (ADR-108): uno por persona y aviso, nunca el propio. */
   denunciar(
     idReporte: string,
     solicitud: SolicitudDenunciar,

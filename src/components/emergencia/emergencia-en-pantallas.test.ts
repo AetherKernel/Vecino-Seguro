@@ -18,6 +18,22 @@ const ESPERADOS = TELEFONOS_EMERGENCIA.map((t) => t.numero);
 const leer = (ruta: string) => readFileSync(new URL(ruta, import.meta.url), "utf8");
 
 describe("105, 116 y 106 donde alguien en peligro puede quedarse sin salida", () => {
+  it("si el aviso no se envió, con letra grande van antes del mensaje y una sola vez a la vista", () => {
+    const flujo = leer("../reportar/FlujoReporte.tsx");
+    const fallo = flujo.slice(flujo.indexOf("if (!resultado.ok)"), flujo.indexOf("const { reporte } = resultado;"));
+    const primero = fallo.indexOf('className="hidden ficha-entera:block apretado:block');
+    expect(primero).toBeGreaterThan(-1);
+    expect(primero).toBeLessThan(fallo.indexOf('role="alert"'));
+    expect(fallo).toContain("space-y-2 ficha-entera:hidden apretado:hidden");
+    expect(fallo.match(/<LlamarEmergencia \/>/g)).toHaveLength(2);
+  });
+
+  it("cada caso de una variante repite `@media`: sin él, Tailwind lo descarta", () => {
+    const variantes = leer("../../app/globals.css").match(/^@custom-variant .*\(@media .*$/gm) ?? [];
+    expect(variantes.length).toBeGreaterThanOrEqual(4);
+    for (const v of variantes) expect(v).not.toMatch(/, (?!@media)/);
+  });
+
   it("el bloque trae los tres enlaces tel: y no promete que la app avise a nadie", () => {
     const html = renderToStaticMarkup(createElement(LlamadaUrgente));
     expect(enlacesTel(html)).toEqual(ESPERADOS);

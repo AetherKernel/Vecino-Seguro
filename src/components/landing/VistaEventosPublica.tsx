@@ -48,7 +48,7 @@ export function VistaEventosPublica() {
     .slice(0, MAX_ZONAS);
 
   const maximo = porZona[0]?.[1] ?? 1;
-  const corroborados = recientes.filter((r) => r.corroboraciones > 0).length;
+  const confirmados = recientes.filter((r) => r.corroboraciones > 0).length;
   const ultimos = reportes.slice(0, MAX_EVENTOS);
   // Sin datos de demo (ADR-040) una red recien estrenada esta vacia de verdad. Mostrar
   // tres ceros es el peor gancho posible; se cambia por una invitacion a estrenarla.
@@ -82,7 +82,7 @@ export function VistaEventosPublica() {
             </p>
           </div>
           {hayDatosSembrados ? (
-            <EtiquetaSimulado titulo="Incluye reportes sembrados de demostración, guardados solo en este teléfono." />
+            <EtiquetaSimulado titulo="Incluye avisos sembrados de demostración, guardados solo en este teléfono." />
           ) : null}
         </div>
 
@@ -92,7 +92,7 @@ export function VistaEventosPublica() {
               <Icono nombre="mapa" className="h-5 w-5" />
             </span>
             <p className="mt-2.5 text-sm font-medium text-texto">
-              Todavía no hay reportes en esta red
+              Todavía no hay avisos en esta red
             </p>
             <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-suave">
               Esta empezando. El primer aviso de tu cuadra puede ser el tuyo, con fecha y hora
@@ -103,9 +103,9 @@ export function VistaEventosPublica() {
           /* --- Cifras ------------------------------------------------------ */
           <div className="mt-4 grid grid-cols-3 gap-2">
             {[
-              { valor: recientes.length, etiqueta: "reportes hoy" },
+              { valor: recientes.length, etiqueta: "avisos hoy" },
               { valor: porZona.length, etiqueta: "zonas activas" },
-              { valor: corroborados, etiqueta: "corroborados" },
+              { valor: confirmados, etiqueta: "confirmados" },
             ].map((m) => (
               <div key={m.etiqueta} className="rounded-xl bg-superficie-alta px-2 py-3 text-center">
                 <p className="text-2xl font-semibold tabular-nums text-texto">
@@ -188,7 +188,7 @@ export function VistaEventosPublica() {
           <>
             <p className="text-sm font-semibold text-texto">Ya estás dentro</p>
             <p className="mt-1 text-xs leading-relaxed text-suave">
-              Puedes reportar, corroborar lo de otros y armar tu círculo de cuidado.
+              Puedes reportar, confirmar lo de otros y armar tu círculo de cuidado.
             </p>
             <Link
               href="/reportar"

@@ -11,11 +11,11 @@ describe("Base UI (ADR-120)", () => {
     const h = leer("src/components/reportes/HojaDetalle.tsx");
     expect(h).toContain('from "@base-ui/react/drawer"');
     expect(h).toContain("<Drawer.Popup");
-    expect(h).toContain('aria-label="Detalle del reporte"');
+    expect(h).toContain('aria-label="Detalle del aviso"');
     // Las acciones de siempre siguen ahí.
     for (const texto of [
       "Yo también lo vi",
-      "Borrar mi reporte",
+      "Borrar mi aviso",
       "Si es urgente, llama",
       "Datos del registro",
     ]) {

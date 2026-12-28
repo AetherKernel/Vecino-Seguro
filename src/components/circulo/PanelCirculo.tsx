@@ -122,7 +122,7 @@ function TarjetaDeAvisos({
             <Icono nombre="campana" className="h-5 w-5" />
           </span>
           <div className="min-w-[min(100%,9rem)] flex-1">
-            <p className="text-base font-semibold text-texto">Reporte cerca de {aviso.contactoNombre}</p>
+            <p className="text-base font-semibold text-texto">Aviso cerca de {aviso.contactoNombre}</p>
             <DetalleDeAviso aviso={aviso} />
 
             <FilaBotones className="mt-3">
@@ -325,7 +325,7 @@ function FichaContacto({
           {/* Sin ubicación no hay alrededor de qué avisar. */}
           {soloTelefono ? null : (
             <CampoLista
-              etiqueta="Avisarme si hay un reporte a menos de"
+              etiqueta="Avisarme si publican algo a menos de"
               value={contacto.radioAvisoM}
               onChange={(e) => cambiarRadio(contacto.id, Number(e.target.value))}
             >
@@ -420,7 +420,7 @@ function FormularioContacto() {
       />
 
       <p className="text-base leading-relaxed text-tenue">
-        El teléfono se guarda solo en este dispositivo. No viaja en ningún reporte ni sale hacia
+        El teléfono se guarda solo en este dispositivo. No viaja en ningún aviso ni sale hacia
         ningún servidor.
       </p>
 
@@ -641,8 +641,8 @@ export function PanelCirculo() {
         <Tarjeta como="ul" className="space-y-2">
           {[
             "Alguien de tu círculo comparte su ubicación contigo. Es su decisión, no la tuya.",
-            "Si aparece un reporte dentro del radio que elegiste alrededor de esa persona, te avisamos.",
-            "El aviso trae su teléfono a un toque, porque lo primero que uno hace es llamar.",
+            "Si alguien publica un aviso dentro del radio que elegiste alrededor de esa persona, te lo decimos.",
+            "Ahí tienes su teléfono a un toque, porque lo primero que uno hace es llamar.",
             "Los teléfonos se quedan en tu dispositivo. Las posiciones viajan cifradas de extremo a extremo: nuestro servidor solo ve datos cerrados que no puede leer.",
             "Quien comparte elige por cuánto tiempo (15 min, 1 h, 8 h o hasta que lo detenga) y puede cortar cuando quiera con Dejar de compartir. Si ambos tienen conexión, lo ves en unos segundos. Si no, su último punto puede verse unos 15 minutos más.",
             "Cada código se puede aceptar durante 24 horas.",

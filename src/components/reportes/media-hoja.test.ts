@@ -49,6 +49,11 @@ describe("la ficha a media altura en el teléfono (mejora 2, ADR-151)", () => {
     expect(css).toContain("@custom-variant ficha-entera (@media (max-height: 34.49em)");
   });
 
+  it("en una pantalla angosta para la letra también: el nombre y el lugar llegan a cinco renglones (V2-129)", () => {
+    expect(CABE_MEDIA_HOJA).toMatch(/\(min-width: 17\.6em\)/);
+    expect(css).toMatch(/@custom-variant ficha-entera .*@media \(max-width: 17\.59em\) and \(min-height: 480px\)/);
+  });
+
   it("solo donde hay un mapa encima: en Cuenta y con el mapa caído se abre entera", () => {
     expect(mapa).toContain("const aMedias = cabeMedia && !escritorio && !falloBase;");
     expect(leer("src/components/cuenta/PanelCuenta.tsx")).not.toContain("aMedias");

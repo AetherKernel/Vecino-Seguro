@@ -103,6 +103,8 @@ import {
   invitacionVencida,
   plazoDeInvitacion,
   vigenciaDe,
+  marcarInservible,
+  permisosTrasAceptar,
   type InvitacionCirculo,
   type OtorgamientoCirculo,
   type PosicionCompartida,
@@ -193,6 +195,8 @@ interface EstadoCirculo {
    * telefono deja de enviar al momento. Si el canal no lo confirma, queda en `cortesPendientes`.
    */
   revocarOtorgamiento: (vinculoId: string) => void;
+  /** Quita de la lista un código que ya no sirve. No hay nada que cortar. */
+  olvidarInservible: (vinculoId: string) => void;
 }
 
 const Contexto = createContext<EstadoCirculo | null>(null);
@@ -207,7 +211,8 @@ const CENTRO_LIMA: Coordenada = { lat: -12.05, lng: -77.03 };
  */
 async function cortarEnElCanal(o: OtorgamientoCirculo, dudoso: boolean): Promise<boolean> {
   const resultado = await revocarSobre(o.vinculoId, o.clave);
-  return resultado === "ok" || (resultado === "sin_vinculo" && !dudoso);
+  // Con "token_invalido" el buzón es de otro teléfono: ahí nunca hubo nada de este.
+  return resultado === "ok" || resultado === "token_invalido" || (resultado === "sin_vinculo" && !dudoso);
 }
 
 function preguntaPorContactos(dueno: string): ContactosSinCuenta {
@@ -408,7 +413,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
 
   const hayVinculados = contactos.some((c) => c.origen === "vinculo" && c.vinculoId && c.clave);
   const hayOtorgamientosActivos = otorgamientos.some(
-    (o) => vigenciaDe(o, Date.now()) === "activo",
+    (o) => vigenciaDe(o, Date.now()) === "activo" && o.inservible === undefined,
   );
 
   // Observar vinculos (ADR-046): baja los sobres de quienes te comparten y los descifra
@@ -519,6 +524,13 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
         // Al retomar se vera «Enviando…» y no una falla de conexion que no hubo.
         if (desde !== null) setEnvios(sinEnviosBuenos);
       },
+      inservible: (o, motivo) => {
+        const deQuien = duenoRef.current;
+        if (deQuien === null) return;
+        otorgamientosRef.current = marcarInservible(otorgamientosRef.current, o, motivo);
+        setOtorgamientos(otorgamientosRef.current);
+        guardarOtorgamientos(deQuien, otorgamientosRef.current);
+      },
       cortar: (o, dudoso) => void pedirCorte(o, dudoso),
     }),
   );
@@ -584,7 +596,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     // sigue en el panel del circulo (ADR-112).
     for (const aviso of avisosParaElTelefono(nuevos, contactos)) {
       const categoria = obtenerCategoria(aviso.categoria);
-      void mostrarNotificacion(`Reporte cerca de ${aviso.contactoNombre}`, {
+      void mostrarNotificacion(`Aviso cerca de ${aviso.contactoNombre}`, {
         body: fraseDeMargen(aviso.precisionM)
           ? `${categoria.nombre} · ${aviso.zonaNombre}. Su ubicación ${fraseDeMargen(aviso.precisionM)}.`
           : `${categoria.nombre} ${distanciaAproximada(aviso.distanciaM)} · ${aviso.zonaNombre}`,
@@ -718,7 +730,9 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     const ahora = Date.now();
     quitarPermisosSinCuenta();
     // Vaciar tambien deja de compartir: sin el corte, el ultimo punto seguiria viendose.
-    const activos = otorgamientosRef.current.filter((o) => vigenciaDe(o, ahora) === "activo");
+    const activos = otorgamientosRef.current.filter(
+      (o) => vigenciaDe(o, ahora) === "activo" && o.inservible === undefined,
+    );
     otorgamientosRef.current = [];
     for (const o of activos) void pedirCorte(o, envioPerdido(o));
     limpiarCirculo(dueno);
@@ -817,12 +831,20 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
         revocadoEn: null,
       };
       // Aceptar dos veces el mismo QR renueva el plazo en vez de duplicar la entrada.
-      persistirOtorgamientos([
-        nuevo,
-        ...otorgamientos.filter((o) => o.vinculoId !== invitacion.id),
-      ]);
+      const desconocidos = new Set(
+        Object.entries(envios)
+          .filter(([, e]) => e.resultado === "sin_vinculo")
+          .map(([id]) => id),
+      );
+      persistirOtorgamientos(permisosTrasAceptar(otorgamientos, nuevo, desconocidos));
       return "ok";
     },
+    [envios, otorgamientos, persistirOtorgamientos],
+  );
+
+  const olvidarInservible = useCallback<EstadoCirculo["olvidarInservible"]>(
+    (vinculoId) =>
+      persistirOtorgamientos(otorgamientos.filter((o) => o.vinculoId !== vinculoId || o.inservible === undefined)),
     [otorgamientos, persistirOtorgamientos],
   );
 
@@ -841,7 +863,9 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
 
   const revocarTodo = useCallback(async () => {
     const ahora = Date.now();
-    const activos = otorgamientosRef.current.filter((o) => vigenciaDe(o, ahora) === "activo");
+    const activos = otorgamientosRef.current.filter(
+      (o) => vigenciaDe(o, ahora) === "activo" && o.inservible === undefined,
+    );
     const sinCuenta = permisosSinCuentaActivos(ahora);
     if (activos.length + sinCuenta.length === 0) return;
     olvidarPermisosSinCuenta();
@@ -883,6 +907,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       codigoVigente,
       aceptarInvitacion,
       revocarOtorgamiento,
+      olvidarInservible,
       revocarTodo,
     }),
     [
@@ -909,6 +934,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       revisarContactos,
       reiniciarCirculo,
       revocarOtorgamiento,
+      olvidarInservible,
       revocarTodo,
       sinEnviarDesde,
       solicitarPermiso,

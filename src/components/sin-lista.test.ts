@@ -108,7 +108,7 @@ describe("sin la lista de avisos no se afirma nada (V2-092)", () => {
     // Ningún otro número entre paréntesis sale de los avisos sin pasar por ahí.
     expect(mapa).not.toMatch(/\(\$\{(?:totales|total|visibles)\b/);
     expect(mapa).toMatch(
-      /conteo\(visibles\.length\) === undefined\s*\? "Reportes"\s*: `\$\{visibles\.length\} reporte\$\{visibles\.length === 1 \? "" : "s"\}`/,
+      /conteo\(visibles\.length\) === undefined\s*\? "Avisos"\s*: `\$\{visibles\.length\} aviso\$\{visibles\.length === 1 \? "" : "s"\}`/,
     );
   });
 });

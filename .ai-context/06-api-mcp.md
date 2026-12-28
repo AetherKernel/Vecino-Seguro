@@ -20,6 +20,9 @@ las atiende la misma app dentro de Vercel (ADR-124): cerrada responde 404 y sin 
 | `GET /api/sismos`, `POST /api/escalamiento` | no | Sismos del IGP y aviso a la autoridad |
 | `POST /api/circulo/:id/invitacion`; `PUT`, `GET`, `DELETE /api/circulo/:id` | sí | Buzón cifrado; escribir y revocar exigen `x-vecino-escritura` |
 
+Si el buzón ya no admite ese vínculo, el error de `PUT` o `DELETE` trae `motivo` (ADR-162): `invitacion_vencida` (410),
+`token_invalido` o `revocado` (403). La app deja de enviar con él; con cualquier otro fallo, reintenta.
+
 Con `PROXY_SECRET` en los dos servidores (ADR-132), Vercel agrega `x-vecino-ip` y `x-vecino-proxy` y el límite por IP solo cree en esa IP
 (IPv4, o la red /64 de una IPv6). `CF-Connecting-IP` solo cuenta en los dominios de `DOMINIO_CLOUDFLARE`, por defecto `www.vecinoseguro.tech`;
 una llamada sin el secreto comparte un cupo único. Sin la variable cuenta `x-forwarded-for`.

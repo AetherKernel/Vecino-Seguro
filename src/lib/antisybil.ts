@@ -141,7 +141,7 @@ export function evaluarCorroboracion(entrada: EntradaCorroboracion): ResultadoCo
     return {
       permitido: false,
       codigo: "es_tuyo",
-      mensaje: "Es tu reporte. La corroboración tiene que venir de otro vecino.",
+      mensaje: "Es tu aviso. La confirmación tiene que venir de otro vecino.",
       distanciaM: null,
     };
   }
@@ -150,7 +150,7 @@ export function evaluarCorroboracion(entrada: EntradaCorroboracion): ResultadoCo
     return {
       permitido: false,
       codigo: "ya_corroboraste",
-      mensaje: "Ya confirmaste este reporte.",
+      mensaje: "Ya confirmaste este aviso.",
       distanciaM: null,
     };
   }
@@ -231,7 +231,7 @@ export function evaluarReporte(entrada: EntradaEvaluacion): ResultadoEvaluacion 
   return {
     permitido: true,
     codigo: "ok",
-    mensaje: "Reporte válido.",
+    mensaje: "Aviso válido.",
     proximoPermitidoEn: null,
     corroboraciones,
   };
@@ -240,7 +240,7 @@ export function evaluarReporte(entrada: EntradaEvaluacion): ResultadoEvaluacion 
 /** Texto de la politica para mostrarla al vecino sin que tenga que leer el codigo. */
 export function describirPolitica(): string[] {
   return [
-    `Máximo ${LIMITES_ANTISYBIL.maxReportesPorVentana} reportes por hora desde la misma cuenta.`,
+    `Máximo ${LIMITES_ANTISYBIL.maxReportesPorVentana} avisos por hora desde la misma cuenta.`,
     `Una misma cuenta espera ${LIMITES_ANTISYBIL.esperaMismaZonaMs / 60000} minutos para volver a reportar en la misma zona.`,
     `Un aviso queda confirmado cuando otro vecino reporta lo mismo a menos de ${LIMITES_ANTISYBIL.radioCorroboracionM} m dentro de ${LIMITES_ANTISYBIL.ventanaCorroboracionMs / 60000} minutos, o pulsa "Yo también lo vi" estando ahí.`,
     "No hay puntos ni premios: cada aviso muestra cuántos vecinos lo confirmaron.",

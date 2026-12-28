@@ -15,12 +15,16 @@ import {
   esInvitacionValida,
   esPosicionCompartida,
   leerInvitacion,
+  marcarInservible,
+  permisosTrasAceptar,
   plazoDeInvitacion,
   restanteLegible,
   vigenciaDe,
   type InvitacionCirculo,
+  type OtorgamientoCirculo,
   type PosicionCompartida,
 } from "./circulo-vinculos";
+import { pendientesDePrimerEnvio, textoCodigoInservible } from "./circulo-compartir";
 import { aBase64url } from "./codificacion";
 
 const AHORA = 1_754_500_000_000;
@@ -240,4 +244,53 @@ describe("esPosicionCompartida — el sobre descifrado sigue siendo dato ajeno",
     expect(esPosicionCompartida(null)).toBe(false);
     expect(esPosicionCompartida("texto")).toBe(false);
   });
+});
+
+describe("un código que ya no sirve (V2-140)", () => {
+  const permiso = (vinculoId: string, aliasObservador: string): OtorgamientoCirculo => ({
+    vinculoId,
+    clave: "clave",
+    aliasObservador,
+    otorgadoEn: 100,
+    expiraEn: null,
+    revocadoEn: null,
+  });
+  const ids = (lista: readonly OtorgamientoCirculo[]) => lista.map((o) => o.vinculoId);
+
+  it("el rechazo se anota en el permiso con el que se envió, no en uno aceptado después", () => {
+    const lista = [permiso("a", "Ana")];
+    expect(marcarInservible(lista, { vinculoId: "a", otorgadoEn: 100 }, "revocado")[0]?.inservible).toBe("revocado");
+    expect(marcarInservible(lista, { vinculoId: "a", otorgadoEn: 99 }, "revocado")[0]?.inservible).toBeUndefined();
+  });
+
+  it("al aceptar otro sale el viejo de la misma persona solo si ya se sabe que no sirve", () => {
+    const vencido = { ...permiso("viejo", "Ana"), inservible: "invitacion_vencida" as const };
+    const bueno = permiso("bueno", "Ana");
+    const deOtra = { ...permiso("rosa", "Rosa"), inservible: "revocado" as const };
+    const sinVinculo = permiso("anterior", "Ana");
+    const lista = [vencido, bueno, deOtra, sinVinculo];
+
+    const tras = permisosTrasAceptar(lista, permiso("nuevo", "Ana"), new Set(["anterior"]));
+    expect(ids(tras)).toEqual(["nuevo", "bueno", "rosa"]);
+    // Un código con el mismo alias no quita uno que funciona: el alias lo puede copiar cualquiera.
+    expect(ids(permisosTrasAceptar([bueno], permiso("falso", "Ana"), new Set()))).toEqual(["falso", "bueno"]);
+  });
+
+  it("volver a aceptar el mismo código lo reemplaza y vuelve a intentarlo", () => {
+    const muerto = { ...permiso("a", "Ana"), inservible: "token_invalido" as const };
+    const tras = permisosTrasAceptar([muerto], permiso("a", "Ana"), new Set());
+    expect(tras).toEqual([permiso("a", "Ana")]);
+    expect(pendientesDePrimerEnvio(tras, new Set(), true, 200)).toHaveLength(1);
+    expect(pendientesDePrimerEnvio([muerto], new Set(), true, 200)).toEqual([]);
+  });
+
+  it.each(["invitacion_vencida", "token_invalido", "revocado"] as const)(
+    "con %s dice qué pasó y qué hacer, sin culpar a la conexión",
+    (motivo) => {
+      const texto = textoCodigoInservible(motivo, "Ana");
+      expect(texto).toContain("Ana");
+      expect(texto).toContain("Si ya te mandó otro, ábrelo y acéptalo; si no, pídeselo.");
+      expect(texto).not.toMatch(/conexión|señal|intentar/);
+    },
+  );
 });
