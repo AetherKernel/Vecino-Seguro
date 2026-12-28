@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**118 decisiones registradas · 67 esperan validacion humana**
+**119 decisiones registradas · 67 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -200,6 +200,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-161](#adr-161) | Los nombres de distrito esquivan los grupos del Mapa sin salir de su zona | IA | propuesta | alta | Producto y UX |
 | [ADR-162](#adr-162) | El canal dice por qué un código del Círculo ya no sirve y la app deja de insistir | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-163](#adr-163) | El aviso y todas sus confirmaciones se guardan en una sola escritura | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
+| [ADR-164](#adr-164) | La lista de avisos solo viaja cuando cambió | IA | propuesta | alta | Implementacion tecnica |
 
 ---
 
@@ -4036,3 +4037,37 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Sirve a.** Implementacion tecnica, Problema e impacto
 
 **Evidencia en el codigo.** `backend/src/db/postgres.ts`, `backend/src/db/postgres.test.ts`, `backend/src/app.ts`, `backend/src/antisybil-servidor.test.ts`
+
+---
+
+## ADR-164
+
+### La lista de avisos solo viaja cuando cambió
+
+`2026-12-28` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Cada app a la vista pide la lista de avisos cada minuto. Con 300 avisos son 206 KB, aunque nada haya cambiado: 12 MB por persona y por hora. El servidor, además, relee la lista entera de la base cada 2 segundos mientras alguien pregunte: 145 KB cada vez, hasta 260 MB por hora, y el plan gratuito de Ensayo incluye 5 GB al mes.
+
+**Alternativas descartadas.**
+
+- *Solo comprimir la respuesta* — Baja de 206 a entre 35 y 55 KB, pero se sigue mandando todo cada minuto y no cambia nada entre el servidor y la base. Se usa además, para cuando la lista sí cambió.
+- *ETag, If-None-Match y 304* — Vercel documenta que puede quitar If-None-Match antes de llamar a una función, que es como corre Ensayo, y no dice qué hace al reenviar a otro servidor.
+- *Mandar solo los avisos nuevos* — Hay que contar también borrados, ocultos y confirmaciones nuevas. Con 300 avisos ahorra unos 40 KB más por cada cambio, a cambio de que un error deje a la vista un aviso borrado.
+- *Usar la cabeza del registro como versión de la base* — Ocultar un aviso por denuncias no entra en el registro: seguiría a la vista.
+
+**Decision.** La respuesta de `GET /api/reportes` lleva `version`, una huella de la lista tal como la ve quien pregunta. La app la devuelve en `&version=` y, si coincide, recibe `sinCambios` en vez de la lista. El servidor pregunta primero a la base si algo cambió, con la cabeza del registro y la marca de escritura (`xmin`) de cada aviso, y relee la lista solo si es así. El contenedor comprime la lista con gzip para quien lo acepte.
+
+**Consecuencias.**
+
+- Si nada cambió, la app baja 0,6 KB en vez de 206 y de la base salen 0,1 KB en vez de 145.
+- Un aviso borrado, oculto o confirmado se ve en los demás teléfonos en el mismo tiempo que antes: la base se sigue consultando cada 2 segundos como máximo.
+- La huella sale de lo que ve cada persona (`esMio`, `corroboradoPorMi`): la versión de una cuenta nunca da por buena la lista de otra. La respuesta sigue sin poder guardarse en cachés.
+- Una app anterior no manda versión y recibe la lista entera; un servidor anterior no la devuelve y la app sigue pidiéndola entera.
+- Justo después de un sismo la lista cambia todo el tiempo: ahí ahorra la compresión, no la versión.
+- Borrar a mano una fila de `corroboraciones` en la base, sin pasar por la API, no se nota hasta el siguiente cambio.
+
+**Costo de revertir.** Bajo: dejar de mandar `version` devuelve el comportamiento anterior. No hay migración.
+
+**Sirve a.** Implementacion tecnica
+
+**Evidencia en el codigo.** `src/lib/api/contrato.ts`, `src/lib/registro/api.ts`, `backend/src/app.ts`, `backend/src/db/postgres.ts`, `backend/src/lista-version.test.ts`

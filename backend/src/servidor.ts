@@ -39,7 +39,7 @@ function main(): void {
   }
 
   const repo = crearRepositorioPostgres({ urlConexion, ...POOL_CONTENEDOR });
-  const app = crearApp({ repo, ahora: () => Date.now(), config });
+  const app = crearApp({ repo, ahora: () => Date.now(), config, comprimirLista: true });
 
   const servidor = serve({ fetch: app.fetch, port: puerto, hostname: "0.0.0.0" }, () => {
     registrar("info", "escuchando", { puerto, demo: config.sesionDemo });

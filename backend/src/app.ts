@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import { Hono, type Context } from "hono";
+import { compress } from "hono/compress";
 import { routePath } from "hono/route";
 import {
   CABECERA_ENVIO,
@@ -15,6 +17,7 @@ import {
   type RespuestaCorroborar,
   type RespuestaLeerSobre,
   type RespuestaListarReportes,
+  type RespuestaListaSinCambios,
   type RespuestaMisDatos,
   type RespuestaPublicarReporte,
   type RespuestaRegistro,
@@ -83,6 +86,8 @@ export interface DependenciasApp {
   peticion?: typeof fetch;
   /** Solo para probar el contrato del aviso con el interruptor encendido. Por defecto, el de ADR-116. */
   avisoAAutoridadActivo?: boolean;
+  /** Comprime la lista de avisos para quien lo acepte (ADR-164). En Ensayo no: ahi ya lo hace Vercel. */
+  comprimirLista?: boolean;
   /** Destino de los logs JSON. Por defecto stdout. */
   log?: (registro: RegistroLog) => void;
 }
@@ -131,8 +136,15 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
   );
 
   /** Los avisos de los ultimos 30 dias, sin saber quien mira: cada respuesta se arma aparte. */
+  let ultimaLista: { version: string; filas: FilaReporte[] } | null = null;
   const avisos = crearMemoriaCorta(
-    () => repo.listarReportes({ desde: ahora() - LIMITES_API.ventanaListadoMaxMs, limite: LIMITES_API.listadoMax }),
+    async () => {
+      const opciones = { desde: ahora() - LIMITES_API.ventanaListadoMaxMs, limite: LIMITES_API.listadoMax };
+      // La version, siempre antes que la lista (ADR-164): si algo cambia entre las dos, la siguiente vez se relee.
+      const version = await repo.versionDeReportes(opciones);
+      if (ultimaLista?.version !== version) ultimaLista = { version, filas: await repo.listarReportes(opciones) };
+      return ultimaLista.filas;
+    },
     MEMORIA_AVISOS_MS,
     ahora,
   );
@@ -298,6 +310,8 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
   app.use("/api/reportes/*", olvidarAvisos);
   app.use("/api/mis-datos", olvidarAvisos);
 
+  if (deps.comprimirLista) app.use("/api/reportes", compress({ encoding: "gzip" }));
+
   // La sesion se lee en todas las rutas salvo la salud (que Cloud Run llama sin cookie).
   app.use("/api/*", async (c, next) => {
     if (c.req.path !== "/api/salud") c.set("sesion", await leerSesion(c.req.raw.headers, config, ahora()));
@@ -368,12 +382,14 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     // otra instancia. Gasta su propio cupo de lectura, asi que no sirve para forzar la base sin fin.
     if (mi !== null && c.req.query("reciente") === "1") avisos.olvidar();
     const filas = (await avisos.leer()).filter((f) => f.creadoEn >= desde).slice(0, limite);
-    const cuerpo: RespuestaListarReportes = {
-      ok: true,
-      // Un aviso oculto por denuncias (ADR-108) solo se devuelve a su autor.
-      reportes: filas.map((f) => aReportePublico(f, mi)).filter((r) => !r.oculto || r.esMio),
-    };
-    return c.json(cuerpo);
+    // Un aviso oculto por denuncias (ADR-108) solo se devuelve a su autor.
+    const reportes = filas.map((f) => aReportePublico(f, mi)).filter((r) => !r.oculto || r.esMio);
+    // De lo que ve esta persona, no de la base: la version de una cuenta nunca da por buena la lista de otra.
+    const version = createHash("sha256").update(JSON.stringify(reportes)).digest("base64url").slice(0, 22);
+    if (c.req.query("version") === version) {
+      return c.json({ ok: true, sinCambios: true } satisfies RespuestaListaSinCambios);
+    }
+    return c.json({ ok: true, version, reportes } satisfies RespuestaListarReportes);
   });
 
   const yaPublicado = (fila: FilaReporte, sesion: Sesion): RespuestaPublicarReporte => ({

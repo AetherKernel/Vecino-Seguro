@@ -129,8 +129,26 @@ describe("la lista de avisos guardada un momento", () => {
     expect((await ids(m, "beto"))[0]?.esMio).toBe(false);
     expect((await ids(m))[0]?.esMio).toBe(false);
     expect(listar).toHaveBeenCalledTimes(1);
-    m.avanzar(MEMORIA_AVISOS_MS);
+  });
+
+  it("pasado ese momento pregunta si algo cambio, y solo entonces relee la lista (ADR-164)", async () => {
+    const m = montar();
+    const id = ((await publicar(m, "ana")).json.reporte as { id: string }).id;
+    const listar = vi.spyOn(m.repo, "listarReportes");
+    const version = vi.spyOn(m.repo, "versionDeReportes").mockResolvedValue("1");
     await ids(m);
+    for (let i = 0; i < 3; i += 1) {
+      m.avanzar(MEMORIA_AVISOS_MS);
+      expect(await ids(m)).toHaveLength(1);
+    }
+    expect(version).toHaveBeenCalledTimes(4);
+    expect(listar).toHaveBeenCalledTimes(1);
+
+    // Borrado por otra instancia: se nota al mismo tiempo que antes.
+    await m.repo.borrarReporte(id, (await m.repo.obtenerReporte(id))?.autorDireccion ?? "", T0);
+    version.mockResolvedValue("2");
+    m.avanzar(MEMORIA_AVISOS_MS);
+    expect(await ids(m)).toHaveLength(0);
     expect(listar).toHaveBeenCalledTimes(2);
   });
 
