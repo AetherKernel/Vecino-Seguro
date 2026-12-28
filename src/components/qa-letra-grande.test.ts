@@ -44,6 +44,22 @@ describe("QA del Mapa nuevo, la ficha y los estilos (VS-37)", () => {
     expect(f).toContain("aria-label={titulo}");
   });
 
+  it("la cabecera fija de la ficha es un renglón, y el nombre entero baja con el lugar (V2-133)", () => {
+    const f = leer("./reportes/HojaDetalle.tsx");
+    expect(f).toMatch(/apretado:truncate ficha-entera:truncate">\s*\{categoria\.nombre\}/);
+    expect(f).toContain('text-tenue apretado:hidden ficha-entera:hidden">{donde}</p>');
+    expect(f.match(/text-tenue">\{nombreYDonde\}<\/p>/g)).toHaveLength(2);
+  });
+
+  it("el mensaje de la denuncia queda a la vista y se anuncia (V2-133)", () => {
+    const f = leer("./reportes/ReportarAviso.tsx");
+    expect(f).toMatch(/caja\.scrollIntoView\(\{ block: "nearest" \}\);\s*\}, \[respuesta\]\);/);
+    expect(f).toContain('className="scroll-mb-4 scroll-mt-28 outline-none"');
+    // La región ya existe antes de tener texto; el error es una alerta que aparece.
+    expect(f).toMatch(/<div role="status">\s*\{respuesta\?\.ok \?/);
+    expect(f).toMatch(/respuesta && !respuesta\.ok \? \(\s*<div role="alert">/);
+  });
+
   it("«Infraestructura» entra en la muestra a 320 px con letra al doble (V2-130)", () => {
     expect(leer("./cuenta/VistaPrevia.tsx")).toContain("max-[11rem]:gap-0.5 max-[11rem]:px-0.5");
   });
