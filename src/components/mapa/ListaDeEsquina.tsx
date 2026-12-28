@@ -6,7 +6,7 @@ import { Icono } from "@/components/ui/Icono";
 import { useSinToqueRepetido } from "@/components/ui/useSinToqueRepetido";
 import { obtenerCategoria, tinte } from "@/lib/categorias";
 import { tiempoRelativo } from "@/lib/formato";
-import { textoDeEsquina } from "@/lib/mapa/esquina";
+import { textoDeCuantos, textoDeEsquina } from "@/lib/mapa/esquina";
 import type { Reporte } from "@/lib/tipos";
 
 /**
@@ -51,11 +51,15 @@ export function ListaDeEsquina({
       ref={caja}
       tabIndex={-1}
       aria-label={titulo}
-      className="tarjeta absolute inset-x-3 bottom-9 z-[1110] max-h-[calc(100%-2.75rem)] scroll-mb-24 overflow-y-auto overscroll-contain shadow-lg outline-none! sm:right-auto sm:w-96 sm:max-w-[calc(100%-1.5rem)]"
+      className="tarjeta absolute inset-x-3 bottom-9 z-[1110] max-h-[calc(100%-2.75rem)] scroll-mb-24 overflow-y-auto overscroll-contain shadow-lg outline-none! max-[14rem]:bottom-2 max-[14rem]:max-h-[calc(100%-1rem)] sm:right-auto sm:w-96 sm:max-w-[calc(100%-1.5rem)]"
     >
       {/* Con la letra muy grande el título fijo no dejaría ver los avisos. */}
       <div className="top-0 z-10 flex items-center justify-between gap-2 border-b border-borde bg-superficie pl-3 min-[18rem]:sticky">
-        <h2 className="min-w-0 py-2 text-base font-semibold text-texto">{titulo}</h2>
+        <h2 className="min-w-0 py-2 text-base font-semibold text-texto max-[14rem]:text-sm">
+          {textoDeCuantos(avisos.length)}
+          {/* Con letra muy grande el título ocupaba medio recuadro: el resto queda para el lector de pantalla (V2-128). */}
+          <span className="max-[14rem]:sr-only"> en esta esquina</span>
+        </h2>
         <Boton variante="icono" aria-label="Cerrar la lista de esta esquina" onClick={onCerrar}>
           <Icono nombre="cerrar" className="h-5 w-5" />
         </Boton>
@@ -70,8 +74,9 @@ export function ListaDeEsquina({
                 onClick={() => onAbrir(r.id)}
                 className="toque flex w-full items-center gap-2.5 px-3 py-2 text-left active:bg-superficie-alta focus-visible:-outline-offset-2!"
               >
+                {/* Con letra muy grande el icono le quitaba el ancho al texto, que ya dice la categoría. */}
                 <span
-                  className="grid h-8 w-8 shrink-0 place-items-center rounded-lg"
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-lg max-[14rem]:hidden"
                   style={{ backgroundColor: tinte(categoria.color, 12), color: categoria.color }}
                 >
                   <Icono nombre={categoria.icono} className="h-4 w-4" />

@@ -15,6 +15,8 @@
    con letra grande un límite en rem no cambiaría con la pantalla. Es la misma consulta que `useEscritorio`. */
 @custom-variant apaisado (@media (orientation: landscape) and (max-height: 479px) and (min-width: 600px) and (max-width: 1023px));
 /* Echado y con la letra grande para el alto que hay (V2-113): `em` en una consulta es la letra que eligió la persona. */
+/* De pie o en una ventana baja, donde la ficha no cabe a media altura (`CABE_MEDIA_HOJA`) y se abre entera. */
+@custom-variant ficha-entera (@media (max-height: 34.49em) and (min-height: 480px) and (max-width: 63.99em), (max-height: 479px) and (max-width: 599px));
 @custom-variant apretado (@media (orientation: landscape) and (max-height: 479px) and (min-width: 600px) and (max-width: 1023px) and (max-height: 20em));
 
 @theme {

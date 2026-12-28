@@ -31,12 +31,22 @@ describe("la ficha a media altura en el teléfono (mejora 2, ADR-151)", () => {
   });
 
   it("el 105, 116 y 106 se ven sin subirla, y la descripción larga no los empuja fuera", () => {
-    const arriba = hoja.indexOf('<section aria-label="Si es urgente, llama">');
+    const arriba = hoja.indexOf('<section aria-label="Si es urgente, llama">', hoja.indexOf("{reporte.descripcion}"));
     expect(arriba).toBeGreaterThan(hoja.indexOf("{reporte.descripcion}"));
     expect(arriba).toBeLessThan(hoja.indexOf('"Ver todo el aviso"'));
-    expect(hoja).toContain('onVerTodo ? "line-clamp-2 [@media(min-height:46.25em)]:line-clamp-4" : ""');
+    expect(hoja).toContain('onVerTodo ? "line-clamp-1 [@media(min-height:38em)]:line-clamp-2 [@media(min-height:46.25em)]:line-clamp-4" : ""');
     // Con la letra grande no cabrían: se abre entera.
-    expect(CABE_MEDIA_HOJA).toMatch(/\(min-height: 32em\)/);
+    expect(CABE_MEDIA_HOJA).toMatch(/\(min-height: 34\.5em\)/);
+  });
+
+  it("si con letra grande se abre entera, los números van antes de la descripción (V2-127)", () => {
+    const primero = hoja.indexOf('className="hidden ficha-entera:block"');
+    expect(primero).toBeGreaterThan(-1);
+    expect(primero).toBeLessThan(hoja.indexOf("{reporte.descripcion}"));
+    // Una sola vez a la vista: abajo queda solo la nota.
+    expect(hoja).toContain('<div className="apretado:hidden ficha-entera:hidden">{urgencia}</div>');
+    // Empieza justo donde deja de caber la media altura.
+    expect(css).toContain("@custom-variant ficha-entera (@media (max-height: 34.49em)");
   });
 
   it("solo donde hay un mapa encima: en Cuenta y con el mapa caído se abre entera", () => {

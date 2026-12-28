@@ -150,6 +150,13 @@ export function estiloNuevoDesde(base: EstiloApp, id: string): EstiloApp {
   };
 }
 
+/** «Mi estilo», o «Mi estilo 2» si ya hay uno: con el mismo nombre no se sabía cuál borrar (V2-124). */
+export function nombreLibre(usados: readonly string[]): string {
+  let nombre = "Mi estilo";
+  for (let n = 2; usados.includes(nombre); n++) nombre = `Mi estilo ${n}`;
+  return nombre;
+}
+
 /** `propio-` y seis letras o números; el azar lo pone quien llama. */
 export function idPropioNuevo(azar: () => number = Math.random): string {
   const letras = "abcdefghjkmnpqrstuvwxyz23456789";
