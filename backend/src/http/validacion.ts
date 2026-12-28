@@ -28,6 +28,7 @@ const CID_VALIDO = /^[A-Za-z0-9]{8,128}$/;
 export const ID_REPORTE_VALIDO = /^[A-Za-z0-9_-]{1,64}$/;
 export const VINCULO_VALIDO = /^[A-Za-z0-9_-]{16,64}$/;
 export const B64URL = /^[A-Za-z0-9_-]+$/;
+const ENVIO_VALIDO = /^[A-Za-z0-9_-]{16,64}$/;
 
 /** Una evidencia es una foto reducida: 10 MB ya es otra cosa. */
 const EVIDENCIA_BYTES_MAX = 10 * 1024 * 1024;
@@ -63,6 +64,12 @@ export function validarCoordenada(valor: unknown, donde: string): Coordenada {
 function sinControl(texto: string): boolean {
   // eslint-disable-next-line no-control-regex
   return !/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(texto);
+}
+
+/** El identificador del envio (ADR-157), o null si no vino. */
+export function validarEnvio(cabecera: string | undefined): string | null {
+  if (cabecera === undefined) return null;
+  return ENVIO_VALIDO.test(cabecera) ? cabecera : invalida("Identificador de envío inválido.");
 }
 
 export function validarSolicitudPublicar(cuerpo: unknown): SolicitudPublicarReporte {

@@ -1,6 +1,7 @@
 import { VERSION_TERMINOS } from "../../../src/lib/api/contrato";
 import { crearApp, type RegistroLog } from "../app";
 import type { Config } from "../config";
+import type { Repositorio } from "../puertos";
 import { RepositorioMemoria } from "./repositorio-memoria";
 
 /** 2026-12-16 15:00 UTC. Todas las pruebas parten de esta hora. */
@@ -93,6 +94,21 @@ export async function pedir(
     // Cuerpo no JSON: las pruebas que lo esperan lo comprueban con `texto`.
   }
   return { status: respuesta.status, cabeceras: respuesta.headers, json, texto };
+}
+
+/** Nadie guarda su reporte hasta que `cuantos` esten a punto: asi todos revisaron los limites sin ver a los otros. */
+export function esperarAQueLleguen(repos: readonly Repositorio[], cuantos: number): void {
+  let faltan = cuantos;
+  let abrir = () => {};
+  const todos = new Promise<void>((listo) => (abrir = listo));
+  for (const repo of repos) {
+    const insertar = repo.insertarReporte.bind(repo);
+    repo.insertarReporte = async (nuevo, ahora) => {
+      if (--faltan <= 0) abrir();
+      await todos;
+      return insertar(nuevo, ahora);
+    };
+  }
 }
 
 export const reporteValido = (extra: Record<string, unknown> = {}) => ({

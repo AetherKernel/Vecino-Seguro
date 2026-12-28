@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**114 decisiones registradas · 66 esperan validacion humana**
+**115 decisiones registradas · 66 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -192,6 +192,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-154](#adr-154) | Los filtros del Mapa van en una sola fila, con la fecha en un botón | IA+Humano | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-155](#adr-155) | Leer se cuenta por persona y no por dirección de internet; avisos y sismos salen de la memoria | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-156](#adr-156) | Un contacto guardado solo con su teléfono no tiene ubicación, y una posición inventada no suena en el teléfono | IA | propuesta | alta | Producto y UX, Problema e impacto |
+| [ADR-157](#adr-157) | Al reintentar un envío sin respuesta, la app recibe el aviso que ya se publicó y no crea otro | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-158](#adr-158) | Enviar otro código reutiliza el contacto y da de baja el vínculo anterior | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-159](#adr-159) | Con una ubicación imprecisa se dice el margen y no se afirma la distancia a una persona | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-160](#adr-160) | «Atrás» en el paso 2 de Reportar vuelve al paso 1 | IA | propuesta | alta | Producto y UX, Problema e impacto |
@@ -3809,6 +3810,42 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Sirve a.** Producto y UX, Problema e impacto
 
 **Evidencia en el codigo.** `src/lib/circulo.ts`, `src/lib/circulo-repositorio.ts`, `src/components/circulo/PanelCirculo.tsx`, `src/components/proveedores/CirculoProvider.tsx`, `src/lib/circulo.test.ts`
+
+---
+
+## ADR-157
+
+### Al reintentar un envío sin respuesta, la app recibe el aviso que ya se publicó y no crea otro
+
+`2026-12-28` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Con una conexión inestable, el servidor puede guardar el aviso y la respuesta no llegar al teléfono. La persona tocaba «Reintentar» y leía «Ya reportaste en esta zona hace poco. Puedes volver a reportar aquí en 15 min». El aviso estaba publicado, pero nada lo decía. El servidor no tenía cómo distinguir un reintento de un aviso nuevo.
+
+**Alternativas descartadas.**
+
+- *Guardar el identificador del envío en una columna o tabla nueva* — Pide una migración y otra regla de borrado. La clave primaria de los avisos ya impide que haya dos iguales.
+- *Que el servidor compare el contenido con el último aviso de esa persona* — Sin un identificador, dos avisos sin texto de la misma categoría se confunden y el segundo se perdería sin que nadie lo note.
+- *Cambiar solo el mensaje por «puede que tu aviso ya se haya publicado»* — Deja a la persona con la duda y la obliga a buscar su aviso en el Mapa.
+- *Mandar el identificador en el cuerpo del aviso* — El servidor rechaza los campos que no conoce: una app nueva con un servidor anterior no podría publicar. Una cabecera desconocida se ignora.
+
+**Decision.** La app acompaña cada aviso con un identificador al azar en la cabecera `idempotency-key` y lo repite si reintenta. El servidor calcula el id del aviso con la persona de la sesión, ese identificador y lo que dice el aviso (categoría, texto, zona elegida a mano y foto). Si ese aviso ya existe, responde 200 con él, antes de revisar la espera de 15 minutos. Si dos envíos iguales llegan a la vez, se guarda uno y el otro recibe el mismo aviso. La app considera que es el mismo envío si es la misma cuenta, el aviso dice lo mismo, sale a 300 m o menos del anterior y no pasaron 15 minutos desde el último intento. El punto no entra en el id porque el GPS se mueve entre un intento y otro. En ese caso no aplica su propia revisión de los límites, porque su lista puede traer ya el aviso: decide el servidor. El identificador es opcional: sin él todo funciona como antes. No hace falta migración.
+
+**Consecuencias.**
+
+- El reintento gasta el cupo por minuto como cualquier envío, y un aviso distinto sigue esperando sus 15 minutos.
+- Con el identificador de otra persona sale otro id, así que no se puede saber si ese envío existe.
+- La app guarda el identificador solo en memoria: si se cierra o se recarga antes de reintentar, vuelve a salir el mensaje de los 15 minutos.
+- Si la persona cambia la categoría, el texto o la foto antes de reintentar, o se aleja más de 300 m, es un aviso distinto y se le aplican los límites.
+- Si el primer intento sí se guardó, el aviso queda con el punto de ese intento; si nunca llegó, se publica con el punto del reintento.
+- Si la persona borra el aviso desde otra pestaña u otro teléfono y luego toca «Reintentar», se publica de nuevo: evitarlo exige guardar rastro de lo borrado, y se prefirió que borrar no deje ninguno. En la misma pestaña no pasa, porque al salir de Reportar el aviso a medio enviar se olvida.
+- La foto se limpia y se reduce una sola vez, al elegirla, y su identificador sale de sus bytes: el reintento manda el mismo. Volver a elegirla puede dar otro.
+- La respuesta del reintento no dice a qué otros avisos confirmó; la app lo ve al volver a leer la lista.
+
+**Costo de revertir.** Bajo: se deja de mandar la cabecera y el servidor vuelve a usar un id al azar; los avisos guardados no cambian.
+
+**Sirve a.** Implementacion tecnica, Problema e impacto
+
+**Evidencia en el codigo.** `backend/src/reintento.test.ts`, `backend/src/db/postgres.test.ts`, `backend/src/http/envio.ts`, `backend/src/app.ts`, `src/lib/registro/api.ts`, `src/lib/registro/api.test.ts`, `src/lib/flujo-reporte.ts`
 
 ---
 

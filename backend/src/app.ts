@@ -1,6 +1,7 @@
 import { Hono, type Context } from "hono";
 import { routePath } from "hono/route";
 import {
+  CABECERA_ENVIO,
   CIRCULO_API,
   LIMITES_API,
   MODERACION_API,
@@ -33,6 +34,7 @@ import { nombreDeZona } from "../../src/lib/zonas";
 import { LIMITES_TASA, MAX_EN_CURSO, MEMORIA_AVISOS_MS, TOPES_CUERPO, type Config } from "./config";
 import { leerJson, leerTexto } from "./http/cuerpo";
 import { crearCuposEnMemoria } from "./http/cupos";
+import { idDeEnvio } from "./http/envio";
 import { AVISO_A_AUTORIDAD_ACTIVO, escalar, validarEscalamiento } from "./http/escalamiento";
 import { ErrorHttp, esBaseSaturada } from "./http/errores";
 import { errorDeBuzon } from "./http/circulo";
@@ -45,6 +47,7 @@ import {
   B64URL,
   enteroDeQuery,
   ID_REPORTE_VALIDO,
+  validarEnvio,
   validarSolicitudConsentimiento,
   validarSolicitudCorroborar,
   validarSolicitudDenunciar,
@@ -52,7 +55,7 @@ import {
   validarSolicitudPublicar,
   VINCULO_VALIDO,
 } from "./http/validacion";
-import type { FilaReporte, Repositorio, SobreGuardado } from "./puertos";
+import { ReporteRepetido, type FilaReporte, type NuevoReporte, type Repositorio, type SobreGuardado } from "./puertos";
 
 /**
  * API de Vecino Seguro (ADR-105): la capa HTTP del backend.
@@ -366,6 +369,12 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     return c.json(cuerpo);
   });
 
+  const yaPublicado = (fila: FilaReporte, sesion: Sesion): RespuestaPublicarReporte => ({
+    ok: true,
+    reporte: aReportePublico(fila, sesion.direccion),
+    corroboro: [],
+  });
+
   app.post("/api/reportes", async (c) => {
     const sesion = exigirSesion(c);
     await cuotaSesion(sesion, "publicar", LIMITES_TASA.publicar.sesion);
@@ -373,12 +382,18 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     await exigirConsentimiento(sesion);
 
     const solicitud = validarSolicitudPublicar(await leerJson(c, TOPES_CUERPO.json));
+    const envio = validarEnvio(c.req.header(CABECERA_ENVIO));
+    const id = envio === null ? crypto.randomUUID() : idDeEnvio(sesion.direccion, envio, solicitud);
 
     // El servidor fija todo lo que el cliente podria falsear.
     const t = ahora();
     const coordenada = truncarCoordenada(solicitud.coordenada);
     const zonaId = zonaIdDe(coordenada);
     const previos = await repo.reportesDesde(t - VENTANA_POLITICA_MS);
+
+    // Es un reintento: el aviso se guardo y la respuesta no llego (ADR-157). No es un aviso nuevo, no hay que limitarlo.
+    const publicado = previos.find((p) => p.id === id);
+    if (publicado) return c.json(yaPublicado(publicado, sesion), 200);
 
     const evaluacion = evaluarReporte({
       autorDireccion: sesion.direccion,
@@ -402,23 +417,28 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
       autor: sesion.direccion,
     });
 
-    const nuevo = await repo.insertarReporte(
-      {
-        id: crypto.randomUUID(),
-        categoria: solicitud.categoria,
-        descripcion: solicitud.descripcion,
-        coordenada,
-        zonaId,
-        zonaNombre: solicitud.zonaNombreManual ?? nombreDeZona(coordenada),
-        creadoEn: t,
-        autorDireccion: sesion.direccion,
-        autorSeudonimo: sesion.seudonimo,
-        contentHash,
-        evidenciaCid: solicitud.evidencia?.cid ?? null,
-        evidenciaBytes: solicitud.evidencia?.bytes ?? null,
-      },
-      t,
-    );
+    const aGuardar: NuevoReporte = {
+      id,
+      categoria: solicitud.categoria,
+      descripcion: solicitud.descripcion,
+      coordenada,
+      zonaId,
+      zonaNombre: solicitud.zonaNombreManual ?? nombreDeZona(coordenada),
+      creadoEn: t,
+      autorDireccion: sesion.direccion,
+      autorSeudonimo: sesion.seudonimo,
+      contentHash,
+      evidenciaCid: solicitud.evidencia?.cid ?? null,
+      evidenciaBytes: solicitud.evidencia?.bytes ?? null,
+    };
+    let nuevo: FilaReporte;
+    try {
+      nuevo = await repo.insertarReporte(aGuardar, t);
+    } catch (error) {
+      if (!(error instanceof ReporteRepetido)) throw error;
+      // El mismo envio llego dos veces a la vez y el otro entro primero.
+      return c.json(yaPublicado(error.publicado, sesion), 200);
+    }
 
     // Corroboracion automatica (ADR-014): coincidir en el espacio y el minuto con otros
     // vecinos es la senal de presencia. Es mutua, como en la politica: el reporte nuevo
