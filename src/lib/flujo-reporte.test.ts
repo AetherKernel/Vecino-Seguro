@@ -105,6 +105,28 @@ describe("flujo de reporte", () => {
     expect(etapas).toEqual(["validando"]);
   });
 
+  it("un envio sin respuesta se vuelve a mandar aunque la lista ya traiga ese aviso (ADR-157)", async () => {
+    const { d } = deps();
+    const primero = await crearReporte(base(), d);
+    if (!primero.ok) throw new Error("no se publico");
+
+    const publicarReporte = vi.fn(async () => ({ ok: true as const, reporte: primero.reporte, corroboro: [] }));
+    const esReintento = vi.fn(() => true);
+    const otra = deps({ ...d.registro, publicarReporte, esReintento }).d;
+    const r = await crearReporte(base({ reportesPrevios: [primero.reporte] }), otra);
+
+    expect(r.ok && r.reporte.id).toBe(primero.reporte.id);
+    // Se pregunta por lo mismo que se manda: texto sin espacios de sobra y punto redondeado.
+    const aviso = {
+      categoria: "infraestructura",
+      descripcion: "Poste sin luz",
+      coordenada: CENTRO,
+      zonaNombreManual: null,
+    };
+    expect(esReintento).toHaveBeenCalledWith(aviso, IDENTIDAD);
+    expect(publicarReporte).toHaveBeenCalledWith({ ...aviso, evidencia: null, miniatura: null }, IDENTIDAD);
+  });
+
   it("lo que el registro rechaza llega tal cual, sin pasar por 'listo'", async () => {
     const registro: AdaptadorRegistro = {
       ...deps().d.registro,
