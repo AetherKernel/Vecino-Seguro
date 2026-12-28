@@ -15,7 +15,7 @@ Carpeta temporal de la rama `JoseFlores`. No se une a `staging` ni a `main`: cua
 ## Pendiente, en orden
 
 1. **Corregir lo que halló QA:**
-   - Siete bajos del PR 91 al 96, en curso. Frontend (rama local `fix/vs-48-qa-pr91`): V2-141 (Cuenta parte palabras con letra 32), V2-142 (pasada la hora, Reportar sigue diciendo que publicar otra vez no duplica), V2-143 (el botón del Círculo en Inicio sale vacío mientras carga la sesión), V2-144 (restos de «reporte») y V2-145 (la rueda sigue lenta con zoom en el navegador). Implementaciones (rama local `fix/vs-47-circulo-codigos`): V2-146 y V2-147, del Círculo.
+   - Siete bajos del PR 91 al 96, en curso. Frontend (rama local `fix/vs-48-qa-pr91`): V2-141 (Cuenta parte palabras con letra 32), V2-142 (pasada la hora, Reportar sigue diciendo que publicar otra vez no duplica), V2-143 (el botón del Círculo en Inicio sale vacío mientras carga la sesión), V2-144 (restos de «reporte») y V2-145 (la rueda sigue lenta con zoom en el navegador). V2-146 y V2-147, del Círculo, van en el PR 99, que se une cuando pasen sus pruebas (ADR-165).
    - Se deja así: a 320×720 con letra 18 se ven 37 de los 44 px de «Ver todo el aviso» (V2-129).
    - Servidor, V2-119: corregido en el PR 89 y probado en pantalla en local. Falta comprobar en Ensayo que Vercel deja pasar la cabecera `idempotency-key`. Al cortarse la conexión, Chrome repite solo el envío hasta 6 veces: no duplica el aviso, pero gasta el cupo de 10 por minuto. Desde el PR 91, Reportar dice que el aviso quizá ya salió y hasta qué hora «Reintentar» no lo repite.
    - Sin probar del PR 90: aceptar un segundo código del Círculo entre dos teléfonos, y el «Atrás» de un Android real tocado dos veces seguidas mientras publica (Chrome puede saltarse pantallas que la página agregó sin un toque).
@@ -33,7 +33,7 @@ Carpeta temporal de la rama `JoseFlores`. No se une a `staging` ni a `main`: cua
 
 - La cuenta de Google Cloud, su facturación y los pasos de `docs/DIA-26.md`. Los comandos que crean recursos, gastan o tocan secretos los ejecuta él. La guía se ensayó en local el 27/12 (PR 79). Antes de empezar falta instalar Terraform en su PC; las variables de GitHub y el entorno `prod` del paso 7 aún no existen. Después de abrir, mirar cuántas respuestas 503 salen en Cloud Run: si son frecuentes en días normales, la base necesita más procesador.
 - Las pruebas en celulares reales: Círculo entre dos teléfonos, GPS apagado, modo avión y publicar con el texto más largo.
-- Validar las decisiones en «propuesta» de `src/data/decisiones.json` (las últimas: ADR-143 a ADR-164) y el texto nuevo de consentimiento. En ADR-148 José ya confirmó (27/12) que la categoría urgente manda sobre la distancia; falta que valide el resto, como 105, 116 y 106 arriba de las tarjetas.
+- Validar las decisiones en «propuesta» de `src/data/decisiones.json` (las últimas: ADR-143 a ADR-165) y el texto nuevo de consentimiento. En ADR-148 José ya confirmó (27/12) que la categoría urgente manda sobre la distancia; falta que valide el resto, como 105, 116 y 106 arriba de las tarjetas.
 - Abrir un aviso en un teléfono y decidir si basta la media altura (ADR-151): en pantallas chicas, «Yo también lo vi» queda debajo.
 - Decidir si 30 avisos por minuto desde una misma conexión de internet alcanzan, o suben a 100 (ADR-155).
 - El teléfono de Donrose: en la app dirá «Teléfono por confirmar».
@@ -44,4 +44,4 @@ Celulares reales, Safari, Firefox, la app instalada, la entrada real con Google 
 
 ## Numeración
 
-Próximo ADR: 165; el 161 es de los nombres de distrito del Mapa y el 162 queda para el código viejo del Círculo; el 163, para guardar el aviso con sus confirmaciones; el 164, para la lista de avisos que solo viaja si cambió (157 es el reintento; 158 a 160, del PR 90: código del Círculo, margen de la ubicación y «Atrás» en Reportar). Próximo hallazgo de QA: V2-148. Último riesgo usado: R-48.
+Próximo ADR: 166; el 161 es de los nombres de distrito del Mapa y el 162 queda para el código viejo del Círculo; el 163, para guardar el aviso con sus confirmaciones; el 164, para la lista de avisos que solo viaja si cambió; el 165, para comparar la clave antes de reemplazar un permiso del Círculo (157 es el reintento; 158 a 160, del PR 90: código del Círculo, margen de la ubicación y «Atrás» en Reportar). Próximo hallazgo de QA: V2-148. Último riesgo usado: R-48.
