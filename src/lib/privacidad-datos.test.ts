@@ -48,6 +48,8 @@ describe("privacidad-datos: hechos según el modo de registro", () => {
     for (const texto of [sinBackend, conBackend]) {
       expect(texto).toMatch(/Círculo/);
       expect(texto).toMatch(/alias/);
+      // También se van, y la persona los hizo o los eligió (V2-126).
+      expect(texto).toMatch(/tu distrito, los estilos que creaste y lo demás que la app recuerda/);
       expect(texto).toMatch(/No se pueden recuperar/);
       expect(texto).toMatch(/cuenta de Google no se toca/);
     }
