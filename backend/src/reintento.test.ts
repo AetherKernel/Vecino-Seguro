@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { CABECERA_ENVIO } from "../../src/lib/api/contrato";
+import { crearReporte } from "../../src/lib/flujo-reporte";
 import { crearAdaptadorApi } from "../../src/lib/registro/api";
+import type { Evidencia, IdCategoria, Reporte } from "../../src/lib/tipos";
 import { esperarAQueLleguen, montar, pedir, reporteValido, T0, type Montaje } from "./pruebas/ayudas";
 
 /** ADR-157: el servidor guardo el aviso, la respuesta se perdio y la app lo manda otra vez. */
@@ -22,8 +24,8 @@ describe("reintento de un envio (ADR-157)", () => {
     const m = montar();
     const primero = await publicar(m, "ana", ENVIO);
     m.avanzar(20_000);
-    // El GPS se movio un poco entre un intento y otro.
-    const segundo = await publicar(m, "ana", ENVIO, { coordenada: { lat: -12.1229, lng: -77.0287 } });
+    // El GPS vario un poco, sin cambiar el punto redondeado.
+    const segundo = await publicar(m, "ana", ENVIO, { coordenada: { lat: -12.1221, lng: -77.0298 } });
 
     expect(primero.status).toBe(201);
     expect(segundo.status).toBe(200);
@@ -31,29 +33,6 @@ describe("reintento de un envio (ADR-157)", () => {
     expect(segundo.json).toMatchObject({ ok: true, corroboro: [], reporte: { esMio: true, creadoEn: T0 } });
     expect(m.repo.reportes.size).toBe(1);
     expect(await m.repo.cabezaRegistro()).toBe(1);
-  });
-
-  it("de la app al servidor: se pierde la respuesta, se reintenta y sale publicado una sola vez", async () => {
-    const m = montar();
-    let perder = true;
-    const app = crearAdaptadorApi({
-      ahora: () => T0,
-      fetchFn: async (ruta, init) => {
-        const cabeceras = new Headers(init?.headers);
-        cabeceras.set("x-vecino-demo", "ana");
-        const respuesta = await m.app.request(ruta as string, { ...init, headers: cabeceras });
-        if (perder) throw new TypeError("Failed to fetch");
-        return respuesta;
-      },
-    });
-    const aviso = { ...reporteValido(), categoria: "infraestructura" as const };
-    const ana = { seudonimo: "vecino-0001", direccion: "0xana", creadoEn: T0, simulado: true };
-
-    expect(await app.publicarReporte(aviso, ana)).toMatchObject({ ok: false, codigo: "sin_conexion" });
-    expect(m.repo.reportes.size).toBe(1);
-    perder = false;
-    expect(await app.publicarReporte(aviso, ana)).toMatchObject({ ok: true, reporte: { esMio: true } });
-    expect(m.repo.reportes.size).toBe(1);
   });
 
   it("dos envios a la vez: los dos reciben el mismo aviso y hay una sola fila", async () => {
@@ -85,6 +64,7 @@ describe("reintento de un envio (ADR-157)", () => {
   it.each([
     ["otro texto", { descripcion: "Otra cosa distinta" }],
     ["otra categoria", { categoria: "infraestructura" }],
+    ["otro punto de la misma zona", { coordenada: { lat: -12.123, lng: -77.03 } }],
     ["otra zona elegida a mano", { zonaNombreManual: "Surquillo" }],
     ["otra foto", { evidencia: { cid: "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi", bytes: 10 } }],
   ])("el mismo identificador con %s es un aviso distinto y espera sus 15 minutos", async (_nombre, extra) => {
@@ -135,5 +115,107 @@ describe("reintento de un envio (ADR-157)", () => {
     const r = await publicar(m, "ana", envio);
     expect(r.status).toBe(400);
     expect(m.repo.reportes.size).toBe(0);
+  });
+});
+
+describe("reintento de punta a punta: la app contra el servidor (ADR-157)", () => {
+  type Red = "bien" | "no_llega" | "se_pierde_la_respuesta";
+
+  const FOTO: Evidencia = { cid: "bafyfotodeprueba", miniatura: null, bytes: 10, simulado: true };
+  const ANA = { seudonimo: "vecino-0001", direccion: "0xana", creadoEn: T0, simulado: true };
+  const AVISO = {
+    categoria: "infraestructura" as IdCategoria,
+    descripcion: " Poste sin luz ",
+    coordenada: { lat: -12.12191, lng: -77.02972 },
+    archivo: null as File | null,
+  };
+
+  function telefono() {
+    const m = montar();
+    let red: Red = "bien";
+    let lista: Reporte[] = [];
+    const registro = crearAdaptadorApi({
+      ahora: () => T0,
+      fetchFn: async (ruta, init) => {
+        const cabeceras = new Headers(init?.headers);
+        cabeceras.set("x-vecino-demo", "ana");
+        if (red === "no_llega") throw new TypeError("Failed to fetch");
+        const respuesta = await m.app.request(ruta as string, { ...init, headers: cabeceras });
+        if (red === "se_pierde_la_respuesta") throw new TypeError("Failed to fetch");
+        return respuesta;
+      },
+    });
+    const evidencia = { id: "simulado" as const, simulado: true, subir: async () => FOTO, urlGateway: (cid: string) => cid };
+    return {
+      m,
+      registro,
+      publicar: (con: Red, aviso: Partial<typeof AVISO> = {}) => {
+        red = con;
+        return crearReporte(
+          { ...AVISO, ...aviso, identidad: ANA, reportesPrevios: lista },
+          { registro, evidencia, ahora: () => T0 },
+        );
+      },
+      /** Lo que hace la app cada minuto. */
+      actualizarLista: async () => {
+        red = "bien";
+        const r = await registro.listarReportes(ANA);
+        if (!r.ok) throw new Error(r.mensaje);
+        lista = r.reportes;
+        return lista;
+      },
+      esReintento: () =>
+        registro.esReintento?.({ ...AVISO, descripcion: AVISO.descripcion.trim(), zonaNombreManual: null }, ANA),
+    };
+  }
+
+  it.each([
+    ["sin foto", null],
+    ["con foto", new File(["x"], "foto.jpg", { type: "image/jpeg" })],
+  ])("la lista del telefono ya trae el aviso y el reintento termina en publicado (%s)", async (_nombre, archivo) => {
+    const t = telefono();
+    expect(await t.publicar("se_pierde_la_respuesta", { archivo })).toMatchObject({ ok: false, codigo: "sin_conexion" });
+    const [visto] = await t.actualizarLista();
+    expect(visto).toMatchObject({ esMio: true });
+
+    const r = await t.publicar("bien", { archivo });
+    expect(r).toMatchObject({ ok: true, reporte: { id: visto?.id, esMio: true } });
+    expect(t.m.repo.reportes.size).toBe(1);
+  });
+
+  it.each([
+    ["otro texto", { descripcion: "Un bache" }],
+    ["otra categoria", { categoria: "actividad_sospechosa" as const }],
+    ["otro punto", { coordenada: { lat: -12.123, lng: -77.03 } }],
+    ["otra foto", { archivo: new File(["x"], "foto.jpg", { type: "image/jpeg" }) }],
+  ])("un aviso con %s en la misma zona sigue esperando sus 15 minutos", async (_nombre, cambio) => {
+    const t = telefono();
+    await t.publicar("se_pierde_la_respuesta");
+    const espera = { ok: false, codigo: "zona_en_espera", proximoPermitidoEn: T0 + 15 * MIN };
+
+    // Antes y despues de que la lista del telefono traiga el aviso anterior.
+    expect(await t.publicar("bien", cambio)).toMatchObject(espera);
+    await t.actualizarLista();
+    expect(await t.publicar("bien", cambio)).toMatchObject(espera);
+    expect(t.m.repo.reportes.size).toBe(1);
+  });
+
+  it("si el primero nunca llego al servidor, el reintento lo publica una sola vez", async () => {
+    const t = telefono();
+    expect((await t.publicar("no_llega")).ok).toBe(false);
+    expect(t.m.repo.reportes.size).toBe(0);
+    await t.actualizarLista();
+
+    expect((await t.publicar("bien")).ok).toBe(true);
+    expect(t.m.repo.reportes.size).toBe(1);
+    expect(t.esReintento()).toBe(false);
+  });
+
+  it("tras un envio con respuesta ya no hay reintento: repetirlo espera", async () => {
+    const t = telefono();
+    expect((await t.publicar("bien")).ok).toBe(true);
+    expect(t.esReintento()).toBe(false);
+    expect(await t.publicar("bien")).toMatchObject({ ok: false, codigo: "zona_en_espera" });
+    expect(t.m.repo.reportes.size).toBe(1);
   });
 });

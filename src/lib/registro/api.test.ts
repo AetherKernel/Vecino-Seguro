@@ -161,10 +161,10 @@ describe("adaptador api", () => {
       expect(new Set(envios()).size).toBe(1);
     });
 
-    it("sigue siendo el mismo si el GPS se movio unos metros o si el servidor pidio esperar un momento", async () => {
+    it("sigue siendo el mismo si el GPS vario sin cambiar el punto redondeado o si el servidor pidio esperar un momento", async () => {
       const { adaptador, envios } = conRespuestas(PERDIDA, rechazo("limite_tasa"), PUBLICADO);
       await adaptador.publicarReporte(AVISO, IDENTIDAD);
-      await adaptador.publicarReporte({ ...AVISO, coordenada: { lat: -12.047, lng: -77.043 } }, IDENTIDAD);
+      await adaptador.publicarReporte({ ...AVISO, coordenada: { lat: -12.0462, lng: -77.0429 } }, IDENTIDAD);
       await adaptador.publicarReporte(AVISO, IDENTIDAD);
       expect(new Set(envios()).size).toBe(1);
     });
@@ -178,11 +178,12 @@ describe("adaptador api", () => {
     it.each([
       ["otro texto", { descripcion: "Bache" }],
       ["otra categoria", { categoria: "actividad_sospechosa" as const }],
-      ["otro lugar, a mas de 300 m", { coordenada: { lat: -12.05, lng: -77.043 } }],
+      ["otro punto", { coordenada: { lat: -12.047, lng: -77.043 } }],
       ["otra zona elegida a mano", { zonaNombreManual: "Breña" }],
     ])("un aviso con %s lleva su propio identificador", async (_nombre, cambio) => {
       const { adaptador, envios } = conRespuestas(PERDIDA, PUBLICADO);
       await adaptador.publicarReporte(AVISO, IDENTIDAD);
+      expect(adaptador.esReintento?.({ ...AVISO, ...cambio }, IDENTIDAD)).toBe(false);
       await adaptador.publicarReporte({ ...AVISO, ...cambio }, IDENTIDAD);
       expect(new Set(envios()).size).toBe(2);
     });

@@ -3824,19 +3824,18 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Cambiar solo el mensaje por «puede que tu aviso ya se haya publicado»* — Deja a la persona con la duda y la obliga a buscar su aviso en el Mapa.
 - *Mandar el identificador en el cuerpo del aviso* — El servidor rechaza los campos que no conoce: una app nueva con un servidor anterior no podría publicar. Una cabecera desconocida se ignora.
 
-**Decision.** La app acompaña cada aviso con un identificador al azar en la cabecera `idempotency-key` y lo repite si reintenta. El servidor calcula el id del aviso con la persona de la sesión, ese identificador y lo escrito (categoría, texto, zona elegida a mano y foto). Si ese aviso ya existe, responde 200 con él, antes de revisar la espera de 15 minutos. Si dos envíos iguales llegan a la vez, la clave primaria acepta uno y el otro recibe el mismo aviso. La app considera que es el mismo envío si dice lo mismo, sale a 300 m o menos del anterior y no pasaron 15 minutos desde el último intento. El identificador es opcional: sin él todo funciona como antes. No hace falta migración.
+**Decision.** La app acompaña cada aviso con un identificador al azar en la cabecera `idempotency-key` y lo repite si reintenta. El servidor calcula el id del aviso con la persona de la sesión, ese identificador y lo que dice el aviso (categoría, texto, punto redondeado, zona elegida a mano y foto). Si ese aviso ya existe, responde 200 con él, antes de revisar la espera de 15 minutos. Si dos envíos iguales llegan a la vez, la clave primaria acepta uno y el otro recibe el mismo aviso. La app considera que es el mismo envío si es la misma cuenta, el aviso dice lo mismo en el mismo punto y no pasaron 15 minutos desde el último intento. En ese caso no aplica su propia revisión de los límites, porque su lista puede traer ya el aviso: decide el servidor. El identificador es opcional: sin él todo funciona como antes. No hace falta migración.
 
 **Consecuencias.**
 
 - El reintento gasta el cupo por minuto como cualquier envío, y un aviso distinto sigue esperando sus 15 minutos.
 - Con el identificador de otra persona sale otro id, así que no se puede saber si ese envío existe.
 - La app guarda el identificador solo en memoria: si se cierra o se recarga antes de reintentar, vuelve a salir el mensaje de los 15 minutos.
-- Si la lista del teléfono ya incluye el aviso cuando la persona reintenta, la revisión que la app hace antes de enviar todavía muestra la espera de 15 minutos.
-- Si la persona cambia el texto o la foto antes de reintentar, es un aviso distinto y le toca esperar.
+- Si la persona cambia la categoría, el texto, el punto o la foto antes de reintentar, es un aviso distinto y le toca esperar.
 - La respuesta del reintento no dice a qué otros avisos confirmó; la app lo ve al volver a leer la lista.
 
 **Costo de revertir.** Bajo: se deja de mandar la cabecera y el servidor vuelve a usar un id al azar; los avisos guardados no cambian.
 
 **Sirve a.** Implementacion tecnica, Problema e impacto
 
-**Evidencia en el codigo.** `backend/src/reintento.test.ts`, `backend/src/db/postgres.test.ts`, `backend/src/http/envio.ts`, `backend/src/app.ts`, `src/lib/registro/api.ts`, `src/lib/registro/api.test.ts`
+**Evidencia en el codigo.** `backend/src/reintento.test.ts`, `backend/src/db/postgres.test.ts`, `backend/src/http/envio.ts`, `backend/src/app.ts`, `src/lib/registro/api.ts`, `src/lib/registro/api.test.ts`, `src/lib/flujo-reporte.ts`
