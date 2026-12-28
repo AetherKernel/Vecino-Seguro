@@ -7,6 +7,7 @@ import QRCode from "qrcode";
 import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
+import { usePasosDeUbicacion } from "@/components/ubicacion/usePasosDeUbicacion";
 import { AvisosDeCorte, type Tocado } from "@/components/circulo/AvisosDeCorte";
 import { Boton, clasesDeBoton, FilaBotones } from "@/components/ui/Boton";
 import { CampoTexto } from "@/components/ui/Campo";
@@ -22,7 +23,6 @@ import {
   type OtorgamientoCirculo,
 } from "@/lib/circulo-vinculos";
 import {
-  PASOS_PARA_ACTIVAR_UBICACION,
   TEXTO_PERMISOS_SIN_CUENTA,
   TEXTO_UBICACION_EXACTA,
   estadoDeCompartir,
@@ -32,7 +32,8 @@ import {
   textoVinculoInservible,
   type EstadoDeEnvio,
 } from "@/lib/circulo-compartir";
-import { validarTelefono } from "@/lib/circulo";
+import { validarTelefono, type ContactoCirculo } from "@/lib/circulo";
+import { llevarA } from "@/lib/foco-aviso";
 import { consultarCanal } from "@/lib/circulo-transporte";
 import { TEXTO_UBICACION_CIRCULO } from "@/lib/textos-consentimiento";
 
@@ -70,12 +71,19 @@ function crearDetector(): DetectorQR | null {
 
 /* --- Mostrar mi codigo --------------------------------------------------------------- */
 
-function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
+function MostrarCodigo({
+  para,
+  onCerrar,
+}: {
+  /** Contacto guardado solo con su teléfono al que se le envía el código. */
+  para: ContactoCirculo | null;
+  onCerrar: () => void;
+}) {
   const { crearInvitacion, contactos } = useCirculo();
-  const [nombre, setNombre] = useState("");
+  const [nombre, setNombre] = useState(para?.nombre ?? "");
   /** La invitación que se generó, para saber cuándo la aceptan (V1-040). */
   const [vinculoCreado, setVinculoCreado] = useState<string | null>(null);
-  const [telefono, setTelefono] = useState("");
+  const [telefono, setTelefono] = useState(para?.telefono ?? "");
   const [enlace, setEnlace] = useState<string | null>(null);
   const [qr, setQr] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
@@ -111,6 +119,7 @@ function MostrarCodigo({ onCerrar }: { onCerrar: () => void }) {
         telefono: validado?.ok ? validado.numero : "",
         relacion: "",
         radioAvisoM: 0,
+        ...(para ? { reemplazaId: para.id } : {}),
       });
       if (creada.canal === "fallo") {
         setError("No pudimos registrar el código. Revisa tu conexión e intenta de nuevo.");
@@ -422,7 +431,7 @@ function LeerCodigo({
           variante="secundario"
           className="shrink-0"
         >
-          Usar
+          Continuar
         </Boton>
       </div>
 
@@ -474,8 +483,9 @@ function Consentimiento({
       <p className="text-base leading-relaxed text-suave">
         Si aceptas, tu posición viajará cifrada y solo esa persona podrá abrirla. Tú eliges
         por cuánto tiempo, y puedes cortar cuando quieras con &ldquo;Dejar de
-        compartir&rdquo;, sin esperar el plazo: tu teléfono deja de enviar al momento. Esa
-        persona verá en unos segundos que dejaste de compartir.
+        compartir&rdquo;, sin esperar el plazo: tu teléfono deja de enviar al momento. Si ambos
+        tienen conexión, esa persona lo verá en unos segundos. Si no, tu último punto puede verse
+        unos 15 minutos más.
       </p>
 
       <div>
@@ -538,7 +548,16 @@ const ETIQUETA_ENVIO: Record<EstadoDeEnvio, string> = {
   falla: "No se está enviando",
 };
 
-export function VincularCirculo({ tocadoEn }: { tocadoEn: Tocado }) {
+export function VincularCirculo({
+  tocadoEn,
+  para,
+  alCerrarPara,
+}: {
+  tocadoEn: Tocado;
+  /** «Enviarle un código» desde la ficha de un contacto: abre el código con sus datos. */
+  para: ContactoCirculo | null;
+  alCerrarPara: () => void;
+}) {
   const {
     otorgamientos,
     revocarOtorgamiento,
@@ -549,6 +568,7 @@ export function VincularCirculo({ tocadoEn }: { tocadoEn: Tocado }) {
   } = useCirculo();
   const ubicacion = useUbicacion();
   const { solicitar } = ubicacion;
+  const pasos = usePasosDeUbicacion();
   const [vista, setVista] = useState<Vista>("cerrado");
   const [pendiente, setPendiente] = useState<InvitacionCirculo | null>(null);
   const [ahora, setAhora] = useState(() => Date.now());
@@ -557,6 +577,12 @@ export function VincularCirculo({ tocadoEn }: { tocadoEn: Tocado }) {
   const [cortados, setCortados] = useState<readonly OtorgamientoCirculo[]>([]);
   const [enlaceRoto, setEnlaceRoto] = useState(false);
   const seccion = useRef<HTMLElement>(null);
+
+  // El botón está más abajo, en la ficha: se sube hasta el código.
+  const idPara = para?.id;
+  useEffect(() => {
+    if (idPara !== undefined && seccion.current) llevarA(seccion.current);
+  }, [idPara]);
 
   // Si la persona llego con un enlace de invitacion (#v=...), se abre el consentimiento
   // directo: es el gesto de "el otro lo lee" hecho por WhatsApp en vez de camara.
@@ -625,8 +651,8 @@ export function VincularCirculo({ tocadoEn }: { tocadoEn: Tocado }) {
   const todoSale = compartir === "compartiendo" && activos.every((o) => envioDe(o) === "enviada");
 
   return (
-    <section ref={seccion} tabIndex={-1} className="space-y-2 outline-none">
-      <TituloSeccion>Vincular por QR o enlace</TituloSeccion>
+    <section ref={seccion} tabIndex={-1} className="scroll-mt-4 space-y-2 outline-none">
+      <TituloSeccion>Compartir ubicación con tu familia</TituloSeccion>
 
       {aviso ? (
         <div role="alert">
@@ -672,21 +698,33 @@ export function VincularCirculo({ tocadoEn }: { tocadoEn: Tocado }) {
 
       {pendiente ? <Consentimiento invitacion={pendiente} onCerrar={() => setPendiente(null)} /> : null}
 
-      {vista === "cerrado" && !pendiente ? (
+      {vista === "cerrado" && !pendiente && !para ? (
         <FilaBotones>
           <Boton onClick={() => setVista("mostrar")}>
             <Icono nombre="personas" className="h-4 w-4" />
-            Mostrar mi código
+            Quiero ver a alguien
           </Boton>
           <Boton onClick={() => setVista("leer")} variante="secundario">
             <Icono nombre="camara" className="h-4 w-4" />
-            Leer un código
+            Quiero que me vean
           </Boton>
         </FilaBotones>
       ) : null}
 
-      {vista === "mostrar" ? <MostrarCodigo onCerrar={() => setVista("cerrado")} /> : null}
-      {vista === "leer" ? (
+      {para || vista === "mostrar" ? (
+        <MostrarCodigo
+          key={para?.id ?? "nuevo"}
+          para={para}
+          onCerrar={() => {
+            setVista("cerrado");
+            if (para) {
+              alCerrarPara();
+              seccion.current?.focus({ preventScroll: true });
+            }
+          }}
+        />
+      ) : null}
+      {!para && vista === "leer" ? (
         <LeerCodigo
           onInvitacion={(invitacion) => {
             setPendiente(invitacion);
@@ -727,7 +765,7 @@ export function VincularCirculo({ tocadoEn }: { tocadoEn: Tocado }) {
         <div role="alert">
           <Aviso tono="alerta" icono="alerta">
             No se está compartiendo nada: la ubicación de este teléfono está bloqueada.{" "}
-            {PASOS_PARA_ACTIVAR_UBICACION}
+            {pasos} Luego vuelve aquí.
           </Aviso>
           <Boton onClick={solicitar} variante="secundario" className="mt-2 w-full">
             Volver a intentar

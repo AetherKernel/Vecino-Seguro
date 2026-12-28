@@ -4,6 +4,7 @@ import {
   alBorrarContactosEnOtraVentana,
   alCambiarEnOtraPestana,
   alUnirContactosEnOtraVentana,
+  borrarPuntosInventados,
   cargarContactos,
   cargarOtorgamientos,
   contactosBorrados,
@@ -73,6 +74,53 @@ function abrir() {
   vi.stubGlobal("window", ventana);
   return ventana;
 }
+
+describe("puntos inventados guardados por la versión anterior (ADR-156)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const rosa: ContactoCirculo = {
+    id: "c-abc",
+    nombre: "Rosa",
+    telefono: "+51 987 654 321",
+    relacion: "Madre",
+    alias: "sin vincular",
+    compartiendo: true,
+    coordenada: { lat: -12.05, lng: -77.03 },
+    actualizadoEn: 5,
+    radioAvisoM: 1000,
+  };
+  const limpia = { ...rosa, compartiendo: false, coordenada: null, actualizadoEn: 0 };
+
+  it("se quitan de lo guardado y el contacto se queda", () => {
+    const ventana = abrir();
+    const clave = `vecino-seguro:circulo:v1:${YO}`;
+    ventana.localStorage.setItem(clave, JSON.stringify([rosa]));
+    expect(cargarContactos(YO)).toEqual([limpia]);
+    borrarPuntosInventados(YO);
+    expect(JSON.parse(ventana.localStorage.getItem(clave) ?? "null")).toEqual([limpia]);
+  });
+
+  it("sin nada guardado no se escribe una lista vacía", () => {
+    const ventana = abrir();
+    borrarPuntosInventados(YO);
+    expect(ventana.localStorage.getItem(`vecino-seguro:circulo:v1:${YO}`)).toBeNull();
+  });
+});
+
+describe("el Círculo no inventa la ubicación de nadie (ADR-156)", () => {
+  const leerFuente = (ruta: string) => readFileSync(new URL(ruta, import.meta.url), "utf8");
+
+  it("el interruptor es solo de los contactos de demostración y el resto ofrece enviar un código", () => {
+    const panel = leerFuente("../components/circulo/PanelCirculo.tsx");
+    expect(panel).toContain('{contacto.origen === "demo" ? (');
+    expect(panel).toContain("{TEXTO_SOLO_TELEFONO}");
+    expect(panel).toContain("Enviarle un código");
+    const proveedor = leerFuente("../components/proveedores/CirculoProvider.tsx");
+    expect(proveedor).toContain('if (c.id !== id || c.origen !== "demo") return c;');
+    expect(proveedor).toContain("avisosParaElTelefono(nuevos, contactos)");
+    expect(proveedor).toContain("borrarPuntosInventados(dueno);");
+  });
+});
 
 describe("dos pestañas con el mismo Círculo", () => {
   afterEach(() => {
@@ -227,7 +275,8 @@ describe("contactos borrados desde otra ventana", () => {
     // Lectura en camino y latido de demo; avisados; y la invitación que esperaba al canal.
     expect(proveedor.match(/if \(contactosBorrados\(dueno\)\) return \[\];/g)).toHaveLength(2);
     expect(proveedor).toContain("contactos.length === 0 || contactosBorrados(dueno)) {");
-    expect(proveedor).toContain("persistir([...contactosRef.current, contacto]);");
+    expect(proveedor).toContain("contactosRef.current.map((c) => (c.id === anterior.id ? contacto : c))");
+    expect(proveedor).toContain(": [...contactosRef.current, contacto],");
   });
 });
 

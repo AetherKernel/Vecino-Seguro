@@ -25,6 +25,6 @@ describe("ubicacion de demo en el flujo de reporte", () => {
   });
 
   it("sin datos de demo explica como activar el GPS", () => {
-    expect(fuente).toContain("No publicamos avisos en un punto aproximado");
+    expect(fuente).toContain("Sin tu ubicación no se puede publicar el aviso");
   });
 });

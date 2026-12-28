@@ -51,7 +51,7 @@ describe("Círculo: los avisos juntos por persona (V2-112)", () => {
 
   it("a la vista, lo más urgente con su distancia y cuántos avisos más hay, con «Ver todos»", () => {
     const [ana] = tarjetas;
-    expect(ana).toContain("Actividad sospechosa a 400 m");
+    expect(ana).toContain("Actividad sospechosa a unos 400 m");
     expect(ana).toContain("Descripción de robo");
     expect(ana).toContain("3 avisos más cerca de Ana");
     expect(ana).toMatch(/<button[^>]*aria-expanded="false"[^>]*>Ver todos<\/button>/);
@@ -72,7 +72,7 @@ describe("Círculo: los avisos juntos por persona (V2-112)", () => {
     expect(pintar([]).html).not.toContain('href="tel:105"');
   });
 
-  it("un toque doble en «Descartar» no se lleva también el aviso que entra en su lugar", () => {
+  it("un toque doble en «Quitar este aviso» no se lleva también el aviso que entra en su lugar", () => {
     expect(readFileSync(new URL("./PanelCirculo.tsx", import.meta.url), "utf8")).toContain(
       "useSinToqueRepetido(avisos);",
     );

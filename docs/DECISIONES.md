@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**108 decisiones registradas · 63 esperan validacion humana**
+**109 decisiones registradas · 63 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -186,6 +186,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-151](#adr-151) | Leer varios avisos sin perder el mapa: lista por esquina, «Anterior» y «Siguiente», sin vuelos de más y ficha a media altura | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-152](#adr-152) | Los sismos del IGP se ofrecen cuando hay servidor, aunque los avisos sigan en cada teléfono | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-153](#adr-153) | Cinco conexiones por instancia, y lo que el servidor no alcanza a atender recibe enseguida un mensaje claro | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
+| [ADR-156](#adr-156) | Un contacto guardado solo con su teléfono no tiene ubicación, y una posición inventada no suena en el teléfono | IA | propuesta | alta | Producto y UX, Problema e impacto |
 
 ---
 
@@ -3699,3 +3700,33 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `backend/src/conexiones.test.ts`, `backend/src/db/postgres.ts`, `backend/src/config.ts`, `backend/src/app.ts`, `infra/terraform/main.tf`, `infra/terraform/variables.tf`, `src/lib/registro/api.test.ts`
 
 > **Necesita decision humana:** José: decidir si te parece bien que, con el servicio lleno, la app pida reintentar en vez de dejar esperando, y si el texto se entiende. Al abrir al público, mirar en Cloud Run cuántas respuestas 503 salen: si son frecuentes en días normales, toca una base con procesador propio.
+
+---
+
+## ADR-156
+
+### Un contacto guardado solo con su teléfono no tiene ubicación, y una posición inventada no suena en el teléfono
+
+`2026-12-27` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** La ficha de un contacto agregado a mano traía el interruptor «Comparte su ubicación». Al encenderlo, la app inventaba un punto en Lima, lo cruzaba con avisos reales y podía notificar «Reporte cerca de Rosa» sin decir que era una prueba. ADR-046 ya dejaba el movimiento simulado solo para los contactos de demostración.
+
+**Alternativas descartadas.**
+
+- *Dejar el interruptor y decir en la notificación que es una prueba* — Una familia no necesita ver a alguien donde no está, ni siquiera rotulado.
+- *Mostrar el interruptor solo con datos de demostración también para los agregados a mano* — Quien guardó a una persona real seguiría pudiendo ponerla en un punto inventado.
+- *Que «Enviarle un código» cree un segundo contacto* — Quedaría la misma persona dos veces en el círculo.
+
+**Decision.** Solo tienen ubicación los contactos vinculados por un código y los de demostración. Un contacto agregado a mano muestra «Solo guardaste su teléfono» y un botón para enviarle un código; al generarlo, ese mismo contacto pasa a vinculado. El punto inventado que ya estuviera guardado se quita al abrir el Círculo, sin borrar el contacto. Los avisos de contactos de demostración se ven en la pantalla, pero no mandan notificaciones al teléfono (cambia ADR-101 solo en la demostración).
+
+**Consecuencias.**
+
+- Ningún aviso ni punto del mapa sale de una posición inventada de una persona agregada a mano.
+- Con datos de demostración ya no se puede enseñar la notificación del teléfono con un contacto sembrado: hace falta un vínculo de verdad.
+- Quien volviera a una versión anterior podría encender otra vez el interruptor; al actualizar, el punto se vuelve a quitar.
+
+**Costo de revertir.** Bajo: devolver el interruptor y la notificación; los puntos quitados eran inventados y no se pierde ningún dato real.
+
+**Sirve a.** Producto y UX, Problema e impacto
+
+**Evidencia en el codigo.** `src/lib/circulo.ts`, `src/lib/circulo-repositorio.ts`, `src/components/circulo/PanelCirculo.tsx`, `src/components/proveedores/CirculoProvider.tsx`, `src/lib/circulo.test.ts`

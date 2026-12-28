@@ -113,7 +113,7 @@ export function ReportarAviso({ idReporte }: { idReporte: string }) {
           variante="secundario"
           className="w-full"
         >
-          Reportar este aviso
+          Denunciar este aviso
         </Boton>
       )}
 
