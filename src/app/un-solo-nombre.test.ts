@@ -1,6 +1,12 @@
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import {
+  loQueNoSeBorra,
+  textoBorradoListo,
+  textoConfirmarBorrado,
+  textoConfirmarBorradoTelefono,
+} from "@/lib/privacidad-datos";
 import { INTERVALO_REFRESCO_MS } from "@/lib/sismos-compartidos";
 import { IGP_SIN_RESPUESTA } from "@/lib/sismos-oficiales";
 
@@ -17,7 +23,8 @@ function textos(ruta: string): string[] {
     ts.forEachChild(n, mirar);
   };
   mirar(ts.createSourceFile(ruta, leer(ruta), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX));
-  return salida;
+  // Las rutas («/reportes/») y los id («paso-reporte») no se leen en pantalla.
+  return salida.filter((t) => !/^\/|^[a-z]+(-[a-z]+)+$/.test(t));
 }
 
 describe("un solo nombre para la misma cosa (VS-40)", () => {
@@ -35,12 +42,33 @@ describe("un solo nombre para la misma cosa (VS-40)", () => {
     "../components/navegacion/BarraPestanas.tsx",
     "../components/proveedores/AppProvider.tsx",
     "../components/reportar/CabeceraResultado.tsx",
+    "../components/reportar/FlujoReporte.tsx",
+    "../components/circulo/PanelCirculo.tsx",
+    "../components/proveedores/CirculoProvider.tsx",
+    "../lib/flujo-reporte.ts",
+    "../lib/registro/api.ts",
+    "../lib/registro/simulado.ts",
+    "../../backend/src/app.ts",
+    "./borrar-cuenta/page.tsx",
     "../lib/antisybil.ts",
     "./cuenta/page.tsx",
     "./reportar/page.tsx",
     "./error.tsx",
   ])("%s: lo publicado es un «aviso», y lo confirmado no está «corroborado»", (ruta) => {
     expect(textos(ruta).filter((t) => /\breportes?\b|corrobora/i.test(t))).toEqual([]);
+  });
+
+  it("al borrar la cuenta se habla de avisos y de denuncias", () => {
+    for (const modoApi of [true, false]) {
+      const todo = [
+        textoConfirmarBorrado(modoApi),
+        textoConfirmarBorradoTelefono(modoApi),
+        textoBorradoListo("cuenta", modoApi),
+        textoBorradoListo("telefono", modoApi),
+        ...loQueNoSeBorra(modoApi),
+      ].join(" ");
+      expect(todo).not.toMatch(/reporte/i);
+    }
   });
 
   it("lo que promete el mensaje del IGP es lo que hace la app", () => {

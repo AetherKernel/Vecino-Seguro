@@ -759,7 +759,7 @@ describe("Lectura: párrafos a 16 px y códigos que se copian", () => {
     // Uno va pegado al fondo: si crece tapa «Reintentar GPS» (V2-075). El otro es la ficha del hospital, un dato.
     expect(chicos).toEqual([
       "./emergencia/HospitalesCercanos.tsx: {descripcionParaVecino(e)}</p>",
-      "./reportar/FlujoReporte.tsx: {MOTIVO_PUNTO_VENCIDO}",
+      "./reportar/FlujoReporte.tsx: {motivoVencido}",
     ]);
   });
 

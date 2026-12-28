@@ -155,7 +155,7 @@ describe("movimiento (ADR-122)", () => {
     const turnos = [...CSS.matchAll(/\.paso-entra > :nth-child\([^)]*\) \{\s*--turno: (\d);/g)].map((m) => Number(m[1]));
     expect(DURACION.media + retrasoEscalonado(Math.max(...turnos))).toBeLessThanOrEqual(0.35);
     const flujo = leer("src/components/reportar/FlujoReporte.tsx");
-    const publicar = flujo.slice(flujo.indexOf("onClick={() => void enviar()}"), flujo.indexOf('"Publicar reporte"'));
+    const publicar = flujo.slice(flujo.indexOf("onClick={() => void enviar()}"), flujo.indexOf('"Publicar aviso"', flujo.indexOf("onClick={() => void enviar()}")));
     // `Boton inmediato` pone `accion-inmediata` y quita transición y escala (boton.test.ts).
     expect(publicar).toMatch(/^\s*inmediato$/m);
     expect(publicar).not.toMatch(/transition|scale|animate/);

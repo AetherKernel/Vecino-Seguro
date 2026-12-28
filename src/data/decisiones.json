@@ -4821,6 +4821,7 @@
         "Si la persona cambia la categoría, el texto o la foto antes de reintentar, o se aleja más de 300 m, es un aviso distinto y se le aplican los límites.",
         "Si el primer intento sí se guardó, el aviso queda con el punto de ese intento; si nunca llegó, se publica con el punto del reintento.",
         "Si la persona borra el aviso desde otra pestaña u otro teléfono y luego toca «Reintentar», se publica de nuevo: evitarlo exige guardar rastro de lo borrado, y se prefirió que borrar no deje ninguno. En la misma pestaña no pasa, porque al salir de Reportar el aviso a medio enviar se olvida.",
+        "Si un envío queda sin respuesta, Reportar dice que quizá salió y hasta qué hora repetirlo no publica otro; los límites y los fallos con respuesta del servidor no lo dicen.",
         "La foto se limpia y se reduce una sola vez, al elegirla, y su identificador sale de sus bytes: el reintento manda el mismo. Volver a elegirla puede dar otro.",
         "La respuesta del reintento no dice a qué otros avisos confirmó; la app lo ve al volver a leer la lista."
       ],
