@@ -88,8 +88,6 @@ interface Variables {
 
 type Contexto = Context<{ Variables: Variables }>;
 
-const MENSAJE_YA_BORRADO =
-  "Este aviso sí se había publicado y ya lo borraste, así que no se publicó otra vez. Si quieres publicarlo de nuevo, vuelve a tu reporte y toca «Publicar reporte».";
 const MENSAJE_SIN_SESION = "Necesitas iniciar sesión para hacer esto.";
 const MENSAJE_LIMITE = "Demasiadas solicitudes. Espera un momento.";
 const MENSAJE_OCUPADO = "Hay muchos vecinos conectados a la vez. Intenta de nuevo en un momento.";
@@ -438,9 +436,8 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
       nuevo = await repo.insertarReporte(aGuardar, t);
     } catch (error) {
       if (!(error instanceof ReporteRepetido)) throw error;
-      // El mismo envio llego dos veces a la vez y el otro entro primero, o la persona ya borro lo que se publico.
-      if (error.publicado) return c.json(yaPublicado(error.publicado, sesion), 200);
-      throw new ErrorHttp("no_encontrado", MENSAJE_YA_BORRADO);
+      // El mismo envio llego dos veces a la vez y el otro entro primero.
+      return c.json(yaPublicado(error.publicado, sesion), 200);
     }
 
     // Corroboracion automatica (ADR-014): coincidir en el espacio y el minuto con otros

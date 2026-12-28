@@ -676,15 +676,13 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
   describe("el mismo envio otra vez (ADR-157)", () => {
     const CUANTOS = 5;
 
-    it("lo borrado no vuelve con el mismo id hasta pasados 15 minutos, y la cadena sigue bien", async () => {
+    it("un id guardado se rechaza con su aviso; borrado, no queda rastro y se puede guardar otra vez", async () => {
       await repo.insertarReporte(reporte("r1"), T0);
       await expect(repo.insertarReporte(reporte("r1"), T0)).rejects.toMatchObject({ publicado: { id: "r1" } });
       expect(await repo.borrarReporte("r1", ANA, T0 + MIN)).toBe(true);
 
-      await expect(repo.insertarReporte(reporte("r1"), T0 + 16 * MIN - 1)).rejects.toMatchObject({ publicado: null });
-      expect(await repo.obtenerReporte("r1")).toBeNull();
-      expect((await verificarRegistro()).map((e) => e.tipo)).toEqual(["reporte", "supresion"]);
-      expect((await repo.insertarReporte(reporte("r1"), T0 + 16 * MIN)).id).toBe("r1");
+      expect((await repo.insertarReporte(reporte("r1"), T0 + MIN)).id).toBe("r1");
+      expect((await verificarRegistro()).map((e) => e.tipo)).toEqual(["reporte", "supresion", "reporte"]);
     });
 
     it("varios a la vez y uno mas tarde: una sola fila, una sola entrada en la cadena y el mismo aviso", async () => {

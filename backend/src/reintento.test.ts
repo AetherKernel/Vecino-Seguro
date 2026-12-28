@@ -25,8 +25,8 @@ describe("reintento de un envio (ADR-157)", () => {
     const m = montar();
     const primero = await publicar(m, "ana", ENVIO);
     m.avanzar(20_000);
-    // El GPS vario un poco, sin cambiar el punto redondeado.
-    const segundo = await publicar(m, "ana", ENVIO, { coordenada: { lat: -12.1221, lng: -77.0298 } });
+    // El GPS se movio un poco entre un intento y otro.
+    const segundo = await publicar(m, "ana", ENVIO, { coordenada: { lat: -12.1229, lng: -77.0287 } });
 
     expect(primero.status).toBe(201);
     expect(segundo.status).toBe(200);
@@ -65,7 +65,6 @@ describe("reintento de un envio (ADR-157)", () => {
   it.each([
     ["otro texto", { descripcion: "Otra cosa distinta" }],
     ["otra categoria", { categoria: "infraestructura" }],
-    ["otro punto de la misma zona", { coordenada: { lat: -12.123, lng: -77.03 } }],
     ["otra zona elegida a mano", { zonaNombreManual: "Surquillo" }],
     ["otra foto", { evidencia: { cid: "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi", bytes: 10 } }],
   ])("el mismo identificador con %s es un aviso distinto y espera sus 15 minutos", async (_nombre, extra) => {
@@ -93,18 +92,14 @@ describe("reintento de un envio (ADR-157)", () => {
     expect(estados).toEqual([201, ...Array<number>(9).fill(200), 429]);
   });
 
-  it("si ya borro el aviso, el reintento no lo vuelve a publicar y lo explica", async () => {
+  it("de lo borrado no queda rastro: si lo borro y reintenta, se publica de nuevo, sin error", async () => {
     const m = montar();
     const primero = await publicar(m, "ana", ENVIO);
     await pedir(m, "DELETE", `/api/reportes/${idDe(primero)}`, { como: "ana" });
 
-    const r = await publicar(m, "ana", ENVIO);
-    expect(r.status).toBe(404);
-    expect(r.json).toMatchObject({ ok: false, codigo: "no_encontrado" });
-    expect(r.json.mensaje).toContain("ya lo borraste");
-    expect(m.repo.reportes.size).toBe(0);
-    // Un aviso nuevo, aunque diga lo mismo, si se publica.
-    expect((await publicar(m, "ana", "envio-de-prueba-0002")).status).toBe(201);
+    expect((await publicar(m, "ana", ENVIO)).status).toBe(201);
+    expect(m.repo.reportes.size).toBe(1);
+    expect(m.repo.clavesDeCuota().join()).not.toContain(idDe(primero));
   });
 
   it("si guardar falla por otra causa, no se da por publicado", async () => {
@@ -193,7 +188,7 @@ describe("reintento de punta a punta: la app contra el servidor (ADR-157)", () =
   it.each([
     ["otro texto", { descripcion: "Un bache" }],
     ["otra categoria", { categoria: "actividad_sospechosa" as const }],
-    ["otro punto", { coordenada: { lat: -12.123, lng: -77.03 } }],
+    ["otro lugar a mas de 300 m", { coordenada: { lat: -12.122, lng: -77.026 } }],
     ["otra foto", { archivo: new File(["x"], "foto.jpg", { type: "image/jpeg" }) }],
   ])("un aviso con %s en la misma zona sigue esperando sus 15 minutos", async (_nombre, cambio) => {
     const t = telefono();
@@ -218,16 +213,23 @@ describe("reintento de punta a punta: la app contra el servidor (ADR-157)", () =
     expect(t.esReintento()).toBe(false);
   });
 
-  it("lo borro en otra pestana antes de reintentar: se le explica, y publicar de nuevo es decision suya", async () => {
+  it.each([
+    ["la cuadricula de al lado", { lat: -12.12291, lng: -77.02972 }],
+    ["la cuadricula de al lado, que ya es otra zona", { lat: -12.12191, lng: -77.03061 }],
+  ])("respuesta perdida y el GPS pasa a %s: el reintento termina en publicado", async (_nombre, coordenada) => {
     const t = telefono();
     await t.publicar("se_pierde_la_respuesta");
     const [visto] = await t.actualizarLista();
-    await pedir(t.m, "DELETE", `/api/reportes/${visto?.id ?? ""}`, { como: "ana" });
 
-    expect(await t.publicar("bien")).toMatchObject({ ok: false, codigo: "no_encontrado" });
-    expect(t.m.repo.reportes.size).toBe(0);
-    await t.actualizarLista();
-    expect((await t.publicar("bien")).ok).toBe(true);
+    expect(await t.publicar("bien", { coordenada })).toMatchObject({ ok: true, reporte: { id: visto?.id } });
+    expect(t.m.repo.reportes.size).toBe(1);
+  });
+
+  it("si el primero nunca llego, se publica con el punto de ahora y no con el viejo", async () => {
+    const t = telefono();
+    await t.publicar("no_llega");
+    const r = await t.publicar("bien", { coordenada: { lat: -12.12291, lng: -77.02972 } });
+    expect(r).toMatchObject({ ok: true, reporte: { coordenada: { lat: -12.123, lng: -77.03 } } });
     expect(t.m.repo.reportes.size).toBe(1);
   });
 

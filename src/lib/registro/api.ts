@@ -9,8 +9,8 @@ import {
   type RespuestaMisDatos,
 } from "../api/contrato";
 import { aBase64url } from "../codificacion";
-import { truncarCoordenada } from "../geo";
-import type { Coordenada, Identidad, Reporte } from "../tipos";
+import { distanciaMetros, truncarCoordenada } from "../geo";
+import type { Identidad, Reporte } from "../tipos";
 import {
   fallo,
   type AdaptadorRegistro,
@@ -48,13 +48,8 @@ interface EnvioPendiente {
   enviadoEn: number;
 }
 
-/** El servidor ya resolvio ese envio: no se publico por los limites, o se publico y la persona lo borro. */
-const ENVIO_DESCARTADO: readonly string[] = ["limite_horario", "zona_en_espera", "no_encontrado"];
-
-function mismoPunto(a: Coordenada, b: Coordenada): boolean {
-  const [x, y] = [truncarCoordenada(a), truncarCoordenada(b)];
-  return x.lat === y.lat && x.lng === y.lng;
-}
+/** El servidor reviso los limites y dijo que no: el envio no se habia publicado. */
+const ENVIO_DESCARTADO: readonly string[] = ["limite_horario", "zona_en_espera"];
 
 const esObjeto = (valor: unknown): valor is Record<string, unknown> =>
   typeof valor === "object" && valor !== null;
@@ -127,9 +122,9 @@ export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): Adaptado
   let pendiente: EnvioPendiente | null = null;
 
   /**
-   * El envio pendiente, si este aviso es ese mismo. Tiene que decir lo mismo, en el mismo punto (redondeado, ADR-115), y
-   * ser reciente: dos avisos sin texto en sitios distintos son dos avisos, y dar el segundo por publicado lo perderia.
-   * Pasados los 15 minutos de espera por zona, repetirlo ya es publicar otro.
+   * El envio pendiente, si este aviso es ese mismo. Tiene que decir lo mismo, salir de cerca y ser reciente: dos avisos
+   * sin texto en sitios distintos son dos avisos, y dar el segundo por publicado lo perderia. Pasados los 15 minutos
+   * de espera por zona, repetirlo ya es publicar otro.
    */
   function pendienteDe(solicitud: EnvioPendiente["solicitud"], { direccion }: Identidad): EnvioPendiente | null {
     if (pendiente?.autor !== direccion) return null;
@@ -139,7 +134,7 @@ export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): Adaptado
       previa.categoria === solicitud.categoria &&
       previa.descripcion === solicitud.descripcion &&
       previa.zonaNombreManual === solicitud.zonaNombreManual &&
-      mismoPunto(previa.coordenada, solicitud.coordenada);
+      distanciaMetros(previa.coordenada, solicitud.coordenada) <= LIMITES_ANTISYBIL.radioCorroboracionM;
     return igual ? pendiente : null;
   }
 

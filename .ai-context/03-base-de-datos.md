@@ -27,7 +27,7 @@ Pruebas de integración: con `DATABASE_URL_PRUEBAS` (local y CI) o, contra una r
 | `registro_hashes` | secuencia, tipo, compromiso, hashAnterior, hashEntrada, hora | sin datos personales ni coordenadas; solo anexar (triggers) |
 | `consentimientos` | versión aceptada, fecha y dos casillas opcionales (ADR-108) | se borra con la cuenta |
 | `denuncias` | quién denunció, motivo, detalle, fecha; 3 denunciantes distintos ocultan el reporte | cascada con el reporte; las hechas se borran con la cuenta |
-| `limites_tasa` | contadores de frecuencia globales, salvo los topes de lectura por IP, que van en memoria (ADR-155). También el id de un aviso recién borrado, 15 minutos (ADR-157) | la IP solo como huella |
+| `limites_tasa` | contadores de frecuencia globales, salvo los topes de lectura por IP, que van en memoria (ADR-155) | la IP solo como huella |
 | `buzon_circulo` | invitación, hash del token de escritura, sobre cifrado con caducidad, revocado (ADR-107) | el servidor no puede leer el sobre; fila borrada a los 30 días sin actividad |
 | `schema_migrations` | versiones aplicadas | la crea el runner |
 

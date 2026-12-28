@@ -166,7 +166,7 @@ export interface SolicitudPublicarReporte {
 
 /**
  * Cabecera opcional de POST /api/reportes (ADR-157): un texto al azar que identifica el envio, el mismo en cada
- * reintento. Si ese envio de esa persona ya se guardo, el servidor responde 200 con ese aviso (404 si ya lo borro) y no crea otro.
+ * reintento. Si ese envio de esa persona ya se guardo, el servidor responde 200 con el aviso publicado y no crea otro.
  * Va en una cabecera y no en el cuerpo para que un servidor anterior la ignore en vez de rechazar el aviso.
  */
 export const CABECERA_ENVIO = "idempotency-key";
