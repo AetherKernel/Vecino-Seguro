@@ -45,6 +45,8 @@ import {
   SUMAS_DE_GRUPO,
   type ImagenMarca,
 } from "@/lib/mapa/marcas";
+import { ANCHO_NOMBRE, corrimientos, LETRA_DISTRITOS } from "@/lib/mapa/nombres";
+import { velocidadDeRueda } from "@/lib/mapa/rueda";
 import { masCercano } from "@/lib/mapa/toque";
 import type { PaletaMapa } from "@/lib/mapa/paleta";
 import { estiloPrecargado, type EstiloResuelto } from "@/lib/mapa/precarga";
@@ -188,6 +190,11 @@ export function Mapa({
           },
         });
         instancia = m;
+        // En captura: antes de que MapLibre lea el mismo evento.
+        m.getContainer().addEventListener("wheel", (ev) => m.scrollZoom.setWheelZoomRate(velocidadDeRueda(ev)), {
+          capture: true,
+          passive: true,
+        });
         // Si la precarga falló, MapLibre pide el TileJSON por su cuenta y la atribución llega en inglés.
         dejarDeTraducir = observarAtribucion(contenedor.current);
         temporizador = setTimeout(v.tiempoAgotado, ESPERA_MAXIMA_MS);
@@ -571,7 +578,8 @@ export function CapaAgrupada({
           // abre. Con dos capas el círculo desaparecía de golpe y el número se quedaba flotando.
           "icon-image": nombreDeGrupo() as MapLibreGL.ExpressionSpecification,
           "icon-allow-overlap": true,
-          "icon-ignore-placement": true,
+          // Guarda su sitio: los nombres del mapa se apartan o se ocultan en vez de quedar debajo (ADR-161).
+          "icon-ignore-placement": false,
           "text-field": ["get", "point_count_abbreviated"],
           "text-font": ["Noto Sans Bold"],
           "text-size": 13,
@@ -588,9 +596,10 @@ export function CapaAgrupada({
         filter: ["!", ["has", "point_count"]],
         layout: {
           "icon-image": ["concat", imagenDe(""), ["get", "categoria"]],
-          // Un aviso nunca se esconde por chocar con otro ni con un nombre de calle.
+          // Un aviso nunca se esconde por chocar con otro ni con un nombre de calle. De lejos también guarda su sitio;
+          // de cerca son muchos y borrarían los nombres de las calles.
           "icon-allow-overlap": true,
-          "icon-ignore-placement": true,
+          "icon-ignore-placement": ["step", ["zoom"], false, ZOOM_DISTRITOS_DEL_MAPA, true],
         },
       });
       if (!aLaVista) ponerOpacidad(mapa, juego, 0, { duration: 0, delay: 0 });
@@ -723,6 +732,7 @@ export function CapaDistritos({
   useEffect(() => {
     if (!mapa || !listo) return;
     const { distritos: d, texto: t, halo: h } = inicial.current;
+    const { desde, hasta } = LETRA_DISTRITOS;
     mapa.addSource(FUENTE_DISTRITOS, { type: "geojson", data: d });
     mapa.addLayer({
       id: CAPA_DISTRITOS,
@@ -733,9 +743,10 @@ export function CapaDistritos({
       layout: {
         "text-field": ["get", "nombre"],
         "text-font": ["Noto Sans Bold"],
-        "text-size": ["interpolate", ["linear"], ["zoom"], 9, 11, 12, 14],
+        "text-size": ["interpolate", ["linear"], ["zoom"], ...[desde, hasta].flatMap((l) => [l.zoom, l.px])],
         "text-padding": 4,
-        "text-max-width": 7,
+        "text-max-width": ANCHO_NOMBRE,
+        "text-variable-anchor-offset": corrimientos(),
       },
       paint: { "text-color": t, "text-halo-color": h, "text-halo-width": 2 },
     });

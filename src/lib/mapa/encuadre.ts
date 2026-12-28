@@ -53,9 +53,9 @@ function percentil(ordenados: number[], p: number): number {
   return ordenados[i] as number;
 }
 
-const aRad = (grados: number) => (grados * Math.PI) / 180;
+export const aRad = (grados: number) => (grados * Math.PI) / 180;
 /** Y de Mercator (en radianes) para una latitud. */
-const mercatorY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + aRad(lat) / 2));
+export const mercatorY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + aRad(lat) / 2));
 
 /** La caja que contiene los puntos, dejando fuera de cada lado la fracción `recorte`. */
 function cajaDe(puntos: readonly Coordenada[], recorte: number, usuario: Coordenada | null) {

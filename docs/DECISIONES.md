@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**116 decisiones registradas · 67 esperan validacion humana**
+**117 decisiones registradas · 67 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -197,6 +197,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-158](#adr-158) | Enviar otro código reutiliza el contacto y da de baja el vínculo anterior | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-159](#adr-159) | Con una ubicación imprecisa se dice el margen y no se afirma la distancia a una persona | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-160](#adr-160) | «Atrás» en el paso 2 de Reportar vuelve al paso 1 | IA | propuesta | alta | Producto y UX, Problema e impacto |
+| [ADR-161](#adr-161) | Los nombres de distrito esquivan los grupos del Mapa sin salir de su zona | IA | propuesta | alta | Producto y UX |
 | [ADR-162](#adr-162) | El canal dice por qué un código del Círculo ya no sirve y la app deja de insistir | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
 
 ---
@@ -3623,7 +3624,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Ficha a media altura sin bloquear el mapa, para moverlo con ella abierta* — Pierde el foco atrapado y cerrar tocando fuera, y tocar otro punto con la ficha abierta pide otro diseño.
 - *Dejar la página donde estaba al abrir desde la lista* — Encima de la ficha quedarían otras tarjetas y no el mapa, que es lo que se quiere ver.
 
-**Decision.** Tocar un grupo cuyos avisos son todos de la misma esquina muestra «N avisos en esta esquina» sobre el mapa, sin moverlo, del más reciente al más antiguo. Si hay más de una esquina, el mapa se acerca como antes. El mapa de respaldo, que no agrupa, muestra la misma lista mientras los puntos están encimados. Al verlos sueltos, el círculo que los reparte crece con la cantidad para que dos vecinos queden a 28 px o más. Con la ficha al lado del mapa (computadora), «Anterior», «3 de 56» y «Siguiente» recorren la lista en su orden, igual que las flechas izquierda y derecha. El mapa se queda quieto si el aviso ya se ve en su cuadra (zoom 15 o más, en la parte libre) y vuela si no. Dejar el ratón sobre un punto resalta su tarjeta y la trae a la vista. En el teléfono la ficha se abre al 45 % de la pantalla, sin oscurecer el mapa, con el punto a la vista entre los filtros y ella. Sube entera al arrastrarla, con «Ver todo el aviso» o al llegar con el teclado a algo que no se ve; de entera baja primero a la mitad y luego se cierra. Si se abrió desde la lista, la página sube al mapa y al cerrar vuelve a donde estaba. A media altura el 105, 116 y 106 van justo después de la descripción. Con menos de 552 px de alto (34,5 em: el doble si la letra es del doble), que es donde «Ver todo el aviso» entra entero, en Cuenta o si el mapa no cargó, se abre entera. Si es por el alto, el 105, 116 y 106 van antes de la descripción, y el lugar y la hora, después de ellos. Ahí la cabecera, que es fija, es un solo renglón con «Cerrar»; si el nombre de la categoría no entra, sale entero junto al lugar.
+**Decision.** Tocar un grupo cuyos avisos son todos de la misma esquina muestra «N avisos en esta esquina» sobre el mapa, sin moverlo, del más reciente al más antiguo. Si hay más de una esquina, el mapa se acerca como antes. El mapa de respaldo, que no agrupa, muestra la misma lista mientras los puntos están encimados. Al verlos sueltos, el círculo que los reparte crece con la cantidad para que dos vecinos queden a 28 px o más. Con la ficha al lado del mapa (computadora), «Anterior», «3 de 56» y «Siguiente» recorren la lista en su orden, igual que las flechas izquierda y derecha. El mapa se queda quieto si el aviso ya se ve en su cuadra (zoom 15 o más, en la parte libre) y vuela si no. Dejar el ratón sobre un punto resalta su tarjeta y la trae a la vista. En el teléfono la ficha se abre al 45 % de la pantalla, sin oscurecer el mapa, con el punto a la vista entre los filtros y ella. Sube entera al arrastrarla, con «Ver todo el aviso» o al llegar con el teclado a algo que no se ve; de entera baja primero a la mitad y luego se cierra. Si se abrió desde la lista, la página sube al mapa y al cerrar vuelve a donde estaba. A media altura el 105, 116 y 106 van justo después de la descripción. Con menos de 552 px de alto (34,5 em: el doble si la letra es del doble), con menos de 17,6 em de ancho, que es donde «Ver todo el aviso» deja de entrar entero, en Cuenta o si el mapa no cargó, se abre entera. Si es por el alto o el ancho, el 105, 116 y 106 van antes de la descripción, y el lugar y la hora, después de ellos. Ahí la cabecera, que es fija, es un solo renglón con «Cerrar»; si el nombre de la categoría no entra, sale entero junto al lugar.
 
 **Consecuencias.**
 
@@ -3938,6 +3939,37 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Sirve a.** Producto y UX, Problema e impacto
 
 **Evidencia en el codigo.** `src/lib/atras-reporte.ts`, `src/lib/atras-reporte.test.ts`, `src/components/reportar/FlujoReporte.tsx`
+
+---
+
+## ADR-161
+
+### Los nombres de distrito esquivan los grupos del Mapa sin salir de su zona
+
+`2026-12-28` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Los grupos se dibujaban encima de los nombres de distrito, que quedaban pisados e ilegibles justo donde hay más avisos.
+
+**Alternativas descartadas.**
+
+- *Ocultar el nombre cuando choca, sin moverlo* — A 1280×800 y nivel 10, en la misma vista, se leían 15 nombres; corriéndolos un poco, 19.
+- *Moverlo a cualquier lado del grupo, también a la izquierda y a la derecha* — Salían más nombres, pero a 390×844 y nivel 10 la mitad quedaba más cerca de otro distrito que del suyo.
+- *Correrlos todos lo mismo, arriba o abajo* — Con Lima entera, Barranco quedaba en Chorrillos y Bellavista en La Perla: un nombre que parece del vecino es peor que uno oculto.
+
+**Decision.** Los grupos guardan su sitio en el mapa. Un nombre de distrito que choca con uno prueba un poco más abajo o más arriba y, si no cabe, no sale hasta acercar el mapa. Cada nombre se corre solo mientras su medio siga más cerca de su distrito que de cualquier otro, así que al acercar puede correrse más. De lejos también esquivan los avisos sueltos.
+
+**Consecuencias.**
+
+- Ningún nombre queda debajo de un grupo, y un grupo nunca se esconde por un nombre.
+- De lejos, algún distrito con un grupo encima no muestra su nombre; el buscador lo encuentra siempre. A 360×640 con Lima entera se leen 8 nombres en vez de 10.
+- «Su distrito» es el punto central de la lista de la app, no el límite real: en un distrito muy irregular puede fallar.
+- Los nombres del mapa base no se corren: si chocan con un grupo, se ocultan.
+
+**Costo de revertir.** Bajo: volver a ignorar el sitio de los grupos y quitar los corrimientos.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `src/lib/mapa/nombres.ts`, `src/lib/mapa/nombres.test.ts`, `src/components/mapa/mapcn/mapa.tsx`, `src/components/mapa/mapa-maplibre.test.ts`
 
 ---
 
