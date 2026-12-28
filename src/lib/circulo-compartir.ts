@@ -14,7 +14,7 @@ export type EstadoDeLaUbicacion =
   "inactiva" | "buscando" | "lista" | "denegada" | "no_soportada" | "error";
 
 export type EstadoDeCompartir =
-  "compartiendo" | "esperando_permiso" | "bloqueada" | "no_disponible";
+  "compartiendo" | "esperando_permiso" | "buscando" | "bloqueada" | "no_disponible";
 
 /** Cuánto puede fallar el GPS sin dar otra lectura antes de dejar de enviar el último punto. */
 export const GRACIA_SIN_GPS_MS = 60_000;
@@ -40,6 +40,8 @@ export function estadoDeCompartir(
   hayPosicion: boolean,
   sinEnviarDesde: number | null,
   ahora: number,
+  /** El permiso ya está dado: si todavía no hay punto, no hay que volver a pedirlo. */
+  permitida = false,
 ): EstadoDeCompartir {
   if (hayPosicion) {
     return sinEnviarDesde !== null && ahora - sinEnviarDesde >= GRACIA_SIN_GPS_MS
@@ -53,7 +55,7 @@ export function estadoDeCompartir(
     case "error":
       return "no_disponible";
     default:
-      return "esperando_permiso";
+      return permitida ? "buscando" : "esperando_permiso";
   }
 }
 
@@ -168,7 +170,7 @@ export const TEXTO_CONTACTOS_SIN_ESPACIO =
  * recibió un punto lo conserva ese rato. «Dejar de compartir» sí lo borra.
  */
 export const TEXTO_UBICACION_EXACTA =
-  "verá tu ubicación exacta, no una zona aproximada, mientras tengas la app abierta. Si cambias de app, puede seguir viéndose un rato; si la cierras, bloqueas el teléfono o se acaba el tiempo, tu último punto puede seguir viéndose unos 15 minutos más.";
+  "verá tu ubicación sin redondear, tan precisa como la dé tu teléfono, mientras tengas la app abierta. Si cambias de app, puede seguir viéndose un rato; si la cierras, bloqueas el teléfono o se acaba el tiempo, tu último punto puede seguir viéndose unos 15 minutos más.";
 
 /**
  * Lo que se pregunta antes de cortar. Que la otra persona se entera se afirma solo si la ubicación le

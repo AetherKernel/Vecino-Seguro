@@ -54,7 +54,7 @@ export function BorrarSoloTelefono() {
           }),
         cerrarSesion: null,
         // Recarga completa: así ninguna pantalla vuelve a escribir lo recién borrado.
-        irAListo: () => window.location.assign("/borrar-cuenta?listo=1"),
+        irAListo: () => window.location.assign("/borrar-cuenta?listo=telefono"),
       });
       if (fin === "listo") return;
       setProblema(TELEFONO_SIN_BORRAR);
