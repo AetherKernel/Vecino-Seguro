@@ -4955,6 +4955,47 @@
         "src/components/reportar/FlujoReporte.tsx"
       ],
       "requiere_validacion_humana": false
+    },
+    {
+      "id": "ADR-161",
+      "titulo": "Los nombres de distrito esquivan los grupos del Mapa sin salir de su zona",
+      "fecha": "2026-12-28",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "Los grupos se dibujaban encima de los nombres de distrito, que quedaban pisados e ilegibles justo donde hay más avisos.",
+      "opciones": [
+        {
+          "nombre": "Ocultar el nombre cuando choca, sin moverlo",
+          "descartada_porque": "A 1280×800 y nivel 10, en la misma vista, se leían 15 nombres; corriéndolos un poco, 19."
+        },
+        {
+          "nombre": "Moverlo a cualquier lado del grupo, también a la izquierda y a la derecha",
+          "descartada_porque": "Salían más nombres, pero a 390×844 y nivel 10 la mitad quedaba más cerca de otro distrito que del suyo."
+        },
+        {
+          "nombre": "Correrlos todos lo mismo, arriba o abajo",
+          "descartada_porque": "Con Lima entera, Barranco quedaba en Chorrillos y Bellavista en La Perla: un nombre que parece del vecino es peor que uno oculto."
+        }
+      ],
+      "decision": "Los grupos guardan su sitio en el mapa. Un nombre de distrito que choca con uno prueba un poco más abajo o más arriba y, si no cabe, no sale hasta acercar el mapa. Cada nombre se corre solo mientras su medio siga más cerca de su distrito que de cualquier otro, así que al acercar puede correrse más. De lejos también esquivan los avisos sueltos.",
+      "consecuencias": [
+        "Ningún nombre queda debajo de un grupo, y un grupo nunca se esconde por un nombre.",
+        "De lejos, algún distrito con un grupo encima no muestra su nombre; el buscador lo encuentra siempre. A 360×640 con Lima entera se leen 8 nombres en vez de 10.",
+        "«Su distrito» es el punto central de la lista de la app, no el límite real: en un distrito muy irregular puede fallar.",
+        "Los nombres del mapa base no se corren: si chocan con un grupo, se ocultan."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: volver a ignorar el sitio de los grupos y quitar los corrimientos.",
+      "criterios_rubrica": [
+        "ux"
+      ],
+      "evidencia": [
+        "src/lib/mapa/nombres.ts",
+        "src/lib/mapa/nombres.test.ts",
+        "src/components/mapa/mapcn/mapa.tsx",
+        "src/components/mapa/mapa-maplibre.test.ts"
+      ],
+      "requiere_validacion_humana": false
     }
   ]
 }

@@ -20,6 +20,7 @@ import {
 import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
 import { opacidadConElegido, RADIO_APROXIMADO_M } from "@/lib/mapa/elegido";
 import { ORIGEN_MAPA, urlEstiloMapa } from "@/lib/mapa/estilo";
+import { margenDeNombres } from "@/lib/mapa/nombres";
 import { paletaMapa } from "@/lib/mapa/paleta";
 import type { Opacidad } from "@/lib/mapa/relevo";
 import { svgDeUbicacion } from "@/lib/mapa/ubicacion";
@@ -394,21 +395,21 @@ export default function MapaMapLibre({
 
   const paleta = useMemo(() => paletaMapa(estilo), [estilo]);
   const distritos = useMemo<GeoJSON.FeatureCollection>(
-    () => ({
-      type: "FeatureCollection",
-      features: listaDistritos().flatMap((nombre) => {
-        const c = coordenadaDeDistrito(nombre);
-        return c
-          ? [
-              {
-                type: "Feature" as const,
-                properties: { nombre },
-                geometry: { type: "Point" as const, coordinates: [c.lng, c.lat] },
-              },
-            ]
-          : [];
-      }),
-    }),
+    () => {
+      const lista = listaDistritos().flatMap((nombre) => {
+        const coordenada = coordenadaDeDistrito(nombre);
+        return coordenada ? [{ nombre, coordenada }] : [];
+      });
+      const margen = margenDeNombres(lista);
+      return {
+        type: "FeatureCollection",
+        features: lista.map(({ nombre, coordenada: c }, i) => ({
+          type: "Feature",
+          properties: { nombre, ...margen[i] },
+          geometry: { type: "Point", coordinates: [c.lng, c.lat] },
+        })),
+      };
+    },
     [],
   );
 
