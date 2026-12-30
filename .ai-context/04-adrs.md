@@ -205,3 +205,6 @@ Un permiso del Círculo que sirve no se reemplaza con otra clave (propuesta).
 
 ## ADR-167
 El Mapa promete solo lo que muestra: con el servidor no hay «Siempre», la tarjeta dice el tipo y la brújula sale al girar (propuesta).
+
+## ADR-168
+Sin cuenta, la ficha del aviso ofrece entrar con Google y vuelve al mismo aviso, sin confirmar sola (propuesta).

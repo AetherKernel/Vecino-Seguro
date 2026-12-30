@@ -6,6 +6,7 @@ import { Drawer } from "@base-ui/react/drawer";
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { EstadoDelAviso } from "@/components/emergencia/EstadoDelAviso";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
+import { EntrarParaSeguir, useFaltaCuenta } from "@/components/acceso/EntrarParaSeguir";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { CodigoCopiable } from "@/components/reportes/CodigoCopiable";
 import { CompartirAviso } from "@/components/reportes/CompartirAviso";
@@ -192,6 +193,7 @@ export function Contenido({
   enPanel?: boolean;
 }) {
   const { reportes, corroborar, borrarReporte } = useApp();
+  const faltaCuenta = useFaltaCuenta();
   // Quien abre la hoja pasa una copia; la version viva refleja lo que cambia aqui mismo
   // (una confirmación nueva).
   const vivo = reportes.find((r) => r.id === reporteInicial.id);
@@ -376,10 +378,22 @@ export function Contenido({
             <Aviso tono="exito" icono="check">
               Ya confirmaste este aviso.
             </Aviso>
+          ) : faltaCuenta === "si" ? (
+            // Antes de pedir la ubicación: sin cuenta no serviría de nada darla (V2-152).
+            <>
+              <p className="mb-3 text-base leading-relaxed text-texto">
+                ¿Tú también lo viste? Para confirmarlo, entra con tu cuenta. Al volver se abre este mismo aviso.
+              </p>
+              <EntrarParaSeguir idReporte={reporte.id} />
+              <p className="mt-2 text-base leading-relaxed text-tenue">
+                Tu nombre y tu correo no se publican. Solo puede confirmar quien esté a menos de{" "}
+                {LIMITES_ANTISYBIL.radioCorroboracionM} m del hecho.
+              </p>
+            </>
           ) : (
             <>
               <Boton
-                cargando={corroborando}
+                cargando={corroborando || faltaCuenta === "mirando"}
                 onClick={() => void manejarCorroborar()}
                 className="w-full"
               >

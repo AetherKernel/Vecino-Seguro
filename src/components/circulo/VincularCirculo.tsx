@@ -36,6 +36,7 @@ import {
   textoMismoNombre,
   TEXTO_CODIGO_NO_COINCIDE,
   textoVinculoInservible,
+  textoYaCompartes,
   type EstadoDeEnvio,
 } from "@/lib/circulo-compartir";
 import { validarTelefono, type ContactoCirculo } from "@/lib/circulo";
@@ -485,9 +486,11 @@ function LeerCodigo({
 function Consentimiento({
   invitacion,
   onCerrar,
+  onAceptada,
 }: {
   invitacion: InvitacionCirculo;
   onCerrar: () => void;
+  onAceptada: () => void;
 }) {
   const { aceptarInvitacion, otorgamientos, envios } = useCirculo();
   const { solicitar } = useUbicacion();
@@ -553,7 +556,7 @@ function Consentimiento({
             // entrega ninguna posición y no se compartiría nada (V1-009).
             solicitar();
             const resultado = aceptarInvitacion(invitacion, duracion);
-            if (resultado === "ok") onCerrar();
+            if (resultado === "ok") onAceptada();
             else {
               setError(
                 resultado === "vencida"
@@ -614,6 +617,19 @@ export function VincularCirculo({
   const [cortados, setCortados] = useState<readonly OtorgamientoCirculo[]>([]);
   const [enlaceRoto, setEnlaceRoto] = useState(false);
   const seccion = useRef<HTMLElement>(null);
+  /** El permiso que se acaba de dar en esta pantalla. Otro objeto en cada aceptación, aunque sea el mismo vínculo. */
+  const [aceptado, setAceptado] = useState<{ vinculoId: string } | null>(null);
+  const comparto = useRef<HTMLDivElement>(null);
+  // La tarjeta con el botón tocado ya no está: sin esto la persona quedaba más abajo y sin foco (V2-153).
+  useEffect(() => {
+    if (aceptado && comparto.current) llevarA(comparto.current);
+  }, [aceptado]);
+
+  // Está más arriba que el botón de cortar: que se vea sin tener que subir.
+  const corte = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (cortados.length > 0) corte.current?.scrollIntoView({ block: "nearest", behavior: "auto" });
+  }, [cortados]);
 
   // El botón está más abajo, en la ficha: se sube hasta el código.
   useEffect(() => {
@@ -666,6 +682,7 @@ export function VincularCirculo({
 
   const vigentes = otorgamientos.filter((o) => vigenciaDe(o, ahora) === "activo");
   const activos = vigentes.filter((o) => o.inservible === undefined);
+  const recien = activos.find((o) => o.vinculoId === aceptado?.vinculoId);
   const repetidos = nombresRepetidos(vigentes);
   const compartir = estadoDeCompartir(
     ubicacion.estado,
@@ -720,7 +737,7 @@ export function VincularCirculo({
       ) : null}
       <AvisosDeCorte tocadoEn={tocadoEn} />
       {recienCortados !== "" ? (
-        <div role="status">
+        <div ref={corte} role="status" className="scroll-mt-4">
           <Aviso tono="info" icono="check">
             Dejaste de compartir tu ubicación con {recienCortados}.
           </Aviso>
@@ -735,7 +752,16 @@ export function VincularCirculo({
         </div>
       ) : null}
 
-      {pendiente ? <Consentimiento invitacion={pendiente} onCerrar={() => setPendiente(null)} /> : null}
+      {pendiente ? (
+        <Consentimiento
+          invitacion={pendiente}
+          onCerrar={() => setPendiente(null)}
+          onAceptada={() => {
+            setPendiente(null);
+            setAceptado({ vinculoId: pendiente.id });
+          }}
+        />
+      ) : null}
 
       {vista === "cerrado" && !pendiente && !para ? (
         <FilaBotones>
@@ -773,109 +799,126 @@ export function VincularCirculo({
         />
       ) : null}
 
-      {/* Si un envío no sale, quien comparte lo VE — fingir que se comparte cuando
-          nada llega seria repetir la mentira que este rediseno vino a matar. */}
-      {aliasEn("falla") !== "" ? (
-        <div role="alert">
-          <Aviso tono="alerta" icono="alerta">
-            Tu ubicación no se está enviando a {aliasEn("falla")}. Revisa tu conexión: lo volvemos a
-            intentar cada 20 segundos.
+      {/* Aquí llega quien acaba de aceptar (V2-153): qué pasa con su ubicación y con quién la comparte. */}
+      <div
+        ref={comparto}
+        tabIndex={-1}
+        role={activos.length > 0 ? "group" : undefined}
+        aria-label={activos.length > 0 ? "Con quién compartes tu ubicación" : undefined}
+        className={`scroll-mt-4 outline-none ${activos.length > 0 ? "space-y-2" : ""}`}
+      >
+        {/* Si un envío no sale, quien comparte lo VE — fingir que se comparte cuando
+            nada llega seria repetir la mentira que este rediseno vino a matar. */}
+        {aliasEn("falla") !== "" ? (
+          <div role="alert">
+            <Aviso tono="alerta" icono="alerta">
+              Tu ubicación no se está enviando a {aliasEn("falla")}. Revisa tu conexión: lo volvemos a
+              intentar cada 20 segundos.
+            </Aviso>
+          </div>
+        ) : null}
+        {aliasEn("no_disponible") !== "" ? (
+          <Aviso tono="info" icono="alerta">
+            En esta versión el canal del círculo todavía no está activo: tu ubicación no le llega a{" "}
+            {nadieRecibe ? "nadie" : aliasEn("no_disponible")}.
           </Aviso>
-        </div>
-      ) : null}
-      {aliasEn("no_disponible") !== "" ? (
-        <Aviso tono="info" icono="alerta">
-          En esta versión el canal del círculo todavía no está activo: tu ubicación no le llega a{" "}
-          {nadieRecibe ? "nadie" : aliasEn("no_disponible")}.
-        </Aviso>
-      ) : null}
+        ) : null}
 
-      {activos.length > 0 && compartir === "esperando_permiso" ? (
-        <div role="status">
-          <Aviso tono="info" icono="ubicacion">
-            Todavía no compartes nada: falta que permitas la ubicación de este teléfono.
-          </Aviso>
-          <Boton onClick={solicitar} className="mt-2 w-full">
+        {/* Está desde antes, vacío: un `status` que nace ya con el texto no siempre se anuncia (V2-133). */}
+        <div role="status" className="empty:mb-0">
+          {activos.length === 0 ? null : compartir === "esperando_permiso" ? (
+            <Aviso tono="info" icono="ubicacion">
+              Todavía no compartes nada: falta que permitas la ubicación de este teléfono.
+            </Aviso>
+          ) : compartir === "buscando" ? (
+            <Aviso tono="info" icono="ubicacion">
+              Buscando tu ubicación. Todavía no se envía nada; puede tardar unos segundos.
+            </Aviso>
+          ) : recien && compartir === "compartiendo" && envioDe(recien) === "enviando" ? (
+            <Aviso tono="info" icono="ubicacion">
+              Ya sabemos dónde estás. Enviando tu ubicación…
+            </Aviso>
+          ) : recien && compartir === "compartiendo" && envioDe(recien) === "enviada" ? (
+            <Aviso tono="exito" icono="check">
+              {textoYaCompartes(recien)}
+            </Aviso>
+          ) : null}
+        </div>
+        {activos.length > 0 && compartir === "esperando_permiso" ? (
+          <Boton onClick={solicitar} className="w-full">
             Permitir la ubicación
           </Boton>
-        </div>
-      ) : null}
-      {activos.length > 0 && compartir === "buscando" ? (
-        <div role="status">
-          <Aviso tono="info" icono="ubicacion">
-            Buscando tu ubicación. Todavía no se envía nada; puede tardar unos segundos.
-          </Aviso>
-        </div>
-      ) : null}
-      {activos.length > 0 && compartir === "bloqueada" ? (
-        <div role="alert">
-          <Aviso tono="alerta" icono="alerta">
-            No se está compartiendo nada: la ubicación de este teléfono está bloqueada.{" "}
-            {pasos} Luego vuelve aquí.
-          </Aviso>
-          <Boton onClick={solicitar} variante="secundario" className="mt-2 w-full">
-            Volver a intentar
-          </Boton>
-        </div>
-      ) : null}
-      {activos.length > 0 && compartir === "no_disponible" ? (
-        <div role="alert">
-          <Aviso tono="alerta" icono="alerta">
-            No pudimos saber dónde estás, así que no se comparte nada por ahora. Revisa que el GPS
-            esté encendido.
-          </Aviso>
-        </div>
-      ) : null}
+        ) : null}
+        {activos.length > 0 && compartir === "bloqueada" ? (
+          <div role="alert">
+            <Aviso tono="alerta" icono="alerta">
+              No se está compartiendo nada: la ubicación de este teléfono está bloqueada.{" "}
+              {pasos} Luego vuelve aquí.
+            </Aviso>
+            <Boton onClick={solicitar} variante="secundario" className="mt-2 w-full">
+              Volver a intentar
+            </Boton>
+          </div>
+        ) : null}
+        {activos.length > 0 && compartir === "no_disponible" ? (
+          <div role="alert">
+            <Aviso tono="alerta" icono="alerta">
+              No pudimos saber dónde estás, así que no se comparte nada por ahora. Revisa que el GPS
+              esté encendido.
+            </Aviso>
+          </div>
+        ) : null}
 
-      {activos.length > 0 ? (
-        <Tarjeta como="div" relleno="ninguno" className="divide-y divide-borde">
-          <p className="px-4 pb-2 pt-3 text-xs font-medium text-texto">
-            {todoSale
-              ? "Compartes tu ubicación con"
-              : "Aceptaste compartir tu ubicación con"}
-          </p>
-          {activos.map((o) => (
-            <div key={o.vinculoId} className="flex flex-wrap items-center gap-3 px-4 py-3">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-marca/15 text-marca">
-                <Icono nombre="ubicacion" className="h-4 w-4" />
-              </span>
-              {/* Quien recibe tu ubicación se lee entero: el alias baja de renglón y, si no cabe, el botón. */}
-              <div className="min-w-[min(100%,5.5rem)] flex-1">
-                <p className="font-mono text-xs text-texto [overflow-wrap:anywhere]">{o.aliasObservador}</p>
-                <p className="text-xs text-tenue">
-                  {todoSale ? "" : `${compartir === "compartiendo" ? ETIQUETA_ENVIO[envioDe(o)] : "Todavía no se comparte"} · `}
-                  {restanteLegible(o.expiraEn, ahora)}
-                </p>
-                {repetidos.has(o.aliasObservador) ? (
-                  <p className="text-xs text-tenue">Aceptado {textoAceptado(o.otorgadoEn, ahora)}</p>
+        {activos.length > 0 ? (
+          <Tarjeta como="div" relleno="ninguno" className="divide-y divide-borde">
+            <p className="px-4 pb-2 pt-3 text-xs font-medium text-texto">
+              {todoSale
+                ? "Compartes tu ubicación con"
+                : "Aceptaste compartir tu ubicación con"}
+            </p>
+            {activos.map((o) => (
+              <div key={o.vinculoId} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-marca/15 text-marca">
+                  <Icono nombre="ubicacion" className="h-4 w-4" />
+                </span>
+                {/* Quien recibe tu ubicación se lee entero: el alias baja de renglón y, si no cabe, el botón. */}
+                <div className="min-w-[min(100%,5.5rem)] flex-1">
+                  <p className="font-mono text-xs text-texto [overflow-wrap:anywhere]">{o.aliasObservador}</p>
+                  <p className="text-xs text-tenue">
+                    {todoSale ? "" : `${compartir === "compartiendo" ? ETIQUETA_ENVIO[envioDe(o)] : "Todavía no se comparte"} · `}
+                    {restanteLegible(o.expiraEn, ahora)}
+                  </p>
+                  {repetidos.has(o.aliasObservador) ? (
+                    <p className="text-xs text-tenue">Aceptado {textoAceptado(o.otorgadoEn, ahora)}</p>
+                  ) : null}
+                </div>
+                <BotonConfirmar
+                  etiqueta="Dejar de compartir"
+                  nombre={
+                    repetidos.has(o.aliasObservador)
+                      ? `Dejar de compartir con ${o.aliasObservador}, aceptado ${textoAceptado(o.otorgadoEn, ahora)}`
+                      : undefined
+                  }
+                  pregunta={preguntaDeCorte(o.aliasObservador, envioDe(o))}
+                  etiquetaConfirmar="Sí, dejar"
+                  onConfirmar={() => {
+                    setAviso(null);
+                    tocadoEn.current = Date.now();
+                    revocarOtorgamiento(o.vinculoId);
+                    setCortados((previos) => [...previos.filter((c) => c.vinculoId !== o.vinculoId), o]);
+                  }}
+                  className={clasesDeBoton("peligro", "chico")}
+                />
+                {compartir === "compartiendo" && envioDe(o) === "sin_vinculo" ? (
+                  <p role="status" className="basis-full text-base leading-relaxed text-ambar">
+                    {textoVinculoInservible(nadieRecibe ? null : o.aliasObservador)}
+                  </p>
                 ) : null}
               </div>
-              <BotonConfirmar
-                etiqueta="Dejar de compartir"
-                nombre={
-                  repetidos.has(o.aliasObservador)
-                    ? `Dejar de compartir con ${o.aliasObservador}, aceptado ${textoAceptado(o.otorgadoEn, ahora)}`
-                    : undefined
-                }
-                pregunta={preguntaDeCorte(o.aliasObservador, envioDe(o))}
-                etiquetaConfirmar="Sí, dejar"
-                onConfirmar={() => {
-                  setAviso(null);
-                  tocadoEn.current = Date.now();
-                  revocarOtorgamiento(o.vinculoId);
-                  setCortados((previos) => [...previos.filter((c) => c.vinculoId !== o.vinculoId), o]);
-                }}
-                className={clasesDeBoton("peligro", "chico")}
-              />
-              {compartir === "compartiendo" && envioDe(o) === "sin_vinculo" ? (
-                <p role="status" className="basis-full text-base leading-relaxed text-ambar">
-                  {textoVinculoInservible(nadieRecibe ? null : o.aliasObservador)}
-                </p>
-              ) : null}
-            </div>
-          ))}
-        </Tarjeta>
-      ) : null}
+            ))}
+          </Tarjeta>
+        ) : null}
+      </div>
 
       {/* Aparte de los que funcionan: con dos nombres iguales no se puede cortar el que no era (V2-140). */}
       {vigentes.map((o) =>
