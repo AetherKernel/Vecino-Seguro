@@ -5176,6 +5176,55 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "Regla de seguridad del Círculo: confirmar que rechazar el código es lo que se quiere."
+    },
+    {
+      "id": "ADR-167",
+      "titulo": "El Mapa promete solo lo que muestra: fechas según el servidor, el tipo en cada tarjeta y brújula solo al girar",
+      "fecha": "2026-12-29",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "Faltaban tres puntos de la revisión del Mapa (mejoras 1, 9 y 15). Con el servidor, «30 días» y «Siempre» mostraban lo mismo, porque la API entrega como mucho los últimos 30 días. En un celular de 390×844 la primera tarjeta quedaba cortada por la barra, y ninguna decía el tipo de aviso en palabras. La brújula ocupaba sitio con el norte ya arriba.",
+      "opciones": [
+        {
+          "nombre": "Quitar «30 días» y dejar «Siempre»",
+          "descartada_porque": "«Siempre» promete avisos que el servidor no entrega."
+        },
+        {
+          "nombre": "Dejar las cuatro fechas",
+          "descartada_porque": "Dos opciones que muestran lo mismo hacen creer que hay avisos más viejos."
+        },
+        {
+          "nombre": "Que el servidor entregue todo el historial",
+          "descartada_porque": "Cambia el contrato, el peso de la lista y cuánto tiempo se muestra un aviso: es otra decisión."
+        },
+        {
+          "nombre": "Sumar el tipo a la tarjeta sin quitar nada",
+          "descartada_porque": "Con letra grande la tarjeta crece un renglón."
+        }
+      ],
+      "decision": "Con el servidor las fechas son «24 h», «7 días» y «30 días»; la última es la de entrada y va sin marca, porque no esconde nada. Sin servidor siguen las cuatro. En la tarjeta del Mapa va el tipo en una palabra en lugar de quién ve el aviso, que lo dice la cabecera; en «Tus avisos» de Cuenta no cambia. El filtro de sismos se llama «Sismos». La cabecera del Mapa lleva un solo renglón. La brújula sale solo con el mapa girado. Filtrar, cambiar de lista y «Ver más» duran 180 ms, con todas las filas a la vez, y el número se anuncia al lector de pantalla. En el mapa de respaldo, un vuelo de la pantalla ya no cuenta como movido por la persona: si los avisos llegan después, se encuadran.",
+      "consecuencias": [
+        "A 390×844 la primera tarjeta se ve entera sin deslizar; ninguna tarjeta crece.",
+        "El filtro «Sismos» (avisos de vecinos) y la lista «Sismos» (del IGP) comparten nombre a la vista; su nombre completo los distingue para el lector de pantalla.",
+        "Si cambia la ventana del servidor hay que cambiar el texto «30 días»: una prueba lo vigila.",
+        "El servidor manda 500 avisos como mucho: con más en 30 días, los más viejos no se ven."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: son textos y reglas de la pantalla; no cambian los datos ni la API.",
+      "criterios_rubrica": [
+        "ux",
+        "tecnica"
+      ],
+      "evidencia": [
+        "src/lib/mapa/filtros.ts",
+        "src/lib/mapa/filtros.test.ts",
+        "src/components/reportes/TarjetaReporte.tsx",
+        "src/components/mapa/ListaPorPartes.tsx",
+        "src/components/mapa/mapcn/mapa.tsx",
+        "src/lib/mapa/camara.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Confirmar que con el servidor se ofrezcan tres fechas, sin «Siempre», y que el filtro se llame «Sismos» igual que la lista del IGP."
     }
   ]
 }

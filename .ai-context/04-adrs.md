@@ -202,3 +202,6 @@ La lista de avisos solo viaja cuando cambió: versión por persona, consulta cor
 
 ## ADR-165
 Un permiso del Círculo que sirve no se reemplaza con otra clave (propuesta).
+
+## ADR-167
+El Mapa promete solo lo que muestra: con el servidor no hay «Siempre», la tarjeta dice el tipo y la brújula sale al girar (propuesta).

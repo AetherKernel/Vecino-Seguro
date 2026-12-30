@@ -14,7 +14,23 @@ export const RANGOS_FECHA = [
   { id: "todo", etiqueta: "Siempre", nombre: undefined, ms: null },
 ] as const;
 
+/** Las fechas que se ofrecen. El servidor entrega los últimos 30 días: ahí «Siempre» prometería lo que no hay (ADR-167). */
+export const rangosDeFecha = (conServidor: boolean): readonly RangoDeFecha[] =>
+  conServidor
+    ? RANGOS_FECHA.flatMap((r): RangoDeFecha[] =>
+        r.id === "30d" ? [] : r.id === "todo" ? [{ ...r, etiqueta: "30 días", nombre: "Últimos 30 días" }] : [r],
+      )
+    : RANGOS_FECHA;
+
 export type IdRango = (typeof RANGOS_FECHA)[number]["id"];
+
+export interface RangoDeFecha {
+  id: IdRango;
+  etiqueta: string;
+  nombre: string | undefined;
+  /** `null`: todo lo que se recibió. */
+  ms: number | null;
+}
 
 type Filtrable = Pick<Reporte, "categoria" | "creadoEn">;
 

@@ -2,13 +2,19 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { RANGOS_FECHA, type IdRango } from "@/lib/mapa/filtros";
+import { RANGOS_FECHA, rangosDeFecha, type IdRango } from "@/lib/mapa/filtros";
 import { FiltroFecha } from "./FiltroFecha";
 
 const leer = (ruta: string) => readFileSync(new URL(ruta, import.meta.url), "utf8");
-const dibujar = (rango: IdRango) =>
+const dibujar = (rango: IdRango, conServidor = false) =>
   renderToStaticMarkup(
-    createElement(FiltroFecha, { rango, onCambio: () => undefined, onAbrir: () => undefined, fila: (boton) => boton }),
+    createElement(FiltroFecha, {
+      rangos: rangosDeFecha(conServidor),
+      rango,
+      onCambio: () => undefined,
+      onAbrir: () => undefined,
+      fila: (boton) => boton,
+    }),
   );
 
 describe("los filtros del Mapa en una fila, con la fecha en un botón (ADR-154)", () => {
@@ -25,6 +31,11 @@ describe("los filtros del Mapa en una fila, con la fecha en un botón (ADR-154)"
   it("con una fecha elegida lleva la marca, porque hay avisos que no se ven; con «Siempre», no", () => {
     expect(dibujar("7d")).toContain("chip-marca");
     expect(dibujar("todo")).not.toContain("chip-marca");
+  });
+
+  it("con el servidor lo más amplio se llama «30 días» y, como no esconde nada, va sin marca (ADR-167)", () => {
+    expect(dibujar("todo", true)).toContain('aria-label="Desde cuándo: Últimos 30 días"');
+    expect(dibujar("todo", true)).not.toMatch(/Siempre|chip-marca/);
   });
 
   it("dos toques: elegir cierra y devuelve el foco al botón", () => {

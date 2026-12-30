@@ -3,6 +3,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { textoVerMas, topeConFila } from "@/lib/mapa/partes";
+import { textoDeCambio } from "@/lib/mapa/textos";
+import { TRANSICION_LISTA } from "@/lib/movimiento";
 import { ListaPorPartes } from "./ListaPorPartes";
 
 const pintar = (n: number) =>
@@ -20,6 +22,25 @@ describe("lista del mapa por partes (V2-056)", () => {
     const html = pintar(500);
     expect(html.match(/<li/g)).toHaveLength(10);
     expect(html).toContain("Ver 10 más (quedan 490)");
+  });
+
+  it("el cambio de la lista dura entre 120 y 200 ms, con todas las filas a la vez (ADR-167)", () => {
+    expect(TRANSICION_LISTA.duration).toBeGreaterThanOrEqual(0.12);
+    expect(TRANSICION_LISTA.duration).toBeLessThanOrEqual(0.2);
+    const f = leer("./ListaPorPartes.tsx");
+    expect(f).toContain('animationDuration: "var(--dur-lista)"');
+    expect(f).not.toMatch(/delay|retraso/i);
+    expect(leer("../movimiento/Relevo.tsx")).toContain("transition: TRANSICION_LISTA");
+  });
+
+  it("al lector de pantalla se le dice qué quedó, distinto en cada filtro aunque el número sea el mismo (ADR-167)", () => {
+    expect(textoDeCambio(60, { lista: "avisos" })).toBe("60 avisos");
+    expect(textoDeCambio(1, { lista: "avisos", tipo: "Actividad sospechosa" })).toBe("1 aviso, Actividad sospechosa");
+    expect(textoDeCambio(0, { lista: "avisos", tipo: "Sismo sentido", periodo: "Últimos 7 días" })).toBe(
+      "0 avisos, Sismo sentido, Últimos 7 días",
+    );
+    expect(textoDeCambio(1, { lista: "sismos", periodo: "Últimos 7 días" })).toBe("1 sismo del IGP");
+    expect(leer("./MapaReportes.tsx")).toMatch(/<p role="status" className="sr-only">\s*\{anuncio\}/);
   });
 
   it("si caben todos no hay botón", () => {

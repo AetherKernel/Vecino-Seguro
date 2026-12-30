@@ -10,7 +10,7 @@ export default function PaginaMapa() {
       encabezado={
         <Encabezado
           titulo="Mapa vecinal"
-          bajada="Lo que está pasando cerca, por categoría. Toca un aviso para ver su detalle."
+          bajada="Toca un aviso para verlo."
           accion={<IndicadorRed />}
         />
       }

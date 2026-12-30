@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**120 decisiones registradas · 68 esperan validacion humana**
+**121 decisiones registradas · 69 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -78,6 +78,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-159 | Con una ubicación imprecisa se dice el margen y no se afirma la distancia a una persona | José: revisar la frase que se lee antes de aceptar compartir («verá tu ubicación sin redondear, tan precisa como la dé tu teléfono»). La privacidad sigue diciendo «ubicación exacta»; no se tocó. |
 | ADR-162 | El canal dice por qué un código del Círculo ya no sirve y la app deja de insistir | Cambia la respuesta de la API: el servidor y la app deben desplegarse con este campo para que se note. |
 | ADR-165 | Un permiso del Círculo que sirve no se reemplaza con otra clave | Regla de seguridad del Círculo: confirmar que rechazar el código es lo que se quiere. |
+| ADR-167 | El Mapa promete solo lo que muestra: fechas según el servidor, el tipo en cada tarjeta y brújula solo al girar | Confirmar que con el servidor se ofrezcan tres fechas, sin «Siempre», y que el filtro se llame «Sismos» igual que la lista del IGP. |
 
 ## Indice
 
@@ -203,6 +204,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-163](#adr-163) | El aviso y todas sus confirmaciones se guardan en una sola escritura | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-164](#adr-164) | La lista de avisos solo viaja cuando cambió | IA | propuesta | alta | Implementacion tecnica |
 | [ADR-165](#adr-165) | Un permiso del Círculo que sirve no se reemplaza con otra clave | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
+| [ADR-167](#adr-167) | El Mapa promete solo lo que muestra: fechas según el servidor, el tipo en cada tarjeta y brújula solo al girar | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
 
 ---
 
@@ -4104,3 +4106,37 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/circulo-vinculos.ts`, `src/lib/circulo-vinculos.test.ts`
 
 > **Necesita decision humana:** Regla de seguridad del Círculo: confirmar que rechazar el código es lo que se quiere.
+
+---
+
+## ADR-167
+
+### El Mapa promete solo lo que muestra: fechas según el servidor, el tipo en cada tarjeta y brújula solo al girar
+
+`2026-12-29` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Faltaban tres puntos de la revisión del Mapa (mejoras 1, 9 y 15). Con el servidor, «30 días» y «Siempre» mostraban lo mismo, porque la API entrega como mucho los últimos 30 días. En un celular de 390×844 la primera tarjeta quedaba cortada por la barra, y ninguna decía el tipo de aviso en palabras. La brújula ocupaba sitio con el norte ya arriba.
+
+**Alternativas descartadas.**
+
+- *Quitar «30 días» y dejar «Siempre»* — «Siempre» promete avisos que el servidor no entrega.
+- *Dejar las cuatro fechas* — Dos opciones que muestran lo mismo hacen creer que hay avisos más viejos.
+- *Que el servidor entregue todo el historial* — Cambia el contrato, el peso de la lista y cuánto tiempo se muestra un aviso: es otra decisión.
+- *Sumar el tipo a la tarjeta sin quitar nada* — Con letra grande la tarjeta crece un renglón.
+
+**Decision.** Con el servidor las fechas son «24 h», «7 días» y «30 días»; la última es la de entrada y va sin marca, porque no esconde nada. Sin servidor siguen las cuatro. En la tarjeta del Mapa va el tipo en una palabra en lugar de quién ve el aviso, que lo dice la cabecera; en «Tus avisos» de Cuenta no cambia. El filtro de sismos se llama «Sismos». La cabecera del Mapa lleva un solo renglón. La brújula sale solo con el mapa girado. Filtrar, cambiar de lista y «Ver más» duran 180 ms, con todas las filas a la vez, y el número se anuncia al lector de pantalla. En el mapa de respaldo, un vuelo de la pantalla ya no cuenta como movido por la persona: si los avisos llegan después, se encuadran.
+
+**Consecuencias.**
+
+- A 390×844 la primera tarjeta se ve entera sin deslizar; ninguna tarjeta crece.
+- El filtro «Sismos» (avisos de vecinos) y la lista «Sismos» (del IGP) comparten nombre a la vista; su nombre completo los distingue para el lector de pantalla.
+- Si cambia la ventana del servidor hay que cambiar el texto «30 días»: una prueba lo vigila.
+- El servidor manda 500 avisos como mucho: con más en 30 días, los más viejos no se ven.
+
+**Costo de revertir.** Bajo: son textos y reglas de la pantalla; no cambian los datos ni la API.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/lib/mapa/filtros.ts`, `src/lib/mapa/filtros.test.ts`, `src/components/reportes/TarjetaReporte.tsx`, `src/components/mapa/ListaPorPartes.tsx`, `src/components/mapa/mapcn/mapa.tsx`, `src/lib/mapa/camara.ts`
+
+> **Necesita decision humana:** Confirmar que con el servidor se ofrezcan tres fechas, sin «Siempre», y que el filtro se llame «Sismos» igual que la lista del IGP.
