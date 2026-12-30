@@ -96,17 +96,17 @@ export async function pedir(
   return { status: respuesta.status, cabeceras: respuesta.headers, json, texto };
 }
 
-/** Nadie guarda su reporte hasta que `cuantos` esten a punto: asi todos revisaron los limites sin ver a los otros. */
+/** Nadie guarda su reporte hasta que `cuantos` esten a punto: asi compiten todos por el mismo turno. */
 export function esperarAQueLleguen(repos: readonly Repositorio[], cuantos: number): void {
   let faltan = cuantos;
   let abrir = () => {};
   const todos = new Promise<void>((listo) => (abrir = listo));
   for (const repo of repos) {
     const insertar = repo.insertarReporte.bind(repo);
-    repo.insertarReporte = async (nuevo, ahora, coinciden) => {
+    repo.insertarReporte = async (nuevo, ahora, politica) => {
       if (--faltan <= 0) abrir();
       await todos;
-      return insertar(nuevo, ahora, coinciden);
+      return insertar(nuevo, ahora, politica);
     };
   }
 }

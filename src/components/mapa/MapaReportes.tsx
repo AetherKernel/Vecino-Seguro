@@ -1000,8 +1000,13 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                       {rango !== "todo" ? ` · ${RANGOS.find((r) => r.id === rango)?.etiqueta}` : ""}
                       {desde && visibles.length > 1 ? ` · ${textoDeOrden(desde, ultimaConocida)}` : ""}
                     </h2>
-                    {/* Mirar el mapa no pide cuenta (ADR-043); entrar queda a un toque. */}
-                    <AccesoRapido />
+                    {/*
+                      Mirar el mapa no pide cuenta (ADR-043); entrar queda a un toque. En el celular va a la
+                      izquierda: a la derecha caía bajo el botón redondo de «Reportar» (V2-150).
+                    */}
+                    <div className="order-first lateral:order-none">
+                      <AccesoRapido />
+                    </div>
                   </div>
                   {reportes.some((r) => r.esSemilla) ? (
                     <p className="text-xs text-tenue">Incluye datos sembrados de demo</p>
