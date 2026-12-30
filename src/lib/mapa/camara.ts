@@ -48,6 +48,16 @@ export function yaSeVe({
 export const puedeVolar = (tamano: { x: number; y: number }, animar: boolean): boolean =>
   animar && Math.max(tamano.x, tamano.y) > 0;
 
+/**
+ * Si donde quedó el mapa de respaldo es a donde la pantalla lo mandó. Leaflet avisa igual de un vuelo suyo que de un
+ * gesto: sin esto, el primer vuelo contaba como movido por la persona y los avisos que llegaban después no se
+ * encuadraban. Al parar redondea al píxel y, sin animación, al nivel entero: de ahí los márgenes.
+ */
+export const llegoAlDestino = (
+  destino: { zoom: number },
+  ahora: { zoom: number; lejosPx: number },
+): boolean => Math.abs(ahora.zoom - destino.zoom) <= 0.5 && ahora.lejosPx <= 2;
+
 export interface Trayecto {
   /** `volar` (`flyTo`) centra primero y se acerca después; `deslizar` (`easeTo`) no toca el acercamiento. */
   modo: "volar" | "deslizar";

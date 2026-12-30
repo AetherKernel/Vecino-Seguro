@@ -35,4 +35,22 @@ describe("tarjeta de un reporte", () => {
   it("con texto muestra lo que escribio el vecino", () => {
     expect(html("Poste sin luz")).toContain("Poste sin luz</p>");
   });
+
+  it("en el Mapa dice el tipo en una palabra, sin repetirlo si ya es el título (ADR-167)", () => {
+    expect(html("Poste sin luz")).toContain(">Infraestructura</span>");
+    expect(html("Poste sin luz")).not.toContain("Guardado en tu teléfono");
+    expect(html("")).not.toContain(">Infraestructura</span>");
+  });
+
+  it("en «Tus avisos» dice quién lo ve", () => {
+    const propia = (oculto: boolean, simulado: boolean) => {
+      const base = reporte("Poste sin luz");
+      const r = { ...base, oculto, registro: { ...base.registro, simulado } };
+      return renderToStaticMarkup(createElement(TarjetaReporte, { reporte: r, conRegistro: true, onClick: () => {} }));
+    };
+    expect(propia(false, true)).toContain("Guardado en tu teléfono");
+    expect(propia(false, false)).toContain("Visible para vecinos");
+    // Uno en revisión ya no lo ven los vecinos (ADR-108).
+    expect(propia(true, false)).not.toContain("Visible para vecinos");
+  });
 });

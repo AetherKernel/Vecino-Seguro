@@ -22,7 +22,7 @@ import { bajoDemanda, type FalloDeCarga } from "@/components/ui/bajoDemanda";
 import { BotonReintento } from "@/components/ui/BotonReintento";
 import { Aviso } from "@/components/ui/primitivos";
 import { useSinConexion } from "@/components/ui/useSinConexion";
-import { CATEGORIAS } from "@/lib/categorias";
+import { CATEGORIAS, nombreCorto, obtenerCategoria } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import { estadoDeContacto, reporteMasCercano } from "@/lib/circulo";
 import { conexionLenta } from "@/lib/mapa/conexion";
@@ -36,7 +36,7 @@ import {
   type AreaLibre,
   type Encuadre,
 } from "@/lib/mapa/encuadre";
-import { conFiltro, filtrarAvisos, RANGOS_FECHA, type IdRango } from "@/lib/mapa/filtros";
+import { conFiltro, filtrarAvisos, rangosDeFecha, type IdRango } from "@/lib/mapa/filtros";
 import {
   comoAbreElMapa,
   guardarMemoriaMapa,
@@ -61,7 +61,7 @@ import { cargarMapLibre } from "@/lib/mapa/biblioteca";
 import { abiertoDesdeElMapa, idDeEnlace } from "@/lib/mapa/enlace";
 import { avisosDeEsquina, esquinaComun } from "@/lib/mapa/esquina";
 import { precalentarEstilo } from "@/lib/mapa/precarga";
-import { textoFalloMapa, textoSinAvisos } from "@/lib/mapa/textos";
+import { textoDeCambio, textoFalloMapa, textoSinAvisos } from "@/lib/mapa/textos";
 import { soportaWebGL2 } from "@/lib/mapa/webgl";
 import { DetalleEnPanel, HojaDetalle } from "@/components/reportes/HojaDetalleBajoDemanda";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
@@ -213,6 +213,7 @@ const FilaAviso = memo(function FilaAviso({
   );
 });
 
+const RANGOS = rangosDeFecha(CONFIG.modoRegistro === "api");
 /** Cuánto se acerca el mapa al aviso que se abre: donde los de su esquina ya no van en un grupo (`clusterMaxZoom`). */
 const ZOOM_AVISO = 17;
 /** Cuánto se queda el ratón en un punto antes de llevar la lista a su tarjeta: al cruzar el mapa no salta. */
@@ -375,6 +376,25 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     listaPrevia.current = queLista;
     cajaLista.current?.scrollTo(0, 0);
   }, [queLista]);
+
+  /** Lo que se le dice al lector de pantalla cuando la persona cambia la lista; lo que llega solo no interrumpe. */
+  const [anuncio, setAnuncio] = useState("");
+  const loElegido = `${filtro}-${lista}-${rango}`;
+  const elegidoPrevio = useRef(loElegido);
+  const cuantosHay = lista === "avisos" ? conteo(visibles.length) : sismos.cargando ? undefined : sismos.sismos.length;
+  useEffect(() => {
+    if (elegidoPrevio.current === loElegido) return;
+    elegidoPrevio.current = loElegido;
+    setAnuncio(
+      cuantosHay === undefined
+        ? ""
+        : textoDeCambio(cuantosHay, {
+            lista,
+            tipo: filtro ? obtenerCategoria(filtro).nombre : undefined,
+            periodo: rango === "todo" ? undefined : RANGOS.find((r) => r.id === rango)?.nombre,
+          }),
+    );
+  }, [cuantosHay, filtro, lista, loElegido, rango]);
 
   /** Cuántas filas se ven de cada lista. */
   const filas = useRef({ ...recordado.filas });
@@ -756,7 +776,6 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                   // Un vuelo o salto de la propia pantalla no cuenta como «la persona movió el mapa».
                   if (porUsuario !== false) setVista({ centro: c, zoom: z });
                   if (porUsuario === true) setEsquina(null);
-                  // Leaflet solo lo sabe al arrastrar; su cambio de zoom puede ser un vuelo propio.
                   if (porUsuario === true) pendiente.current = false;
                 },
                 onSeleccionar: abrirAviso,
@@ -798,6 +817,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           */}
           <div className="@container pointer-events-none absolute inset-0 z-[1100] flex flex-col has-aria-expanded:z-[1120]">
             <FiltroFecha
+              rangos={RANGOS}
               rango={rango}
               onCambio={setRango}
               onAbrir={() => setEsquina(null)}
@@ -813,7 +833,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                       { valor: "todo", texto: "Todo", cuenta: conteo(totales.todo) },
                       ...CATEGORIAS.filter((c) => conFiltro(c.id, totales, { elegido: filtro, listaLeida })).map((c) => ({
                         valor: c.id,
-                        texto: c.id === "sismo_sentido" ? "Sentido" : (c.nombre.split(" ")[0] ?? c.nombre),
+                        texto: c.id === "sismo_sentido" ? "Sismos" : nombreCorto(c),
                         cuenta: conteo(totales[c.id]),
                         nombre: c.id === "sismo_sentido" ? "Sismos sentidos por vecinos" : undefined,
                         categoria: { color: c.color, icono: c.icono },
@@ -927,15 +947,19 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
       <div inert={tapado} className="flex min-h-0 flex-col lg:col-start-2 lg:row-start-2 apaisado:col-start-2 apaisado:row-start-2">
         {falloBase ? avisoUbicacion : null}
 
+        <p role="status" className="sr-only">
+          {anuncio}
+        </p>
         <GrupoChips
           etiqueta="Qué lista ver"
           opciones={[
             { valor: "avisos", texto: "Avisos", cuenta: conteo(visibles.length) },
-            { valor: "sismos", texto: "Sismos", cuenta: sismos.sismos.length || undefined, nombre: "Sismos del IGP" },
+            { valor: "sismos", texto: "Sismos IGP", cuenta: sismos.sismos.length || undefined },
           ]}
           valor={lista}
           onCambio={setLista}
-          className="px-4 pt-3 lg:border-b lg:border-borde lg:pb-3 *:flex-1"
+          // Sin partir el texto: si no caben los dos en un renglón, se apilan.
+          className="px-4 pt-3 lg:border-b lg:border-borde lg:pb-3 *:min-w-min *:flex-1 *:whitespace-nowrap"
         />
 
         {/*
@@ -970,7 +994,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                       {conteo(visibles.length) === undefined
                         ? "Avisos"
                         : `${visibles.length} aviso${visibles.length === 1 ? "" : "s"}`}
-                      {rango !== "todo" ? ` · ${RANGOS_FECHA.find((r) => r.id === rango)?.etiqueta}` : ""}
+                      {rango !== "todo" ? ` · ${RANGOS.find((r) => r.id === rango)?.etiqueta}` : ""}
                       {desde && visibles.length > 1 ? ` · ${textoDeOrden(desde, ultimaConocida)}` : ""}
                     </h2>
                     {/* Mirar el mapa no pide cuenta (ADR-043); entrar queda a un toque. */}
@@ -1022,6 +1046,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                         onSenalar={setSenalado}
                         filas={recordado.filas.avisos}
                         onFilas={alCambiarFilas.avisos}
+                        onVerMas={(n) => setAnuncio(`Se ven ${n} de ${visibles.length} avisos`)}
                         dibujar={({ reporte, distancia }) => (
                           <FilaAviso
                             reporte={reporte}
@@ -1061,6 +1086,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                         porParte={SISMOS_POR_PARTE}
                         filas={recordado.filas.sismos}
                         onFilas={alCambiarFilas.sismos}
+                        onVerMas={(n) => setAnuncio(`Se ven ${n} de ${sismos.sismos.length} sismos`)}
                         dibujar={({ id, entrada }) => (
                           <TarjetaSismo
                             entrada={entrada}

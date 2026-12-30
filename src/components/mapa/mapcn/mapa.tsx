@@ -362,10 +362,24 @@ function Brujula({ onClick }: { onClick: () => void }) {
   );
 }
 
-/** Zoom y brújula. «Mi ubicación» lo pone la pantalla, porque el permiso lo gestiona el proveedor de ubicación. */
+/** Si la persona giró el mapa: con el norte arriba la brújula no hace falta (ADR-167). */
+function useGirado(mapa: MapLibreGL.Map | null): boolean {
+  const [girado, setGirado] = useState(false);
+  useEffect(() => {
+    if (!mapa) return;
+    const mirar = () => setGirado(Math.abs(mapa.getBearing()) > 0.5);
+    mirar();
+    mapa.on("rotate", mirar);
+    return () => void mapa.off("rotate", mirar);
+  }, [mapa]);
+  return girado;
+}
+
+/** Zoom y, con el mapa girado, brújula. «Mi ubicación» lo pone la pantalla, porque el permiso lo gestiona el proveedor de ubicación. */
 export function ControlesMapa({ className = "" }: { className?: string }) {
   const { mapa } = useMapa();
   const [reparto, setReparto] = useState<RepartoDeControles>("columna");
+  const girado = useGirado(mapa);
   /** El acercamiento al que va el botón: tocarlo otra vez a mitad de camino suma desde ahí, no desde donde va (V2-101). */
   const meta = useRef<Viaje | null>(null);
   const acercar = (niveles: 1 | -1) => {
@@ -455,13 +469,26 @@ export function ControlesMapa({ className = "" }: { className?: string }) {
           <Icono nombre="menos" className="h-5 w-5" />
         </BotonControl>
       </div>
-      <div
-        className={`overflow-hidden rounded-xl border border-tenue bg-superficie shadow-lg backdrop-blur ${
-          repartidos ? `absolute bottom-[calc(2.25rem+44px+8px)] z-10 ${className}` : ""
-        }`}
-      >
-        <Brujula onClick={() => mapa.resetNorthPitch({ duration: 250 }, { porUsuario: true })} />
-      </div>
+      {girado ? (
+        <div
+          className={`overflow-hidden rounded-xl border border-tenue bg-superficie shadow-lg backdrop-blur ${
+            repartidos
+              ? `absolute bottom-[calc(2.25rem+44px+8px)] z-10 ${className}`
+              : // En fila va delante: los controles crecen hacia la izquierda y el zoom no se corre bajo el dedo.
+                reparto === "columna"
+                ? ""
+                : "order-first"
+          }`}
+        >
+          <Brujula
+            onClick={() => {
+              // El botón se va al llegar al norte: el foco pasa al mapa.
+              mapa.getCanvas().focus({ preventScroll: true });
+              mapa.resetNorthPitch({ duration: 250 }, { porUsuario: true });
+            }}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

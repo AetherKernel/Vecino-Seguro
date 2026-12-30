@@ -14,7 +14,7 @@ import { useAlSalir } from "@/components/movimiento/useAlSalir";
 import { Boton } from "@/components/ui/Boton";
 import { useSinToqueRepetido } from "@/components/ui/useSinToqueRepetido";
 import { textoVerMas, topeConFila } from "@/lib/mapa/partes";
-import { RESORTE, retrasoEscalonado, TRANSICION, TRANSICION_SALIDA } from "@/lib/movimiento";
+import { TRANSICION_LISTA, TRANSICION_SALIDA } from "@/lib/movimiento";
 
 /** La fila donde pasó algo dentro de la lista. */
 const filaDe = (e: SyntheticEvent) => (e.target as Element).closest<HTMLElement>("[data-fila]")?.dataset.fila ?? null;
@@ -22,7 +22,7 @@ const filaDe = (e: SyntheticEvent) => (e.target as Element).closest<HTMLElement>
 /**
  * Una lista larga por partes (V2-056): primero unos pocos y «Ver más» para el resto. Con otro `reinicio`
  * (un filtro) vuelve a la primera parte sin volver a montarse: lo que se va se funde, lo que queda se corre
- * a su sitio y lo nuevo entra uno tras otro. Solo la primera parte se mueve así, haya las filas que haya.
+ * a su sitio y lo nuevo aparece, todo en 180 ms. Solo la primera parte se mueve así, haya las filas que haya.
  */
 export function ListaPorPartes<T extends { id: string }>({
   elementos,
@@ -33,6 +33,7 @@ export function ListaPorPartes<T extends { id: string }>({
   onSenalar,
   filas = 0,
   onFilas,
+  onVerMas,
 }: {
   elementos: readonly T[];
   porParte: number;
@@ -46,6 +47,8 @@ export function ListaPorPartes<T extends { id: string }>({
   filas?: number;
   /** Cuántas filas se están mostrando. */
   onFilas?: (cuantas: number) => void;
+  /** Se tocó «Ver más»: cuántas filas quedan a la vista. */
+  onVerMas?: (cuantas: number) => void;
 }) {
   const [parte, setParte] = useState({ reinicio, aLaVista, tope: Math.max(porParte, filas) });
   if (parte.reinicio !== reinicio || parte.aLaVista !== aLaVista) {
@@ -83,8 +86,8 @@ export function ListaPorPartes<T extends { id: string }>({
         onBlur={onSenalar && (() => onSenalar(null))}
       >
         <AnimatePresence initial={false} custom={reinicio}>
-          {elementos.slice(0, porParte).map((e, i) => (
-            <Fila key={e.id} id={e.id} orden={i} reinicio={reinicio}>
+          {elementos.slice(0, porParte).map((e) => (
+            <Fila key={e.id} id={e.id} reinicio={reinicio}>
               {dibujar(e)}
             </Fila>
           ))}
@@ -95,7 +98,7 @@ export function ListaPorPartes<T extends { id: string }>({
             data-fila={e.id}
             tabIndex={-1}
             className={`scroll-my-4 ${i >= tope - 2 * porParte ? "aparecer" : ""}`}
-            style={{ animationDelay: `${retrasoEscalonado(i % porParte)}s` }}
+            style={{ animationDuration: "var(--dur-lista)" }}
           >
             {dibujar(e)}
           </li>
@@ -108,6 +111,7 @@ export function ListaPorPartes<T extends { id: string }>({
           onClick={() => {
             porEnfocar.current = elementos[tope]?.id ?? null;
             setParte({ ...parte, tope: tope + porParte });
+            onVerMas?.(Math.min(tope + porParte, elementos.length));
           }}
         >
           {verMas}
@@ -120,13 +124,10 @@ export function ListaPorPartes<T extends { id: string }>({
 /** Una fila de la primera parte. Los avisos que llegan o se van solos no mueven lo que se está leyendo. */
 function Fila({
   id,
-  orden,
   reinicio,
   children,
 }: {
   id: string;
-  /** Su lugar: decide cuánto espera para entrar. */
-  orden: number;
   reinicio: string;
   children: ReactNode;
 }) {
@@ -142,9 +143,9 @@ function Fila({
       layoutDependency={reinicio}
       // Solo la opacidad: la lleva el navegador y no ocupa el hilo que está moviendo las demás.
       initial={useEntrada({ opacity: 0 })}
-      animate={{ opacity: 1, transition: { ...TRANSICION, delay: retrasoEscalonado(orden) } }}
+      animate={{ opacity: 1, transition: TRANSICION_LISTA }}
       exit={mueve && ahora !== reinicio ? { opacity: 0, transition: TRANSICION_SALIDA } : undefined}
-      transition={{ layout: RESORTE }}
+      transition={{ layout: TRANSICION_LISTA }}
       className="scroll-my-4"
     >
       {children}

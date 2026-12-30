@@ -3,7 +3,7 @@
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { AnimatePresence } from "motion/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import {
   Circle,
@@ -22,7 +22,7 @@ import { PuntoElegido, PuntoSenalado } from "@/components/movimiento/PuntoElegid
 import { obtenerCategoria } from "@/lib/categorias";
 import { posicionesParaMapa } from "@/lib/geo";
 import { sinAvisosALaVista } from "@/lib/mapa/a-la-vista";
-import { puedeVolar, yaSeVe, ZOOM_SE_VE } from "@/lib/mapa/camara";
+import { llegoAlDestino, puedeVolar, yaSeVe, ZOOM_SE_VE } from "@/lib/mapa/camara";
 import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
 import { opacidadDeLosDemas, RADIO_APROXIMADO_M } from "@/lib/mapa/elegido";
 import { claveDeEsquina } from "@/lib/mapa/esquina";
@@ -110,6 +110,11 @@ function AjustarTamano() {
   return null;
 }
 
+interface Destino {
+  centro: [number, number];
+  zoom: number;
+}
+
 /**
  * Avisa hacia arriba de donde dejo el usuario el mapa.
  *
@@ -117,22 +122,28 @@ function AjustarTamano() {
  * reporte o al cambiar de filtro, el encuadre volaba de vuelta al punto calculado y se
  * perdia lo que la persona estaba mirando.
  *
- * No hay bucle: tras un flyTo programatico esto guarda exactamente el mismo centro y
- * zoom al que se acaba de volar, asi que las dependencias del efecto de `Seguir` no
- * cambian y no se vuelve a volar.
+ * No hay bucle: un movimiento que pidio la pantalla (`destino`) no se guarda. Tampoco cuenta como
+ * movido por la persona, asi que si los avisos llegan despues, el mapa todavia se encuadra.
  */
-function Encuadre({ onMover }: Pick<PropsMapa, "onMover">) {
+function Encuadre({ onMover, destino }: Pick<PropsMapa, "onMover"> & { destino: RefObject<Destino | null> }) {
   const map = useMapEvents({
-    // Arrastrar solo lo hace la persona. `zoomend` también lo lanzan los vuelos: ahí no se afirma.
+    // Arrastrar solo lo hace la persona. `zoomend` también lo lanzan los vuelos: se mira si llegó a donde se lo mandó.
     dragend: () => {
+      destino.current = null;
       const c = map.getCenter();
       onMover({ lat: c.lat, lng: c.lng }, map.getZoom(), true);
     },
     zoomend: () => {
+      const meta = destino.current;
+      destino.current = null;
+      if (meta) {
+        const lejosPx = map.latLngToContainerPoint(meta.centro).distanceTo(map.getSize().divideBy(2));
+        if (llegoAlDestino(meta, { zoom: map.getZoom(), lejosPx })) return;
+      }
       // Oculto, nadie lo movió: si se guardara, el encuadre ya no se ajustaría al aparecer.
       if (map.getSize().x === 0) return;
       const c = map.getCenter();
-      onMover({ lat: c.lat, lng: c.lng }, map.getZoom());
+      onMover({ lat: c.lat, lng: c.lng }, map.getZoom(), true);
     },
   });
   return null;
@@ -154,6 +165,7 @@ function Seguir({
   seleccionado,
   filtros,
   siSeVe,
+  destino,
 }: {
   lat: number;
   lng: number;
@@ -162,6 +174,8 @@ function Seguir({
   animar: boolean;
   /** Con él, un aviso que ya se ve bien no mueve el mapa: se avisa dónde se quedó. */
   siSeVe: PropsMapa["onMover"] | null;
+  /** A dónde se mandó el mapa, para no confundir ese movimiento con uno de la persona. */
+  destino: RefObject<Destino | null>;
 } & Pick<PropsMapa, "seleccionado" | "filtros">) {
   const map = useMap();
   const previo = useRef<string | null>(null);
@@ -180,8 +194,9 @@ function Seguir({
         return;
       }
     }
+    destino.current = { centro: [lat, lng], zoom };
     map.flyTo([lat, lng], zoom, { duration: 0.6, animate: puedeVolar(map.getSize(), animar) });
-  }, [animar, filtros, intento, lat, lng, map, seleccionado, zoom]);
+  }, [animar, destino, filtros, intento, lat, lng, map, seleccionado, zoom]);
   return null;
 }
 
@@ -257,6 +272,7 @@ export default function MapaLeaflet({
   onVista,
 }: PropsMapa) {
   const mapa = useRef<L.Map>(null);
+  const destino = useRef<Destino | null>(null);
   const escritorio = useEscritorio();
   const marcadores = useMemo(() => {
     const posiciones = posicionesParaMapa(reportes);
@@ -295,7 +311,7 @@ export default function MapaLeaflet({
       <ZoomControl position="bottomright" zoomInTitle="Acercar el mapa" zoomOutTitle="Alejar el mapa" />
       <AjustarTamano />
       <VigilaVista posiciones={posiciones} filtros={filtros} onVista={onVista} />
-      <Encuadre onMover={onMover} />
+      <Encuadre onMover={onMover} destino={destino} />
       <Seguir
         lat={centro.lat}
         lng={centro.lng}
@@ -305,6 +321,7 @@ export default function MapaLeaflet({
         seleccionado={seleccionado}
         filtros={filtros}
         siSeVe={seleccionado !== null && escritorio ? onMover : null}
+        destino={destino}
       />
 
       {marcadores.map(({ reporte, icono, posicion }) => (
