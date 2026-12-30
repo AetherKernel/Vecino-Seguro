@@ -5200,12 +5200,16 @@
         {
           "nombre": "Sumar el tipo a la tarjeta sin quitar nada",
           "descartada_porque": "Con letra grande la tarjeta crece un renglón."
+        },
+        {
+          "nombre": "Llamar «Sismos» al filtro y a la lista del IGP",
+          "descartada_porque": "Son datos distintos, con números distintos bajo el mismo nombre."
         }
       ],
-      "decision": "Con el servidor las fechas son «24 h», «7 días» y «30 días»; la última es la de entrada y va sin marca, porque no esconde nada. Sin servidor siguen las cuatro. En la tarjeta del Mapa va el tipo en una palabra en lugar de quién ve el aviso, que lo dice la cabecera; en «Tus avisos» de Cuenta no cambia. El filtro de sismos se llama «Sismos». La cabecera del Mapa lleva un solo renglón. La brújula sale solo con el mapa girado. Filtrar, cambiar de lista y «Ver más» duran 180 ms, con todas las filas a la vez, y el número se anuncia al lector de pantalla. En el mapa de respaldo, un vuelo de la pantalla ya no cuenta como movido por la persona: si los avisos llegan después, se encuadran.",
+      "decision": "Con el servidor las fechas son «24 h», «7 días» y «30 días»; la última es la de entrada y va sin marca, porque no esconde nada. Sin servidor siguen las cuatro. En la tarjeta del Mapa va el tipo en una palabra en lugar de quién ve el aviso, que lo dice la cabecera; en «Tus avisos» de Cuenta no cambia. El filtro de sismos se llama «Sismos» y cuenta avisos de vecinos; la lista de abajo se llama «Sismos IGP». La cabecera del Mapa lleva un solo renglón. La brújula sale solo con el mapa girado. Filtrar, cambiar de lista y «Ver más» duran 180 ms, con todas las filas a la vez, y el número se anuncia al lector de pantalla. En el mapa de respaldo, un vuelo de la pantalla ya no cuenta como movido por la persona: si los avisos llegan después, se encuadran.",
       "consecuencias": [
         "A 390×844 la primera tarjeta se ve entera sin deslizar; ninguna tarjeta crece.",
-        "El filtro «Sismos» (avisos de vecinos) y la lista «Sismos» (del IGP) comparten nombre a la vista; su nombre completo los distingue para el lector de pantalla.",
+        "Con letra grande, «Avisos» y «Sismos IGP» se apilan si no caben en un renglón.",
         "Si cambia la ventana del servidor hay que cambiar el texto «30 días»: una prueba lo vigila.",
         "El servidor manda 500 avisos como mucho: con más en 30 días, los más viejos no se ven."
       ],
@@ -5224,7 +5228,7 @@
         "src/lib/mapa/camara.ts"
       ],
       "requiere_validacion_humana": true,
-      "nota_para_humano": "Confirmar que con el servidor se ofrezcan tres fechas, sin «Siempre», y que el filtro se llame «Sismos» igual que la lista del IGP."
+      "nota_para_humano": "Confirmar que con el servidor se ofrezcan tres fechas, sin «Siempre»."
     }
   ]
 }

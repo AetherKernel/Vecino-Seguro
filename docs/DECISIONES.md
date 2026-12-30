@@ -78,7 +78,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-159 | Con una ubicación imprecisa se dice el margen y no se afirma la distancia a una persona | José: revisar la frase que se lee antes de aceptar compartir («verá tu ubicación sin redondear, tan precisa como la dé tu teléfono»). La privacidad sigue diciendo «ubicación exacta»; no se tocó. |
 | ADR-162 | El canal dice por qué un código del Círculo ya no sirve y la app deja de insistir | Cambia la respuesta de la API: el servidor y la app deben desplegarse con este campo para que se note. |
 | ADR-165 | Un permiso del Círculo que sirve no se reemplaza con otra clave | Regla de seguridad del Círculo: confirmar que rechazar el código es lo que se quiere. |
-| ADR-167 | El Mapa promete solo lo que muestra: fechas según el servidor, el tipo en cada tarjeta y brújula solo al girar | Confirmar que con el servidor se ofrezcan tres fechas, sin «Siempre», y que el filtro se llame «Sismos» igual que la lista del IGP. |
+| ADR-167 | El Mapa promete solo lo que muestra: fechas según el servidor, el tipo en cada tarjeta y brújula solo al girar | Confirmar que con el servidor se ofrezcan tres fechas, sin «Siempre». |
 
 ## Indice
 
@@ -4123,13 +4123,14 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Dejar las cuatro fechas* — Dos opciones que muestran lo mismo hacen creer que hay avisos más viejos.
 - *Que el servidor entregue todo el historial* — Cambia el contrato, el peso de la lista y cuánto tiempo se muestra un aviso: es otra decisión.
 - *Sumar el tipo a la tarjeta sin quitar nada* — Con letra grande la tarjeta crece un renglón.
+- *Llamar «Sismos» al filtro y a la lista del IGP* — Son datos distintos, con números distintos bajo el mismo nombre.
 
-**Decision.** Con el servidor las fechas son «24 h», «7 días» y «30 días»; la última es la de entrada y va sin marca, porque no esconde nada. Sin servidor siguen las cuatro. En la tarjeta del Mapa va el tipo en una palabra en lugar de quién ve el aviso, que lo dice la cabecera; en «Tus avisos» de Cuenta no cambia. El filtro de sismos se llama «Sismos». La cabecera del Mapa lleva un solo renglón. La brújula sale solo con el mapa girado. Filtrar, cambiar de lista y «Ver más» duran 180 ms, con todas las filas a la vez, y el número se anuncia al lector de pantalla. En el mapa de respaldo, un vuelo de la pantalla ya no cuenta como movido por la persona: si los avisos llegan después, se encuadran.
+**Decision.** Con el servidor las fechas son «24 h», «7 días» y «30 días»; la última es la de entrada y va sin marca, porque no esconde nada. Sin servidor siguen las cuatro. En la tarjeta del Mapa va el tipo en una palabra en lugar de quién ve el aviso, que lo dice la cabecera; en «Tus avisos» de Cuenta no cambia. El filtro de sismos se llama «Sismos» y cuenta avisos de vecinos; la lista de abajo se llama «Sismos IGP». La cabecera del Mapa lleva un solo renglón. La brújula sale solo con el mapa girado. Filtrar, cambiar de lista y «Ver más» duran 180 ms, con todas las filas a la vez, y el número se anuncia al lector de pantalla. En el mapa de respaldo, un vuelo de la pantalla ya no cuenta como movido por la persona: si los avisos llegan después, se encuadran.
 
 **Consecuencias.**
 
 - A 390×844 la primera tarjeta se ve entera sin deslizar; ninguna tarjeta crece.
-- El filtro «Sismos» (avisos de vecinos) y la lista «Sismos» (del IGP) comparten nombre a la vista; su nombre completo los distingue para el lector de pantalla.
+- Con letra grande, «Avisos» y «Sismos IGP» se apilan si no caben en un renglón.
 - Si cambia la ventana del servidor hay que cambiar el texto «30 días»: una prueba lo vigila.
 - El servidor manda 500 avisos como mucho: con más en 30 días, los más viejos no se ven.
 
@@ -4139,4 +4140,4 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Evidencia en el codigo.** `src/lib/mapa/filtros.ts`, `src/lib/mapa/filtros.test.ts`, `src/components/reportes/TarjetaReporte.tsx`, `src/components/mapa/ListaPorPartes.tsx`, `src/components/mapa/mapcn/mapa.tsx`, `src/lib/mapa/camara.ts`
 
-> **Necesita decision humana:** Confirmar que con el servidor se ofrezcan tres fechas, sin «Siempre», y que el filtro se llame «Sismos» igual que la lista del IGP.
+> **Necesita decision humana:** Confirmar que con el servidor se ofrezcan tres fechas, sin «Siempre».

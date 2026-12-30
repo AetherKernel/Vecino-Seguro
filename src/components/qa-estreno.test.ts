@@ -324,6 +324,9 @@ describe("Cuarta vuelta de QA (V1-041 a V1-044)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
     expect(f).toContain('c.id === "sismo_sentido" ? "Sismos" : nombreCorto(c)');
     expect(f).toContain("Sismos sentidos por vecinos");
+    // La lista del IGP no se llama igual que el filtro, ni a la vista ni para el lector de pantalla (ADR-167).
+    expect(f).toContain('{ valor: "sismos", texto: "Sismos IGP", cuenta: sismos.sismos.length || undefined },');
+    expect(f).toMatch(/etiqueta="Qué lista ver"[\s\S]{0,500}\*:min-w-min \*:flex-1 \*:whitespace-nowrap"/);
   });
 });
 

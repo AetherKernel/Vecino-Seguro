@@ -954,11 +954,12 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           etiqueta="Qué lista ver"
           opciones={[
             { valor: "avisos", texto: "Avisos", cuenta: conteo(visibles.length) },
-            { valor: "sismos", texto: "Sismos", cuenta: sismos.sismos.length || undefined, nombre: "Sismos del IGP" },
+            { valor: "sismos", texto: "Sismos IGP", cuenta: sismos.sismos.length || undefined },
           ]}
           valor={lista}
           onCambio={setLista}
-          className="px-4 pt-3 lg:border-b lg:border-borde lg:pb-3 *:flex-1"
+          // Sin partir el texto: si no caben los dos en un renglón, se apilan.
+          className="px-4 pt-3 lg:border-b lg:border-borde lg:pb-3 *:min-w-min *:flex-1 *:whitespace-nowrap"
         />
 
         {/*
