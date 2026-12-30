@@ -202,3 +202,6 @@ La lista de avisos solo viaja cuando cambió: versión por persona, consulta cor
 
 ## ADR-165
 Un permiso del Círculo que sirve no se reemplaza con otra clave (propuesta).
+
+## ADR-166
+Los límites y las coincidencias entre avisos se deciden con el turno de escritura tomado (propuesta).
