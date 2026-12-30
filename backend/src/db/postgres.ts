@@ -12,6 +12,7 @@ import type {
   DatosDeAutor,
   FilaReporte,
   NuevoReporte,
+  ReportePrevio,
   Repositorio,
   ResultadoCorroboracionGuardada,
   ResultadoCuota,
@@ -153,6 +154,26 @@ async function leerReporte(db: Consultable, id: string): Promise<FilaReporte | n
   );
   const fila = rows[0];
   return fila ? aFilaReporte(fila) : null;
+}
+
+/** Solo lo que mira la politica: se lee con el candado tomado, y ahi cada milisegundo lo esperan todos. */
+async function leerPrevios(db: Consultable, desde: number): Promise<ReportePrevio[]> {
+  const { rows } = await db.query<
+    Pick<FilaSqlReporte, "id" | "categoria" | "lat_micro" | "lng_micro" | "zona_id" | "creado_en" | "autor_direccion" | "oculto">
+  >(
+    `SELECT id, categoria, lat_micro, lng_micro, zona_id, creado_en, autor_direccion, oculto
+     FROM reportes WHERE creado_en >= $1 ORDER BY creado_en, id`,
+    [desde],
+  );
+  return rows.map((fila) => ({
+    id: fila.id,
+    categoria: fila.categoria as IdCategoria,
+    coordenada: { lat: desdeMicrogrados(fila.lat_micro), lng: desdeMicrogrados(fila.lng_micro) },
+    zonaId: fila.zona_id,
+    creadoEn: Number(fila.creado_en),
+    autorDireccion: fila.autor_direccion,
+    oculto: fila.oculto,
+  }));
 }
 
 /** La ultima entrada del registro, a la que se engancha la siguiente. Exige tener ya el candado de la transaccion. */
@@ -399,20 +420,12 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
       return leerReporte(pool, id);
     },
 
-    async reportesDesde(desde) {
-      const { rows } = await pool.query<FilaSqlReporte>(
-        `SELECT ${COLUMNAS_REPORTE} ${DESDE_REPORTES}
-         WHERE r.creado_en >= $1 ORDER BY r.creado_en, r.id`,
-        [desde],
-      );
-      return rows.map(aFilaReporte);
-    },
-
-    async insertarReporte(nuevo: NuevoReporte, ahora, coinciden = []) {
+    async insertarReporte(nuevo: NuevoReporte, ahora, politica) {
       return transaccionConRegistro(async (db) => {
         // Con el candado tomado: nadie puede guardarlo ni borrarlo entre esta lectura y el INSERT.
         const publicado = await leerReporte(db, nuevo.id);
         if (publicado) throw new ReporteRepetido(publicado);
+        const coinciden = politica ? politica.decidir(await leerPrevios(db, politica.desde)) : [];
 
         const sal = generarSal();
         const compromiso = calcularCompromiso(sal, nuevo.contentHash);

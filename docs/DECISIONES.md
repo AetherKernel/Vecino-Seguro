@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**121 decisiones registradas · 69 esperan validacion humana**
+**122 decisiones registradas · 69 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -204,6 +204,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-163](#adr-163) | El aviso y todas sus confirmaciones se guardan en una sola escritura | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-164](#adr-164) | La lista de avisos solo viaja cuando cambió | IA | propuesta | alta | Implementacion tecnica |
 | [ADR-165](#adr-165) | Un permiso del Círculo que sirve no se reemplaza con otra clave | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
+| [ADR-166](#adr-166) | Los límites y las coincidencias se deciden con el turno de escritura tomado | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-167](#adr-167) | El Mapa promete solo lo que muestra: fechas según el servidor, el tipo en cada tarjeta y brújula solo al girar | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
 
 ---
@@ -4032,7 +4033,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Consecuencias.**
 
 - El aviso y sus confirmaciones se guardan todos o ninguno: antes, un corte a la mitad dejaba confirmaciones sueltas.
-- Dos vecinos que publican en el mismo instante pueden no confirmarse entre sí, igual que antes: cada uno revisa los avisos cercanos antes de tomar el turno.
+- Qué avisos coinciden se decide con el turno de escritura ya tomado (ADR-166).
 - Las confirmaciones siguen creciendo con el cuadrado de los avisos: 200 en una cuadra y en media hora son unas 40 000 filas. Se escriben rápido, pero ocupan espacio.
 - El botón «Yo también lo vi» no cambia: es una sola confirmación.
 
@@ -4106,6 +4107,37 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/circulo-vinculos.ts`, `src/lib/circulo-vinculos.test.ts`
 
 > **Necesita decision humana:** Regla de seguridad del Círculo: confirmar que rechazar el código es lo que se quiere.
+
+---
+
+## ADR-166
+
+### Los límites y las coincidencias se deciden con el turno de escritura tomado
+
+`2026-12-29` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Tras un sismo muchos vecinos publican lo mismo en el mismo instante. El servidor buscaba los avisos cercanos antes de esperar su turno para escribir, así que dos avisos simultáneos no se veían y no se confirmaban. El número de vecinos que lo confirmaron, lo que más sirve a quien mira, salía más bajo de lo real: en una ráfaga local de 50 avisos en 2 segundos de 2450 confirmaciones faltaban de 2 a 4 con la base desocupada y de 338 a 444 con la PC cargada, cuando la espera por el turno es larga.
+
+**Alternativas descartadas.**
+
+- *Leer antes y completar después con lo que entró mientras tanto* — La regla se aplicaría dos veces y por dos caminos. Leer una sola vez, con el turno tomado, es más simple y no tarda más.
+- *Escribir la regla en SQL, dentro del INSERT* — Serían dos versiones de la misma regla, la de la base y la de `src/lib/antisybil.ts`, que pueden terminar distintas.
+- *Repasar cada cierto tiempo y confirmar los que faltan* — Necesita un proceso aparte, y los números cambiarían minutos después de publicar.
+
+**Decision.** `insertarReporte` recibe la política como función. Con el turno tomado, lee los avisos de la última hora, solo con los campos que la política mira, y le pregunta si el aviso entra y con cuáles se confirma. La regla sigue únicamente en `src/lib/antisybil.ts`. Para compararlos, la hora es la del aviso más reciente ya guardado si es posterior a la del nuevo: lo que entró mientras esperaba cuenta como anterior.
+
+**Consecuencias.**
+
+- Todos los que publican lo mismo a la vez se confirman entre sí, una sola vez.
+- Los límites por cuenta y por zona cuentan todo lo que ya se guardó.
+- Un aviso rechazado por los límites también espera su turno; el cupo de publicar por minuto acota cuántas veces.
+- La lectura ocurre con el turno tomado: con 2000 avisos en una hora la base tarda cerca de 1 ms.
+
+**Costo de revertir.** Bajo: volver a leer antes de `insertarReporte`. No hay migración y lo guardado no cambia.
+
+**Sirve a.** Implementacion tecnica, Problema e impacto
+
+**Evidencia en el codigo.** `backend/src/app.ts`, `backend/src/puertos.ts`, `backend/src/db/postgres.ts`, `backend/src/db/postgres.test.ts`
 
 ---
 

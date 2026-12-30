@@ -13,6 +13,7 @@ import type {
   EstadoBuzon,
   FilaReporte,
   NuevoReporte,
+  PoliticaAlGuardar,
   ReporteInsertado,
   Repositorio,
   ResultadoCorroboracionGuardada,
@@ -111,20 +112,18 @@ export class RepositorioMemoria implements Repositorio {
     return g ? this.aFila(g) : null;
   }
 
-  async reportesDesde(desde: number): Promise<FilaReporte[]> {
-    return [...this.reportes.values()].filter((g) => g.fila.creadoEn >= desde).map((g) => this.aFila(g));
-  }
-
   async insertarReporte(
     nuevo: NuevoReporte,
     ahora: number,
-    coinciden: readonly string[] = [],
+    politica?: PoliticaAlGuardar,
   ): Promise<ReporteInsertado> {
     // Igual que el CHECK de la base (migracion 0006): nunca se guarda una coordenada sin redondear.
     if (!estaRedondeada(nuevo.coordenada)) throw new Error("check: la coordenada llego sin redondear (ADR-115)");
     // Sin `await` entre mirar y guardar: hace de candado.
     const publicado = this.reportes.get(nuevo.id);
     if (publicado) throw new ReporteRepetido(this.aFila(publicado));
+    const previos = [...this.reportes.values()].map((g) => g.fila).sort((a, b) => a.creadoEn - b.creadoEn);
+    const coinciden = politica?.decidir(previos.filter((f) => f.creadoEn >= politica.desde)) ?? [];
     const sal = randomBytes(16).toString("hex");
     const reciboRegistro = this.encadenar("reporte", sha256(`${sal}|${nuevo.contentHash}`), ahora);
     const guardado: Guardado = { fila: { ...nuevo, corroboradores: [], oculto: false }, sal, reciboRegistro };

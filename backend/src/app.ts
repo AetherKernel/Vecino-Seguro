@@ -28,7 +28,6 @@ import {
   evaluarCorroboracion,
   evaluarReporte,
   LIMITES_ANTISYBIL,
-  type ReporteEvaluable,
 } from "../../src/lib/antisybil";
 import { bytesAHex, desdeBase64url } from "../../src/lib/codificacion";
 import { truncarCoordenada, zonaIdDe } from "../../src/lib/geo";
@@ -63,6 +62,7 @@ import {
   type FilaReporte,
   type NuevoReporte,
   type ReporteInsertado,
+  type ReportePrevio,
   type Repositorio,
   type SobreGuardado,
 } from "./puertos";
@@ -112,14 +112,6 @@ const VENTANA_POLITICA_MS = Math.max(
 
 const LISTADO_POR_DEFECTO = 200;
 const REGISTRO_POR_DEFECTO = 100;
-
-const aEvaluable = (f: FilaReporte): ReporteEvaluable => ({
-  autorDireccion: f.autorDireccion,
-  zonaId: f.zonaId,
-  categoria: f.categoria,
-  coordenada: f.coordenada,
-  creadoEn: f.creadoEn,
-});
 
 const logPorDefecto = (registro: RegistroLog) => {
   process.stdout.write(`${JSON.stringify(registro)}\n`);
@@ -412,25 +404,6 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     const t = ahora();
     const coordenada = truncarCoordenada(solicitud.coordenada);
     const zonaId = zonaIdDe(coordenada);
-    const previos = await repo.reportesDesde(t - VENTANA_POLITICA_MS);
-
-    // Es un reintento: el aviso se guardo y la respuesta no llego (ADR-157). No es un aviso nuevo, no hay que limitarlo.
-    const publicado = previos.find((p) => p.id === id);
-    if (publicado) return c.json(yaPublicado(publicado, sesion), 200);
-
-    const evaluacion = evaluarReporte({
-      autorDireccion: sesion.direccion,
-      zonaId,
-      categoria: solicitud.categoria,
-      coordenada,
-      ahora: t,
-      reportesPrevios: previos.map(aEvaluable),
-    });
-    if (!evaluacion.permitido) {
-      throw new ErrorHttp(evaluacion.codigo as "limite_horario", evaluacion.mensaje, {
-        proximoPermitidoEn: evaluacion.proximoPermitidoEn,
-      });
-    }
 
     const contentHash = await calcularContentHash({
       cid: solicitud.evidencia?.cid ?? null,
@@ -454,34 +427,39 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
       evidenciaCid: solicitud.evidencia?.cid ?? null,
       evidenciaBytes: solicitud.evidencia?.bytes ?? null,
     };
-    // Corroboracion automatica (ADR-014): coincidir en el espacio y el minuto con otros
-    // vecinos es la senal de presencia. Es mutua, como en la politica: el reporte nuevo
-    // confirma a los previos cercanos (su autor es el corroborador) y esos autores
-    // confirman al nuevo. Se guarda junto con el aviso, en una sola escritura (ADR-163).
-    // Un aviso en revision ni se confirma ni confirma (pero si cuenta para los limites).
-    const coinciden = previos.filter(
-      (previo) =>
-        !previo.oculto &&
-        buscarCorroboraciones({
-          autorDireccion: sesion.direccion,
-          zonaId,
-          categoria: solicitud.categoria,
-          coordenada,
-          ahora: t,
-          reportesPrevios: [aEvaluable(previo)],
-        }).length > 0,
-    );
+
+    /** Los limites y las coincidencias, vistos cuando ya nadie mas puede publicar (ADR-166). */
+    const decidir = (previos: readonly ReportePrevio[]): string[] => {
+      const entrada = {
+        autorDireccion: sesion.direccion,
+        zonaId,
+        categoria: solicitud.categoria,
+        coordenada,
+        // Lo que se guardo mientras este esperaba su turno, o con el reloj de otra instancia, no es del futuro.
+        ahora: previos.reduce((max, p) => Math.max(max, p.creadoEn), t),
+      };
+      const evaluacion = evaluarReporte({ ...entrada, reportesPrevios: previos });
+      if (!evaluacion.permitido) {
+        throw new ErrorHttp(evaluacion.codigo as "limite_horario", evaluacion.mensaje, {
+          proximoPermitidoEn: evaluacion.proximoPermitidoEn,
+        });
+      }
+      // Corroboracion automatica (ADR-014): coincidir en el espacio y el minuto con otros
+      // vecinos es la senal de presencia. Es mutua, como en la politica: el reporte nuevo
+      // confirma a los previos cercanos (su autor es el corroborador) y esos autores
+      // confirman al nuevo. Se guarda junto con el aviso, en una sola escritura (ADR-163).
+      // Un aviso en revision ni se confirma ni confirma (pero si cuenta para los limites).
+      return previos
+        .filter((p) => !p.oculto && buscarCorroboraciones({ ...entrada, reportesPrevios: [p] }).length > 0)
+        .map((p) => p.id);
+    };
 
     let nuevo: ReporteInsertado;
     try {
-      nuevo = await repo.insertarReporte(
-        aGuardar,
-        t,
-        coinciden.map((previo) => previo.id),
-      );
+      nuevo = await repo.insertarReporte(aGuardar, t, { desde: t - VENTANA_POLITICA_MS, decidir });
     } catch (error) {
       if (!(error instanceof ReporteRepetido)) throw error;
-      // El mismo envio llego dos veces a la vez y el otro entro primero.
+      // Es un reintento: el aviso ya se guardo (ADR-157). No es un aviso nuevo, no hay que limitarlo.
       return c.json(yaPublicado(error.publicado, sesion), 200);
     }
 
