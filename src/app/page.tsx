@@ -53,9 +53,10 @@ const COMO_FUNCIONA = [
 
 export default function PaginaInicio() {
   return (
-    <div className="space-y-6 pb-2 lg:relative lg:left-1/2 lg:w-[min(60rem,calc(100vw_-_17rem))] lg:-translate-x-1/2">
+    <div className="space-y-[20px] pb-2 lg:relative lg:left-1/2 lg:w-[min(60rem,calc(100vw_-_17rem))] lg:-translate-x-1/2">
       <PrecargaMapa />
-      <header className="relleno-lados pt-5">
+      {/* Arriba de los números el aire va en px: con letra grande crece el texto, no los huecos (V2-150). */}
+      <header className="relleno-lados pt-[12px]">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 lateral:justify-end">
           {/* Con `lateral` la marca ya está en la barra lateral. */}
           <div className="flex items-center gap-3.5 lateral:hidden">
@@ -71,8 +72,8 @@ export default function PaginaInicio() {
         <AvisosDeAntesEnInicio />
       </section>
 
-      <div className="space-y-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-6 lg:space-y-0">
-        <div className="space-y-6">
+      <div className="space-y-[20px] lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-6 lg:space-y-0">
+        <div className="space-y-[16px]">
           <section className="relleno-lados">
             <h1 className="text-3xl font-semibold leading-tight tracking-tight text-texto">
               Tu cuadra, más atenta. Sin dar tu nombre.
@@ -81,7 +82,7 @@ export default function PaginaInicio() {
               La alarma del IGP (ADR-042) llega después que la pantalla: ocupa el lugar de la
               presentación, que ya tiene su alto reservado, y así no mueve «Reportar» (ADR-141).
             */}
-            <div className="group/alarma mt-3 grid *:col-start-1 *:row-start-1">
+            <div className="group/alarma mt-[12px] mb-[20px] grid *:col-start-1 *:row-start-1">
               <p className="text-base leading-relaxed text-suave group-has-[[data-alarma]]/alarma:invisible">
                 {CONFIG.haySismos
                   ? "Mira los sismos del IGP, encuentra hospitales cerca y cuida a tu familia."
@@ -95,48 +96,52 @@ export default function PaginaInicio() {
               ) : null}
             </div>
 
-            <BotonEnlace
-              href="/reportar"
-              tamano="grande"
-              className="mt-5"
-            >
+            <BotonEnlace href="/reportar" tamano="grande">
               <Icono nombre="reportar" className="h-5 w-5" />
               Reportar un aviso
             </BotonEnlace>
-            <p className="mt-2 text-center text-base text-tenue">
+            <p className="mt-[8px] text-center text-base text-tenue">
               Tres toques. Tu nombre no se muestra.
             </p>
 
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <Link
-                href="/mapa"
-                className="toque flex flex-col items-center justify-center gap-1 rounded-xl border border-borde bg-superficie px-2 py-3 text-center transition motion-safe:active:scale-[0.98]"
-              >
-                <span className="flex items-center gap-1.5 text-sm font-semibold text-texto">
-                  <Icono nombre="mapa" className="h-4 w-4" />
-                  Ver el mapa
-                </span>
-                <span className="text-xs text-tenue">
-                  {CONFIG.haySismos ? "Avisos y sismos cerca" : "Avisos cerca"}
-                </span>
-              </Link>
-              <Link
-                href="/circulo"
-                className="toque flex flex-col items-center justify-center gap-1 rounded-xl border border-borde bg-superficie px-2 py-3 text-center transition motion-safe:active:scale-[0.98]"
-              >
-                <span className="flex flex-wrap items-center justify-center gap-x-1.5 text-sm font-semibold text-texto">
-                  <Icono nombre="circulo" className="h-4 w-4" />
-                  {/* El texto baja debajo del icono solo si su palabra más larga no cabe al lado (V2-078). */}
-                  <span className="grow basis-[min-content]">Mi familia</span>
-                </span>
-                <span className="text-xs text-tenue">Vean dónde está cada quien</span>
-              </Link>
-            </div>
           </section>
 
-          <section className="space-y-2 relleno-lados">
+          {/*
+            Los tres números van antes que los accesos: en un celular bajo quedaban detrás del botón redondo
+            de «Reportar», y tocar uno abría Reportar en vez de llamar (V2-150).
+          */}
+          <section className="space-y-[8px] relleno-lados">
             <TituloSeccion>Si necesitas ayuda ahora, llama</TituloSeccion>
             <LlamarEmergencia />
+          </section>
+
+          <div className="grid grid-cols-2 gap-2 relleno-lados">
+            <Link
+              href="/mapa"
+              className="toque flex flex-col items-center justify-center gap-1 rounded-xl border border-borde bg-superficie px-2 py-3 text-center transition motion-safe:active:scale-[0.98]"
+            >
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-texto">
+                <Icono nombre="mapa" className="h-4 w-4" />
+                Ver el mapa
+              </span>
+              <span className="text-xs text-tenue">
+                {CONFIG.haySismos ? "Avisos y sismos cerca" : "Avisos cerca"}
+              </span>
+            </Link>
+            <Link
+              href="/circulo"
+              className="toque flex flex-col items-center justify-center gap-1 rounded-xl border border-borde bg-superficie px-2 py-3 text-center transition motion-safe:active:scale-[0.98]"
+            >
+              <span className="flex flex-wrap items-center justify-center gap-x-1.5 text-sm font-semibold text-texto">
+                <Icono nombre="circulo" className="h-4 w-4" />
+                {/* El texto baja debajo del icono solo si su palabra más larga no cabe al lado (V2-078). */}
+                <span className="grow basis-[min-content]">Mi familia</span>
+              </span>
+              <span className="text-xs text-tenue">Vean dónde está cada quien</span>
+            </Link>
+          </div>
+
+          <section className="space-y-2 relleno-lados">
             <p className="text-base font-semibold leading-relaxed text-texto">{AVISO_COMPLEMENTA}</p>
             <p className="text-base leading-relaxed text-suave">
               Esta app todavía no avisa a la policía ni al serenazgo por ti. Si es urgente, llama
