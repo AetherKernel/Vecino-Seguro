@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CABECERA_ENVIO, MODERACION_API, MOTIVOS_DENUNCIA, VERSION_TERMINOS } from "../../../src/lib/api/contrato";
 import { crearApp } from "../app";
 import { CONFIG_BASE, esperarAQueLleguen, pedir, reporteValido, type Montaje } from "../pruebas/ayudas";
-import type { NuevoReporte, Repositorio } from "../puertos";
+import type { NuevoReporte, PoliticaAlGuardar, ReportePrevio, Repositorio } from "../puertos";
 import { sembrarDemo } from "./demo";
 import { crearRepositorioPostgres } from "./postgres";
 import { URL_PRUEBAS, crearEsquemaDePrueba, type EsquemaDePrueba } from "./pruebas-bd";
@@ -18,6 +18,9 @@ const CARO = `0x${"c3".repeat(20)}`;
 function hashDe(n: number): string {
   return `0x${n.toString(16).padStart(64, "0")}`;
 }
+
+/** Como si la politica hubiera elegido esos avisos. */
+const confirmando = (...ids: string[]): PoliticaAlGuardar => ({ desde: 0, decidir: () => ids });
 
 function reporte(id: string, extra: Partial<NuevoReporte> = {}): NuevoReporte {
   return {
@@ -186,7 +189,7 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
       expect((await repo.obtenerReporte("sur"))?.coordenada).toEqual({ lat: -12.121, lng: -77.03 });
     });
 
-    it("listarReportes: mas nuevos primero, con desde y limite; reportesDesde: cronologico", async () => {
+    it("listarReportes: mas nuevos primero, con desde y limite; la politica: cronologico", async () => {
       await repo.insertarReporte(reporte("a", { creadoEn: T0 }), T0);
       await repo.insertarReporte(reporte("b", { creadoEn: T0 + MIN }), T0 + MIN);
       await repo.insertarReporte(reporte("c", { creadoEn: T0 + 2 * MIN }), T0 + 2 * MIN);
@@ -194,8 +197,14 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
       expect((await repo.listarReportes({ desde: 0, limite: 10 })).map((r) => r.id)).toEqual(["c", "b", "a"]);
       expect((await repo.listarReportes({ desde: 0, limite: 2 })).map((r) => r.id)).toEqual(["c", "b"]);
       expect((await repo.listarReportes({ desde: T0 + MIN, limite: 10 })).map((r) => r.id)).toEqual(["c", "b"]);
-      expect((await repo.reportesDesde(T0 + MIN)).map((r) => r.id)).toEqual(["b", "c"]);
-      expect(await repo.reportesDesde(T0 + 10 * MIN)).toEqual([]);
+      const previos = async (desde: number) => {
+        let vistos: readonly ReportePrevio[] = [];
+        const decidir = (p: readonly ReportePrevio[]) => ((vistos = p), []);
+        await repo.insertarReporte(reporte(`x${desde}`, { creadoEn: 0 }), T0 + 20 * MIN, { desde, decidir });
+        return vistos;
+      };
+      expect((await previos(T0 + MIN)).map((r) => r.id)).toEqual(["b", "c"]);
+      expect(await previos(T0 + 10 * MIN)).toEqual([]);
     });
 
     it("listarRegistro: desde es inclusivo y respeta el limite", async () => {
@@ -252,7 +261,7 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
       for (let i = 1; i <= 60; i++) await repo.insertarReporte(reporte(`p${i}`, { autorDireccion: vecino(i) }), T0 + i);
       const ids = Array.from({ length: 60 }, (_, i) => `p${i + 1}`);
 
-      const nuevo = await repo.insertarReporte(reporte("nuevo"), T0 + MIN, ids);
+      const nuevo = await repo.insertarReporte(reporte("nuevo"), T0 + MIN, confirmando(...ids));
 
       expect(nuevo.corroboro).toEqual(ids);
       expect(nuevo.corroboradores).toEqual(ids.map((_, i) => vecino(i + 1)));
@@ -263,7 +272,7 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
 
     it("cada compromiso se puede comprobar con la sal de su fila", async () => {
       const previo = await repo.insertarReporte(reporte("previo", { autorDireccion: BETO }), T0);
-      const nuevo = await repo.insertarReporte(reporte("nuevo"), T0 + MIN, ["previo"]);
+      const nuevo = await repo.insertarReporte(reporte("nuevo"), T0 + MIN, confirmando("previo"));
       const { rows } = await esquema.consultar(
         "SELECT c.reporte_id, c.corroborador, c.sal, h.compromiso FROM corroboraciones c JOIN registro_hashes h USING (secuencia)",
       );
@@ -281,7 +290,7 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
       await esquema.consultar("UPDATE reportes SET oculto = true WHERE id = 'oculto'");
       await repo.agregarCorroboracion("beto1", ANA, T0 + 3);
 
-      const nuevo = await repo.insertarReporte(reporte("nuevo"), T0 + MIN, ["beto1", "beto2", "oculto", "borrado", "beto2"]);
+      const nuevo = await repo.insertarReporte(reporte("nuevo"), T0 + MIN, confirmando("beto1", "beto2", "oculto", "borrado", "beto2"));
 
       expect(nuevo.corroboro).toEqual(["beto2"]);
       expect(nuevo.corroboradores).toEqual([BETO]);
@@ -299,7 +308,7 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
       };
       await unaPorUna("a1", ANA, [], T0);
       await unaPorUna("b1", BETO, [["a1", ANA]], T0 + 1);
-      const junto = await repo.insertarReporte(reporte("c1", { autorDireccion: CARO }), T0 + 2, ["a1", "b1"]);
+      const junto = await repo.insertarReporte(reporte("c1", { autorDireccion: CARO }), T0 + 2, confirmando("a1", "b1"));
       await unaPorUna("d1", vecino(4), [["c1", CARO]], T0 + 3);
 
       expect(junto.corroboradores).toEqual([ANA, BETO]);
@@ -307,28 +316,56 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
       expect((await verificarRegistro()).length).toBe(1 + 3 + 5 + 3);
     });
 
-    it("dos vecinos publican a la vez en la misma cuadra: entran los dos y el siguiente confirma a ambos", async () => {
-      const otra = abrir(2);
-      const montada = (r: Repositorio) =>
-        ({ app: crearApp({ repo: r, ahora: () => T0, config: CONFIG_BASE, log: () => {} }) }) as Montaje;
-      const publicar = (r: Repositorio, como: string) =>
-        pedir(montada(r), "POST", "/api/reportes", { como, cuerpo: reporteValido() });
-      for (const como of ["ana", "beto", "caro"]) {
-        await pedir(montada(repo), "PUT", "/api/consentimiento", {
-          como,
-          cuerpo: { versionTerminos: VERSION_TERMINOS, notificaciones: false, correoNovedades: false },
-        });
-      }
-      esperarAQueLleguen([repo, otra], 2);
+    describe("publicaciones a la vez, cada una por su instancia (ADR-166)", () => {
+      /** Todas revisadas y a punto de guardar antes de que entre la primera, con relojes que no coinciden. */
+      const publicarALaVez = async (envios: Array<{ como: string; extra?: Record<string, unknown>; reloj?: number }>) => {
+        const instancias = [repo, abrir(5)];
+        const montada = (r: Repositorio, reloj: number) =>
+          ({ app: crearApp({ repo: r, ahora: () => T0 + reloj, config: CONFIG_BASE, log: () => {} }) }) as Montaje;
+        for (const como of new Set(envios.map((e) => e.como))) {
+          await pedir(montada(repo, 0), "PUT", "/api/consentimiento", {
+            como,
+            cuerpo: { versionTerminos: VERSION_TERMINOS, notificaciones: false, correoNovedades: false },
+          });
+        }
+        esperarAQueLleguen(instancias, envios.length);
+        return Promise.all(
+          envios.map(({ como, extra, reloj = 0 }, i) =>
+            pedir(montada(instancias[i % 2] as Repositorio, reloj), "POST", "/api/reportes", {
+              como,
+              cuerpo: reporteValido(extra),
+              ip: `10.0.0.${i}`,
+            }),
+          ),
+        );
+      };
 
-      const juntos = await Promise.all([publicar(repo, "ana"), publicar(otra, "beto")]);
-      const tercero = await publicar(repo, "caro");
+      it.each([2, 20])("%i vecinos en la misma cuadra: todos se confirman entre si, una sola vez", async (cuantos) => {
+        const envios = Array.from({ length: cuantos }, (_, i) => ({ como: `vecino${i}`, reloj: (i * 7) % 40 }));
+        const respuestas = await publicarALaVez(envios);
 
-      expect(juntos.map((r) => r.status)).toEqual([201, 201]);
-      expect(tercero.status).toBe(201);
-      const ids = juntos.map((r) => (r.json.reporte as { id: string }).id);
-      expect([...(tercero.json.corroboro as string[])].sort()).toEqual([...ids].sort());
-      expect((await verificarRegistro()).length).toBe(3 + 4);
+        expect(respuestas.map((r) => r.status)).toEqual(envios.map(() => 201));
+        const guardados = await repo.listarReportes({ desde: 0, limite: 500 });
+        const autores = guardados.map((r) => r.autorDireccion).sort();
+        for (const r of guardados) {
+          expect([...r.corroboradores].sort()).toEqual(autores.filter((a) => a !== r.autorDireccion));
+        }
+        expect((await verificarRegistro()).length).toBe(cuantos + cuantos * (cuantos - 1));
+      });
+
+      it("los limites por cuenta cuentan todo lo que ya se guardo", async () => {
+        const zonas = [0, 1, 2, 3, 4].map((i) => ({ coordenada: { lat: -12.05 - i * 0.03, lng: -77.05 } }));
+        const respuestas = await publicarALaVez([
+          ...zonas.map((extra, i) => ({ como: "ana", extra, reloj: 10 - i })),
+          ...[0, 1, 2].map((i) => ({ como: "beto", reloj: i })),
+        ]);
+
+        const codigos = (de: number, a: number) => respuestas.slice(de, a).map((r) => r.json.codigo ?? "ok").sort();
+        expect(codigos(0, 5)).toEqual(["limite_horario", "limite_horario", "ok", "ok", "ok"]);
+        expect(codigos(5, 8)).toEqual(["ok", "zona_en_espera", "zona_en_espera"]);
+        expect(await repo.listarReportes({ desde: 0, limite: 500 })).toHaveLength(4);
+        await verificarRegistro();
+      });
     });
 
     it("muchos a la vez desde dos instancias no se estorban ni rompen la cadena", async () => {
@@ -336,7 +373,7 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
       await repo.insertarReporte(reporte("base", { autorDireccion: BETO }), T0);
       await Promise.all(
         Array.from({ length: 30 }, (_, i) =>
-          (i % 2 ? repo : otra).insertarReporte(reporte(`n${i}`, { autorDireccion: vecino(i + 1) }), T0 + i, ["base"]),
+          (i % 2 ? repo : otra).insertarReporte(reporte(`n${i}`, { autorDireccion: vecino(i + 1) }), T0 + i, confirmando("base")),
         ),
       );
       expect((await repo.obtenerReporte("base"))?.corroboradores).toHaveLength(30);
@@ -677,7 +714,7 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
 
       // El repositorio no filtra: la capa HTTP decide quien ve un reporte oculto (y anti-Sybil lo sigue contando).
       expect((await repo.listarReportes({ desde: 0, limite: 10 })).map((r) => [r.id, r.oculto])).toEqual([["r1", true]]);
-      expect((await repo.reportesDesde(0))[0]?.oculto).toBe(true);
+      expect((await repo.listarReportes({ desde: 0, limite: 1 }))[0]?.oculto).toBe(true);
     });
 
     it("repetida, propia o de un reporte inexistente no cuenta", async () => {
@@ -839,7 +876,7 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
 
       expect(respuestas.map((r) => r.status).sort()).toEqual([...Array<number>(CUANTOS).fill(200), 201]);
       expect(new Set(respuestas.map((r) => (r.json.reporte as { id: string }).id)).size).toBe(1);
-      expect(await repo.reportesDesde(0)).toHaveLength(1);
+      expect(await repo.listarReportes({ desde: 0, limite: 500 })).toHaveLength(1);
       expect((await verificarRegistro()).map((e) => e.tipo)).toEqual(["reporte"]);
     });
   });
@@ -853,7 +890,7 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
       const entradas = await verificarRegistro();
       expect(entradas.length).toBe(resumen.reportes + resumen.corroboraciones);
 
-      const reportes = await repo.reportesDesde(0);
+      const reportes = await repo.listarReportes({ desde: 0, limite: 500 });
       expect(reportes.length).toBe(12);
       for (const r of reportes) {
         expect(r.id).toMatch(/^demo-/);

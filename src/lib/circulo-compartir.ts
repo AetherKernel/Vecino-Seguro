@@ -1,6 +1,6 @@
 import type { Plataforma } from "./instalacion";
 import type { MotivoVinculoInutil } from "./api/contrato";
-import { vigenciaDe, type OtorgamientoCirculo } from "./circulo-vinculos";
+import { DURACIONES_COMPARTIR, vigenciaDe, type OtorgamientoCirculo } from "./circulo-vinculos";
 
 /**
  * Qué decirle a quien aceptó compartir su ubicación (V1-009).
@@ -159,10 +159,25 @@ export const TEXTO_CODIGO_NO_COINCIDE =
 export const textoMismoNombre = (alias: string): string =>
   `Ya compartes tu ubicación con alguien que se llama ${alias}. Los nombres se pueden repetir: si no esperabas otro código, toca «Ahora no».`;
 
+const horaYMinuto = new Intl.DateTimeFormat("es-PE", { hour: "2-digit", minute: "2-digit", hour12: false });
+
+/** Lo que lee quien acaba de aceptar. Solo cuando su primer punto ya salió (`estadoDeEnvio` es «enviada»). */
+export function textoYaCompartes(
+  o: Pick<OtorgamientoCirculo, "aliasObservador" | "otorgadoEn" | "expiraEn">,
+): string {
+  const ms = o.expiraEn === null ? null : o.expiraEn - o.otorgadoEn;
+  const duracion = DURACIONES_COMPARTIR.find((d) => d.ms === ms)?.etiqueta;
+  const plazo =
+    o.expiraEn === null
+      ? "hasta que lo detengas"
+      : `${duracion ? `por ${duracion}, ` : ""}hasta las ${horaYMinuto.format(o.expiraEn)}`;
+  return `Ya compartes tu ubicación con ${o.aliasObservador} ${plazo}. Deja la app abierta: si la cierras, deja de enviarse.`;
+}
+
 /** Cuándo se aceptó, para distinguir dos renglones con el mismo nombre (V2-147). */
 export function textoAceptado(otorgadoEn: number, ahora: number): string {
   const momento = new Date(otorgadoEn);
-  const hora = new Intl.DateTimeFormat("es-PE", { hour: "2-digit", minute: "2-digit", hour12: false }).format(momento);
+  const hora = horaYMinuto.format(momento);
   if (momento.toDateString() === new Date(ahora).toDateString()) return `hoy a las ${hora}`;
   const dia = new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "short" }).format(momento);
   return `el ${dia} a las ${hora}`;
