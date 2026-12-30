@@ -3,7 +3,6 @@ import "./globals.css";
 import { CLASES_DE_LETRA } from "./letras";
 import { PuertaAcceso } from "@/components/acceso/PuertaAcceso";
 import { RegistroSinConexion } from "@/components/emergencia/RegistroSinConexion";
-import { ArribaAlAceptar } from "@/components/consentimiento/ArribaAlAceptar";
 import { PuertaConsentimiento } from "@/components/consentimiento/PuertaConsentimiento";
 import { AdelantarMapa } from "@/components/mapa/AdelantarMapa";
 import { BarraPestanas } from "@/components/navegacion/BarraPestanas";
@@ -126,7 +125,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                         <AvisoVotacion />
                       </PuertaAcceso>
                     </PuertaConsentimiento>
-                    <ArribaAlAceptar />
                   </CirculoProvider>
                 </AppProvider>
               </UbicacionProvider>
