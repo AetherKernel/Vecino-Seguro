@@ -323,7 +323,7 @@ describe("Hoja de detalle: abrir, cerrar y cambiar de aviso", () => {
   });
 
   it("sin haber abierto ningún aviso no se dibuja ni se descarga nada", () => {
-    expect(leer("src/components/reportes/HojaDetalleBajoDemanda.tsx")).toContain("if (!visible) return null;");
+    expect(leer("src/components/reportes/HojaDetalleBajoDemanda.tsx")).toContain("if (!visible || enTerminos) return null;");
   });
 });
 

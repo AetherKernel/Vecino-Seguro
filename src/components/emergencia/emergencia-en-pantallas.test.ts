@@ -88,7 +88,7 @@ describe("105, 116 y 106 donde alguien en peligro puede quedarse sin salida", ()
     expect(f).toMatch(/pt-4"\s*>\s*<h1 id="titulo-consentimiento"/);
     expect(f.indexOf("<LlamadaUrgente")).toBeLessThan(f.indexOf("<Casilla"));
     // Y abre arriba aunque ya se hubiera bajado en la app.
-    expect(f).toMatch(/if \(!oculto\) window\.scrollTo\(\{ top: 0/);
+    expect(f).toMatch(/if \(oculto\) return;\s*const arriba = \(\) => window\.scrollTo\(\{ top: 0[^\n]*\s*arriba\(\);/);
   });
 });
 
