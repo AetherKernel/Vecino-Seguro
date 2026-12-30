@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**122 decisiones registradas · 69 esperan validacion humana**
+**123 decisiones registradas · 69 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -206,6 +206,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-165](#adr-165) | Un permiso del Círculo que sirve no se reemplaza con otra clave | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-166](#adr-166) | Los límites y las coincidencias se deciden con el turno de escritura tomado | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-167](#adr-167) | El Mapa promete solo lo que muestra: fechas según el servidor, el tipo en cada tarjeta y brújula solo al girar | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
+| [ADR-168](#adr-168) | Sin cuenta, la ficha del aviso ofrece entrar con Google y vuelve al mismo aviso | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
 
 ---
 
@@ -4173,3 +4174,34 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/mapa/filtros.ts`, `src/lib/mapa/filtros.test.ts`, `src/components/reportes/TarjetaReporte.tsx`, `src/components/mapa/ListaPorPartes.tsx`, `src/components/mapa/mapcn/mapa.tsx`, `src/lib/mapa/camara.ts`
 
 > **Necesita decision humana:** Confirmar que con el servidor se ofrezcan tres fechas, sin «Siempre».
+
+---
+
+## ADR-168
+
+### Sin cuenta, la ficha del aviso ofrece entrar con Google y vuelve al mismo aviso
+
+`2026-12-29` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Un vecino nuevo que tocaba «Yo también lo vi» solo leía «Necesitas iniciar sesión para hacer esto», sin forma de entrar, y «Denunciar» le dejaba llenar todo el formulario antes de decirlo (V2-152).
+
+**Alternativas descartadas.**
+
+- *Mostrar el botón de entrar después de intentar confirmar* — Puede pedir la ubicación a quien todavía no puede confirmar.
+- *Confirmar solo al volver de Google* — Confirmar dice «yo lo vi»: lo tiene que hacer la persona, no la app.
+- *Volver a la dirección que estaba abierta* — Puede venir de un enlace ajeno: el destino se arma solo con el id del aviso ya cargado.
+- *Dejar el enlace a la pestaña Cuenta* — Al entrar por ahí se pierde el aviso.
+
+**Decision.** Cuando los avisos se comparten, hay Google configurado y no hay sesión, la ficha cambia «Yo también lo vi» por «Entrar con Google» y «Denunciar» lo dice antes del formulario. Se vuelve a `/mapa?aviso=ID` y la persona toca otra vez. En modo simulado o sin Google configurado no cambia nada.
+
+**Consecuencias.**
+
+- A quien no tiene cuenta ya no se le pide la ubicación para confirmar.
+- Si es su primera vez, al volver acepta los Términos y después ve el aviso.
+- Si cancela en Google, vuelve a Inicio con el motivo, como en el resto de la app: no al aviso.
+
+**Costo de revertir.** Bajo: es un componente de la app; no cambia la API ni los datos.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/components/acceso/EntrarParaSeguir.tsx`, `src/components/acceso/entrar-para-seguir.test.ts`, `src/components/reportes/HojaDetalle.tsx`, `src/components/reportes/ReportarAviso.tsx`

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { EntrarParaSeguir, useFaltaCuenta } from "@/components/acceso/EntrarParaSeguir";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { CampoArea } from "@/components/ui/Campo";
@@ -31,6 +32,7 @@ export function ReportarAviso({
   cabecera: RefObject<HTMLElement | null>;
 }) {
   const { denunciar } = useApp();
+  const faltaCuenta = useFaltaCuenta();
   const [previo] = useState(() => (borrador?.idReporte === idReporte ? borrador : null));
   const [abierto, setAbierto] = useState(previo !== null);
   const [motivo, setMotivo] = useState<MotivoDenuncia | null>(previo?.motivo ?? null);
@@ -40,6 +42,16 @@ export function ReportarAviso({
     // Enviado o cancelado: no vuelve a salir. El de otro aviso no se toca.
     else if (borrador?.idReporte === idReporte) borrador = null;
   }, [abierto, detalle, idReporte, motivo]);
+  // El botón tocado desaparece: el foco pasa a la explicación. Solo si lo pidió la persona.
+  const tocado = useRef(false);
+  const pideCuenta = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const texto = pideCuenta.current;
+    if (!abierto || !texto || !tocado.current) return;
+    tocado.current = false;
+    texto.focus({ preventScroll: true });
+    texto.parentElement?.scrollIntoView({ block: "nearest" });
+  }, [abierto]);
   const [enviando, setEnviando] = useState(false);
   const [respuesta, setRespuesta] = useState<{ ok: boolean; mensaje: string } | null>(null);
 
@@ -74,7 +86,18 @@ export function ReportarAviso({
 
   return (
     <div className="space-y-3">
-      {abierto ? (
+      {abierto && faltaCuenta === "si" ? (
+        // Antes de que escriba: sin cuenta la denuncia no se puede enviar (V2-152).
+        <Tarjeta como="div" className="space-y-3">
+          <p ref={pideCuenta} tabIndex={-1} className="text-base leading-relaxed text-texto outline-none">
+            Para denunciar, entra con tu cuenta. Al volver se abre este mismo aviso. Tu nombre y tu correo no se publican.
+          </p>
+          <EntrarParaSeguir idReporte={idReporte} />
+          <Boton onClick={() => setAbierto(false)} variante="secundario" className="w-full">
+            Cancelar
+          </Boton>
+        </Tarjeta>
+      ) : abierto ? (
         <Tarjeta como="div" className="space-y-3">
           <fieldset>
             <legend className="text-sm font-medium text-texto">¿Qué pasa con este aviso?</legend>
@@ -120,7 +143,11 @@ export function ReportarAviso({
         </Tarjeta>
       ) : respuesta?.ok ? null : (
         <Boton
-          onClick={() => setAbierto(true)}
+          onClick={() => {
+            setAbierto(true);
+            tocado.current = true;
+          }}
+          disabled={faltaCuenta === "mirando"}
           variante="secundario"
           className="w-full"
         >

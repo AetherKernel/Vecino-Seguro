@@ -14,6 +14,7 @@ import {
   estadoDeEnvio,
   preguntaDeCorte,
   textoVinculoInservible,
+  textoYaCompartes,
 } from "./circulo-compartir";
 
 const AHORA = 1_754_500_000_000;
@@ -49,6 +50,26 @@ describe("solo se dice «Compartes» si el envío salió", () => {
       a: { resultado: "ok", en: AHORA + 1 },
       b: previos.b,
     });
+  });
+
+  it("a quien acaba de aceptar se le dice que ya comparte solo si su primer punto salió (V2-153)", () => {
+    const pantalla = leer("../components/circulo/VincularCirculo.tsx");
+    expect(pantalla).toMatch(
+      /recien && compartir === "compartiendo" && envioDe\(recien\) === "enviada" \? \(\s*<Aviso tono="exito" icono="check">\s*\{textoYaCompartes\(recien\)\}/,
+    );
+    // La vista y el foco van a la tarjeta, y el `status` está desde antes para que se anuncie.
+    expect(pantalla).toContain("if (aceptado && comparto.current) llevarA(comparto.current);");
+    expect(pantalla).toContain('<div role="status" className="empty:mb-0">');
+    expect(pantalla).toContain('if (resultado === "ok") onAceptada();');
+  });
+
+  it("dice por cuánto tiempo y hasta qué hora, que sigue siendo cierto un rato después", () => {
+    const desde = new Date(2026, 11, 29, 14, 5).getTime();
+    const con = (ms: number | null) =>
+      textoYaCompartes({ aliasObservador: "vecina-3311", otorgadoEn: desde, expiraEn: ms === null ? null : desde + ms });
+    expect(con(60 * 60_000)).toMatch(/^Ya compartes tu ubicación con vecina-3311 por 1 hora, hasta las 15:05\. Deja la app abierta/);
+    expect(con(15 * 60_000)).toContain("por 15 minutos, hasta las 14:20.");
+    expect(con(null)).toContain("vecina-3311 hasta que lo detengas.");
   });
 
   it("la pantalla exige que salga a todas las personas de la lista", () => {

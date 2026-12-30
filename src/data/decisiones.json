@@ -5271,6 +5271,51 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "Confirmar que con el servidor se ofrezcan tres fechas, sin «Siempre»."
+    },
+    {
+      "id": "ADR-168",
+      "titulo": "Sin cuenta, la ficha del aviso ofrece entrar con Google y vuelve al mismo aviso",
+      "fecha": "2026-12-29",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "Un vecino nuevo que tocaba «Yo también lo vi» solo leía «Necesitas iniciar sesión para hacer esto», sin forma de entrar, y «Denunciar» le dejaba llenar todo el formulario antes de decirlo (V2-152).",
+      "opciones": [
+        {
+          "nombre": "Mostrar el botón de entrar después de intentar confirmar",
+          "descartada_porque": "Puede pedir la ubicación a quien todavía no puede confirmar."
+        },
+        {
+          "nombre": "Confirmar solo al volver de Google",
+          "descartada_porque": "Confirmar dice «yo lo vi»: lo tiene que hacer la persona, no la app."
+        },
+        {
+          "nombre": "Volver a la dirección que estaba abierta",
+          "descartada_porque": "Puede venir de un enlace ajeno: el destino se arma solo con el id del aviso ya cargado."
+        },
+        {
+          "nombre": "Dejar el enlace a la pestaña Cuenta",
+          "descartada_porque": "Al entrar por ahí se pierde el aviso."
+        }
+      ],
+      "decision": "Cuando los avisos se comparten, hay Google configurado y no hay sesión, la ficha cambia «Yo también lo vi» por «Entrar con Google» y «Denunciar» lo dice antes del formulario. Se vuelve a `/mapa?aviso=ID` y la persona toca otra vez. En modo simulado o sin Google configurado no cambia nada.",
+      "consecuencias": [
+        "A quien no tiene cuenta ya no se le pide la ubicación para confirmar.",
+        "Si es su primera vez, al volver acepta los Términos y después ve el aviso.",
+        "Si cancela en Google, vuelve a Inicio con el motivo, como en el resto de la app: no al aviso."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: es un componente de la app; no cambia la API ni los datos.",
+      "criterios_rubrica": [
+        "ux",
+        "tecnica"
+      ],
+      "evidencia": [
+        "src/components/acceso/EntrarParaSeguir.tsx",
+        "src/components/acceso/entrar-para-seguir.test.ts",
+        "src/components/reportes/HojaDetalle.tsx",
+        "src/components/reportes/ReportarAviso.tsx"
+      ],
+      "requiere_validacion_humana": false
     }
   ]
 }
