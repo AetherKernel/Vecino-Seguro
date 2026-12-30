@@ -20,7 +20,7 @@ describe("Aviso de las alertas de sismo de Android", () => {
     expect(aviso).toContain("No las envía Vecino Seguro y pueden no llegar");
   });
 
-  it("está en Inicio y en la pestaña Sismos del Mapa", () => {
+  it("está en Inicio y en la lista «Sismos IGP» del Mapa", () => {
     expect(leer("../../app/page.tsx")).toContain("<AlertasDeAndroid />");
     expect(leer("../mapa/MapaReportes.tsx")).toContain("<AlertasDeAndroid />");
   });

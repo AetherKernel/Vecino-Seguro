@@ -83,6 +83,13 @@ describe("mapa MapLibre", () => {
     }
   });
 
+  it("la brújula solo sale con el mapa girado y, al irse, deja el foco en el mapa (ADR-167)", () => {
+    const p = codigo("src/components/mapa/mapcn/mapa.tsx");
+    expect(p).toContain("setGirado(Math.abs(mapa.getBearing()) > 0.5)");
+    expect(p).toMatch(/\{girado \? \(\s*<div[\s\S]{0,700}<Brujula/);
+    expect(p).toMatch(/getCanvas\(\)\.focus\(\{ preventScroll: true \}\);\s*mapa\.resetNorthPitch\(/);
+  });
+
   it("lo que se miraba en el Mapa no se guarda en el teléfono ni se envía (ADR-145)", () => {
     expect(codigo("src/lib/mapa/memoria.ts")).not.toMatch(/localStorage|sessionStorage|indexedDB|fetch\(/);
   });

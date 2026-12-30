@@ -31,10 +31,12 @@ export function textoSinAvisos(estado: {
   sinSismos: boolean;
 }): string {
   if (estado.hayAvisos) {
+    // La fecha más amplia que se ofrece (`rangosDeFecha`).
+    const amplia = estado.modoApi ? "«30 días»" : "«Siempre»";
     if (estado.conCategoria && estado.conPeriodo) {
-      return "No hay avisos de esta categoría en ese periodo. Prueba con «Todo» y «Siempre».";
+      return `No hay avisos de esta categoría en ese periodo. Prueba con «Todo» y ${amplia}.`;
     }
-    if (estado.conPeriodo) return "No hay avisos en ese periodo. Prueba con «Siempre».";
+    if (estado.conPeriodo) return `No hay avisos en ese periodo. Prueba con ${amplia}.`;
     return "No hay avisos de esta categoría todavía.";
   }
   if (estado.modoApi) return "Todavía no hay avisos de vecinos.";
@@ -42,4 +44,16 @@ export function textoSinAvisos(estado: {
     ? "Por ahora ves los que guardaste en este teléfono"
     : "Por ahora ves los que guardaste en este teléfono y los sismos del IGP";
   return `Todavía no hay avisos de vecinos. ${queVes}; cuando la red compartida esté activa, los de tu zona aparecerán aquí.`;
+}
+
+/**
+ * Lo que se le dice al lector de pantalla cuando la persona cambia la lista. Lleva el tipo y la fecha: con el mismo
+ * número en dos filtros seguidos, el segundo no se anunciaría.
+ */
+export function textoDeCambio(
+  cuantos: number,
+  { lista, tipo, periodo }: { lista: "avisos" | "sismos"; tipo?: string; periodo?: string },
+): string {
+  if (lista === "sismos") return cuantos === 1 ? "1 sismo del IGP" : `${cuantos} sismos del IGP`;
+  return [cuantos === 1 ? "1 aviso" : `${cuantos} avisos`, tipo, periodo].filter(Boolean).join(", ");
 }

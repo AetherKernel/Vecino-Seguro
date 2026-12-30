@@ -122,3 +122,7 @@ export function tinte(color: string, porcentaje: number): string {
   // su propio fondo tiene que llegar a 7:1 (ADR-118).
   return `color-mix(in srgb, ${color} calc(${porcentaje}% * var(--factor-tinte, 1)), transparent)`;
 }
+
+/** El tipo en una palabra, para un filtro o una tarjeta: «Actividad», «Infraestructura», «Sismo». */
+export const nombreCorto = (categoria: Pick<Categoria, "nombre">): string =>
+  categoria.nombre.split(" ")[0] ?? categoria.nombre;

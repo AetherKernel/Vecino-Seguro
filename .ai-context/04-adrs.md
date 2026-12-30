@@ -205,3 +205,6 @@ Un permiso del Círculo que sirve no se reemplaza con otra clave (propuesta).
 
 ## ADR-166
 Los límites y las coincidencias entre avisos se deciden con el turno de escritura tomado (propuesta).
+
+## ADR-167
+El Mapa promete solo lo que muestra: con el servidor no hay «Siempre», la tarjeta dice el tipo y la brújula sale al girar (propuesta).

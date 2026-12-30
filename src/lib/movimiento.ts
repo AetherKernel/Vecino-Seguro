@@ -7,6 +7,8 @@
 export const DURACION = {
   /** Botones, chips y lo que se va. */
   rapida: 0.14,
+  /** El cambio de una lista: filtrar, pasar a la otra o ver más. Todas las filas a la vez. */
+  lista: 0.18,
   /** Lo que aparece dentro de una pantalla, y el cambio de pantalla. */
   media: 0.24,
   /** La hoja y el panel de detalle. */
@@ -25,6 +27,9 @@ type Curva = [number, number, number, number];
 
 /** Lo que usa Motion si un componente no pide otra cosa. */
 export const TRANSICION = { duration: DURACION.media, ease: [...CURVA.app] as Curva };
+
+/** Las listas del Mapa (ADR-167). */
+export const TRANSICION_LISTA = { duration: DURACION.lista, ease: [...CURVA.app] as Curva };
 
 /** Lo que se va: más corto que lo que llega, para que nada estorbe. */
 export const TRANSICION_SALIDA = { duration: DURACION.rapida, ease: [...CURVA.app] as Curva };

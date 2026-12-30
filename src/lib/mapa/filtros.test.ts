@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { CATEGORIAS } from "@/lib/categorias";
 import type { IdCategoria } from "@/lib/tipos";
-import { conFiltro, filtrarAvisos, RANGOS_FECHA } from "./filtros";
+import { LIMITES_API } from "@/lib/api/contrato";
+import { conFiltro, filtrarAvisos, RANGOS_FECHA, rangosDeFecha } from "./filtros";
 
 const AHORA = Date.UTC(2026, 11, 24, 20);
 const HORA = 3_600_000;
@@ -18,7 +19,7 @@ const AVISOS = [
 ];
 
 describe("filtros del mapa (V2-055)", () => {
-  it("«Sentido» solo tiene filtro si queda algún aviso así en el periodo (VS-40)", () => {
+  it("«Sismos» solo tiene filtro si queda algún aviso así en el periodo (VS-40)", () => {
     const con = (rango: "24h" | "7d", elegido: IdCategoria | null, listaLeida = true) => {
       const { totales } = filtrarAvisos(AVISOS, { categoria: null, rango }, AHORA);
       return CATEGORIAS.map((c) => c.id).filter((id) => conFiltro(id, totales, { elegido, listaLeida }));
@@ -52,5 +53,14 @@ describe("filtros del mapa (V2-055)", () => {
 
   it("el periodo de 24 horas no se llama «Hoy»: incluye avisos de ayer", () => {
     expect(RANGOS_FECHA.map((r) => r.etiqueta)).toEqual(["24 h", "7 días", "30 días", "Siempre"]);
+  });
+
+  it("con el servidor no hay dos fechas que muestren lo mismo, ni un «Siempre» que no se cumple (ADR-167)", () => {
+    const rangos = rangosDeFecha(true);
+    expect(rangos.map((r) => r.etiqueta)).toEqual(["24 h", "7 días", "30 días"]);
+    // La última no quita nada de lo recibido, y su nombre es lo que el servidor entrega.
+    expect(rangos.at(-1)).toMatchObject({ id: "todo", ms: null, nombre: "Últimos 30 días" });
+    expect(LIMITES_API.ventanaListadoMaxMs).toBe(30 * 24 * HORA);
+    expect(rangosDeFecha(false)).toBe(RANGOS_FECHA);
   });
 });

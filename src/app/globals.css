@@ -153,6 +153,7 @@
   /* Duraciones y curvas (ADR-143): las mismas de src/lib/movimiento.ts, que es de donde las lee Motion.
      Botones y chips, lo que aparece y las pantallas, hoja de detalle. */
   --dur-rapida: 140ms;
+  --dur-lista: 180ms;
   --dur-media: 240ms;
   --dur-hoja: 340ms;
   --curva: cubic-bezier(0.2, 0, 0, 1);
@@ -176,6 +177,7 @@
 @media (prefers-reduced-motion: reduce) {
   :root {
     --dur-rapida: 0ms;
+    --dur-lista: 0ms;
     --dur-media: 0ms;
     --dur-hoja: 0ms;
     --dur-resorte-hoja: 0ms;
