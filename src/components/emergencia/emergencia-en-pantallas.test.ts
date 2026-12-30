@@ -168,3 +168,18 @@ describe("aviso obligatorio del núcleo de diseño", () => {
     }
   });
 });
+
+describe("Inicio y la vuelta de los Términos en un celular bajo (V2-150, V2-151)", () => {
+  it("los tres números van justo tras «Reportar un aviso», antes de los accesos y de los textos", () => {
+    const inicio = leer("../../app/page.tsx");
+    const numeros = inicio.indexOf("<LlamarEmergencia />");
+    expect(numeros).toBeGreaterThan(inicio.indexOf("Reportar un aviso"));
+    for (const despues of ["Ver el mapa", "Mi familia", "{AVISO_COMPLEMENTA}", "<HospitalesCercanos />"])
+      expect(numeros, despues).toBeLessThan(inicio.indexOf(despues));
+  });
+
+  it("al aceptar los términos la app vuelve a abrir arriba", () => {
+    expect(leer("../../app/layout.tsx")).toContain("<ArribaAlAceptar />");
+    expect(leer("../consentimiento/ArribaAlAceptar.tsx")).toContain("window.scrollTo({ top: 0");
+  });
+});

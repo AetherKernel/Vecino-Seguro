@@ -837,7 +837,9 @@ describe("QA sobre 49723ab (V2-109)", () => {
   });
 
   it("en esa fila, junto al título solo va el botón: la nota de la demo tiene su línea", () => {
-    expect(mapa).toMatch(/<\/h2>\s*\{\/\*[^*]*\*\/\}\s*<AccesoRapido \/>\s*<\/div>\s*\{reportes\.some\(\(r\) => r\.esSemilla\)/);
+    expect(mapa).toMatch(
+      /<\/h2>\s*\{\/\*[^*]*\*\/\}\s*<div className="order-first lateral:order-none">\s*<AccesoRapido \/>\s*<\/div>\s*<\/div>\s*\{reportes\.some\(\(r\) => r\.esSemilla\)/,
+    );
   });
 });
 
