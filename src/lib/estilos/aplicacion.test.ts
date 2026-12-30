@@ -274,6 +274,7 @@ describe("colores sueltos en los componentes", () => {
   const PERMITIDO: Record<string, string> = {
     "src/components/ui/LogoGoogle.tsx": "logo de Google: se conserva tal cual",
     "src/components/acceso/PuertaAcceso.tsx": "botón «Continuar con Google»: marca de Google",
+    "src/components/acceso/EntrarParaSeguir.tsx": "botón «Entrar con Google»: marca de Google",
     "src/components/cuenta/AccesoGoogle.tsx": "botón «Continuar con Google»: marca de Google",
     "src/components/cuenta/AccesoBorrarCuenta.tsx": "botón «Continuar con Google»: marca de Google",
     "src/components/circulo/PanelCirculo.tsx": "botón «Continuar con Google»: marca de Google",
