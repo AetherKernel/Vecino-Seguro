@@ -4,10 +4,8 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import { GrupoChips } from "@/components/ui/GrupoChips";
 import { Icono } from "@/components/ui/Icono";
 import { useSinToqueRepetido } from "@/components/ui/useSinToqueRepetido";
-import { RANGOS_FECHA, type IdRango } from "@/lib/mapa/filtros";
+import type { IdRango, RangoDeFecha } from "@/lib/mapa/filtros";
 import { ladosConMas } from "@/lib/tira";
-
-const OPCIONES = RANGOS_FECHA.map((r) => ({ valor: r.id, texto: r.etiqueta, nombre: r.nombre }));
 
 /**
  * La fecha en un botón que dice la elegida y abre sus opciones debajo, sobre el mapa (ADR-154). El botón va en la
@@ -15,11 +13,13 @@ const OPCIONES = RANGOS_FECHA.map((r) => ({ valor: r.id, texto: r.etiqueta, nomb
  * debe cambiar al abrirlas. Se cierra al elegir, con Escape, tocando fuera o al salir con Tab.
  */
 export function FiltroFecha({
+  rangos,
   rango,
   onCambio,
   onAbrir,
   fila,
 }: {
+  rangos: readonly RangoDeFecha[];
   rango: IdRango;
   onCambio: (rango: IdRango) => void;
   onAbrir: () => void;
@@ -91,7 +91,7 @@ export function FiltroFecha({
     };
   }, [abierto]);
 
-  const elegido = RANGOS_FECHA.find((r) => r.id === rango);
+  const elegido = rangos.find((r) => r.id === rango);
   return (
     <>
       {fila(
@@ -128,7 +128,7 @@ export function FiltroFecha({
           <div ref={lista} className="min-h-0 scroll-py-[30%] overflow-y-auto overscroll-contain p-2">
             <GrupoChips
               etiqueta="Desde cuándo"
-              opciones={OPCIONES}
+              opciones={rangos.map((r) => ({ valor: r.id, texto: r.etiqueta, nombre: r.nombre }))}
               valor={rango}
               onCambio={(r) => {
                 onCambio(r);

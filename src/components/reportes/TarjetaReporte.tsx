@@ -1,6 +1,6 @@
 "use client";
 
-import { obtenerCategoria, tinte } from "@/lib/categorias";
+import { nombreCorto, obtenerCategoria, tinte } from "@/lib/categorias";
 import { autoridadAvisada } from "@/lib/emergencias";
 import { tiempoRelativo } from "@/lib/formato";
 import type { Reporte } from "@/lib/tipos";
@@ -11,6 +11,7 @@ export function TarjetaReporte({
   activo = false,
   apuntada = false,
   distancia,
+  conRegistro = false,
   onClick,
 }: {
   reporte: Reporte;
@@ -19,6 +20,8 @@ export function TarjetaReporte({
   apuntada?: boolean;
   /** «a unos 300 m», si la lista se ordena desde la ubicación de la persona. */
   distancia?: string;
+  /** En «Tus avisos» dice quién lo ve, en vez del tipo. En el Mapa eso ya lo dice la cabecera. */
+  conRegistro?: boolean;
   onClick: () => void;
 }) {
   const categoria = obtenerCategoria(reporte.categoria);
@@ -58,6 +61,13 @@ export function TarjetaReporte({
           </div>
 
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            {/* Sin texto, el título ya es el nombre del tipo. */}
+            {!conRegistro && reporte.descripcion ? (
+              <span className="inline-flex items-center rounded-full bg-superficie-alta px-2 py-0.5 text-xs font-medium text-suave">
+                {nombreCorto(categoria)}
+              </span>
+            ) : null}
+
             {reporte.oculto ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-alerta/12 px-2 py-0.5 text-xs font-semibold text-alerta">
                 <Icono nombre="alerta" className="h-3 w-3" />
@@ -84,7 +94,7 @@ export function TarjetaReporte({
             ) : null}
 
             {/* Uno en revisión ya no lo ven los vecinos (ADR-108). */}
-            {reporte.oculto && !reporte.registro.simulado ? null : (
+            {!conRegistro || (reporte.oculto && !reporte.registro.simulado) ? null : (
               <span className="inline-flex items-center gap-1 rounded-full bg-superficie-alta px-2 py-0.5 text-xs text-suave">
                 <Icono nombre="registro" className="h-3 w-3" />
                 {reporte.registro.simulado ? "Guardado en tu teléfono" : "Visible para vecinos"}

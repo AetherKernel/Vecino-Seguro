@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { Map as MapaDeLeaflet } from "leaflet";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { puedeVolar, yaSeVe } from "@/lib/mapa/camara";
+import { llegoAlDestino, puedeVolar, yaSeVe } from "@/lib/mapa/camara";
 
 const leer = (ruta: string) => readFileSync(ruta, "utf8").replaceAll("\r\n", "\n");
 
@@ -64,6 +64,26 @@ describe("el mapa de respaldo detrás de la pantalla de los términos (V2-148)",
   it("oculto, ningún aviso cuenta como ya visto", () => {
     const mapa = { width: 0, height: 0 };
     expect(yaSeVe({ punto: { x: 0, y: 0 }, mapa, margen: { arriba: 0, abajo: 0 }, zoom: 18 })).toBe(false);
+  });
+
+  it("si los avisos llegan después, el mapa se encuadra; si la persona ya lo movió, no (ADR-167)", () => {
+    const mapa = crear(360, 319);
+    const destino = { centro: [-12.0898, -76.9966] as [number, number], zoom: 9.5 };
+    const llego = () =>
+      llegoAlDestino(destino, {
+        zoom: mapa.getZoom(),
+        lejosPx: mapa.latLngToContainerPoint(destino.centro).distanceTo(mapa.getSize().divideBy(2)),
+      });
+    // Sin animación Leaflet redondea el nivel: sigue siendo a donde se lo mandó.
+    mapa.flyTo(destino.centro, destino.zoom, { animate: false });
+    expect(llego()).toBe(true);
+    mapa.setZoom(mapa.getZoom() + 1, { animate: false });
+    expect(llego()).toBe(false);
+    mapa.setView([-12.2, -76.9], destino.zoom, { animate: false });
+    expect(llego()).toBe(false);
+    const f = leer("src/components/mapa/MapaLeaflet.tsx");
+    expect(f).toMatch(/destino\.current = \{ centro: \[lat, lng\], zoom \};\s*map\.flyTo\(/);
+    expect(f).toMatch(/dragend: \(\) => \{\s*destino\.current = null;/);
   });
 
   it("la pantalla usa las dos reglas, no recuerda un encuadre oculto y mide el mapa cuando aparece", () => {

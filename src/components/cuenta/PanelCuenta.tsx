@@ -213,7 +213,7 @@ function ContenidoCuenta() {
           ) : (
             <div className="space-y-2">
               {misReportes.map((r) => (
-                <TarjetaReporte key={r.id} reporte={r} onClick={() => ficha.abrir(r.id)} />
+                <TarjetaReporte key={r.id} reporte={r} conRegistro onClick={() => ficha.abrir(r.id)} />
               ))}
             </div>
           )}

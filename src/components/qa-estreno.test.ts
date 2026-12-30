@@ -322,8 +322,11 @@ describe("Cuarta vuelta de QA (V1-041 a V1-044)", () => {
 
   it("el chip de sismos cabe en la fila de filtros y conserva su nombre completo (V1-044)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
-    expect(f).toContain('"Sentido" :');
+    expect(f).toContain('c.id === "sismo_sentido" ? "Sismos" : nombreCorto(c)');
     expect(f).toContain("Sismos sentidos por vecinos");
+    // La lista del IGP no se llama igual que el filtro, ni a la vista ni para el lector de pantalla (ADR-167).
+    expect(f).toContain('{ valor: "sismos", texto: "Sismos IGP", cuenta: sismos.sismos.length || undefined },');
+    expect(f).toMatch(/etiqueta="Qué lista ver"[\s\S]{0,500}\*:min-w-min \*:flex-1 \*:whitespace-nowrap"/);
   });
 });
 
@@ -652,10 +655,10 @@ describe("QA sobre la integración del 24 de diciembre", () => {
     expect(f).toMatch(/ref=\{cajaLista\}\s+layoutScroll\s+className="lg:relative /);
   });
 
-  it("en el mapa ligero arrastrar cuenta como mover el mapa; un cambio de zoom, no", () => {
+  it("en el mapa ligero arrastrar y acercar cuentan como mover el mapa; un vuelo de la pantalla, no", () => {
     const f = leer("./mapa/MapaLeaflet.tsx");
     expect(f).toMatch(/dragend: \(\) => \{[^}]*\{[^}]*\}, map\.getZoom\(\), true\);/);
-    expect(f).toMatch(/zoomend: \(\) => \{[^}]*\{[^}]*\}, map\.getZoom\(\)\);/);
+    expect(f).toMatch(/zoomend: \(\) => \{[\s\S]*if \(llegoAlDestino\([^;]*\) return;[\s\S]*map\.getZoom\(\), true\);\s*\},\s*\}\);/);
   });
 
   it("si un borrado termina con otro aviso abierto, no lo cierra", () => {

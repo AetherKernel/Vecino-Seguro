@@ -3,7 +3,7 @@
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import type { ReactNode } from "react";
-import { TRANSICION_SALIDA } from "@/lib/movimiento";
+import { TRANSICION_LISTA, TRANSICION_SALIDA } from "@/lib/movimiento";
 import { useEntrada, useMovimiento } from "./ProveedorMovimiento";
 import { useAlSalir } from "./useAlSalir";
 
@@ -44,7 +44,7 @@ function Cara({ desde, className, children }: { desde: keyof typeof DESDE; class
     <m.div
       {...useAlSalir<HTMLDivElement>()}
       initial={inicial}
-      animate={{ opacity: 1, x: 0, y: 0 }}
+      animate={{ opacity: 1, x: 0, y: 0, transition: TRANSICION_LISTA }}
       exit={mueve ? { opacity: 0, x, transition: TRANSICION_SALIDA } : undefined}
       className={className}
     >
