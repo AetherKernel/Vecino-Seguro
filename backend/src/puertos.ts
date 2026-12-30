@@ -4,6 +4,7 @@ import type {
   MotivoDenuncia,
   ReciboRegistro,
 } from "../../src/lib/api/contrato";
+import type { ReporteEvaluable } from "../../src/lib/antisybil";
 import type { Coordenada, IdCategoria } from "../../src/lib/tipos";
 
 /**
@@ -114,6 +115,23 @@ export class ReporteRepetido extends Error {
   }
 }
 
+/** Lo que la politica mira de un reporte ya guardado. */
+export interface ReportePrevio extends ReporteEvaluable {
+  id: string;
+  oculto: boolean;
+}
+
+/**
+ * La politica anti-Sybil, aplicada con el turno de escritura ya tomado (ADR-166): entre lo que mira y lo que se guarda
+ * no entra nada mas.
+ */
+export interface PoliticaAlGuardar {
+  /** Epoch ms: recibe los reportes de cualquier autor creados desde aqui, del mas viejo al mas nuevo. */
+  desde: number;
+  /** Devuelve los ids que se confirman mutuamente con el nuevo. Si lanza, no se guarda nada y el error sale tal cual. */
+  decidir(previos: readonly ReportePrevio[]): readonly string[];
+}
+
 export interface ReporteInsertado extends FilaReporte {
   /** Ids de los reportes anteriores que este acaba de confirmar. */
   corroboro: string[];
@@ -125,14 +143,12 @@ export interface Repositorio {
   /** Un texto corto que cambia siempre que cambia lo que devolveria `listarReportes` con lo mismo (ADR-164). */
   versionDeReportes(opciones: { desde: number; limite: number }): Promise<string>;
   obtenerReporte(id: string): Promise<FilaReporte | null>;
-  /** Todos los reportes (de cualquier autor) creados desde `desde`: alimenta la politica anti-Sybil. */
-  reportesDesde(desde: number): Promise<FilaReporte[]>;
   /**
-   * Guarda el reporte y, en la misma escritura, las confirmaciones mutuas con los reportes `coinciden` (ADR-163): el
+   * Guarda el reporte y, en la misma escritura, las confirmaciones mutuas con los que `politica` elija (ADR-163): el
    * autor nuevo confirma cada uno y sus autores confirman el nuevo. Un reporte borrado u oculto se salta.
-   * Lanza `ReporteRepetido` si el id ya esta guardado.
+   * Lanza `ReporteRepetido` si el id ya esta guardado, antes de consultar la politica.
    */
-  insertarReporte(nuevo: NuevoReporte, ahora: number, coinciden?: readonly string[]): Promise<ReporteInsertado>;
+  insertarReporte(nuevo: NuevoReporte, ahora: number, politica?: PoliticaAlGuardar): Promise<ReporteInsertado>;
   agregarCorroboracion(
     reporteId: string,
     corroborador: string,
