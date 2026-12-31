@@ -6,7 +6,7 @@ import type {
   TipoEntradaRegistro,
 } from "../../../src/lib/api/contrato";
 import { CATEGORIAS } from "../../../src/lib/categorias";
-import { aMicrogrados, desdeMicrogrados } from "../../../src/lib/geo";
+import { aMicrogrados, cajaAlrededor, desdeMicrogrados } from "../../../src/lib/geo";
 import type { IdCategoria } from "../../../src/lib/tipos";
 import { ReporteRepetido } from "../puertos";
 import type {
@@ -14,6 +14,7 @@ import type {
   FilaDeLista,
   FilaReporte,
   NuevoReporte,
+  PoliticaAlGuardar,
   ReportePrevio,
   Repositorio,
   ResultadoCorroboracionGuardada,
@@ -118,6 +119,8 @@ const EN_LA_LISTA = `
     WHERE creado_en >= $1 AND categoria = k.categoria ORDER BY creado_en DESC, id LIMIT $2
   ) m
 `;
+/** El grupo de un aviso de `EN_LA_LISTA`: lo mismo que `grupoDe` en lista.ts. */
+const GRUPO = "left(md5(l.id), 2)";
 const IDS_CATEGORIAS = CATEGORIAS.map((c) => c.id);
 const DESDE_REPORTES = "FROM reportes r JOIN registro_hashes h ON h.secuencia = r.secuencia";
 
@@ -174,13 +177,23 @@ async function leerReporte(db: Consultable, id: string): Promise<FilaReporte | n
 }
 
 /** Solo lo que mira la politica: se lee con el candado tomado, y ahi cada milisegundo lo esperan todos. */
-async function leerPrevios(db: Consultable, desde: number): Promise<ReportePrevio[]> {
+async function leerPrevios(
+  db: Consultable,
+  { autorDireccion, coordenada }: NuevoReporte,
+  { desde, radioM }: PoliticaAlGuardar,
+): Promise<ReportePrevio[]> {
+  const caja = radioM === undefined ? null : cajaAlrededor(coordenada, radioM);
   const { rows } = await db.query<
     Pick<FilaSqlReporte, "id" | "categoria" | "lat_micro" | "lng_micro" | "zona_id" | "creado_en" | "autor_direccion" | "oculto">
   >(
     `SELECT id, categoria, lat_micro, lng_micro, zona_id, creado_en, autor_direccion, oculto
-     FROM reportes WHERE creado_en >= $1 ORDER BY creado_en, id`,
-    [desde],
+     FROM reportes
+     WHERE creado_en >= $1
+       AND ($2::text IS NULL OR autor_direccion = $2 OR (lat_micro BETWEEN $3 AND $4 AND lng_micro BETWEEN $5 AND $6))
+     ORDER BY creado_en, id`,
+    caja
+      ? [desde, autorDireccion, ...[caja.min.lat, caja.max.lat, caja.min.lng, caja.max.lng].map(aMicrogrados)]
+      : [desde, null, 0, 0, 0, 0],
   );
   return rows.map((fila) => ({
     id: fila.id,
@@ -409,11 +422,12 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
   return {
     /* --- Reportes ------------------------------------------------------------------ */
 
-    async listarReportes({ desde, limite }) {
+    async listarReportes({ desde, limite, grupos }) {
       const { rows } = await pool.query<FilaSqlReporte>(
         `SELECT ${COLUMNAS_DE_LISTA} ${DESDE_REPORTES} JOIN (${EN_LA_LISTA}) l ON l.id = r.id
+         WHERE $4::text[] IS NULL OR ${GRUPO} = ANY($4)
          ORDER BY r.creado_en DESC, r.id`,
-        [desde, enteroNoNegativo(limite), IDS_CATEGORIAS],
+        [desde, enteroNoNegativo(limite), IDS_CATEGORIAS, grupos ?? null],
       );
       return rows.map(aFilaDeLista);
     },
@@ -432,6 +446,19 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
       return rows[0]?.version ?? "";
     },
 
+    /** Confirmar no reescribe la fila del aviso: por eso la huella mira tambien sus confirmaciones. */
+    async huellasDeReportes({ desde, limite }) {
+      const { rows } = await pool.query<{ grupo: string; huella: string }>(
+        `SELECT ${GRUPO} AS grupo,
+                left(md5(string_agg(concat_ws(' ', l.id, l.marca, k.cuantas, k.ultima), ',' ORDER BY l.id)), 12) AS huella
+         FROM (${EN_LA_LISTA}) l CROSS JOIN LATERAL (
+           SELECT count(*) AS cuantas, max(c.secuencia) AS ultima FROM corroboraciones c WHERE c.reporte_id = l.id
+         ) k GROUP BY 1`,
+        [desde, enteroNoNegativo(limite), IDS_CATEGORIAS],
+      );
+      return new Map(rows.map((fila) => [fila.grupo, fila.huella]));
+    },
+
     obtenerReporte(id) {
       return leerReporte(pool, id);
     },
@@ -441,7 +468,7 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
         // Con el candado tomado: nadie puede guardarlo ni borrarlo entre esta lectura y el INSERT.
         const publicado = await leerReporte(db, nuevo.id);
         if (publicado) throw new ReporteRepetido(publicado);
-        const coinciden = politica ? politica.decidir(await leerPrevios(db, politica.desde)) : [];
+        const coinciden = politica ? politica.decidir(await leerPrevios(db, nuevo, politica)) : [];
 
         const sal = generarSal();
         const compromiso = calcularCompromiso(sal, nuevo.contentHash);

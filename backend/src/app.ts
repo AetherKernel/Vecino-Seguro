@@ -57,9 +57,9 @@ import {
   validarSolicitudPublicar,
   VINCULO_VALIDO,
 } from "./http/validacion";
+import { ponerAlDia, type ListaEnMemoria } from "./lista";
 import {
   ReporteRepetido,
-  type FilaDeLista,
   type FilaReporte,
   type NuevoReporte,
   type ReporteInsertado,
@@ -129,15 +129,13 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
   );
 
   /** Los avisos de los ultimos 30 dias, sin saber quien mira: cada respuesta se arma aparte. */
-  let ultimaLista: { version: string; filas: FilaDeLista[] } | null = null;
+  let lista: ListaEnMemoria | null = null;
   const avisos = crearMemoriaCorta(
     async () => {
       // Uno mas de los que se entregan: si llega, a esa categoria le faltan avisos (ADR-170).
       const opciones = { desde: ahora() - LIMITES_API.ventanaListadoMaxMs, limite: LIMITES_API.listadoMax + 1 };
-      // La version, siempre antes que la lista (ADR-164): si algo cambia entre las dos, la siguiente vez se relee.
-      const version = await repo.versionDeReportes(opciones);
-      if (ultimaLista?.version !== version) ultimaLista = { version, filas: await repo.listarReportes(opciones) };
-      return ultimaLista.filas;
+      lista = await ponerAlDia(repo, lista, opciones);
+      return lista.filas;
     },
     MEMORIA_AVISOS_MS,
     ahora,
@@ -458,7 +456,11 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
 
     let nuevo: ReporteInsertado;
     try {
-      nuevo = await repo.insertarReporte(aGuardar, t, { desde: t - VENTANA_POLITICA_MS, decidir });
+      nuevo = await repo.insertarReporte(aGuardar, t, {
+        desde: t - VENTANA_POLITICA_MS,
+        radioM: LIMITES_ANTISYBIL.radioCorroboracionM,
+        decidir,
+      });
     } catch (error) {
       if (!(error instanceof ReporteRepetido)) throw error;
       // Es un reintento: el aviso ya se guardo (ADR-157). No es un aviso nuevo, no hay que limitarlo.

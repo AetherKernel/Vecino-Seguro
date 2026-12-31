@@ -127,8 +127,10 @@ export interface ReportePrevio extends ReporteEvaluable {
  * no entra nada mas.
  */
 export interface PoliticaAlGuardar {
-  /** Epoch ms: recibe los reportes de cualquier autor creados desde aqui, del mas viejo al mas nuevo. */
+  /** Epoch ms: recibe los reportes creados desde aqui, del mas viejo al mas nuevo. */
   desde: number;
+  /** Los de otros autores que esten mas lejos que esto pueden no venir (los propios vienen todos). Sin esto, vienen todos. */
+  radioM?: number;
   /** Devuelve los ids que se confirman mutuamente con el nuevo. Si lanza, no se guarda nada y el error sale tal cual. */
   decidir(previos: readonly ReportePrevio[]): readonly string[];
 }
@@ -144,9 +146,16 @@ export interface ReporteInsertado extends FilaReporte {
 export interface Repositorio {
   /* Reportes */
   /** Los `limite` mas nuevos de cada categoria (ADR-170), todos juntos y del mas nuevo al mas viejo. */
-  listarReportes(opciones: { desde: number; limite: number }): Promise<FilaDeLista[]>;
+  listarReportes(opciones: {
+    desde: number;
+    limite: number;
+    /** Solo los de estos grupos (`grupoDe` en lista.ts); sin esto, todos. */
+    grupos?: readonly string[];
+  }): Promise<FilaDeLista[]>;
   /** Un texto corto que cambia siempre que cambia lo que devolveria `listarReportes` con lo mismo (ADR-164). */
   versionDeReportes(opciones: { desde: number; limite: number }): Promise<string>;
+  /** Por cada grupo con reportes en la lista, un texto corto que cambia si cambia alguno de ellos. */
+  huellasDeReportes(opciones: { desde: number; limite: number }): Promise<Map<string, string>>;
   obtenerReporte(id: string): Promise<FilaReporte | null>;
   /**
    * Guarda el reporte y, en la misma escritura, las confirmaciones mutuas con los que `politica` elija (ADR-163): el
