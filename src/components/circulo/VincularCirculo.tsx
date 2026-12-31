@@ -89,6 +89,20 @@ function crearDetector(): DetectorQR | null {
   }
 }
 
+/**
+ * El fallo de un botón que se apaga mientras espera: cuando ya se encendió, porque apagado no puede recibir el foco,
+ * se trae el aviso a la vista y el foco vuelve al botón (V2-167). `error` es otro objeto en cada intento, aunque el
+ * texto se repita.
+ */
+function useFalloALaVista(error: { texto: string } | null, ocupado: boolean) {
+  const aviso = useRef<HTMLDivElement>(null);
+  const boton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (error && !ocupado && aviso.current && boton.current) mostrarFallo(aviso.current, boton.current, document);
+  }, [error, ocupado]);
+  return { aviso, boton };
+}
+
 /* --- Mostrar mi codigo --------------------------------------------------------------- */
 
 function MostrarCodigo({
@@ -116,15 +130,8 @@ function MostrarCodigo({
   const [qr, setQr] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
   const [ocupado, setOcupado] = useState(false);
-  /** Otro objeto en cada intento, aunque el texto se repita: cada fallo se vuelve a traer a la vista. */
   const [error, setError] = useState<{ texto: string } | null>(null);
-  const avisoDeError = useRef<HTMLDivElement>(null);
-  const botonGenerar = useRef<HTMLButtonElement>(null);
-  // Cuando el botón ya se encendió: apagado no puede recibir el foco (V2-167).
-  useEffect(() => {
-    if (!error || ocupado || !avisoDeError.current || !botonGenerar.current) return;
-    mostrarFallo(avisoDeError.current, botonGenerar.current, document);
-  }, [error, ocupado]);
+  const { aviso: avisoDeError, boton: botonGenerar } = useFalloALaVista(error, ocupado);
   const [sinCanal, setSinCanal] = useState(false);
   const [copiaManual, setCopiaManual] = useState(false);
   /** Si no hay canal, se dice antes de generar y no se deja un contacto «esperando» sin fin (V2-010). */
@@ -379,25 +386,29 @@ function LeerCodigo({
 }) {
   const [pegado, setPegado] = useState("");
   const [error, setError] = useState<string | null>(null);
+  /** Solo el fallo de «Continuar»: la cámara repite el suyo varias veces por segundo y movería la pantalla. */
+  const [falloAlPegar, setFalloAlPegar] = useState<{ texto: string } | null>(null);
+  const { aviso: avisoDeError, boton: botonContinuar } = useFalloALaVista(falloAlPegar, false);
   const [escaneando, setEscaneando] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const pararRef = useRef<() => void>(() => {});
 
   const procesar = useCallback(
-    async (texto: string) => {
-      const hora = await pedirHora();
-      if (hora === null) {
-        setError(TEXTO_SIN_CONEXION_PARA_CODIGO);
+    async (texto: string, pegadoAMano = false) => {
+      const fallar = (motivo: string) => {
+        setError(motivo);
+        if (pegadoAMano) setFalloAlPegar({ texto: motivo });
         return false;
-      }
+      };
+      const hora = await pedirHora();
+      if (hora === null) return fallar(TEXTO_SIN_CONEXION_PARA_CODIGO);
       const lectura = leerInvitacion(texto, hora);
       if (lectura.estado !== "vigente") {
-        setError(
+        return fallar(
           lectura.estado === "vencida"
             ? TEXTO_VENCIDA
             : "Ese código no es una invitación válida de Vecino Seguro.",
         );
-        return false;
       }
       onInvitacion(lectura.invitacion);
       return true;
@@ -517,8 +528,12 @@ function LeerCodigo({
           />
         </div>
         <Boton
+          ref={botonContinuar}
           disabled={pegado.trim() === ""}
-          onClick={() => procesar(pegado)}
+          onClick={() => {
+            setError(null);
+            void procesar(pegado, true);
+          }}
           variante="secundario"
           className="shrink-0"
         >
@@ -527,7 +542,7 @@ function LeerCodigo({
       </div>
 
       {error ? (
-        <div role="alert">
+        <div ref={avisoDeError} role="alert" className="scroll-mt-4">
           <Aviso tono="alerta" icono="alerta">
             {error}
           </Aviso>
@@ -562,9 +577,10 @@ function Consentimiento({
   const { aceptarInvitacion, otorgamientos, envios } = useCirculo();
   const { solicitar } = useUbicacion();
   const [duracion, setDuracion] = useState("1h");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ texto: string } | null>(null);
   const [abiertoEn] = useState(() => horaDelServidor() ?? Date.now());
   const [ocupado, setOcupado] = useState(false);
+  const { aviso: avisoDeError, boton: botonCompartir } = useFalloALaVista(error, ocupado);
   const mismoNombre = comparteConOtroDeEseNombre(
     otorgamientos.filter((o) => envios[o.vinculoId]?.resultado !== "sin_vinculo"),
     invitacion,
@@ -607,9 +623,9 @@ function Consentimiento({
       </div>
 
       {error ? (
-        <div role="alert">
+        <div ref={avisoDeError} role="alert" className="scroll-mt-4">
           <Aviso tono="alerta" icono="alerta">
-            {error}
+            {error.texto}
           </Aviso>
         </div>
       ) : null}
@@ -619,8 +635,10 @@ function Consentimiento({
           Ahora no
         </Boton>
         <Boton
+          ref={botonCompartir}
           disabled={ocupado}
           onClick={async () => {
+            setError(null);
             // El permiso de ubicación se pide en este mismo toque: sin él, el navegador no
             // entrega ninguna posición y no se compartiría nada (V1-009).
             solicitar();
@@ -629,15 +647,16 @@ function Consentimiento({
             setOcupado(false);
             if (resultado === "ok") onAceptada();
             else {
-              setError(
-                resultado === "vencida"
-                  ? TEXTO_VENCIDA
-                  : resultado === "otra_clave"
-                    ? TEXTO_CODIGO_NO_COINCIDE
-                    : resultado === "sin_conexion"
-                      ? TEXTO_SIN_CONEXION_PARA_CODIGO
-                      : "Ya habías dejado de compartir con este código. Pide uno nuevo.",
-              );
+              setError({
+                texto:
+                  resultado === "vencida"
+                    ? TEXTO_VENCIDA
+                    : resultado === "otra_clave"
+                      ? TEXTO_CODIGO_NO_COINCIDE
+                      : resultado === "sin_conexion"
+                        ? TEXTO_SIN_CONEXION_PARA_CODIGO
+                        : "Ya habías dejado de compartir con este código. Pide uno nuevo.",
+              });
             }
           }}
         >
