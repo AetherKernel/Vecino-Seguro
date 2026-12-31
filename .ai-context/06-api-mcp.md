@@ -8,7 +8,7 @@ las atiende la misma app dentro de Vercel (ADR-124): cerrada responde 404 y sin 
 
 | Ruta | Sesión | Qué hace |
 |---|---|---|
-| `GET /api/reportes` | opcional | Listado (hasta 30 días, los 500 más nuevos de cada categoría; `completaDesde` dice desde cuándo no falta ninguno, ADR-170); omite los ocultos salvo al autor. Con `version`, si nada cambió para quien pregunta responde `sinCambios` sin la lista (ADR-164) |
+| `GET /api/reportes` | opcional | Listado (hasta 30 días, los 500 más nuevos de cada categoría; `completaDesde` dice desde cuándo no falta ninguno y `completaDesdePorCategoria`, lo mismo para cada categoría recortada, ADR-170); omite los ocultos salvo al autor. Con `version`, si nada cambió para quien pregunta responde `sinCambios` sin la lista (ADR-164) |
 | `POST /api/reportes` | sí y consentimiento | Publica; aplica anti-Sybil y corrobora a los cercanos. Con la cabecera `idempotency-key`, repetir un envío ya guardado responde 200 con ese aviso (ADR-157) |
 | `POST /api/reportes/:id/corroboraciones` | sí y consentimiento | "Yo también lo vi" (hasta 300 m) |
 | `POST /api/reportes/:id/denuncias` | sí y consentimiento | Denuncia; al tercer denunciante el aviso se oculta |
