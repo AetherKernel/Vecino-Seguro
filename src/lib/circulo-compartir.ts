@@ -160,6 +160,12 @@ export const textoCodigoInservible = (motivo: MotivoVinculoInutil, alias: string
 export const TEXTO_SIN_CONEXION_PARA_CODIGO =
   "Para usar un código hace falta conexión. Revísala y vuelve a intentarlo.";
 
+/** Por qué no se pudo crear un código: solo se nombra la conexión cuando no hubo respuesta. */
+export const TEXTO_CODIGO_NO_CREADO = {
+  sin_red: "No pudimos crear el código. Revisa tu conexión e intenta de nuevo.",
+  fallo: "No pudimos crear el código. No es tu conexión: intenta de nuevo en un momento.",
+} as const;
+
 export const TEXTO_CODIGO_NO_COINCIDE =
   "Este código no coincide con uno que ya aceptaste, así que no lo usamos: el que tenías queda como estaba. Si esperabas un código nuevo, pídele a tu contacto que genere otro.";
 
