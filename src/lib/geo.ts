@@ -116,3 +116,13 @@ export function posicionesParaMapa<T extends { id: string; coordenada: Coordenad
 export function formatearCoordenada(c: Coordenada): string {
   return `${c.lat.toFixed(DECIMALES_PRECISION)}, ${c.lng.toFixed(DECIMALES_PRECISION)}`;
 }
+
+/**
+ * Un rectangulo que contiene todo lo que esta a `radioM` metros o menos, y un poco mas: sirve para descartar pronto lo
+ * que esta lejos, nunca para decidir que esta cerca (eso es `distanciaMetros`).
+ */
+export function cajaAlrededor({ lat, lng }: Coordenada, radioM: number): { min: Coordenada; max: Coordenada } {
+  const dLat = (radioM / 111_000) * 1.02;
+  const dLng = dLat / Math.max(0.01, Math.cos((lat * Math.PI) / 180));
+  return { min: { lat: lat - dLat, lng: lng - dLng }, max: { lat: lat + dLat, lng: lng + dLng } };
+}

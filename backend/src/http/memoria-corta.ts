@@ -1,32 +1,40 @@
 /**
- * Guarda por un momento una lectura igual para todos (ADR-155). Quienes llegan a la vez comparten una sola consulta.
+ * Guarda por un momento una lectura igual para todos (ADR-155). Quienes llegan a la vez comparten una sola consulta, y
+ * nunca hay dos en curso: quien necesita una posterior a un cambio espera a que termine la actual y comparte la siguiente.
  */
 export function crearMemoriaCorta<T>(leer: () => Promise<T>, duraMs: number, ahora: () => number) {
   let guardada: { valor: T; vence: number } | null = null;
   let enVuelo: Promise<T> | null = null;
+  /** Algo cambio despues de empezar `enVuelo`: sirve a quien ya la esperaba y a nadie mas. */
+  let anticuada = false;
+  let siguiente: Promise<T> | null = null;
 
   const consultar = (): Promise<T> => {
     const vence = ahora() + duraMs;
-    const consulta: Promise<T> = leer()
+    anticuada = false;
+    siguiente = null;
+    enVuelo = leer()
       .then((valor) => {
-        // Si mientras tanto se olvido, esta lectura puede ser de antes del cambio: no se guarda.
-        if (enVuelo === consulta) guardada = { valor, vence };
+        if (!anticuada) guardada = { valor, vence };
         return valor;
       })
       .finally(() => {
-        if (enVuelo === consulta) enVuelo = null;
+        enVuelo = null;
       });
-    enVuelo = consulta;
-    return consulta;
+    return enVuelo;
   };
 
   return {
-    leer: (): Promise<T> =>
-      guardada && guardada.vence > ahora() ? Promise.resolve(guardada.valor) : (enVuelo ?? consultar()),
+    leer: (): Promise<T> => {
+      if (guardada && guardada.vence > ahora()) return Promise.resolve(guardada.valor);
+      if (!enVuelo) return consultar();
+      if (!anticuada) return enVuelo;
+      return (siguiente ??= enVuelo.then(consultar, consultar));
+    },
     /** Algo cambio: lo guardado y lo que venga en camino ya no valen. */
     olvidar: (): void => {
       guardada = null;
-      enVuelo = null;
+      anticuada = enVuelo !== null;
     },
   };
 }
