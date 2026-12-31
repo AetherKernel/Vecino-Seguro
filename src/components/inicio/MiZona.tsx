@@ -50,6 +50,10 @@ export function MiZona() {
   const [reintentos, setReintentos] = useState(0);
   const titulo = useRef<HTMLHeadingElement>(null);
   const botonCambiar = useRef<HTMLButtonElement>(null);
+  /** Lo último sobre la lista de distritos fue una tecla, no un toque ni el ratón. */
+  const conTeclado = useRef(false);
+  /** Ya se guardó un distrito recorriendo la lista con el teclado: la tarjeta sigue abierta y se cierra con «Listo». */
+  const [guardadoConTeclado, setGuardadoConTeclado] = useState(false);
   /** A dónde va el foco al cambiar la tarjeta: lo que se tocó desaparece (V2-164). */
   const focoPendiente = useRef<"titulo" | "titulo_quieto" | "cambiar" | null>(null);
   const esperaRespuesta = useRef(false);
@@ -157,15 +161,25 @@ export function MiZona() {
           etiqueta="Distrito"
           etiquetaOculta
           value={distrito ?? ""}
+          // Con la lista cerrada, algunos navegadores cambian el valor con cada flecha o letra.
+          onKeyDown={() => {
+            conTeclado.current = true;
+          }}
+          onPointerDown={() => {
+            conTeclado.current = false;
+          }}
           onChange={(e) => {
             const valor = e.target.value;
             if (!valor) return;
-            focoPendiente.current = "titulo";
             dejarElGps();
             setMargenDelDistrito(null);
             guardarZonaElegida(valor);
             setDistrito(valor);
-            setCambiando(false);
+            // Con el teclado no se cierra: la primera tecla no es la elección. No se espera a Enter porque con la
+            // lista abierta el navegador puede no avisar de esa tecla.
+            setGuardadoConTeclado(conTeclado.current);
+            setCambiando(conTeclado.current);
+            if (!conTeclado.current) focoPendiente.current = "titulo";
           }}
         >
           <option value="">Elige tu distrito</option>
@@ -208,13 +222,13 @@ export function MiZona() {
           <button
             type="button"
             onClick={() => {
-              focoPendiente.current = "cambiar";
+              focoPendiente.current = guardadoConTeclado ? "titulo" : "cambiar";
               dejarElGps();
               setCambiando(false);
             }}
             className="toque w-full text-xs text-tenue underline"
           >
-            Cancelar
+            {guardadoConTeclado ? "Listo" : "Cancelar"}
           </button>
         ) : null}
       </Tarjeta>
@@ -241,6 +255,7 @@ export function MiZona() {
           type="button"
           onClick={() => {
             focoPendiente.current = "titulo";
+            setGuardadoConTeclado(false);
             setCambiando(true);
           }}
           className="toque shrink-0 px-1 text-xs font-medium text-suave underline"
