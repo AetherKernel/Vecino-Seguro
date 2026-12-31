@@ -2,6 +2,7 @@
 
 import { AnimatePresence } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEnTerminos } from "@/components/consentimiento/useEnTerminos";
 import { PanelLateral } from "@/components/movimiento/PanelLateral";
 import { bajoDemanda, type FalloDeCarga } from "@/components/ui/bajoDemanda";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
@@ -82,6 +83,9 @@ const HojaCargada = bajoDemanda<PropsHoja>(
  * Se deja siempre montada y se abre con un `reporte`. Al cerrar, la pantalla ya queda libre
  * (`reporte` es null) y aquí se guarda el último solo hasta que la hoja termina de deslizarse: tocar
  * otro aviso mientras tanto la vuelve a subir con el nuevo.
+ *
+ * Con los Términos a la vista no se dibuja, porque quedaría encima y se llevaría el toque (V2-149). Quien
+ * la usa conserva su `reporte`: al aceptar, se abre sola.
  */
 export function HojaDetalle({
   reporte,
@@ -100,11 +104,12 @@ export function HojaDetalle({
   pagina?: RefObject<number | null>;
 }) {
   useSinToqueRepetido(reporte?.id);
+  const enTerminos = useEnTerminos();
   const [ultimo, setUltimo] = useState(reporte);
   if (reporte && reporte !== ultimo) setUltimo(reporte);
   const alCerrarse = useCallback(() => setUltimo(null), []);
   const visible = reporte ?? ultimo;
-  if (!visible) return null;
+  if (!visible || enTerminos) return null;
   return (
     <HojaCargada
       reporte={visible}
@@ -180,10 +185,11 @@ function Recorrer({
  * El detalle en el panel de la derecha (pantallas anchas, V2-057): tapa la lista en vez de la
  * pantalla entera, así el mapa sigue a la vista y se puede tocar otro aviso. No es modal; Escape
  * o «Volver a la lista» lo cierran y el foco vuelve a lo que lo abrió. Va siempre montado, y quien
- * lo usa deja la lista `inert` mientras hay un `reporte`.
+ * lo usa deja la lista `inert` mientras hay un `reporte`. Espera a los Términos, como la hoja: si no,
+ * Escape lo cerraría sin que se vea.
  */
 export function DetalleEnPanel({
-  reporte,
+  reporte: pedido,
   onCerrar,
   recorrido = null,
   onIr,
@@ -197,6 +203,8 @@ export function DetalleEnPanel({
   onIr: (id: string) => void;
   className?: string;
 }) {
+  const enTerminos = useEnTerminos();
+  const reporte = enTerminos ? null : pedido;
   const panel = useRef<HTMLElement>(null);
   const origen = useRef<HTMLElement | null>(null);
   const ultimo = useRef<string | null>(null);

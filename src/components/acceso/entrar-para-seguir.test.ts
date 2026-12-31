@@ -11,6 +11,7 @@ vi.mock("@/components/proveedores/SesionProvider", () => ({ useGoogleDisponible:
 vi.mock("@/components/proveedores/AppProvider", () => ({
   useApp: () => ({ reportes: [], registro: { simulado: caso.simulado } }),
 }));
+const { useFaltaCuenta } = await import("./EntrarParaSeguir");
 const { Contenido } = await import("@/components/reportes/HojaDetalle");
 
 const aviso = {
@@ -62,6 +63,27 @@ describe("sin cuenta, la ficha ofrece entrar y volver al mismo aviso (V2-152, AD
       expect(destino.origin + destino.pathname).toBe("https://vecino.example/mapa");
       expect(idDeEnlace(destino.search)).toBe(id);
     }
+  });
+
+  it("si el servidor dice que no hay sesión, se ofrece entrar aunque la app crea que sí la hay (VS-57)", () => {
+    const falta = (cambio: Partial<typeof caso>) => {
+      Object.assign(caso, { status: "authenticated", google: true, simulado: false }, cambio);
+      const Prueba = () => useFaltaCuenta(true);
+      return renderToStaticMarkup(createElement(Prueba));
+    };
+    expect(falta({})).toBe("si");
+    // Sin con qué entrar, queda el mensaje del servidor.
+    expect(falta({ google: false })).toBe("no");
+    expect(leer("../proveedores/AppProvider.tsx")).toContain('sinSesion: codigo === "no_autenticado"');
+    const f = leer("../reportes/HojaDetalle.tsx");
+    for (const que of ["confirmar", "borrar", "denunciar"]) expect(f).toContain(`setSinSesion("${que}")`);
+  });
+
+  it("al cancelar la denuncia el foco vuelve al botón que la abrió (VS-57)", () => {
+    const f = leer("../reportes/ReportarAviso.tsx");
+    expect(f.match(/onClick=\{cancelar\}/g)).toHaveLength(2);
+    expect(f).toMatch(/<Boton\s*ref=\{denuncia\}/);
+    expect(f).toContain("denuncia.current?.focus({ preventScroll: true });");
   });
 
   it("«Denunciar» lo dice antes de mostrar el formulario", () => {

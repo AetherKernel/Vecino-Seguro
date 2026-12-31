@@ -5301,7 +5301,8 @@
       "consecuencias": [
         "A quien no tiene cuenta ya no se le pide la ubicación para confirmar.",
         "Si es su primera vez, al volver acepta los Términos y después ve el aviso.",
-        "Si cancela en Google, vuelve a Inicio con el motivo, como en el resto de la app: no al aviso."
+        "Si cancela en Google, vuelve al mismo aviso. Para eso se guardan el id y la hora en la pestaña: sirven una vez y caducan a los 10 minutos.",
+        "Si la sesión caducó con la app abierta, la ficha ofrece entrar cuando el servidor lo dice; hasta entonces no se sabe, y la ubicación ya se pidió."
       ],
       "reversibilidad": "alta",
       "costo_de_revertir": "Bajo: es un componente de la app; no cambia la API ni los datos.",
@@ -5316,6 +5317,53 @@
         "src/components/reportes/ReportarAviso.tsx"
       ],
       "requiere_validacion_humana": false
+    },
+    {
+      "id": "ADR-169",
+      "titulo": "Inicio dice qué se ve cerca de casa y sube «Tu zona»; las fuentes de hospitales quedan a la vista y su detalle se pliega",
+      "fecha": "2026-12-31",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "Para un vecino nuevo, la frase de Inicio hablaba de sismos y hospitales, y «Tu zona», la respuesta más clara a «¿qué pasó cerca?», estaba en la tercera pantalla, detrás de las fuentes y licencias de hospitales. Además, con letra 18 a 360×560 y 20 a 360×640 los tres números de emergencia salían cortados al abrir.",
+      "opciones": [
+        {
+          "nombre": "Dejar la línea «Tres toques. Tu nombre no se muestra.» bajo el botón",
+          "descartada_porque": "Repite el título, la primera publicación pide más de tres toques y ocupaba el sitio que necesitan los tres números."
+        },
+        {
+          "nombre": "Achicar la letra o el título para ganar sitio",
+          "descartada_porque": "Va contra quien usa letra grande, y el título es el mensaje principal de la app."
+        },
+        {
+          "nombre": "Poner «Tu zona» antes de los tres números",
+          "descartada_porque": "Los números tienen que verse y tocarse al abrir."
+        },
+        {
+          "nombre": "Plegar toda la atribución de hospitales",
+          "descartada_porque": "ODbL 1.0 y ODC-By (4.3) piden un aviso que llegue a quien ve el resultado, y la guía de la fundación de OpenStreetMap pide que no haga falta tocar nada para verlo."
+        }
+      ],
+      "decision": "En el celular el orden es: reportar, los tres números, «Tu zona», los accesos al mapa y a la familia, el último sismo, los avisos legales con los hospitales y la tarjeta de familia. La frase de arriba dice «Mira qué pasó cerca de tu casa y avisa a tus vecinos» solo con la red compartida; sin servidor dice que los avisos quedan en el teléfono. En los hospitales se ven siempre la advertencia de urgencias y, de cada fuente, el nombre y la licencia corta; las fechas, el nombre completo y el texto de cada licencia van en un desplegable. En pantalla ancha quedan dos columnas y el orden del código es el del celular.",
+      "consecuencias": [
+        "Con letra 18 a 360×560 y 20 a 360×640 los tres números se ven enteros al abrir.",
+        "Siguen cortados al abrir con letra 20 a 360×560, 22 a 360×640 y 24 a 360×780.",
+        "Los hospitales quedan más abajo en el celular.",
+        "«Tres toques» sigue dicho en «Cómo funciona», la portada y los metadatos."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: es el orden y el texto de dos componentes; no cambia la API ni los datos.",
+      "criterios_rubrica": [
+        "ux",
+        "tecnica"
+      ],
+      "evidencia": [
+        "src/app/page.tsx",
+        "src/components/emergencia/HospitalesCercanos.tsx",
+        "src/components/emergencia/emergencia-en-pantallas.test.ts",
+        "src/components/emergencia/hospitales-cercanos.test.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Validar que se quite «Tres toques. Tu nombre no se muestra.» de Inicio, y que basta con ver el nombre de cada fuente y su licencia corta: es una lectura del texto de las licencias, no una opinión legal."
     },
     {
       "id": "ADR-170",
