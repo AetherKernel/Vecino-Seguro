@@ -198,7 +198,7 @@ El canal dice por qué un código del Círculo ya no sirve y la app deja de insi
 El aviso y todas sus confirmaciones se guardan en una sola escritura (propuesta).
 
 ## ADR-164
-La lista de avisos solo viaja cuando cambió: versión por persona, consulta corta a la base y gzip (propuesta).
+La lista de avisos solo viaja cuando cambió: versión por persona, consulta corta a la base, solo se releen los grupos que cambiaron y gzip (propuesta).
 
 ## ADR-165
 Un permiso del Círculo que sirve no se reemplaza con otra clave (propuesta).

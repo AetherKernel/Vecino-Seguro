@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CABECERA_ENVIO, MODERACION_API, MOTIVOS_DENUNCIA, VERSION_TERMINOS } from "../../../src/lib/api/contrato";
 import { crearApp } from "../app";
 import { CONFIG_BASE, esperarAQueLleguen, pedir, reporteValido, type Montaje } from "../pruebas/ayudas";
+import { grupoDe, ponerAlDia } from "../lista";
 import type { NuevoReporte, PoliticaAlGuardar, ReportePrevio, Repositorio } from "../puertos";
 import { sembrarDemo } from "./demo";
 import { crearRepositorioPostgres } from "./postgres";
@@ -243,14 +244,56 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
     });
   });
 
+  it("de una lista larga relee solo los grupos que cambiaron, y no importa cual aviso sea (ADR-164)", async () => {
+    const TRES = { desde: 0, limite: 3 };
+    for (let i = 0; i < 5; i += 1) await repo.insertarReporte(reporte(`n${i}`, { creadoEn: T0 + i }), T0 + i);
+    const leidos: string[][] = [];
+    const contado: Repositorio = {
+      ...repo,
+      listarReportes: async (o) => {
+        const filas = await repo.listarReportes(o);
+        leidos.push(filas.map((f) => f.id));
+        return filas;
+      },
+    };
+    let lista = await ponerAlDia(contado, null, TRES);
+    const sigue = async (hacer: () => Promise<unknown>) => {
+      await hacer();
+      lista = await ponerAlDia(contado, lista, TRES);
+      expect(lista).toEqual(await ponerAlDia(repo, null, TRES));
+      return lista.filas.map((f) => f.id);
+    };
+    expect(await sigue(() => repo.agregarCorroboracion("n2", BETO, T0))).toEqual(["n4", "n3", "n2"]);
+    expect(await sigue(() => repo.borrarReporte("n3", ANA, T0))).toEqual(["n4", "n2", "n1"]);
+    expect(await sigue(() => repo.insertarReporte(reporte("n9", { creadoEn: T0 + 9 }), T0))).toEqual(["n9", "n4", "n2"]);
+    expect(leidos).toEqual([["n4", "n3", "n2"], ["n2"], ["n1"], ["n9"]]);
+    // Todos caen en grupos distintos: si no, la prueba no diria nada.
+    expect(new Set(["n1", "n2", "n3", "n4", "n9"].map(grupoDe)).size).toBe(5);
+  });
+
+  it("la politica recibe lo propio de todas partes y lo ajeno solo si esta cerca (ADR-166)", async () => {
+    const aMilesimas = (n: number) => ({ coordenada: { lat: Number((-12.046 - n / 1000).toFixed(3)), lng: -77.043 } });
+    await repo.insertarReporte(reporte("lejosMio", aMilesimas(80)), T0);
+    await repo.insertarReporte(reporte("lejosAjeno", { ...aMilesimas(80), autorDireccion: BETO }), T0);
+    await repo.insertarReporte(reporte("cercaAjeno", { ...aMilesimas(2), autorDireccion: BETO }), T0);
+    let vistos: string[] = [];
+    const decidir = (previos: readonly ReportePrevio[]) => ((vistos = previos.map((p) => p.id)), []);
+    await repo.insertarReporte(reporte("nuevo"), T0 + 1, { desde: 0, radioM: 300, decidir });
+    expect(vistos.sort()).toEqual(["cercaAjeno", "lejosMio"]);
+  });
+
   it("la version cambia con todo lo que cambia la lista, y con nada mas (ADR-164)", async () => {
     const TODO = { desde: 0, limite: 500 };
     let antes = await repo.versionDeReportes(TODO);
+    // Una instancia que nunca relee la lista entera tiene que verla igual que otra que la lee por primera vez.
+    let enMemoria = await ponerAlDia(repo, null, TODO);
     const cambia = async (que: string, hacer: () => Promise<unknown>, esperado = true) => {
       await hacer();
       const ahora = await repo.versionDeReportes(TODO);
       expect(ahora !== antes, que).toBe(esperado);
       antes = ahora;
+      enMemoria = await ponerAlDia(repo, enMemoria, TODO);
+      expect(enMemoria, que).toEqual(await ponerAlDia(repo, null, TODO));
     };
     const denunciar = (quien: string) => repo.registrarDenuncia("r1", quien, "falso_o_enganoso", null, 2, T0);
 

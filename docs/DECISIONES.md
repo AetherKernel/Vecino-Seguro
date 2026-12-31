@@ -203,7 +203,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-161](#adr-161) | Los nombres de distrito esquivan los grupos del Mapa sin salir de su zona | IA | propuesta | alta | Producto y UX |
 | [ADR-162](#adr-162) | El canal dice por qué un código del Círculo ya no sirve y la app deja de insistir | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-163](#adr-163) | El aviso y todas sus confirmaciones se guardan en una sola escritura | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
-| [ADR-164](#adr-164) | La lista de avisos solo viaja cuando cambió | IA | propuesta | alta | Implementacion tecnica |
+| [ADR-164](#adr-164) | La lista de avisos solo viaja cuando cambió, y de la base solo sale lo que cambió | IA | propuesta | alta | Implementacion tecnica |
 | [ADR-165](#adr-165) | Un permiso del Círculo que sirve no se reemplaza con otra clave | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-166](#adr-166) | Los límites y las coincidencias se deciden con el turno de escritura tomado | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-167](#adr-167) | El Mapa promete solo lo que muestra: fechas según el servidor, el tipo en cada tarjeta y brújula solo al girar | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
@@ -4051,11 +4051,11 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 ## ADR-164
 
-### La lista de avisos solo viaja cuando cambió
+### La lista de avisos solo viaja cuando cambió, y de la base solo sale lo que cambió
 
 `2026-12-28` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
 
-**Contexto.** Cada app a la vista pide la lista de avisos cada minuto. Con 300 avisos son 206 KB, aunque nada haya cambiado: 12 MB por persona y por hora. El servidor, además, relee la lista entera de la base cada 2 segundos mientras alguien pregunte: 145 KB cada vez, hasta 260 MB por hora, y el plan gratuito de Ensayo incluye 5 GB al mes.
+**Contexto.** Cada app a la vista pide la lista de avisos cada minuto. Con 300 avisos son 206 KB, aunque nada haya cambiado: 12 MB por persona y por hora. El servidor, además, relee la lista entera de la base cada 2 segundos mientras alguien pregunte: 145 KB cada vez, hasta 260 MB por hora, y el plan gratuito de Ensayo incluye 5 GB al mes. Con hasta 500 avisos por categoría (ADR-170) cada relectura son 677 KB: tras un sismo, con un aviso nuevo por segundo, saldrían de la base más de 3 GB por hora.
 
 **Alternativas descartadas.**
 
@@ -4063,8 +4063,10 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *ETag, If-None-Match y 304* — Vercel documenta que puede quitar If-None-Match antes de llamar a una función, que es como corre Ensayo, y no dice qué hace al reenviar a otro servidor.
 - *Mandar solo los avisos nuevos* — Hay que contar también borrados, ocultos y confirmaciones nuevas. Con 300 avisos ahorra unos 40 KB más por cada cambio, a cambio de que un error deje a la vista un aviso borrado.
 - *Usar la cabeza del registro como versión de la base* — Ocultar un aviso por denuncias no entra en el registro: seguiría a la vista.
+- *Releer la lista cada 10 segundos cuando es grande* — Quien publica necesita una lista recién leída, y con un aviso por segundo esas lecturas solas suman más de 2 GB por hora. Además, los avisos nuevos y los ocultos tardarían más en notarse justo tras un sismo.
+- *Traer solo los avisos con secuencia mayor que la última vista* — No dice qué se borró, se ocultó o se confirmó: haría falta otra regla para cada caso.
 
-**Decision.** La respuesta de `GET /api/reportes` lleva `version`, una huella de la lista tal como la ve quien pregunta. La app la devuelve en `&version=` y, si coincide, recibe `sinCambios` en vez de la lista. El servidor pregunta primero a la base si algo cambió, con la cabeza del registro y la marca de escritura (`xmin`) de cada aviso, y relee la lista solo si es así. El contenedor comprime la lista con gzip para quien lo acepte.
+**Decision.** La respuesta de `GET /api/reportes` lleva `version`, una huella de la lista tal como la ve quien pregunta. La app la devuelve en `&version=` y, si coincide, recibe `sinCambios` en vez de la lista. El servidor pregunta primero a la base si algo cambió, con la cabeza del registro y la marca de escritura (`xmin`) de cada aviso, y si es así pide una huella por grupo de avisos: se reparten en 256 grupos según su identificador, y solo se leen de nuevo los grupos cuya huella cambió. Cada instancia hace una sola de estas lecturas a la vez: quienes publican mientras tanto comparten la siguiente. El contenedor comprime la lista con gzip para quien lo acepte.
 
 **Consecuencias.**
 
@@ -4072,14 +4074,16 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - Un aviso borrado, oculto o confirmado se ve en los demás teléfonos en el mismo tiempo que antes: la base se sigue consultando cada 2 segundos como máximo.
 - La huella sale de lo que ve cada persona (`esMio`, `corroboradoPorMi`): la versión de una cuenta nunca da por buena la lista de otra. La respuesta sigue sin poder guardarse en cachés.
 - Una app anterior no manda versión y recibe la lista entera; un servidor anterior no la devuelve y la app sigue pidiéndola entera.
-- Justo después de un sismo la lista cambia todo el tiempo: ahí ahorra la compresión, no la versión.
+- Justo después de un sismo la lista cambia todo el tiempo: hacia los teléfonos ahí ahorra la compresión, no la versión; cada uno baja la lista entera una vez por minuto.
+- Medido en local con dos instancias, 1500 avisos en la lista y 60 publicaciones por minuto: con muchas confirmaciones, de unos 5 a 0,16 GB por hora; con 240 por minuto, 0,7 GB por hora.
+- Cada cambio cuesta dos consultas cortas más: la de las huellas, de unos 16 ms y 10 KB con la lista llena, y otra vez la versión, para notar lo que cambió mientras se leía.
 - Borrar a mano una fila de `corroboraciones` en la base, sin pasar por la API, no se nota hasta el siguiente cambio.
 
 **Costo de revertir.** Bajo: dejar de mandar `version` devuelve el comportamiento anterior. No hay migración.
 
 **Sirve a.** Implementacion tecnica
 
-**Evidencia en el codigo.** `src/lib/api/contrato.ts`, `src/lib/registro/api.ts`, `backend/src/app.ts`, `backend/src/db/postgres.ts`, `backend/src/lista-version.test.ts`
+**Evidencia en el codigo.** `src/lib/api/contrato.ts`, `src/lib/registro/api.ts`, `backend/src/app.ts`, `backend/src/db/postgres.ts`, `backend/src/lista-version.test.ts`, `backend/src/lista.ts`, `backend/src/http/memoria-corta.ts`, `backend/src/db/postgres.test.ts`
 
 ---
 
@@ -4128,7 +4132,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Escribir la regla en SQL, dentro del INSERT* — Serían dos versiones de la misma regla, la de la base y la de `src/lib/antisybil.ts`, que pueden terminar distintas.
 - *Repasar cada cierto tiempo y confirmar los que faltan* — Necesita un proceso aparte, y los números cambiarían minutos después de publicar.
 
-**Decision.** `insertarReporte` recibe la política como función. Con el turno tomado, lee los avisos de la última hora, solo con los campos que la política mira, y le pregunta si el aviso entra y con cuáles se confirma. La regla sigue únicamente en `src/lib/antisybil.ts`. Para compararlos, la hora es la del aviso más reciente ya guardado si es posterior a la del nuevo: lo que entró mientras esperaba cuenta como anterior.
+**Decision.** `insertarReporte` recibe la política como función. Con el turno tomado, lee los avisos de la última hora que la política puede necesitar (los propios, y los ajenos dentro de un rectángulo algo mayor que el radio de confirmación), solo con los campos que mira, y le pregunta si el aviso entra y con cuáles se confirma. La regla sigue únicamente en `src/lib/antisybil.ts`. Para compararlos, la hora es la del aviso más reciente ya guardado si es posterior a la del nuevo: lo que entró mientras esperaba cuenta como anterior.
 
 **Consecuencias.**
 
@@ -4141,7 +4145,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Sirve a.** Implementacion tecnica, Problema e impacto
 
-**Evidencia en el codigo.** `backend/src/app.ts`, `backend/src/puertos.ts`, `backend/src/db/postgres.ts`, `backend/src/db/postgres.test.ts`
+**Evidencia en el codigo.** `backend/src/app.ts`, `backend/src/puertos.ts`, `backend/src/db/postgres.ts`, `backend/src/db/postgres.test.ts`, `src/lib/geo.ts`
 
 ---
 
