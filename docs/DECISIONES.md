@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**126 decisiones registradas · 71 esperan validacion humana**
+**127 decisiones registradas · 72 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -81,6 +81,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-167 | El Mapa promete solo lo que muestra: fechas según el servidor, el tipo en cada tarjeta y brújula solo al girar | Confirmar que con el servidor se ofrezcan tres fechas, sin «Siempre». |
 | ADR-169 | Inicio dice qué se ve cerca de casa y sube «Tu zona»; las fuentes de hospitales quedan a la vista y su detalle se pliega | Validar que se quite «Tres toques. Tu nombre no se muestra.» de Inicio, y que basta con ver el nombre de cada fuente y su licencia corta: es una lectura del texto de las licencias, no una opinión legal. |
 | ADR-172 | Antes de publicar un aviso sin texto se pregunta una vez qué se vio | Confirmar las dos opciones reescritas, los textos de la tarjeta «Actividad sospechosa» y que, durante la pregunta, tocar una opción publique sin otro toque. |
+| ADR-173 | El plazo del Círculo se mide con la hora del servidor y al terminar se borra el punto | Confirmar que, sin conexión desde que se abre la app, sea mejor no mostrar la última ubicación conocida de un familiar. |
 
 ## Indice
 
@@ -212,6 +213,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-169](#adr-169) | Inicio dice qué se ve cerca de casa y sube «Tu zona»; las fuentes de hospitales quedan a la vista y su detalle se pliega | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-170](#adr-170) | La lista de avisos trae los 500 más nuevos de cada categoría y dice desde cuándo está completa | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-172](#adr-172) | Antes de publicar un aviso sin texto se pregunta una vez qué se vio | IA | propuesta | alta | Producto y UX, Problema e impacto |
+| [ADR-173](#adr-173) | El plazo del Círculo se mide con la hora del servidor y al terminar se borra el punto | IA | propuesta | alta | Problema e impacto, Producto y UX |
 
 ---
 
@@ -4318,3 +4320,38 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/components/reportar/FlujoReporte.tsx`, `src/components/reportar/que-viste.test.ts`, `src/lib/categorias.ts`, `src/lib/categorias.test.ts`
 
 > **Necesita decision humana:** Confirmar las dos opciones reescritas, los textos de la tarjeta «Actividad sospechosa» y que, durante la pregunta, tocar una opción publique sin otro toque.
+
+---
+
+## ADR-173
+
+### El plazo del Círculo se mide con la hora del servidor y al terminar se borra el punto
+
+`2026-12-31` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Quien comparte su ubicación elige por cuánto tiempo, y las dos personas tienen que ver el final a la misma hora, tengan como tengan puesto el reloj del teléfono.
+
+**Alternativas descartadas.**
+
+- *Agregar la hora al contrato, en las respuestas de /api/circulo* — Cada respuesta ya trae la cabecera `Date`, también las de error. Se puede agregar si hiciera falta más precisión que un segundo.
+- *Que el servidor corte al terminar el plazo* — Tendría que conocer el plazo, que hoy viaja cifrado y solo leen los dos teléfonos (ADR-046).
+- *Seguir con el último dato si no se sabe la hora* — Ante la duda es mejor no mostrar una ubicación que mostrarla de más.
+
+**Decision.** La hora sale de la cabecera `Date` de cada respuesta del canal y, entre respuestas, avanza con el reloj del navegador que no cambia al mover la hora (`performance.now()`). No se sabe antes de la primera respuesta, ni si ese reloj y el del teléfono se separan más de 2 segundos. Sin saberla no se muestra ninguna ubicación, no se envía la propia y no se acepta ni se crea un código. Con ella se miden el plazo, la edad del punto y el vencimiento del código. Al terminar el plazo, el teléfono de quien mira borra el punto y guarda solo a qué hora terminó.
+
+**Consecuencias.**
+
+- Los dos teléfonos leen la misma hora de fin, con un segundo de diferencia como mucho si la red responde rápido.
+- Al abrir la app, la ficha dice «Buscando su ubicación…» hasta la primera respuesta; sin conexión, se queda así.
+- Lo mismo pasa un momento al volver, si el teléfono detuvo su reloj mientras dormía.
+- Aceptar un código necesita conexión.
+- Si la cabecera `Date` no llegara, el Círculo no mostraría ni enviaría ubicaciones.
+- No cambia el contrato ni lo que viaja en el sobre.
+
+**Costo de revertir.** Bajo: es un módulo del cliente y las reglas que lo usan; no cambia la API ni el formato guardado.
+
+**Sirve a.** Problema e impacto, Producto y UX
+
+**Evidencia en el codigo.** `src/lib/hora-servidor.ts`, `src/lib/hora-servidor.test.ts`, `src/lib/circulo.ts`, `src/lib/circulo-publicador.ts`, `src/components/proveedores/CirculoProvider.tsx`
+
+> **Necesita decision humana:** Confirmar que, sin conexión desde que se abre la app, sea mejor no mostrar la última ubicación conocida de un familiar.

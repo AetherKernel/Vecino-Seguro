@@ -15,15 +15,16 @@ import type { InvitacionCirculo } from "./circulo-vinculos";
  */
 export type AccionDeCodigo = "primero" | "ver" | "otro" | null;
 
-export function accionDeCodigo(contacto: ContactoCirculo, ahora: number): AccionDeCodigo {
+export function accionDeCodigo(contacto: ContactoCirculo, ahora: number | null): AccionDeCodigo {
   if (!puedeTenerUbicacion(contacto)) return "primero";
   if (contacto.origen !== "vinculo" || esVinculoAnterior(contacto)) return null;
   if (contacto.dejoDeCompartir) return "otro";
   if (contacto.actualizadoEn === 0) {
+    if (ahora === null) return null;
     const vigente = ahora < (contacto.invitacionExpiraEn ?? 0);
     return vigente && contacto.vinculoId && contacto.clave ? "ver" : "otro";
   }
-  // Se acabó el tiempo que eligió: su último punto ya no está en el mapa.
+  // Se acabó el tiempo que eligió: su último punto ya se borró.
   return estadoDeContacto(contacto, ahora) === "plazo_terminado" ? "otro" : null;
 }
 
@@ -31,7 +32,7 @@ export function accionDeCodigo(contacto: ContactoCirculo, ahora: number): Accion
 export function invitacionPendiente(
   contacto: ContactoCirculo,
   alias: string,
-  ahora: number,
+  ahora: number | null,
 ): InvitacionCirculo | null {
   const { vinculoId, clave, invitacionExpiraEn } = contacto;
   if (accionDeCodigo(contacto, ahora) !== "ver") return null;
@@ -56,7 +57,7 @@ export async function registrarCodigoNuevo(pasos: {
   datos: DatosDeInvitado;
   invitacion: InvitacionCirculo;
   contactos: () => readonly ContactoCirculo[];
-  ahora: () => number;
+  ahora: () => number | null;
   registrar: () => Promise<ResultadoCanal>;
   /** Mientras respondía el canal pudo entrar otra cuenta: el contacto no es suyo. */
   sigueLaCuenta: () => boolean;

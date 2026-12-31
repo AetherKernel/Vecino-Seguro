@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { Aviso } from "@/components/ui/primitivos";
 import { textoCorteSinConfirmar } from "@/lib/circulo-corte";
+import { horaDelServidor } from "@/lib/hora-servidor";
 import { vigenciaDe } from "@/lib/circulo-vinculos";
 import { focoLibre, fueUnToque, llevarA, soltarFoco } from "@/lib/foco-aviso";
 
@@ -17,7 +18,7 @@ export type Tocado = RefObject<number | null>;
 export function AvisosDeCorte({ tocadoEn }: { tocadoEn: Tocado }) {
   const { cortesPendientes, otorgamientos } = useCirculo();
   // Con el vínculo otra vez activo, «ya no le envía tu ubicación» sería falso.
-  const activos = otorgamientos.filter((o) => vigenciaDe(o, Date.now()) === "activo");
+  const activos = otorgamientos.filter((o) => vigenciaDe(o, horaDelServidor() ?? Date.now()) === "activo");
   const sinConfirmar = cortesPendientes.filter(
     (c) => !activos.some((o) => o.vinculoId === c.vinculoId),
   );

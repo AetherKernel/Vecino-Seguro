@@ -37,12 +37,19 @@ function compartiendo() {
     permisos: [PEPE],
     envios: {} as Record<string, EnvioAlCirculo>,
     sinEnviarDesde: null as number | null,
+    /** Cuánto adelanta el servidor a este teléfono, o null si no se sabe su hora. */
+    servidor: 0 as number | null,
   };
+  const hora = () => (e.servidor === null ? null : Date.now() + e.servidor);
+  const pedirHora = vi.fn(async () => hora());
   const comprobar = vi.fn();
   const cortar = vi.fn();
   const cortado = vi.fn(() => false);
   const enviar = vi.fn<Parameters<typeof crearPublicador>[0]["enviar"]>(async () => "ok");
   const publicador = crearPublicador({
+    hora,
+    pedirHora,
+    horaAproximada: hora,
     ubicacion: () => ({ ...e.ubicacion, comprobar }),
     visible: () => e.visible,
     dueno: () => e.dueno,
@@ -64,6 +71,7 @@ function compartiendo() {
     cortar,
     cortado,
     enviar,
+    pedirHora,
     publicador,
     leer: async (lat: number) => {
       e.ubicacion = {
@@ -97,6 +105,35 @@ beforeEach(() => {
   vi.setSystemTime(AHORA);
 });
 afterEach(() => vi.useRealTimers());
+
+describe("la hora del servidor manda en cada envío (ADR-173)", () => {
+  it("sin saberla no sale nada, la pregunta y se lee como una falta de conexión", async () => {
+    const t = compartiendo();
+    await t.leer(-12);
+    t.e.servidor = null;
+    await pasan(TURNO_MS);
+    expect(t.enviar).not.toHaveBeenCalled();
+    expect(t.pedirHora).toHaveBeenCalled();
+    expect(t.envio()).toBe("falla");
+    // En cuanto se sabe, sale en el siguiente turno.
+    t.e.servidor = 0;
+    await pasan(TURNO_MS);
+    expect(t.enviar).toHaveBeenCalledTimes(1);
+    expect(t.envio()).toBe("enviada");
+  });
+
+  it("deja de enviar cuando el plazo termina en el servidor, aunque este teléfono vaya atrasado", async () => {
+    const t = compartiendo();
+    t.e.servidor = 10 * 60_000;
+    t.e.permisos = [{ ...PEPE, expiraEn: AHORA + 10 * 60_000 + 30_000 }];
+    await t.leer(-12);
+    await pasan(TURNO_MS);
+    expect(t.enviar).toHaveBeenCalledTimes(1);
+    expect(t.enviar.mock.calls[0]?.[2]).toBe(AHORA + 10 * 60_000 + TURNO_MS);
+    await pasan(TURNO_MS);
+    expect(t.enviar).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe("con la app oculta (ADR-138)", () => {
   it("solo sale lo leído hace menos de un minuto; si el GPS sigue vivo, no se corta", async () => {

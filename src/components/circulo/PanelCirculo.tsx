@@ -8,6 +8,7 @@ import { useApp } from "@/components/proveedores/AppProvider";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
 import { PreguntaContactosDeAntes } from "@/components/circulo/AvisosDeAntes";
+import { useHoraDelServidor } from "@/components/circulo/useHoraDelServidor";
 import { VincularCirculo } from "@/components/circulo/VincularCirculo";
 import { Contador } from "@/components/movimiento/Contador";
 import { ListaViva } from "@/components/movimiento/ListaViva";
@@ -195,13 +196,15 @@ function FichaContacto({
   const { alternarCompartir, cambiarRadio, eliminarContacto } = useCirculo();
   const [abierto, setAbierto] = useState(false);
 
-  const ahora = Date.now();
-  const enElMapa = conUbicacionVigente(contacto, ahora);
+  const hora = useHoraDelServidor();
+  /** Solo para decir hace cuánto; si algo vale o no se mira con `hora`, que puede no saberse. */
+  const ahora = hora ?? Date.now();
+  const enElMapa = conUbicacionVigente(contacto, hora);
   const soloTelefono = !puedeTenerUbicacion(contacto);
-  const estado = estadoDeContacto(contacto, ahora);
-  const codigo = accionDeCodigo(contacto, ahora);
+  const estado = estadoDeContacto(contacto, hora);
+  const codigo = accionDeCodigo(contacto, hora);
   /** Solo cuando hay un punto suyo en el mapa: sin punto no hay margen que decir. */
-  const margen = estado === "sin_compartir" || estado === "plazo_terminado" ? null : fraseDeMargen(contacto.precisionM);
+  const margen = estado === "en_linea" || estado === "sin_senal" ? fraseDeMargen(contacto.precisionM) : null;
   const cercano = estado === "en_linea" ? reporteMasCercano(contacto, reportes, ahora) : null;
   const enRiesgo = cercano !== null && cercano.distanciaM <= contacto.radioAvisoM;
 
@@ -211,7 +214,7 @@ function FichaContacto({
       : esVinculoAnterior(contacto)
         ? TEXTO_CONTACTO_ANTERIOR
       : contacto.origen === "vinculo" && contacto.actualizadoEn === 0
-        ? contacto.invitacionExpiraEn !== undefined && ahora >= contacto.invitacionExpiraEn
+        ? contacto.invitacionExpiraEn !== undefined && hora !== null && hora >= contacto.invitacionExpiraEn
           ? "El código venció sin recibir su ubicación"
           : "Esperando que acepte tu código"
         : {
@@ -221,6 +224,7 @@ function FichaContacto({
                 : "Posición de prueba (simulada)",
             plazo_terminado: textoPlazoTerminado(contacto.comparteHasta ?? ahora, ahora),
             sin_senal: "Sin señal desde hace rato",
+            sin_hora: "Buscando su ubicación…",
             sin_compartir: "No está compartiendo su ubicación",
           }[estado];
 
@@ -231,6 +235,7 @@ function FichaContacto({
           en_linea: "text-exito",
           plazo_terminado: "text-tenue",
           sin_senal: "text-ambar",
+          sin_hora: "text-tenue",
           sin_compartir: "text-tenue",
         }[estado];
 
