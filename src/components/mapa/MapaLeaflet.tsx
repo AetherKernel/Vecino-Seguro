@@ -24,14 +24,13 @@ import { posicionesParaMapa } from "@/lib/geo";
 import { hayFamiliarAbajo, sinAvisosALaVista } from "@/lib/mapa/a-la-vista";
 import { llegoAlDestino, puedeVolar, yaSeVe, ZOOM_SE_VE } from "@/lib/mapa/camara";
 import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
-import { lugarDeLaI, type LugarDeLaI } from "@/lib/mapa/creditos";
 import { opacidadDeLosDemas, RADIO_APROXIMADO_M } from "@/lib/mapa/elegido";
 import { claveDeEsquina } from "@/lib/mapa/esquina";
 import { svgDeCategoria } from "@/lib/mapa/marcas";
 import { LADO_ANILLO, svgDeUbicacion } from "@/lib/mapa/ubicacion";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 import { nombreEnElMapa } from "@/lib/margen-ubicacion";
-import { Creditos, useCreditos } from "./Creditos";
+import { Creditos, useCreditos, type DatosDeCreditos } from "./Creditos";
 import type { PropsMapa } from "./tipos";
 import { useEscritorio } from "./useEscritorio";
 
@@ -213,13 +212,13 @@ function VigilaVista({
   filtros,
   creditos,
   onVista,
-  onLugarI,
+  onFamiliares,
 }: {
   posiciones: Coordenada[];
   /** Cuánto tapan los créditos ahora. */
   creditos: number;
-  /** Dónde cabe la «i» de los créditos sin tapar a un familiar. */
-  onLugarI: (lugar: LugarDeLaI) => void;
+  /** Dónde cae cada familiar: la «i» de los créditos no los tapa. */
+  onFamiliares: (puntos: readonly { x: number; y: number }[]) => void;
 } & Pick<PropsMapa, "contactos" | "filtros" | "onVista">) {
   const map = useMap();
   useEffect(() => {
@@ -231,17 +230,17 @@ function VigilaVista({
       const caja = { ancho, alto, arriba, abajo: creditos };
       const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize);
       onVista(sinAvisosALaVista(puntos, caja), hayFamiliarAbajo(familiares, caja, remPx));
-      onLugarI(lugarDeLaI(familiares, caja));
+      onFamiliares(familiares);
     };
     mirar();
     map.on("moveend resize", mirar);
     return () => void map.off("moveend resize", mirar);
-  }, [map, posiciones, contactos, filtros, creditos, onVista, onLugarI]);
+  }, [map, posiciones, contactos, filtros, creditos, onVista, onFamiliares]);
   return null;
 }
 
 /** Los de Leaflet, dentro de la pieza que comparten los dos mapas. */
-function CreditosLeaflet({ lugar, onAlto }: { lugar: LugarDeLaI; onAlto: (px: number) => void }) {
+function CreditosLeaflet({ filtros, familiares, onAlto }: DatosDeCreditos) {
   const map = useMap();
   const poner = useCallback(
     (hueco: HTMLElement) => {
@@ -257,7 +256,8 @@ function CreditosLeaflet({ lugar, onAlto }: { lugar: LugarDeLaI; onAlto: (px: nu
     <Creditos
       contenedor={map.getContainer()}
       activo
-      lugar={lugar}
+      filtros={filtros}
+      familiares={familiares}
       poner={poner}
       onAlto={onAlto}
       className="z-[1000]"
@@ -369,7 +369,7 @@ export default function MapaLeaflet({
         filtros={filtros}
         creditos={creditos.alto}
         onVista={onVista}
-        onLugarI={creditos.onLugar}
+        onFamiliares={creditos.onFamiliares}
       />
       <Encuadre onMover={onMover} destino={destino} />
       <Seguir
@@ -505,7 +505,7 @@ export default function MapaLeaflet({
           />
         </>
       ) : null}
-      <CreditosLeaflet lugar={creditos.lugar} onAlto={creditos.onAlto} />
+      <CreditosLeaflet filtros={filtros} familiares={creditos.familiares} onAlto={creditos.onAlto} />
     </MapContainer>
   );
 }
