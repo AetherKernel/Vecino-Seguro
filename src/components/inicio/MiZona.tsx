@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AvisoMasReciente } from "@/components/inicio/AvisoMasReciente";
+import { PropuestaDeDistrito } from "@/components/inicio/PropuestaDeDistrito";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { BotonReintento } from "@/components/ui/BotonReintento";
@@ -8,7 +10,7 @@ import { CampoLista } from "@/components/ui/Campo";
 import { EtiquetaSimulado, Tarjeta } from "@/components/ui/primitivos";
 import { CONFIG } from "@/lib/config";
 import { fraseDeMargen } from "@/lib/margen-ubicacion";
-import { respuestaDelGps } from "@/lib/pedido-de-zona";
+import { distritoPropuesto, respuestaDelGps } from "@/lib/pedido-de-zona";
 import { guardarZonaElegida, leerZonaElegida } from "@/lib/zona-elegida";
 import { frasesDelResumen, resumirZona } from "@/lib/zona-resumen";
 import { describirZona, listaDistritos } from "@/lib/zonas";
@@ -17,7 +19,8 @@ import { describirZona, listaDistritos } from "@/lib/zonas";
  * "Tu zona": los avisos de tu distrito en los últimos 7 días.
  *
  * El distrito se elige de una lista, sin pedir el GPS; el GPS es la segunda opción y solo
- * se pide después de un toque. La elección se queda en el teléfono. Los datos son los de
+ * se pide después de un toque. Si el permiso ya estaba dado, se propone el distrito y la persona
+ * confirma o elige otro: puede estar de paso. La elección se queda en el teléfono. Los datos son los de
  * este teléfono: mientras no haya red compartida, un "cero" no significa que no pase nada,
  * y la tarjeta lo dice. Si la lista nunca llegó, no se afirma nada de la zona (V2-092).
  */
@@ -87,6 +90,15 @@ export function MiZona() {
     setSinDistrito(null);
   };
 
+  /** Tras confirmar la propuesta el botón desaparece: el foco pasa al título. */
+  const enfocarTitulo = useRef(false);
+  useEffect(() => {
+    if (!enfocarTitulo.current) return;
+    enfocarTitulo.current = false;
+    titulo.current?.focus({ preventScroll: true });
+  }, [distrito]);
+  const propuesta = quiereGps ? null : distritoPropuesto(zonaDelGps, sinLecturaDesde);
+
   const resumen = useMemo(
     // `ahora` se fija al calcular: la tarjeta se actualiza cuando cambian los avisos.
     () => (distrito ? resumirZona(reportes, distrito, Date.now(), completaDesde) : null),
@@ -97,9 +109,24 @@ export function MiZona() {
   if (!listo) return <Tarjeta como="div" relleno="ninguno" className="min-h-56" aria-hidden />;
 
   const elegir = distrito === null || cambiando;
+  if (distrito === null && !cambiando && propuesta !== null) {
+    return (
+      <PropuestaDeDistrito
+        distrito={propuesta}
+        margen={fraseDeMargen(precisionM)}
+        onConfirmar={() => {
+          enfocarTitulo.current = true;
+          guardarZonaElegida(propuesta);
+          setDistrito(propuesta);
+        }}
+        onElegirOtro={() => setCambiando(true)}
+      />
+    );
+  }
   if (elegir) {
     return (
-      <Tarjeta como="div" className="space-y-3">
+      // Quien ya está en la lista no la ve cambiar por una propuesta que llega tarde.
+      <Tarjeta como="div" className="space-y-3" onFocus={() => setCambiando(true)}>
         <div>
           <h3 className="text-base font-semibold text-texto">¿En qué distrito vives?</h3>
           <p className="mt-0.5 text-base leading-relaxed text-suave">
@@ -172,7 +199,7 @@ export function MiZona() {
     );
   }
 
-  const frases = resumen && !cargando ? frasesDelResumen(resumen, Date.now()) : [];
+  const frases = resumen && !cargando ? frasesDelResumen(resumen) : [];
 
   return (
     <Tarjeta como="div" className="space-y-2">
@@ -218,6 +245,7 @@ export function MiZona() {
               {frase}
             </p>
           ))}
+          {resumen?.masReciente ? <AvisoMasReciente aviso={resumen.masReciente} ahora={Date.now()} /> : null}
         </div>
       )}
 

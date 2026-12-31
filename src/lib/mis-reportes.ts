@@ -1,3 +1,4 @@
+import { LIMITES_API } from "./api/contrato";
 import type { Reporte } from "./tipos";
 
 /**
@@ -19,6 +20,20 @@ export function estadoDeMisReportes({
 }): EstadoMisReportes {
   if (quien !== null && quien === leidaPara) return "listo";
   return conError ? "fallo" : "cargando";
+}
+
+const DIAS_DE_LA_LISTA = LIMITES_API.ventanaListadoMaxMs / 86_400_000;
+
+/**
+ * De qué salen los números de Cuenta: con servidor, de la lista de los últimos días, y con la lista recortada
+ * pueden faltar (ADR-170). `null` sin servidor: en el teléfono están todos.
+ */
+export function notaDeActividad(conServidor: boolean, completaDesde: number | null | undefined): string | null {
+  if (!conServidor) return null;
+  const periodo = `Solo cuenta tus avisos de los últimos ${DIAS_DE_LA_LISTA.toString()} días.`;
+  return typeof completaDesde === "number"
+    ? `${periodo} Hay muchos avisos en la red: puede que falten algunos tuyos.`
+    : periodo;
 }
 
 /**

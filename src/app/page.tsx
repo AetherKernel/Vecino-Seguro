@@ -75,8 +75,9 @@ export default function PaginaInicio() {
       </section>
 
       {/*
-        En ancho van dos columnas con `float`: cada bloque queda bajo el anterior de su lado, sin huecos,
-        y el orden del código sigue siendo el del celular.
+        En ancho van dos columnas con `float`: cada bloque queda bajo el anterior de su lado, y el orden del
+        código sigue siendo el del celular. Los hospitales y la familia van a todo el ancho: en una sola
+        columna la alargaban y la otra quedaba vacía (V2-157).
       */}
       <div className="space-y-[20px] lg:flow-root lg:space-y-0">
         <div className="space-y-[12px] lg:float-left lg:w-[calc(50%-0.75rem)]">
@@ -150,16 +151,20 @@ export default function PaginaInicio() {
           <AlertasDeAndroid />
         </section>
 
-        <section className="space-y-2 relleno-lados lg:float-left lg:clear-left lg:mt-6 lg:w-[calc(50%-0.75rem)]">
-          <p className="text-base font-semibold leading-relaxed text-texto">{AVISO_COMPLEMENTA}</p>
-          <p className="text-base leading-relaxed text-suave">
-            Esta app todavía no avisa a la policía ni al serenazgo por ti. Si es urgente, llama
-            al 105, 116 o 106.
-          </p>
-          <HospitalesCercanos />
+        <section className="space-y-2 relleno-lados lg:space-y-0">
+          <div className="space-y-2 lg:float-left lg:clear-left lg:mt-6 lg:w-[calc(50%-0.75rem)]">
+            <p className="text-base font-semibold leading-relaxed text-texto">{AVISO_COMPLEMENTA}</p>
+            <p className="text-base leading-relaxed text-suave">
+              Esta app todavía no avisa a la policía ni al serenazgo por ti. Si es urgente, llama
+              al 105, 116 o 106.
+            </p>
+          </div>
+          <div className="lg:clear-both lg:pt-6">
+            <HospitalesCercanos />
+          </div>
         </section>
 
-        <div className="space-y-6 lg:float-right lg:clear-right lg:mt-6 lg:w-[calc(50%-0.75rem)]">
+        <div className="space-y-6 lg:clear-both lg:mt-6">
           <section className="relleno-lados">
             <Tarjeta como="div">
               <h2 className="text-base font-semibold text-texto">Cuida a tu familia</h2>

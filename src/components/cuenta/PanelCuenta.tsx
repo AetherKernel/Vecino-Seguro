@@ -21,6 +21,7 @@ import { describirPolitica } from "@/lib/antisybil";
 import { CONFIG } from "@/lib/config";
 import { cargarIdentidadExistente } from "@/lib/identidad";
 import { archivoDeMisDatos, avisosQueQuedaronAqui, CIRCULO_EN_MIS_DATOS } from "@/lib/mis-datos";
+import { notaDeActividad } from "@/lib/mis-reportes";
 import type { Lado } from "@/lib/pestanas";
 import { crearAlmacenNavegador, soloLoPropio, type ReporteLocal } from "@/lib/registro/local";
 
@@ -56,8 +57,17 @@ export function PanelCuenta() {
 }
 
 function ContenidoCuenta() {
-  const { identidad, cuenta, misReportes, estadoMisReportes, registro, reiniciarDemo, descargarMisDatos } =
-    useApp();
+  const {
+    identidad,
+    cuenta,
+    misReportes,
+    estadoMisReportes,
+    completaDesde,
+    registro,
+    reiniciarDemo,
+    descargarMisDatos,
+  } = useApp();
+  const nota = notaDeActividad(!registro.simulado, completaDesde);
   /** Mientras no llegan, o si fallaron, un número sería mentira. */
   const contados = estadoMisReportes === "listo";
   /** Hasta leer el Círculo del teléfono no se sabe qué se compartió: ni va al archivo ni se promete. */
@@ -180,6 +190,7 @@ function ContenidoCuenta() {
               valor={contados ? misReportes.reduce((total, r) => total + r.corroboraciones, 0) : "—"}
             />
           </Tarjeta>
+          {nota ? <p className="mt-2 text-xs leading-relaxed text-tenue">{nota}</p> : null}
         </section>
 
         <PreferenciasAvisos />
@@ -192,6 +203,7 @@ function ContenidoCuenta() {
       <div hidden={parte !== "reportes"} {...entrada}>
         <section>
           <TituloSeccion>Tus avisos{contados ? ` (${misReportes.length})` : ""}</TituloSeccion>
+          {nota ? <p className="mb-2 text-xs leading-relaxed text-tenue">{nota}</p> : null}
           {estadoMisReportes === "fallo" ? (
             <div role="alert" className={misReportes.length > 0 ? "mb-2" : undefined}>
               <Aviso tono="alerta" icono="alerta">
@@ -208,7 +220,9 @@ function ContenidoCuenta() {
             <Aviso tono="info" icono="reportar">
               {delTelefono.length > 0
                 ? "Todavía no has publicado nada en la red de vecinos."
-                : "Todavía no has publicado nada. Cuando lo hagas, lo verás aquí y podrás borrarlo cuando quieras."}
+                : nota
+                  ? "No tienes avisos en ese tiempo. Cuando publiques uno, lo verás aquí y podrás borrarlo cuando quieras."
+                  : "Todavía no has publicado nada. Cuando lo hagas, lo verás aquí y podrás borrarlo cuando quieras."}
             </Aviso>
           ) : (
             <div className="space-y-2">
