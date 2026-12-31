@@ -581,7 +581,7 @@ describe("QA sobre la integración del 24 de diciembre", () => {
 
   it("«Llamar» y «Cómo llegar» van centrados aunque ocupen dos líneas (V2-051)", () => {
     const f = leer("./emergencia/HospitalesCercanos.tsx");
-    expect(f.match(/<FilaBotones>[\s\S]*?<\/FilaBotones>/)?.[0].match(/<BotonEnlace/g)).toHaveLength(2);
+    expect(f.match(/<FilaBotones[^>]*>[\s\S]*?<\/FilaBotones>/)?.[0].match(/<BotonEnlace/g)).toHaveLength(2);
     expect(leer("./ui/Boton.tsx")).toContain("items-center justify-center text-center");
   });
 

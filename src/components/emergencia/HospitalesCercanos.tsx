@@ -147,14 +147,14 @@ export function HospitalesCercanos() {
 /** La lista de resultados, separada para poder probarla sin ubicacion ni navegador. */
 export function ListaCercanos({ cercanos }: { cercanos: Cercano[] }) {
   return (
-    // Donde hay ancho de sobra, uno al lado del otro (ADR-169).
+    // Donde hay ancho de sobra, uno al lado del otro (ADR-169), con los botones de cada fila a la misma altura.
     <ul className="divide-y divide-borde @2xl:grid @2xl:grid-cols-3 @2xl:gap-x-6 @2xl:gap-y-4 @2xl:divide-y-0">
       {cercanos.map(({ establecimiento: e, distanciaM }) => {
         const marcable = numeroMarcable(e.telefono);
         const anexo = marcable ? anexoDe(e.telefono) : null;
         const { horario, porConfirmar } = avisosDeFicha(e);
         return (
-          <li key={e.id} className="space-y-1.5 py-3 first:pt-0 last:pb-0 @2xl:py-0">
+          <li key={e.id} className="space-y-1.5 py-3 first:pt-0 last:pb-0 @2xl:flex @2xl:flex-col @2xl:py-0">
             <div className="flex items-start justify-between gap-3">
               <p className="min-w-0 text-base font-medium leading-snug text-texto">{e.nombre}</p>
               <span className="shrink-0 text-xs font-semibold tabular-nums text-marca">
@@ -177,7 +177,7 @@ export function ListaCercanos({ cercanos }: { cercanos: Cercano[] }) {
             {anexo ? (
               <p className="text-base leading-relaxed text-suave">Al llamar, marca el anexo {anexo}.</p>
             ) : null}
-            <FilaBotones>
+            <FilaBotones className="@2xl:mt-auto">
               {marcable ? (
                 <BotonEnlace
                   href={`tel:${marcable}`}
