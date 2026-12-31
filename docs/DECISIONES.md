@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**127 decisiones registradas · 72 esperan validacion humana**
+**128 decisiones registradas · 72 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -214,6 +214,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-170](#adr-170) | La lista de avisos trae los 500 más nuevos de cada categoría y dice desde cuándo está completa | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-172](#adr-172) | Antes de publicar un aviso sin texto se pregunta una vez qué se vio | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-173](#adr-173) | El plazo del Círculo se mide con la hora del servidor y al terminar se borra el punto | IA | propuesta | alta | Problema e impacto, Producto y UX |
+| [ADR-175](#adr-175) | Con una ubicación muy imprecisa, los hospitales salen del distrito elegido | IA+Humano | aceptada | alta | Problema e impacto, Producto y UX |
 
 ---
 
@@ -4359,3 +4360,34 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/hora-servidor.ts`, `src/lib/hora-servidor.test.ts`, `src/lib/circulo.ts`, `src/lib/circulo-publicador.ts`, `src/components/proveedores/CirculoProvider.tsx`
 
 > **Necesita decision humana:** Confirmar que, sin conexión desde que se abre la app, sea mejor no mostrar la última ubicación conocida de un familiar.
+
+---
+
+## ADR-175
+
+### Con una ubicación muy imprecisa, los hospitales salen del distrito elegido
+
+`2026-12-31` · autor: **IA+Humano** · estado: **aceptada** · reversibilidad: **alta**
+
+**Contexto.** Completa ADR-113 y ADR-159. Con un margen de decenas de kilómetros, la tarjeta avisaba que la ubicación podía fallar y aun así ordenaba los hospitales desde ese punto y afirmaba distancias de metros: alguien podía ir a uno que no es el más cercano.
+
+**Alternativas descartadas.**
+
+- *Seguir con las distancias y el aviso del margen* — El aviso no corrige el orden de la lista, que es lo que la persona usa.
+- *No mostrar ningún hospital* — En una urgencia, una lista aproximada con su origen a la vista ayuda más que nada.
+- *Usar el distrito también con el permiso apagado* — Es otro caso y queda como estaba: la tarjeta dice cómo activar la ubicación.
+
+**Decision.** Con un margen de más de 5 km, la lista se ordena desde el centro del distrito de «Tu zona», en el teléfono, y lo dice; las distancias se redondean a kilómetros desde ese centro. Sin distrito elegido no se muestra lista: se pide ahí mismo y se guarda como «Tu zona». Se puede cambiar desde la tarjeta y el 106 queda a la vista. Con 5 km o menos no cambia nada; si llega una lectura buena, vuelve la lista normal.
+
+**Consecuencias.**
+
+- Elegir el distrito ahí cambia también el resumen de «Tu zona» y dónde abren el Mapa y el tráfico.
+- Quien esté lejos de su distrito tiene que cambiarlo: la tarjeta dice desde dónde mide.
+- Desde el centro de un distrito grande, el orden sigue siendo aproximado.
+- No sale nada nuevo del teléfono.
+
+**Costo de revertir.** Bajo: es la tarjeta de hospitales y dos reglas puras; no cambia la API ni el formato guardado.
+
+**Sirve a.** Problema e impacto, Producto y UX
+
+**Evidencia en el codigo.** `src/lib/hospitales.ts`, `src/components/emergencia/HospitalesCercanos.tsx`, `src/components/emergencia/hospitales-por-distrito.test.ts`

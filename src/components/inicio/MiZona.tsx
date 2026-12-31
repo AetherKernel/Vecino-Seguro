@@ -11,7 +11,7 @@ import { EtiquetaSimulado, Tarjeta } from "@/components/ui/primitivos";
 import { CONFIG } from "@/lib/config";
 import { fraseDeMargen } from "@/lib/margen-ubicacion";
 import { distritoPropuesto, respuestaDelGps } from "@/lib/pedido-de-zona";
-import { guardarZonaElegida, leerZonaElegida } from "@/lib/zona-elegida";
+import { alCambiarZonaElegida, guardarZonaElegida, leerZonaElegida } from "@/lib/zona-elegida";
 import { frasesDelResumen, resumirZona } from "@/lib/zona-resumen";
 import { describirZona, listaDistritos } from "@/lib/zonas";
 
@@ -43,6 +43,11 @@ export function MiZona() {
   useEffect(() => {
     setDistrito(leerZonaElegida());
     setListo(true);
+    // El distrito también se elige en «Hospitales y clínicas cerca» (ADR-175).
+    return alCambiarZonaElegida((nuevo) => {
+      setDistrito(nuevo);
+      setMargenDelDistrito(null);
+    });
   }, []);
 
   const [reintentando, setReintentando] = useState(false);
