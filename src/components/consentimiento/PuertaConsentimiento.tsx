@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useLayoutEffect, useState, type ReactNode } from "react";
 import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
 import { useCerrarSesion } from "@/components/cuenta/useCerrarSesion";
@@ -9,7 +8,6 @@ import { useApp } from "@/components/proveedores/AppProvider";
 import { Boton } from "@/components/ui/Boton";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Aviso, Tarjeta } from "@/components/ui/primitivos";
-import { rutaExigeConsentimiento } from "@/lib/acceso";
 import { AVISO_COMPLEMENTA } from "@/lib/emergencias";
 import {
   PROVEEDORES,
@@ -18,6 +16,7 @@ import {
   TEXTO_NOTIFICACIONES,
   TEXTO_PROVEEDORES,
 } from "@/lib/textos-consentimiento";
+import { useEnTerminos } from "./useEnTerminos";
 
 /**
  * Casillas de consentimiento (ADR-108). Salen con sesion y sin la version vigente de los
@@ -26,8 +25,7 @@ import {
  */
 export function PuertaConsentimiento({ children }: { children: ReactNode }) {
   const { faltaConsentimiento } = useApp();
-  const pathname = usePathname();
-  const bloquear = faltaConsentimiento && rutaExigeConsentimiento(pathname);
+  const bloquear = useEnTerminos();
 
   return (
     <>
@@ -48,9 +46,13 @@ function Formulario({ oculto }: { oculto: boolean }) {
   const { cerrando, problema, cerrar } = useCerrarSesion();
 
   // Sale cuando responde el servidor: si ya se había bajado en la app, abriría a la mitad y sin
-  // los números a la vista.
+  // los números a la vista. Al aceptar pasa lo mismo con la pantalla que vuelve (V2-151): se sube en la
+  // limpieza, que corre antes de que el Mapa abra el aviso del enlace y lleve la página hasta él.
   useLayoutEffect(() => {
-    if (!oculto) window.scrollTo({ top: 0, behavior: "instant" });
+    if (oculto) return;
+    const arriba = () => window.scrollTo({ top: 0, behavior: "instant" });
+    arriba();
+    return arriba;
   }, [oculto]);
 
   const aceptar = async () => {
