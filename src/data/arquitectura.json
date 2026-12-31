@@ -3,7 +3,7 @@
     "nombre": "Vecino Seguro",
     "version": "0.1.0-beta.2",
     "actualizado": "2026-12-20",
-    "resumen": "Red vecinal de avisos de seguridad. El vecino reporta en 3 toques desde el celular; la foto se sube a IPFS (simulado hoy), el aviso queda en un registro encadenado por hashes y, con el backend desplegado, la red vecinal lo ve. En lo urgente ofrece llamar al 105, 116 o 106; la app no avisa a serenazgo ni a la policía (ADR-116). Hoy el registro corre en el propio teléfono; el backend propio existe en código pero no está desplegado (Fase 2). Nadie ve quién reportó: la red solo ve un alias."
+    "resumen": "Red vecinal de avisos de seguridad. El vecino reporta con unos toques desde el celular; la foto se sube a IPFS (simulado hoy), el aviso queda en un registro encadenado por hashes y, con el backend desplegado, la red vecinal lo ve. En lo urgente ofrece llamar al 105, 116 o 106; la app no avisa a serenazgo ni a la policía (ADR-116). Hoy el registro corre en el propio teléfono; el backend propio existe en código pero no está desplegado (Fase 2). Nadie ve quién reportó: la red solo ve un alias."
   },
   "problema": {
     "tesis": "Complementamos al serenazgo donde no llega o no genera confianza. No lo reemplazamos.",

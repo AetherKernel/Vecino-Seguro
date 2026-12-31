@@ -4236,7 +4236,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - Con letra 18 a 360×560 y 20 a 360×640 los tres números se ven enteros al abrir.
 - Siguen cortados al abrir con letra 20 a 360×560, 22 a 360×640 y 24 a 360×780.
 - Los hospitales quedan más abajo en el celular.
-- «Tres toques» sigue dicho en «Cómo funciona», la portada y los metadatos.
+- «Cómo funciona», la portada y los metadatos dicen «con unos toques», sin un número: la cantidad cambia con la cuenta y los permisos.
 
 **Costo de revertir.** Bajo: es el orden y el texto de dos componentes; no cambia la API ni los datos.
 
