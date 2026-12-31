@@ -1,4 +1,4 @@
-import type { ReciboRegistro } from "./api/contrato";
+import type { ReciboBreve, ReciboRegistro } from "./api/contrato";
 
 /**
  * Modelo de dominio de Vecino Seguro.
@@ -52,8 +52,8 @@ export interface Reporte {
   autorSeudonimo: string;
   contentHash: string;
   evidencia: Evidencia | null;
-  /** Comprobante de que el reporte quedo en el registro (ADR-105). */
-  registro: ReciboRegistro;
+  /** Comprobante de que el reporte quedo en el registro (ADR-105). En la lista del servidor va sin hashes (ADR-170). */
+  registro: ReciboBreve & Partial<ReciboRegistro>;
   /** Cuantos vecinos distintos del autor lo confirmaron. */
   corroboraciones: number;
   /** Oculto por denuncias (ADR-108): solo lo ve su autor, como "en revision". */

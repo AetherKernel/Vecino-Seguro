@@ -56,7 +56,8 @@ describe("textos que dependen del modo de registro", () => {
     for (const texto of await textos("simulado")) expect(texto).not.toMatch(/IGP|sismos/);
     for (const texto of await textos("api")) expect(texto).toContain("IGP");
     // Estas piden todo el proveedor de la app para montarse.
-    for (const ruta of ["./layout.tsx", "./page.tsx", "../components/inicio/MiZona.tsx"]) {
+    // La frase de arriba de Inicio ya no habla de sismos (ADR-169); su acceso al mapa lo vigila qa-estreno.
+    for (const ruta of ["./layout.tsx", "../components/inicio/MiZona.tsx"]) {
       expect(leer(ruta)).toMatch(/CONFIG\.haySismos\s*\? "(Mira los|Los) sismos/);
     }
   });

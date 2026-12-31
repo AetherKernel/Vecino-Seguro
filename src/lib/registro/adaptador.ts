@@ -69,8 +69,12 @@ export interface AdaptadorRegistro {
   /**
    * Reportes visibles para quien mira. `identidad` solo la usa la implementacion local
    * para decidir `esMio` y `corroboradoPorMi`: el servidor lo calcula con la sesion.
+   *
+   * `completaDesde`, solo con servidor: desde cuando no falta ningun aviso, o `null` si estan todos (ADR-170).
    */
-  listarReportes(identidad: Identidad | null): Promise<ResultadoRegistro<{ reportes: Reporte[] }>>;
+  listarReportes(
+    identidad: Identidad | null,
+  ): Promise<ResultadoRegistro<{ reportes: Reporte[]; completaDesde?: number | null }>>;
 
   publicarReporte(
     solicitud: SolicitudRegistro,
