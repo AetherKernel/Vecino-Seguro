@@ -21,7 +21,7 @@ describe("que un aviso diga qué pasó (ADR-172)", () => {
   });
 
   it("al elegir categoría la pregunta empieza de nuevo: el primer toque en una opción solo la marca (V2-160)", () => {
-    expect(flujo).toMatch(/textoAlElegirCategoria\([\s\S]{0,220}setYaPregunto\(false\);\s*setPaso\("detalle"\);/);
+    expect(flujo).toMatch(/textoAlElegirCategoria\(categoria[\s\S]{0,320}setYaPregunto\(false\);\s*setPaso\("detalle"\);/);
   });
 
   it("ninguna pantalla promete una cantidad de toques: cambia con la pregunta, la cuenta y los permisos", () => {
