@@ -378,8 +378,9 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.92) saturate(0.7);
 }
 
+/* El fondo lo pone `Creditos`. */
 .mapa-oscuro.leaflet-container .leaflet-control-attribution {
-  background: color-mix(in srgb, var(--color-fondo) 80%, transparent);
+  background: none;
   color: var(--color-suave);
   font-size: 11px;
 }
@@ -406,14 +407,14 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 
 /* El + y − van encima del botón de ubicación (abajo a la derecha). */
 .mapa-oscuro.leaflet-container .leaflet-bottom.leaflet-right .leaflet-control-zoom {
-  margin-bottom: 4.5rem;
+  margin-bottom: calc(4.5rem + 44px);
   margin-right: 0.75rem;
 }
 /* Con la fecha en una segunda fila (letra muy grande), apilados llegaban a los filtros: van lado a lado (ADR-154). */
 @media (max-width: 14rem), (orientation: landscape) and (max-height: 479px) and (max-width: 24rem) {
   .mapa-oscuro.leaflet-container .leaflet-bottom.leaflet-right .leaflet-control-zoom {
     display: flex;
-    margin-bottom: calc(2.25rem + 8px);
+    margin-bottom: calc(2.25rem + 44px + 8px);
   }
 }
 
@@ -723,8 +724,8 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   fill: var(--color-texto);
 }
 
-/* Mapa principal (MapLibre, ADR-119): la atribucion de OpenMapTiles y OpenStreetMap va siempre
-   visible y con los colores del estilo elegido; el contenedor no crea contexto de apilamiento
+/* Mapa principal (MapLibre, ADR-119): los creditos (`Creditos`, ADR-174) llevan los colores del
+   estilo elegido; el contenedor no crea contexto de apilamiento
    propio mas alla del que ya aisla MapaReportes. */
 .mapa-maplibre.maplibregl-map {
   font-family: var(--font-sans);
@@ -734,15 +735,19 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 /*
  * Atribución de MapLibre: obligatoria (OpenFreeMap, OpenMapTiles, OpenStreetMap). Las clases
  * reales son `maplibregl-ctrl-attrib` y `-inner`; la biblioteca las pinta en blanco y gris, así
- * que aquí se fuerzan al fondo y al texto del estilo (4,5:1 o más en los cinco, ADR-119).
+ * que aquí toman el texto del estilo, sobre la superficie que pone `Creditos` (4,5:1 o más en los cinco, ADR-119).
  */
-.mapa-maplibre .maplibregl-ctrl.maplibregl-ctrl-attrib,
-.mapa-maplibre .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact,
-.mapa-maplibre .maplibregl-ctrl-attrib.maplibregl-compact-show {
-  background: var(--color-superficie);
+.mapa-maplibre .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  padding: 0;
+  background: none;
   color: var(--color-texto);
   font-size: 11px;
   line-height: 1.5;
+}
+
+/* MapLibre los mete en un <details>: ya entran con su recuadro, no dos veces. */
+.creditos-mapa details > :not(summary) {
+  animation: none;
 }
 
 .mapa-maplibre .maplibregl-ctrl-attrib-inner,
@@ -758,16 +763,8 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 6px;
-}
-
-.mapa-maplibre .maplibregl-ctrl-attrib-button {
-  background-color: var(--color-superficie);
-}
-
-/* El icono «i» de la atribución compacta es negro: en un estilo oscuro se invierte. */
-[data-esquema="oscuro"] .mapa-maplibre .maplibregl-ctrl-attrib-button {
-  filter: invert(1);
+  /* Con la «i», los tres entran en un renglón a 360 px. */
+  padding: 0 3px;
 }
 
 .mapa-maplibre .maplibregl-canvas:focus-visible {

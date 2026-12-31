@@ -10,6 +10,7 @@ export type NombreIcono =
   | "cuenta"
   | "arquitectura"
   | "alerta"
+  | "info"
   | "foco"
   | "sismo"
   | "camara"
@@ -67,6 +68,7 @@ const TRAZOS: Record<NombreIcono, React.ReactNode> = {
       <circle cx="12" cy="12" r="9" />
     </>
   ),
+  info: <path d="M12 10v9M12 5h.01" />,
   foco: (
     <>
       <path d="M9 17h6M10 20.5h4" />

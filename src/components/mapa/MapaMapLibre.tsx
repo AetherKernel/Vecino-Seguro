@@ -2,7 +2,7 @@
 
 import type * as MapLibreGL from "maplibre-gl";
 import { AnimatePresence } from "motion/react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { PuntoElegido, PuntoSenalado } from "@/components/movimiento/PuntoElegido";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
@@ -18,6 +18,7 @@ import {
   type PropiedadesAviso,
 } from "@/lib/mapa/geojson";
 import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
+import { altoDeCreditos, lugarDeLaI, type LugarDeLaI } from "@/lib/mapa/creditos";
 import { opacidadConElegido, RADIO_APROXIMADO_M } from "@/lib/mapa/elegido";
 import { ORIGEN_MAPA, urlEstiloMapa } from "@/lib/mapa/estilo";
 import { margenDeNombres } from "@/lib/mapa/nombres";
@@ -28,6 +29,7 @@ import { DURACION } from "@/lib/movimiento";
 import type { Coordenada } from "@/lib/tipos";
 import { coordenadaDeDistrito, listaDistritos } from "@/lib/zonas";
 import { nombreEnElMapa } from "@/lib/margen-ubicacion";
+import { Creditos, useCreditos } from "./Creditos";
 import type { ContactoEnMapa, PropsMapa } from "./tipos";
 import { CapaAgrupada, CapaDistritos, ControlesMapa, Mapa, useMapa } from "./mapcn/mapa";
 import { useEscritorio, useMediaAltura } from "./useEscritorio";
@@ -44,28 +46,91 @@ import { useEscritorio, useMediaAltura } from "./useEscritorio";
 const CAPA_CIRCULOS = "circulos";
 const FUENTE_CIRCULOS = "circulos-fuente";
 
+/** Los de MapLibre, dentro de la pieza que comparten los dos mapas. */
+function CreditosMapLibre({ lugar, onAlto }: { lugar: LugarDeLaI; onAlto: (px: number) => void }) {
+  const { mapa, lib, listo } = useMapa();
+  const poner = useCallback(
+    (hueco: HTMLElement) => {
+      const control = new lib!.AttributionControl({ compact: false });
+      hueco.append(control.onAdd(mapa!));
+      return () => control.onRemove();
+    },
+    [lib, mapa],
+  );
+  if (!mapa || !lib) return null;
+  return (
+    <Creditos
+      contenedor={mapa.getContainer()}
+      activo={listo}
+      lugar={lugar}
+      poner={poner}
+      onAlto={onAlto}
+      className="z-10"
+    />
+  );
+}
+
+/** Lo que se espera, con el mapa quieto, para cambiar su margen: antes cortaría un doble toque. */
+const ESPERA_MARGEN_MS = 400;
+
 /**
  * Lo que tapan los filtros y los créditos no cuenta como mapa: el centro, el acercamiento con +/− y cada vuelo
  * caen en la parte libre (ADR-145). Se mide, porque cambia con la letra y con el teléfono acostado.
+ * Al plegar o abrir los créditos (`creditos`) el dibujo no se corre: solo cambia dónde está el centro.
  */
-function MargenLibre({ filtros }: { filtros: PropsMapa["filtros"] }) {
-  const { mapa } = useMapa();
+function MargenLibre({ filtros, creditos }: { filtros: PropsMapa["filtros"]; creditos: number }) {
+  const { mapa, listo } = useMapa();
   // Antes que `Seguir`, que ya centra con este margen.
   useLayoutEffect(() => {
     if (!mapa) return;
-    const creditos = mapa.getContainer().querySelector<HTMLElement>(".maplibregl-ctrl-attrib");
     const medir = () => {
       const top = filtros.current?.offsetHeight ?? 0;
-      const bottom = creditos?.offsetHeight ?? 0;
       const previo = mapa.getPadding();
+      // Con el mapa ya a la vista, el de abajo lo cambia el otro efecto.
+      const bottom = listo ? (previo.bottom ?? 0) : altoDeCreditos(mapa.getContainer());
       if (previo.top === top && previo.bottom === bottom) return;
       mapa.setPadding({ top, bottom, left: 0, right: 0 });
     };
     medir();
     const observador = new ResizeObserver(medir);
-    for (const el of [filtros.current, creditos]) if (el) observador.observe(el);
+    if (filtros.current) observador.observe(filtros.current);
     return () => observador.disconnect();
-  }, [mapa, filtros]);
+  }, [mapa, filtros, listo, creditos]);
+
+  // Cambiar el margen detiene lo que el mapa esté haciendo: se espera a que la persona suelte y a que se quede quieto.
+  useEffect(() => {
+    if (!mapa || !listo) return;
+    const caja = mapa.getContainer();
+    let dedos = 0;
+    let espera: ReturnType<typeof setTimeout> | undefined;
+    const aplicar = () => {
+      const { top = 0, bottom = 0 } = mapa.getPadding();
+      if (bottom === creditos || dedos > 0 || mapa.isMoving()) return;
+      const centro: [number, number] = [caja.clientWidth / 2, (top + caja.clientHeight - creditos) / 2];
+      mapa.jumpTo({ center: mapa.unproject(centro), padding: { top, bottom: creditos, left: 0, right: 0 } });
+    };
+    const pedir = () => {
+      clearTimeout(espera);
+      espera = setTimeout(aplicar, ESPERA_MARGEN_MS);
+    };
+    const baja = () => void (dedos += 1);
+    const sube = () => {
+      dedos = Math.max(0, dedos - 1);
+      pedir();
+    };
+    pedir();
+    mapa.on("moveend", pedir);
+    caja.addEventListener("pointerdown", baja, true);
+    window.addEventListener("pointerup", sube, true);
+    window.addEventListener("pointercancel", sube, true);
+    return () => {
+      clearTimeout(espera);
+      mapa.off("moveend", pedir);
+      caja.removeEventListener("pointerdown", baja, true);
+      window.removeEventListener("pointerup", sube, true);
+      window.removeEventListener("pointercancel", sube, true);
+    };
+  }, [mapa, listo, creditos]);
   return null;
 }
 
@@ -135,8 +200,11 @@ function VigilaVista({
   avisos,
   contactos,
   onVista,
+  onLugarI,
 }: {
   avisos: FeaturePunto<PropiedadesAviso>[];
+  /** Dónde cabe la «i» de los créditos sin tapar a un familiar. */
+  onLugarI: (lugar: LugarDeLaI) => void;
 } & Pick<PropsMapa, "contactos" | "onVista">) {
   const { mapa, listo } = useMapa();
   useEffect(() => {
@@ -149,6 +217,7 @@ function VigilaVista({
       const caja = { ancho, alto, arriba: top, abajo: bottom };
       const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize);
       onVista(sinAvisosALaVista(puntos, caja), hayFamiliarAbajo(familiares, caja, remPx));
+      onLugarI(lugarDeLaI(familiares, caja));
     };
     mirar();
     mapa.on("moveend", mirar);
@@ -157,7 +226,7 @@ function VigilaVista({
       mapa.off("moveend", mirar);
       mapa.off("resize", mirar);
     };
-  }, [mapa, listo, avisos, contactos, onVista]);
+  }, [mapa, listo, avisos, contactos, onVista, onLugarI]);
   return null;
 }
 
@@ -355,6 +424,7 @@ export default function MapaMapLibre({
   const { estilo } = useEstilo();
   const escritorio = useEscritorio();
   const aMedias = useMediaAltura();
+  const creditos = useCreditos();
 
   const datos = useMemo(
     () => avisosAGeoJSON(reportes, (id) => obtenerCategoria(id).nombre),
@@ -426,7 +496,7 @@ export default function MapaMapLibre({
       onListo={onListo}
       onMoverFin={onMover}
     >
-      <MargenLibre filtros={filtros} />
+      <MargenLibre filtros={filtros} creditos={creditos.alto} />
       <Seguir
         lat={centro.lat}
         lng={centro.lng}
@@ -435,7 +505,7 @@ export default function MapaMapLibre({
         hoja={seleccionado === null || escritorio ? 0 : aMedias ? HOJA.media : HOJA.entera}
         siSeVe={seleccionado !== null && escritorio ? onMover : null}
       />
-      <VigilaVista avisos={datos.features} contactos={contactos} onVista={onVista} />
+      <VigilaVista avisos={datos.features} contactos={contactos} onVista={onVista} onLugarI={creditos.onLugar} />
       <CapaDistritos distritos={distritos} texto={paleta.texto} halo={paleta.halo} />
       <CapaCirculos circulos={circulos} yo={posicionUsuario} />
       <CapaAgrupada
@@ -467,6 +537,7 @@ export default function MapaMapLibre({
       </AnimatePresence>
       <Marcadores contactos={contactos ?? []} posicionUsuario={posicionUsuario} />
       <ControlesMapa className="right-3" />
+      <CreditosMapLibre lugar={creditos.lugar} onAlto={creditos.onAlto} />
     </Mapa>
   );
 }

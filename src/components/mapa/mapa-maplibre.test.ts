@@ -94,9 +94,10 @@ describe("mapa MapLibre", () => {
     expect(codigo("src/lib/mapa/memoria.ts")).not.toMatch(/localStorage|sessionStorage|indexedDB|fetch\(/);
   });
 
-  it("la atribución nunca se pliega y el mapa base sale de la lista cerrada del estilo", () => {
+  it("la atribución la pone `Creditos`, que se ve completa al abrir (ADR-174), y el mapa base sale de la lista cerrada del estilo", () => {
     const mapa = leer("src/components/mapa/mapcn/mapa.tsx");
-    expect(mapa).toMatch(/attributionControl:\s*\{\s*compact:\s*false\s*\}/);
+    expect(mapa).toMatch(/attributionControl:\s*false/);
+    expect(leer("src/components/mapa/Creditos.tsx")).toContain('useState<EstadoCreditos>("al-abrir")');
     const maplibre = leer("src/components/mapa/MapaMapLibre.tsx");
     expect(maplibre).toContain("urlEstiloMapa(estilo.mapaBase, ORIGEN_MAPA)");
   });
