@@ -348,6 +348,8 @@ describe("manda el plazo que eligió la persona (VS-61)", () => {
     expect(proximoVencimiento([sinLimite, rosa], AHORA)).toBe(fin);
     expect(proximoVencimiento([sinLimite, rosa], fin)).toBe(ubicacionValeHasta(sinLimite));
     expect(proximoVencimiento([rosa], fin)).toBeNull();
+    // Sin señal ya no se ve, pero su punto sigue guardado hasta que termine el plazo.
+    expect(proximoVencimiento([{ ...rosa, actualizadoEn: AHORA - FRESCURA_UBICACION_MS - 1 }], AHORA)).toBe(fin);
     expect(proximoVencimiento([], AHORA)).toBeNull();
     expect(perdioFrescura([rosa], fin - 1, fin)).toBe(true);
   });

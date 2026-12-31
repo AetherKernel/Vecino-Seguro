@@ -272,8 +272,8 @@ describe("contactos borrados desde otra ventana", () => {
       new URL("../components/proveedores/CirculoProvider.tsx", import.meta.url),
       "utf8",
     );
-    // Lectura en camino y latido de demo; avisados; y la invitación que esperaba al canal.
-    expect(proveedor.match(/if \(contactosBorrados\(dueno\)\) return \[\];/g)).toHaveLength(2);
+    // Lectura en camino, latido de demo y revisión de plazos; avisados; y la invitación que esperaba al canal.
+    expect(proveedor.match(/if \(contactosBorrados\(dueno\)\) return \[\];/g)).toHaveLength(3);
     expect(proveedor).toContain("contactos.length === 0 || contactosBorrados(dueno)) {");
     // La invitación lee la lista de ese momento, no la de antes de esperar al canal.
     expect(proveedor).toContain("contactos: () => contactosRef.current,");

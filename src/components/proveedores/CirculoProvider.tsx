@@ -14,6 +14,7 @@ import { useSession } from "next-auth/react";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
+import { useVecesQueSeSupoLaHora } from "@/components/circulo/useHoraDelServidor";
 import { obtenerCategoria } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import { derivarIdentidadDeCuenta } from "@/lib/identidad";
@@ -27,6 +28,7 @@ import {
   RADIO_AVISO_POR_DEFECTO_M,
   aplicarLectura,
   avisosParaElTelefono,
+  borrarPuntosVencidos,
   evaluarAvisos,
   hayQuienComparte,
   perdioFrescura,
@@ -91,6 +93,7 @@ import {
 } from "@/lib/circulo-compartir";
 import { crearCortes, type CortePendiente } from "@/lib/circulo-corte";
 import { crearPublicador } from "@/lib/circulo-publicador";
+import { horaDelServidor, pedirHora, relojDelServidor } from "@/lib/hora-servidor";
 import {
   leerSobre,
   publicarSobre,
@@ -129,8 +132,11 @@ import type { Coordenada } from "@/lib/tipos";
 
 export type { PermisoNotificacion };
 
-/** "vencida": paso el plazo del codigo. "cortada": ya se habia dejado de compartir con el. */
-export type ResultadoAceptar = "ok" | "vencida" | "cortada" | "otra_clave";
+/**
+ * "vencida": paso el plazo del codigo. "cortada": ya se habia dejado de compartir con el. "sin_conexion": no se
+ * sabe la hora del servidor, y sin ella no hay desde cuando contar el plazo.
+ */
+export type ResultadoAceptar = "ok" | "vencida" | "cortada" | "otra_clave" | "sin_conexion";
 
 /** `reemplazaId` solo cuenta al crear una invitación: el contacto que la recibe (ADR-158). */
 export type NuevoContacto = DatosDeInvitado;
@@ -190,7 +196,7 @@ interface EstadoCirculo {
   /** El enlace que ya se generó para alguien que todavía no lo acepta; null si no sirve (ADR-158). */
   codigoVigente: (contactoId: string) => { enlace: string; vinculoId: string } | null;
   /** Acepta una invitacion leida de un QR o enlace: desde ahora TU compartes con esa persona. */
-  aceptarInvitacion: (invitacion: InvitacionCirculo, duracionId: string) => ResultadoAceptar;
+  aceptarInvitacion: (invitacion: InvitacionCirculo, duracionId: string) => Promise<ResultadoAceptar>;
   /**
    * Deja de compartir sin esperar el plazo. Decision unilateral de quien comparte: el
    * telefono deja de enviar al momento. Si el canal no lo confirma, queda en `cortesPendientes`.
@@ -201,6 +207,9 @@ interface EstadoCirculo {
 }
 
 const Contexto = createContext<EstadoCirculo | null>(null);
+
+/** Un temporizador muy largo se desborda y corre enseguida: se vuelve a mirar al menos cada hora. */
+const REVISION_MAXIMA_MS = 3_600_000;
 
 /** Punto de partida para un contacto nuevo: alrededor del centro de Lima. */
 const CENTRO_LIMA: Coordenada = { lat: -12.05, lng: -77.03 };
@@ -260,7 +269,8 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
   const [envios, setEnvios] = useState<Record<string, EnvioAlCirculo>>({});
   const [sinEnviarDesde, setSinEnviarDesde] = useState<number | null>(null);
   const [cortesPendientes, setCortesPendientes] = useState<readonly CortePendiente[]>([]);
-  const ultimaRevision = useRef(0);
+  const ultimaRevision = useRef<number | null>(null);
+  const vecesConHora = useVecesQueSeSupoLaHora();
 
   /** Punto alrededor del cual vagabundea cada contacto. No se persiste: se recalcula. */
   const bases = useRef<Map<string, Coordenada>>(new Map());
@@ -283,7 +293,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const ahora = Date.now();
+    const ahora = horaDelServidor() ?? Date.now();
     borrarPuntosInventados(dueno);
     const guardados = cargarContactos(dueno);
     // Sin datos de demo (ADR-040) el circulo arranca vacio: los contactos los agrega
@@ -325,7 +335,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
         const demo = previos.filter((c) => c.origen === "demo");
         if (demo.length === 0) return previos;
         if (contactosBorrados(dueno)) return [];
-        const movidos = moverContactos(demo, bases.current, Date.now());
+        const movidos = moverContactos(demo, bases.current, horaDelServidor() ?? Date.now());
         const porId = new Map(movidos.map((c) => [c.id, c]));
         const siguientes = previos.map((c) => porId.get(c.id) ?? c);
         guardarContactos(dueno, siguientes);
@@ -412,17 +422,40 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     });
   }, [dueno, listo]);
 
-  // A la hora justa y sin red: con otra lista, la ficha, el mapa y los avisos vuelven a mirar qué vale.
+  /** Borra los puntos con el plazo terminado y reparte otra lista: la ficha, el mapa y los avisos vuelven a mirar. */
+  const revisarPlazos = useCallback(() => {
+    if (dueno === null) return;
+    const hora = horaDelServidor();
+    setContactos((previos) => {
+      if (contactosBorrados(dueno)) return [];
+      const siguientes = borrarPuntosVencidos(previos, hora);
+      if (siguientes !== previos) guardarContactos(dueno, siguientes);
+      return [...siguientes];
+    });
+  }, [dueno]);
+
+  // El plazo se mide con la hora del servidor (ADR-173): se pregunta en cuanto hay a quien medirselo, y al
+  // saberla se revisa todo lo guardado.
+  const hayPlazos = contactos.length > 0 || otorgamientos.length > 0;
   useEffect(() => {
-    const hora = proximoVencimiento(contactos, Date.now());
-    if (hora === null) return;
-    const espera = window.setTimeout(() => setContactos((previos) => [...previos]), Math.max(0, hora - Date.now()));
+    if (!listo || !hayPlazos) return;
+    if (horaDelServidor() === null) void pedirHora();
+    else revisarPlazos();
+  }, [hayPlazos, listo, revisarPlazos, vecesConHora]);
+
+  // A la hora justa y sin red.
+  useEffect(() => {
+    const ahora = horaDelServidor();
+    const hora = proximoVencimiento(contactos, ahora);
+    if (ahora === null || hora === null) return;
+    const espera = window.setTimeout(revisarPlazos, Math.min(REVISION_MAXIMA_MS, Math.max(0, hora - ahora)));
     return () => window.clearTimeout(espera);
-  }, [contactos]);
+  }, [contactos, revisarPlazos]);
 
   const hayVinculados = contactos.some((c) => c.origen === "vinculo" && c.vinculoId && c.clave);
   const hayOtorgamientosActivos = otorgamientos.some(
-    (o) => vigenciaDe(o, Date.now()) === "activo" && o.inservible === undefined,
+    // Sin saber la hora cuentan todos: el latido la pregunta, y `crearPublicador` no envia sin ella.
+    (o) => vigenciaDe(o, horaDelServidor() ?? -Infinity) === "activo" && o.inservible === undefined,
   );
 
   // Observar vinculos (ADR-046): baja los sobres de quienes te comparten y los descifra
@@ -440,13 +473,13 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       );
       if (vinculados.length === 0) return;
 
-      const ahora = Date.now();
+      const ahora = horaDelServidor();
       const cambios = new Map<string, Partial<ContactoCirculo>>();
 
       // Antes de esperar la red: al volver a la app, un punto vencido no puede seguir en el mapa.
       const caduco = perdioFrescura(contactosRef.current, ultimaRevision.current, ahora);
       ultimaRevision.current = ahora;
-      if (caduco) setContactos((previos) => [...previos]);
+      if (caduco) revisarPlazos();
 
       await Promise.all(
         vinculados.map(async (contacto) => {
@@ -465,7 +498,8 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
               revocado: lectura.revocado,
               posicion: abierta && esPosicionCompartida(abierta) ? abierta : null,
             },
-            ahora,
+            // La de despues de leer: la misma respuesta la trae.
+            horaDelServidor(),
           );
           // Por vínculo: si mientras tanto recibió un código nuevo, esta lectura ya no es suya.
           if (cambio && contacto.vinculoId) cambios.set(contacto.vinculoId, cambio);
@@ -485,7 +519,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     const parar = sondearALaVista(() => void consultar(), INTERVALO_SIMULACION_MS, {
       intervaloMs: INTERVALO_OCULTO_MS,
       haceFalta: () =>
-        permisoNotificaciones() === "granted" && hayQuienComparte(contactosRef.current, Date.now()),
+        permisoNotificaciones() === "granted" && hayQuienComparte(contactosRef.current, horaDelServidor()),
       consultar: () => {
         void recargarReportesRef.current();
         void consultar();
@@ -495,23 +529,26 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       vigente = false;
       parar();
     };
-  }, [dueno, hayVinculados, listo]);
+  }, [dueno, hayVinculados, listo, revisarPlazos]);
 
   // Publicar mi posicion (ADR-046): un sobre cifrado por cada otorgamiento activo. Cuando sale y cuando
   // no lo decide `crearPublicador`, que lee todo al llamarlo: una revocacion corta desde la publicacion
   // siguiente, sin closure viejo de por medio.
   const [publicador] = useState(() =>
     crearPublicador({
+      hora: horaDelServidor,
+      pedirHora,
+      horaAproximada: relojDelServidor.aproximada,
       ubicacion: () => ubicacionRef.current,
       visible: () => document.visibilityState === "visible",
       dueno: () => duenoRef.current,
       permisos: () => otorgamientosRef.current,
       cortadoEnOtraPestana,
-      enviar: async (otorgamiento, punto, ahora) => {
+      enviar: async (otorgamiento, punto, hora) => {
         try {
           const contenido: PosicionCompartida = {
             ...punto,
-            timestamp: ahora,
+            timestamp: hora,
             alias: aliasRef.current,
             expiraEn: otorgamiento.expiraEn,
           };
@@ -538,7 +575,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
         if (deQuien === null) return;
         otorgamientosRef.current = marcarInservible(otorgamientosRef.current, o, motivo);
         setOtorgamientos(otorgamientosRef.current);
-        guardarOtorgamientos(deQuien, otorgamientosRef.current);
+        guardarOtorgamientos(deQuien, otorgamientosRef.current, horaDelServidor() ?? Date.now());
       },
       cortar: (o, dudoso) => void pedirCorte(o, dudoso),
     }),
@@ -557,12 +594,12 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       otorgamientos,
       primerosEnvios.current,
       hayPosicion,
-      Date.now(),
+      horaDelServidor(),
     );
     if (pendientes.length === 0) return;
     for (const o of pendientes) primerosEnvios.current.add(claveDePrimerEnvio(o));
     void publicador.publicar(pendientes);
-  }, [dueno, hayPosicion, listo, otorgamientos, publicador]);
+  }, [dueno, hayPosicion, listo, otorgamientos, publicador, vecesConHora]);
 
   // Este latido sigue con la app oculta, pero ahi solo sale lo que el GPS acaba de leer (ADR-138). Al
   // volver a la pantalla se pide otra lectura y sale en cuanto llega.
@@ -594,7 +631,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const nuevos = evaluarAvisos(contactos, reportes, Date.now(), avisados.current);
+    const nuevos = evaluarAvisos(contactos, reportes, horaDelServidor(), avisados.current);
     if (nuevos.length === 0) return;
 
     for (const aviso of nuevos) avisados.current.add(aviso.clave);
@@ -658,7 +695,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
 
   const alternarCompartir = useCallback<EstadoCirculo["alternarCompartir"]>(
     (id) => {
-      const ahora = Date.now();
+      const ahora = horaDelServidor() ?? Date.now();
       persistir(
         contactos.map((c) => {
           // El interruptor es solo de los contactos de demo: a una persona no se le inventa un punto.
@@ -736,7 +773,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
 
   const reiniciarCirculo = useCallback(() => {
     if (dueno === null) return;
-    const ahora = Date.now();
+    const ahora = horaDelServidor() ?? Date.now();
     quitarPermisosSinCuenta();
     // Vaciar tambien deja de compartir: sin el corte, el ultimo punto seguiria viendose.
     const activos = otorgamientosRef.current.filter(
@@ -769,19 +806,21 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     (siguientes: OtorgamientoCirculo[]) => {
       if (dueno === null) return;
       setOtorgamientos(siguientes);
-      guardarOtorgamientos(dueno, siguientes);
+      guardarOtorgamientos(dueno, siguientes, horaDelServidor() ?? Date.now());
     },
     [dueno],
   );
 
   const crearInvitacion = useCallback<EstadoCirculo["crearInvitacion"]>(
     async (datos) => {
+      const hora = await pedirHora();
+      if (hora === null) return { canal: "fallo" };
       const invitacion: InvitacionCirculo = {
         v: 2,
         id: generarVinculoId(),
         k: await generarClave(),
         alias: identidad?.seudonimo ?? "vecino",
-        expiraEn: plazoDeInvitacion(Date.now()),
+        expiraEn: plazoDeInvitacion(hora),
       };
 
       const canal = await registrarCodigoNuevo({
@@ -789,7 +828,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
         invitacion,
         // Del ref: mientras respondia el canal, otra ventana pudo borrar la lista.
         contactos: () => contactosRef.current,
-        ahora: Date.now,
+        ahora: horaDelServidor,
         // Quien observa registra el plazo: sin eso el canal no admite la primera escritura.
         registrar: () => registrarInvitacion(invitacion.id, invitacion.expiraEn),
         sigueLaCuenta: () => dueno !== null && duenoRef.current === dueno,
@@ -812,7 +851,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     (contactoId) => {
       const contacto = contactosRef.current.find((c) => c.id === contactoId);
       const invitacion = contacto
-        ? invitacionPendiente(contacto, identidad?.seudonimo ?? "vecino", Date.now())
+        ? invitacionPendiente(contacto, identidad?.seudonimo ?? "vecino", horaDelServidor())
         : null;
       return invitacion
         ? { enlace: enlaceDeInvitacion(window.location.origin, invitacion), vinculoId: invitacion.id }
@@ -822,9 +861,12 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
   );
 
   const aceptarInvitacion = useCallback<EstadoCirculo["aceptarInvitacion"]>(
-    (invitacion, duracionId) => {
+    async (invitacion, duracionId) => {
       const duracion = duracionPorId(duracionId);
-      const ahora = Date.now();
+      const ahora = await pedirHora();
+      if (ahora === null || duenoRef.current !== dueno) return "sin_conexion";
+      // Del ref: mientras respondia el servidor la lista pudo cambiar.
+      const otorgamientos = otorgamientosRef.current;
       // La pantalla de consentimiento pudo quedar abierta mas alla del plazo.
       if (!duracion || invitacionVencida(invitacion.expiraEn, ahora)) return "vencida";
       if (otorgamientos.some((o) => o.vinculoId === invitacion.id && o.revocadoEn !== null)) {
@@ -850,7 +892,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       persistirOtorgamientos(siguientes);
       return "ok";
     },
-    [envios, otorgamientos, persistirOtorgamientos],
+    [dueno, envios, persistirOtorgamientos],
   );
 
   const olvidarInservible = useCallback<EstadoCirculo["olvidarInservible"]>(
@@ -861,7 +903,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
 
   const revocarOtorgamiento = useCallback<EstadoCirculo["revocarOtorgamiento"]>(
     (vinculoId) => {
-      const ahora = Date.now();
+      const ahora = horaDelServidor() ?? Date.now();
       const objetivo = otorgamientos.find((o) => o.vinculoId === vinculoId);
       // Primero en el telefono: el latido deja de publicar aunque el canal no responda.
       persistirOtorgamientos(
@@ -873,7 +915,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
   );
 
   const revocarTodo = useCallback(async () => {
-    const ahora = Date.now();
+    const ahora = horaDelServidor() ?? Date.now();
     const activos = otorgamientosRef.current.filter(
       (o) => vigenciaDe(o, ahora) === "activo" && o.inservible === undefined,
     );

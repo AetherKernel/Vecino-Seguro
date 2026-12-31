@@ -15,7 +15,7 @@ describe("Círculo: aceptar pide la ubicación en el mismo toque (V1-009)", () =
   const fuente = leer("./circulo/VincularCirculo.tsx");
 
   it("pide el permiso antes de guardar el consentimiento", () => {
-    const pide = fuente.indexOf("solicitar();\n            const resultado = aceptarInvitacion(");
+    const pide = fuente.indexOf("solicitar();\n            setOcupado(true);\n            const resultado = await aceptarInvitacion(");
     expect(pide).toBeGreaterThan(-1);
   });
 

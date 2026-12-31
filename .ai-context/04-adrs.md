@@ -220,3 +220,6 @@ La lista de avisos trae los 500 más nuevos de cada categoría y dice desde cuá
 
 ## ADR-172
 Antes de publicar un aviso sin texto se pregunta una vez qué se vio, y siempre se puede publicar así (propuesta).
+
+## ADR-173
+El plazo del Círculo se mide con la hora del servidor en los dos teléfonos y, al terminar, se borra el punto guardado (propuesta).
