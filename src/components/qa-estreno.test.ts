@@ -309,8 +309,7 @@ describe("Cuarta vuelta de QA (V1-041 a V1-044)", () => {
 
   it("el marcador de un contacto tiene nombre accesible en el mapa ligero (V1-042)", () => {
     const f = leer("./mapa/MapaLeaflet.tsx");
-    expect(f).toContain("title={`${contacto.nombre}, comparte su ubicación");
-    expect(f).toContain("comparte su ubicación");
+    expect(f).toContain("title={nombreEnElMapa(contacto)}");
   });
 
   it("«Borrar mi cuenta» no pierde el foco y avisa con role=alert (V1-043)", () => {

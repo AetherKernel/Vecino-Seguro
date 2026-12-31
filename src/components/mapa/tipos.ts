@@ -9,6 +9,8 @@ export interface ContactoEnMapa {
   /** Hay un reporte reciente dentro de su radio de aviso. */
   enRiesgo: boolean;
   radioAvisoM: number;
+  /** Cuánto puede fallar su ubicación, solo si es amplio: se dibuja en lugar del radio de aviso (V2-161). */
+  margenM: number | null;
 }
 
 /**
