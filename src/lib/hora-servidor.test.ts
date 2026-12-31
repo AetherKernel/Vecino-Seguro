@@ -100,6 +100,31 @@ describe("la hora del servidor (ADR-173)", () => {
   });
 });
 
+describe("la hora se corrige", () => {
+  it("durmió y le atrasaron el reloj lo mismo: al responder el servidor se revisan los plazos y el punto se borra", () => {
+    const { real, telefono } = mundo();
+    const { e, reloj, responde } = telefono(0);
+    responde();
+    let lista = [
+      {
+        id: "c", origen: "vinculo", compartiendo: true, coordenada: { lat: -12.05, lng: -77.03 }, precisionM: 9,
+        actualizadoEn: real.t, comparteHasta: real.t + 15 * MINUTO,
+      } as ContactoCirculo,
+    ];
+    // Lo que hace el proveedor del Círculo cuando le avisan.
+    reloj.alSaberla(() => (lista = [...borrarPuntosVencidos(lista, reloj.ahora())]));
+
+    real.t += 16 * MINUTO;
+    e.dormido = 16 * MINUTO;
+    e.error = -16 * MINUTO;
+    // Las dos diferencias se anulan: por sí solo, el teléfono no puede notarlo.
+    expect(lista[0]?.coordenada).not.toBeNull();
+    responde();
+    expect(Math.abs((reloj.ahora() ?? 0) - real.t)).toBeLessThan(1_000);
+    expect(lista[0]?.coordenada).toBeNull();
+  });
+});
+
 describe("el plazo se cumple a la misma hora en los dos teléfonos", () => {
   const punto = { lat: -12.05, lng: -77.03 };
 

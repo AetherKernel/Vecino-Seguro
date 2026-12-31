@@ -5,6 +5,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
+import { BotonDeGoogle, MotivoParaEntrar } from "@/components/acceso/EntrarParaSeguir";
+import { useEntrarConGoogle } from "@/components/acceso/useEntrarConGoogle";
+import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { usePasosDeUbicacion } from "@/components/ubicacion/usePasosDeUbicacion";
@@ -47,9 +50,11 @@ import {
 } from "@/lib/circulo-compartir";
 import { validarTelefono, type ContactoCirculo } from "@/lib/circulo";
 import { accionDeCodigo } from "@/lib/circulo-invitacion";
-import { llevarA } from "@/lib/foco-aviso";
+import { llevarA, mostrarFallo } from "@/lib/foco-aviso";
 import { horaDelServidor, pedirHora } from "@/lib/hora-servidor";
+import type { CodigoPorCrear } from "@/lib/codigo-por-crear";
 import { consultarCanal } from "@/lib/circulo-transporte";
+import { sondearALaVista } from "@/lib/sondeo";
 import { TEXTO_UBICACION_CIRCULO } from "@/lib/textos-consentimiento";
 
 /**
@@ -88,23 +93,38 @@ function crearDetector(): DetectorQR | null {
 
 function MostrarCodigo({
   para,
+  retomado,
   onCerrar,
 }: {
   /** Contacto del círculo que recibe el código: el primero, otro nuevo o el que ya tiene (ADR-158). */
   para: ContactoCirculo | null;
+  /** Lo que escribió antes de volver a entrar (V2-168). */
+  retomado: CodigoPorCrear | null;
   onCerrar: () => void;
 }) {
-  const { crearInvitacion, codigoVigente, contactos } = useCirculo();
+  const { crearInvitacion, codigoVigente, contactos, anotarCodigoPorCrear, tomarCodigoPorCrear } = useCirculo();
+  const googleDisponible = useGoogleDisponible();
+  const { abriendo, entrar } = useEntrarConGoogle();
+  /** El servidor dijo que ya no hay sesión: reintentar no sirve. */
+  const [sinSesion, setSinSesion] = useState(false);
   const [accion] = useState(() => (para ? accionDeCodigo(para, horaDelServidor()) : null));
-  const [nombre, setNombre] = useState(para?.nombre ?? "");
+  const [nombre, setNombre] = useState(para?.nombre ?? retomado?.nombre ?? "");
   /** La invitación que se generó, para saber cuándo la aceptan (V1-040). */
   const [vinculoCreado, setVinculoCreado] = useState<string | null>(null);
-  const [telefono, setTelefono] = useState(para?.telefono ?? "");
+  const [telefono, setTelefono] = useState(para?.telefono ?? retomado?.telefono ?? "");
   const [enlace, setEnlace] = useState<string | null>(null);
   const [qr, setQr] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
   const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  /** Otro objeto en cada intento, aunque el texto se repita: cada fallo se vuelve a traer a la vista. */
+  const [error, setError] = useState<{ texto: string } | null>(null);
+  const avisoDeError = useRef<HTMLDivElement>(null);
+  const botonGenerar = useRef<HTMLButtonElement>(null);
+  // Cuando el botón ya se encendió: apagado no puede recibir el foco (V2-167).
+  useEffect(() => {
+    if (!error || ocupado || !avisoDeError.current || !botonGenerar.current) return;
+    mostrarFallo(avisoDeError.current, botonGenerar.current, document);
+  }, [error, ocupado]);
   const [sinCanal, setSinCanal] = useState(false);
   const [copiaManual, setCopiaManual] = useState(false);
   /** Si no hay canal, se dice antes de generar y no se deja un contacto «esperando» sin fin (V2-010). */
@@ -141,12 +161,21 @@ function MostrarCodigo({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** Entrar recarga la app. Los de un contacto que ya está en el círculo no hacen falta: siguen en su ficha. */
+  const anotar = () => {
+    if (!para) anotarCodigoPorCrear({ nombre, telefono });
+  };
+  const cancelar = () => {
+    tomarCodigoPorCrear();
+    onCerrar();
+  };
+
   const generar = async () => {
     if (nombre.trim() === "" || ocupado) return;
     // Un teléfono que no sirve para llamar no se guarda: se dice por qué (V1-008).
     const validado = telefono.trim() === "" ? null : validarTelefono(telefono);
     if (validado && !validado.ok) {
-      setError(validado.mensaje);
+      setError({ texto: validado.mensaje });
       return;
     }
     setOcupado(true);
@@ -159,8 +188,13 @@ function MostrarCodigo({
         radioAvisoM: 0,
         ...(para ? { reemplazaId: para.id } : {}),
       });
+      if (creada.canal === "sin_sesion" && googleDisponible) {
+        setSinSesion(true);
+        anotar();
+        return;
+      }
       if (!("enlace" in creada)) {
-        setError(TEXTO_CODIGO_NO_CREADO[creada.canal]);
+        setError({ texto: TEXTO_CODIGO_NO_CREADO[creada.canal] });
         return;
       }
       setSinCanal(creada.canal === "no_disponible");
@@ -242,24 +276,45 @@ function MostrarCodigo({
             placeholder="+51 987 654 321"
             inputMode="tel"
           />
+          {sinSesion ? (
+            // Corto: al 200 % en 360×640 caben el motivo y el botón encima de la barra.
+            <div className="scroll-mt-4 space-y-3">
+              <MotivoParaEntrar enfocar>
+                Tu sesión se cerró. Para crear el código, entra otra vez con tu cuenta.
+              </MotivoParaEntrar>
+              <BotonDeGoogle
+                abriendo={abriendo}
+                alTocar={() => {
+                  anotar();
+                  entrar("/circulo");
+                }}
+              />
+            </div>
+          ) : null}
+          {sinSesion && !para ? (
+            <p className="text-base leading-relaxed text-tenue">Al volver sigues con los datos que escribiste.</p>
+          ) : null}
           {error ? (
-            <div role="alert">
+            <div ref={avisoDeError} role="alert" className="scroll-mt-4">
               <Aviso tono="alerta" icono="alerta">
-                {error}
+                {error.texto}
               </Aviso>
             </div>
           ) : null}
           <FilaBotones>
-            <Boton onClick={onCerrar} variante="secundario">
+            <Boton onClick={cancelar} variante="secundario">
               Cancelar
             </Boton>
-            <Boton
-              disabled={nombre.trim() === "" || ocupado || canalApagado}
-              aria-describedby={canalApagado ? "motivo-sin-canal" : undefined}
-              onClick={() => void generar()}
-            >
-              {ocupado ? "Generando…" : "Generar código"}
-            </Boton>
+            {sinSesion ? null : (
+              <Boton
+                ref={botonGenerar}
+                disabled={nombre.trim() === "" || ocupado || canalApagado}
+                aria-describedby={canalApagado ? "motivo-sin-canal" : undefined}
+                onClick={() => void generar()}
+              >
+                {ocupado ? "Generando…" : "Generar código"}
+              </Boton>
+            )}
           </FilaBotones>
           {canalApagado ? (
             <p id="motivo-sin-canal" className="text-base leading-relaxed text-tenue">
@@ -597,6 +652,9 @@ function Consentimiento({
 
 type Vista = "cerrado" | "mostrar" | "leer";
 
+/** Cada cuánto se vuelve a leer solo un enlace que no se pudo leer. Con la app oculta, nada. */
+const RELEER_ENLACE_MS = 20_000;
+
 const ETIQUETA_ENVIO: Record<EstadoDeEnvio, string> = {
   enviando: "Enviando tu ubicación…",
   enviada: "Tu ubicación se envió",
@@ -623,6 +681,7 @@ export function VincularCirculo({
     sinEnviarDesde,
     permisosSinCuenta,
     olvidarPermisosSinCuenta,
+    tomarCodigoPorCrear,
   } = useCirculo();
   const ubicacion = useUbicacion();
   const { solicitar } = ubicacion;
@@ -655,11 +714,27 @@ export function VincularCirculo({
     if (para !== null && seccion.current) llevarA(seccion.current);
   }, [para]);
 
+  // Vuelve de entrar con Google a crear el código que quedó a medias (V2-168).
+  const [retomado, setRetomado] = useState<CodigoPorCrear | null>(null);
+  useEffect(() => {
+    const datos = tomarCodigoPorCrear();
+    if (!datos) return;
+    setRetomado(datos);
+    setVista("mostrar");
+    if (seccion.current) llevarA(seccion.current);
+  }, [tomarCodigoPorCrear]);
+
+  /** El servidor no respondió: el enlace sigue donde estaba y se puede releer (V2-165). Otro objeto en cada toque. */
+  const [sinLeer, setSinLeer] = useState<{ vez: number } | null>(null);
+  const [leyendo, setLeyendo] = useState(false);
+  const enCurso = useRef(false);
+  const pidioReleer = useRef(false);
+
   // Si la persona llego con un enlace de invitacion (#v=...), se abre el consentimiento
   // directo: es el gesto de "el otro lo lee" hecho por WhatsApp en vez de camara.
   // Tambien se revisa la invitacion que la puerta de acceso guardo si el enlace se abrio
   // sin sesion: tras entrar y volver al circulo, el consentimiento reaparece solo.
-  useEffect(() => {
+  const leerEnlace = useCallback(() => {
     let crudo = window.location.hash;
     let guardada = false;
     if (!crudo.startsWith("#v=")) {
@@ -671,10 +746,19 @@ export function VincularCirculo({
       }
     }
 
-    if (crudo === "") return;
+    if (enCurso.current) return;
+    if (crudo === "") return setSinLeer(null);
+    enCurso.current = true;
     void pedirHora().then((hora) => {
-      // Sin conexión no se toca el enlace ni lo guardado: al recargar se vuelve a leer.
-      if (hora === null) return setAviso(TEXTO_SIN_CONEXION_PARA_CODIGO);
+      enCurso.current = false;
+      setLeyendo(false);
+      const pidio = pidioReleer.current;
+      pidioReleer.current = false;
+      // Sin conexión no se toca el enlace ni lo guardado. Solo se vuelve a anunciar a quien tocó «Reintentar».
+      if (hora === null) return setSinLeer((antes) => (antes && !pidio ? antes : { vez: (antes?.vez ?? 0) + 1 }));
+      setSinLeer(null);
+      // El botón se va: el foco pasa a donde sale la respuesta.
+      if (pidio && seccion.current) llevarA(seccion.current);
       const lectura = leerInvitacion(crudo, hora);
       if (guardada) {
         try {
@@ -697,6 +781,19 @@ export function VincularCirculo({
       window.history.replaceState({}, "", window.location.pathname);
     });
   }, []);
+  useEffect(leerEnlace, [leerEnlace]);
+
+  // Se relee solo al volver la red o la vista. Con otra cosa abierta espera: no se la empuja hacia abajo.
+  const puedeReleer = sinLeer !== null && vista === "cerrado" && !para && !pendiente;
+  useEffect(() => {
+    if (!puedeReleer) return;
+    const parar = sondearALaVista(leerEnlace, RELEER_ENLACE_MS);
+    window.addEventListener("online", leerEnlace);
+    return () => {
+      parar();
+      window.removeEventListener("online", leerEnlace);
+    };
+  }, [leerEnlace, puedeReleer]);
 
   const vigentes = otorgamientos.filter((o) => vigenciaDe(o, ahora) === "activo");
   const terminados = terminadosHacePoco(otorgamientos, hora);
@@ -736,6 +833,27 @@ export function VincularCirculo({
           <Aviso tono="alerta" icono="alerta">
             {aviso}
           </Aviso>
+        </div>
+      ) : null}
+      {sinLeer ? (
+        <div className="space-y-2">
+          <div key={sinLeer.vez} role="alert">
+            <Aviso tono="alerta" icono="alerta">
+              {TEXTO_SIN_CONEXION_PARA_CODIGO}
+            </Aviso>
+          </div>
+          {/* No se apaga mientras espera: perdería el foco. */}
+          <Boton
+            onClick={() => {
+              pidioReleer.current = true;
+              setLeyendo(true);
+              leerEnlace();
+            }}
+            variante="secundario"
+            className="w-full"
+          >
+            {leyendo ? "Reintentando…" : "Reintentar"}
+          </Boton>
         </div>
       ) : null}
       {permisosSinCuenta ? (
@@ -809,8 +927,10 @@ export function VincularCirculo({
         <MostrarCodigo
           key={para ? `${para.id}:${para.vinculoId ?? ""}` : "nuevo"}
           para={para}
+          retomado={retomado}
           onCerrar={() => {
             setVista("cerrado");
+            setRetomado(null);
             if (para) {
               alCerrarPara();
               seccion.current?.focus({ preventScroll: true });
@@ -821,6 +941,8 @@ export function VincularCirculo({
       {!para && vista === "leer" ? (
         <LeerCodigo
           onInvitacion={(invitacion) => {
+            // Ya leyó un código por aquí: el enlace no se le vuelve a poner delante.
+            setSinLeer(null);
             setPendiente(invitacion);
             setVista("cerrado");
           }}

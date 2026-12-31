@@ -42,6 +42,21 @@ export function MotivoParaEntrar({ enfocar, children }: { enfocar: boolean; chil
 /** Por qué falló el último intento, según `PuertaAcceso`. Arriba de la página lo tapa la hoja del aviso: se repite junto al botón. */
 export const ErrorDeAcceso = createContext<string | null>(null);
 
+/** El botón que lleva a Google. Qué hacer al tocarlo, y a dónde se vuelve, lo dice quien lo usa. */
+export function BotonDeGoogle({ abriendo, alTocar }: { abriendo: boolean; alTocar: () => void }) {
+  return (
+    <button
+      type="button"
+      disabled={abriendo}
+      onClick={alTocar}
+      className="toque flex w-full items-center justify-center gap-2.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-[#1f1f1f] transition motion-safe:active:scale-[0.99] disabled:opacity-60"
+    >
+      <LogoGoogle />
+      {abriendo ? "Abriendo Google…" : "Entrar con Google"}
+    </button>
+  );
+}
+
 /** Va a Google y vuelve al mismo aviso (ADR-168). El destino sale solo del id de un aviso ya cargado, nunca de la dirección. */
 export function EntrarParaSeguir({ idReporte }: { idReporte: string }) {
   const { abriendo, entrar } = useEntrarConGoogle();
@@ -50,15 +65,7 @@ export function EntrarParaSeguir({ idReporte }: { idReporte: string }) {
   return (
     <>
       {error ? <p className="text-base leading-relaxed text-alerta">{error}</p> : null}
-      <button
-        type="button"
-        disabled={abriendo}
-        onClick={() => entrar(rutaDeAviso(idReporte), idReporte)}
-        className="toque flex w-full items-center justify-center gap-2.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-[#1f1f1f] transition motion-safe:active:scale-[0.99] disabled:opacity-60"
-      >
-        <LogoGoogle />
-        {abriendo ? "Abriendo Google…" : "Entrar con Google"}
-      </button>
+      <BotonDeGoogle abriendo={abriendo} alTocar={() => entrar(rutaDeAviso(idReporte), idReporte)} />
     </>
   );
 }

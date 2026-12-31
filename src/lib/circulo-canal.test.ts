@@ -78,10 +78,14 @@ describe("canal del circulo", () => {
   });
 
   it("al crear un código distingue que el servidor lo rechazó de que no hubo respuesta", async () => {
-    for (const status of [400, 401, 429, 500, 503]) {
+    for (const status of [400, 429, 500, 503]) {
       conRespuesta({ ok: false }, status);
       expect(await registrarInvitacion("v1", AHORA), String(status)).toBe("fallo");
     }
+    // Reintentar no sirve: hay que volver a entrar (V2-168).
+    conRespuesta({ ok: false, codigo: "no_autenticado" }, 401);
+    expect(await registrarInvitacion("v1", AHORA)).toBe("sin_sesion");
+    expect(TEXTO_CODIGO_NO_CREADO.sin_sesion).not.toMatch(/intenta de nuevo/);
     vi.stubGlobal("fetch", async () => Promise.reject(new TypeError("sin red")));
     expect(await registrarInvitacion("v1", AHORA)).toBe("sin_red");
     expect(TEXTO_CODIGO_NO_CREADO.sin_red).toContain("Revisa tu conexión");

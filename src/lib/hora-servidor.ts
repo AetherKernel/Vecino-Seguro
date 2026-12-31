@@ -49,20 +49,21 @@ export function crearRelojDelServidor({ local, corrido }: Relojes) {
       const servidor = fecha === null ? NaN : Date.parse(fecha);
       // Si el teléfono durmió con el pedido en camino, la respuesta pudo esperar mucho antes de leerse.
       if (!Number.isFinite(servidor) || !sigueIgual(salida.desfase)) return;
-      const sabida = ahora() !== null;
       let min = servidor - corrido();
       let max = servidor + UN_SEGUNDO_MS - salida.corrido;
       // Cada respuesta acota un poco más la cuenta; si no encaja con lo anterior, manda la nueva.
-      if (sabida && cuenta && Math.max(min, cuenta.min) <= Math.min(max, cuenta.max)) {
+      const encaja =
+        ahora() !== null && cuenta !== null && Math.max(min, cuenta.min) <= Math.min(max, cuenta.max);
+      if (encaja && cuenta) {
         min = Math.max(min, cuenta.min);
         max = Math.min(max, cuenta.max);
       }
       cuenta = { min, max, desfase: desfase() };
-      if (sabida) return;
+      if (encaja) return;
       veces += 1;
       for (const avisar of [...oyentes]) avisar();
     },
-    /** Avisa cada vez que se pasa de no saber la hora a saberla. */
+    /** Avisa cada vez que se empieza a saber la hora o que se corrige: hay que volver a mirar los plazos. */
     alSaberla(avisar: () => void): () => void {
       oyentes.add(avisar);
       return () => void oyentes.delete(avisar);
