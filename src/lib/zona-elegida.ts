@@ -27,18 +27,25 @@ export function leerZonaElegida(almacen: Almacen | null = almacenDelNavegador())
   }
 }
 
+const CAMBIO = "vecino-seguro:zona-elegida";
+
+/** Inicio puede mostrar el distrito en dos tarjetas: cuando una lo cambia, la otra se entera. */
+export function alCambiarZonaElegida(avisar: (distrito: string | null) => void): () => void {
+  const oir = (e: Event) => avisar((e as CustomEvent<string | null>).detail);
+  window.addEventListener(CAMBIO, oir);
+  return () => window.removeEventListener(CAMBIO, oir);
+}
+
 export function guardarZonaElegida(
   distrito: string | null,
   almacen: Almacen | null = almacenDelNavegador(),
 ): void {
-  if (!almacen) return;
+  const valido = distrito && listaDistritos().includes(distrito) ? distrito : null;
   try {
-    if (distrito && listaDistritos().includes(distrito)) {
-      almacen.setItem(CLAVE_ZONA_ELEGIDA, distrito);
-    } else {
-      almacen.removeItem(CLAVE_ZONA_ELEGIDA);
-    }
+    if (valido) almacen?.setItem(CLAVE_ZONA_ELEGIDA, valido);
+    else almacen?.removeItem(CLAVE_ZONA_ELEGIDA);
   } catch {
     // Sin almacenamiento la elección dura hasta cerrar la pestaña: molesto, no roto.
   }
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(CAMBIO, { detail: valido }));
 }
