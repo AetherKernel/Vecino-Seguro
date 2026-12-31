@@ -3,6 +3,7 @@ import {
   CABECERA_ENVIO,
   LIMITES_API,
   PREFIJO_API,
+  type CompletaDesdePorCategoria,
   type Consentimiento,
   type ErrorApi,
   type ReporteDeLista,
@@ -53,6 +54,12 @@ const ENVIO_DESCARTADO: readonly string[] = ["limite_horario", "zona_en_espera"]
 
 const esObjeto = (valor: unknown): valor is Record<string, unknown> =>
   typeof valor === "object" && valor !== null;
+
+/** Desde cuando esta completa cada categoria recortada (ADR-170). `undefined` si el servidor no lo manda o llega mal. */
+const leerCortes = (valor: unknown): CompletaDesdePorCategoria | undefined =>
+  esObjeto(valor) && !Array.isArray(valor) && Object.values(valor).every((desde) => typeof desde === "number")
+    ? (valor as CompletaDesdePorCategoria)
+    : undefined;
 
 function esErrorApi(valor: unknown): valor is ErrorApi {
   return (
@@ -126,7 +133,12 @@ export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): Adaptado
   let ultimoCambio = Number.NEGATIVE_INFINITY;
   let pendiente: EnvioPendiente | null = null;
   /** La ultima lista completa y su version, para no volver a bajarla si sigue igual (ADR-164). */
-  let ultimaLista: { version: string; reportes: Reporte[]; completaDesde: number | null | undefined } | null = null;
+  let ultimaLista: {
+    version: string;
+    reportes: Reporte[];
+    completaDesde: number | null | undefined;
+    completaDesdePorCategoria: CompletaDesdePorCategoria | undefined;
+  } | null = null;
 
   /**
    * El envio pendiente, si este aviso es ese mismo. Tiene que decir lo mismo, salir de cerca y ser reciente: dos avisos
@@ -211,16 +223,21 @@ export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): Adaptado
       if (!r.ok) return r;
       // Una copia, no la misma lista: con la misma, React no vuelve a dibujar y «hace 5 min» y el filtro de «24 h» se quedan viejos.
       if (previa && r.datos.sinCambios === true) {
-        return { ok: true, reportes: [...previa.reportes], completaDesde: previa.completaDesde };
+        const { completaDesde, completaDesdePorCategoria } = previa;
+        return { ok: true, reportes: [...previa.reportes], completaDesde, completaDesdePorCategoria };
       }
       const { reportes } = r.datos;
       const completaDesde =
         typeof r.datos.completaDesde === "number" || r.datos.completaDesde === null ? r.datos.completaDesde : undefined;
+      const completaDesdePorCategoria = leerCortes(r.datos.completaDesdePorCategoria);
       if (!Array.isArray(reportes)) return incompleto();
       const validos = reportes.map(leerReporte).filter((x): x is Reporte => x !== null);
       // Un servidor anterior no manda version: se sigue bajando entera.
-      ultimaLista = typeof r.datos.version === "string" ? { version: r.datos.version, reportes: validos, completaDesde } : null;
-      return { ok: true, reportes: validos, completaDesde };
+      ultimaLista =
+        typeof r.datos.version === "string"
+          ? { version: r.datos.version, reportes: validos, completaDesde, completaDesdePorCategoria }
+          : null;
+      return { ok: true, reportes: validos, completaDesde, completaDesdePorCategoria };
     },
 
     esReintento: (solicitud, identidad) => pendienteDe(solicitud, identidad) !== null,

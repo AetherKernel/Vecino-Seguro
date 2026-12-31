@@ -113,7 +113,7 @@ describe("con la lista recortada (ADR-170)", () => {
     const salvedad = "Hay muchos avisos en la ciudad: puede que falten algunos de esta semana.";
     expect(frasesDelResumen(resumen(AHORA - 2 * DIA))).toContain(salvedad);
     const vacio = resumirZona([], "Miraflores", AHORA, AHORA - 2 * DIA);
-    expect(frasesDelResumen(vacio)).toEqual([salvedad]);
+    expect(frasesDelResumen(vacio)).toEqual(["No nos llegó ningún aviso de Miraflores esta semana.", salvedad]);
   });
 });
 
