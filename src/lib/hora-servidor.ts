@@ -35,7 +35,8 @@ export function crearRelojDelServidor({ local, corrido }: Relojes) {
 
   const desfase = () => local() - corrido();
   const sigueIgual = (antes: number) => Math.abs(desfase() - antes) <= DESFASE_TOLERADO_MS;
-  const estimada = () => (cuenta === null ? null : corrido() + (cuenta.min + cuenta.max) / 2);
+  /** En milisegundos enteros, como la pide el servidor: `performance.now()` trae decimales. */
+  const estimada = () => (cuenta === null ? null : Math.round(corrido() + (cuenta.min + cuenta.max) / 2));
   const ahora = () => (cuenta !== null && sigueIgual(cuenta.desfase) ? estimada() : null);
 
   return {
@@ -75,7 +76,7 @@ export const relojDelServidor = crearRelojDelServidor({
   corrido: () => performance.now(),
 });
 
-/** La hora del servidor en epoch ms, o null si no se sabe. */
+/** La hora del servidor en epoch ms, siempre un entero, o null si no se sabe. */
 export const horaDelServidor = (): number | null => relojDelServidor.ahora();
 
 /** Sin esto, un pedido colgado dejaría a medias el latido y el reintento del corte. */
