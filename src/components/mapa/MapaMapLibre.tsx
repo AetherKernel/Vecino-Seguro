@@ -8,7 +8,7 @@ import { PuntoElegido, PuntoSenalado } from "@/components/movimiento/PuntoElegid
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { obtenerCategoria } from "@/lib/categorias";
 import { coloresDeCategoria } from "@/lib/estilos/fijos";
-import { sinAvisosALaVista } from "@/lib/mapa/a-la-vista";
+import { hayFamiliarAbajo, sinAvisosALaVista } from "@/lib/mapa/a-la-vista";
 import { HOJA, trazarTrayecto, yaSeVe } from "@/lib/mapa/camara";
 import {
   avisosAGeoJSON,
@@ -130,14 +130,14 @@ function Seguir({
   return null;
 }
 
-/** Le dice a la pantalla si quedó algún aviso en la parte libre del mapa, para ofrecer «Ver todos». */
+/** Le dice a la pantalla qué quedó en la parte libre del mapa: para ofrecer «Ver todos» sin tapar a un familiar. */
 function VigilaVista({
   avisos,
+  contactos,
   onVista,
 }: {
   avisos: FeaturePunto<PropiedadesAviso>[];
-  onVista: PropsMapa["onVista"];
-}) {
+} & Pick<PropsMapa, "contactos" | "onVista">) {
   const { mapa, listo } = useMapa();
   useEffect(() => {
     if (!mapa || !listo) return;
@@ -145,7 +145,10 @@ function VigilaVista({
       const { top = 0, bottom = 0 } = mapa.getPadding();
       const { clientWidth: ancho, clientHeight: alto } = mapa.getContainer();
       const puntos = avisos.map((f) => mapa.project(f.geometry.coordinates));
-      onVista(sinAvisosALaVista(puntos, { ancho, alto, arriba: top, abajo: bottom }));
+      const familiares = (contactos ?? []).map((c) => mapa.project([c.coordenada.lng, c.coordenada.lat]));
+      const caja = { ancho, alto, arriba: top, abajo: bottom };
+      const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      onVista(sinAvisosALaVista(puntos, caja), hayFamiliarAbajo(familiares, caja, remPx));
     };
     mirar();
     mapa.on("moveend", mirar);
@@ -154,7 +157,7 @@ function VigilaVista({
       mapa.off("moveend", mirar);
       mapa.off("resize", mirar);
     };
-  }, [mapa, listo, avisos, onVista]);
+  }, [mapa, listo, avisos, contactos, onVista]);
   return null;
 }
 
@@ -432,7 +435,7 @@ export default function MapaMapLibre({
         hoja={seleccionado === null || escritorio ? 0 : aMedias ? HOJA.media : HOJA.entera}
         siSeVe={seleccionado !== null && escritorio ? onMover : null}
       />
-      <VigilaVista avisos={datos.features} onVista={onVista} />
+      <VigilaVista avisos={datos.features} contactos={contactos} onVista={onVista} />
       <CapaDistritos distritos={distritos} texto={paleta.texto} halo={paleta.halo} />
       <CapaCirculos circulos={circulos} yo={posicionUsuario} />
       <CapaAgrupada

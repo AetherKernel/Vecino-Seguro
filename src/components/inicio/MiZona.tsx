@@ -90,13 +90,15 @@ export function MiZona() {
     setSinDistrito(null);
   };
 
-  /** Tras confirmar la propuesta el botón desaparece: el foco pasa al título. */
+  /** Al confirmar la propuesta o pedir otro distrito el botón desaparece: el foco pasa al título de lo que sigue. */
   const enfocarTitulo = useRef(false);
   useEffect(() => {
     if (!enfocarTitulo.current) return;
     enfocarTitulo.current = false;
     titulo.current?.focus({ preventScroll: true });
-  }, [distrito]);
+    // Con letra grande el título de la lista puede quedar sobre el borde de arriba.
+    titulo.current?.scrollIntoView({ block: "nearest" });
+  }, [distrito, cambiando]);
   const propuesta = quiereGps ? null : distritoPropuesto(zonaDelGps, sinLecturaDesde);
 
   const resumen = useMemo(
@@ -119,7 +121,10 @@ export function MiZona() {
           guardarZonaElegida(propuesta);
           setDistrito(propuesta);
         }}
-        onElegirOtro={() => setCambiando(true)}
+        onElegirOtro={() => {
+          enfocarTitulo.current = true;
+          setCambiando(true);
+        }}
       />
     );
   }
@@ -128,7 +133,9 @@ export function MiZona() {
       // Quien ya está en la lista no la ve cambiar por una propuesta que llega tarde.
       <Tarjeta como="div" className="space-y-3" onFocus={() => setCambiando(true)}>
         <div>
-          <h3 className="text-base font-semibold text-texto">¿En qué distrito vives?</h3>
+          <h3 ref={titulo} tabIndex={-1} className="scroll-mt-4 text-base font-semibold text-texto outline-none">
+            ¿En qué distrito vives?
+          </h3>
           <p className="mt-0.5 text-base leading-relaxed text-suave">
             Así te mostramos los avisos de tu zona. Se guarda solo en tu teléfono.
           </p>

@@ -21,7 +21,7 @@ import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { PuntoElegido, PuntoSenalado } from "@/components/movimiento/PuntoElegido";
 import { obtenerCategoria } from "@/lib/categorias";
 import { posicionesParaMapa } from "@/lib/geo";
-import { sinAvisosALaVista } from "@/lib/mapa/a-la-vista";
+import { hayFamiliarAbajo, sinAvisosALaVista } from "@/lib/mapa/a-la-vista";
 import { llegoAlDestino, puedeVolar, yaSeVe, ZOOM_SE_VE } from "@/lib/mapa/camara";
 import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
 import { opacidadDeLosDemas, RADIO_APROXIMADO_M } from "@/lib/mapa/elegido";
@@ -201,24 +201,28 @@ function Seguir({
   return null;
 }
 
-/** Le dice a la pantalla si quedó algún aviso en la parte libre del mapa, para ofrecer «Ver todos». */
+/** Le dice a la pantalla qué quedó en la parte libre del mapa: para ofrecer «Ver todos» sin tapar a un familiar. */
 function VigilaVista({
   posiciones,
+  contactos,
   filtros,
   onVista,
-}: { posiciones: Coordenada[] } & Pick<PropsMapa, "filtros" | "onVista">) {
+}: { posiciones: Coordenada[] } & Pick<PropsMapa, "contactos" | "filtros" | "onVista">) {
   const map = useMap();
   useEffect(() => {
     const mirar = () => {
       const { x: ancho, y: alto } = map.getSize();
       const puntos = posiciones.map((p) => map.latLngToContainerPoint([p.lat, p.lng]));
       const arriba = filtros.current?.offsetHeight ?? 0;
-      onVista(sinAvisosALaVista(puntos, { ancho, alto, arriba, abajo: 0 }));
+      const familiares = (contactos ?? []).map((c) => map.latLngToContainerPoint([c.coordenada.lat, c.coordenada.lng]));
+      const caja = { ancho, alto, arriba, abajo: 0 };
+      const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      onVista(sinAvisosALaVista(puntos, caja), hayFamiliarAbajo(familiares, caja, remPx));
     };
     mirar();
     map.on("moveend resize", mirar);
     return () => void map.off("moveend resize", mirar);
-  }, [map, posiciones, filtros, onVista]);
+  }, [map, posiciones, contactos, filtros, onVista]);
   return null;
 }
 
@@ -311,7 +315,7 @@ export default function MapaLeaflet({
       {/* Botones + y − para quien no puede hacer pinza (V2-004). */}
       <ZoomControl position="bottomright" zoomInTitle="Acercar el mapa" zoomOutTitle="Alejar el mapa" />
       <AjustarTamano />
-      <VigilaVista posiciones={posiciones} filtros={filtros} onVista={onVista} />
+      <VigilaVista posiciones={posiciones} contactos={contactos} filtros={filtros} onVista={onVista} />
       <Encuadre onMover={onMover} destino={destino} />
       <Seguir
         lat={centro.lat}
