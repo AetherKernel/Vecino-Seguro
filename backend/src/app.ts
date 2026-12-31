@@ -373,15 +373,15 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     // Quien acaba de publicar, confirmar o borrar no puede recibir una lista de antes, y su cambio pudo entrar por
     // otra instancia. Gasta su propio cupo de lectura, asi que no sirve para forzar la base sin fin.
     if (mi !== null && c.req.query("reciente") === "1") avisos.olvidar();
-    const { filas, completaDesde } = recortarLista((await avisos.leer()).filter((f) => f.creadoEn >= desde), limite);
+    const { filas, completaDesde, completaDesdePorCategoria } = recortarLista((await avisos.leer()).filter((f) => f.creadoEn >= desde), limite);
     // Un aviso oculto por denuncias (ADR-108) solo se devuelve a su autor.
     const reportes = filas.map((f) => aReportePublico(f, mi)).filter((r) => !r.oculto || r.esMio);
     // De lo que ve esta persona, no de la base: la version de una cuenta nunca da por buena la lista de otra.
-    const version = createHash("sha256").update(JSON.stringify([completaDesde, reportes])).digest("base64url").slice(0, 22);
+    const version = createHash("sha256").update(JSON.stringify([completaDesde, completaDesdePorCategoria, reportes])).digest("base64url").slice(0, 22);
     if (c.req.query("version") === version) {
       return c.json({ ok: true, sinCambios: true } satisfies RespuestaListaSinCambios);
     }
-    return c.json({ ok: true, version, reportes, completaDesde } satisfies RespuestaListarReportes);
+    return c.json({ ok: true, version, reportes, completaDesde, completaDesdePorCategoria } satisfies RespuestaListarReportes);
   });
 
   const yaPublicado = (fila: FilaReporte, sesion: Sesion): RespuestaPublicarReporte => ({

@@ -105,6 +105,19 @@ function vibrar(patron: number | number[]): void {
   }
 }
 
+/** Solo donde «Publicar» no va pegado y el paso no subió a la pregunta (globals.css). */
+function SubirALasOpciones({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="toque mb-2 w-full text-sm font-medium text-suave underline [@media(min-height:25.5rem)]:hidden"
+    >
+      Subir a las opciones
+    </button>
+  );
+}
+
 export function FlujoReporte() {
   const { enviarReporte } = useApp();
   const compartida = useUbicacion();
@@ -190,6 +203,12 @@ export function FlujoReporte() {
     if (!preguntando || !window.matchMedia("(min-height: 25.5rem)").matches) return;
     pregunta.current?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [preguntando]);
+
+  /** Con muy poca altura la pantalla no sube sola y las opciones quedan muy arriba: esto lleva a ellas. */
+  const verOpciones = () => {
+    pregunta.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    pregunta.current?.querySelector("button")?.focus({ preventScroll: true });
+  };
 
   const inputArchivo = useRef<HTMLInputElement>(null);
   /** Cuándo se leyó el punto que está en pantalla. */
@@ -786,9 +805,12 @@ export function FlujoReporte() {
           ) : null}
           <div role="status">
             {tocarPublica ? (
-              <p className="mb-2 text-sm leading-snug text-texto">
-                Falta decir qué viste. Toca una opción y se publica.
-              </p>
+              <>
+                <p className="mb-2 text-sm leading-snug text-texto">
+                  Falta decir qué viste. Toca una opción y se publica.
+                </p>
+                <SubirALasOpciones onClick={verOpciones} />
+              </>
             ) : null}
           </div>
           <Boton

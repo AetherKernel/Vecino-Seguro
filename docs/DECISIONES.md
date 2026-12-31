@@ -3573,6 +3573,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - El aro y el círculo de 80 m se quedan en el último aviso abierto al cerrarlo; la atenuación solo mientras está abierto.
 - El mapa de respaldo (Leaflet) no agrupa, así que no tiene aros por tipo.
 - No se guarda ni se envía nada nuevo, y no se muestra ningún punto más exacto que la coordenada redondeada.
+- «Ver todos» y las pastillas de ubicación no salen si taparían el punto de un familiar: mirar a alguien manda sobre ofrecer volver a los avisos.
 
 **Costo de revertir.** Bajo: es presentación; no cambia datos guardados ni el contrato con el servidor.
 
@@ -4269,15 +4270,16 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Pedir solo el periodo elegido* — El Mapa se abre en «30 días»: se bajaría todo igual.
 - *Subir el tope único a 2000* — No resuelve que una categoría desplace a las otras, y hoy se publica mucho menos. Queda como lo siguiente.
 - *Numerar los avisos por categoría con una función de ventana* — Ordena todos los avisos de 30 días en cada pregunta: con 5000 tarda 14 ms, contra 3 ms buscando los primeros de cada categoría.
+- *Saber qué categoría se recortó contando en la app los avisos recibidos contra el tope* — El servidor quita los ocultos después de recortar: una categoría recortada puede llegar con menos de 500 y se daría por completa.
 
-**Decision.** La lista trae los 500 más nuevos de cada una de las tres categorías, todos juntos y del más nuevo al más viejo. `limite` cuenta por categoría, así que una app que ya estaba abierta también los recibe sin cambiar nada. `completaDesde` dice desde qué momento no falta ninguno de ninguna categoría, o `null` si están todos; forma parte de la versión de la lista (ADR-164). Los avisos de la lista ya no llevan `hashEntrada` ni `hashAnterior`, que siguen en `/api/registro` y en los datos propios.
+**Decision.** La lista trae los 500 más nuevos de cada una de las tres categorías, todos juntos y del más nuevo al más viejo. `limite` cuenta por categoría, así que una app que ya estaba abierta también los recibe sin cambiar nada. `completaDesde` dice desde qué momento no falta ninguno de ninguna categoría, o `null` si están todos; forma parte de la versión de la lista (ADR-164). `completaDesdePorCategoria` dice lo mismo para cada categoría recortada, sin las que están enteras, y también forma parte de la versión: con una categoría elegida, el Mapa solo avisa si falta algo de esa. No dice cuántos avisos quedan fuera. Los avisos de la lista ya no llevan `hashEntrada` ni `hashAnterior`, que siguen en `/api/registro` y en los datos propios.
 
 **Consecuencias.**
 
 - Con 500 avisos en total, la lista baja de 92 a 54 KB comprimida y de 362 a 278 KB sin comprimir.
 - En el peor caso, con las tres categorías llenas, son 1500 avisos y 160 KB comprimidos. Si algo cambia, cada app a la vista los vuelve a bajar, una vez por minuto como máximo.
 - En ese peor caso salen de la base 677 KB cada vez que cambia algo, contra 297 antes. Si cambia sin parar, como justo después de un sismo, son hasta 1,2 GB por hora y por instancia.
-- Con la lista recortada dentro del periodo elegido, el Mapa dice que pueden faltar avisos de ese día y anteriores. Inicio no compara con la semana anterior si no están los 14 días enteros y, si falta algo de esta semana, lo dice y no afirma que no haya avisos en la zona. Cuenta dice que sus números salen de los avisos de los últimos 30 días y, con la lista recortada, que pueden faltar algunos propios.
+- Con la lista recortada dentro del periodo elegido, el Mapa dice que pueden faltar avisos de ese día y anteriores, en «Todo» y en la categoría recortada; con un servidor anterior, que no lo dice por categoría, en todas. Inicio no compara con la semana anterior si no están los 14 días enteros y, si falta algo de esta semana, lo dice y no afirma que no haya avisos en la zona: sin ninguno del distrito, dice que no llegó ninguno. Cuenta dice que sus números salen de los avisos de los últimos 30 días y, con la lista recortada, que pueden faltar algunos propios.
 - Lo siguiente, 1: releer de la base solo los días que cambiaron. Toca cuando lo que sale de la base pase de la mitad de lo que incluye el plan en un mes.
 - Lo siguiente, 2: subir el tope a 2000. Toca cuando `completaDesde` deje de ser `null` sin que haya habido un sismo: más de 17 avisos al día de una misma categoría.
 
@@ -4285,7 +4287,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Sirve a.** Implementacion tecnica, Problema e impacto
 
-**Evidencia en el codigo.** `src/lib/api/contrato.ts`, `backend/src/app.ts`, `backend/src/db/postgres.ts`, `backend/src/http/publico.ts`, `backend/src/lista-version.test.ts`
+**Evidencia en el codigo.** `src/lib/api/contrato.ts`, `backend/src/app.ts`, `backend/src/db/postgres.ts`, `backend/src/http/publico.ts`, `backend/src/lista-version.test.ts`, `src/lib/mapa/filtros.ts`, `src/lib/mapa/filtros.test.ts`
 
 ---
 
@@ -4312,6 +4314,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - Mientras se pregunta, una opción tocada por error se publica: se puede borrar desde el aviso.
 - Un doble toque en «Publicar» no contesta la pregunta; hay que tocar otra vez pasado medio segundo.
 - No cambia lo que se envía ni el contrato: la opción sigue siendo el texto del aviso.
+- Con muy poca altura (letra al 200 %) la pantalla no sube sola a la pregunta: junto al botón se ofrece «Subir a las opciones».
 
 **Costo de revertir.** Bajo: es la pantalla de Reportar y dos textos; no cambia la API ni los datos.
 
@@ -4347,6 +4350,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - Aceptar un código necesita conexión.
 - Si la cabecera `Date` no llegara, el Círculo no mostraría ni enviaría ubicaciones.
 - No cambia el contrato ni lo que viaja en el sobre.
+- Al terminar el plazo, el Mapa dice durante una hora que esa persona dejó de compartir porque terminó el tiempo que eligió, sin lugar ni hora.
 
 **Costo de revertir.** Bajo: es un módulo del cliente y las reglas que lo usan; no cambia la API ni el formato guardado.
 

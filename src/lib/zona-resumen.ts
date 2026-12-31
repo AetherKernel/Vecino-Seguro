@@ -102,7 +102,9 @@ export function frasesDelResumen(resumen: ResumenZona): string[] {
   const frases = frasesDeLoRecibido(resumen);
   if (!resumen.semanaIncompleta) return frases;
   const salvedad = "Hay muchos avisos en la ciudad: puede que falten algunos de esta semana.";
-  return resumen.total === 0 ? [salvedad] : [...frases, salvedad];
+  if (resumen.total > 0) return [...frases, salvedad];
+  // De su distrito no llegó ninguno: se dice eso, que es lo que se sabe, y no que no los haya (V2-162).
+  return [`No nos llegó ningún aviso de ${resumen.distrito} esta semana.`, salvedad];
 }
 
 function frasesDeLoRecibido(resumen: ResumenZona): string[] {

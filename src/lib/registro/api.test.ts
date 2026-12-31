@@ -298,6 +298,26 @@ describe("adaptador api", () => {
       expect([await desde(), await desde(), await desde(), await desde()]).toEqual([7, 7, null, undefined]);
     });
 
+    it("trae el corte de cada categoría, también sin cambios; sin él, o si llega mal, no lo inventa (ADR-170)", async () => {
+      const cuerpos = [
+        { ...lista("a", "v1"), completaDesde: 7, completaDesdePorCategoria: { infraestructura: 7 } },
+        { ok: true, sinCambios: true },
+        { ...lista("b", "v2"), completaDesde: 7 },
+        { ...lista("c", "v3"), completaDesde: 7, completaDesdePorCategoria: { infraestructura: "7" } },
+      ];
+      const adaptador = crearAdaptadorApi({ ahora: () => AHORA, fetchFn: async () => json(cuerpos.shift()) });
+      const cortes = async () => {
+        const r = await adaptador.listarReportes(null);
+        return r.ok ? r.completaDesdePorCategoria : r.codigo;
+      };
+      expect([await cortes(), await cortes(), await cortes(), await cortes()]).toEqual([
+        { infraestructura: 7 },
+        { infraestructura: 7 },
+        undefined,
+        undefined,
+      ]);
+    });
+
     it("con un servidor anterior, que no manda versión, sigue pidiendo la lista entera", async () => {
       const { ids, versiones } = montar(lista("a"), lista("b"));
       expect([await ids(), await ids()]).toEqual([["a"], ["b"]]);

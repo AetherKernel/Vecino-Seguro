@@ -1,5 +1,6 @@
 import type {
   CodigoErrorApi,
+  CompletaDesdePorCategoria,
   Consentimiento,
   RespuestaMisDatos,
   SolicitudConsentimiento,
@@ -71,10 +72,17 @@ export interface AdaptadorRegistro {
    * para decidir `esMio` y `corroboradoPorMi`: el servidor lo calcula con la sesion.
    *
    * `completaDesde`, solo con servidor: desde cuando no falta ningun aviso, o `null` si estan todos (ADR-170).
+   * `completaDesdePorCategoria`: lo mismo para cada categoria recortada.
    */
   listarReportes(
     identidad: Identidad | null,
-  ): Promise<ResultadoRegistro<{ reportes: Reporte[]; completaDesde?: number | null }>>;
+  ): Promise<
+    ResultadoRegistro<{
+      reportes: Reporte[];
+      completaDesde?: number | null;
+      completaDesdePorCategoria?: CompletaDesdePorCategoria;
+    }>
+  >;
 
   publicarReporte(
     solicitud: SolicitudRegistro,
