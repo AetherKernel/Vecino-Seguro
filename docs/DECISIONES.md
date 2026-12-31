@@ -4171,7 +4171,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Consecuencias.**
 
-- A 390×844 la primera tarjeta se ve entera sin deslizar; ninguna tarjeta crece.
+- A 390×844 la primera tarjeta se ve entera sin deslizar si su texto ocupa un renglón y no hay un distrito elegido; si no, la barra tapa su pie. Darle ese sitio achicaría el mapa en todos los teléfonos. Ninguna tarjeta crece.
 - Con letra grande, «Avisos» y «Sismos IGP» se apilan si no caben en un renglón.
 - Si cambia la ventana del servidor hay que cambiar el texto «30 días»: una prueba lo vigila.
 - El servidor manda 500 avisos como mucho: con más en 30 días, los más viejos no se ven.
