@@ -288,6 +288,16 @@ describe("adaptador api", () => {
       expect(despues.reportes[0]).toBe(antes.reportes[0]);
     });
 
+    it("dice desde cuándo está completa, también sin cambios; un servidor anterior no lo dice (ADR-170)", async () => {
+      const cuerpos = [{ ...lista("a", "v1"), completaDesde: 7 }, { ok: true, sinCambios: true }, { ...lista("b", "v2"), completaDesde: null }, lista("c")];
+      const adaptador = crearAdaptadorApi({ ahora: () => AHORA, fetchFn: async () => json(cuerpos.shift()) });
+      const desde = async () => {
+        const r = await adaptador.listarReportes(null);
+        return r.ok ? r.completaDesde : r.codigo;
+      };
+      expect([await desde(), await desde(), await desde(), await desde()]).toEqual([7, 7, null, undefined]);
+    });
+
     it("con un servidor anterior, que no manda versión, sigue pidiendo la lista entera", async () => {
       const { ids, versiones } = montar(lista("a"), lista("b"));
       expect([await ids(), await ids()]).toEqual([["a"], ["b"]]);

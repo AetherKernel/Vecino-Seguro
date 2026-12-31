@@ -207,6 +207,25 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
       expect(await previos(T0 + 10 * MIN)).toEqual([]);
     });
 
+    it("la lista y su version toman los mas nuevos de cada categoria, sin los hashes del comprobante (ADR-170)", async () => {
+      const guardar = (id: string, minuto: number, categoria: NuevoReporte["categoria"]) =>
+        repo.insertarReporte(reporte(id, { categoria, creadoEn: T0 + minuto * MIN }), T0 + minuto * MIN);
+      await guardar("robo", 0, "actividad_sospechosa");
+      await guardar("poste", 1, "infraestructura");
+      for (const n of [2, 3, 4, 5]) await guardar(`sismo${n}`, n, "sismo_sentido");
+
+      const DOS = { desde: 0, limite: 2 };
+      const lista = await repo.listarReportes(DOS);
+      expect(lista.map((r) => r.id)).toEqual(["sismo5", "sismo4", "poste", "robo"]);
+      expect(lista[3]?.registro).toEqual({ secuencia: 1, registradoEn: T0, simulado: false });
+
+      const antes = await repo.versionDeReportes(DOS);
+      await esquema.consultar("UPDATE reportes SET oculto = true WHERE id = 'sismo2'");
+      expect(await repo.versionDeReportes(DOS)).toBe(antes);
+      await esquema.consultar("UPDATE reportes SET oculto = true WHERE id = 'robo'");
+      expect(await repo.versionDeReportes(DOS)).not.toBe(antes);
+    });
+
     it("listarRegistro: desde es inclusivo y respeta el limite", async () => {
       for (const id of ["a", "b", "c", "d"]) await repo.insertarReporte(reporte(id), T0);
       expect((await repo.listarRegistro({ desde: 3, limite: 10 })).map((e) => e.secuencia)).toEqual([3, 4]);

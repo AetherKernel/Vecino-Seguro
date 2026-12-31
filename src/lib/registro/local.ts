@@ -10,6 +10,7 @@ import { CABEZA_INICIAL, HASH_ANTERIOR_INICIAL, type CabezaRegistro } from "./ca
  */
 export interface ReporteLocal
   extends Omit<Reporte, "esMio" | "corroboradoPorMi" | "corroboraciones" | "oculto"> {
+  registro: ReciboRegistro;
   autorDireccion: string;
   /** Direcciones de otros vecinos que confirmaron el hecho. */
   corroboradores: string[];

@@ -41,7 +41,7 @@ import { AVISO_A_AUTORIDAD_ACTIVO, escalar, validarEscalamiento } from "./http/e
 import { ErrorHttp, esBaseSaturada } from "./http/errores";
 import { errorDeBuzon } from "./http/circulo";
 import { crearMemoriaCorta } from "./http/memoria-corta";
-import { aReportePublico } from "./http/publico";
+import { aReportePublico, recortarLista } from "./http/publico";
 import { crearComprobadorDeProxy, ipValida } from "./http/proxy";
 import { leerSesion, type Sesion } from "./http/sesion";
 import { crearConsultaSismos } from "./http/sismos";
@@ -59,6 +59,7 @@ import {
 } from "./http/validacion";
 import {
   ReporteRepetido,
+  type FilaDeLista,
   type FilaReporte,
   type NuevoReporte,
   type ReporteInsertado,
@@ -128,10 +129,11 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
   );
 
   /** Los avisos de los ultimos 30 dias, sin saber quien mira: cada respuesta se arma aparte. */
-  let ultimaLista: { version: string; filas: FilaReporte[] } | null = null;
+  let ultimaLista: { version: string; filas: FilaDeLista[] } | null = null;
   const avisos = crearMemoriaCorta(
     async () => {
-      const opciones = { desde: ahora() - LIMITES_API.ventanaListadoMaxMs, limite: LIMITES_API.listadoMax };
+      // Uno mas de los que se entregan: si llega, a esa categoria le faltan avisos (ADR-170).
+      const opciones = { desde: ahora() - LIMITES_API.ventanaListadoMaxMs, limite: LIMITES_API.listadoMax + 1 };
       // La version, siempre antes que la lista (ADR-164): si algo cambia entre las dos, la siguiente vez se relee.
       const version = await repo.versionDeReportes(opciones);
       if (ultimaLista?.version !== version) ultimaLista = { version, filas: await repo.listarReportes(opciones) };
@@ -373,15 +375,15 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
     // Quien acaba de publicar, confirmar o borrar no puede recibir una lista de antes, y su cambio pudo entrar por
     // otra instancia. Gasta su propio cupo de lectura, asi que no sirve para forzar la base sin fin.
     if (mi !== null && c.req.query("reciente") === "1") avisos.olvidar();
-    const filas = (await avisos.leer()).filter((f) => f.creadoEn >= desde).slice(0, limite);
+    const { filas, completaDesde } = recortarLista((await avisos.leer()).filter((f) => f.creadoEn >= desde), limite);
     // Un aviso oculto por denuncias (ADR-108) solo se devuelve a su autor.
     const reportes = filas.map((f) => aReportePublico(f, mi)).filter((r) => !r.oculto || r.esMio);
     // De lo que ve esta persona, no de la base: la version de una cuenta nunca da por buena la lista de otra.
-    const version = createHash("sha256").update(JSON.stringify(reportes)).digest("base64url").slice(0, 22);
+    const version = createHash("sha256").update(JSON.stringify([completaDesde, reportes])).digest("base64url").slice(0, 22);
     if (c.req.query("version") === version) {
       return c.json({ ok: true, sinCambios: true } satisfies RespuestaListaSinCambios);
     }
-    return c.json({ ok: true, version, reportes } satisfies RespuestaListarReportes);
+    return c.json({ ok: true, version, reportes, completaDesde } satisfies RespuestaListarReportes);
   });
 
   const yaPublicado = (fila: FilaReporte, sesion: Sesion): RespuestaPublicarReporte => ({

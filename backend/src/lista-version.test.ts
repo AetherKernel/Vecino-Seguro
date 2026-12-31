@@ -1,7 +1,8 @@
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import type { ReportePublico } from "../../src/lib/api/contrato";
+import { LIMITES_API, type ReporteDeLista, type RespuestaListarReportes } from "../../src/lib/api/contrato";
 import { crearAdaptadorApi } from "../../src/lib/registro/api";
+import type { IdCategoria } from "../../src/lib/tipos";
 import { crearApp } from "./app";
 import { MEMORIA_AVISOS_MS } from "./config";
 import { CONFIG_BASE, montar, pedir, reporteValido, T0, type Montaje } from "./pruebas/ayudas";
@@ -10,7 +11,7 @@ import { CONFIG_BASE, montar, pedir, reporteValido, T0, type Montaje } from "./p
 
 async function leer(m: Montaje, como?: string, version?: string) {
   const { json } = await pedir(m, "GET", `/api/reportes${version ? `?version=${version}` : ""}`, { como });
-  return json as { version: string; sinCambios?: true; reportes: ReportePublico[] };
+  return json as { version: string; sinCambios?: true; reportes: ReporteDeLista[] };
 }
 
 async function publicar(m: Montaje, como: string): Promise<string> {
@@ -88,6 +89,58 @@ describe("version de la lista de avisos", () => {
     await pedir(m, "POST", "/api/reportes", { como: "beto", cuerpo: reporteValido({ coordenada: { lat: -12.05, lng: -77.1 } }) });
     expect([await cuantos(), await cuantos()]).toEqual([2, 2]);
     expect(pesos.map((p) => p < 50)).toEqual([false, true, false, true]);
+  });
+});
+
+describe("tope por categoria (ADR-170)", () => {
+  /** Un aviso por minuto, del mas viejo al mas nuevo. */
+  const llenar = async (m: Montaje, categorias: readonly IdCategoria[]) => {
+    for (const [i, categoria] of categorias.entries()) {
+      const creadoEn = T0 - (categorias.length - i) * 60_000;
+      await m.repo.insertarReporte(
+        {
+          id: `r${i}`, categoria, descripcion: "", coordenada: { lat: -12.12, lng: -77.03 }, zonaId: "z", zonaNombre: "Miraflores",
+          creadoEn, autorDireccion: `0x${i}`, autorSeudonimo: "vecino-0001", contentHash: "0x1", evidenciaCid: null, evidenciaBytes: null,
+        },
+        creadoEn,
+      );
+    }
+  };
+  const listar = async (m: Montaje, consulta: string) => {
+    const { json } = await pedir(m, "GET", `/api/reportes?${consulta}`);
+    return json as unknown as RespuestaListarReportes;
+  };
+
+  it("cientos de sismos no sacan los demas avisos, y dice desde cuando no falta ninguno", async () => {
+    const m = montar();
+    const tope = LIMITES_API.listadoMax;
+    await llenar(m, ["actividad_sospechosa", "infraestructura", ...Array<IdCategoria>(tope + 3).fill("sismo_sentido")]);
+
+    // Lo que pide la app, tambien la que ya estaba abierta.
+    const r = await listar(m, `limite=${tope}`);
+    expect(r.reportes).toHaveLength(tope + 2);
+    expect(r.reportes.slice(-3).map((x) => x.id)).toEqual(["r5", "r1", "r0"]);
+    expect(r.completaDesde).toBe(T0 - (tope + 1) * 60_000 + 1);
+    expect(r.reportes[0]?.registro).toEqual({ secuencia: expect.any(Number), registradoEn: expect.any(Number), simulado: false });
+  });
+
+  it("si caben justos estan todos, y solo cuenta lo que se pidio", async () => {
+    const m = montar();
+    await llenar(m, ["infraestructura", "infraestructura", "actividad_sospechosa"]);
+    expect((await listar(m, "limite=2")).completaDesde).toBeNull();
+    expect((await listar(m, "limite=1")).completaDesde).toBe(T0 - 3 * 60_000 + 1);
+    expect((await listar(m, `limite=1&desde=${T0 - 2 * 60_000}`)).completaDesde).toBeNull();
+  });
+
+  it("si solo cambia desde cuando esta completa, la version cambia", async () => {
+    const m = montar();
+    await llenar(m, ["infraestructura", "infraestructura"]);
+    const antes = await listar(m, "limite=1");
+    await m.repo.borrarReporte("r0", "0x0", T0);
+    m.avanzar(MEMORIA_AVISOS_MS);
+    const despues = await listar(m, `limite=1&version=${antes.version}`);
+    expect(despues.reportes).toEqual(antes.reportes);
+    expect([antes.completaDesde, despues.completaDesde]).toEqual([T0 - 2 * 60_000 + 1, null]);
   });
 });
 

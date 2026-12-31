@@ -5,11 +5,13 @@ import type {
   MotivoDenuncia,
   TipoEntradaRegistro,
 } from "../../../src/lib/api/contrato";
+import { CATEGORIAS } from "../../../src/lib/categorias";
 import { aMicrogrados, desdeMicrogrados } from "../../../src/lib/geo";
 import type { IdCategoria } from "../../../src/lib/tipos";
 import { ReporteRepetido } from "../puertos";
 import type {
   DatosDeAutor,
+  FilaDeLista,
   FilaReporte,
   NuevoReporte,
   ReportePrevio,
@@ -102,15 +104,32 @@ interface FilaSqlRegistro {
   registrado_en: string;
 }
 
-const COLUMNAS_REPORTE = `
+const COLUMNAS_DE_LISTA = `
   r.id, r.categoria, r.descripcion, r.lat_micro, r.lng_micro, r.zona_id, r.zona_nombre, r.creado_en,
   r.autor_direccion, r.autor_seudonimo, r.content_hash, r.evidencia_cid, r.evidencia_bytes, r.secuencia, r.oculto,
-  h.hash_anterior, h.hash_entrada, h.registrado_en,
+  h.registrado_en,
   ARRAY(SELECT c.corroborador FROM corroboraciones c WHERE c.reporte_id = r.id ORDER BY c.secuencia) AS corroboradores
 `;
+const COLUMNAS_REPORTE = `${COLUMNAS_DE_LISTA}, h.hash_anterior, h.hash_entrada`;
+/** Los $2 mas nuevos de cada categoria $3 desde $1: lo que cabe en la lista (ADR-170). */
+const EN_LA_LISTA = `
+  SELECT m.* FROM unnest($3::text[]) AS k(categoria) CROSS JOIN LATERAL (
+    SELECT id, creado_en, xmin::text AS marca FROM reportes
+    WHERE creado_en >= $1 AND categoria = k.categoria ORDER BY creado_en DESC, id LIMIT $2
+  ) m
+`;
+const IDS_CATEGORIAS = CATEGORIAS.map((c) => c.id);
 const DESDE_REPORTES = "FROM reportes r JOIN registro_hashes h ON h.secuencia = r.secuencia";
 
 function aFilaReporte(fila: FilaSqlReporte): FilaReporte {
+  const { registro, ...lista } = aFilaDeLista(fila);
+  return {
+    ...lista,
+    registro: { ...registro, hashEntrada: fila.hash_entrada, hashAnterior: fila.hash_anterior },
+  };
+}
+
+function aFilaDeLista(fila: Omit<FilaSqlReporte, "hash_anterior" | "hash_entrada">): FilaDeLista {
   return {
     id: fila.id,
     categoria: fila.categoria as IdCategoria,
@@ -128,8 +147,6 @@ function aFilaReporte(fila: FilaSqlReporte): FilaReporte {
     oculto: fila.oculto,
     registro: {
       secuencia: Number(fila.secuencia),
-      hashEntrada: fila.hash_entrada,
-      hashAnterior: fila.hash_anterior,
       registradoEn: Number(fila.registrado_en),
       simulado: false,
     },
@@ -394,11 +411,11 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
 
     async listarReportes({ desde, limite }) {
       const { rows } = await pool.query<FilaSqlReporte>(
-        `SELECT ${COLUMNAS_REPORTE} ${DESDE_REPORTES}
-         WHERE r.creado_en >= $1 ORDER BY r.creado_en DESC, r.id LIMIT $2`,
-        [desde, enteroNoNegativo(limite)],
+        `SELECT ${COLUMNAS_DE_LISTA} ${DESDE_REPORTES} JOIN (${EN_LA_LISTA}) l ON l.id = r.id
+         ORDER BY r.creado_en DESC, r.id`,
+        [desde, enteroNoNegativo(limite), IDS_CATEGORIAS],
       );
-      return rows.map(aFilaReporte);
+      return rows.map(aFilaDeLista);
     },
 
     /**
@@ -408,10 +425,9 @@ export function crearRepositorioPostgres(opciones: OpcionesPostgres): Repositori
     async versionDeReportes({ desde, limite }) {
       const { rows } = await pool.query<{ version: string }>(
         `SELECT concat_ws(':', (SELECT MAX(secuencia) FROM registro_hashes),
-                md5(string_agg(r.id || ' ' || r.xmin::text, ',' ORDER BY r.creado_en DESC, r.id))) AS version
-         FROM (SELECT id, creado_en, xmin FROM reportes
-               WHERE creado_en >= $1 ORDER BY creado_en DESC, id LIMIT $2) r`,
-        [desde, enteroNoNegativo(limite)],
+                md5(string_agg(id || ' ' || marca, ',' ORDER BY creado_en DESC, id))) AS version
+         FROM (${EN_LA_LISTA}) l`,
+        [desde, enteroNoNegativo(limite), IDS_CATEGORIAS],
       );
       return rows[0]?.version ?? "";
     },

@@ -5,7 +5,7 @@ import {
   PREFIJO_API,
   type Consentimiento,
   type ErrorApi,
-  type ReportePublico,
+  type ReporteDeLista,
   type RespuestaMisDatos,
 } from "../api/contrato";
 import { aBase64url } from "../codificacion";
@@ -63,8 +63,8 @@ function esErrorApi(valor: unknown): valor is ErrorApi {
   );
 }
 
-/** El servidor responde con `ReportePublico`; la pantalla trabaja con `Reporte`. */
-export function reporteDesdeApi(p: ReportePublico): Reporte {
+/** El servidor responde con `ReporteDeLista` (o con el comprobante entero, al publicar); la pantalla trabaja con `Reporte`. */
+export function reporteDesdeApi(p: ReporteDeLista): Reporte {
   return {
     id: p.id,
     categoria: p.categoria,
@@ -126,7 +126,7 @@ export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): Adaptado
   let ultimoCambio = Number.NEGATIVE_INFINITY;
   let pendiente: EnvioPendiente | null = null;
   /** La ultima lista completa y su version, para no volver a bajarla si sigue igual (ADR-164). */
-  let ultimaLista: { version: string; reportes: Reporte[] } | null = null;
+  let ultimaLista: { version: string; reportes: Reporte[]; completaDesde: number | null | undefined } | null = null;
 
   /**
    * El envio pendiente, si este aviso es ese mismo. Tiene que decir lo mismo, salir de cerca y ser reciente: dos avisos
@@ -192,7 +192,7 @@ export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): Adaptado
 
   const leerReporte = (valor: unknown): Reporte | null =>
     esObjeto(valor) && typeof valor.id === "string" && esObjeto(valor.registro)
-      ? reporteDesdeApi(valor as unknown as ReportePublico)
+      ? reporteDesdeApi(valor as unknown as ReporteDeLista)
       : null;
 
   return {
@@ -210,13 +210,17 @@ export function crearAdaptadorApi(opciones: OpcionesAdaptadorApi = {}): Adaptado
       const r = await pedir("GET", `/reportes?desde=${desde}&limite=${LIMITES_API.listadoMax}${version}${reciente}`);
       if (!r.ok) return r;
       // Una copia, no la misma lista: con la misma, React no vuelve a dibujar y «hace 5 min» y el filtro de «24 h» se quedan viejos.
-      if (previa && r.datos.sinCambios === true) return { ok: true, reportes: [...previa.reportes] };
+      if (previa && r.datos.sinCambios === true) {
+        return { ok: true, reportes: [...previa.reportes], completaDesde: previa.completaDesde };
+      }
       const { reportes } = r.datos;
+      const completaDesde =
+        typeof r.datos.completaDesde === "number" || r.datos.completaDesde === null ? r.datos.completaDesde : undefined;
       if (!Array.isArray(reportes)) return incompleto();
       const validos = reportes.map(leerReporte).filter((x): x is Reporte => x !== null);
       // Un servidor anterior no manda version: se sigue bajando entera.
-      ultimaLista = typeof r.datos.version === "string" ? { version: r.datos.version, reportes: validos } : null;
-      return { ok: true, reportes: validos };
+      ultimaLista = typeof r.datos.version === "string" ? { version: r.datos.version, reportes: validos, completaDesde } : null;
+      return { ok: true, reportes: validos, completaDesde };
     },
 
     esReintento: (solicitud, identidad) => pendienteDe(solicitud, identidad) !== null,
