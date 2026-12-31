@@ -37,6 +37,14 @@ describe("categorias", () => {
   });
 });
 
+describe("la tarjeta «Actividad sospechosa» y sus opciones describen hechos (ADR-172)", () => {
+  const { descripcionCorta, ejemplos, sugerencias } = obtenerCategoria("actividad_sospechosa");
+
+  it.each([descripcionCorta, ejemplos, ...sugerencias])("«%s» dice qué pasa, no cómo es alguien", (texto) => {
+    expect(texto).not.toMatch(/alguien|persona|sujeto|gente|merode|vigil|sospechos|extrañ|raro|rara|no cuadra/i);
+  });
+});
+
 describe("el texto al volver a elegir categoría (V2-120)", () => {
   const chip = obtenerCategoria("infraestructura").sugerencias[0] ?? "";
 

@@ -9,7 +9,7 @@ import { resumenDePrivacidad } from "@/lib/privacidad-resumen";
 describe("la ubicación del Círculo es exacta y se dice", () => {
   it("quien va a compartir lo lee antes de elegir el tiempo y del botón", () => {
     expect(TEXTO_UBICACION_EXACTA).toMatch(
-      /^verá tu ubicación sin redondear, tan precisa como la dé tu teléfono, mientras tengas la app abierta\. Si cambias de app, puede seguir viéndose un rato; si la cierras, bloqueas el teléfono o se acaba el tiempo, tu último punto puede seguir viéndose unos 15 minutos más\.$/,
+      /^verá tu ubicación sin redondear, tan precisa como la dé tu teléfono, mientras tengas la app abierta\. Si cambias de app, puede seguir viéndose un rato; si la cierras o bloqueas el teléfono, tu último punto puede seguir viéndose unos 15 minutos más\. Cuando se acaba el tiempo que elijas, deja de verse\.$/,
     );
 
     const fuente = readFileSync(new URL("./VincularCirculo.tsx", import.meta.url), "utf8");

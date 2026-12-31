@@ -8,6 +8,7 @@ import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { usePasosDeUbicacion } from "@/components/ubicacion/usePasosDeUbicacion";
+import { useRedibujarA } from "@/components/reportar/useRedibujarA";
 import { AvisosDeCorte, type Tocado } from "@/components/circulo/AvisosDeCorte";
 import { Boton, clasesDeBoton, FilaBotones } from "@/components/ui/Boton";
 import { CampoTexto } from "@/components/ui/Campo";
@@ -31,9 +32,11 @@ import {
   estadoDeEnvio,
   preguntaDeCorte,
   puntoVigente,
+  terminadosHacePoco,
   textoAceptado,
   textoCodigoInservible,
   textoMismoNombre,
+  textoTiempoTerminado,
   TEXTO_CODIGO_NO_COINCIDE,
   textoVinculoInservible,
   textoYaCompartes,
@@ -611,7 +614,7 @@ export function VincularCirculo({
   const pasos = usePasosDeUbicacion();
   const [vista, setVista] = useState<Vista>("cerrado");
   const [pendiente, setPendiente] = useState<InvitacionCirculo | null>(null);
-  const [ahora, setAhora] = useState(() => Date.now());
+  const ahora = Date.now();
   const [aviso, setAviso] = useState<string | null>(null);
   /** A quiénes se acaba de cortar, para que no se sienta que no pasó nada (V1-039). */
   const [cortados, setCortados] = useState<readonly OtorgamientoCirculo[]>([]);
@@ -674,13 +677,10 @@ export function VincularCirculo({
     window.history.replaceState({}, "", window.location.pathname);
   }, []);
 
-  // El "caduca en X min" de la lista se refresca solo.
-  useEffect(() => {
-    const id = window.setInterval(() => setAhora(Date.now()), 30_000);
-    return () => window.clearInterval(id);
-  }, []);
-
   const vigentes = otorgamientos.filter((o) => vigenciaDe(o, ahora) === "activo");
+  const terminados = terminadosHacePoco(otorgamientos, ahora);
+  // El "caduca en X min" de la lista se refresca solo, y a la hora justa el que termina sale de ella.
+  useRedibujarA(Math.min(ahora + 30_000, ...vigentes.map((o) => o.expiraEn ?? Infinity)));
   const activos = vigentes.filter((o) => o.inservible === undefined);
   const recien = activos.find((o) => o.vinculoId === aceptado?.vinculoId);
   const repetidos = nombresRepetidos(vigentes);
@@ -743,6 +743,14 @@ export function VincularCirculo({
           </Aviso>
         </div>
       ) : null}
+      {/* Está desde antes, vacío, para que se anuncie al terminar el tiempo (V2-133). */}
+      <div role="status" className="space-y-2 empty:mb-0">
+        {terminados.map((o) => (
+          <Aviso key={o.vinculoId} tono="info" icono="reloj">
+            {textoTiempoTerminado(o)}
+          </Aviso>
+        ))}
+      </div>
       {enlaceRoto ? (
         <div role="alert">
           <Aviso tono="alerta" icono="alerta">

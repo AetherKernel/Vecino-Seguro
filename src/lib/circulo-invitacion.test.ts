@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { FRESCURA_UBICACION_MS, aplicarLectura, type ContactoCirculo } from "./circulo";
+import { aplicarLectura, type ContactoCirculo } from "./circulo";
 import {
   accionDeCodigo,
   aplicarCambiosDeVinculos,
@@ -72,14 +72,14 @@ describe("qué se ofrece sobre el código de cada contacto", () => {
     expect(accionDeCodigo(vencido, AHORA)).toBe("otro");
     expect(invitacionPendiente(vencido, "yo", AHORA)).toBeNull();
     expect(accionDeCodigo(dejo, AHORA)).toBe("otro");
-    const acabado = { ...compartiendo, actualizadoEn: AHORA - FRESCURA_UBICACION_MS - 1, comparteHasta: AHORA - 1 };
-    expect(accionDeCodigo(acabado, AHORA)).toBe("otro");
+    // Aunque su último punto sea reciente: a esa hora ya salió del mapa.
+    expect(accionDeCodigo({ ...compartiendo, comparteHasta: AHORA }, AHORA)).toBe("otro");
   });
 
   it("quien comparte, o puede estar haciéndolo, no recibe la oferta", () => {
     expect(accionDeCodigo(compartiendo, AHORA)).toBeNull();
     expect(accionDeCodigo({ ...compartiendo, actualizadoEn: AHORA - HORA }, AHORA)).toBeNull();
-    expect(accionDeCodigo({ ...compartiendo, comparteHasta: AHORA - 1 }, AHORA)).toBeNull();
+    expect(accionDeCodigo({ ...compartiendo, comparteHasta: AHORA + 1 }, AHORA)).toBeNull();
     expect(accionDeCodigo(rosa({ origen: "demo" }), AHORA)).toBeNull();
     expect(accionDeCodigo(rosa({ origen: "manual" }), AHORA)).toBe("primero");
   });
