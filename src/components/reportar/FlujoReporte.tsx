@@ -23,6 +23,7 @@ import { CampoArea, CampoLista } from "@/components/ui/Campo";
 import { GrupoChips } from "@/components/ui/GrupoChips";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato, EtiquetaSimulado, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
+import { useSinToqueRepetido } from "@/components/ui/useSinToqueRepetido";
 import {
   anotarFoto,
   borradorEnElServidor,
@@ -32,7 +33,15 @@ import {
   suscribirBorrador,
   type BorradorReporte,
 } from "@/lib/borrador-reporte";
-import { CATEGORIAS, esIdCategoria, obtenerCategoria, textoAlElegirCategoria, tinte } from "@/lib/categorias";
+import {
+  CATEGORIAS,
+  esIdCategoria,
+  obtenerCategoria,
+  opcionDelTexto,
+  textoAlElegirCategoria,
+  textoConOpcion,
+  tinte,
+} from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import {
   dudaTrasEnviar,
@@ -80,7 +89,7 @@ const UBICACION_DEMO: Coordenada = { lat: -11.9762, lng: -76.9941 };
 
 /** Un ejemplo de cada categoría para el cuadro de texto: el mismo para todas confundía (V1-007). */
 const EJEMPLO_DE_TEXTO: Partial<Record<IdCategoria, string>> = {
-  actividad_sospechosa: "Dos personas en moto dando vueltas a la cuadra…",
+  actividad_sospechosa: "Una moto sin placa da vueltas a la cuadra…",
   infraestructura: "Un poste caído o un hueco grande en la pista…",
   sismo_sentido: "Cuenta qué sentiste y dónde estabas…",
 };
@@ -169,6 +178,18 @@ export function FlujoReporte() {
   const [enDudaHasta, setEnDudaHasta] = useState<number | null>(null);
   useRedibujarA(enDudaHasta);
   const motivoVencido = enDudaHasta === null ? MOTIVO_PUNTO_VENCIDO : MOTIVO_SIN_REINTENTAR;
+
+  /** Ya se preguntó qué vio, al tocar «Publicar» sin haberlo dicho: una sola vez por aviso (ADR-172). */
+  const [yaPregunto, setYaPregunto] = useState(false);
+  const preguntando = paso === "detalle" && yaPregunto && descripcion.trim() === "";
+  // El botón pasa a «Publicar así» en el mismo sitio: un doble toque no puede contestar la pregunta sin leerla.
+  useSinToqueRepetido(preguntando);
+  const pregunta = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Con muy poca altura «Publicar» no va pegado (globals.css): subir a la pregunta lo sacaría de la vista.
+    if (!preguntando || !window.matchMedia("(min-height: 25.5rem)").matches) return;
+    pregunta.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [preguntando]);
 
   const inputArchivo = useRef<HTMLInputElement>(null);
   /** Cuándo se leyó el punto que está en pantalla. */
@@ -307,6 +328,7 @@ export function FlujoReporte() {
     setErrorFoto(null);
     setReintentando(false);
     setPuntoVencido(false);
+    setYaPregunto(false);
     setEnDudaHasta(null);
     ponerPunto(null);
     setZonaManual(null);
@@ -335,11 +357,13 @@ export function FlujoReporte() {
     setPaso("enviando");
     setEtapa("validando");
 
+    // Se lee ahora y no del dibujo: la opción que se acaba de tocar también va.
+    const enviado = leerBorrador(cuenta);
     const enviadoEn = Date.now();
     const res = await enviarReporte(
       {
         categoria,
-        descripcion,
+        descripcion: enviado.descripcion,
         coordenada: desde,
         archivo,
         zonaNombreManual: zonaManual,
@@ -353,10 +377,16 @@ export function FlujoReporte() {
 
     // Ya está publicado: si esta pantalla se quitó mientras se enviaba, no puede ofrecerse otra vez.
     // Si mientras tanto la persona empezó otro aviso, ese no se toca.
-    if (res.ok && leerBorrador(cuenta) === borrador) olvidarBorrador();
+    if (res.ok && leerBorrador(cuenta) === enviado) olvidarBorrador();
     setEnDudaHasta(dudaTrasEnviar(enDudaHasta, res, enviadoEn));
     setResultado(res);
     setPaso("resultado");
+  };
+
+  /** Sin nada dicho, primero se pregunta; la segunda vez sale así, para no trabar a quien está en peligro (ADR-172). */
+  const publicar = () => {
+    if (yaPregunto || descripcion.trim() !== "") void enviar();
+    else setYaPregunto(true);
   };
 
   // --- Paso 1: categoria ----------------------------------------------------
@@ -428,8 +458,10 @@ export function FlujoReporte() {
     const buscando = estadoGps === "buscando";
     const esperaPunto = coordenada !== null && esperaMejorPunto(buscando, precisionM);
     const listoParaEnviar = coordenada !== null && !reintentando && !esperaPunto;
-    const queViste =
-      categoria === "sismo_sentido" ? "Qué tan fuerte lo sentiste" : "Qué viste (opcional)";
+    const tocarPublica = preguntando && listoParaEnviar;
+    const queViste = `${categoria === "sismo_sentido" ? "¿Qué tan fuerte lo sentiste?" : "¿Qué viste?"} Toca una${
+      tocarPublica ? " y se publica" : ""
+    }`;
 
     return (
       <div
@@ -474,24 +506,26 @@ export function FlujoReporte() {
           </m.span>
         </m.div>
 
-        <div>
-          <TituloSeccion>{queViste}</TituloSeccion>
+        <div ref={pregunta} className="scroll-mt-[calc(env(safe-area-inset-top,0px)+1rem)]">
+          <h2 className="mb-2 text-base font-semibold text-texto">{queViste}</h2>
 
           {/* Un toque en vez de teclear. En sismos hacen de escala de intensidad. Sin el color de la
               categoría: relleno, el de «Actividad sospechosa» parecería un botón de emergencia. */}
           <GrupoChips
             etiqueta={queViste}
             opciones={cat.sugerencias.map((s) => ({ valor: s, texto: s }))}
-            valor={descripcion}
-            onCambio={setDescripcion}
-            alQuitar={() => setDescripcion("")}
-            className="mb-2"
+            valor={opcionDelTexto(cat.id, descripcion)}
+            onCambio={(opcion) => {
+              setDescripcion(textoConOpcion(cat.id, descripcion, opcion));
+              if (tocarPublica) void enviar();
+            }}
+            alQuitar={() => setDescripcion(textoConOpcion(cat.id, descripcion, null))}
+            className="mb-3"
           />
 
           <CampoArea
             id="descripcion"
-            etiqueta={queViste}
-            etiquetaOculta
+            etiqueta="O cuéntalo con tus palabras (opcional)"
             value={descripcion}
             onChange={(e) => setDescripcion(e.target.value.slice(0, 280))}
             rows={3}
@@ -748,9 +782,16 @@ export function FlujoReporte() {
               {motivoVencido}
             </p>
           ) : null}
+          <div role="status">
+            {tocarPublica ? (
+              <p className="mb-2 text-sm leading-snug text-texto">
+                Falta decir qué viste. Toca una opción y se publica.
+              </p>
+            ) : null}
+          </div>
           <Boton
             disabled={!listoParaEnviar}
-            onClick={() => void enviar()}
+            onClick={publicar}
             inmediato
             tamano="grande"
             className="w-full"
@@ -758,7 +799,9 @@ export function FlujoReporte() {
             <Icono nombre="reportar" className="h-5 w-5" />
             {/* El boton explica por que esta apagado, en vez de quedarse gris y mudo. */}
             {listoParaEnviar
-              ? "Publicar aviso"
+              ? preguntando
+                ? "Publicar así"
+                : "Publicar aviso"
               : esperaPunto
                 ? "Buscando un punto más exacto…"
                 : buscando
