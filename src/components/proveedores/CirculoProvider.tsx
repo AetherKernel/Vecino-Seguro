@@ -186,13 +186,13 @@ interface EstadoCirculo {
   /**
    * Crea el vinculo del lado de quien quiere VER (ADR-046): genera id y clave, registra el
    * plazo en el canal (ADR-107), agrega el contacto en estado "esperando" y devuelve el
-   * enlace para QR o mensaje. Con `canal: "fallo"` no crea nada: un codigo sin registrar
+   * enlace para QR o mensaje. Con `fallo` o `sin_red` no crea nada: un codigo sin registrar
    * no serviria.
    */
   crearInvitacion: (
     datos: NuevoContacto,
   ) => Promise<
-    { canal: "ok" | "no_disponible"; enlace: string; vinculoId: string } | { canal: "fallo" }
+    { canal: "ok" | "no_disponible"; enlace: string; vinculoId: string } | { canal: "fallo" | "sin_red" }
   >;
   /** El enlace que ya se generó para alguien que todavía no lo acepta; null si no sirve (ADR-158). */
   codigoVigente: (contactoId: string) => { enlace: string; vinculoId: string } | null;
@@ -823,7 +823,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
   const crearInvitacion = useCallback<EstadoCirculo["crearInvitacion"]>(
     async (datos) => {
       const hora = await pedirHora();
-      if (hora === null) return { canal: "fallo" };
+      if (hora === null) return { canal: "sin_red" };
       const invitacion: InvitacionCirculo = {
         v: 2,
         id: generarVinculoId(),
@@ -845,7 +845,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
         // El mismo token con el que escribe quien acepta sale de la clave: el enlace viejo ya no publica.
         darDeBaja: (vinculoId, clave) => void revocarSobre(vinculoId, clave),
       });
-      if (canal === "fallo") return { canal };
+      if (canal === "fallo" || canal === "sin_red") return { canal };
 
       return {
         canal,

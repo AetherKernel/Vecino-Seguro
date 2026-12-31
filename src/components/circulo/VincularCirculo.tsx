@@ -39,6 +39,7 @@ import {
   textoMismoNombre,
   textoTiempoTerminado,
   TEXTO_CODIGO_NO_COINCIDE,
+  TEXTO_CODIGO_NO_CREADO,
   TEXTO_SIN_CONEXION_PARA_CODIGO,
   textoVinculoInservible,
   textoYaCompartes,
@@ -158,8 +159,8 @@ function MostrarCodigo({
         radioAvisoM: 0,
         ...(para ? { reemplazaId: para.id } : {}),
       });
-      if (creada.canal === "fallo") {
-        setError("No pudimos registrar el código. Revisa tu conexión e intenta de nuevo.");
+      if (!("enlace" in creada)) {
+        setError(TEXTO_CODIGO_NO_CREADO[creada.canal]);
         return;
       }
       setSinCanal(creada.canal === "no_disponible");
