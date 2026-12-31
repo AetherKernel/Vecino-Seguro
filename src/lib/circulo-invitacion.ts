@@ -58,12 +58,12 @@ export async function registrarCodigoNuevo(pasos: {
   invitacion: InvitacionCirculo;
   contactos: () => readonly ContactoCirculo[];
   ahora: () => number | null;
-  registrar: () => Promise<ResultadoCanal>;
+  registrar: () => Promise<ResultadoCanal | "sin_red">;
   /** Mientras respondía el canal pudo entrar otra cuenta: el contacto no es suyo. */
   sigueLaCuenta: () => boolean;
   guardar: (contactos: ContactoCirculo[]) => void;
   darDeBaja: (vinculoId: string, clave: string) => void;
-}): Promise<"ok" | "no_disponible" | "fallo"> {
+}): Promise<"ok" | "no_disponible" | "fallo" | "sin_red"> {
   const { datos, invitacion } = pasos;
   const buscarAnterior = () => pasos.contactos().find((c) => c.id === datos.reemplazaId);
   /** Ya está compartiendo: ni se corta ni se le crea un contacto repetido. */
@@ -76,6 +76,7 @@ export async function registrarCodigoNuevo(pasos: {
 
   if (noAdmite()) return "fallo";
   const canal = await pasos.registrar();
+  if (canal === "sin_red") return canal;
   if (canal !== "ok" && canal !== "no_disponible") return "fallo";
   if (!pasos.sigueLaCuenta() || noAdmite()) return "fallo";
   const anterior = buscarAnterior();
