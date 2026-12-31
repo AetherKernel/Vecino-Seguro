@@ -163,6 +163,16 @@ export function estadoDeContacto(contacto: ContactoCirculo, ahora: number): Esta
   return "en_linea";
 }
 
+/** Cuándo deja de valer su última ubicación: al ponerse vieja o al terminar el plazo que eligió. */
+export const ubicacionValeHasta = (contacto: ContactoCirculo): number =>
+  Math.min(contacto.actualizadoEn + FRESCURA_UBICACION_MS + 1, contacto.comparteHasta ?? Infinity);
+
+/** ¿Se puede ir a donde está? Nunca a un punto viejo, ni al de un vínculo que ya no recibe, como si fuera de ahora. */
+export const conUbicacionVigente = (contacto: ContactoCirculo, ahora: number): boolean =>
+  estadoDeContacto(contacto, ahora) === "en_linea" &&
+  !esVinculoAnterior(contacto) &&
+  ahora < ubicacionValeHasta(contacto);
+
 /**
  * ¿Algún contacto dejó de estar en línea entre los dos momentos? Nada cambia en sus datos, así que
  * hay que avisar a las pantallas: si no, el mapa abierto seguiría mostrando el punto.

@@ -709,7 +709,7 @@ describe("QA sobre la integración del 24 de diciembre", () => {
     // Qué encuadre sale de cada caso lo prueba src/lib/mapa/memoria.test.ts.
     const f = leer("./mapa/MapaReportes.tsx");
     expect(f).toContain("pedido !== null && !abiertoDesdeElMapa(window.history.state)");
-    expect(f).toContain("comoAbreElMapa(leerMemoriaMapa(), { conEnlace, distrito, centroDistrito, yo })");
+    expect(f).toMatch(/comoAbreElMapa\(leerMemoriaMapa\(\), \{\s*conEnlace,\s*distrito,\s*centroDistrito,\s*yo,/);
   });
 
   it("el error de la red se dice también con la lista de sismos abierta", () => {
@@ -736,7 +736,7 @@ describe("Mejoras de QA para Ensayo (V2-054, V2-059 a V2-063)", () => {
   });
 
   it("el mapa se abre en el distrito elegido en Inicio", () => {
-    expect(leer("./mapa/MapaReportes.tsx")).toMatch(/leerZonaElegida\(\);[\s\S]{0,300}setVista\(abre\.vista\)/);
+    expect(leer("./mapa/MapaReportes.tsx")).toMatch(/leerZonaElegida\(\);[\s\S]{0,700}setVista\(abre\.vista\)/);
   });
 
   it("Cuenta va en cuatro partes; al cambiar se ocultan, no se pierden (V2-059)", () => {

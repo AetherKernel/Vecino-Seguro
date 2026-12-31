@@ -71,3 +71,17 @@ it("la memoria junta los cambios y arranca vacía", () => {
   guardarMemoriaMapa({ rango: "7d" });
   expect(leerMemoriaMapa()).toEqual({ ...MAPA_NUEVO, filtro: "infraestructura", rango: "7d" });
 });
+
+describe("«Ver en el mapa» de un familiar (VS-58)", () => {
+  const familiar = { centro: { lat: -12.05, lng: -77.1 }, zoom: 15 };
+
+  it("abre en él aunque haya un distrito en Inicio o el mapa se dejara en otro sitio, y arriba", () => {
+    expect(comoAbreElMapa(null, { ...enComas, familiar }).vista).toEqual(familiar);
+    const e = comoAbreElMapa(usado, { ...enComas, familiar });
+    expect(e).toEqual({ ...usado, vista: familiar, desplazamiento: MAPA_NUEVO.desplazamiento });
+  });
+
+  it("sin él, todo sigue igual", () => {
+    expect(comoAbreElMapa(usado, { ...enComas, familiar: null })).toEqual(comoAbreElMapa(usado, enComas));
+  });
+});

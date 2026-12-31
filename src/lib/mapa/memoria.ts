@@ -60,14 +60,21 @@ export function comoAbreElMapa(
     distrito,
     centroDistrito,
     yo,
+    familiar = null,
   }: {
     conEnlace: boolean;
     distrito: string | null;
     centroDistrito: Coordenada | null;
     /** La ubicación, si ya se conocía al entrar. Si llega después, la lista no se reordena sola. */
     yo: Referencia | null;
+    /** Dónde está el familiar pedido desde el Círculo: manda sobre lo demás, y la página empieza arriba. */
+    familiar?: Encuadre | null;
   },
 ): MemoriaMapa {
+  if (familiar) {
+    const abre = comoAbreElMapa(previo, { conEnlace, distrito, centroDistrito, yo });
+    return { ...abre, vista: familiar, desplazamiento: MAPA_NUEVO.desplazamiento };
+  }
   if (conEnlace) return { ...MAPA_NUEVO, orden: "recientes", distrito };
   const antes = previo ?? MAPA_NUEVO;
   // La ubicación se pone al día al volver; un distrito elegido se queda.
