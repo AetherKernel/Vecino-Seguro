@@ -1,4 +1,4 @@
-import { LIMITES_API } from "@/lib/api/contrato";
+import { LIMITES_API, type CompletaDesdePorCategoria } from "@/lib/api/contrato";
 import type { IdCategoria, Reporte } from "@/lib/tipos";
 
 const HORA_MS = 3_600_000;
@@ -52,6 +52,19 @@ export function textoListaIncompleta(
   }
   const hora = new Intl.DateTimeFormat("es-PE", { hour: "2-digit", minute: "2-digit", hour12: false });
   return `Hay muchos avisos. Pueden faltar algunos de antes de las ${hora.format(completaDesde)} de hoy.`;
+}
+
+/**
+ * Desde cuándo está completo lo que se está mirando (ADR-170): con una categoría elegida, lo de esa, y `null` si no
+ * se recortó. Sin el dato por categoría (un servidor anterior), vale el de toda la lista.
+ */
+export function completaDesdeDe(
+  categoria: IdCategoria | null,
+  completaDesde: number | null | undefined,
+  porCategoria: CompletaDesdePorCategoria | undefined,
+): number | null | undefined {
+  if (categoria === null || porCategoria === undefined) return completaDesde;
+  return porCategoria[categoria] ?? null;
 }
 
 type Filtrable = Pick<Reporte, "categoria" | "creadoEn">;
