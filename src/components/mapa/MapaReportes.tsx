@@ -23,10 +23,12 @@ import { bajoDemanda, type FalloDeCarga } from "@/components/ui/bajoDemanda";
 import { BotonReintento } from "@/components/ui/BotonReintento";
 import { Aviso } from "@/components/ui/primitivos";
 import { useSinConexion } from "@/components/ui/useSinConexion";
+import { useSinToqueRepetido } from "@/components/ui/useSinToqueRepetido";
 import { CATEGORIAS, nombreCorto, obtenerCategoria } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import { conUbicacionVigente, estadoDeContacto, reporteMasCercano } from "@/lib/circulo";
 import { plazosRecienTerminados, textoPlazoEnElMapa } from "@/lib/circulo-compartir";
+import { cerrarPlazos, leerPlazosCerrados } from "@/lib/mapa/plazos-cerrados";
 import { horaDelServidor } from "@/lib/hora-servidor";
 import { fraseDeMargen } from "@/lib/margen-ubicacion";
 import { conexionLenta } from "@/lib/mapa/conexion";
@@ -537,7 +539,16 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
       ];
     });
   }, [contactos, reportes]);
-  const sinPunto = plazosRecienTerminados(contactos, horaDelServidor());
+  const [plazosCerrados, setPlazosCerrados] = useState(() => leerPlazosCerrados());
+  const sinPunto = plazosRecienTerminados(contactos, horaDelServidor(), plazosCerrados);
+  // Con dos frases, la segunda sube donde estaba la primera: el doble toque no la cierra.
+  useSinToqueRepetido(plazosCerrados);
+  const cerrarFrase = (boton: HTMLButtonElement, claves: readonly string[]) => {
+    // El botón se va al tocarlo: el foco pasa al de la otra frase o, si no queda, al mapa (V2-084).
+    const otro = [...(boton.closest("[role=status]")?.querySelectorAll("button") ?? [])].find((b) => b !== boton);
+    (otro ?? recuadro.current)?.focus({ preventScroll: true });
+    setPlazosCerrados(cerrarPlazos(plazosCerrados, claves, horaDelServidor() ?? 0));
+  };
 
   // Antes de que la persona mueva el mapa: lo que muestra a la vez los avisos de la red (todos,
   // no los filtrados: filtrar no debe cambiar de distrito) y su ubicación.
@@ -779,8 +790,17 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
         )}
         {/* Su punto se fue: se dice por qué, sin decir dónde estaba. La caja está siempre, para que se anuncie. */}
         <div role="status">
-          {sinPunto.map((nombre) => (
-            <p key={nombre} className="px-4 pb-3 text-base leading-relaxed text-suave">
+          {sinPunto.map(({ nombre, claves }) => (
+            // La X flota: con letra grande solo angosta el primer renglón y la frase no crece.
+            <p key={nombre} className="flow-root px-4 pb-3 text-base leading-relaxed text-suave">
+              <button
+                type="button"
+                aria-label={`Cerrar el aviso de ${nombre}`}
+                onClick={(e) => cerrarFrase(e.currentTarget, claves)}
+                className="toque float-right -mr-2 -mt-[calc((44px-1lh)/2)] ml-1 grid place-items-center rounded-xl text-tenue hover:text-texto"
+              >
+                <Icono nombre="cerrar" className="h-5 w-5" />
+              </button>
               {textoPlazoEnElMapa(nombre)}
             </p>
           ))}
