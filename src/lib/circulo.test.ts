@@ -8,6 +8,8 @@ import {
   perdioFrescura,
   proximoVencimiento,
   estadoDeContacto,
+  avisosConPunto,
+  borrarPuntosVencidos,
   evaluarAvisos,
   reporteMasCercano,
   sinPuntoInventado,
@@ -343,11 +345,24 @@ describe("manda el plazo que eligió la persona (VS-61)", () => {
     expect(evaluarAvisos([rosa], cerca, fin, new Set())).toEqual([]);
   });
 
+  it("el aviso que ya estaba abierto se va con su punto; los de los demás se quedan", () => {
+    const otra = contacto({ id: "c2" });
+    const avisos = evaluarAvisos([rosa, otra], [reporte({ creadoEn: AHORA })], AHORA, new Set());
+    expect(avisos).toHaveLength(2);
+    expect(avisosConPunto(avisos, [rosa, otra])).toBe(avisos);
+    const alTerminar = borrarPuntosVencidos([rosa, otra], fin);
+    expect(avisosConPunto(avisos, alTerminar).map((a) => a.contactoId)).toEqual(["c2"]);
+    // También si dejó de compartir antes o si se le quitó del círculo.
+    expect(avisosConPunto(avisos, [{ ...rosa, coordenada: null, dejoDeCompartir: true }])).toEqual([]);
+  });
+
   it("dice a qué hora volver a mirar: la primera que vence de las que se ven", () => {
     const sinLimite = contacto({ id: "c2", comparteHasta: null });
     expect(proximoVencimiento([sinLimite, rosa], AHORA)).toBe(fin);
     expect(proximoVencimiento([sinLimite, rosa], fin)).toBe(ubicacionValeHasta(sinLimite));
     expect(proximoVencimiento([rosa], fin)).toBeNull();
+    // Sin señal ya no se ve, pero su punto sigue guardado hasta que termine el plazo.
+    expect(proximoVencimiento([{ ...rosa, actualizadoEn: AHORA - FRESCURA_UBICACION_MS - 1 }], AHORA)).toBe(fin);
     expect(proximoVencimiento([], AHORA)).toBeNull();
     expect(perdioFrescura([rosa], fin - 1, fin)).toBe(true);
   });

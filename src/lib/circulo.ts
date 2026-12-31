@@ -60,7 +60,7 @@ export interface ContactoCirculo {
   invitacionExpiraEn?: number;
   /** Margen en metros del último punto que envió, tal como lo dio su teléfono (ADR-159). */
   precisionM?: number | null;
-  /** Hasta cuando comparte, segun su ultimo sobre. null = hasta que lo detenga. */
+  /** Hasta cuando comparte, segun su ultimo sobre y en hora del servidor. null = hasta que lo detenga. */
   comparteHasta?: number | null;
 }
 
@@ -80,6 +80,26 @@ export const sinPuntoInventado = (contacto: ContactoCirculo): ContactoCirculo =>
 export const TEXTO_SOLO_TELEFONO =
   "Solo guardaste su teléfono. Para ver dónde está, envíale un código.";
 
+/** El plazo ya terminó y su punto se borró: queda a qué hora fue, para poder decirlo. */
+const terminoSuPlazo = (c: ContactoCirculo): boolean =>
+  c.compartiendo && c.coordenada === null && c.comparteHasta != null;
+
+/**
+ * Al terminar el plazo se borra el punto, igual que cuando la persona deja de compartir (ADR-173). Devuelve la
+ * misma lista si no hay nada que borrar.
+ */
+export function borrarPuntosVencidos(
+  contactos: readonly ContactoCirculo[],
+  ahora: number | null,
+): readonly ContactoCirculo[] {
+  if (ahora === null) return contactos;
+  const vencio = (c: ContactoCirculo) =>
+    c.coordenada !== null && c.comparteHasta != null && ahora >= c.comparteHasta;
+  return contactos.some(vencio)
+    ? contactos.map((c) => (vencio(c) ? { ...c, coordenada: null, precisionM: null } : c))
+    : contactos;
+}
+
 /**
  * Que cambia en un contacto vinculado despues de consultar su buzon. `posicion` es el
  * sobre ya descifrado, o null si no habia o no se pudo abrir. null = no cambia nada.
@@ -87,7 +107,7 @@ export const TEXTO_SOLO_TELEFONO =
 export function aplicarLectura(
   contacto: ContactoCirculo,
   lectura: { revocado: boolean; posicion: PosicionCompartida | null },
-  ahora: number,
+  ahora: number | null,
 ): Partial<ContactoCirculo> | null {
   // Lo que dice el buzon sobre la revocacion manda sobre cualquier sobre (ADR-107).
   if (lectura.revocado) {
@@ -97,17 +117,19 @@ export function aplicarLectura(
   }
 
   const { posicion } = lectura;
-  if (!posicion) return null;
-  // El tiempo solo avanza: un sobre viejo re-publicado no puede retroceder la posicion.
-  if (posicion.timestamp <= contacto.actualizadoEn) return null;
-  // El plazo viaja cifrado dentro del sobre: si ya vencio, se respeta aqui tambien.
-  if (posicion.expiraEn !== null && ahora >= posicion.expiraEn) return null;
+  // Sin saber la hora no se puede decir si el plazo sigue: no se guarda ningun punto.
+  if (!posicion || ahora === null) return null;
+  // El tiempo solo avanza: un sobre viejo re-publicado no puede retroceder la posicion. Una hora guardada
+  // que todavia no llega no cuenta.
+  if (contacto.actualizadoEn <= ahora && posicion.timestamp <= contacto.actualizadoEn) return null;
+  // El plazo viaja cifrado dentro del sobre: si ya vencio, se guarda cuando termino y no el punto.
+  const vencio = posicion.expiraEn !== null && ahora >= posicion.expiraEn;
 
   return {
     compartiendo: true,
     dejoDeCompartir: false,
-    coordenada: posicion.coordenada,
-    precisionM: Number.isFinite(posicion.precisionM) ? posicion.precisionM : null,
+    coordenada: vencio ? null : posicion.coordenada,
+    precisionM: !vencio && Number.isFinite(posicion.precisionM) ? posicion.precisionM : null,
     actualizadoEn: posicion.timestamp,
     alias: posicion.alias || contacto.alias,
     comparteHasta: posicion.expiraEn,
@@ -126,9 +148,11 @@ export const esVinculoAnterior = (contacto: ContactoCirculo): boolean =>
  * código se envía por otra app, así que lo normal es que la acepten con esta oculta, y aceptarla otra
  * vez renueva un plazo vencido. Si nadie, no hay de quién avisar.
  */
-export const hayQuienComparte = (contactos: readonly ContactoCirculo[], ahora: number): boolean =>
+export const hayQuienComparte = (contactos: readonly ContactoCirculo[], hora: number | null): boolean =>
   contactos.some((c) => {
     if (c.origen !== "vinculo" || c.dejoDeCompartir || esVinculoAnterior(c)) return false;
+    // Sin saber la hora se consulta: la respuesta la trae.
+    const ahora = hora ?? -Infinity;
     if (ahora < (c.invitacionExpiraEn ?? 0)) return true;
     // Sin `comparteHasta` guardado (contactos de antes de este campo) se sigue consultando.
     return c.compartiendo && (c.comparteHasta == null || ahora < c.comparteHasta);
@@ -137,7 +161,8 @@ export const hayQuienComparte = (contactos: readonly ContactoCirculo[], ahora: n
 export const TEXTO_CONTACTO_ANTERIOR =
   "Este vínculo es de la versión anterior y ya no recibe su ubicación. Abre «Ajustes del contacto», toca «Quitar del círculo» y vuelve a vincularte con un código nuevo.";
 
-export type EstadoContacto = "sin_compartir" | "plazo_terminado" | "sin_senal" | "en_linea";
+/** "sin_hora": no se sabe la hora del servidor, asi que tampoco si su plazo sigue (ADR-173). */
+export type EstadoContacto = "sin_compartir" | "plazo_terminado" | "sin_senal" | "sin_hora" | "en_linea";
 
 export interface AvisoCercania {
   /** Clave estable contacto+reporte: evita avisar dos veces por lo mismo. */
@@ -159,23 +184,35 @@ export interface AvisoCercania {
 export const ubicacionValeHasta = (contacto: ContactoCirculo): number =>
   Math.min(contacto.actualizadoEn + FRESCURA_UBICACION_MS + 1, contacto.comparteHasta ?? Infinity);
 
-/** La única regla de si una ubicación vale: la ficha, el Mapa y los avisos de cercanía preguntan aquí. */
-export function estadoDeContacto(contacto: ContactoCirculo, ahora: number): EstadoContacto {
+/**
+ * La única regla de si una ubicación vale: la ficha, el Mapa y los avisos de cercanía preguntan aquí. `ahora` es
+ * la hora del servidor; sin ella no se muestra ninguna.
+ */
+export function estadoDeContacto(contacto: ContactoCirculo, ahora: number | null): EstadoContacto {
+  if (puedeTenerUbicacion(contacto) && terminoSuPlazo(contacto)) return "plazo_terminado";
   if (!puedeTenerUbicacion(contacto) || !contacto.compartiendo || !contacto.coordenada) {
     return "sin_compartir";
   }
+  if (ahora === null) return "sin_hora";
   // Va antes que la señal: que se acabe el tiempo que eligió no es motivo para asustarse.
   if (contacto.comparteHasta != null && ahora >= contacto.comparteHasta) return "plazo_terminado";
   return ahora < ubicacionValeHasta(contacto) ? "en_linea" : "sin_senal";
 }
 
 /** ¿Se puede ir a donde está? Nunca a un punto viejo, ni al de un vínculo que ya no recibe, como si fuera de ahora. */
-export const conUbicacionVigente = (contacto: ContactoCirculo, ahora: number): boolean =>
+export const conUbicacionVigente = (contacto: ContactoCirculo, ahora: number | null): boolean =>
   estadoDeContacto(contacto, ahora) === "en_linea" && !esVinculoAnterior(contacto);
 
-/** Cuándo deja de valer la próxima de las que hoy se ven, o null si no se ve ninguna. */
-export function proximoVencimiento(contactos: readonly ContactoCirculo[], ahora: number): number | null {
-  const horas = contactos.filter((c) => estadoDeContacto(c, ahora) === "en_linea").map(ubicacionValeHasta);
+/**
+ * Cuándo hay que volver a mirar: al dejar de valer la próxima de las que hoy se ven, o al terminar el plazo de una
+ * sin señal, que ya no se ve pero sigue guardada. null si no hay ninguna.
+ */
+export function proximoVencimiento(contactos: readonly ContactoCirculo[], ahora: number | null): number | null {
+  const horas = contactos.flatMap((c) => {
+    const estado = estadoDeContacto(c, ahora);
+    if (estado === "en_linea") return [ubicacionValeHasta(c)];
+    return estado === "sin_senal" && c.comparteHasta != null ? [c.comparteHasta] : [];
+  });
   return horas.length > 0 ? Math.min(...horas) : null;
 }
 
@@ -185,8 +222,8 @@ export function proximoVencimiento(contactos: readonly ContactoCirculo[], ahora:
  */
 export const perdioFrescura = (
   contactos: readonly ContactoCirculo[],
-  antes: number,
-  ahora: number,
+  antes: number | null,
+  ahora: number | null,
 ): boolean =>
   contactos.some(
     (c) => estadoDeContacto(c, antes) === "en_linea" && estadoDeContacto(c, ahora) !== "en_linea",
@@ -203,10 +240,11 @@ export const claveAviso = (contactoId: string, reporteId: string) => `${contacto
 export function evaluarAvisos(
   contactos: readonly ContactoCirculo[],
   reportes: readonly Reporte[],
-  ahora: number,
+  ahora: number | null,
   yaAvisados: ReadonlySet<string>,
 ): AvisoCercania[] {
   const avisos: AvisoCercania[] = [];
+  if (ahora === null) return avisos;
 
   for (const contacto of contactos) {
     if (estadoDeContacto(contacto, ahora) !== "en_linea") continue;
@@ -249,6 +287,18 @@ export const avisosParaElTelefono = (
   contactos: readonly ContactoCirculo[],
 ): AvisoCercania[] =>
   avisos.filter((a) => contactos.some((c) => c.id === a.contactoId && c.origen === "vinculo"));
+
+/**
+ * Los avisos de quien todavía tiene un punto guardado: al terminar su plazo, al dejar de compartir o al salir del
+ * círculo se van, porque dicen a qué distancia estaba. Devuelve la misma lista si no sobra ninguno.
+ */
+export function avisosConPunto(
+  avisos: readonly AvisoCercania[],
+  contactos: readonly ContactoCirculo[],
+): readonly AvisoCercania[] {
+  const conPunto = new Set(contactos.filter((c) => c.coordenada !== null).map((c) => c.id));
+  return avisos.every((a) => conPunto.has(a.contactoId)) ? avisos : avisos.filter((a) => conPunto.has(a.contactoId));
+}
 
 /** Primero las categorías urgentes; entre iguales, el más cercano a la persona y luego el más reciente. */
 export const porUrgencia = (a: AvisoCercania, b: AvisoCercania): number =>

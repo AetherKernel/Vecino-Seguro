@@ -164,7 +164,18 @@ describe("lo que ve quien observa", () => {
     ).toBe(AHORA + 1);
     const vieja = { ...posicion, timestamp: AHORA - 5000 };
     expect(aplicarLectura(contacto, { revocado: false, posicion: vieja }, AHORA)).toBeNull();
+    // Sin saber la hora no se sabe si el plazo sigue.
+    expect(aplicarLectura(contacto, { revocado: false, posicion }, null)).toBeNull();
+  });
+
+  it("de una posicion con el plazo vencido guarda cuando termino, no el punto", () => {
     const vencida = { ...posicion, expiraEn: AHORA - 1 };
-    expect(aplicarLectura(contacto, { revocado: false, posicion: vencida }, AHORA)).toBeNull();
+    const cambio = aplicarLectura(contacto, { revocado: false, posicion: vencida }, AHORA);
+    expect(cambio).toMatchObject({ coordenada: null, precisionM: null, comparteHasta: AHORA - 1 });
+  });
+
+  it("una hora guardada que todavia no llega no tapa las posiciones nuevas", () => {
+    const adelantado = { ...contacto, actualizadoEn: AHORA + 20 * 60_000 };
+    expect(aplicarLectura(adelantado, { revocado: false, posicion }, AHORA)?.actualizadoEn).toBe(AHORA);
   });
 });

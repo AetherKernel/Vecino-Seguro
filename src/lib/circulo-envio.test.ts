@@ -93,7 +93,7 @@ describe("el último punto deja de verse a los 15 minutos", () => {
 
   it("al volver a la app se quita antes de esperar la red", () => {
     expect(leer("../components/proveedores/CirculoProvider.tsx")).toMatch(
-      /if \(caduco\) setContactos\(\(previos\) => \[\.\.\.previos\]\);\s*await Promise\.all\(/,
+      /if \(caduco\) revisarPlazos\(\);\s*await Promise\.all\(/,
     );
   });
 

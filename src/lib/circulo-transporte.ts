@@ -7,6 +7,7 @@ import {
   type SolicitudPublicarSobre,
 } from "./api/contrato";
 import { tokenDeEscritura, type SobreCifrado } from "./circulo-cifrado";
+import { conLimite, pedirConHora } from "./hora-servidor";
 
 /**
  * Cliente del canal del circulo (ADR-046, ADR-107). Lado navegador de /api/circulo/:id.
@@ -14,7 +15,8 @@ import { tokenDeEscritura, type SobreCifrado } from "./circulo-cifrado";
  * Deliberadamente tonto: sube y baja sobres opacos. Cifrar y descifrar es asunto de
  * quien tiene la clave (circulo-cifrado.ts); decidir que hacer con el contenido es del
  * proveedor. Los errores no lanzan: compartir ubicacion es best-effort y un fallo de
- * red no debe tumbar el latido — se reintenta en el siguiente.
+ * red no debe tumbar el latido — se reintenta en el siguiente. Cada respuesta trae ademas la hora del
+ * servidor, con la que se mide el plazo (ADR-173).
  */
 
 /**
@@ -60,7 +62,7 @@ async function cabecerasDeEscritura(clave: string): Promise<Record<string, strin
  */
 export async function consultarCanal(): Promise<"ok" | "no_disponible" | "desconocido"> {
   try {
-    const respuesta = await fetch(`${PREFIJO_API}/salud`, { cache: "no-store" });
+    const respuesta = await pedirConHora(`${PREFIJO_API}/salud`);
     if (respuesta.ok) return "ok";
     return respuesta.status === 404 ? "no_disponible" : "desconocido";
   } catch {
@@ -74,7 +76,7 @@ export async function registrarInvitacion(
   expiraEn: number,
 ): Promise<ResultadoCanal> {
   try {
-    const respuesta = await fetch(`${rutaDe(vinculoId)}/invitacion`, {
+    const respuesta = await pedirConHora(`${rutaDe(vinculoId)}/invitacion`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ expiraEn }),
@@ -85,13 +87,6 @@ export async function registrarInvitacion(
   }
 }
 
-/** Sin esto, un envio colgado dejaria a medias el latido y el reintento del corte. */
-const ESPERA_MAXIMA_MS = 10_000;
-
-/** Los navegadores sin `AbortSignal.timeout` (iOS 15) siguen como antes, sin limite. */
-const conLimite = (): AbortSignal | undefined =>
-  typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(ESPERA_MAXIMA_MS) : undefined;
-
 export async function publicarSobre(
   vinculoId: string,
   clave: string,
@@ -100,7 +95,7 @@ export async function publicarSobre(
 ): Promise<ResultadoCanal> {
   try {
     const cuerpo: SolicitudPublicarSobre = { iv: sobre.iv, datos: sobre.datos, ttlSegundos };
-    const respuesta = await fetch(rutaDe(vinculoId), {
+    const respuesta = await pedirConHora(rutaDe(vinculoId), {
       method: "PUT",
       headers: { "content-type": "application/json", ...(await cabecerasDeEscritura(clave)) },
       body: JSON.stringify(cuerpo),
@@ -114,7 +109,7 @@ export async function publicarSobre(
 
 export async function leerSobre(vinculoId: string): Promise<LecturaBuzon | null> {
   try {
-    const respuesta = await fetch(rutaDe(vinculoId));
+    const respuesta = await pedirConHora(rutaDe(vinculoId));
     if (!respuesta.ok) return null;
     const cuerpo = (await respuesta.json()) as { sobre?: SobreCifrado | null; revocado?: unknown };
     return { sobre: cuerpo.sobre ?? null, revocado: cuerpo.revocado === true };
@@ -126,7 +121,7 @@ export async function leerSobre(vinculoId: string): Promise<LecturaBuzon | null>
 /** Revoca el vinculo: el servidor borra el sobre y recuerda que se corto. */
 export async function revocarSobre(vinculoId: string, clave: string): Promise<ResultadoCanal> {
   try {
-    const respuesta = await fetch(rutaDe(vinculoId), {
+    const respuesta = await pedirConHora(rutaDe(vinculoId), {
       method: "DELETE",
       signal: conLimite(),
       headers: await cabecerasDeEscritura(clave),

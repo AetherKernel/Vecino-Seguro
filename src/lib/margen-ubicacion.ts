@@ -7,6 +7,12 @@ export const fraseDeMargen = (precisionM: number | null | undefined): string | n
     ? `puede fallar por unos ${enCientos(precisionM)}`
     : null;
 
+/** El nombre accesible de un familiar en el mapa: dice lo mismo que se dibuja. */
+export const nombreEnElMapa = (c: { nombre: string; enRiesgo: boolean; margenM: number | null }): string => {
+  const margen = fraseDeMargen(c.margenM);
+  return `${c.nombre}, comparte su ubicación${margen ? `, que ${margen}` : ""}${c.enRiesgo ? ", con un aviso cerca" : ""}`;
+};
+
 /** Lo que hay que decir antes de dar distancias desde el punto de este teléfono (ADR-159). */
 export function avisosDelPunto(precisionM: number | null, sinLecturaDesde: number | null): string[] {
   const margen = fraseDeMargen(precisionM);

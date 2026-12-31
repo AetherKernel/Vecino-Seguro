@@ -143,7 +143,7 @@ describe("consultas solo con la app a la vista", () => {
       "utf8",
     );
     expect(circulo).toMatch(
-      /permisoNotificaciones\(\) === "granted" && hayQuienComparte\(contactosRef\.current, Date\.now\(\)\)/,
+      /permisoNotificaciones\(\) === "granted" && hayQuienComparte\(contactosRef\.current, horaDelServidor\(\)\)/,
     );
     expect(circulo).toMatch(
       /consultar: \(\) => \{\s*void recargarReportesRef\.current\(\);\s*void consultar\(\);/,

@@ -73,9 +73,9 @@ export function pendientesDePrimerEnvio(
   otorgamientos: readonly OtorgamientoCirculo[],
   enviados: ReadonlySet<string>,
   hayPosicion: boolean,
-  ahora: number,
+  ahora: number | null,
 ): OtorgamientoCirculo[] {
-  if (!hayPosicion) return [];
+  if (!hayPosicion || ahora === null) return [];
   return otorgamientos.filter(
     (o) => vigenciaDe(o, ahora) === "activo" && o.inservible === undefined && !enviados.has(claveDePrimerEnvio(o)),
   );
@@ -87,7 +87,7 @@ export function pendientesDePrimerEnvio(
  */
 export interface EnvioAlCirculo {
   resultado: "ok" | "no_disponible" | "sin_vinculo" | "fallo";
-  /** Cuándo se intentó, epoch ms. */
+  /** Cuándo se intentó, en hora del servidor. */
   en: number;
 }
 
@@ -103,12 +103,14 @@ export type EstadoDeEnvio = "enviando" | "enviada" | "no_disponible" | "sin_vinc
 export function estadoDeEnvio(
   envio: EnvioAlCirculo | undefined,
   otorgadoEn: number,
-  ahora: number,
+  ahora: number | null,
 ): EstadoDeEnvio {
   // Lo que se envió con un permiso anterior al mismo vínculo no dice nada de este.
   if (!envio || envio.en < otorgadoEn) return "enviando";
   if (envio.resultado === "no_disponible" || envio.resultado === "sin_vinculo") return envio.resultado;
   if (envio.resultado === "fallo") return "falla";
+  // Sin saber la hora no se sabe si fue hace poco: el próximo envío lo dirá.
+  if (ahora === null) return "enviando";
   return ahora - envio.en <= ENVIO_RECIENTE_MS ? "enviada" : "falla";
 }
 
@@ -153,6 +155,10 @@ const INSERVIBLE: Record<MotivoVinculoInutil, (alias: string) => string> = {
 export const textoCodigoInservible = (motivo: MotivoVinculoInutil, alias: string): string =>
   `${INSERVIBLE[motivo](alias)} Si ya te mandó otro, ábrelo y acéptalo; si no, pídeselo.`;
 
+/** Aceptar pone la hora de inicio, y esa hora la da el servidor (ADR-173). */
+export const TEXTO_SIN_CONEXION_PARA_CODIGO =
+  "Para usar un código hace falta conexión. Revísala y vuelve a intentarlo.";
+
 export const TEXTO_CODIGO_NO_COINCIDE =
   "Este código no coincide con uno que ya aceptaste, así que no lo usamos: el que tenías queda como estaba. Si esperabas un código nuevo, pídele a tu contacto que genere otro.";
 
@@ -196,8 +202,9 @@ export const textoTiempoTerminado = (o: Pick<OtorgamientoCirculo, "aliasObservad
 /** Con quién se acaba de terminar el tiempo. Sin quien ya recibe la ubicación por otro permiso. */
 export function terminadosHacePoco(
   otorgamientos: readonly OtorgamientoCirculo[],
-  ahora: number,
+  ahora: number | null,
 ): OtorgamientoCirculo[] {
+  if (ahora === null) return [];
   const activos = otorgamientos.filter((o) => vigenciaDe(o, ahora) === "activo" && o.inservible === undefined);
   return otorgamientos.filter(
     (o) =>
