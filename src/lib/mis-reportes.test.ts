@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conFotosPropias, estadoDeMisReportes, sinDuenio } from "./mis-reportes";
+import { conFotosPropias, estadoDeMisReportes, sinDuenio, notaDeActividad } from "./mis-reportes";
 import type { Reporte } from "./tipos";
 
 const aviso = (cambios: Partial<Reporte>) =>
@@ -35,4 +35,12 @@ it("la foto propia vuelve en cada lectura, y otra cuenta no la ve (V2-091)", () 
   expect(conFotosPropias(leidos, fotos, "yo")[0]?.evidencia?.miniatura).toBe(foto.miniatura);
   expect(conFotosPropias(leidos, fotos, "yo")[1]?.evidencia).toBeNull();
   expect(conFotosPropias(leidos, fotos, "otra")[0]?.evidencia?.miniatura).toBeNull();
+});
+
+it("Cuenta dice de cuántos días son sus números, y si la lista viene recortada no afirma de más", () => {
+  expect(notaDeActividad(false, 123)).toBeNull();
+  for (const completa of [null, undefined]) {
+    expect(notaDeActividad(true, completa)).toBe("Solo cuenta tus avisos de los últimos 30 días.");
+  }
+  expect(notaDeActividad(true, 123)).toContain("puede que falten algunos tuyos");
 });
