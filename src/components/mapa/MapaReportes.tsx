@@ -1054,7 +1054,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                   {reportes.some((r) => r.esSemilla) ? (
                     <p className="text-xs text-tenue">Incluye datos sembrados de demo</p>
                   ) : null}
-                  <AvisoListaIncompleta rango={rango} />
+                  <AvisoListaIncompleta rango={rango} categoria={filtro} />
 
                   {referencia && visibles.length > 1 ? (
                     <GrupoChips<OrdenLista>

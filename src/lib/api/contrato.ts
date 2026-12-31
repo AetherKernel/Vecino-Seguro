@@ -175,7 +175,14 @@ export interface RespuestaListarReportes {
    * estan todos los pedidos. No viene si el servidor es anterior.
    */
   completaDesde?: number | null;
+  /**
+   * Solo las categorias recortadas, cada una con el epoch ms desde el que no le falta ninguno: las que no salen estan
+   * enteras. No viene si el servidor es anterior; entonces vale `completaDesde` para todas.
+   */
+  completaDesdePorCategoria?: CompletaDesdePorCategoria;
 }
+
+export type CompletaDesdePorCategoria = Partial<Record<IdCategoria, number>>;
 
 /** Solo la recibe quien mando `version`: una app anterior no la manda y sigue recibiendo la lista entera. */
 export interface RespuestaListaSinCambios {

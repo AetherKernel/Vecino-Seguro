@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import { CATEGORIAS } from "@/lib/categorias";
 import type { IdCategoria } from "@/lib/tipos";
 import { LIMITES_API } from "@/lib/api/contrato";
-import { conFiltro, filtrarAvisos, RANGOS_FECHA, rangosDeFecha, textoListaIncompleta } from "./filtros";
+import {
+  completaDesdeDe,
+  conFiltro,
+  filtrarAvisos,
+  RANGOS_FECHA,
+  rangosDeFecha,
+  textoListaIncompleta,
+} from "./filtros";
 
 const AHORA = Date.UTC(2026, 11, 24, 20);
 const HORA = 3_600_000;
@@ -62,6 +69,27 @@ describe("filtros del mapa (V2-055)", () => {
     expect(rangos.at(-1)).toMatchObject({ id: "todo", ms: null, nombre: "Últimos 30 días" });
     expect(LIMITES_API.ventanaListadoMaxMs).toBe(30 * 24 * HORA);
     expect(rangosDeFecha(false)).toBe(RANGOS_FECHA);
+  });
+});
+
+describe("completaDesdeDe (ADR-170)", () => {
+  const porCategoria = { infraestructura: 5 };
+
+  it("en «Todo» vale el de toda la lista", () => {
+    expect(completaDesdeDe(null, 9, porCategoria)).toBe(9);
+  });
+
+  it("con una categoría elegida vale el suyo, y una entera no dice nada", () => {
+    expect(completaDesdeDe("infraestructura", 9, porCategoria)).toBe(5);
+    expect(completaDesdeDe("actividad_sospechosa", 9, porCategoria)).toBeNull();
+    expect(completaDesdeDe("sismo_sentido", 9, porCategoria)).toBeNull();
+    expect(textoListaIncompleta(completaDesdeDe("actividad_sospechosa", Date.now(), porCategoria), "todo", Date.now())).toBeNull();
+  });
+
+  it("con un servidor anterior, que no lo dice por categoría, sigue como antes", () => {
+    for (const desde of [9, null, undefined]) {
+      expect(completaDesdeDe("actividad_sospechosa", desde, undefined)).toBe(desde);
+    }
   });
 });
 
