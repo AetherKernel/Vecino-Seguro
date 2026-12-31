@@ -17,11 +17,10 @@ import {
   hospitalesCercanos,
   type Cercano,
   numeroMarcable,
-  puntoDemasiadoImpreciso,
   urlComoLlegar,
 } from "@/lib/hospitales";
 import { enCientos } from "@/lib/mapa/orden";
-import { avisosDelPunto } from "@/lib/margen-ubicacion";
+import { avisosDelPunto, puntoDemasiadoImpreciso } from "@/lib/margen-ubicacion";
 import { alCambiarZonaElegida, guardarZonaElegida, leerZonaElegida } from "@/lib/zona-elegida";
 import { coordenadaDeDistrito, listaDistritos } from "@/lib/zonas";
 

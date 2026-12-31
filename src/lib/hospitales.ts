@@ -63,12 +63,6 @@ export function hospitalesCercanos(
     .slice(0, Math.max(0, n));
 }
 
-/** Con más margen que esto, ordenar desde el punto puede mandar a alguien lejos: se ordena desde el distrito (ADR-175). */
-export const MARGEN_MAXIMO_HOSPITALES_M = 5_000;
-
-export const puntoDemasiadoImpreciso = (precisionM: number | null): boolean =>
-  precisionM !== null && precisionM > MARGEN_MAXIMO_HOSPITALES_M;
-
 /** Cuando se mide desde el centro de un distrito, la distancia no es la de la persona: se dice redondeada y desde dónde. */
 export const distanciaDesdeElCentro = (metros: number): string =>
   `A ${metros < 1000 ? "menos de 1" : `cerca de ${Math.round(metros / 1000).toString()}`} km del centro del distrito`;
