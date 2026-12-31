@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { focoLibre, fueUnToque, llevarA, soltarFoco } from "./foco-aviso";
+import { focoLibre, fueUnToque, llevarA, mostrarFallo, soltarFoco } from "./foco-aviso";
 
 const nodo = () => ({ focus: vi.fn(), scrollIntoView: vi.fn() }) as unknown as HTMLElement;
 
@@ -50,6 +50,27 @@ describe("el aviso que aparece fuera de la pantalla (V2-070)", () => {
     for (const aviso of [primero, segundo]) if (focoLibre(doc)) llevarA(aviso);
     expect(primero.scrollIntoView).toHaveBeenCalledTimes(1);
     expect(segundo.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it("al fallar un botón que se apagó, se ve el aviso y el foco vuelve al botón (V2-167)", () => {
+    const { doc } = pagina();
+    const orden: string[] = [];
+    const [aviso, boton] = [nodo(), nodo()];
+    vi.mocked(aviso.scrollIntoView).mockImplementation(() => void orden.push("aviso"));
+    vi.mocked(boton.scrollIntoView).mockImplementation(() => void orden.push("botón"));
+    mostrarFallo(aviso, boton, doc);
+    // El último manda si no caben los dos.
+    expect(orden).toEqual(["botón", "aviso"]);
+    expect(aviso.scrollIntoView).toHaveBeenCalledWith({ block: "nearest", behavior: "auto" });
+    expect(boton.focus).toHaveBeenCalledWith({ preventScroll: true });
+  });
+
+  it("si mientras tanto siguió escribiendo, el foco no se le quita", () => {
+    const { doc } = pagina();
+    const boton = nodo();
+    doc.activeElement = nodo();
+    mostrarFallo(nodo(), boton, doc);
+    expect(boton.focus).not.toHaveBeenCalled();
   });
 
   it("al quitarse solo, devuelve el foco sin mover la pantalla", () => {

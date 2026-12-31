@@ -40,7 +40,7 @@ const compartiendo = rosa({
 
 const invitacion: InvitacionCirculo = { v: 2, id: "nuevo", k: "clave-nueva", alias: "yo", expiraEn: AHORA + 24 * HORA };
 
-async function enviar(contacto: ContactoCirculo, canal: ResultadoCanal | "sin_red" = "ok") {
+async function enviar(contacto: ContactoCirculo, canal: ResultadoCanal | "sin_red" | "sin_sesion" = "ok") {
   let lista = [contacto];
   const darDeBaja = vi.fn();
   const resultado = await registrarCodigoNuevo({
@@ -108,11 +108,11 @@ describe("enviar otro código", () => {
     expect(darDeBaja).toHaveBeenCalledExactlyOnceWith("viejo", "clave-vieja");
   });
 
-  it.each<ResultadoCanal | "sin_red">(["fallo", "no_disponible", "sin_vinculo", "sin_red"])(
+  it.each<ResultadoCanal | "sin_red" | "sin_sesion">(["fallo", "no_disponible", "sin_vinculo", "sin_red", "sin_sesion"])(
     "si el canal responde «%s», el contacto queda como estaba y su vínculo no se da de baja",
     async (canal) => {
       const { resultado, lista, darDeBaja } = await enviar(vencido, canal);
-      expect(resultado).toBe(canal === "sin_red" ? "sin_red" : "fallo");
+      expect(resultado).toBe(canal === "sin_red" || canal === "sin_sesion" ? canal : "fallo");
       expect(lista).toEqual([vencido]);
       expect(darDeBaja).not.toHaveBeenCalled();
     },
