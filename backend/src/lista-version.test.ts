@@ -121,6 +121,11 @@ describe("tope por categoria (ADR-170)", () => {
     expect(r.reportes).toHaveLength(tope + 2);
     expect(r.reportes.slice(-3).map((x) => x.id)).toEqual(["r5", "r1", "r0"]);
     expect(r.completaDesde).toBe(T0 - (tope + 1) * 60_000 + 1);
+    // Solo la que se recorto: las otras dos estan enteras.
+    expect(r.completaDesdePorCategoria).toEqual({ sismo_sentido: r.completaDesde });
+    const app = crearAdaptadorApi({ ahora: () => T0, fetchFn: async (url, init) => m.app.request(String(url), init) });
+    const enLaApp = await app.listarReportes(null);
+    expect(enLaApp.ok && enLaApp.completaDesdePorCategoria).toEqual(r.completaDesdePorCategoria);
     expect(r.reportes[0]?.registro).toEqual({ secuencia: expect.any(Number), registradoEn: expect.any(Number), simulado: false });
   });
 
@@ -130,6 +135,29 @@ describe("tope por categoria (ADR-170)", () => {
     expect((await listar(m, "limite=2")).completaDesde).toBeNull();
     expect((await listar(m, "limite=1")).completaDesde).toBe(T0 - 3 * 60_000 + 1);
     expect((await listar(m, `limite=1&desde=${T0 - 2 * 60_000}`)).completaDesde).toBeNull();
+  });
+
+  it("cada categoria recortada dice desde cuando esta completa ella, y la general es la mas nueva", async () => {
+    const m = montar();
+    await llenar(m, ["infraestructura", "infraestructura", "actividad_sospechosa", "actividad_sospechosa"]);
+    const r = await listar(m, "limite=1");
+    expect(r.completaDesdePorCategoria).toEqual({
+      infraestructura: T0 - 4 * 60_000 + 1,
+      actividad_sospechosa: T0 - 2 * 60_000 + 1,
+    });
+    expect(r.completaDesde).toBe(T0 - 2 * 60_000 + 1);
+    expect((await listar(m, "limite=2")).completaDesdePorCategoria).toEqual({});
+  });
+
+  it("si solo cambia una categoria recortada, sin cambiar la lista ni la fecha general, la version cambia", async () => {
+    const m = montar();
+    await llenar(m, ["infraestructura", "infraestructura", "actividad_sospechosa", "actividad_sospechosa"]);
+    const antes = await listar(m, "limite=1");
+    await m.repo.borrarReporte("r0", "0x0", T0);
+    m.avanzar(MEMORIA_AVISOS_MS);
+    const despues = await listar(m, `limite=1&version=${antes.version}`);
+    expect([despues.reportes, despues.completaDesde]).toEqual([antes.reportes, antes.completaDesde]);
+    expect(despues.completaDesdePorCategoria).toEqual({ actividad_sospechosa: T0 - 2 * 60_000 + 1 });
   });
 
   it("si solo cambia desde cuando esta completa, la version cambia", async () => {

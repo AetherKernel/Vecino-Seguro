@@ -17,6 +17,7 @@ import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import {
   VERSION_TERMINOS,
+  type CompletaDesdePorCategoria,
   type Consentimiento,
   type MotivoDenuncia,
   type RespuestaMisDatos,
@@ -106,6 +107,8 @@ interface EstadoApp {
   reportes: Reporte[];
   /** Desde cuándo no falta ningún aviso en `reportes`; `null`, están todos; `undefined`, no se sabe (ADR-170). */
   completaDesde?: number | null;
+  /** Lo mismo para cada categoría recortada; `undefined` si el servidor no lo dice. */
+  completaDesdePorCategoria?: CompletaDesdePorCategoria;
   cargando: boolean;
   /** Mensaje cuando no se pudo leer la red de vecinos; null si todo va bien. */
   errorRed: string | null;
@@ -164,6 +167,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [identidad, setIdentidad] = useState<Identidad | null>(null);
   const [base, setBase] = useState<Reporte[]>([]);
   const [completaDesde, setCompletaDesde] = useState<number | null>();
+  const [completaDesdePorCategoria, setCompletaDesdePorCategoria] = useState<CompletaDesdePorCategoria>();
   const [escalamientos, setEscalamientos] = useState<MapaEscalamientos>({});
   const [cargando, setCargando] = useState(true);
   const [errorRed, setErrorRed] = useState<string | null>(null);
@@ -243,6 +247,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (resultado.ok) {
         setBase(conFotosPropias(resultado.reportes, fotos.current, cuenta()));
         setCompletaDesde(resultado.completaDesde);
+        setCompletaDesdePorCategoria(resultado.completaDesdePorCategoria);
         setLeidaPara(cuenta());
         setErrorRed(null);
       } else if (!recienPublicado || llegada.orden.mostrada === 0) {
@@ -523,6 +528,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       cuenta,
       reportes,
       completaDesde,
+      completaDesdePorCategoria,
       cargando,
       errorRed,
       sinLista: errorRed !== null && leidaPara === null,
@@ -550,6 +556,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     borrarReporte,
     cargando,
     completaDesde,
+    completaDesdePorCategoria,
     consentimiento,
     corroborar,
     denunciar,

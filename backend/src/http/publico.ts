@@ -1,4 +1,4 @@
-import type { ReciboBreve, ReportePublico } from "../../../src/lib/api/contrato";
+import type { CompletaDesdePorCategoria, ReciboBreve, ReportePublico } from "../../../src/lib/api/contrato";
 import type { FilaDeLista } from "../puertos";
 
 const mismaDireccion = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -35,20 +35,23 @@ export function aReportePublico<R extends ReciboBreve>(
 /**
  * Los `limite` avisos mas nuevos de cada categoria (ADR-170). `filas` llega del mas nuevo al mas viejo.
  * `completaDesde`: desde esa hora no falta ninguno de ninguna categoria; `null` si caben todos.
+ * `completaDesdePorCategoria`: lo mismo para cada categoria recortada; las enteras no salen.
  */
 export function recortarLista<F extends Pick<FilaDeLista, "categoria" | "creadoEn">>(
   filas: readonly F[],
   limite: number,
-): { filas: F[]; completaDesde: number | null } {
+): { filas: F[]; completaDesde: number | null; completaDesdePorCategoria: CompletaDesdePorCategoria } {
   const puestos = new Map<string, number>();
+  const porCategoria: CompletaDesdePorCategoria = {};
   let completaDesde: number | null = null;
   const caben = filas.filter((fila) => {
     const puesto = (puestos.get(fila.categoria) ?? 0) + 1;
     puestos.set(fila.categoria, puesto);
     if (puesto <= limite) return true;
-    // Un milisegundo despues del mas nuevo que se queda fuera.
-    completaDesde ??= fila.creadoEn + 1;
+    // Un milisegundo despues del mas nuevo que se queda fuera: el primero en salirse, de su categoria y de todas.
+    const corte = (porCategoria[fila.categoria] ??= fila.creadoEn + 1);
+    completaDesde ??= corte;
     return false;
   });
-  return { filas: caben, completaDesde };
+  return { filas: caben, completaDesde, completaDesdePorCategoria: porCategoria };
 }

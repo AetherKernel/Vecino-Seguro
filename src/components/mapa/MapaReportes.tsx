@@ -26,6 +26,7 @@ import { useSinConexion } from "@/components/ui/useSinConexion";
 import { CATEGORIAS, nombreCorto, obtenerCategoria } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import { conUbicacionVigente, estadoDeContacto, reporteMasCercano } from "@/lib/circulo";
+import { plazosRecienTerminados, textoPlazoEnElMapa } from "@/lib/circulo-compartir";
 import { horaDelServidor } from "@/lib/hora-servidor";
 import { fraseDeMargen } from "@/lib/margen-ubicacion";
 import { conexionLenta } from "@/lib/mapa/conexion";
@@ -306,6 +307,12 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   }, []);
   /** El mapa avisa que ya no queda ningún aviso a la vista (se arrastró lejos o se acercó demasiado). */
   const [nadaAqui, setNadaAqui] = useState(false);
+  /** Hay un familiar donde van las pastillas: no se dibuja ninguna encima de su punto. */
+  const [familiarAbajo, setFamiliarAbajo] = useState(false);
+  const alVerElMapa = useCallback((sinAvisos: boolean, abajo: boolean) => {
+    setNadaAqui(sinAvisos);
+    setFamiliarAbajo(abajo);
+  }, []);
   const abrirMapaCompleto = () => {
     // El botón desaparece al tocarlo: el foco pasa al mapa que se pidió (V2-084).
     recuadro.current?.focus({ preventScroll: true });
@@ -530,6 +537,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
       ];
     });
   }, [contactos, reportes]);
+  const sinPunto = plazosRecienTerminados(contactos, horaDelServidor());
 
   // Antes de que la persona mueva el mapa: lo que muestra a la vez los avisos de la red (todos,
   // no los filtrados: filtrar no debe cambiar de distrito) y su ubicación.
@@ -718,7 +726,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const mirandoFamiliar = vista !== null && vista === vistaDeFamiliar.current;
   const conPastillas = !(aMedias && detalle) && !mirandoFamiliar;
   const mostrarVerTodos =
-    nadaAqui && !mirandoFamiliar && !detalle && !falloBase && !avisoUbicacion && !cargando && visibles.length > 0;
+    nadaAqui && !mirandoFamiliar && !familiarAbajo && !detalle && !falloBase && !avisoUbicacion && !cargando && visibles.length > 0;
 
   /** Tocar «Mapa» estando en Mapa: sube al inicio y vuelve al primer encuadre. Los filtros se quedan. */
   const alPrincipio = useRef(() => {});
@@ -769,6 +777,14 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             </p>
           ),
         )}
+        {/* Su punto se fue: se dice por qué, sin decir dónde estaba. La caja está siempre, para que se anuncie. */}
+        <div role="status">
+          {sinPunto.map((nombre) => (
+            <p key={nombre} className="px-4 pb-3 text-base leading-relaxed text-suave">
+              {textoPlazoEnElMapa(nombre)}
+            </p>
+          ))}
+        </div>
         {/* El mapa se dibuja en un canvas: los avisos, completos, están en la lista (V2-014). */}
         <a
           href="#lista-avisos"
@@ -827,7 +843,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                 onSeleccionar: abrirAviso,
                 onGrupo: abrirGrupo,
                 onApuntar: apuntar,
-                onVista: setNadaAqui,
+                onVista: alVerElMapa,
               };
               return motor === "maplibre" ? (
                 <MapaMapLibre key={reintentos} {...propiedades} onFallo={alFallarMapa} onListo={alListoMapa} />
@@ -952,14 +968,14 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             ) : null}
           </div>
 
-          {!mostrarVerTodos && conPastillas && posicionUsuario && (ultimaConocida || margenAmplioM !== null) ? (
+          {!mostrarVerTodos && conPastillas && !familiarAbajo && posicionUsuario && (ultimaConocida || margenAmplioM !== null) ? (
             <p className="chip-ubicacion pointer-events-none absolute bottom-9 left-3 z-[1100] max-w-[calc(100%-2.5rem-136px)] rounded-[22px] border border-borde bg-superficie px-3.5 py-1.5 text-center text-xs font-medium leading-tight text-suave shadow-lg">
               {ultimaConocida ? "Última ubicación conocida" : "Ubicación aproximada"}
               {margenAmplioM !== null ? `: puede fallar por unos ${enCientos(margenAmplioM)}` : ""}
             </p>
           ) : null}
 
-          {!mostrarVerTodos && conPastillas && !posicionUsuario && !avisoUbicacion && estadoUbicacion !== "no_soportada" ? (
+          {!mostrarVerTodos && conPastillas && !familiarAbajo && !posicionUsuario && !avisoUbicacion && estadoUbicacion !== "no_soportada" ? (
             <button
               type="button"
               onClick={ubicarme}
@@ -1054,7 +1070,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                   {reportes.some((r) => r.esSemilla) ? (
                     <p className="text-xs text-tenue">Incluye datos sembrados de demo</p>
                   ) : null}
-                  <AvisoListaIncompleta rango={rango} />
+                  <AvisoListaIncompleta rango={rango} categoria={filtro} />
 
                   {referencia && visibles.length > 1 ? (
                     <GrupoChips<OrdenLista>
