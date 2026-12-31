@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { EntrarParaSeguir, useFaltaCuenta } from "@/components/acceso/EntrarParaSeguir";
+import { EntrarParaSeguir, MotivoParaEntrar, type useFaltaCuenta } from "@/components/acceso/EntrarParaSeguir";
 import { useApp } from "@/components/proveedores/AppProvider";
+import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { CampoArea } from "@/components/ui/Campo";
 import { Aviso, Tarjeta } from "@/components/ui/primitivos";
@@ -22,17 +23,35 @@ const ETIQUETAS: Record<MotivoDenuncia, string> = {
  */
 let borrador: { idReporte: string; motivo: MotivoDenuncia | null; detalle: string } | null = null;
 
+/**
+ * Lo deja a la vista sin quedar detrás de la cabecera fija (V2-133). Se mide: su alto cambia con la letra, y un margen
+ * de más empuja el mensaje bajo el borde (V2-138).
+ */
+function aLaVista(caja: HTMLElement | null, cabecera: HTMLElement | null) {
+  if (!caja) return;
+  caja.style.scrollMarginTop = `${(cabecera?.offsetHeight ?? 0) + 8}px`;
+  caja.scrollIntoView({ block: "nearest" });
+}
+
 /** "Reportar este aviso" en el aviso de otro vecino (ADR-108). */
 export function ReportarAviso({
   idReporte,
   cabecera,
+  faltaCuenta,
+  sesionCerrada,
+  alFaltarSesion,
 }: {
   idReporte: string;
   /** La cabecera fija de la ficha: el mensaje no puede quedar detrás. */
   cabecera: RefObject<HTMLElement | null>;
+  faltaCuenta: ReturnType<typeof useFaltaCuenta>;
+  /** Había sesión y el servidor dijo que ya no. */
+  sesionCerrada: boolean;
+  /** El servidor no aceptó la denuncia porque ya no hay sesión: toda la ficha pasa a ofrecer entrar. */
+  alFaltarSesion: () => void;
 }) {
   const { denunciar } = useApp();
-  const faltaCuenta = useFaltaCuenta();
+  const conGoogle = useGoogleDisponible();
   const [previo] = useState(() => (borrador?.idReporte === idReporte ? borrador : null));
   const [abierto, setAbierto] = useState(previo !== null);
   const [motivo, setMotivo] = useState<MotivoDenuncia | null>(previo?.motivo ?? null);
@@ -42,16 +61,21 @@ export function ReportarAviso({
     // Enviado o cancelado: no vuelve a salir. El de otro aviso no se toca.
     else if (borrador?.idReporte === idReporte) borrador = null;
   }, [abierto, detalle, idReporte, motivo]);
-  // El botón tocado desaparece: el foco pasa a la explicación. Solo si lo pidió la persona.
-  const tocado = useRef(false);
-  const pideCuenta = useRef<HTMLParagraphElement>(null);
+  /** Abierto por la persona y no por un borrador: el botón tocado desaparece y el foco pasa a la explicación. */
+  const [tocado, setTocado] = useState(false);
+  // Al cancelar desaparece el botón tocado: el foco vuelve al que abrió esto, que sale en su lugar.
+  const denuncia = useRef<HTMLButtonElement>(null);
+  const cancelado = useRef(false);
+  const cancelar = () => {
+    cancelado.current = true;
+    setAbierto(false);
+  };
   useEffect(() => {
-    const texto = pideCuenta.current;
-    if (!abierto || !texto || !tocado.current) return;
-    tocado.current = false;
-    texto.focus({ preventScroll: true });
-    texto.parentElement?.scrollIntoView({ block: "nearest" });
-  }, [abierto]);
+    if (abierto || !cancelado.current) return;
+    cancelado.current = false;
+    denuncia.current?.focus({ preventScroll: true });
+    aLaVista(denuncia.current, cabecera.current);
+  }, [abierto, cabecera]);
   const [enviando, setEnviando] = useState(false);
   const [respuesta, setRespuesta] = useState<{ ok: boolean; mensaje: string } | null>(null);
 
@@ -64,10 +88,7 @@ export function ReportarAviso({
     const activo = document.activeElement;
     if (activo && !activo.contains(caja) && !caja.parentElement?.contains(activo)) return;
     if (!activo?.matches("textarea")) caja.focus({ preventScroll: true });
-    // A la vista y sin quedar detrás de la cabecera fija (V2-133). Se mide: su alto cambia con la letra, y un margen de
-    // más empuja el mensaje bajo el borde (V2-138).
-    caja.style.scrollMarginTop = `${(cabecera.current?.offsetHeight ?? 0) + 8}px`;
-    caja.scrollIntoView({ block: "nearest" });
+    aLaVista(caja, cabecera.current);
   }, [cabecera, respuesta]);
 
   const enviar = async () => {
@@ -76,6 +97,10 @@ export function ReportarAviso({
     setRespuesta(null);
     const resultado = await denunciar(idReporte, motivo, detalle);
     setEnviando(false);
+    if (resultado.sinSesion && conGoogle) {
+      setTocado(true);
+      return alFaltarSesion();
+    }
     setRespuesta(resultado);
     if (resultado.ok) {
       // Aquí y no solo en el efecto: si se cerró el detalle mientras se enviaba, el efecto ya no corre.
@@ -89,11 +114,13 @@ export function ReportarAviso({
       {abierto && faltaCuenta === "si" ? (
         // Antes de que escriba: sin cuenta la denuncia no se puede enviar (V2-152).
         <Tarjeta como="div" className="space-y-3">
-          <p ref={pideCuenta} tabIndex={-1} className="text-base leading-relaxed text-texto outline-none">
-            Para denunciar, entra con tu cuenta. Al volver se abre este mismo aviso. Tu nombre y tu correo no se publican.
-          </p>
+          <MotivoParaEntrar enfocar={tocado}>
+            {sesionCerrada
+              ? "Tu sesión se cerró. Para denunciar, entra otra vez con tu cuenta. Al volver se abre este mismo aviso y eliges el motivo."
+              : "Para denunciar, entra con tu cuenta. Al volver se abre este mismo aviso. Tu nombre y tu correo no se publican."}
+          </MotivoParaEntrar>
           <EntrarParaSeguir idReporte={idReporte} />
-          <Boton onClick={() => setAbierto(false)} variante="secundario" className="w-full">
+          <Boton onClick={cancelar} variante="secundario" className="w-full">
             Cancelar
           </Boton>
         </Tarjeta>
@@ -125,7 +152,7 @@ export function ReportarAviso({
           />
           <FilaBotones>
             <Boton
-              onClick={() => setAbierto(false)}
+              onClick={cancelar}
               disabled={enviando}
               variante="secundario"
             >
@@ -143,9 +170,10 @@ export function ReportarAviso({
         </Tarjeta>
       ) : respuesta?.ok ? null : (
         <Boton
+          ref={denuncia}
           onClick={() => {
             setAbierto(true);
-            tocado.current = true;
+            setTocado(true);
           }}
           disabled={faltaCuenta === "mirando"}
           variante="secundario"

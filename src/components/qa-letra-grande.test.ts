@@ -55,12 +55,13 @@ describe("QA del Mapa nuevo, la ficha y los estilos (VS-37)", () => {
     const f = leer("./reportes/ReportarAviso.tsx");
     // El margen es el alto medido de la cabecera: uno fijo en rem crecía con la letra y cortaba el mensaje (V2-138).
     expect(f).toMatch(
-      /scrollMarginTop = `\$\{\(cabecera\.current\?\.offsetHeight \?\? 0\) \+ 8\}px`;\s*caja\.scrollIntoView\(\{ block: "nearest" \}\);/,
+      /scrollMarginTop = `\$\{\(cabecera\?\.offsetHeight \?\? 0\) \+ 8\}px`;\s*caja\.scrollIntoView\(\{ block: "nearest" \}\);/,
     );
+    expect(f).toMatch(/caja\.focus\(\{ preventScroll: true \}\);\s*aLaVista\(caja, cabecera\.current\);/);
     expect(f).not.toContain("scroll-mt-");
     const ficha = leer("./reportes/HojaDetalle.tsx");
     expect(ficha).toContain('<div ref={cabecera} className="sticky top-0');
-    expect(ficha).toContain("idReporte={reporte.id} cabecera={cabecera} />");
+    expect(ficha).toMatch(/idReporte=\{reporte\.id\}\s*cabecera=\{cabecera\}/);
     // La región ya existe antes de tener texto; el error es una alerta que aparece.
     expect(f).toMatch(/<div role="status">\s*\{respuesta\?\.ok \?/);
     expect(f).toMatch(/respuesta && !respuesta\.ok \? \(\s*<div role="alert">/);
