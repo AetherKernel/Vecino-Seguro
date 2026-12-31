@@ -49,6 +49,9 @@ export function MiZona() {
   /** Cuántas veces se reintentó: al fallar otra vez, el mensaje se vuelve a leer en voz alta. */
   const [reintentos, setReintentos] = useState(0);
   const titulo = useRef<HTMLHeadingElement>(null);
+  const botonCambiar = useRef<HTMLButtonElement>(null);
+  /** A dónde va el foco al cambiar la tarjeta: lo que se tocó desaparece (V2-164). */
+  const focoPendiente = useRef<"titulo" | "titulo_quieto" | "cambiar" | null>(null);
   const esperaRespuesta = useRef(false);
   const reintentar = async () => {
     if (reintentando) return;
@@ -74,9 +77,19 @@ export function MiZona() {
     const respuesta = quiereGps ? respuestaDelGps(estado, zonaDelGps, sinLecturaDesde) : null;
     if (!respuesta) return;
     setQuiereGps(false);
+    // El botón se apaga mientras se busca y el foco queda suelto: se recoge, salvo que la persona ya esté en otra
+    // parte. La pantalla solo se mueve si la tarjeta sigue a la vista.
+    const tarjeta = titulo.current?.closest(".tarjeta");
+    const activo = document.activeElement;
+    const libre = activo === document.body || (tarjeta?.contains(activo) ?? false);
     if ("sinDistrito" in respuesta) {
       setSinDistrito(respuesta.sinDistrito);
+      if (libre) titulo.current?.focus({ preventScroll: true });
       return;
+    }
+    if (libre) {
+      const caja = tarjeta?.getBoundingClientRect();
+      focoPendiente.current = caja && caja.bottom > 0 && caja.top < window.innerHeight ? "titulo" : "titulo_quieto";
     }
     guardarZonaElegida(respuesta.distrito);
     setDistrito(respuesta.distrito);
@@ -90,14 +103,14 @@ export function MiZona() {
     setSinDistrito(null);
   };
 
-  /** Al confirmar la propuesta o pedir otro distrito el botón desaparece: el foco pasa al título de lo que sigue. */
-  const enfocarTitulo = useRef(false);
   useEffect(() => {
-    if (!enfocarTitulo.current) return;
-    enfocarTitulo.current = false;
-    titulo.current?.focus({ preventScroll: true });
-    // Con letra grande el título de la lista puede quedar sobre el borde de arriba.
-    titulo.current?.scrollIntoView({ block: "nearest" });
+    const destino = focoPendiente.current;
+    if (!destino) return;
+    focoPendiente.current = null;
+    const elemento = destino === "cambiar" ? botonCambiar.current : titulo.current;
+    elemento?.focus({ preventScroll: true });
+    // Con letra grande puede quedar fuera de la pantalla.
+    if (destino !== "titulo_quieto") elemento?.scrollIntoView({ block: "nearest" });
   }, [distrito, cambiando]);
   const propuesta = quiereGps ? null : distritoPropuesto(zonaDelGps, sinLecturaDesde);
 
@@ -117,12 +130,12 @@ export function MiZona() {
         distrito={propuesta}
         margen={fraseDeMargen(precisionM)}
         onConfirmar={() => {
-          enfocarTitulo.current = true;
+          focoPendiente.current = "titulo";
           guardarZonaElegida(propuesta);
           setDistrito(propuesta);
         }}
         onElegirOtro={() => {
-          enfocarTitulo.current = true;
+          focoPendiente.current = "titulo";
           setCambiando(true);
         }}
       />
@@ -147,6 +160,7 @@ export function MiZona() {
           onChange={(e) => {
             const valor = e.target.value;
             if (!valor) return;
+            focoPendiente.current = "titulo";
             dejarElGps();
             setMargenDelDistrito(null);
             guardarZonaElegida(valor);
@@ -194,6 +208,7 @@ export function MiZona() {
           <button
             type="button"
             onClick={() => {
+              focoPendiente.current = "cambiar";
               dejarElGps();
               setCambiando(false);
             }}
@@ -213,7 +228,7 @@ export function MiZona() {
       {/* Con letra grande, «Cambiar zona» baja de renglón en vez de partir el nombre del distrito (V2-093). */}
       <div className="flex flex-wrap items-start justify-between gap-x-3">
         <div className="min-w-[min(100%,10rem)] flex-1">
-          <h3 ref={titulo} tabIndex={-1} className="text-base font-semibold text-texto outline-none">
+          <h3 ref={titulo} tabIndex={-1} className="scroll-mt-4 text-base font-semibold text-texto outline-none">
             Tu zona: {distrito}
           </h3>
           <p className="text-xs text-tenue">
@@ -222,8 +237,12 @@ export function MiZona() {
           </p>
         </div>
         <button
+          ref={botonCambiar}
           type="button"
-          onClick={() => setCambiando(true)}
+          onClick={() => {
+            focoPendiente.current = "titulo";
+            setCambiando(true);
+          }}
           className="toque shrink-0 px-1 text-xs font-medium text-suave underline"
         >
           Cambiar zona
