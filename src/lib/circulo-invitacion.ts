@@ -1,6 +1,6 @@
 import {
-  FRESCURA_UBICACION_MS,
   RADIO_AVISO_POR_DEFECTO_M,
+  estadoDeContacto,
   esVinculoAnterior,
   puedeTenerUbicacion,
   type ContactoCirculo,
@@ -23,12 +23,8 @@ export function accionDeCodigo(contacto: ContactoCirculo, ahora: number): Accion
     const vigente = ahora < (contacto.invitacionExpiraEn ?? 0);
     return vigente && contacto.vinculoId && contacto.clave ? "ver" : "otro";
   }
-  // Se acabó el tiempo que eligió y su último punto ya no está en el mapa.
-  return contacto.comparteHasta != null &&
-    ahora >= contacto.comparteHasta &&
-    ahora - contacto.actualizadoEn > FRESCURA_UBICACION_MS
-    ? "otro"
-    : null;
+  // Se acabó el tiempo que eligió: su último punto ya no está en el mapa.
+  return estadoDeContacto(contacto, ahora) === "plazo_terminado" ? "otro" : null;
 }
 
 /** La misma invitación que se generó, para volver a enseñarla sin crear otra. */
