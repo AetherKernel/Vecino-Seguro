@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import Link from "next/link";
+import { FalloDeGoogle } from "@/components/acceso/FalloDeGoogle";
 import { useEntrarConGoogle } from "@/components/acceso/useEntrarConGoogle";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
@@ -21,7 +22,7 @@ import { Icono } from "@/components/ui/Icono";
 export function AccesoRapido() {
   const { cuenta } = useApp();
   const googleDisponible = useGoogleDisponible();
-  const { abriendo, entrar } = useEntrarConGoogle();
+  const { abriendo, entrar, fallo, aviso, boton } = useEntrarConGoogle();
 
   if (cuenta) {
     return (
@@ -49,14 +50,19 @@ export function AccesoRapido() {
   if (!googleDisponible) return null;
 
   return (
-    <button
-      type="button"
-      disabled={abriendo}
-      onClick={() => entrar("/cuenta")}
-      className="toque flex max-w-full items-center gap-1.5 rounded-full border border-borde bg-superficie px-3 text-xs font-medium text-texto disabled:opacity-60"
-    >
-      <Icono nombre="cuenta" className="h-4 w-4 text-suave" />
-      {abriendo ? "Abriendo…" : "Entrar"}
-    </button>
+    <>
+      <button
+        ref={boton}
+        type="button"
+        disabled={abriendo}
+        onClick={() => entrar("/cuenta")}
+        className="toque flex max-w-full items-center gap-1.5 rounded-full border border-borde bg-superficie px-3 text-xs font-medium text-texto disabled:opacity-60"
+      >
+        <Icono nombre="cuenta" className="h-4 w-4 text-suave" />
+        {abriendo ? "Abriendo…" : "Entrar"}
+      </button>
+      {/* En una fila propia: la cabecera de Inicio reparte sus partes en filas. */}
+      <FalloDeGoogle fallo={fallo} ref={aviso} className="mt-1 basis-full" />
+    </>
   );
 }

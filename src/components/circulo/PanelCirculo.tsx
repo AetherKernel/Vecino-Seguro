@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from "react";
+import { FalloDeGoogle } from "@/components/acceso/FalloDeGoogle";
 import { useEntrarConGoogle } from "@/components/acceso/useEntrarConGoogle";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
@@ -490,7 +491,7 @@ function FormularioContacto() {
  */
 function AccesoRequerido() {
   const googleDisponible = useGoogleDisponible();
-  const { abriendo, entrar } = useEntrarConGoogle();
+  const { abriendo, entrar, fallo, aviso, boton } = useEntrarConGoogle();
 
   return (
     <div className="px-4">
@@ -508,14 +509,18 @@ function AccesoRequerido() {
         </p>
 
         {googleDisponible ? (
-          <button
-            type="button"
-            disabled={abriendo}
-            onClick={() => entrar("/circulo")}
-            className="toque mt-5 flex w-full items-center justify-center rounded-xl bg-white text-sm font-semibold text-[#1f1f1f] transition motion-safe:active:scale-[0.99] disabled:opacity-60"
-          >
-            {abriendo ? "Abriendo Google…" : "Continuar con Google"}
-          </button>
+          <>
+            <FalloDeGoogle fallo={fallo} ref={aviso} className="mt-5" />
+            <button
+              ref={boton}
+              type="button"
+              disabled={abriendo}
+              onClick={() => entrar("/circulo")}
+              className="toque mt-5 flex w-full items-center justify-center rounded-xl bg-white text-sm font-semibold text-[#1f1f1f] transition motion-safe:active:scale-[0.99] disabled:opacity-60"
+            >
+              {abriendo ? "Abriendo Google…" : "Continuar con Google"}
+            </button>
+          </>
         ) : (
           <p className="mt-5 rounded-xl border border-borde bg-superficie-alta p-3 text-base leading-relaxed text-tenue">
             Por ahora entrar con Google no está disponible, así que el Círculo no se puede activar
