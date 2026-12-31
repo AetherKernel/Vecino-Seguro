@@ -6,7 +6,7 @@ import { Drawer } from "@base-ui/react/drawer";
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { EstadoDelAviso } from "@/components/emergencia/EstadoDelAviso";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
-import { EntrarParaSeguir, useFaltaCuenta } from "@/components/acceso/EntrarParaSeguir";
+import { EntrarParaSeguir, MotivoParaEntrar, useFaltaCuenta } from "@/components/acceso/EntrarParaSeguir";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { CodigoCopiable } from "@/components/reportes/CodigoCopiable";
 import { CompartirAviso } from "@/components/reportes/CompartirAviso";
@@ -193,7 +193,9 @@ export function Contenido({
   enPanel?: boolean;
 }) {
   const { reportes, corroborar, borrarReporte } = useApp();
-  const faltaCuenta = useFaltaCuenta();
+  /** Lo que se intentaba cuando el servidor dijo que ya no hay sesión. */
+  const [sinSesion, setSinSesion] = useState<"confirmar" | "denunciar" | "borrar" | null>(null);
+  const faltaCuenta = useFaltaCuenta(sinSesion !== null);
   // Quien abre la hoja pasa una copia; la version viva refleja lo que cambia aqui mismo
   // (una confirmación nueva).
   const vivo = reportes.find((r) => r.id === reporteInicial.id);
@@ -221,6 +223,7 @@ export function Contenido({
     // Solo se guarda el rechazo: si sale bien, el reporte cambia y la rama de
     // "ya confirmaste" toma el relevo sola.
     setRechazoCorroboracion(veredicto.ok ? null : veredicto.mensaje);
+    if (veredicto.sinSesion) setSinSesion("confirmar");
   };
 
   const manejarBorrar = async () => {
@@ -228,8 +231,9 @@ export function Contenido({
     setErrorBorrado(null);
     const resultado = await borrarReporte(reporte.id);
     setBorrando(false);
-    if (resultado.ok) onCerrar();
-    else setErrorBorrado(resultado.mensaje);
+    if (resultado.ok) return onCerrar();
+    setErrorBorrado(resultado.mensaje);
+    if (resultado.sinSesion) setSinSesion("borrar");
   };
 
   // Con letra grande (V2-113 echado, V2-127 de pie) la cabecera, que es fija, lleva solo la categoría
@@ -380,16 +384,19 @@ export function Contenido({
             </Aviso>
           ) : faltaCuenta === "si" ? (
             // Antes de pedir la ubicación: sin cuenta no serviría de nada darla (V2-152).
-            <>
-              <p className="mb-3 text-base leading-relaxed text-texto">
-                ¿Tú también lo viste? Para confirmarlo, entra con tu cuenta. Al volver se abre este mismo aviso.
-              </p>
+            <div className="space-y-3">
+              <MotivoParaEntrar enfocar={sinSesion === "confirmar"}>
+                {sinSesion === null
+                  ? "¿Tú también lo viste? Para confirmarlo, entra con tu cuenta."
+                  : "Tu sesión se cerró. Para confirmar este aviso, entra otra vez con tu cuenta."}{" "}
+                Al volver se abre este mismo aviso.
+              </MotivoParaEntrar>
               <EntrarParaSeguir idReporte={reporte.id} />
-              <p className="mt-2 text-base leading-relaxed text-tenue">
+              <p className="-mt-1 text-base leading-relaxed text-tenue">
                 Tu nombre y tu correo no se publican. Solo puede confirmar quien esté a menos de{" "}
                 {LIMITES_ANTISYBIL.radioCorroboracionM} m del hecho.
               </p>
-            </>
+            </div>
           ) : (
             <>
               <Boton
@@ -464,7 +471,18 @@ export function Contenido({
         {esMio ? (
           <section>
             <TituloSeccion nivel={3}>Tu aviso</TituloSeccion>
-            {confirmando ? (
+            {confirmando && faltaCuenta === "si" ? (
+              <div className="space-y-3">
+                <MotivoParaEntrar enfocar={sinSesion === "borrar"}>
+                  Tu sesión se cerró y el aviso no se borró. Para borrarlo, entra otra vez con tu cuenta. Al volver se
+                  abre este mismo aviso.
+                </MotivoParaEntrar>
+                <EntrarParaSeguir idReporte={reporte.id} />
+                <Boton onClick={() => setConfirmando(false)} variante="secundario" className="w-full">
+                  Cancelar
+                </Boton>
+              </div>
+            ) : confirmando ? (
               <div className="space-y-3">
                 <Aviso tono="alerta" icono="alerta">
                   Vas a borrar este aviso. Desaparece de verdad y no se puede deshacer.
@@ -504,7 +522,14 @@ export function Contenido({
             )}
           </section>
         ) : (
-          <ReportarAviso key={reporte.id} idReporte={reporte.id} cabecera={cabecera} />
+          <ReportarAviso
+            key={reporte.id}
+            idReporte={reporte.id}
+            cabecera={cabecera}
+            faltaCuenta={faltaCuenta}
+            sesionCerrada={sinSesion !== null}
+            alFaltarSesion={() => setSinSesion("denunciar")}
+          />
         )}
       </div>
     </>

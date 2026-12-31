@@ -36,6 +36,6 @@ describe("la pestaña elegida se desliza (ADR-143)", () => {
   it("la barra no se rehace al pasar entre una pantalla libre y una con cuenta: si no, no podría deslizarse", () => {
     const puerta = readFileSync("src/components/acceso/PuertaAcceso.tsx", "utf8");
     expect(puerta).toMatch(/\{error \? \([\s\S]*?\) : null\}\s*\{children\}/);
-    expect(puerta).toContain("return <>{null}{children}</>;");
+    expect(puerta).toContain("return <ErrorDeAcceso value={null}>{null}{children}</ErrorDeAcceso>;");
   });
 });

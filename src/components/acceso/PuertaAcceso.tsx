@@ -1,8 +1,9 @@
 "use client";
 
 import { signIn, useSession } from "next-auth/react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { ErrorDeAcceso } from "./EntrarParaSeguir";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
@@ -11,6 +12,7 @@ import { SimboloMarca } from "@/components/ui/SimboloMarca";
 import { LogoGoogle } from "@/components/ui/LogoGoogle";
 import { rutaRequiereSesion } from "@/lib/acceso";
 import { AVISO_COMPLEMENTA } from "@/lib/emergencias";
+import { vueltaTrasFallo } from "@/lib/mapa/salida-a-google";
 
 /**
  * Puerta de acceso — aviso con boton, no porton ni redireccion muda (ADR-048).
@@ -89,19 +91,26 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
   const { status } = useSession();
   const googleDisponible = useGoogleDisponible();
   const pathname = usePathname();
+  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [abriendo, setAbriendo] = useState(false);
 
   useEffect(() => {
     const codigo = new URLSearchParams(window.location.search).get("error");
+    // Quien salió a Google desde un aviso vuelve a él, y el motivo sale igual (ADR-168).
+    const alAviso = vueltaTrasFallo(() => window.sessionStorage, codigo !== null, Date.now());
     if (!codigo) return;
 
     setError(mensajeDeError(codigo));
+    if (alAviso) {
+      router.replace(alAviso);
+      return;
+    }
     // Se limpia la URL para que el aviso no reaparezca al recargar ni viaje si se comparte.
     const url = new URL(window.location.href);
     url.searchParams.delete("error");
     window.history.replaceState({}, "", url.toString());
-  }, []);
+  }, [router]);
 
   const protegida = rutaRequiereSesion(pathname);
   const pideCuenta = protegida && googleDisponible && status === "unauthenticated";
@@ -125,7 +134,7 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
   // El login fallido vuelve aqui (auth.ts: pages.error = "/"), asi que el aviso vive aqui.
   if (!protegida) {
     return (
-      <>
+      <ErrorDeAcceso value={error}>
         {error ? (
           <div className="mx-auto max-w-lg px-4 pt-3">
             <div
@@ -138,7 +147,7 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
           </div>
         ) : null}
         {children}
-      </>
+      </ErrorDeAcceso>
     );
   }
 
@@ -147,7 +156,7 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
   // Sesion iniciada, o despliegue sin login configurado: pasa.
   // El primer `null` deja a `children` en el mismo lugar que arriba: si no, React rehace la app y la barra
   // en cada paso entre una pantalla libre y una con cuenta, y la pestaña elegida no podría deslizarse.
-  if (status === "authenticated" || !googleDisponible) return <>{null}{children}</>;
+  if (status === "authenticated" || !googleDisponible) return <ErrorDeAcceso value={null}>{null}{children}</ErrorDeAcceso>;
 
   // Navegacion intencional a una ruta protegida sin sesion: aviso claro con el boton de
   // entrar y una salida visible. Ni porton sorpresa (ADR-045) ni rebote mudo (ADR-048).

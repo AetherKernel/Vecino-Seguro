@@ -4198,7 +4198,8 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 - A quien no tiene cuenta ya no se le pide la ubicación para confirmar.
 - Si es su primera vez, al volver acepta los Términos y después ve el aviso.
-- Si cancela en Google, vuelve a Inicio con el motivo, como en el resto de la app: no al aviso.
+- Si cancela en Google, vuelve al mismo aviso. Para eso se guardan el id y la hora en la pestaña: sirven una vez y caducan a los 10 minutos.
+- Si la sesión caducó con la app abierta, la ficha ofrece entrar cuando el servidor lo dice; hasta entonces no se sabe, y la ubicación ya se pidió.
 
 **Costo de revertir.** Bajo: es un componente de la app; no cambia la API ni los datos.
 
