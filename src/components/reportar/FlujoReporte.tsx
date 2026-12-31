@@ -417,6 +417,8 @@ export function FlujoReporte() {
             onClick={() => {
               const queda = textoAlElegirCategoria(categoria, c.id, descripcion);
               anotar({ categoria: c.id, ...(queda === descripcion ? {} : { descripcion: queda }) });
+              // Se pregunta de nuevo: el primer toque en una opción solo la marca (V2-160).
+              setYaPregunto(false);
               setPaso("detalle");
             }}
             className="tarjeta flex w-full flex-wrap items-start gap-3.5 p-4 text-left transition motion-safe:active:scale-[0.99]"

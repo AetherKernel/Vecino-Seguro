@@ -15,9 +15,13 @@ describe("que un aviso diga qué pasó (ADR-172)", () => {
       /const publicar = \(\) => \{\s*if \(yaPregunto \|\| descripcion\.trim\(\) !== ""\) void enviar\(\);\s*else setYaPregunto\(true\);/,
     );
     expect(flujo).toContain('"Publicar así"');
-    // Solo un aviso nuevo vuelve a preguntar.
-    expect(flujo.match(/setYaPregunto\(false\)/g)).toHaveLength(1);
+    // Solo un aviso nuevo o elegir categoría vuelven a preguntar.
+    expect(flujo.match(/setYaPregunto\(false\)/g)).toHaveLength(2);
     expect(flujo).toMatch(/const reiniciar = \(\) => \{[^}]*setYaPregunto\(false\)/);
+  });
+
+  it("al elegir categoría la pregunta empieza de nuevo: el primer toque en una opción solo la marca (V2-160)", () => {
+    expect(flujo).toMatch(/textoAlElegirCategoria\(categoria[\s\S]{0,320}setYaPregunto\(false\);\s*setPaso\("detalle"\);/);
   });
 
   it("ninguna pantalla promete una cantidad de toques: cambia con la pregunta, la cuenta y los permisos", () => {

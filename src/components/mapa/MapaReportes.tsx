@@ -26,6 +26,8 @@ import { useSinConexion } from "@/components/ui/useSinConexion";
 import { CATEGORIAS, nombreCorto, obtenerCategoria } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import { conUbicacionVigente, estadoDeContacto, reporteMasCercano } from "@/lib/circulo";
+import { horaDelServidor } from "@/lib/hora-servidor";
+import { fraseDeMargen } from "@/lib/margen-ubicacion";
 import { conexionLenta } from "@/lib/mapa/conexion";
 import {
   encuadreDeTodos,
@@ -417,7 +419,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   /** El familiar de «Ver en el mapa», con su ubicación de ahora; si ya no vale, el Mapa abre como siempre. */
   const pedidoAlEntrar = familiarPedido();
   const familiar = useRef(
-    contactos.find((c) => c.id === pedidoAlEntrar && conUbicacionVigente(c, Date.now())) ?? null,
+    contactos.find((c) => c.id === pedidoAlEntrar && conUbicacionVigente(c, horaDelServidor())) ?? null,
   );
   /** El encuadre con el que se abrió para verlo: mientras siga puesto, nada flota encima de su punto. */
   const vistaDeFamiliar = useRef<Encuadre | null>(null);
@@ -512,9 +514,9 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
 
   // Contactos que estan compartiendo ubicacion, con su radio de aviso.
   const contactosEnMapa = useMemo<ContactoEnMapa[]>(() => {
-    const ahora = Date.now();
+    const ahora = horaDelServidor();
     return contactos.flatMap((contacto) => {
-      if (estadoDeContacto(contacto, ahora) !== "en_linea" || !contacto.coordenada) return [];
+      if (ahora === null || estadoDeContacto(contacto, ahora) !== "en_linea" || !contacto.coordenada) return [];
       const cercano = reporteMasCercano(contacto, reportes, ahora);
       return [
         {
@@ -523,6 +525,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           coordenada: contacto.coordenada,
           enRiesgo: cercano !== null && cercano.distanciaM <= contacto.radioAvisoM,
           radioAvisoM: contacto.radioAvisoM,
+          margenM: fraseDeMargen(contacto.precisionM) === null ? null : (contacto.precisionM ?? null),
         },
       ];
     });
@@ -758,6 +761,14 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             }}
           />
         ) : null}
+        {/* Lo mismo que dice su ficha (V2-161). Corto: con letra grande, más renglones sacarían al familiar de la vista. */}
+        {contactosEnMapa.map((c) =>
+          c.margenM === null ? null : (
+            <p key={c.id} className="px-4 pb-3 text-base leading-relaxed text-ambar">
+              La ubicación de {c.nombre} {fraseDeMargen(c.margenM)}.
+            </p>
+          ),
+        )}
         {/* El mapa se dibuja en un canvas: los avisos, completos, están en la lista (V2-014). */}
         <a
           href="#lista-avisos"

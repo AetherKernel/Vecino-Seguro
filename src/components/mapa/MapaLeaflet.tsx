@@ -29,6 +29,7 @@ import { claveDeEsquina } from "@/lib/mapa/esquina";
 import { svgDeCategoria } from "@/lib/mapa/marcas";
 import { LADO_ANILLO, svgDeUbicacion } from "@/lib/mapa/ubicacion";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
+import { nombreEnElMapa } from "@/lib/margen-ubicacion";
 import type { PropsMapa } from "./tipos";
 import { useEscritorio } from "./useEscritorio";
 
@@ -373,32 +374,35 @@ export default function MapaLeaflet({
         ) : null}
       </AnimatePresence>
 
-      {/* Circulo de cuidado: el radio de aviso se dibuja para que se entienda de un vistazo. */}
+      {/* Circulo de cuidado: el radio de aviso; con una ubicación aproximada, su margen y a trazos (V2-161). */}
       {(contactos ?? []).map((contacto) => (
         <Circle
           // Leaflet solo lee la clase al crear el círculo: si cambia el riesgo, es otro círculo.
-          key={`radio-${contacto.id}-${contacto.enRiesgo}`}
+          key={`radio-${contacto.id}-${contacto.enRiesgo}-${contacto.margenM !== null}`}
           // Va aquí y no en `pathOptions`, que se aplica después de crearlo y se perdía.
-          className={contacto.enRiesgo ? "radio-contacto radio-contacto-alerta" : "radio-contacto"}
+          className={
+            contacto.enRiesgo && contacto.margenM === null ? "radio-contacto radio-contacto-alerta" : "radio-contacto"
+          }
           center={[contacto.coordenada.lat, contacto.coordenada.lng]}
-          radius={contacto.radioAvisoM}
+          radius={contacto.margenM ?? contacto.radioAvisoM}
           pathOptions={{
-            color: contacto.enRiesgo ? "#f97c7c" : "#e6eaf2",
-            weight: contacto.enRiesgo ? BORDE_RADIO.alerta : BORDE_RADIO.contacto,
-            opacity: 0.45,
+            color: contacto.enRiesgo && contacto.margenM === null ? "#f97c7c" : "#e6eaf2",
+            weight: contacto.enRiesgo && contacto.margenM === null ? BORDE_RADIO.alerta : BORDE_RADIO.contacto,
+            opacity: contacto.margenM !== null ? 0.8 : 0.45,
             fillOpacity: 0.06,
+            dashArray: contacto.margenM !== null ? "5 4" : undefined,
           }}
         />
       ))}
 
       {(contactos ?? []).map((contacto) => (
         <Marker
-          // Leaflet solo lee el título al crear el marcador: si cambia el riesgo, es otro marcador.
-          key={`${contacto.id}-${contacto.enRiesgo}`}
+          // Leaflet solo lee el título al crear el marcador: si cambia, es otro marcador.
+          key={`${contacto.id}-${nombreEnElMapa(contacto)}`}
           position={[contacto.coordenada.lat, contacto.coordenada.lng]}
           icon={iconoContacto(contacto.nombre, contacto.enRiesgo)}
           // Leaflet no usa `alt` en un marcador div: el nombre accesible es el title (V1-042).
-          title={`${contacto.nombre}, comparte su ubicación${contacto.enRiesgo ? ", con un aviso cerca" : ""}`}
+          title={nombreEnElMapa(contacto)}
           // Quien tiene un aviso cerca queda por encima de los demás contactos.
           zIndexOffset={contacto.enRiesgo ? 750 : 500}
         >

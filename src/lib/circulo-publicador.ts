@@ -21,6 +21,11 @@ export interface PuntoAEnviar {
 }
 
 interface Dependencias {
+  /** La hora del servidor, o null si no se sabe: con ella se mide el plazo (ADR-173). */
+  hora: () => number | null;
+  pedirHora: () => Promise<number | null>;
+  /** La última cuenta de esa hora, aunque haya dudas; solo para ordenar los envíos. */
+  horaAproximada: () => number | null;
   ubicacion: () => UbicacionDelTelefono & { comprobar: () => void };
   /** ¿La app está en pantalla? */
   visible: () => boolean;
@@ -32,7 +37,7 @@ interface Dependencias {
   enviar: (
     permiso: OtorgamientoCirculo,
     punto: PuntoAEnviar,
-    ahora: number,
+    hora: number,
   ) => Promise<ResultadoCanal>;
   anotar: (vinculoId: string, envio: EnvioAlCirculo) => void;
   /** El canal ya no admite este permiso: no se le vuelve a enviar. */
@@ -58,6 +63,15 @@ export function crearPublicador(d: Dependencias) {
   const publicar = async (destinatarios: readonly OtorgamientoCirculo[]): Promise<void> => {
     const deQuien = d.dueno();
     if (deQuien === null) return;
+    const hora = d.hora() ?? (await d.pedirHora());
+    if (d.dueno() !== deQuien) return;
+    if (hora === null) {
+      // Sin saber si el plazo sigue no sale nada, y quien comparte lo ve como cualquier falta de conexión.
+      for (const o of destinatarios) {
+        d.anotar(o.vinculoId, { resultado: "fallo", en: Math.max(o.otorgadoEn, d.horaAproximada() ?? 0) });
+      }
+      return;
+    }
     const ahora = Date.now();
     const { coordenada, precisionM, actualizadoEn, sinLecturaDesde, comprobar } = d.ubicacion();
     const visible = d.visible();
@@ -89,18 +103,18 @@ export function crearPublicador(d: Dependencias) {
       aQuienes
         .filter(
           (o) =>
-            vigenciaDe(o, ahora) === "activo" &&
+            vigenciaDe(o, hora) === "activo" &&
             o.inservible === undefined &&
             !d.cortadoEnOtraPestana(deQuien, o.vinculoId),
         )
         .map(async (o) => {
-          const resultado = await d.enviar(o, { coordenada, precisionM }, ahora);
+          const resultado = await d.enviar(o, { coordenada, precisionM }, hora);
           // Entró otra cuenta: este permiso no es suyo, y que no esté en su lista no es un corte.
           if (d.dueno() !== deQuien) return;
           // Nada llegó ni va a llegar con este permiso: tampoco hay qué cortar.
           if (esMotivoInutil(resultado)) return d.inservible(o, resultado);
           // Cada uno se anota al terminar: uno colgado no esconde lo que pasó con los demás.
-          d.anotar(o.vinculoId, { resultado, en: ahora });
+          d.anotar(o.vinculoId, { resultado, en: hora });
           // Si se cortó mientras este envío iba en camino, pudo llegar después del corte: se repite.
           const sigueVigente =
             !d.cortadoEnOtraPestana(deQuien, o.vinculoId) &&
