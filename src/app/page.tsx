@@ -23,9 +23,11 @@ import { AVISO_COMPLEMENTA } from "@/lib/emergencias";
  * Inicio: qué puedo hacer hoy y hacerlo sin que me pidan nada.
  *
  * Solo promete lo que existe: llamar al 105, 116 o 106, hospitales cerca, los sismos del
- * IGP, el Círculo (con la app abierta) y reportar guardando el aviso en el teléfono. No
- * promete avisar a la policía, alertas con la app cerrada ni que los vecinos vean tu aviso
- * (eso depende de la red compartida, que todavía no está activa).
+ * IGP, el Círculo (con la app abierta) y reportar. No promete avisar a la policía ni
+ * alertas con la app cerrada; que los vecinos vean tu aviso solo se dice con la red
+ * compartida activa (`CONFIG.modoRegistro`).
+ *
+ * Orden en el celular (ADR-169): reportar, los tres números, tu zona y después el resto.
  */
 
 const COMO_FUNCIONA = [
@@ -56,7 +58,7 @@ export default function PaginaInicio() {
     <div className="space-y-[20px] pb-2 lg:relative lg:left-1/2 lg:w-[min(60rem,calc(100vw_-_17rem))] lg:-translate-x-1/2">
       <PrecargaMapa />
       {/* Arriba de los números el aire va en px: con letra grande crece el texto, no los huecos (V2-150). */}
-      <header className="relleno-lados pt-[12px]">
+      <header className="relleno-lados pt-[8px]">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 lateral:justify-end">
           {/* Con `lateral` la marca ya está en la barra lateral. */}
           <div className="flex items-center gap-3.5 lateral:hidden">
@@ -72,8 +74,12 @@ export default function PaginaInicio() {
         <AvisosDeAntesEnInicio />
       </section>
 
-      <div className="space-y-[20px] lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-6 lg:space-y-0">
-        <div className="space-y-[16px]">
+      {/*
+        En ancho van dos columnas con `float`: cada bloque queda bajo el anterior de su lado, sin huecos,
+        y el orden del código sigue siendo el del celular.
+      */}
+      <div className="space-y-[20px] lg:flow-root lg:space-y-0">
+        <div className="space-y-[12px] lg:float-left lg:w-[calc(50%-0.75rem)]">
           <section className="relleno-lados">
             <h1 className="text-3xl font-semibold leading-tight tracking-tight text-texto">
               Tu cuadra, más atenta. Sin dar tu nombre.
@@ -82,11 +88,11 @@ export default function PaginaInicio() {
               La alarma del IGP (ADR-042) llega después que la pantalla: ocupa el lugar de la
               presentación, que ya tiene su alto reservado, y así no mueve «Reportar» (ADR-141).
             */}
-            <div className="group/alarma mt-[12px] mb-[20px] grid *:col-start-1 *:row-start-1">
+            <div className="group/alarma mt-[8px] mb-[8px] grid *:col-start-1 *:row-start-1">
               <p className="text-base leading-relaxed text-suave group-has-[[data-alarma]]/alarma:invisible">
-                {CONFIG.haySismos
-                  ? "Mira los sismos del IGP, encuentra hospitales cerca y cuida a tu familia."
-                  : "Encuentra hospitales cerca y cuida a tu familia."}
+                {CONFIG.modoRegistro === "api"
+                  ? "Mira qué pasó cerca de tu casa y avisa a tus vecinos."
+                  : "Anota lo que pasa cerca de tu casa. Por ahora tus avisos quedan solo en este teléfono."}
               </p>
               {CONFIG.haySismos ? (
                 <>
@@ -100,10 +106,6 @@ export default function PaginaInicio() {
               <Icono nombre="reportar" className="h-5 w-5" />
               Reportar un aviso
             </BotonEnlace>
-            <p className="mt-[8px] text-center text-base text-tenue">
-              Tres toques. Tu nombre no se muestra.
-            </p>
-
           </section>
 
           {/*
@@ -114,8 +116,12 @@ export default function PaginaInicio() {
             <TituloSeccion>Si necesitas ayuda ahora, llama</TituloSeccion>
             <LlamarEmergencia />
           </section>
+        </div>
 
-          <div className="grid grid-cols-2 gap-2 relleno-lados">
+        <section className="space-y-2 relleno-lados lg:float-right lg:w-[calc(50%-0.75rem)]">
+          <TituloSeccion>Tu zona</TituloSeccion>
+          <MiZona />
+          <div className="grid grid-cols-2 gap-2">
             <Link
               href="/mapa"
               className="toque flex flex-col items-center justify-center gap-1 rounded-xl border border-borde bg-superficie px-2 py-3 text-center transition motion-safe:active:scale-[0.98]"
@@ -140,25 +146,20 @@ export default function PaginaInicio() {
               <span className="text-xs text-tenue">Vean dónde está cada quien</span>
             </Link>
           </div>
+          <UltimoSismo />
+          <AlertasDeAndroid />
+        </section>
 
-          <section className="space-y-2 relleno-lados">
-            <p className="text-base font-semibold leading-relaxed text-texto">{AVISO_COMPLEMENTA}</p>
-            <p className="text-base leading-relaxed text-suave">
-              Esta app todavía no avisa a la policía ni al serenazgo por ti. Si es urgente, llama
-              al 105, 116 o 106.
-            </p>
-            <HospitalesCercanos />
-          </section>
-        </div>
+        <section className="space-y-2 relleno-lados lg:float-left lg:clear-left lg:mt-6 lg:w-[calc(50%-0.75rem)]">
+          <p className="text-base font-semibold leading-relaxed text-texto">{AVISO_COMPLEMENTA}</p>
+          <p className="text-base leading-relaxed text-suave">
+            Esta app todavía no avisa a la policía ni al serenazgo por ti. Si es urgente, llama
+            al 105, 116 o 106.
+          </p>
+          <HospitalesCercanos />
+        </section>
 
-        <div className="space-y-6">
-          <section className="space-y-2 relleno-lados">
-            <TituloSeccion>Tu zona</TituloSeccion>
-            <MiZona />
-            <UltimoSismo />
-            <AlertasDeAndroid />
-          </section>
-
+        <div className="space-y-6 lg:float-right lg:clear-right lg:mt-6 lg:w-[calc(50%-0.75rem)]">
           <section className="relleno-lados">
             <Tarjeta como="div">
               <h2 className="text-base font-semibold text-texto">Cuida a tu familia</h2>

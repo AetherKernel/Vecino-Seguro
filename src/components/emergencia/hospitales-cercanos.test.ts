@@ -1,8 +1,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { HOSPITALES, hospitalesCercanos } from "@/lib/hospitales";
-import { ListaCercanos } from "./HospitalesCercanos";
+import { HospitalesCercanos, ListaCercanos } from "./HospitalesCercanos";
+
+vi.mock("@/components/proveedores/UbicacionProvider", () => ({
+  useUbicacion: () => ({ coordenada: null, precisionM: null, sinLecturaDesde: null, estado: "inactiva", solicitar: () => {} }),
+}));
+vi.mock("@/components/ubicacion/usePasosDeUbicacion", () => ({ usePasosDeUbicacion: () => "" }));
 
 const html = renderToStaticMarkup(
   createElement(ListaCercanos, {
@@ -82,5 +87,23 @@ describe("ListaCercanos", () => {
     expect(ficha).toContain('href="tel:+5115374552"');
     expect(ficha).toContain("anexo 5503.</p>");
     expect(ficha).toContain(`aria-label="Llamar a ${conAnexo.nombre}, anexo 5503"`);
+  });
+});
+
+describe("Fuentes de la lista de hospitales (ADR-169)", () => {
+  const tarjeta = renderToStaticMarkup(createElement(HospitalesCercanos));
+  const [aLaVista = "", plegado = ""] = tarjeta.split("<details");
+
+  it("el nombre de cada fuente y su licencia se ven sin desplegar nada", () => {
+    for (const fuente of HOSPITALES.fuentes) expect(aLaVista).toContain(fuente.nombre);
+    expect(aLaVista).toContain("licencia ODC-By");
+    expect(aLaVista).toContain("licencia ODbL 1.0");
+    expect(aLaVista).toContain(HOSPITALES.aviso);
+  });
+
+  it("las fechas y el texto de cada licencia quedan en el desplegable", () => {
+    for (const fuente of HOSPITALES.fuentes) expect(plegado).toContain(fuente.fecha);
+    expect(plegado).toContain("https://opendatacommons.org/licenses/by/1-0/");
+    expect(plegado).toContain("https://opendatacommons.org/licenses/odbl/1-0/");
   });
 });

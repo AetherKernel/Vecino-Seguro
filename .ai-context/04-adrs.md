@@ -211,3 +211,6 @@ El Mapa promete solo lo que muestra: con el servidor no hay «Siempre», la tarj
 
 ## ADR-168
 Sin cuenta, la ficha del aviso ofrece entrar con Google y vuelve al mismo aviso, sin confirmar sola (propuesta).
+
+## ADR-169
+Inicio dice qué se ve cerca de casa y sube «Tu zona»; de los hospitales se ven siempre la fuente y su licencia, y el detalle se pliega (propuesta).
