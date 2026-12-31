@@ -33,7 +33,8 @@ peticiones (`MAX_EN_CURSO`), o cuando la base no da una conexión o una respuest
 
 Límites por minuto (ADR-155, `LIMITES_TASA`): leer cuenta por sesión; el tope por IP es alto y vive en la memoria de cada instancia
 (`http/cupos.ts`). Lo que publica, confirma, denuncia o borra cuenta por sesión y por IP en Postgres. Cada 2 s, o en
-el momento con `reciente=1` y sesión, el servidor pregunta a la base si algún aviso cambió y solo entonces relee la lista (ADR-164).
+el momento con `reciente=1` y sesión, el servidor pregunta a la base si algún aviso cambió y solo entonces relee los grupos de avisos que cambiaron, no la lista entera
+(`lista.ts`, ADR-164). Cada instancia hace una sola de estas lecturas a la vez.
 
 Errores: `ErrorApi`. Ninguna ruta recibe identidad real ni
 coordenadas sin truncar; la posición del Círculo es exacta, pero llega en un sobre cifrado que el servidor no puede abrir.

@@ -68,7 +68,7 @@ describe("presupuesto de conexiones", () => {
 describe("respuesta con la base llena", () => {
   it("dice que hay muchos vecinos conectados, con 503, y no «algo salio mal»", async () => {
     const m = montar();
-    m.repo.listarReportes = () => Promise.reject(llena());
+    m.repo.versionDeReportes = () => Promise.reject(llena());
     const r = await pedir(m, "GET", "/api/reportes");
     expect(r.status).toBe(503);
     expect(r.json).toEqual({
@@ -82,7 +82,7 @@ describe("respuesta con la base llena", () => {
 
   it("los demas fallos siguen siendo un error interno", async () => {
     const m = montar();
-    m.repo.listarReportes = () => Promise.reject(Object.assign(new Error("x"), { code: "42P01" }));
+    m.repo.versionDeReportes = () => Promise.reject(Object.assign(new Error("x"), { code: "42P01" }));
     expect((await pedir(m, "GET", "/api/reportes")).json).toMatchObject({ codigo: "error_interno" });
   });
 
