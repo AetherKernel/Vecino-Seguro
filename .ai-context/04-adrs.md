@@ -217,3 +217,6 @@ Inicio dice qué se ve cerca de casa y sube «Tu zona»; de los hospitales se ve
 
 ## ADR-170
 La lista de avisos trae los 500 más nuevos de cada categoría y dice desde cuándo está completa; sin los hashes del registro (propuesta).
+
+## ADR-172
+Antes de publicar un aviso sin texto se pregunta una vez qué se vio, y siempre se puede publicar así (propuesta).

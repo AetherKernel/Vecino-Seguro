@@ -4,11 +4,13 @@ import {
   agruparAvisos,
   avisosParaElTelefono,
   claveAviso,
+  conUbicacionVigente,
   estadoDeContacto,
   evaluarAvisos,
   reporteMasCercano,
   sinPuntoInventado,
   telefonoParaLlamar,
+  ubicacionValeHasta,
   validarTelefono,
   type AvisoCercania,
   type ContactoCirculo,
@@ -308,5 +310,35 @@ describe("avisos juntos por persona (ADR-148)", () => {
 
   it("sin avisos no hay tarjetas", () => {
     expect(agruparAvisos([])).toEqual([]);
+  });
+});
+
+describe("ir a donde está un familiar (VS-58)", () => {
+  const conVinculo = (over: Partial<ContactoCirculo>) => contacto({ invitacionExpiraEn: AHORA - MINUTO, ...over });
+  const vigente = (over: Partial<ContactoCirculo>, ahora = AHORA) => conUbicacionVigente(conVinculo(over), ahora);
+
+  it("solo con una ubicación de ahora", () => {
+    expect(vigente({})).toBe(true);
+    expect(vigente({ comparteHasta: null })).toBe(true);
+    expect(vigente({ coordenada: null })).toBe(false);
+    expect(vigente({ compartiendo: false })).toBe(false);
+    expect(vigente({ origen: "manual" })).toBe(false);
+    // De la versión anterior: la ficha dice que ya no recibe su ubicación.
+    expect(vigente({ invitacionExpiraEn: undefined })).toBe(false);
+    expect(vigente({ actualizadoEn: AHORA - FRESCURA_UBICACION_MS })).toBe(true);
+    expect(vigente({ actualizadoEn: AHORA - FRESCURA_UBICACION_MS - 1 })).toBe(false);
+  });
+
+  it("si el plazo que eligió terminó, no, aunque el último punto sea reciente", () => {
+    expect(vigente({ comparteHasta: AHORA + 1 })).toBe(true);
+    expect(vigente({ comparteHasta: AHORA })).toBe(false);
+  });
+
+  it("deja de valer justo a la hora que dice, para quitar el botón en ese momento", () => {
+    for (const over of [{}, { comparteHasta: AHORA + MINUTO }]) {
+      const hasta = ubicacionValeHasta(conVinculo(over));
+      expect(vigente(over, hasta - 1)).toBe(true);
+      expect(vigente(over, hasta)).toBe(false);
+    }
   });
 });

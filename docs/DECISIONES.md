@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**125 decisiones registradas · 70 esperan validacion humana**
+**126 decisiones registradas · 71 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -80,6 +80,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-165 | Un permiso del Círculo que sirve no se reemplaza con otra clave | Regla de seguridad del Círculo: confirmar que rechazar el código es lo que se quiere. |
 | ADR-167 | El Mapa promete solo lo que muestra: fechas según el servidor, el tipo en cada tarjeta y brújula solo al girar | Confirmar que con el servidor se ofrezcan tres fechas, sin «Siempre». |
 | ADR-169 | Inicio dice qué se ve cerca de casa y sube «Tu zona»; las fuentes de hospitales quedan a la vista y su detalle se pliega | Validar que se quite «Tres toques. Tu nombre no se muestra.» de Inicio, y que basta con ver el nombre de cada fuente y su licencia corta: es una lectura del texto de las licencias, no una opinión legal. |
+| ADR-172 | Antes de publicar un aviso sin texto se pregunta una vez qué se vio | Confirmar las dos opciones reescritas y que, durante la pregunta, tocar una opción publique sin otro toque. |
 
 ## Indice
 
@@ -210,6 +211,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-168](#adr-168) | Sin cuenta, la ficha del aviso ofrece entrar con Google y vuelve al mismo aviso | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-169](#adr-169) | Inicio dice qué se ve cerca de casa y sube «Tu zona»; las fuentes de hospitales quedan a la vista y su detalle se pliega | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-170](#adr-170) | La lista de avisos trae los 500 más nuevos de cada categoría y dice desde cuándo está completa | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
+| [ADR-172](#adr-172) | Antes de publicar un aviso sin texto se pregunta una vez qué se vio | IA | propuesta | alta | Producto y UX, Problema e impacto |
 
 ---
 
@@ -4281,3 +4283,37 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Sirve a.** Implementacion tecnica, Problema e impacto
 
 **Evidencia en el codigo.** `src/lib/api/contrato.ts`, `backend/src/app.ts`, `backend/src/db/postgres.ts`, `backend/src/http/publico.ts`, `backend/src/lista-version.test.ts`
+
+---
+
+## ADR-172
+
+### Antes de publicar un aviso sin texto se pregunta una vez qué se vio
+
+`2026-12-31` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Un aviso se podía publicar sin decir nada: los demás leían solo «Infraestructura en riesgo», sin saber qué pasó. QA lo propuso como mejora el 29/12 (VS-58).
+
+**Alternativas descartadas.**
+
+- *Exigir una opción o un texto* — Traba a quien está en peligro o no encuentra su caso en la lista.
+- *Cambiar solo el título, sin preguntar* — Quien toca «Publicar» sin mirar las opciones seguiría publicando vacío.
+- *Preguntar en una ventana aparte* — Tapa lo que ya se llenó y repite las mismas opciones.
+- *Elegir la opción y volver a tocar «Publicar»* — Serían dos toques de más para quien contesta la pregunta.
+
+**Decision.** «¿Qué viste? Toca una» es la pregunta del paso 2. Si se toca «Publicar aviso» sin opción ni texto, se pregunta una sola vez: el botón pasa a «Publicar así» y tocar una opción la publica, dicho en la pantalla. El texto propio cuenta como respuesta y tocar una opción ya no lo borra. Las opciones describen hechos: «Personas merodeando la cuadra» pasa a «Dan vueltas mirando casas o autos» y «Vehículo sospechoso estacionado» a «Vehículo sin placa dando vueltas».
+
+**Consecuencias.**
+
+- Publicar sin decir nada cuesta un toque más; con una opción elegida antes, los mismos que hoy.
+- Mientras se pregunta, una opción tocada por error se publica: se puede borrar desde el aviso.
+- Un doble toque en «Publicar» no contesta la pregunta; hay que tocar otra vez pasado medio segundo.
+- No cambia lo que se envía ni el contrato: la opción sigue siendo el texto del aviso.
+
+**Costo de revertir.** Bajo: es la pantalla de Reportar y dos textos; no cambia la API ni los datos.
+
+**Sirve a.** Producto y UX, Problema e impacto
+
+**Evidencia en el codigo.** `src/components/reportar/FlujoReporte.tsx`, `src/components/reportar/que-viste.test.ts`, `src/lib/categorias.ts`, `src/lib/categorias.test.ts`
+
+> **Necesita decision humana:** Confirmar las dos opciones reescritas y que, durante la pregunta, tocar una opción publique sin otro toque.

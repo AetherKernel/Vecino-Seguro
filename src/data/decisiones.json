@@ -5427,6 +5427,53 @@
         "backend/src/lista-version.test.ts"
       ],
       "requiere_validacion_humana": false
+    },
+    {
+      "id": "ADR-172",
+      "titulo": "Antes de publicar un aviso sin texto se pregunta una vez qué se vio",
+      "fecha": "2026-12-31",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "Un aviso se podía publicar sin decir nada: los demás leían solo «Infraestructura en riesgo», sin saber qué pasó. QA lo propuso como mejora el 29/12 (VS-58).",
+      "opciones": [
+        {
+          "nombre": "Exigir una opción o un texto",
+          "descartada_porque": "Traba a quien está en peligro o no encuentra su caso en la lista."
+        },
+        {
+          "nombre": "Cambiar solo el título, sin preguntar",
+          "descartada_porque": "Quien toca «Publicar» sin mirar las opciones seguiría publicando vacío."
+        },
+        {
+          "nombre": "Preguntar en una ventana aparte",
+          "descartada_porque": "Tapa lo que ya se llenó y repite las mismas opciones."
+        },
+        {
+          "nombre": "Elegir la opción y volver a tocar «Publicar»",
+          "descartada_porque": "Serían dos toques de más para quien contesta la pregunta."
+        }
+      ],
+      "decision": "«¿Qué viste? Toca una» es la pregunta del paso 2. Si se toca «Publicar aviso» sin opción ni texto, se pregunta una sola vez: el botón pasa a «Publicar así» y tocar una opción la publica, dicho en la pantalla. El texto propio cuenta como respuesta y tocar una opción ya no lo borra. Las opciones describen hechos: «Personas merodeando la cuadra» pasa a «Dan vueltas mirando casas o autos» y «Vehículo sospechoso estacionado» a «Vehículo sin placa dando vueltas».",
+      "consecuencias": [
+        "Publicar sin decir nada cuesta un toque más; con una opción elegida antes, los mismos que hoy.",
+        "Mientras se pregunta, una opción tocada por error se publica: se puede borrar desde el aviso.",
+        "Un doble toque en «Publicar» no contesta la pregunta; hay que tocar otra vez pasado medio segundo.",
+        "No cambia lo que se envía ni el contrato: la opción sigue siendo el texto del aviso."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: es la pantalla de Reportar y dos textos; no cambia la API ni los datos.",
+      "criterios_rubrica": [
+        "ux",
+        "problema"
+      ],
+      "evidencia": [
+        "src/components/reportar/FlujoReporte.tsx",
+        "src/components/reportar/que-viste.test.ts",
+        "src/lib/categorias.ts",
+        "src/lib/categorias.test.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Confirmar las dos opciones reescritas y que, durante la pregunta, tocar una opción publique sin otro toque."
     }
   ]
 }
