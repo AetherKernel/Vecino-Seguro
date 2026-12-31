@@ -75,7 +75,15 @@ const INTERVALO_REFRESCO_MS = 60_000;
 export interface ResultadoAccion {
   ok: boolean;
   mensaje: string;
+  /** El servidor dijo que no hay sesión: hay que entrar otra vez. */
+  sinSesion?: boolean;
 }
+
+const rechazo = ({ codigo, mensaje }: { codigo: string; mensaje: string }): ResultadoAccion => ({
+  ok: false,
+  mensaje,
+  sinSesion: codigo === "no_autenticado",
+});
 
 /** Cuenta de Google vinculada. Privada: nunca se muestra a la red. */
 export interface CuentaVinculada {
@@ -383,7 +391,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const resultado = await registro.corroborar(idReporte, lectura.punto, identidad);
       if (!resultado.ok) {
         if (resultado.codigo === "sin_consentimiento") pedirConsentimiento();
-        return { ok: false, mensaje: resultado.mensaje };
+        return rechazo(resultado);
       }
 
       const actualizado = resultado.reporte;
@@ -409,7 +417,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       );
       if (!resultado.ok) {
         if (resultado.codigo === "sin_consentimiento") pedirConsentimiento();
-        return { ok: false, mensaje: resultado.mensaje };
+        return rechazo(resultado);
       }
 
       // Se quita aquí, sin esperar otra lectura: la ficha sigue abierta para decir qué pasó (V2-082).
@@ -436,7 +444,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return { ok: false, mensaje: "Todavía estamos preparando tu cuenta. Intenta en un momento." };
       }
       const resultado = await registro.borrarReporte(idReporte, identidad);
-      if (!resultado.ok) return { ok: false, mensaje: resultado.mensaje };
+      if (!resultado.ok) return rechazo(resultado);
 
       cambiar(identidad, (previos) => previos.filter((r) => r.id !== idReporte));
       return { ok: true, mensaje: "Tu aviso se borró." };

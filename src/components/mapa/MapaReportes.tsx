@@ -63,6 +63,7 @@ import { avisosDeEsquina, esquinaComun } from "@/lib/mapa/esquina";
 import { precalentarEstilo } from "@/lib/mapa/precarga";
 import { textoDeCambio, textoFalloMapa, textoSinAvisos } from "@/lib/mapa/textos";
 import { soportaWebGL2 } from "@/lib/mapa/webgl";
+import { useEnTerminos } from "@/components/consentimiento/useEnTerminos";
 import { DetalleEnPanel, HojaDetalle } from "@/components/reportes/HojaDetalleBajoDemanda";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { AvisoPerdido } from "./AvisoPerdido";
@@ -603,15 +604,17 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   // hasta él y al cerrar vuelve a donde estaba (ADR-151). Antes que la cámara, que mide dónde quedó el mapa.
   const cabeMedia = useMediaAltura();
   const aMedias = cabeMedia && !escritorio && !falloBase;
+  // Con los Términos encima el mapa no se ve ni mide nada: se sube al aceptar, con la hoja.
+  const enTerminos = useEnTerminos();
   const estabaAbierta = useRef(false);
   useLayoutEffect(() => {
-    const abierta = aMedias && seleccionado !== null;
+    const abierta = aMedias && seleccionado !== null && !enTerminos;
     if (abierta && !estabaAbierta.current) {
       paginaPrevia.current = window.scrollY;
       recuadro.current?.scrollIntoView({ block: "start", behavior: "instant" });
     } else if (!aMedias) paginaPrevia.current = null;
     estabaAbierta.current = abierta;
-  }, [aMedias, seleccionado]);
+  }, [aMedias, enTerminos, seleccionado]);
   const recorrido = useMemo(() => recorridoDesde(enOrden.map((a) => a.id), seleccionado), [enOrden, seleccionado]);
 
   // El aviso abierto y la dirección van juntos: «Atrás» lo cierra y «Adelante» lo vuelve a abrir (ADR-150).
