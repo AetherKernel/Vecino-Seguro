@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useEffect, useState } from "react";
+import { FalloDeGoogle } from "@/components/acceso/FalloDeGoogle";
 import { useEntrarConGoogle } from "@/components/acceso/useEntrarConGoogle";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useCerrarSesion } from "@/components/cuenta/useCerrarSesion";
@@ -26,7 +27,7 @@ import { CONFIG } from "@/lib/config";
 export function AccesoGoogle() {
   const { cuenta } = useApp();
   const disponible = useGoogleDisponible();
-  const { abriendo, entrar } = useEntrarConGoogle();
+  const { abriendo, entrar, fallo, aviso, boton } = useEntrarConGoogle();
   const { cerrando, problema, cerrar } = useCerrarSesion();
   const [errorAcceso, setErrorAcceso] = useState<string | null>(null);
 
@@ -135,10 +136,15 @@ export function AccesoGoogle() {
           identifica ante la red vecinal, que sigue viendo solo el alias.
         </p>
 
+        <FalloDeGoogle fallo={fallo} ref={aviso} className="mt-3" />
         <button
+          ref={boton}
           type="button"
           disabled={abriendo}
-          onClick={() => entrar("/cuenta")}
+          onClick={() => {
+            setErrorAcceso(null);
+            entrar("/cuenta");
+          }}
           className="toque mt-3 flex w-full items-center justify-center gap-2.5 rounded-xl bg-white text-sm font-semibold text-[#1f1f1f] transition motion-safe:active:scale-[0.99] disabled:opacity-60"
         >
           <LogoGoogle />

@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 
 const f = readFileSync(new URL("./VincularCirculo.tsx", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 
+const compartida = readFileSync(new URL("../ui/useFalloALaVista.ts", import.meta.url), "utf8");
+
 describe("un botón del Círculo que se apaga mientras espera y falla (V2-167)", () => {
   it("todos traen su aviso a la vista y recuperan el foco", () => {
     const seApagan = [...f.matchAll(/<Boton\s+(ref=\{(\w+)\}\s+)?disabled=\{[^}]*\bocupado\b[^}]*\}/g)];
@@ -21,6 +23,6 @@ describe("un botón del Círculo que se apaga mientras espera y falla (V2-167)",
   });
 
   it("espera a que el botón se encienda: apagado no recibe el foco", () => {
-    expect(f).toMatch(/if \(error && !ocupado && aviso\.current && boton\.current\) mostrarFallo\(aviso\.current, boton\.current, document\);/);
+    expect(compartida).toMatch(/if \(error && !ocupado && aviso\.current && boton\.current\) mostrarFallo\(aviso\.current, boton\.current, document\);/);
   });
 });

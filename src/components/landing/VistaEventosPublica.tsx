@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { FalloDeGoogle } from "@/components/acceso/FalloDeGoogle";
 import { useEntrarConGoogle } from "@/components/acceso/useEntrarConGoogle";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
@@ -33,7 +34,7 @@ const MAX_EVENTOS = 5;
 export function VistaEventosPublica() {
   const { reportes, cargando, cuenta, errorRed, sinLista } = useApp();
   const googleDisponible = useGoogleDisponible();
-  const { abriendo, entrar } = useEntrarConGoogle();
+  const { abriendo, entrar, fallo, aviso, boton } = useEntrarConGoogle();
 
   const ahora = Date.now();
   const recientes = reportes.filter((r) => ahora - r.creadoEn < VENTANA_MS);
@@ -218,15 +219,19 @@ export function VistaEventosPublica() {
             </ul>
 
             {googleDisponible ? (
-              <button
-                type="button"
-                disabled={abriendo}
-                onClick={() => entrar("/reportar")}
-                className="toque mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-marca px-4 py-3 text-sm font-semibold text-sobre-marca transition active:scale-[0.99] disabled:opacity-60"
-              >
-                <Icono nombre="cuenta" className="h-4 w-4" />
-                Entrar con Google
-              </button>
+              <>
+                <FalloDeGoogle fallo={fallo} ref={aviso} className="mt-3" />
+                <button
+                  ref={boton}
+                  type="button"
+                  disabled={abriendo}
+                  onClick={() => entrar("/reportar")}
+                  className="toque mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-marca px-4 py-3 text-sm font-semibold text-sobre-marca transition active:scale-[0.99] disabled:opacity-60"
+                >
+                  <Icono nombre="cuenta" className="h-4 w-4" />
+                  Entrar con Google
+                </button>
+              </>
             ) : (
               <Link
                 href="/reportar"

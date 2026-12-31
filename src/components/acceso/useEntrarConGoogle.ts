@@ -1,15 +1,23 @@
 "use client";
 
 import { signIn } from "next-auth/react";
-import { useCallback, useEffect, useState } from "react";
+import { use, useCallback, useEffect, useState } from "react";
+import { useFalloALaVista } from "@/components/ui/useFalloALaVista";
+import { pedirSalidaAGoogle, TEXTO_SIN_GOOGLE } from "@/lib/abrir-google";
+import { conLimite } from "@/lib/hora-servidor";
 import { anotarSalida, olvidarSalida } from "@/lib/mapa/salida-a-google";
+import { ErrorDeAcceso } from "./error-de-acceso";
 
 /**
  * La única salida a Google. Cada botón dice de dónde sale: así, quien cancela no termina en el aviso de una salida
  * anterior (V2-154). `destino` es a dónde se vuelve al entrar; `idReporte`, el aviso al que se vuelve si se cancela.
+ * Si Google no se abre, la persona sigue en la misma pantalla y `FalloDeGoogle` dice por qué: necesita `fallo` y los dos refs.
  */
 export function useEntrarConGoogle() {
   const [abriendo, setAbriendo] = useState(false);
+  const [fallo, setFallo] = useState<{ texto: string } | null>(null);
+  const { aviso, boton } = useFalloALaVista(fallo, abriendo);
+  const olvidarErrorAnterior = use(ErrorDeAcceso)?.olvidar;
   // Con «Atrás» desde Google el navegador puede devolver la página tal como quedó, con el botón apagado.
   useEffect(() => {
     const alVolver = () => setAbriendo(false);
@@ -19,11 +27,25 @@ export function useEntrarConGoogle() {
 
   const entrar = useCallback((destino: string, idReporte?: string) => {
     setAbriendo(true);
+    setFallo(null);
+    olvidarErrorAnterior?.();
     const almacen = () => window.sessionStorage;
     if (idReporte === undefined) olvidarSalida(almacen);
     else anotarSalida(almacen, idReporte, Date.now());
-    signIn("google", { redirectTo: destino }).catch(() => setAbriendo(false));
-  }, []);
+    void pedirSalidaAGoogle({
+      proveedores: () => fetch("/api/auth/providers", { cache: "no-store", signal: conLimite() }),
+      iniciar: () => signIn("google", { redirect: false, redirectTo: destino }),
+      origen: window.location.origin,
+    }).then((salida) => {
+      if ("url" in salida) {
+        window.location.assign(salida.url);
+        return;
+      }
+      olvidarSalida(almacen);
+      setFallo({ texto: TEXTO_SIN_GOOGLE[salida.motivo] });
+      setAbriendo(false);
+    });
+  }, [olvidarErrorAnterior]);
 
-  return { abriendo, entrar };
+  return { abriendo, entrar, fallo, aviso, boton };
 }
