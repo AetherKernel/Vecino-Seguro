@@ -12,6 +12,7 @@ import { describirZona } from "./zonas";
  *  - Confirmaciones solo con 3 o más avisos; tendencia solo con 5 o más en cada semana.
  *  - Con menos de 3 avisos no se dice la hora exacta: solo "hace X".
  *  - El distrito es el de referencia más cercano, no la cuadra.
+ *  - Con la lista recortada (`completaDesde`, ADR-170) no se compara ni se afirma que no haya avisos.
  *
  * Función pura: recibe `ahora` y no toca React ni `window`.
  */
@@ -34,8 +35,10 @@ export interface ResumenZona {
   masReciente: { categoria: IdCategoria; creadoEn: number } | null;
   /** Avisos con confirmación de otros vecinos; solo con 3 o más avisos. */
   confirmados: number | null;
-  /** Solo con 5 o más avisos en cada una de las dos semanas. */
+  /** Solo con 5 o más avisos en cada una de las dos semanas, y las dos enteras en la lista. */
   tendencia: Tendencia | null;
+  /** La lista no trae todos los avisos de los últimos 7 días: `total` puede quedarse corto. */
+  semanaIncompleta: boolean;
 }
 
 function distritoDe(reporte: Reporte): string | null {
@@ -46,7 +49,9 @@ export function resumirZona(
   reportes: readonly Reporte[],
   distrito: string,
   ahora: number,
+  completaDesde?: number | null,
 ): ResumenZona {
+  const faltaAlgoDe = (ms: number) => typeof completaDesde === "number" && completaDesde > ahora - ms;
   const delDistrito = reportes.filter((r) => !r.esSemilla && distritoDe(r) === distrito);
   const estaSemana = delDistrito.filter((r) => ahora - r.creadoEn < VENTANA_MS && r.creadoEn <= ahora);
   const anterior = delDistrito.filter(
@@ -63,6 +68,7 @@ export function resumirZona(
 
   let tendencia: Tendencia | null = null;
   if (
+    !faltaAlgoDe(2 * VENTANA_MS) &&
     estaSemana.length >= MIN_AVISOS_POR_SEMANA_PARA_TENDENCIA &&
     anterior.length >= MIN_AVISOS_POR_SEMANA_PARA_TENDENCIA
   ) {
@@ -83,6 +89,7 @@ export function resumirZona(
         ? estaSemana.filter((r) => r.corroboraciones > 0).length
         : null,
     tendencia,
+    semanaIncompleta: faltaAlgoDe(VENTANA_MS),
   };
 }
 
@@ -91,6 +98,13 @@ const nombreEnMinuscula = (id: IdCategoria) => obtenerCategoria(id).nombre.toLow
 
 /** Frases listas para mostrar, de la más importante a la menos. Sin números en rojo ni juicios. */
 export function frasesDelResumen(resumen: ResumenZona, ahora: number): string[] {
+  const frases = frasesDeLoRecibido(resumen, ahora);
+  if (!resumen.semanaIncompleta) return frases;
+  const salvedad = "Hay muchos avisos en la ciudad: puede que falten algunos de esta semana.";
+  return resumen.total === 0 ? [salvedad] : [...frases, salvedad];
+}
+
+function frasesDeLoRecibido(resumen: ResumenZona, ahora: number): string[] {
   if (resumen.total === 0) {
     return [`Aún no hay avisos en ${resumen.distrito} esta semana.`];
   }

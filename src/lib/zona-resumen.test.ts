@@ -91,3 +91,31 @@ describe("resumen de zona", () => {
     expect(resumirZona([...muchos, ...anterior5], "Miraflores", AHORA).tendencia).toBe("mas");
   });
 });
+
+describe("con la lista recortada (ADR-170)", () => {
+  // Seis avisos esta semana y cinco la anterior: con la lista entera, hay comparación.
+  const lista = [
+    ...Array.from({ length: 6 }, () => aviso({ hace: DIA })),
+    ...Array.from({ length: 5 }, () => aviso({ hace: 9 * DIA })),
+  ];
+  const resumen = (completaDesde?: number | null) => resumirZona(lista, "Miraflores", AHORA, completaDesde);
+
+  it("compara si la lista está entera, o no se sabe, o el corte es de antes de los 14 días", () => {
+    for (const desde of [undefined, null, AHORA - 15 * DIA]) {
+      expect(resumen(desde).tendencia).not.toBeNull();
+      expect(resumen(desde).semanaIncompleta).toBe(false);
+    }
+  });
+
+  it("no compara si la lista no cubre las dos semanas enteras", () => {
+    expect(resumen(AHORA - 10 * DIA).tendencia).toBeNull();
+    expect(resumen(AHORA - 10 * DIA).semanaIncompleta).toBe(false);
+  });
+
+  it("si falta algo de esta semana, lo dice y no afirma que no haya avisos", () => {
+    const salvedad = "Hay muchos avisos en la ciudad: puede que falten algunos de esta semana.";
+    expect(frasesDelResumen(resumen(AHORA - 2 * DIA), AHORA)).toContain(salvedad);
+    const vacio = resumirZona([], "Miraflores", AHORA, AHORA - 2 * DIA);
+    expect(frasesDelResumen(vacio, AHORA)).toEqual([salvedad]);
+  });
+});

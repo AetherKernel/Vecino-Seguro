@@ -5409,7 +5409,7 @@
         "Con 500 avisos en total, la lista baja de 92 a 54 KB comprimida y de 362 a 278 KB sin comprimir.",
         "En el peor caso, con las tres categorías llenas, son 1500 avisos y 160 KB comprimidos. Si algo cambia, cada app a la vista los vuelve a bajar, una vez por minuto como máximo.",
         "En ese peor caso salen de la base 677 KB cada vez que cambia algo, contra 297 antes. Si cambia sin parar, como justo después de un sismo, son hasta 1,2 GB por hora y por instancia.",
-        "`completaDesde` todavía no se muestra: el Mapa e Inicio tienen que usarlo.",
+        "Con la lista recortada dentro del periodo elegido, el Mapa dice que pueden faltar avisos de ese día y anteriores. Inicio no compara con la semana anterior si no están los 14 días enteros y, si falta algo de esta semana, lo dice y no afirma que no haya avisos en la zona.",
         "Lo siguiente, 1: releer de la base solo los días que cambiaron. Toca cuando lo que sale de la base pase de la mitad de lo que incluye el plan en un mes.",
         "Lo siguiente, 2: subir el tope a 2000. Toca cuando `completaDesde` deje de ser `null` sin que haya habido un sismo: más de 17 avisos al día de una misma categoría."
       ],
