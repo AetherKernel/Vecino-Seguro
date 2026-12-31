@@ -869,7 +869,11 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     [dueno],
   );
   const tomarCodigoPorCrear = useCallback<EstadoCirculo["tomarCodigoPorCrear"]>(
-    () => (dueno === null ? null : tomarCodigo(() => window.sessionStorage, dueno, Date.now())),
+    // Al abrir puede no saberse todavia si hay login: leerlo sin cuenta lo borraria antes de que llegue su dueño.
+    () =>
+      dueno === null || dueno === DUENO_SIN_LOGIN
+        ? null
+        : tomarCodigo(() => window.sessionStorage, dueno, Date.now()),
     [dueno],
   );
 

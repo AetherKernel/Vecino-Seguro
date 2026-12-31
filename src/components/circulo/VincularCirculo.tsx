@@ -277,10 +277,10 @@ function MostrarCodigo({
             inputMode="tel"
           />
           {sinSesion ? (
+            // Corto: al 200 % en 360×640 caben el motivo y el botón encima de la barra.
             <div className="scroll-mt-4 space-y-3">
               <MotivoParaEntrar enfocar>
                 Tu sesión se cerró. Para crear el código, entra otra vez con tu cuenta.
-                {para ? null : " Al volver sigues con los datos que escribiste."}
               </MotivoParaEntrar>
               <BotonDeGoogle
                 abriendo={abriendo}
@@ -290,6 +290,9 @@ function MostrarCodigo({
                 }}
               />
             </div>
+          ) : null}
+          {sinSesion && !para ? (
+            <p className="text-base leading-relaxed text-tenue">Al volver sigues con los datos que escribiste.</p>
           ) : null}
           {error ? (
             <div ref={avisoDeError} role="alert" className="scroll-mt-4">
