@@ -22,7 +22,7 @@ import { describirZona, listaDistritos } from "@/lib/zonas";
  * y la tarjeta lo dice. Si la lista nunca llegó, no se afirma nada de la zona (V2-092).
  */
 export function MiZona() {
-  const { reportes, cargando, sinLista, recargarReportes } = useApp();
+  const { reportes, completaDesde, cargando, sinLista, recargarReportes } = useApp();
   const { coordenada, precisionM, sinLecturaDesde, estado, solicitar } = useUbicacion();
   const [distrito, setDistrito] = useState<string | null>(null);
   const [cambiando, setCambiando] = useState(false);
@@ -89,8 +89,8 @@ export function MiZona() {
 
   const resumen = useMemo(
     // `ahora` se fija al calcular: la tarjeta se actualiza cuando cambian los avisos.
-    () => (distrito ? resumirZona(reportes, distrito, Date.now()) : null),
-    [reportes, distrito],
+    () => (distrito ? resumirZona(reportes, distrito, Date.now(), completaDesde) : null),
+    [reportes, distrito, completaDesde],
   );
 
   // El alto de la pregunta por el distrito, que es lo que ve quien entra por primera vez.
@@ -221,7 +221,7 @@ export function MiZona() {
         </div>
       )}
 
-      {resumen && resumen.total === 0 && !cargando && !sinLista ? (
+      {resumen && resumen.total === 0 && !resumen.semanaIncompleta && !cargando && !sinLista ? (
         <p className={`${entra}text-base leading-relaxed text-suave`}>
           {CONFIG.modoRegistro === "api"
             ? "No hay avisos de vecinos en tu zona en los últimos 7 días."

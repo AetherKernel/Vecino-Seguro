@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CATEGORIAS } from "@/lib/categorias";
 import type { IdCategoria } from "@/lib/tipos";
 import { LIMITES_API } from "@/lib/api/contrato";
-import { conFiltro, filtrarAvisos, RANGOS_FECHA, rangosDeFecha } from "./filtros";
+import { conFiltro, filtrarAvisos, RANGOS_FECHA, rangosDeFecha, textoListaIncompleta } from "./filtros";
 
 const AHORA = Date.UTC(2026, 11, 24, 20);
 const HORA = 3_600_000;
@@ -62,5 +62,38 @@ describe("filtros del mapa (V2-055)", () => {
     expect(rangos.at(-1)).toMatchObject({ id: "todo", ms: null, nombre: "Últimos 30 días" });
     expect(LIMITES_API.ventanaListadoMaxMs).toBe(30 * 24 * HORA);
     expect(rangosDeFecha(false)).toBe(RANGOS_FECHA);
+  });
+});
+
+describe("textoListaIncompleta (ADR-170)", () => {
+  const ahora = new Date(2026, 11, 31, 18, 0).getTime();
+  const DIA = 86_400_000;
+
+  it("sin recorte, o sin saberlo, no dice nada", () => {
+    expect(textoListaIncompleta(null, "todo", ahora)).toBeNull();
+    expect(textoListaIncompleta(undefined, "todo", ahora)).toBeNull();
+  });
+
+  it("con el corte dentro del periodo, nombra el día, que entra entero", () => {
+    const desde = new Date(2026, 11, 3, 9, 30).getTime();
+    for (const rango of ["30d", "todo"] as const) {
+      expect(textoListaIncompleta(desde, rango, ahora)).toBe(
+        "Hay muchos avisos. Pueden faltar algunos del 3 de diciembre y anteriores.",
+      );
+    }
+  });
+
+  it("si el periodo elegido es más corto que lo que está completo, no sale", () => {
+    expect(textoListaIncompleta(ahora - 3 * DIA, "24h", ahora)).toBeNull();
+    expect(textoListaIncompleta(ahora - 10 * DIA, "7d", ahora)).toBeNull();
+    expect(textoListaIncompleta(ahora - 3 * DIA, "7d", ahora)).not.toBeNull();
+    expect(textoListaIncompleta(ahora - 40 * DIA, "todo", ahora)).toBeNull();
+  });
+
+  it("si el corte es de hoy, dice la hora en vez del día", () => {
+    const desde = new Date(2026, 11, 31, 14, 5).getTime();
+    expect(textoListaIncompleta(desde, "24h", ahora)).toBe(
+      "Hay muchos avisos. Pueden faltar algunos de antes de las 14:05 de hoy.",
+    );
   });
 });

@@ -143,7 +143,7 @@ describe("transversales", () => {
 
   it("un fallo interno responde 500 sin filtrar el mensaje y se registra sin datos", async () => {
     const m = montar();
-    m.repo.listarReportes = () => Promise.reject(Object.assign(new Error("password=hunter2 en la fila de ana"), { code: "XX000" }));
+    m.repo.versionDeReportes = () => Promise.reject(Object.assign(new Error("password=hunter2 en la fila de ana"), { code: "XX000" }));
     const r = await pedir(m, "GET", "/api/reportes");
     expect(r.status).toBe(500);
     expect(r.json).toMatchObject({ ok: false, codigo: "error_interno" });

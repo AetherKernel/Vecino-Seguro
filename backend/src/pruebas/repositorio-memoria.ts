@@ -7,6 +7,7 @@ import type {
   TipoEntradaRegistro,
 } from "../../../src/lib/api/contrato";
 import { estaRedondeada } from "../../../src/lib/geo";
+import { grupoDe } from "../lista";
 import { ReporteRepetido } from "../puertos";
 import type {
   DatosDeAutor,
@@ -92,8 +93,17 @@ export class RepositorioMemoria implements Repositorio {
 
   /* --- Reportes --- */
 
-  async listarReportes(o: { desde: number; limite: number }): Promise<FilaDeLista[]> {
-    return this.lista(o);
+  async listarReportes(o: { desde: number; limite: number; grupos?: readonly string[] }): Promise<FilaDeLista[]> {
+    return this.lista(o).filter((fila) => o.grupos?.includes(grupoDe(fila.id)) ?? true);
+  }
+
+  async huellasDeReportes(o: { desde: number; limite: number }): Promise<Map<string, string>> {
+    const huellas = new Map<string, string>();
+    for (const fila of this.lista(o)) {
+      const grupo = grupoDe(fila.id);
+      huellas.set(grupo, sha256(`${huellas.get(grupo) ?? ""}|${JSON.stringify(fila)}`));
+    }
+    return huellas;
   }
 
   async versionDeReportes(o: { desde: number; limite: number }): Promise<string> {

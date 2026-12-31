@@ -104,6 +104,8 @@ interface EstadoApp {
   /** null cuando el vecino usa solo su seudonimo local, sin haber entrado con Google. */
   cuenta: CuentaVinculada | null;
   reportes: Reporte[];
+  /** Desde cuándo no falta ningún aviso en `reportes`; `null`, están todos; `undefined`, no se sabe (ADR-170). */
+  completaDesde?: number | null;
   cargando: boolean;
   /** Mensaje cuando no se pudo leer la red de vecinos; null si todo va bien. */
   errorRed: string | null;
@@ -161,6 +163,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const registro = obtenerAdaptadorDeRegistro();
   const [identidad, setIdentidad] = useState<Identidad | null>(null);
   const [base, setBase] = useState<Reporte[]>([]);
+  const [completaDesde, setCompletaDesde] = useState<number | null>();
   const [escalamientos, setEscalamientos] = useState<MapaEscalamientos>({});
   const [cargando, setCargando] = useState(true);
   const [errorRed, setErrorRed] = useState<string | null>(null);
@@ -239,6 +242,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       if (resultado.ok) {
         setBase(conFotosPropias(resultado.reportes, fotos.current, cuenta()));
+        setCompletaDesde(resultado.completaDesde);
         setLeidaPara(cuenta());
         setErrorRed(null);
       } else if (!recienPublicado || llegada.orden.mostrada === 0) {
@@ -518,6 +522,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       identidad,
       cuenta,
       reportes,
+      completaDesde,
       cargando,
       errorRed,
       sinLista: errorRed !== null && leidaPara === null,
@@ -544,6 +549,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     borrarMisDatos,
     borrarReporte,
     cargando,
+    completaDesde,
     consentimiento,
     corroborar,
     denunciar,
