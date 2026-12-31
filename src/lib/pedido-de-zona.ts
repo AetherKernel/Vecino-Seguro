@@ -21,6 +21,10 @@ export const distritoPropuesto = (
 ): string | null =>
   sinLecturaDesde === null && !puntoDemasiadoImpreciso(precisionM) ? (zona?.distrito ?? null) : null;
 
+/** El botón queda apagado mientras se espera. Si a media espera se retira el permiso, se puede volver a tocar. */
+export const esperandoAlGps = (quiereGps: boolean, estado: EstadoDeLaUbicacion): boolean =>
+  quiereGps && estado !== "inactiva";
+
 /**
  * En qué quedó «Usar mi ubicación». null mientras se espera; cualquier otra respuesta cierra el pedido,
  * para que una lectura posterior no cambie el distrito (V2-117).

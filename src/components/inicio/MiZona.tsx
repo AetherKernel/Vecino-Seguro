@@ -11,7 +11,7 @@ import { EtiquetaSimulado, Tarjeta } from "@/components/ui/primitivos";
 import { CONFIG } from "@/lib/config";
 import { enCientos } from "@/lib/mapa/orden";
 import { fraseDeMargen, puntoDemasiadoImpreciso } from "@/lib/margen-ubicacion";
-import { ESPERA_PUNTO_MS, distritoPropuesto, respuestaDelGps } from "@/lib/pedido-de-zona";
+import { ESPERA_PUNTO_MS, distritoPropuesto, esperandoAlGps, respuestaDelGps } from "@/lib/pedido-de-zona";
 import { alCambiarZonaElegida, guardarZonaElegida, leerZonaElegida } from "@/lib/zona-elegida";
 import { frasesDelResumen, resumirZona } from "@/lib/zona-resumen";
 import { describirZona, listaDistritos } from "@/lib/zonas";
@@ -135,6 +135,7 @@ export function MiZona() {
     // Con letra grande puede quedar fuera de la pantalla.
     if (destino !== "titulo_quieto") elemento?.scrollIntoView({ block: "nearest" });
   }, [distrito, cambiando]);
+  const esperando = esperandoAlGps(quiereGps, estado);
   const propuesta = quiereGps ? null : distritoPropuesto(zonaDelGps, sinLecturaDesde, precisionM);
 
   const resumen = useMemo(
@@ -216,10 +217,10 @@ export function MiZona() {
             setQuiereGps(true);
             solicitar();
           }}
-          disabled={quiereGps || estado === "buscando" || estado === "no_soportada"}
+          disabled={esperando || estado === "buscando" || estado === "no_soportada"}
           className="toque w-full rounded-xl border border-borde text-sm font-medium text-suave disabled:opacity-60"
         >
-          {!quiereGps ? "Usar mi ubicación" : afinando ? "Buscando un punto más exacto…" : "Buscando tu ubicación…"}
+          {!esperando ? "Usar mi ubicación" : afinando ? "Buscando un punto más exacto…" : "Buscando tu ubicación…"}
         </button>
         {/* Si luego llega un punto bueno, la frase deja de ser cierta y se quita. */}
         {sinDistrito === "imprecisa" && impreciso ? (

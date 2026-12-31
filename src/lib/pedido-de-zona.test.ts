@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ESPERA_PUNTO_MS, distritoPropuesto, respuestaDelGps } from "./pedido-de-zona";
+import { ESPERA_PUNTO_MS, distritoPropuesto, esperandoAlGps, respuestaDelGps } from "./pedido-de-zona";
 
 describe("«Usar mi ubicación» en Inicio (V2-117)", () => {
   const comas = { distrito: "Comas" };
@@ -57,6 +57,14 @@ describe("con un punto demasiado impreciso no se toma distrito (VS-79, ADR-175)"
   });
 
   const tarjeta = readFileSync("src/components/inicio/MiZona.tsx", "utf8").replace(/\r\n/g, "\n");
+
+  it("si se retira el permiso a media espera, el botón se puede volver a tocar", () => {
+    expect(esperandoAlGps(true, "buscando")).toBe(true);
+    expect(esperandoAlGps(true, "lista")).toBe(true);
+    expect(esperandoAlGps(true, "inactiva")).toBe(false);
+    expect(esperandoAlGps(false, "lista")).toBe(false);
+    expect(tarjeta).toContain("disabled={esperando || ");
+  });
 
   it("la tarjeta espera con un tope, lo dice y no guarda nada", () => {
     expect(ESPERA_PUNTO_MS).toBe(10_000);
