@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DECIMALES_PRECISION,
   aMicrogrados,
+  cajaAlrededor,
   desdeMicrogrados,
   distanciaMetros,
   posicionesParaMapa,
@@ -83,5 +84,22 @@ describe("distancia", () => {
     expect(distanciaMetros({ lat: -12.0464, lng: -77.0428 }, { lat: -12.0464, lng: -77.0428 })).toBe(
       0,
     );
+  });
+});
+
+describe("cajaAlrededor", () => {
+  it("nunca deja fuera algo que este dentro del radio, en ninguna direccion ni latitud", () => {
+    for (const lat of [-18.3, -12.05, 0, 45, -60]) {
+      const centro = { lat, lng: -77.03 };
+      const { min, max } = cajaAlrededor(centro, 300);
+      for (let grados = 0; grados < 360; grados += 5) {
+        const rumbo = (grados * Math.PI) / 180;
+        const dLat = (300 / 111_195) * Math.cos(rumbo);
+        const punto = { lat: lat + dLat, lng: centro.lng + ((300 / 111_195) * Math.sin(rumbo)) / Math.cos((lat * Math.PI) / 180) };
+        expect(distanciaMetros(centro, punto)).toBeCloseTo(300, 0);
+        expect(punto.lat > min.lat && punto.lat < max.lat && punto.lng > min.lng && punto.lng < max.lng).toBe(true);
+      }
+      expect(distanciaMetros(centro, max)).toBeLessThan(500);
+    }
   });
 });

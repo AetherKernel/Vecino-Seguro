@@ -25,7 +25,7 @@ import { Aviso } from "@/components/ui/primitivos";
 import { useSinConexion } from "@/components/ui/useSinConexion";
 import { CATEGORIAS, nombreCorto, obtenerCategoria } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
-import { estadoDeContacto, reporteMasCercano } from "@/lib/circulo";
+import { conUbicacionVigente, estadoDeContacto, reporteMasCercano } from "@/lib/circulo";
 import { conexionLenta } from "@/lib/mapa/conexion";
 import {
   encuadreDeTodos,
@@ -37,6 +37,7 @@ import {
   type AreaLibre,
   type Encuadre,
 } from "@/lib/mapa/encuadre";
+import { familiarPedido, olvidarFamiliar } from "@/lib/mapa/familiar";
 import { conFiltro, filtrarAvisos, rangosDeFecha, type IdRango } from "@/lib/mapa/filtros";
 import {
   comoAbreElMapa,
@@ -296,6 +297,11 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
       alto: caja.clientHeight - (filtros.current?.offsetHeight ?? 0) - creditos,
     };
   }, []);
+  /** El lado menor de lo que se ve del mapa: ahí tiene que entrar el círculo de una ubicación aproximada. */
+  const ladoLibre = useCallback((): number => {
+    const caja = filtros.current?.parentElement;
+    return caja ? Math.min(caja.clientWidth, caja.clientHeight - filtros.current!.offsetHeight - 36) : 200;
+  }, []);
   /** El mapa avisa que ya no queda ningún aviso a la vista (se arrastró lejos o se acercó demasiado). */
   const [nadaAqui, setNadaAqui] = useState(false);
   const abrirMapaCompleto = () => {
@@ -408,6 +414,17 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     [],
   );
   const alEntrar = useRef(posicionUsuario && desdeTi(posicionUsuario, precisionM));
+  /** El familiar de «Ver en el mapa», con su ubicación de ahora; si ya no vale, el Mapa abre como siempre. */
+  const pedidoAlEntrar = familiarPedido();
+  const familiar = useRef(
+    contactos.find((c) => c.id === pedidoAlEntrar && conUbicacionVigente(c, Date.now())) ?? null,
+  );
+  /** El encuadre con el que se abrió para verlo: mientras siga puesto, nada flota encima de su punto. */
+  const vistaDeFamiliar = useRef<Encuadre | null>(null);
+  useEffect(() => {
+    olvidarFamiliar();
+    if (familiar.current) setAnuncio(`El mapa muestra dónde está ${familiar.current.nombre}.`);
+  }, []);
   useLayoutEffect(() => {
     // Quien ya eligió su distrito en Inicio abre el mapa ahí; el botón redondo lleva a su ubicación.
     // Salvo si se llega con el enlace de un aviso (también tras publicar): puede estar en otro distrito.
@@ -417,8 +434,21 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     const distrito = leerZonaElegida();
     const centroDistrito = distrito ? coordenadaDeDistrito(distrito) : null;
     const yo = alEntrar.current;
-    const abre = comoAbreElMapa(leerMemoriaMapa(), { conEnlace, distrito, centroDistrito, yo });
+    const quien = familiar.current;
+    const abre = comoAbreElMapa(leerMemoriaMapa(), {
+      conEnlace,
+      distrito,
+      centroDistrito,
+      yo,
+      familiar: quien?.coordenada
+        ? {
+            centro: quien.coordenada,
+            zoom: zoomParaMargen(quien.precisionM ?? null, quien.coordenada.lat, ladoLibre()),
+          }
+        : null,
+    });
     guardarMemoriaMapa(abre);
+    if (quien) vistaDeFamiliar.current = abre.vista;
     setVista(abre.vista);
     setFiltro(abre.filtro);
     setRango(abre.rango);
@@ -430,6 +460,8 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     const cuantas = filas.current;
     // En el siguiente cuadro, antes de que se vea: al cambiar de pantalla la app sube la página.
     const cuadro = requestAnimationFrame(() => {
+      // Con letra grande el mapa queda bajo la barra: se sube lo justo para ver a quien se pidió.
+      if (quien) recuadro.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
       const d = abre.desplazamiento;
       // Con un aviso por abrir, la página va al mapa.
       if (d.pagina > 0 && pedido === null) window.scrollTo({ top: d.pagina, behavior: "instant" });
@@ -443,7 +475,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
         desplazamiento: { pagina: window.scrollY, panel: panel?.scrollTop ?? 0 },
       });
     };
-  }, []);
+  }, [ladoLibre]);
   // En escritorio, al cerrar el detalle la lista vuelve con esa fila a la vista: pudo abrirse desde el
   // mapa. En el teléfono no: la persona sigue mirando el mapa y la página no se mueve sola.
   useLayoutEffect(() => {
@@ -530,13 +562,11 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   /** Pidió ver su ubicación y todavía no se conoce: el mapa va a ella en cuanto llegue. */
   const pendiente = useRef(false);
   const irAMi = useCallback((punto: Coordenada) => {
-    const caja = filtros.current?.parentElement;
-    const lado = caja ? Math.min(caja.clientWidth, caja.clientHeight - filtros.current!.offsetHeight - 36) : 200;
-    setVista({ centro: punto, zoom: zoomParaMargen(precisionM, punto.lat, lado) });
+    setVista({ centro: punto, zoom: zoomParaMargen(precisionM, punto.lat, ladoLibre()) });
     setReferencia(desdeTi(punto, precisionM));
     setOrden("cerca");
     setBuscado(null);
-  }, [precisionM]);
+  }, [ladoLibre, precisionM]);
   const ubicarme = () => {
     // Si ya se conoce la posicion, centrar. Si no, pedir el permiso — que exige
     // este gesto del usuario para que el navegador no lo bloquee de entrada.
@@ -682,9 +712,10 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     recuadro.current?.focus({ preventScroll: true });
   };
   /** Con la hoja a media altura, las pastillas de abajo no se pueden tocar y rozaban el punto del aviso. */
-  const conPastillas = !(aMedias && detalle);
+  const mirandoFamiliar = vista !== null && vista === vistaDeFamiliar.current;
+  const conPastillas = !(aMedias && detalle) && !mirandoFamiliar;
   const mostrarVerTodos =
-    nadaAqui && !detalle && !falloBase && !avisoUbicacion && !cargando && visibles.length > 0;
+    nadaAqui && !mirandoFamiliar && !detalle && !falloBase && !avisoUbicacion && !cargando && visibles.length > 0;
 
   /** Tocar «Mapa» estando en Mapa: sube al inicio y vuelve al primer encuadre. Los filtros se quedan. */
   const alPrincipio = useRef(() => {});

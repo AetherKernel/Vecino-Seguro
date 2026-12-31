@@ -1,3 +1,4 @@
+import { LIMITES_API } from "./api/contrato";
 import type { IdCategoria } from "./tipos";
 
 /**
@@ -31,6 +32,7 @@ export interface Categoria {
   /**
    * Textos de un toque para la descripcion. Bajan la friccion en el momento en que
    * la persona esta nerviosa y escribir es lo ultimo que quiere hacer.
+   * Dicen que pasa, nunca como es o quien parece ser alguien (ADR-172).
    * En sismos hacen las veces de escala de intensidad en lenguaje llano.
    */
   sugerencias: readonly string[];
@@ -47,8 +49,8 @@ export const CATEGORIAS: readonly Categoria[] = [
     color: "var(--color-cat-actividad)",
     urgente: true,
     sugerencias: [
-      "Personas merodeando la cuadra",
-      "Vehículo sospechoso estacionado",
+      "Dan vueltas mirando casas o autos",
+      "Vehículo sin placa dando vueltas",
       "Robo en curso",
       // Fiestas de fin de año: casas vacías, zonas de compras y pirotecnia.
       "Intento de entrar a una casa",
@@ -109,6 +111,19 @@ export function categoriaPorIndice(indice: number): Categoria | undefined {
 export function textoAlElegirCategoria(antes: IdCategoria | null, ahora: IdCategoria, texto: string): string {
   if (antes === null || antes === ahora) return texto;
   return obtenerCategoria(antes).sugerencias.includes(texto) ? "" : texto;
+}
+
+/** La opción rápida con la que empieza el texto: sigue marcada aunque se le agregue algo. */
+export const opcionDelTexto = (id: IdCategoria, texto: string): string | null =>
+  obtenerCategoria(id).sugerencias.find((s) => texto.startsWith(s)) ?? null;
+
+/** Cambia, agrega o quita (`null`) la opción rápida sin perder lo que la persona escribió (ADR-172). */
+export function textoConOpcion(id: IdCategoria, texto: string, opcion: string | null): string {
+  const previa = opcionDelTexto(id, texto);
+  const propio = previa === null ? texto.trim() : texto.slice(previa.length);
+  if (opcion === null) return propio.replace(/^[\s.,:;]+/, "");
+  const nuevo = opcion + (previa === null && propio !== "" ? `. ${propio}` : propio);
+  return nuevo.length <= LIMITES_API.descripcionMax ? nuevo : texto;
 }
 
 /** Los ids validos, para saber si un dato guardado o un parametro de URL es de fiar. */

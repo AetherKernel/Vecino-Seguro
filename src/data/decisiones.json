@@ -5092,11 +5092,11 @@
     },
     {
       "id": "ADR-164",
-      "titulo": "La lista de avisos solo viaja cuando cambió",
+      "titulo": "La lista de avisos solo viaja cuando cambió, y de la base solo sale lo que cambió",
       "fecha": "2026-12-28",
       "autor": "IA",
       "estado": "propuesta",
-      "contexto": "Cada app a la vista pide la lista de avisos cada minuto. Con 300 avisos son 206 KB, aunque nada haya cambiado: 12 MB por persona y por hora. El servidor, además, relee la lista entera de la base cada 2 segundos mientras alguien pregunte: 145 KB cada vez, hasta 260 MB por hora, y el plan gratuito de Ensayo incluye 5 GB al mes.",
+      "contexto": "Cada app a la vista pide la lista de avisos cada minuto. Con 300 avisos son 206 KB, aunque nada haya cambiado: 12 MB por persona y por hora. El servidor, además, relee la lista entera de la base cada 2 segundos mientras alguien pregunte: 145 KB cada vez, hasta 260 MB por hora, y el plan gratuito de Ensayo incluye 5 GB al mes. Con hasta 500 avisos por categoría (ADR-170) cada relectura son 677 KB: tras un sismo, con un aviso nuevo por segundo, saldrían de la base más de 3 GB por hora.",
       "opciones": [
         {
           "nombre": "Solo comprimir la respuesta",
@@ -5113,15 +5113,25 @@
         {
           "nombre": "Usar la cabeza del registro como versión de la base",
           "descartada_porque": "Ocultar un aviso por denuncias no entra en el registro: seguiría a la vista."
+        },
+        {
+          "nombre": "Releer la lista cada 10 segundos cuando es grande",
+          "descartada_porque": "Quien publica necesita una lista recién leída, y con un aviso por segundo esas lecturas solas suman más de 2 GB por hora. Además, los avisos nuevos y los ocultos tardarían más en notarse justo tras un sismo."
+        },
+        {
+          "nombre": "Traer solo los avisos con secuencia mayor que la última vista",
+          "descartada_porque": "No dice qué se borró, se ocultó o se confirmó: haría falta otra regla para cada caso."
         }
       ],
-      "decision": "La respuesta de `GET /api/reportes` lleva `version`, una huella de la lista tal como la ve quien pregunta. La app la devuelve en `&version=` y, si coincide, recibe `sinCambios` en vez de la lista. El servidor pregunta primero a la base si algo cambió, con la cabeza del registro y la marca de escritura (`xmin`) de cada aviso, y relee la lista solo si es así. El contenedor comprime la lista con gzip para quien lo acepte.",
+      "decision": "La respuesta de `GET /api/reportes` lleva `version`, una huella de la lista tal como la ve quien pregunta. La app la devuelve en `&version=` y, si coincide, recibe `sinCambios` en vez de la lista. El servidor pregunta primero a la base si algo cambió, con la cabeza del registro y la marca de escritura (`xmin`) de cada aviso, y si es así pide una huella por grupo de avisos: se reparten en 256 grupos según su identificador, y solo se leen de nuevo los grupos cuya huella cambió. Cada instancia hace una sola de estas lecturas a la vez: quienes publican mientras tanto comparten la siguiente. El contenedor comprime la lista con gzip para quien lo acepte.",
       "consecuencias": [
         "Si nada cambió, la app baja 0,6 KB en vez de 206 y de la base salen 0,1 KB en vez de 145.",
         "Un aviso borrado, oculto o confirmado se ve en los demás teléfonos en el mismo tiempo que antes: la base se sigue consultando cada 2 segundos como máximo.",
         "La huella sale de lo que ve cada persona (`esMio`, `corroboradoPorMi`): la versión de una cuenta nunca da por buena la lista de otra. La respuesta sigue sin poder guardarse en cachés.",
         "Una app anterior no manda versión y recibe la lista entera; un servidor anterior no la devuelve y la app sigue pidiéndola entera.",
-        "Justo después de un sismo la lista cambia todo el tiempo: ahí ahorra la compresión, no la versión.",
+        "Justo después de un sismo la lista cambia todo el tiempo: hacia los teléfonos ahí ahorra la compresión, no la versión; cada uno baja la lista entera una vez por minuto.",
+        "Medido en local con dos instancias, 1500 avisos en la lista y 60 publicaciones por minuto: con muchas confirmaciones, de unos 5 a 0,16 GB por hora; con 240 por minuto, 0,7 GB por hora.",
+        "Cada cambio cuesta dos consultas cortas más: la de las huellas, de unos 16 ms y 10 KB con la lista llena, y otra vez la versión, para notar lo que cambió mientras se leía.",
         "Borrar a mano una fila de `corroboraciones` en la base, sin pasar por la API, no se nota hasta el siguiente cambio."
       ],
       "reversibilidad": "alta",
@@ -5134,7 +5144,10 @@
         "src/lib/registro/api.ts",
         "backend/src/app.ts",
         "backend/src/db/postgres.ts",
-        "backend/src/lista-version.test.ts"
+        "backend/src/lista-version.test.ts",
+        "backend/src/lista.ts",
+        "backend/src/http/memoria-corta.ts",
+        "backend/src/db/postgres.test.ts"
       ],
       "requiere_validacion_humana": false
     },
@@ -5198,7 +5211,7 @@
           "descartada_porque": "Necesita un proceso aparte, y los números cambiarían minutos después de publicar."
         }
       ],
-      "decision": "`insertarReporte` recibe la política como función. Con el turno tomado, lee los avisos de la última hora, solo con los campos que la política mira, y le pregunta si el aviso entra y con cuáles se confirma. La regla sigue únicamente en `src/lib/antisybil.ts`. Para compararlos, la hora es la del aviso más reciente ya guardado si es posterior a la del nuevo: lo que entró mientras esperaba cuenta como anterior.",
+      "decision": "`insertarReporte` recibe la política como función. Con el turno tomado, lee los avisos de la última hora que la política puede necesitar (los propios, y los ajenos dentro de un rectángulo algo mayor que el radio de confirmación), solo con los campos que mira, y le pregunta si el aviso entra y con cuáles se confirma. La regla sigue únicamente en `src/lib/antisybil.ts`. Para compararlos, la hora es la del aviso más reciente ya guardado si es posterior a la del nuevo: lo que entró mientras esperaba cuenta como anterior.",
       "consecuencias": [
         "Todos los que publican lo mismo a la vez se confirman entre sí, una sola vez.",
         "Los límites por cuenta y por zona cuentan todo lo que ya se guardó.",
@@ -5215,7 +5228,8 @@
         "backend/src/app.ts",
         "backend/src/puertos.ts",
         "backend/src/db/postgres.ts",
-        "backend/src/db/postgres.test.ts"
+        "backend/src/db/postgres.test.ts",
+        "src/lib/geo.ts"
       ],
       "requiere_validacion_humana": false
     },
@@ -5413,6 +5427,53 @@
         "backend/src/lista-version.test.ts"
       ],
       "requiere_validacion_humana": false
+    },
+    {
+      "id": "ADR-172",
+      "titulo": "Antes de publicar un aviso sin texto se pregunta una vez qué se vio",
+      "fecha": "2026-12-31",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "Un aviso se podía publicar sin decir nada: los demás leían solo «Infraestructura en riesgo», sin saber qué pasó. QA lo propuso como mejora el 29/12 (VS-58).",
+      "opciones": [
+        {
+          "nombre": "Exigir una opción o un texto",
+          "descartada_porque": "Traba a quien está en peligro o no encuentra su caso en la lista."
+        },
+        {
+          "nombre": "Cambiar solo el título, sin preguntar",
+          "descartada_porque": "Quien toca «Publicar» sin mirar las opciones seguiría publicando vacío."
+        },
+        {
+          "nombre": "Preguntar en una ventana aparte",
+          "descartada_porque": "Tapa lo que ya se llenó y repite las mismas opciones."
+        },
+        {
+          "nombre": "Elegir la opción y volver a tocar «Publicar»",
+          "descartada_porque": "Serían dos toques de más para quien contesta la pregunta."
+        }
+      ],
+      "decision": "«¿Qué viste? Toca una» es la pregunta del paso 2. Si se toca «Publicar aviso» sin opción ni texto, se pregunta una sola vez: el botón pasa a «Publicar así» y tocar una opción la publica, dicho en la pantalla. El texto propio cuenta como respuesta y tocar una opción ya no lo borra. Las opciones describen hechos: «Personas merodeando la cuadra» pasa a «Dan vueltas mirando casas o autos» y «Vehículo sospechoso estacionado» a «Vehículo sin placa dando vueltas».",
+      "consecuencias": [
+        "Publicar sin decir nada cuesta un toque más; con una opción elegida antes, los mismos que hoy.",
+        "Mientras se pregunta, una opción tocada por error se publica: se puede borrar desde el aviso.",
+        "Un doble toque en «Publicar» no contesta la pregunta; hay que tocar otra vez pasado medio segundo.",
+        "No cambia lo que se envía ni el contrato: la opción sigue siendo el texto del aviso."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: es la pantalla de Reportar y dos textos; no cambia la API ni los datos.",
+      "criterios_rubrica": [
+        "ux",
+        "problema"
+      ],
+      "evidencia": [
+        "src/components/reportar/FlujoReporte.tsx",
+        "src/components/reportar/que-viste.test.ts",
+        "src/lib/categorias.ts",
+        "src/lib/categorias.test.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Confirmar las dos opciones reescritas y que, durante la pregunta, tocar una opción publique sin otro toque."
     }
   ]
 }

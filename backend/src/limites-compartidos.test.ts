@@ -26,9 +26,9 @@ describe("200 telefonos detras de una IP", { timeout: 30_000 }, () => {
     ["con sesion", (t: string) => t],
   ])("%s, todos leen avisos y sismos a la vez, y el minuto sigue, sin un rechazo", async (_caso, como) => {
     const m = conSismos();
-    const listar = vi.spyOn(m.repo, "listarReportes");
+    const preguntas = vi.spyOn(m.repo, "versionDeReportes");
     sinRechazos(await Promise.all(telefonos.flatMap((t) => [leer(m, como(t)), leer(m, como(t), "/api/sismos")])));
-    expect(listar).toHaveBeenCalledTimes(1);
+    expect(preguntas).toHaveBeenCalledTimes(1);
 
     // Cada uno vuelve a la app dos veces mas en el mismo minuto.
     m.avanzar(20_000);
@@ -141,7 +141,8 @@ describe("la lista de avisos guardada un momento", () => {
       m.avanzar(MEMORIA_AVISOS_MS);
       expect(await ids(m)).toHaveLength(1);
     }
-    expect(version).toHaveBeenCalledTimes(4);
+    // Cuatro preguntas, y una mas al terminar la unica lectura.
+    expect(version).toHaveBeenCalledTimes(5);
     expect(listar).toHaveBeenCalledTimes(1);
 
     // Borrado por otra instancia: se nota al mismo tiempo que antes.
@@ -149,7 +150,8 @@ describe("la lista de avisos guardada un momento", () => {
     version.mockResolvedValue("2");
     m.avanzar(MEMORIA_AVISOS_MS);
     expect(await ids(m)).toHaveLength(0);
-    expect(listar).toHaveBeenCalledTimes(2);
+    // Quitar un aviso no necesita leer ninguno.
+    expect(listar).toHaveBeenCalledTimes(1);
   });
 
   it("publicar y borrar se ven en la lectura siguiente", async () => {
@@ -194,10 +196,16 @@ describe("la lista de avisos guardada un momento", () => {
     const memoria = crearMemoriaCorta(leerBase, 1_000, () => 0);
     const vieja = memoria.leer();
     memoria.olvidar();
-    expect(await memoria.leer()).toBe("nueva");
+    // Muchos publican a la vez: todos esperan la misma lectura siguiente, que empieza al terminar la actual.
+    const tras = [memoria.leer(), memoria.leer()];
+    memoria.olvidar();
+    tras.push(memoria.leer());
+    expect(leerBase).toHaveBeenCalledTimes(1);
     soltar("vieja");
     expect(await vieja).toBe("vieja");
+    expect(await Promise.all(tras)).toEqual(["nueva", "nueva", "nueva"]);
     expect(await memoria.leer()).toBe("nueva");
+    expect(leerBase).toHaveBeenCalledTimes(2);
 
     const falla = crearMemoriaCorta(
       vi.fn<() => Promise<string>>().mockRejectedValueOnce(new Error("x")).mockResolvedValueOnce("bien"),

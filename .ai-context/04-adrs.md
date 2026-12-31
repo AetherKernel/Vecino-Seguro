@@ -198,7 +198,7 @@ El canal dice por qué un código del Círculo ya no sirve y la app deja de insi
 El aviso y todas sus confirmaciones se guardan en una sola escritura (propuesta).
 
 ## ADR-164
-La lista de avisos solo viaja cuando cambió: versión por persona, consulta corta a la base y gzip (propuesta).
+La lista de avisos solo viaja cuando cambió: versión por persona, consulta corta a la base, solo se releen los grupos que cambiaron y gzip (propuesta).
 
 ## ADR-165
 Un permiso del Círculo que sirve no se reemplaza con otra clave (propuesta).
@@ -217,3 +217,6 @@ Inicio dice qué se ve cerca de casa y sube «Tu zona»; de los hospitales se ve
 
 ## ADR-170
 La lista de avisos trae los 500 más nuevos de cada categoría y dice desde cuándo está completa; sin los hashes del registro (propuesta).
+
+## ADR-172
+Antes de publicar un aviso sin texto se pregunta una vez qué se vio, y siempre se puede publicar así (propuesta).

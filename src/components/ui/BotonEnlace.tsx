@@ -8,12 +8,18 @@ export function BotonEnlace({
   variante,
   tamano,
   className,
+  onNavigate,
   ...resto
-}: Omit<ComponentProps<"a">, "href"> & Apariencia & { href: string }) {
+}: Omit<ComponentProps<"a">, "href"> &
+  Apariencia & {
+    href: string;
+    /** Solo dentro de la app, al cambiar de pantalla; no al abrir otra pestaña. */
+    onNavigate?: () => void;
+  }) {
   const clases = clasesDeBoton(variante, tamano, className);
   return /^(https?|tel):/.test(href) ? (
     <a {...resto} href={href} className={clases} />
   ) : (
-    <Link {...resto} href={href} className={clases} />
+    <Link {...resto} href={href} onNavigate={onNavigate} className={clases} />
   );
 }
