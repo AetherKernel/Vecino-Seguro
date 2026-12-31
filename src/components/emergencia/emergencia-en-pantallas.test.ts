@@ -174,7 +174,23 @@ describe("Inicio en un celular bajo (V2-150)", () => {
     const inicio = leer("../../app/page.tsx");
     const numeros = inicio.indexOf("<LlamarEmergencia />");
     expect(numeros).toBeGreaterThan(inicio.indexOf("Reportar un aviso"));
-    for (const despues of ["Ver el mapa", "Mi familia", "{AVISO_COMPLEMENTA}", "<HospitalesCercanos />"])
+    for (const despues of ["<MiZona />", "Ver el mapa", "Mi familia", "{AVISO_COMPLEMENTA}", "<HospitalesCercanos />"])
       expect(numeros, despues).toBeLessThan(inicio.indexOf(despues));
+  });
+
+  it("«Tu zona» va antes que los accesos, los textos y los hospitales (ADR-169)", () => {
+    const inicio = leer("../../app/page.tsx");
+    const zona = inicio.indexOf("<MiZona />");
+    for (const despues of ["Ver el mapa", "{AVISO_COMPLEMENTA}", "<HospitalesCercanos />", "<BotonCirculo />"]) {
+      expect(inicio.indexOf(despues), despues).toBeGreaterThan(zona);
+    }
+    expect(zona).toBeGreaterThan(0);
+  });
+
+  it("la frase de arriba solo habla de avisar a los vecinos con la red activa (ADR-169)", () => {
+    const inicio = leer("../../app/page.tsx");
+    expect(inicio).toMatch(
+      /CONFIG\.modoRegistro === "api"\s*\? "Mira qué pasó cerca de tu casa y avisa a tus vecinos\."\s*: "[^"]*solo en este teléfono\."/,
+    );
   });
 });

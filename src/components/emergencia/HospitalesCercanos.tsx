@@ -19,6 +19,15 @@ import {
 } from "@/lib/hospitales";
 import { avisosDelPunto } from "@/lib/margen-ubicacion";
 
+/** El texto de cada licencia, por fuente. */
+const TEXTO_DE_LICENCIA: Record<string, string> = {
+  renipress: "https://opendatacommons.org/licenses/by/1-0/",
+  osm: "https://opendatacommons.org/licenses/odbl/1-0/",
+};
+
+/** «Open Data Commons Attribution License (ODC-By)» → «ODC-By». */
+const licenciaCorta = (licencia: string) => /\(([^)]+)\)$/.exec(licencia)?.[1] ?? licencia;
+
 /**
  * Los hospitales y clinicas con urgencias mas cercanos (ADR-113). La lista es un archivo
  * estatico y la distancia se calcula aqui: la ubicacion no sale del telefono.
@@ -77,23 +86,46 @@ export function HospitalesCercanos() {
       )}
 
       <p className="text-base leading-relaxed text-tenue">
-        {HOSPITALES.aviso} El horario puede estar desactualizado o incompleto. Fuentes:
+        {HOSPITALES.aviso} El horario puede estar desactualizado o incompleto.
       </p>
-      <ul className="text-xs text-tenue">
-        {HOSPITALES.fuentes.map((f) => (
-          <li key={f.id}>
-            <a
-              href={f.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="toque inline-flex items-center underline"
-            >
-              {f.nombre}
-            </a>{" "}
-            (datos al {f.fecha}; licencia {f.licencia})
-          </li>
-        ))}
-      </ul>
+
+      {/* ODbL y ODC-By: la fuente y su licencia se ven sin tocar nada; solo el detalle se pliega. */}
+      <div className="text-xs text-tenue">
+        <p>Datos de:</p>
+        <ul>
+          {HOSPITALES.fuentes.map((f) => (
+            <li key={f.id}>
+              <a
+                href={f.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="toque inline-flex items-center underline"
+              >
+                {f.nombre}
+              </a>{" "}
+              · licencia {licenciaCorta(f.licencia)}
+            </li>
+          ))}
+        </ul>
+        <details>
+          <summary className="min-h-11 cursor-pointer py-3">Fechas y texto de las licencias</summary>
+          <ul className="desplegado">
+            {HOSPITALES.fuentes.map((f) => (
+              <li key={f.id}>
+                {f.nombre}: datos al {f.fecha}.{" "}
+                <a
+                  href={TEXTO_DE_LICENCIA[f.id] ?? f.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="toque inline-flex items-center underline"
+                >
+                  {f.licencia}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      </div>
     </Tarjeta>
   );
 }
