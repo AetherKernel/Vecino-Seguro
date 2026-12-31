@@ -1,7 +1,8 @@
 "use client";
 
-import { signIn, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
+import { useEntrarConGoogle } from "@/components/acceso/useEntrarConGoogle";
 import { BorrarCuenta } from "@/components/cuenta/BorrarCuenta";
 import { BorrarSoloTelefono } from "@/components/cuenta/BorrarSoloTelefono";
 import { useApp } from "@/components/proveedores/AppProvider";
@@ -15,7 +16,7 @@ export function AccesoBorrarCuenta() {
   const { status } = useSession();
   const disponible = useGoogleDisponible();
   const { identidad, reportes } = useApp();
-  const [abriendo, setAbriendo] = useState(false);
+  const { abriendo, entrar } = useEntrarConGoogle();
   // `null` hasta mirar (o si el navegador no deja): ahí el botón queda disponible, sin afirmar nada.
   const [hayDatos, setHayDatos] = useState<boolean | null>(null);
 
@@ -41,10 +42,7 @@ export function AccesoBorrarCuenta() {
         <button
           type="button"
           disabled={abriendo}
-          onClick={() => {
-            setAbriendo(true);
-            void signIn("google", { redirectTo: "/borrar-cuenta" });
-          }}
+          onClick={() => entrar("/borrar-cuenta")}
           className="toque flex w-full items-center justify-center gap-2.5 rounded-xl bg-white text-sm font-semibold text-[#1f1f1f] disabled:opacity-60"
         >
           <LogoGoogle />

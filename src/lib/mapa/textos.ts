@@ -11,11 +11,24 @@ export function textoFalloMapa({ fallos, sinConexion }: { fallos: number; sinCon
 /**
  * Qué decir si el enlace pide un aviso que no está. No se dice cuál de las causas fue: que un aviso esté en
  * revisión no se cuenta a los demás (ADR-108). Sin red compartida, los avisos no salen del teléfono que los guardó.
+ * Con `completaDesde`, la lista llegó recortada (ADR-170): puede seguir publicado, así que no se dice que ya no está.
  */
-export function textoAvisoPerdido(modoApi: boolean): string {
-  return modoApi
-    ? "Puede que lo hayan borrado, que ya no se muestre o que tenga más de 30 días. Aquí están los demás."
-    : "Por ahora cada aviso se guarda solo en el teléfono donde se hizo: si te mandaron este enlace, ábrelo ahí.";
+export function textoAvisoPerdido(
+  modoApi: boolean,
+  completaDesde: number | null | undefined,
+): { titulo: string; texto: string } {
+  if (modoApi && typeof completaDesde === "number") {
+    return {
+      titulo: "No pudimos mostrar este aviso",
+      texto: "Hay muchos avisos y aquí salen los más nuevos. Puede ser uno anterior, o que ya no esté.",
+    };
+  }
+  return {
+    titulo: "Este aviso ya no está en el mapa",
+    texto: modoApi
+      ? "Puede que lo hayan borrado, que ya no se muestre o que tenga más de 30 días. Aquí están los demás."
+      : "Por ahora cada aviso se guarda solo en el teléfono donde se hizo: si te mandaron este enlace, ábrelo ahí.",
+  };
 }
 
 /**

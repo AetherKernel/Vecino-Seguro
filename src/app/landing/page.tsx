@@ -22,14 +22,14 @@ export const metadata: Metadata = {
   // `absolute`: la plantilla del layout repetiría el nombre («… · Vecino Seguro»).
   title: { absolute: "Qué es Vecino Seguro" },
   description:
-    `Avisa lo que ves en tu cuadra en pocos toques, sin dar tu nombre. ${CONFIG.haySismos ? "Mira los sismos del IGP, encuentra" : "Encuentra"} hospitales cerca y cuida a tu familia.`,
+    `Avisa lo que ves en tu cuadra con unos toques, sin dar tu nombre. ${CONFIG.haySismos ? "Mira los sismos del IGP, encuentra" : "Encuentra"} hospitales cerca y cuida a tu familia.`,
   alternates: { canonical: "/landing" },
 };
 
 const PASOS = [
   {
     icono: "reportar" as const,
-    t: "Avisa en pocos toques",
+    t: "Avisa con unos toques",
     d: "Eliges qué pasó, sumas una foto si quieres y se usa tu ubicación. Tu nombre no aparece.",
   },
   {
@@ -91,7 +91,7 @@ export default function PaginaLanding() {
         </h1>
         <p className="mt-3 text-base leading-relaxed text-suave">
           {CONFIG.haySismos ? "Mira los sismos del IGP, encuentra" : "Encuentra"} hospitales cerca y
-          cuida a tu familia. Avisa lo que ves en pocos toques.
+          cuida a tu familia. Avisa lo que ves con unos toques.
         </p>
 
         <FilaBotones className="mt-5">

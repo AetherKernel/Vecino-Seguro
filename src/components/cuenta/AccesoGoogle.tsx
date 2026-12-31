@@ -2,8 +2,8 @@
 
 /* eslint-disable @next/next/no-img-element */
 
-import { signIn } from "next-auth/react";
 import { useEffect, useState } from "react";
+import { useEntrarConGoogle } from "@/components/acceso/useEntrarConGoogle";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useCerrarSesion } from "@/components/cuenta/useCerrarSesion";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
@@ -11,6 +11,7 @@ import { Boton } from "@/components/ui/Boton";
 import { Icono } from "@/components/ui/Icono";
 import { LogoGoogle } from "@/components/ui/LogoGoogle";
 import { Aviso, EtiquetaSimulado, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
+import { textoDeAccesoFallido } from "@/lib/acceso-fallido";
 import { CONFIG } from "@/lib/config";
 
 /**
@@ -22,36 +23,20 @@ import { CONFIG } from "@/lib/config";
  * reportes en otro telefono; tu nombre y tu correo no se publican.
  */
 
-/**
- * NextAuth vuelve a /cuenta?error=CODIGO cuando algo falla. Sin esto, el vecino
- * regresa a la pantalla y no pasa nada: parece que el boton esta roto.
- */
-function mensajeDeError(codigo: string): string {
-  switch (codigo) {
-    case "Configuration":
-      return "El acceso con Google no está bien configurado todavía. Avisa al equipo: sin eso no se puede entrar.";
-    case "AccessDenied":
-      return "Google no autorizó el acceso. Si cancelaste, puedes intentarlo de nuevo.";
-    case "OAuthAccountNotLinked":
-      return "Esa cuenta ya está vinculada de otra forma. Prueba con otra cuenta de Google.";
-    default:
-      return "No se pudo completar el acceso. Inténtalo de nuevo.";
-  }
-}
-
 export function AccesoGoogle() {
   const { cuenta } = useApp();
   const disponible = useGoogleDisponible();
-  const [ocupado, setOcupado] = useState(false);
+  const { abriendo, entrar } = useEntrarConGoogle();
   const { cerrando, problema, cerrar } = useCerrarSesion();
   const [errorAcceso, setErrorAcceso] = useState<string | null>(null);
 
+  // Sin leer el motivo, la persona regresa y no pasa nada: parece que el boton esta roto.
   useEffect(() => {
     const parametros = new URLSearchParams(window.location.search);
     const codigo = parametros.get("error");
     if (!codigo) return;
 
-    setErrorAcceso(mensajeDeError(codigo));
+    setErrorAcceso(textoDeAccesoFallido(codigo));
     // Se limpia la URL para que el aviso no reaparezca al recargar o compartir el enlace.
     const url = new URL(window.location.href);
     url.searchParams.delete("error");
@@ -152,15 +137,12 @@ export function AccesoGoogle() {
 
         <button
           type="button"
-          disabled={ocupado}
-          onClick={() => {
-            setOcupado(true);
-            void signIn("google", { redirectTo: "/cuenta" });
-          }}
+          disabled={abriendo}
+          onClick={() => entrar("/cuenta")}
           className="toque mt-3 flex w-full items-center justify-center gap-2.5 rounded-xl bg-white text-sm font-semibold text-[#1f1f1f] transition motion-safe:active:scale-[0.99] disabled:opacity-60"
         >
           <LogoGoogle />
-          {ocupado ? "Abriendo Google…" : "Continuar con Google"}
+          {abriendo ? "Abriendo Google…" : "Continuar con Google"}
         </button>
 
         <p className="mt-3 text-xs leading-relaxed text-tenue">

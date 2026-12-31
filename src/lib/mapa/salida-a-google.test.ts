@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anotarSalida, SALIDA_VALE_MS, vueltaTrasFallo } from "./salida-a-google";
+import { anotarSalida, olvidarSalida, SALIDA_VALE_MS, vueltaTrasFallo } from "./salida-a-google";
 
 const T = 1_800_000_000_000;
 const almacen = (guardado?: string) => {
@@ -26,6 +26,13 @@ describe("cancelar en Google vuelve al aviso (ADR-168)", () => {
     anotarSalida(a.abrir, "aviso-1", T);
     expect(vueltaTrasFallo(a.abrir, false, T + 1000)).toBeNull();
     expect(a.datos.size).toBe(0);
+  });
+
+  it("quien sale después desde otro botón y cancela no va al aviso de antes (V2-154)", () => {
+    const a = almacen();
+    anotarSalida(a.abrir, "aviso-1", T);
+    olvidarSalida(a.abrir);
+    expect(vueltaTrasFallo(a.abrir, true, T + 1000)).toBeNull();
   });
 
   it("caduca, y una hora que todavía no llega tampoco vale", () => {
@@ -61,6 +68,7 @@ describe("cancelar en Google vuelve al aviso (ADR-168)", () => {
       throw new Error("SecurityError");
     };
     expect(() => anotarSalida(bloqueado, "aviso-1", T)).not.toThrow();
+    expect(() => olvidarSalida(bloqueado)).not.toThrow();
     expect(vueltaTrasFallo(bloqueado, true, T)).toBeNull();
   });
 });

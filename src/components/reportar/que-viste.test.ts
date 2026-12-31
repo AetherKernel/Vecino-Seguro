@@ -23,7 +23,7 @@ describe("que un aviso diga qué pasó (ADR-172)", () => {
   it("ninguna pantalla promete una cantidad de toques: cambia con la pregunta, la cuenta y los permisos", () => {
     for (const ruta of ["page.tsx", "layout.tsx", "landing/page.tsx", "opengraph-image.tsx"]) {
       const texto = readFileSync(join(process.cwd(), "src/app", ruta), "utf8");
-      expect(texto, ruta).toContain("en pocos toques");
+      expect(texto, ruta).toContain("con unos toques");
       expect(texto, ruta).not.toMatch(/(\d|un|dos|tres|cuatro|cinco) toques?/i);
     }
   });
