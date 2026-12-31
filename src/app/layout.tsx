@@ -21,7 +21,7 @@ import { CONFIG } from "@/lib/config";
 import { urlBase } from "@/lib/url-base";
 
 const DESCRIPCION =
-  `Reporta lo que pasa en tu cuadra en tres toques, sin dar tu nombre. ${CONFIG.haySismos ? "Mira los sismos del IGP, encuentra" : "Encuentra"} hospitales cerca, cuida a tu familia y llama al 105, 116 o 106 en una emergencia.`;
+  `Reporta lo que pasa en tu cuadra con unos toques, sin dar tu nombre. ${CONFIG.haySismos ? "Mira los sismos del IGP, encuentra" : "Encuentra"} hospitales cerca, cuida a tu familia y llama al 105, 116 o 106 en una emergencia.`;
 
 export const metadata: Metadata = {
   // Sin metadataBase, Next resuelve la imagen de Open Graph contra localhost y el

@@ -32,7 +32,7 @@ import { AVISO_COMPLEMENTA } from "@/lib/emergencias";
 
 const COMO_FUNCIONA = [
   {
-    titulo: "Avisa en tres toques",
+    titulo: "Avisa con unos toques",
     detalle:
       "Eliges qué pasó, sumas una foto si quieres y se usa tu ubicación. Tu nombre no aparece.",
   },

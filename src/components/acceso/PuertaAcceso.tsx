@@ -1,9 +1,10 @@
 "use client";
 
-import { signIn, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { ErrorDeAcceso } from "./EntrarParaSeguir";
+import { useEntrarConGoogle } from "./useEntrarConGoogle";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
@@ -11,6 +12,7 @@ import { Icono } from "@/components/ui/Icono";
 import { SimboloMarca } from "@/components/ui/SimboloMarca";
 import { LogoGoogle } from "@/components/ui/LogoGoogle";
 import { rutaRequiereSesion } from "@/lib/acceso";
+import { textoDeAccesoFallido } from "@/lib/acceso-fallido";
 import { AVISO_COMPLEMENTA } from "@/lib/emergencias";
 import { vueltaTrasFallo } from "@/lib/mapa/salida-a-google";
 
@@ -34,26 +36,6 @@ import { vueltaTrasFallo } from "@/lib/mapa/salida-a-google";
  *  - LA VALVULA: sin credenciales de Google configuradas, todo pasa. Un despliegue sin
  *    variables de entorno no puede dejar rutas inaccesibles.
  */
-
-/**
- * NextAuth vuelve a la raiz con ?error=CODIGO cuando el login falla. Hay que leerlo:
- * si no, la persona vuelve a la home sin ninguna pista de que paso y lo unico que
- * puede hacer es volver a intentar a ciegas.
- */
-function mensajeDeError(codigo: string): string {
-  switch (codigo) {
-    case "Configuration":
-      return "El acceso con Google no está bien configurado todavía. Avisa al equipo: sin eso no se puede entrar.";
-    case "AccessDenied":
-      return "Google no autorizó el acceso. Si cancelaste sin querer, puedes intentarlo otra vez.";
-    case "OAuthAccountNotLinked":
-      return "Esa cuenta ya está vinculada de otra forma. Prueba con otra cuenta de Google.";
-    case "Verification":
-      return "El enlace de acceso caducó. Inténtalo de nuevo.";
-    default:
-      return "No se pudo completar el acceso. Inténtalo de nuevo.";
-  }
-}
 
 /** Espera sobria mientras se resuelve la sesion o corre la redireccion. */
 function Cargando() {
@@ -93,7 +75,7 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
-  const [abriendo, setAbriendo] = useState(false);
+  const { abriendo, entrar } = useEntrarConGoogle();
 
   useEffect(() => {
     const codigo = new URLSearchParams(window.location.search).get("error");
@@ -101,7 +83,7 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
     const alAviso = vueltaTrasFallo(() => window.sessionStorage, codigo !== null, Date.now());
     if (!codigo) return;
 
-    setError(mensajeDeError(codigo));
+    setError(textoDeAccesoFallido(codigo));
     if (alAviso) {
       router.replace(alAviso);
       return;
@@ -190,11 +172,8 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
         <button
           type="button"
           disabled={abriendo}
-          onClick={() => {
-            setAbriendo(true);
-            // De vuelta a la MISMA ruta que lo pidio: quien toco Reportar va a reportar.
-            void signIn("google", { redirectTo: pathname });
-          }}
+          // De vuelta a la MISMA ruta que lo pidio: quien toco Reportar va a reportar.
+          onClick={() => entrar(pathname)}
           className="toque flex w-full items-center justify-center gap-2.5 rounded-xl bg-white text-sm font-semibold text-[#1f1f1f] transition motion-safe:active:scale-[0.99] disabled:opacity-60"
         >
           <LogoGoogle />

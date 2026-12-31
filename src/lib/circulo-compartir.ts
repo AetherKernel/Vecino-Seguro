@@ -183,6 +183,31 @@ export function textoAceptado(otorgadoEn: number, ahora: number): string {
   return `el ${dia} a las ${hora}`;
 }
 
+/** En la ficha de un familiar: dice que fue su decisión y a qué hora, para no confundirlo con una falla. */
+export const textoPlazoTerminado = (terminoEn: number, ahora: number): string =>
+  `Dejó de compartir ${textoAceptado(terminoEn, ahora)}: terminó el tiempo que eligió`;
+
+/** Cuánto se le recuerda a quien compartía que su tiempo terminó. */
+export const FIN_RECIENTE_MS = 60 * 60_000;
+
+export const textoTiempoTerminado = (o: Pick<OtorgamientoCirculo, "aliasObservador" | "expiraEn">): string =>
+  `Terminó el tiempo que elegiste${o.expiraEn === null ? "" : `, a las ${horaYMinuto.format(o.expiraEn)}`}: ya no compartes tu ubicación con ${o.aliasObservador}.`;
+
+/** Con quién se acaba de terminar el tiempo. Sin quien ya recibe la ubicación por otro permiso. */
+export function terminadosHacePoco(
+  otorgamientos: readonly OtorgamientoCirculo[],
+  ahora: number,
+): OtorgamientoCirculo[] {
+  const activos = otorgamientos.filter((o) => vigenciaDe(o, ahora) === "activo" && o.inservible === undefined);
+  return otorgamientos.filter(
+    (o) =>
+      vigenciaDe(o, ahora) === "expirado" &&
+      o.inservible === undefined &&
+      ahora - (o.expiraEn ?? 0) < FIN_RECIENTE_MS &&
+      !activos.some((a) => a.aliasObservador === o.aliasObservador),
+  );
+}
+
 /** Permisos guardados sin cuenta (ADR-139): no se sabe quién los aceptó. */
 export const TEXTO_PERMISOS_SIN_CUENTA =
   "En este teléfono hay permisos del Círculo de una versión anterior y no sabemos de qué cuenta son, así que con ellos ya no se envía tu ubicación. Para compartirla, pide un código nuevo y acéptalo con tu cuenta.";
@@ -210,10 +235,10 @@ export const TEXTO_CONTACTOS_SIN_ESPACIO =
 /**
  * Lo que lee quien va a compartir, después del alias de la otra persona y antes de aceptar. Los
  * avisos se redondean a ~110 m; el Círculo no. Los 15 minutos son `FRESCURA_UBICACION_MS`: quien ya
- * recibió un punto lo conserva ese rato. «Dejar de compartir» sí lo borra.
+ * recibió un punto lo conserva ese rato, sin pasar del plazo elegido. «Dejar de compartir» sí lo borra.
  */
 export const TEXTO_UBICACION_EXACTA =
-  "verá tu ubicación sin redondear, tan precisa como la dé tu teléfono, mientras tengas la app abierta. Si cambias de app, puede seguir viéndose un rato; si la cierras, bloqueas el teléfono o se acaba el tiempo, tu último punto puede seguir viéndose unos 15 minutos más.";
+  "verá tu ubicación sin redondear, tan precisa como la dé tu teléfono, mientras tengas la app abierta. Si cambias de app, puede seguir viéndose un rato; si la cierras o bloqueas el teléfono, tu último punto puede seguir viéndose unos 15 minutos más. Cuando se acaba el tiempo que elijas, deja de verse.";
 
 /**
  * Lo que se pregunta antes de cortar. Que la otra persona se entera se afirma solo si la ubicación le

@@ -80,7 +80,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-165 | Un permiso del Círculo que sirve no se reemplaza con otra clave | Regla de seguridad del Círculo: confirmar que rechazar el código es lo que se quiere. |
 | ADR-167 | El Mapa promete solo lo que muestra: fechas según el servidor, el tipo en cada tarjeta y brújula solo al girar | Confirmar que con el servidor se ofrezcan tres fechas, sin «Siempre». |
 | ADR-169 | Inicio dice qué se ve cerca de casa y sube «Tu zona»; las fuentes de hospitales quedan a la vista y su detalle se pliega | Validar que se quite «Tres toques. Tu nombre no se muestra.» de Inicio, y que basta con ver el nombre de cada fuente y su licencia corta: es una lectura del texto de las licencias, no una opinión legal. |
-| ADR-172 | Antes de publicar un aviso sin texto se pregunta una vez qué se vio | Confirmar las dos opciones reescritas y que, durante la pregunta, tocar una opción publique sin otro toque. |
+| ADR-172 | Antes de publicar un aviso sin texto se pregunta una vez qué se vio | Confirmar las dos opciones reescritas, los textos de la tarjeta «Actividad sospechosa» y que, durante la pregunta, tocar una opción publique sin otro toque. |
 
 ## Indice
 
@@ -3881,12 +3881,13 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Ofrecerlo también con «Sin señal»* — La persona puede seguir compartiendo con la app cerrada y se la cortaría por error.
 - *Borrar el contacto y crear otro* — Se perderían el nombre, el teléfono, la relación y el radio.
 
-**Decision.** Con el código vigente y sin aceptar se vuelve a mostrar el mismo. Vencido, cortado o con su plazo acabado y el punto ya fuera del mapa, «Enviarle otro código» conserva el contacto. El vínculo anterior se revoca en el canal solo después de registrar el nuevo, y las lecturas se aplican por vínculo, no por contacto.
+**Decision.** Con el código vigente y sin aceptar se vuelve a mostrar el mismo. Vencido, cortado o con su plazo acabado, «Enviarle otro código» conserva el contacto. El vínculo anterior se revoca en el canal solo después de registrar el nuevo, y las lecturas se aplican por vínculo, no por contacto.
 
 **Consecuencias.**
 
 - Si falla el registro, el contacto queda como estaba.
 - La revocación es de mejor esfuerzo: si esa llamada falla, no se reintenta.
+- Desde el 2026-12-31, al acabar el plazo el punto sale del mapa y el botón aparece a esa misma hora. Antes el punto podía verse hasta 15 minutos más, y el botón esperaba a que saliera.
 - «Quitar del círculo» sigue borrando solo en el teléfono, sin revocar en el canal: esta decisión no lo cambia.
 
 **Costo de revertir.** Bajo: quitar los botones y la revocación; no cambia el formato de nada guardado.
@@ -4171,7 +4172,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Consecuencias.**
 
-- A 390×844 la primera tarjeta se ve entera sin deslizar; ninguna tarjeta crece.
+- A 390×844 la primera tarjeta se lee entera sin deslizar si su texto ocupa un renglón y no hay un distrito elegido; si no, la barra tapa su pie. Darle ese sitio achicaría el mapa en todos los teléfonos. Ninguna tarjeta crece.
 - Con letra grande, «Avisos» y «Sismos IGP» se apilan si no caben en un renglón.
 - Si cambia la ventana del servidor hay que cambiar el texto «30 días»: una prueba lo vigila.
 - El servidor manda 500 avisos como mucho: con más en 30 días, los más viejos no se ven.
@@ -4240,7 +4241,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - Con letra 18 a 360×560 y 20 a 360×640 los tres números se ven enteros al abrir.
 - Siguen cortados al abrir con letra 20 a 360×560, 22 a 360×640 y 24 a 360×780.
 - Los hospitales quedan más abajo en el celular.
-- «Tres toques» sigue dicho en «Cómo funciona», la portada y los metadatos.
+- «Cómo funciona», la portada y los metadatos dicen «con unos toques», sin un número: la cantidad cambia con la cuenta y los permisos.
 
 **Costo de revertir.** Bajo: es el orden y el texto de dos componentes; no cambia la API ni los datos.
 
@@ -4301,7 +4302,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Preguntar en una ventana aparte* — Tapa lo que ya se llenó y repite las mismas opciones.
 - *Elegir la opción y volver a tocar «Publicar»* — Serían dos toques de más para quien contesta la pregunta.
 
-**Decision.** «¿Qué viste? Toca una» es la pregunta del paso 2. Si se toca «Publicar aviso» sin opción ni texto, se pregunta una sola vez: el botón pasa a «Publicar así» y tocar una opción la publica, dicho en la pantalla. El texto propio cuenta como respuesta y tocar una opción ya no lo borra. Las opciones describen hechos: «Personas merodeando la cuadra» pasa a «Dan vueltas mirando casas o autos» y «Vehículo sospechoso estacionado» a «Vehículo sin placa dando vueltas».
+**Decision.** «¿Qué viste? Toca una» es la pregunta del paso 2. Si se toca «Publicar aviso» sin opción ni texto, se pregunta una sola vez: el botón pasa a «Publicar así» y tocar una opción la publica, dicho en la pantalla. El texto propio cuenta como respuesta y tocar una opción ya no lo borra. Las opciones describen hechos: «Personas merodeando la cuadra» pasa a «Dan vueltas mirando casas o autos» y «Vehículo sospechoso estacionado» a «Vehículo sin placa dando vueltas». La tarjeta «Actividad sospechosa» sigue la misma regla: «Un robo o algo peligroso que está pasando», con ejemplos de hechos y sin «Alguien merodeando» ni «Personas vigilando casas»; el nombre de la categoría no cambia.
 
 **Consecuencias.**
 
@@ -4316,4 +4317,4 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Evidencia en el codigo.** `src/components/reportar/FlujoReporte.tsx`, `src/components/reportar/que-viste.test.ts`, `src/lib/categorias.ts`, `src/lib/categorias.test.ts`
 
-> **Necesita decision humana:** Confirmar las dos opciones reescritas y que, durante la pregunta, tocar una opción publique sin otro toque.
+> **Necesita decision humana:** Confirmar las dos opciones reescritas, los textos de la tarjeta «Actividad sospechosa» y que, durante la pregunta, tocar una opción publique sin otro toque.

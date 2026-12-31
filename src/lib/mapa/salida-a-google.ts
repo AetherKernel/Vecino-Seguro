@@ -1,7 +1,7 @@
 /**
  * De qué aviso se salió hacia Google. Si la persona cancela, el login vuelve a Inicio con `?error=` y sin decir de
  * dónde venía: con esto se la lleva otra vez al aviso (ADR-168). Se guardan solo el id y la hora, en esta pestaña; el
- * destino lo arma `rutaDeAviso`. Sirve una vez y caduca.
+ * destino lo arma `rutaDeAviso`. Sirve una vez, caduca y se olvida al salir desde otro botón (`useEntrarConGoogle`).
  */
 import { idDeEnlace, rutaDeAviso } from "./enlace";
 
@@ -16,6 +16,15 @@ export function anotarSalida(almacen: Almacen, idReporte: string, ahora: number)
     almacen().setItem(CLAVE, JSON.stringify({ id: idReporte, en: ahora }));
   } catch {
     // Sin sessionStorage, quien cancela se queda en Inicio: el acceso funciona igual.
+  }
+}
+
+/** Se sale a Google desde otro lado: si se cancela, ya no toca volver al aviso de antes (V2-154). */
+export function olvidarSalida(almacen: Almacen): void {
+  try {
+    almacen().removeItem(CLAVE);
+  } catch {
+    // Con el almacenamiento bloqueado tampoco se anotó nada.
   }
 }
 

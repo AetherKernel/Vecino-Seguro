@@ -16,9 +16,8 @@ describe("«Ver en el mapa» en la ficha de un familiar (VS-58)", () => {
     expect(familiarPedido()).toBeNull();
   });
 
-  it("solo sale con una ubicación vigente, y se va cuando vence", () => {
+  it("solo sale con una ubicación vigente", () => {
     expect(panel).toMatch(/\{enElMapa \? \(\s*<BotonEnlace\s+href="\/mapa"/);
-    expect(panel).toContain("useRedibujarA(enElMapa ? ubicacionValeHasta(contacto) : null);");
   });
 
   it("la dirección es «/mapa» a secas y al Mapa solo pasa el id del contacto, en memoria", () => {

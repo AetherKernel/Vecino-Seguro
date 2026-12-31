@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { textoFalloMapa, textoSinAvisos } from "./textos";
+import { textoAvisoPerdido, textoFalloMapa, textoSinAvisos } from "./textos";
 
 const vacio = {
   hayAvisos: false,
@@ -8,6 +8,26 @@ const vacio = {
   modoApi: false,
   sinSismos: false,
 };
+
+describe("el enlace pide un aviso que no está en la lista", () => {
+  it("con la lista recortada no afirma que ya no está: puede seguir publicado (ADR-170)", () => {
+    const { titulo, texto } = textoAvisoPerdido(true, 1_800_000_000_000);
+    expect(titulo).toBe("No pudimos mostrar este aviso");
+    expect(titulo + texto).not.toMatch(/ya no está en el mapa|borrado|revisión/);
+    expect(texto).toContain("Puede ser uno anterior");
+  });
+
+  it("con la lista completa, o sin saberlo, lo dice como siempre", () => {
+    for (const completa of [null, undefined]) {
+      expect(textoAvisoPerdido(true, completa).titulo).toBe("Este aviso ya no está en el mapa");
+      expect(textoAvisoPerdido(true, completa).texto).toContain("más de 30 días");
+    }
+  });
+
+  it("sin red compartida no hay recorte: el aviso está en otro teléfono", () => {
+    expect(textoAvisoPerdido(false, 1_800_000_000_000).texto).toContain("en el teléfono donde se hizo");
+  });
+});
 
 describe("textoFalloMapa", () => {
   it("si el teléfono no tiene red dice que es eso; si no, invita a revisar o a recargar", () => {

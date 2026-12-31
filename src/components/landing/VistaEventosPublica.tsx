@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { signIn } from "next-auth/react";
+import { useEntrarConGoogle } from "@/components/acceso/useEntrarConGoogle";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { Icono } from "@/components/ui/Icono";
@@ -33,6 +33,7 @@ const MAX_EVENTOS = 5;
 export function VistaEventosPublica() {
   const { reportes, cargando, cuenta, errorRed, sinLista } = useApp();
   const googleDisponible = useGoogleDisponible();
+  const { abriendo, entrar } = useEntrarConGoogle();
 
   const ahora = Date.now();
   const recientes = reportes.filter((r) => ahora - r.creadoEn < VENTANA_MS);
@@ -219,8 +220,9 @@ export function VistaEventosPublica() {
             {googleDisponible ? (
               <button
                 type="button"
-                onClick={() => void signIn("google", { redirectTo: "/reportar" })}
-                className="toque mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-marca px-4 py-3 text-sm font-semibold text-sobre-marca transition active:scale-[0.99]"
+                disabled={abriendo}
+                onClick={() => entrar("/reportar")}
+                className="toque mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-marca px-4 py-3 text-sm font-semibold text-sobre-marca transition active:scale-[0.99] disabled:opacity-60"
               >
                 <Icono nombre="cuenta" className="h-4 w-4" />
                 Entrar con Google

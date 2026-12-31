@@ -1,7 +1,7 @@
 "use client";
 
-import { signIn } from "next-auth/react";
 import { useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from "react";
+import { useEntrarConGoogle } from "@/components/acceso/useEntrarConGoogle";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
 import { useApp } from "@/components/proveedores/AppProvider";
@@ -19,7 +19,6 @@ import { Icono } from "@/components/ui/Icono";
 import { Interruptor } from "@/components/ui/Interruptor";
 import { Aviso, EtiquetaSimulado, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { useSinToqueRepetido } from "@/components/ui/useSinToqueRepetido";
-import { useRedibujarA } from "@/components/reportar/useRedibujarA";
 import { obtenerCategoria } from "@/lib/categorias";
 import {
   RADIOS_DISPONIBLES_M,
@@ -32,12 +31,12 @@ import {
   puedeTenerUbicacion,
   reporteMasCercano,
   telefonoParaLlamar,
-  ubicacionValeHasta,
   validarTelefono,
   type AvisoCercania,
   type AvisosDePersona,
   type ContactoCirculo,
 } from "@/lib/circulo";
+import { textoPlazoTerminado } from "@/lib/circulo-compartir";
 import { accionDeCodigo } from "@/lib/circulo-invitacion";
 import { tiempoRelativo } from "@/lib/formato";
 import { pedirFamiliar } from "@/lib/mapa/familiar";
@@ -198,13 +197,11 @@ function FichaContacto({
 
   const ahora = Date.now();
   const enElMapa = conUbicacionVigente(contacto, ahora);
-  // Sin esto, «Ver en el mapa» seguiría a la vista hasta la siguiente consulta aunque su ubicación ya venciera.
-  useRedibujarA(enElMapa ? ubicacionValeHasta(contacto) : null);
   const soloTelefono = !puedeTenerUbicacion(contacto);
   const estado = estadoDeContacto(contacto, ahora);
   const codigo = accionDeCodigo(contacto, ahora);
   /** Solo cuando hay un punto suyo en el mapa: sin punto no hay margen que decir. */
-  const margen = estado === "sin_compartir" ? null : fraseDeMargen(contacto.precisionM);
+  const margen = estado === "sin_compartir" || estado === "plazo_terminado" ? null : fraseDeMargen(contacto.precisionM);
   const cercano = estado === "en_linea" ? reporteMasCercano(contacto, reportes, ahora) : null;
   const enRiesgo = cercano !== null && cercano.distanciaM <= contacto.radioAvisoM;
 
@@ -222,6 +219,7 @@ function FichaContacto({
               contacto.origen === "vinculo"
                 ? `Compartiendo · ${tiempoRelativo(contacto.actualizadoEn, ahora)}`
                 : "Posición de prueba (simulada)",
+            plazo_terminado: textoPlazoTerminado(contacto.comparteHasta ?? ahora, ahora),
             sin_senal: "Sin señal desde hace rato",
             sin_compartir: "No está compartiendo su ubicación",
           }[estado];
@@ -229,7 +227,12 @@ function FichaContacto({
   const colorEstado =
     esVinculoAnterior(contacto) && !contacto.dejoDeCompartir
       ? "text-ambar"
-      : { en_linea: "text-exito", sin_senal: "text-ambar", sin_compartir: "text-tenue" }[estado];
+      : {
+          en_linea: "text-exito",
+          plazo_terminado: "text-tenue",
+          sin_senal: "text-ambar",
+          sin_compartir: "text-tenue",
+        }[estado];
 
   return (
     <Tarjeta como="div" className={enRiesgo ? "border-alerta/50" : ""}>
@@ -482,7 +485,7 @@ function FormularioContacto() {
  */
 function AccesoRequerido() {
   const googleDisponible = useGoogleDisponible();
-  const [ocupado, setOcupado] = useState(false);
+  const { abriendo, entrar } = useEntrarConGoogle();
 
   return (
     <div className="px-4">
@@ -502,14 +505,11 @@ function AccesoRequerido() {
         {googleDisponible ? (
           <button
             type="button"
-            disabled={ocupado}
-            onClick={() => {
-              setOcupado(true);
-              void signIn("google", { redirectTo: "/circulo" });
-            }}
+            disabled={abriendo}
+            onClick={() => entrar("/circulo")}
             className="toque mt-5 flex w-full items-center justify-center rounded-xl bg-white text-sm font-semibold text-[#1f1f1f] transition motion-safe:active:scale-[0.99] disabled:opacity-60"
           >
-            {ocupado ? "Abriendo Google…" : "Continuar con Google"}
+            {abriendo ? "Abriendo Google…" : "Continuar con Google"}
           </button>
         ) : (
           <p className="mt-5 rounded-xl border border-borde bg-superficie-alta p-3 text-base leading-relaxed text-tenue">
