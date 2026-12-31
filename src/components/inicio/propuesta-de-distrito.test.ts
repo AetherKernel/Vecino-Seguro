@@ -34,3 +34,13 @@ describe("el distrito se propone, no se impone (ADR-169)", () => {
     expect(fuente.match(/solicitar\(\)/g)).toHaveLength(1);
   });
 });
+
+describe("al pedir otro distrito el foco no se pierde (V2-164)", () => {
+  const zona = readFileSync("src/components/inicio/MiZona.tsx", "utf8").replace(/\r\n/g, "\n");
+
+  it("pasa al título de la lista, como al confirmar", () => {
+    expect(zona).toMatch(/onElegirOtro=\{\(\) => \{\s*enfocarTitulo\.current = true;\s*setCambiando\(true\);/);
+    expect(zona).toContain("}, [distrito, cambiando]);");
+    expect(zona).toMatch(/<h3 ref=\{titulo\} tabIndex=\{-1\}[^>]*>\s*¿En qué distrito vives\?/);
+  });
+});

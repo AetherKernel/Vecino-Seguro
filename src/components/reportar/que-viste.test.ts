@@ -49,3 +49,13 @@ describe("que un aviso diga qué pasó (ADR-172)", () => {
     expect(flujo).toContain("descripcion: enviado.descripcion,");
   });
 });
+
+describe("con muy poca altura se puede llegar a las opciones (VS-69)", () => {
+  it("un botón sube a la pregunta y pasa el foco a la primera opción, solo donde la pantalla no sube sola", () => {
+    expect(flujo).toContain('pregunta.current?.scrollIntoView({ block: "start", behavior: "instant" });');
+    expect(flujo).toContain('pregunta.current?.querySelector("button")?.focus({ preventScroll: true });');
+    expect(flujo).toContain("[@media(min-height:25.5rem)]:hidden");
+    expect(flujo).toContain("Subir a las opciones");
+    expect(flujo).toContain('window.matchMedia("(min-height: 25.5rem)")');
+  });
+});
