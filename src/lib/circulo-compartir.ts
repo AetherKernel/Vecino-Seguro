@@ -205,22 +205,35 @@ export const textoPlazoTerminado = (terminoEn: number, ahora: number): string =>
 /** Cuánto se le recuerda a quien compartía, y a quien miraba en el Mapa, que el tiempo terminó. */
 export const FIN_RECIENTE_MS = 60 * 60_000;
 
+/** Un plazo de una persona, sin su nombre ni nada de dónde estuvo: sirve para recordar que su frase se cerró. */
+export const clavePlazo = (contactoId: string, terminoEn: number): string => `${terminoEn}:${contactoId}`;
+
+/** Una frase del Mapa: de quién es y qué plazos deja cerrados quien la cierra. */
+export interface PlazoEnElMapa {
+  nombre: string;
+  claves: string[];
+}
+
 /**
  * De quiénes acaba de terminar el plazo, para decir en el Mapa por qué ya no está su punto (VS-69).
- * Solo nombres: nada de dónde estaban. Sin quien se sigue viendo con el mismo nombre.
+ * Sin lugar ni hora, sin quien se sigue viendo con el mismo nombre y sin las frases ya cerradas (VS-74).
  */
-export function plazosRecienTerminados(contactos: readonly ContactoCirculo[], ahora: number | null): string[] {
+export function plazosRecienTerminados(
+  contactos: readonly ContactoCirculo[],
+  ahora: number | null,
+  cerrados: ReadonlySet<string> = new Set(),
+): PlazoEnElMapa[] {
   if (ahora === null) return [];
   const aLaVista = new Set(contactos.filter((c) => estadoDeContacto(c, ahora) === "en_linea").map((c) => c.nombre));
-  const terminados = contactos.filter(
-    (c) =>
-      estadoDeContacto(c, ahora) === "plazo_terminado" &&
-      c.comparteHasta != null &&
-      ahora >= c.comparteHasta &&
-      ahora - c.comparteHasta < FIN_RECIENTE_MS &&
-      !aLaVista.has(c.nombre),
-  );
-  return [...new Set(terminados.map((c) => c.nombre))];
+  const porNombre = new Map<string, string[]>();
+  for (const c of contactos) {
+    const fin = c.comparteHasta;
+    if (estadoDeContacto(c, ahora) !== "plazo_terminado" || fin == null || aLaVista.has(c.nombre)) continue;
+    if (ahora < fin || ahora - fin >= FIN_RECIENTE_MS) continue;
+    const clave = clavePlazo(c.id, fin);
+    if (!cerrados.has(clave)) porNombre.set(c.nombre, [...(porNombre.get(c.nombre) ?? []), clave]);
+  }
+  return [...porNombre].map(([nombre, claves]) => ({ nombre, claves }));
 }
 
 export const textoPlazoEnElMapa = (nombre: string): string =>
