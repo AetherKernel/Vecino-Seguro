@@ -5453,7 +5453,7 @@
           "descartada_porque": "Serían dos toques de más para quien contesta la pregunta."
         }
       ],
-      "decision": "«¿Qué viste? Toca una» es la pregunta del paso 2. Si se toca «Publicar aviso» sin opción ni texto, se pregunta una sola vez: el botón pasa a «Publicar así» y tocar una opción la publica, dicho en la pantalla. El texto propio cuenta como respuesta y tocar una opción ya no lo borra. Las opciones describen hechos: «Personas merodeando la cuadra» pasa a «Dan vueltas mirando casas o autos» y «Vehículo sospechoso estacionado» a «Vehículo sin placa dando vueltas».",
+      "decision": "«¿Qué viste? Toca una» es la pregunta del paso 2. Si se toca «Publicar aviso» sin opción ni texto, se pregunta una sola vez: el botón pasa a «Publicar así» y tocar una opción la publica, dicho en la pantalla. El texto propio cuenta como respuesta y tocar una opción ya no lo borra. Las opciones describen hechos: «Personas merodeando la cuadra» pasa a «Dan vueltas mirando casas o autos» y «Vehículo sospechoso estacionado» a «Vehículo sin placa dando vueltas». La tarjeta «Actividad sospechosa» sigue la misma regla: «Un robo o algo peligroso que está pasando», con ejemplos de hechos y sin «Alguien merodeando» ni «Personas vigilando casas»; el nombre de la categoría no cambia.",
       "consecuencias": [
         "Publicar sin decir nada cuesta un toque más; con una opción elegida antes, los mismos que hoy.",
         "Mientras se pregunta, una opción tocada por error se publica: se puede borrar desde el aviso.",
@@ -5473,7 +5473,7 @@
         "src/lib/categorias.test.ts"
       ],
       "requiere_validacion_humana": true,
-      "nota_para_humano": "Confirmar las dos opciones reescritas y que, durante la pregunta, tocar una opción publique sin otro toque."
+      "nota_para_humano": "Confirmar las dos opciones reescritas, los textos de la tarjeta «Actividad sospechosa» y que, durante la pregunta, tocar una opción publique sin otro toque."
     }
   ]
 }

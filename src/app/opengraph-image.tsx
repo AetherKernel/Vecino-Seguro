@@ -43,7 +43,7 @@ export default function ImagenOpenGraph() {
 
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <span style={{ fontSize: 60, color: "#e6eaf2", lineHeight: 1.15, fontWeight: 600 }}>
-            Reporta tu cuadra en tres toques.
+            Reporta tu cuadra en pocos toques.
           </span>
           <span style={{ fontSize: 34, color: "#f0a73a", lineHeight: 1.3 }}>
             Foto como evidencia. Identidad pseudónima.

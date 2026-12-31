@@ -137,7 +137,7 @@ export const hayQuienComparte = (contactos: readonly ContactoCirculo[], ahora: n
 export const TEXTO_CONTACTO_ANTERIOR =
   "Este vínculo es de la versión anterior y ya no recibe su ubicación. Abre «Ajustes del contacto», toca «Quitar del círculo» y vuelve a vincularte con un código nuevo.";
 
-export type EstadoContacto = "sin_compartir" | "sin_senal" | "en_linea";
+export type EstadoContacto = "sin_compartir" | "plazo_terminado" | "sin_senal" | "en_linea";
 
 export interface AvisoCercania {
   /** Clave estable contacto+reporte: evita avisar dos veces por lo mismo. */
@@ -155,23 +155,29 @@ export interface AvisoCercania {
   creadoEn: number;
 }
 
-export function estadoDeContacto(contacto: ContactoCirculo, ahora: number): EstadoContacto {
-  if (!puedeTenerUbicacion(contacto) || !contacto.compartiendo || !contacto.coordenada) {
-    return "sin_compartir";
-  }
-  if (ahora - contacto.actualizadoEn > FRESCURA_UBICACION_MS) return "sin_senal";
-  return "en_linea";
-}
-
 /** Cuándo deja de valer su última ubicación: al ponerse vieja o al terminar el plazo que eligió. */
 export const ubicacionValeHasta = (contacto: ContactoCirculo): number =>
   Math.min(contacto.actualizadoEn + FRESCURA_UBICACION_MS + 1, contacto.comparteHasta ?? Infinity);
 
+/** La única regla de si una ubicación vale: la ficha, el Mapa y los avisos de cercanía preguntan aquí. */
+export function estadoDeContacto(contacto: ContactoCirculo, ahora: number): EstadoContacto {
+  if (!puedeTenerUbicacion(contacto) || !contacto.compartiendo || !contacto.coordenada) {
+    return "sin_compartir";
+  }
+  // Va antes que la señal: que se acabe el tiempo que eligió no es motivo para asustarse.
+  if (contacto.comparteHasta != null && ahora >= contacto.comparteHasta) return "plazo_terminado";
+  return ahora < ubicacionValeHasta(contacto) ? "en_linea" : "sin_senal";
+}
+
 /** ¿Se puede ir a donde está? Nunca a un punto viejo, ni al de un vínculo que ya no recibe, como si fuera de ahora. */
 export const conUbicacionVigente = (contacto: ContactoCirculo, ahora: number): boolean =>
-  estadoDeContacto(contacto, ahora) === "en_linea" &&
-  !esVinculoAnterior(contacto) &&
-  ahora < ubicacionValeHasta(contacto);
+  estadoDeContacto(contacto, ahora) === "en_linea" && !esVinculoAnterior(contacto);
+
+/** Cuándo deja de valer la próxima de las que hoy se ven, o null si no se ve ninguna. */
+export function proximoVencimiento(contactos: readonly ContactoCirculo[], ahora: number): number | null {
+  const horas = contactos.filter((c) => estadoDeContacto(c, ahora) === "en_linea").map(ubicacionValeHasta);
+  return horas.length > 0 ? Math.min(...horas) : null;
+}
 
 /**
  * ¿Algún contacto dejó de estar en línea entre los dos momentos? Nada cambia en sus datos, así que

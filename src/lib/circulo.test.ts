@@ -5,6 +5,8 @@ import {
   avisosParaElTelefono,
   claveAviso,
   conUbicacionVigente,
+  perdioFrescura,
+  proximoVencimiento,
   estadoDeContacto,
   evaluarAvisos,
   reporteMasCercano,
@@ -310,6 +312,44 @@ describe("avisos juntos por persona (ADR-148)", () => {
 
   it("sin avisos no hay tarjetas", () => {
     expect(agruparAvisos([])).toEqual([]);
+  });
+});
+
+describe("manda el plazo que eligió la persona (VS-61)", () => {
+  const fin = AHORA + MINUTO;
+  const rosa = contacto({ comparteHasta: fin, invitacionExpiraEn: AHORA - 1 });
+
+  it("a la hora deja de estar en línea, aunque su último punto sea reciente", () => {
+    expect(estadoDeContacto(rosa, fin - 1)).toBe("en_linea");
+    expect(estadoDeContacto(rosa, fin)).toBe("plazo_terminado");
+  });
+
+  it("no se confunde con una falla: tampoco cuando el punto ya es viejo", () => {
+    expect(estadoDeContacto(rosa, AHORA + 10 * FRESCURA_UBICACION_MS)).toBe("plazo_terminado");
+    // Sin señal antes de la hora, o sin plazo, sigue siendo una falla.
+    const vieja = { actualizadoEn: AHORA - FRESCURA_UBICACION_MS - 1 };
+    expect(estadoDeContacto({ ...rosa, ...vieja }, AHORA)).toBe("sin_senal");
+    expect(estadoDeContacto({ ...rosa, ...vieja, comparteHasta: null }, fin)).toBe("sin_senal");
+  });
+
+  it("si lo corta antes, dice que lo cortó; si renueva, vuelve a estar en línea", () => {
+    expect(estadoDeContacto({ ...rosa, compartiendo: false }, fin)).toBe("sin_compartir");
+    expect(estadoDeContacto({ ...rosa, comparteHasta: fin + MINUTO }, fin)).toBe("en_linea");
+  });
+
+  it("desde esa hora no hay avisos cerca de su último punto", () => {
+    const cerca = [reporte({ creadoEn: AHORA })];
+    expect(evaluarAvisos([rosa], cerca, fin - 1, new Set())).toHaveLength(1);
+    expect(evaluarAvisos([rosa], cerca, fin, new Set())).toEqual([]);
+  });
+
+  it("dice a qué hora volver a mirar: la primera que vence de las que se ven", () => {
+    const sinLimite = contacto({ id: "c2", comparteHasta: null });
+    expect(proximoVencimiento([sinLimite, rosa], AHORA)).toBe(fin);
+    expect(proximoVencimiento([sinLimite, rosa], fin)).toBe(ubicacionValeHasta(sinLimite));
+    expect(proximoVencimiento([rosa], fin)).toBeNull();
+    expect(proximoVencimiento([], AHORA)).toBeNull();
+    expect(perdioFrescura([rosa], fin - 1, fin)).toBe(true);
   });
 });
 

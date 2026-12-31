@@ -30,6 +30,7 @@ import {
   evaluarAvisos,
   hayQuienComparte,
   perdioFrescura,
+  proximoVencimiento,
   type AvisoCercania,
   type ContactoCirculo,
 } from "@/lib/circulo";
@@ -410,6 +411,14 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       setContactosSinCuenta(preguntaPorContactos(dueno));
     });
   }, [dueno, listo]);
+
+  // A la hora justa y sin red: con otra lista, la ficha, el mapa y los avisos vuelven a mirar qué vale.
+  useEffect(() => {
+    const hora = proximoVencimiento(contactos, Date.now());
+    if (hora === null) return;
+    const espera = window.setTimeout(() => setContactos((previos) => [...previos]), Math.max(0, hora - Date.now()));
+    return () => window.clearTimeout(espera);
+  }, [contactos]);
 
   const hayVinculados = contactos.some((c) => c.origen === "vinculo" && c.vinculoId && c.clave);
   const hayOtorgamientosActivos = otorgamientos.some(
