@@ -4351,6 +4351,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - Si la cabecera `Date` no llegara, el Círculo no mostraría ni enviaría ubicaciones.
 - No cambia el contrato ni lo que viaja en el sobre.
 - Al terminar el plazo, el Mapa dice durante una hora que esa persona dejó de compartir porque terminó el tiempo que eligió, sin lugar ni hora.
+- Esa frase se puede cerrar. El teléfono recuerda solo a qué hora terminó el plazo y el código interno del contacto, sin nombre ni ubicación, Lo de hace más de una hora se descarta al cerrar otra frase, y «Borrar mis datos» lo quita todo.
 
 **Costo de revertir.** Bajo: es un módulo del cliente y las reglas que lo usan; no cambia la API ni el formato guardado.
 
