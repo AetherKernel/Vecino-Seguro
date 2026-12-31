@@ -1,3 +1,4 @@
+import { LIMITES_API } from "@/lib/api/contrato";
 import type { IdCategoria, Reporte } from "@/lib/tipos";
 
 const HORA_MS = 3_600_000;
@@ -30,6 +31,27 @@ export interface RangoDeFecha {
   nombre: string | undefined;
   /** `null`: todo lo que se recibió. */
   ms: number | null;
+}
+
+/**
+ * Lo que se dice cuando la lista no trae todos los avisos del periodo elegido (ADR-170). `null` si no falta
+ * ninguno o no se sabe. El día de corte entra entero en la frase: de ese día puede faltar una parte.
+ */
+export function textoListaIncompleta(
+  completaDesde: number | null | undefined,
+  rango: IdRango,
+  ahora: number,
+): string | null {
+  if (typeof completaDesde !== "number") return null;
+  // «Siempre» y los «30 días» con servidor no recortan por fecha: el periodo es lo que la API entrega.
+  const ms = RANGOS_FECHA.find((r) => r.id === rango)?.ms ?? LIMITES_API.ventanaListadoMaxMs;
+  if (completaDesde <= ahora - ms) return null;
+  const dia = new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "long" });
+  if (dia.format(completaDesde) !== dia.format(ahora)) {
+    return `Hay muchos avisos. Pueden faltar algunos del ${dia.format(completaDesde)} y anteriores.`;
+  }
+  const hora = new Intl.DateTimeFormat("es-PE", { hour: "2-digit", minute: "2-digit", hour12: false });
+  return `Hay muchos avisos. Pueden faltar algunos de antes de las ${hora.format(completaDesde)} de hoy.`;
 }
 
 type Filtrable = Pick<Reporte, "categoria" | "creadoEn">;

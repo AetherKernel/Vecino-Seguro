@@ -3,6 +3,7 @@
 import * as m from "motion/react-m";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AccesoRapido } from "@/components/inicio/AccesoRapido";
+import { AvisoListaIncompleta } from "@/components/mapa/AvisoListaIncompleta";
 import { useMovimiento } from "@/components/movimiento/ProveedorMovimiento";
 import { Relevo } from "@/components/movimiento/Relevo";
 import { PieLegal } from "@/components/navegacion/PieLegal";
@@ -1011,6 +1012,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                   {reportes.some((r) => r.esSemilla) ? (
                     <p className="text-xs text-tenue">Incluye datos sembrados de demo</p>
                   ) : null}
+                  <AvisoListaIncompleta rango={rango} />
 
                   {referencia && visibles.length > 1 ? (
                     <GrupoChips<OrdenLista>
