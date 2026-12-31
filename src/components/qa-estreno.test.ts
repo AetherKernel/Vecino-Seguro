@@ -211,7 +211,7 @@ describe("Restos de la segunda vuelta de QA (grupo F)", () => {
 
   it("los errores de vincular y el enlace caducado se anuncian una sola vez", () => {
     const f = leer("./circulo/VincularCirculo.tsx");
-    const avisos = [...f.matchAll(/(<div role="alert">\s*)?<Aviso[^>]*>\s*\{(error|aviso)\}/g)];
+    const avisos = [...f.matchAll(/(<div [^>]*role="alert"[^>]*>\s*)?<Aviso[^>]*>\s*\{(error|aviso)(?:\.texto)?\}/g)];
     expect(avisos.map((m) => m[2])).toEqual(["error", "error", "error", "aviso"]);
     for (const m of avisos) expect(m[1]).toBeDefined();
     // Si `Aviso` llevara su propio rol, se leerían dos veces.

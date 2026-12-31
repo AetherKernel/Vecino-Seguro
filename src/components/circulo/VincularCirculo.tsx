@@ -47,7 +47,7 @@ import {
 } from "@/lib/circulo-compartir";
 import { validarTelefono, type ContactoCirculo } from "@/lib/circulo";
 import { accionDeCodigo } from "@/lib/circulo-invitacion";
-import { llevarA } from "@/lib/foco-aviso";
+import { llevarA, mostrarFallo } from "@/lib/foco-aviso";
 import { horaDelServidor, pedirHora } from "@/lib/hora-servidor";
 import { consultarCanal } from "@/lib/circulo-transporte";
 import { TEXTO_UBICACION_CIRCULO } from "@/lib/textos-consentimiento";
@@ -104,7 +104,15 @@ function MostrarCodigo({
   const [qr, setQr] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
   const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  /** Otro objeto en cada intento, aunque el texto se repita: cada fallo se vuelve a traer a la vista. */
+  const [error, setError] = useState<{ texto: string } | null>(null);
+  const avisoDeError = useRef<HTMLDivElement>(null);
+  const botonGenerar = useRef<HTMLButtonElement>(null);
+  // Cuando el botón ya se encendió: apagado no puede recibir el foco (V2-167).
+  useEffect(() => {
+    if (!error || ocupado || !avisoDeError.current || !botonGenerar.current) return;
+    mostrarFallo(avisoDeError.current, botonGenerar.current, document);
+  }, [error, ocupado]);
   const [sinCanal, setSinCanal] = useState(false);
   const [copiaManual, setCopiaManual] = useState(false);
   /** Si no hay canal, se dice antes de generar y no se deja un contacto «esperando» sin fin (V2-010). */
@@ -146,7 +154,7 @@ function MostrarCodigo({
     // Un teléfono que no sirve para llamar no se guarda: se dice por qué (V1-008).
     const validado = telefono.trim() === "" ? null : validarTelefono(telefono);
     if (validado && !validado.ok) {
-      setError(validado.mensaje);
+      setError({ texto: validado.mensaje });
       return;
     }
     setOcupado(true);
@@ -160,7 +168,7 @@ function MostrarCodigo({
         ...(para ? { reemplazaId: para.id } : {}),
       });
       if (!("enlace" in creada)) {
-        setError(TEXTO_CODIGO_NO_CREADO[creada.canal]);
+        setError({ texto: TEXTO_CODIGO_NO_CREADO[creada.canal] });
         return;
       }
       setSinCanal(creada.canal === "no_disponible");
@@ -243,9 +251,9 @@ function MostrarCodigo({
             inputMode="tel"
           />
           {error ? (
-            <div role="alert">
+            <div ref={avisoDeError} role="alert" className="scroll-mt-4">
               <Aviso tono="alerta" icono="alerta">
-                {error}
+                {error.texto}
               </Aviso>
             </div>
           ) : null}
@@ -254,6 +262,7 @@ function MostrarCodigo({
               Cancelar
             </Boton>
             <Boton
+              ref={botonGenerar}
               disabled={nombre.trim() === "" || ocupado || canalApagado}
               aria-describedby={canalApagado ? "motivo-sin-canal" : undefined}
               onClick={() => void generar()}

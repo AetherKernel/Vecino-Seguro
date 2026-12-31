@@ -33,6 +33,15 @@ export function llevarA(nodo: Nodo): void {
   nodo.focus({ preventScroll: true });
 }
 
+/**
+ * Falló lo que pidió un botón, que se apagó mientras esperaba y soltó el foco. Se ve el aviso, que manda si no
+ * caben los dos, y el foco vuelve al botón. La barra de abajo la descuenta `scroll-padding-bottom`.
+ */
+export function mostrarFallo(aviso: Nodo, boton: Nodo, doc: Documento): void {
+  for (const nodo of [boton, aviso]) nodo.scrollIntoView({ block: "nearest", behavior: "auto" });
+  if (focoLibre(doc)) boton.focus({ preventScroll: true });
+}
+
 /** El aviso se quita solo: el foco vuelve al contenido y la pantalla no se mueve. */
 export function soltarFoco(nodo: Nodo, doc: Documento): void {
   if (doc.activeElement === (nodo as unknown)) contenido(doc)?.focus({ preventScroll: true });
