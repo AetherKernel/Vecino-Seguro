@@ -343,7 +343,7 @@ describe("el aviso a medio llenar", () => {
     expect(leer("../../lib/borrador-reporte.ts")).not.toMatch(/localStorage|sessionStorage|indexedDB/);
     const flujo = leer("../reportar/FlujoReporte.tsx");
     // Solo el que se envió: si mientras salía se empezó otro, ese se queda.
-    expect(flujo).toContain("if (res.ok && leerBorrador(cuenta) === borrador) olvidarBorrador();");
+    expect(flujo).toContain("if (res.ok && leerBorrador(cuenta) === enviado) olvidarBorrador();");
     expect(flujo).toMatch(/const reiniciar = \(\) => \{\s*olvidarBorrador\(\);/);
     expect(leer("./useEstadoDeSesion.ts")).toContain("if (!enReportar) olvidarBorrador();");
   });

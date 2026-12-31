@@ -19,17 +19,20 @@ import { Icono } from "@/components/ui/Icono";
 import { Interruptor } from "@/components/ui/Interruptor";
 import { Aviso, EtiquetaSimulado, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { useSinToqueRepetido } from "@/components/ui/useSinToqueRepetido";
+import { useRedibujarA } from "@/components/reportar/useRedibujarA";
 import { obtenerCategoria } from "@/lib/categorias";
 import {
   RADIOS_DISPONIBLES_M,
   TEXTO_CONTACTO_ANTERIOR,
   TEXTO_SOLO_TELEFONO,
   agruparAvisos,
+  conUbicacionVigente,
   esVinculoAnterior,
   estadoDeContacto,
   puedeTenerUbicacion,
   reporteMasCercano,
   telefonoParaLlamar,
+  ubicacionValeHasta,
   validarTelefono,
   type AvisoCercania,
   type AvisosDePersona,
@@ -37,6 +40,7 @@ import {
 } from "@/lib/circulo";
 import { accionDeCodigo } from "@/lib/circulo-invitacion";
 import { tiempoRelativo } from "@/lib/formato";
+import { pedirFamiliar } from "@/lib/mapa/familiar";
 import { distanciaAproximada } from "@/lib/mapa/orden";
 import { fraseDeMargen } from "@/lib/margen-ubicacion";
 
@@ -193,6 +197,9 @@ function FichaContacto({
   const [abierto, setAbierto] = useState(false);
 
   const ahora = Date.now();
+  const enElMapa = conUbicacionVigente(contacto, ahora);
+  // Sin esto, «Ver en el mapa» seguiría a la vista hasta la siguiente consulta aunque su ubicación ya venciera.
+  useRedibujarA(enElMapa ? ubicacionValeHasta(contacto) : null);
   const soloTelefono = !puedeTenerUbicacion(contacto);
   const estado = estadoDeContacto(contacto, ahora);
   const codigo = accionDeCodigo(contacto, ahora);
@@ -285,6 +292,20 @@ function FichaContacto({
         <p className="mt-2 text-base leading-relaxed text-tenue">
           Sin novedades cerca. Lo más próximo está {distanciaAproximada(cercano.distanciaM)}.
         </p>
+      ) : null}
+
+      {enElMapa ? (
+        <BotonEnlace
+          href="/mapa"
+          variante="secundario"
+          className="mt-3 w-full"
+          aria-label={`Ver en el mapa a ${contacto.nombre}`}
+          // Con Ctrl se abre otra pestaña, que no sabe a quién se pidió: el pedido no puede quedar para después.
+          onNavigate={() => pedirFamiliar(contacto.id)}
+        >
+          <Icono nombre="mapa" className="h-4 w-4 shrink-0" />
+          Ver en el mapa
+        </BotonEnlace>
       ) : null}
 
       <button
