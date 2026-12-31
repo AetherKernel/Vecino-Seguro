@@ -386,25 +386,29 @@ function LeerCodigo({
 }) {
   const [pegado, setPegado] = useState("");
   const [error, setError] = useState<string | null>(null);
+  /** Solo el fallo de «Continuar»: la cámara repite el suyo varias veces por segundo y movería la pantalla. */
+  const [falloAlPegar, setFalloAlPegar] = useState<{ texto: string } | null>(null);
+  const { aviso: avisoDeError, boton: botonContinuar } = useFalloALaVista(falloAlPegar, false);
   const [escaneando, setEscaneando] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const pararRef = useRef<() => void>(() => {});
 
   const procesar = useCallback(
-    async (texto: string) => {
-      const hora = await pedirHora();
-      if (hora === null) {
-        setError(TEXTO_SIN_CONEXION_PARA_CODIGO);
+    async (texto: string, pegadoAMano = false) => {
+      const fallar = (motivo: string) => {
+        setError(motivo);
+        if (pegadoAMano) setFalloAlPegar({ texto: motivo });
         return false;
-      }
+      };
+      const hora = await pedirHora();
+      if (hora === null) return fallar(TEXTO_SIN_CONEXION_PARA_CODIGO);
       const lectura = leerInvitacion(texto, hora);
       if (lectura.estado !== "vigente") {
-        setError(
+        return fallar(
           lectura.estado === "vencida"
             ? TEXTO_VENCIDA
             : "Ese código no es una invitación válida de Vecino Seguro.",
         );
-        return false;
       }
       onInvitacion(lectura.invitacion);
       return true;
@@ -524,8 +528,12 @@ function LeerCodigo({
           />
         </div>
         <Boton
+          ref={botonContinuar}
           disabled={pegado.trim() === ""}
-          onClick={() => procesar(pegado)}
+          onClick={() => {
+            setError(null);
+            void procesar(pegado, true);
+          }}
           variante="secundario"
           className="shrink-0"
         >
@@ -534,7 +542,7 @@ function LeerCodigo({
       </div>
 
       {error ? (
-        <div role="alert">
+        <div ref={avisoDeError} role="alert" className="scroll-mt-4">
           <Aviso tono="alerta" icono="alerta">
             {error}
           </Aviso>

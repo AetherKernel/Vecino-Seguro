@@ -10,7 +10,14 @@ describe("un botón del Círculo que se apaga mientras espera y falla (V2-167)",
     for (const [, , boton] of seApagan) {
       expect(f).toContain(`const { aviso: avisoDeError, boton: ${boton} } = useFalloALaVista(error, ocupado);`);
     }
-    expect(f.match(/<div ref=\{avisoDeError\} role="alert"/g)).toHaveLength(2);
+    expect(f.match(/<div ref=\{avisoDeError\} role="alert"/g)).toHaveLength(3);
+  });
+
+  it("al leer un código, solo «Continuar» mueve la pantalla: la cámara no", () => {
+    expect(f).toContain("if (pegadoAMano) setFalloAlPegar({ texto: motivo });");
+    expect(f).toContain("useFalloALaVista(falloAlPegar, false)");
+    expect(f).toContain("void procesar(pegado, true);");
+    expect(f).toContain("(await procesar(valor))");
   });
 
   it("espera a que el botón se encienda: apagado no recibe el foco", () => {
