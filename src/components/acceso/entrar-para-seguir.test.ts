@@ -56,7 +56,7 @@ describe("sin cuenta, la ficha ofrece entrar y volver al mismo aviso (V2-152, AD
   });
 
   it("vuelve al aviso, y el destino es siempre el Mapa de esta app", () => {
-    expect(leer("./EntrarParaSeguir.tsx")).toContain('signIn("google", { redirectTo: rutaDeAviso(idReporte) })');
+    expect(leer("./EntrarParaSeguir.tsx")).toContain("entrar(rutaDeAviso(idReporte), idReporte)");
     expect(leer("./EntrarParaSeguir.tsx")).not.toMatch(/window\.location|usePathname|useSearchParams/);
     for (const id of ["aviso-1", "a&b=c#d", "https://otro.example/x", "//otro.example"]) {
       const destino = new URL(rutaDeAviso(id), "https://vecino.example");

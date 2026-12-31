@@ -4863,10 +4863,11 @@
           "descartada_porque": "Se perderían el nombre, el teléfono, la relación y el radio."
         }
       ],
-      "decision": "Con el código vigente y sin aceptar se vuelve a mostrar el mismo. Vencido, cortado o con su plazo acabado y el punto ya fuera del mapa, «Enviarle otro código» conserva el contacto. El vínculo anterior se revoca en el canal solo después de registrar el nuevo, y las lecturas se aplican por vínculo, no por contacto.",
+      "decision": "Con el código vigente y sin aceptar se vuelve a mostrar el mismo. Vencido, cortado o con su plazo acabado, «Enviarle otro código» conserva el contacto. El vínculo anterior se revoca en el canal solo después de registrar el nuevo, y las lecturas se aplican por vínculo, no por contacto.",
       "consecuencias": [
         "Si falla el registro, el contacto queda como estaba.",
         "La revocación es de mejor esfuerzo: si esa llamada falla, no se reintenta.",
+        "Desde el 2026-12-31, al acabar el plazo el punto sale del mapa y el botón aparece a esa misma hora. Antes el punto podía verse hasta 15 minutos más, y el botón esperaba a que saliera.",
         "«Quitar del círculo» sigue borrando solo en el teléfono, sin revocar en el canal: esta decisión no lo cambia."
       ],
       "reversibilidad": "alta",
@@ -5264,7 +5265,7 @@
       ],
       "decision": "Con el servidor las fechas son «24 h», «7 días» y «30 días»; la última es la de entrada y va sin marca, porque no esconde nada. Sin servidor siguen las cuatro. En la tarjeta del Mapa va el tipo en una palabra en lugar de quién ve el aviso, que lo dice la cabecera; en «Tus avisos» de Cuenta no cambia. El filtro de sismos se llama «Sismos» y cuenta avisos de vecinos; la lista de abajo se llama «Sismos IGP». La cabecera del Mapa lleva un solo renglón. La brújula sale solo con el mapa girado. Filtrar, cambiar de lista y «Ver más» duran 180 ms, con todas las filas a la vez, y el número se anuncia al lector de pantalla. En el mapa de respaldo, un vuelo de la pantalla ya no cuenta como movido por la persona: si los avisos llegan después, se encuadran.",
       "consecuencias": [
-        "A 390×844 la primera tarjeta se ve entera sin deslizar; ninguna tarjeta crece.",
+        "A 390×844 la primera tarjeta se lee entera sin deslizar si su texto ocupa un renglón y no hay un distrito elegido; si no, la barra tapa su pie. Darle ese sitio achicaría el mapa en todos los teléfonos. Ninguna tarjeta crece.",
         "Con letra grande, «Avisos» y «Sismos IGP» se apilan si no caben en un renglón.",
         "Si cambia la ventana del servidor hay que cambiar el texto «30 días»: una prueba lo vigila.",
         "El servidor manda 500 avisos como mucho: con más en 30 días, los más viejos no se ven."
@@ -5362,7 +5363,7 @@
         "Con letra 18 a 360×560 y 20 a 360×640 los tres números se ven enteros al abrir.",
         "Siguen cortados al abrir con letra 20 a 360×560, 22 a 360×640 y 24 a 360×780.",
         "Los hospitales quedan más abajo en el celular.",
-        "«Tres toques» sigue dicho en «Cómo funciona», la portada y los metadatos."
+        "«Cómo funciona», la portada y los metadatos dicen «con unos toques», sin un número: la cantidad cambia con la cuenta y los permisos."
       ],
       "reversibilidad": "alta",
       "costo_de_revertir": "Bajo: es el orden y el texto de dos componentes; no cambia la API ni los datos.",
