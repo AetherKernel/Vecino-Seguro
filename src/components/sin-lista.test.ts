@@ -20,7 +20,11 @@ vi.mock("@/components/proveedores/AppProvider", () => ({ useApp: () => s.app }))
 vi.mock("@/components/proveedores/UbicacionProvider", () => ({
   useUbicacion: () => ({ coordenada: null, estado: "inactiva", solicitar: () => {} }),
 }));
-vi.mock("@/lib/zona-elegida", () => ({ leerZonaElegida: () => "Miraflores", guardarZonaElegida: () => {} }));
+vi.mock("@/lib/zona-elegida", () => ({
+  leerZonaElegida: () => "Miraflores",
+  guardarZonaElegida: () => {},
+  alCambiarZonaElegida: () => () => {},
+}));
 
 const aviso = {
   id: "r1",
