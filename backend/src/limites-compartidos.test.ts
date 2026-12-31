@@ -207,6 +207,23 @@ describe("la lista de avisos guardada un momento", () => {
     expect(await memoria.leer()).toBe("nueva");
     expect(leerBase).toHaveBeenCalledTimes(2);
 
+    // Quien esperaba la actual cambia algo y pregunta en cuanto le llega, justo cuando otros esperan la siguiente.
+    let enCurso = 0;
+    let aLaVez = 0;
+    const lenta = crearMemoriaCorta(
+      async () => {
+        aLaVez = Math.max(aLaVez, (enCurso += 1));
+        await new Promise((listo) => setTimeout(listo, 1));
+        enCurso -= 1;
+      },
+      1_000,
+      () => 0,
+    );
+    const encadenada = lenta.leer().then(() => (lenta.olvidar(), lenta.leer()));
+    lenta.olvidar();
+    await Promise.all([encadenada, lenta.leer()]);
+    expect(aLaVez).toBe(1);
+
     const falla = crearMemoriaCorta(
       vi.fn<() => Promise<string>>().mockRejectedValueOnce(new Error("x")).mockResolvedValueOnce("bien"),
       1_000,

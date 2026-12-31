@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CIRCULO_API } from "./api/contrato";
 import { aplicarLectura, type ContactoCirculo } from "./circulo";
 import { tokenDeEscritura } from "./circulo-cifrado";
+import { TEXTO_CODIGO_NO_CREADO } from "./circulo-compartir";
 import { leerSobre, publicarSobre, registrarInvitacion, revocarSobre } from "./circulo-transporte";
 import type { PosicionCompartida } from "./circulo-vinculos";
 
@@ -74,6 +75,17 @@ describe("canal del circulo", () => {
     expect(await registrarInvitacion("v1", AHORA)).toBe("no_disponible");
     conRespuesta({}, 401);
     expect(await publicarSobre("v1", CLAVE, sobre, 300)).toBe("fallo");
+  });
+
+  it("al crear un código distingue que el servidor lo rechazó de que no hubo respuesta", async () => {
+    for (const status of [400, 401, 429, 500, 503]) {
+      conRespuesta({ ok: false }, status);
+      expect(await registrarInvitacion("v1", AHORA), String(status)).toBe("fallo");
+    }
+    vi.stubGlobal("fetch", async () => Promise.reject(new TypeError("sin red")));
+    expect(await registrarInvitacion("v1", AHORA)).toBe("sin_red");
+    expect(TEXTO_CODIGO_NO_CREADO.sin_red).toContain("Revisa tu conexión");
+    expect(TEXTO_CODIGO_NO_CREADO.fallo).toContain("No es tu conexión");
   });
 
   it("distingue «no hay backend» de «el servidor no conoce ese vínculo»", async () => {
