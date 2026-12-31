@@ -1,9 +1,10 @@
 "use client";
 
-import { signIn, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { ErrorDeAcceso } from "./EntrarParaSeguir";
+import { useEntrarConGoogle } from "./useEntrarConGoogle";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
@@ -93,7 +94,7 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
-  const [abriendo, setAbriendo] = useState(false);
+  const { abriendo, entrar } = useEntrarConGoogle();
 
   useEffect(() => {
     const codigo = new URLSearchParams(window.location.search).get("error");
@@ -190,11 +191,8 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
         <button
           type="button"
           disabled={abriendo}
-          onClick={() => {
-            setAbriendo(true);
-            // De vuelta a la MISMA ruta que lo pidio: quien toco Reportar va a reportar.
-            void signIn("google", { redirectTo: pathname });
-          }}
+          // De vuelta a la MISMA ruta que lo pidio: quien toco Reportar va a reportar.
+          onClick={() => entrar(pathname)}
           className="toque flex w-full items-center justify-center gap-2.5 rounded-xl bg-white text-sm font-semibold text-[#1f1f1f] transition motion-safe:active:scale-[0.99] disabled:opacity-60"
         >
           <LogoGoogle />

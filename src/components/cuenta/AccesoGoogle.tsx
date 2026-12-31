@@ -2,8 +2,8 @@
 
 /* eslint-disable @next/next/no-img-element */
 
-import { signIn } from "next-auth/react";
 import { useEffect, useState } from "react";
+import { useEntrarConGoogle } from "@/components/acceso/useEntrarConGoogle";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useCerrarSesion } from "@/components/cuenta/useCerrarSesion";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
@@ -42,7 +42,7 @@ function mensajeDeError(codigo: string): string {
 export function AccesoGoogle() {
   const { cuenta } = useApp();
   const disponible = useGoogleDisponible();
-  const [ocupado, setOcupado] = useState(false);
+  const { abriendo, entrar } = useEntrarConGoogle();
   const { cerrando, problema, cerrar } = useCerrarSesion();
   const [errorAcceso, setErrorAcceso] = useState<string | null>(null);
 
@@ -152,15 +152,12 @@ export function AccesoGoogle() {
 
         <button
           type="button"
-          disabled={ocupado}
-          onClick={() => {
-            setOcupado(true);
-            void signIn("google", { redirectTo: "/cuenta" });
-          }}
+          disabled={abriendo}
+          onClick={() => entrar("/cuenta")}
           className="toque mt-3 flex w-full items-center justify-center gap-2.5 rounded-xl bg-white text-sm font-semibold text-[#1f1f1f] transition motion-safe:active:scale-[0.99] disabled:opacity-60"
         >
           <LogoGoogle />
-          {ocupado ? "Abriendo Google…" : "Continuar con Google"}
+          {abriendo ? "Abriendo Google…" : "Continuar con Google"}
         </button>
 
         <p className="mt-3 text-xs leading-relaxed text-tenue">
