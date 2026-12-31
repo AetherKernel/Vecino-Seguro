@@ -2,6 +2,7 @@
 
 import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
+import { FalloDeGoogle } from "@/components/acceso/FalloDeGoogle";
 import { useEntrarConGoogle } from "@/components/acceso/useEntrarConGoogle";
 import { BorrarCuenta } from "@/components/cuenta/BorrarCuenta";
 import { BorrarSoloTelefono } from "@/components/cuenta/BorrarSoloTelefono";
@@ -16,7 +17,7 @@ export function AccesoBorrarCuenta() {
   const { status } = useSession();
   const disponible = useGoogleDisponible();
   const { identidad, reportes } = useApp();
-  const { abriendo, entrar } = useEntrarConGoogle();
+  const { abriendo, entrar, fallo, aviso, boton } = useEntrarConGoogle();
   // `null` hasta mirar (o si el navegador no deja): ahí el botón queda disponible, sin afirmar nada.
   const [hayDatos, setHayDatos] = useState<boolean | null>(null);
 
@@ -39,7 +40,9 @@ export function AccesoBorrarCuenta() {
         <p className="text-sm leading-relaxed text-suave">
           Entra con la misma cuenta de Google para saber qué borrar.
         </p>
+        <FalloDeGoogle fallo={fallo} ref={aviso} />
         <button
+          ref={boton}
           type="button"
           disabled={abriendo}
           onClick={() => entrar("/borrar-cuenta")}

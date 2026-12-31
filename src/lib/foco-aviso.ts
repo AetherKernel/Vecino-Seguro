@@ -37,8 +37,14 @@ export function llevarA(nodo: Nodo): void {
  * Falló lo que pidió un botón, que se apagó mientras esperaba y soltó el foco. Se ve el aviso, que manda si no
  * caben los dos, y el foco vuelve al botón. La barra de abajo la descuenta `scroll-padding-bottom`.
  */
-export function mostrarFallo(aviso: Nodo, boton: Nodo, doc: Documento): void {
+export function mostrarFallo(
+  aviso: Nodo & Pick<HTMLElement, "getBoundingClientRect">,
+  boton: Nodo,
+  doc: Documento,
+): void {
   for (const nodo of [boton, aviso]) nodo.scrollIntoView({ block: "nearest", behavior: "auto" });
+  // Más alto que lo que queda libre (letra al 200 %): se ve desde el comienzo, no desde el final.
+  if (aviso.getBoundingClientRect().top < 0) aviso.scrollIntoView({ block: "start", behavior: "auto" });
   if (focoLibre(doc)) boton.focus({ preventScroll: true });
 }
 

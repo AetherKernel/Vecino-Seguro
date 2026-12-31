@@ -2,8 +2,9 @@
 
 import { useSession } from "next-auth/react";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
-import { ErrorDeAcceso } from "./EntrarParaSeguir";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { ErrorDeAcceso } from "./error-de-acceso";
+import { FalloDeGoogle } from "./FalloDeGoogle";
 import { useEntrarConGoogle } from "./useEntrarConGoogle";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
@@ -75,7 +76,8 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
-  const { abriendo, entrar } = useEntrarConGoogle();
+  const errorConOlvido = useMemo(() => (error ? { texto: error, olvidar: () => setError(null) } : null), [error]);
+  const { abriendo, entrar, fallo, aviso, boton } = useEntrarConGoogle();
 
   useEffect(() => {
     const codigo = new URLSearchParams(window.location.search).get("error");
@@ -116,7 +118,7 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
   // El login fallido vuelve aqui (auth.ts: pages.error = "/"), asi que el aviso vive aqui.
   if (!protegida) {
     return (
-      <ErrorDeAcceso value={error}>
+      <ErrorDeAcceso value={errorConOlvido}>
         {error ? (
           <div className="mx-auto max-w-lg px-4 pt-3">
             <div
@@ -169,11 +171,16 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
           </div>
         ) : null}
 
+        <FalloDeGoogle fallo={fallo} ref={aviso} />
         <button
+          ref={boton}
           type="button"
           disabled={abriendo}
           // De vuelta a la MISMA ruta que lo pidio: quien toco Reportar va a reportar.
-          onClick={() => entrar(pathname)}
+          onClick={() => {
+            setError(null);
+            entrar(pathname);
+          }}
           className="toque flex w-full items-center justify-center gap-2.5 rounded-xl bg-white text-sm font-semibold text-[#1f1f1f] transition motion-safe:active:scale-[0.99] disabled:opacity-60"
         >
           <LogoGoogle />

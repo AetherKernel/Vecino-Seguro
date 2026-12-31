@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { focoLibre, fueUnToque, llevarA, mostrarFallo, soltarFoco } from "./foco-aviso";
 
-const nodo = () => ({ focus: vi.fn(), scrollIntoView: vi.fn() }) as unknown as HTMLElement;
+const nodo = (top = 100) =>
+  ({ focus: vi.fn(), scrollIntoView: vi.fn(), getBoundingClientRect: () => ({ top }) }) as unknown as HTMLElement;
 
 function pagina() {
   const contenido = nodo();
@@ -63,6 +64,14 @@ describe("el aviso que aparece fuera de la pantalla (V2-070)", () => {
     expect(orden).toEqual(["botón", "aviso"]);
     expect(aviso.scrollIntoView).toHaveBeenCalledWith({ block: "nearest", behavior: "auto" });
     expect(boton.focus).toHaveBeenCalledWith({ preventScroll: true });
+  });
+
+  it("si el aviso no cabe entero, se ve desde el comienzo", () => {
+    const { doc } = pagina();
+    const [alto, normal] = [nodo(-94), nodo(32)];
+    for (const aviso of [alto, normal]) mostrarFallo(aviso, nodo(), doc);
+    expect(alto.scrollIntoView).toHaveBeenLastCalledWith({ block: "start", behavior: "auto" });
+    expect(normal.scrollIntoView).toHaveBeenCalledTimes(1);
   });
 
   it("si mientras tanto siguió escribiendo, el foco no se le quita", () => {
