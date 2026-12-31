@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AvisoMasReciente } from "@/components/inicio/AvisoMasReciente";
 import { useApp } from "@/components/proveedores/AppProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { BotonReintento } from "@/components/ui/BotonReintento";
@@ -172,7 +173,7 @@ export function MiZona() {
     );
   }
 
-  const frases = resumen && !cargando ? frasesDelResumen(resumen, Date.now()) : [];
+  const frases = resumen && !cargando ? frasesDelResumen(resumen) : [];
 
   return (
     <Tarjeta como="div" className="space-y-2">
@@ -218,6 +219,7 @@ export function MiZona() {
               {frase}
             </p>
           ))}
+          {resumen?.masReciente ? <AvisoMasReciente aviso={resumen.masReciente} ahora={Date.now()} /> : null}
         </div>
       )}
 
