@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CABECERA_ENVIO, MODERACION_API, MOTIVOS_DENUNCIA, VERSION_TERMINOS } from "../../../src/lib/api/contrato";
 import { crearApp } from "../app";
+import { MEMORIA_AVISOS_MS } from "../config";
 import { CONFIG_BASE, esperarAQueLleguen, pedir, reporteValido, type Montaje } from "../pruebas/ayudas";
 import { grupoDe, ponerAlDia } from "../lista";
 import type { NuevoReporte, PoliticaAlGuardar, ReportePrevio, Repositorio } from "../puertos";
@@ -269,6 +270,97 @@ describe.skipIf(!URL_PRUEBAS)("Repositorio Postgres (integracion)", () => {
     expect(leidos).toEqual([["n4", "n3", "n2"], ["n2"], ["n1"], ["n9"]]);
     // Todos caen en grupos distintos: si no, la prueba no diria nada.
     expect(new Set(["n1", "n2", "n3", "n4", "n9"].map(grupoDe)).size).toBe(5);
+  });
+
+  it("un aviso publicado y borrado entre las huellas y la lectura no se queda a la vista (ADR-164)", async () => {
+    const TODO = { desde: 0, limite: 500 };
+    await repo.insertarReporte(reporte("a"), T0);
+    // Del mismo grupo que "a": si no, su huella no volveria a ser la de antes.
+    expect(grupoDe("n206")).toBe(grupoDe("a"));
+    const interrumpido: Repositorio = {
+      ...repo,
+      listarReportes: async (o) => {
+        await repo.insertarReporte(reporte("n206"), T0 + 1);
+        return repo.listarReportes(o);
+      },
+    };
+    const primera = await ponerAlDia(interrumpido, null, TODO);
+    expect(primera.filas.map((fila) => fila.id).sort()).toEqual(["a", "n206"]);
+    await repo.borrarReporte("n206", ANA, T0 + 2);
+    expect((await ponerAlDia(repo, primera, TODO)).filas.map((fila) => fila.id)).toEqual(["a"]);
+  });
+
+  it("con dos instancias y todos cambiando avisos a la vez, nadie ve de mas ni de menos (ADR-164)", async () => {
+    let t = T0;
+    const instancia = (r: Repositorio) =>
+      ({ app: crearApp({ repo: r, ahora: () => t, config: CONFIG_BASE, log: () => {} }) }) as Montaje;
+    // Pocas conexiones: en el CI otras pruebas usan la misma base a la vez.
+    const instancias = [instancia(abrir(4)), instancia(abrir(4))];
+    const VECINOS = Array.from({ length: 10 }, (_, i) => `vecino${i}`);
+    /** Cada peticion cae en la otra instancia que la anterior, como si las repartiera el balanceador. */
+    let turno = 0;
+    const hacer = async (i: number, metodo: string, ruta: string, cuerpo?: unknown) => {
+      const m = instancias[(turno += 1) % 2] as Montaje;
+      const r = await pedir(m, metodo, ruta, { como: VECINOS[i], ip: `10.0.0.${i}`, cuerpo });
+      expect(r.status, `${metodo} ${ruta} ${r.texto}`).toBeLessThan(300);
+      return r.json;
+    };
+    const aceptar = (i: number) =>
+      hacer(i, "PUT", "/api/consentimiento", { versionTerminos: VERSION_TERMINOS, notificaciones: false, correoNovedades: false });
+    // De dos en dos en la misma cuadra: tambien se confirman solos.
+    const donde = (i: number) => ({ lat: Number((-12.05 - Math.floor(i / 2) * 0.02).toFixed(3)), lng: -77.05 });
+    const leer = async (m: Montaje, i: number | null, extra = "") => {
+      const quien = i === null ? { ip: "10.0.1.1" } : { como: VECINOS[i], ip: `10.0.0.${i}` };
+      return (await pedir(m, "GET", `/api/reportes?limite=500${extra}`, quien)).json;
+    };
+    const ids = (json: Record<string, unknown>) => (json.reportes as Array<{ id: string }>).map((r) => r.id).sort();
+
+    await Promise.all(VECINOS.map((_, i) => aceptar(i)));
+    /** Los que siguen a la vista, por autor. */
+    const vigentes = new Map<string, number>();
+    for (let ronda = 0; ronda < 6; ronda += 1) {
+      const deAntes = (autor: number) => [...vigentes].reverse().find(([, de]) => de === autor)?.[0] ?? "";
+      const [aOcultar, aConfirmar, aBorrar] = [deAntes(7), deAntes(5), deAntes(3)];
+      const publicar = async (i: number) => {
+        const json = await hacer(i, "POST", "/api/reportes", reporteValido({ coordenada: donde(i) }));
+        const id = (json.reporte as { id: string }).id;
+        if (i < 3) await hacer(i, "DELETE", `/api/reportes/${id}`);
+        else vigentes.set(id, i);
+      };
+      await Promise.all([
+        ...VECINOS.map((_, i) => publicar(i)),
+        ...(ronda === 0
+          ? []
+          : [
+              hacer(3, "DELETE", `/api/reportes/${aBorrar}`),
+              ...[4, 5, 6].map((i) => hacer(i, "POST", `/api/reportes/${aOcultar}/denuncias`, { motivo: "spam", detalle: null })),
+              ...[8, 9].map((i) => hacer(i, "POST", `/api/reportes/${aConfirmar}/corroboraciones`, { ubicacion: donde(5) })),
+            ]),
+        // Lecturas en medio de todo, recientes y de la memoria.
+        ...instancias.flatMap((m) => [0, 1, 2, 3].flatMap((i) => [leer(m, i, "&reciente=1"), leer(m, i), leer(m, null)])),
+      ]);
+      vigentes.delete(aBorrar);
+      vigentes.delete(aOcultar);
+      if (ronda === 3) {
+        await hacer(6, "DELETE", "/api/mis-datos");
+        for (const [id, de] of vigentes) if (de === 6) vigentes.delete(id);
+        await aceptar(6);
+      }
+
+      // Quien acaba de cambiar algo lo ve en cualquier instancia; los demas, pasado el plazo de la memoria.
+      const [una, otra] = instancias as [Montaje, Montaje];
+      expect(ids(await leer(una, 0, "&reciente=1")), `ronda ${ronda}`).toEqual([...vigentes.keys()].sort());
+      t += MEMORIA_AVISOS_MS;
+      expect(ids(await leer(otra, null)), `ronda ${ronda}`).toEqual([...vigentes.keys()].sort());
+      // Y con sus confirmaciones y lo de cada quien, igual que una instancia que lee todo por primera vez.
+      const nueva = instancia(repo);
+      for (const quien of [null, 7, 8]) {
+        const completa = await leer(nueva, quien);
+        for (const m of instancias) expect(await leer(m, quien), `ronda ${ronda}`).toEqual(completa);
+      }
+      t += 21 * MIN;
+    }
+    await verificarRegistro();
   });
 
   it("la politica recibe lo propio de todas partes y lo ajeno solo si esta cerca (ADR-166)", async () => {
