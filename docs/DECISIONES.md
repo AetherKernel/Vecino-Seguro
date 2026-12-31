@@ -3881,12 +3881,13 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Ofrecerlo también con «Sin señal»* — La persona puede seguir compartiendo con la app cerrada y se la cortaría por error.
 - *Borrar el contacto y crear otro* — Se perderían el nombre, el teléfono, la relación y el radio.
 
-**Decision.** Con el código vigente y sin aceptar se vuelve a mostrar el mismo. Vencido, cortado o con su plazo acabado y el punto ya fuera del mapa, «Enviarle otro código» conserva el contacto. El vínculo anterior se revoca en el canal solo después de registrar el nuevo, y las lecturas se aplican por vínculo, no por contacto.
+**Decision.** Con el código vigente y sin aceptar se vuelve a mostrar el mismo. Vencido, cortado o con su plazo acabado, «Enviarle otro código» conserva el contacto. El vínculo anterior se revoca en el canal solo después de registrar el nuevo, y las lecturas se aplican por vínculo, no por contacto.
 
 **Consecuencias.**
 
 - Si falla el registro, el contacto queda como estaba.
 - La revocación es de mejor esfuerzo: si esa llamada falla, no se reintenta.
+- Desde el 2026-12-31, al acabar el plazo el punto sale del mapa y el botón aparece a esa misma hora. Antes el punto podía verse hasta 15 minutos más, y el botón esperaba a que saliera.
 - «Quitar del círculo» sigue borrando solo en el teléfono, sin revocar en el canal: esta decisión no lo cambia.
 
 **Costo de revertir.** Bajo: quitar los botones y la revocación; no cambia el formato de nada guardado.
