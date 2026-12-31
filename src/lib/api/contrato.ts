@@ -28,7 +28,7 @@ export const LIMITES_API = {
   zonaNombreMax: 80,
   /** Ventana maxima que devuelve el listado de reportes: 30 dias. */
   ventanaListadoMaxMs: 30 * 24 * 60 * 60 * 1000,
-  /** Reportes maximos por pagina del listado. */
+  /** Reportes maximos de cada categoria en el listado (ADR-170). */
   listadoMax: 500,
   /** Entradas maximas por pagina del registro encadenado. */
   registroMax: 500,
@@ -103,6 +103,9 @@ export interface ReciboRegistro {
   simulado: boolean;
 }
 
+/** El comprobante sin sus hashes: lo que lleva cada reporte de una lista. */
+export type ReciboBreve = Omit<ReciboRegistro, "hashEntrada" | "hashAnterior">;
+
 export type TipoEntradaRegistro = "reporte" | "corroboracion" | "supresion";
 
 /**
@@ -149,8 +152,14 @@ export interface ReportePublico {
   corroboradoPorMi: boolean;
 }
 
+/** Un reporte dentro de la lista: sin los dos hashes, que ninguna pantalla muestra y siguen en /api/registro (ADR-170). */
+export interface ReporteDeLista extends Omit<ReportePublico, "registro"> {
+  registro: ReciboBreve;
+}
+
 /**
- * GET /api/reportes?desde=<epoch ms>&limite=<n> — publico, sin sesion. La lista puede tener hasta 2 s (ADR-155);
+ * GET /api/reportes?desde=<epoch ms>&limite=<n> — publico, sin sesion. Trae los `limite` mas nuevos de cada categoria
+ * (ADR-170), todos juntos y del mas nuevo al mas viejo. La lista puede tener hasta 2 s (ADR-155);
  * con `reciente=1`, y sesion, se lee de nuevo: lo pide quien acaba de cambiar algo.
  *
  * `version` es la huella de `reportes` tal como los ve quien pregunta (ADR-164). Si la app la manda de vuelta en
@@ -160,7 +169,12 @@ export interface ReportePublico {
 export interface RespuestaListarReportes {
   ok: true;
   version: string;
-  reportes: ReportePublico[];
+  reportes: ReporteDeLista[];
+  /**
+   * Si alguna categoria tiene mas avisos de los que caben, epoch ms desde el que no falta ninguno de ninguna. `null` si
+   * estan todos los pedidos. No viene si el servidor es anterior.
+   */
+  completaDesde?: number | null;
 }
 
 /** Solo la recibe quien mando `version`: una app anterior no la manda y sigue recibiendo la lista entera. */

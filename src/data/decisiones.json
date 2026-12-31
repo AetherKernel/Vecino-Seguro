@@ -5364,6 +5364,55 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "Validar que se quite «Tres toques. Tu nombre no se muestra.» de Inicio, y que basta con ver el nombre de cada fuente y su licencia corta: es una lectura del texto de las licencias, no una opinión legal."
+    },
+    {
+      "id": "ADR-170",
+      "titulo": "La lista de avisos trae los 500 más nuevos de cada categoría y dice desde cuándo está completa",
+      "fecha": "2026-12-31",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "`GET /api/reportes` entregaba los 500 avisos más nuevos de los últimos 30 días. Con más, faltaban los más viejos y nadie lo sabía: el Mapa ofrece «30 días» e Inicio compara una semana con la anterior. Y el tope era de todos juntos: tras un sismo, cientos de avisos de «sismo sentido» sacaban de la lista los robos y los postes caídos de todo el mes. Cada aviso llevaba además dos hashes del registro que ninguna pantalla muestra.",
+      "opciones": [
+        {
+          "nombre": "Pedir solo la zona que se ve en el mapa",
+          "descartada_porque": "Cada movimiento del mapa sería una consulta, y el servidor sabría qué zona mira cada persona. Inicio también necesita la lista."
+        },
+        {
+          "nombre": "Pedir solo el periodo elegido",
+          "descartada_porque": "El Mapa se abre en «30 días»: se bajaría todo igual."
+        },
+        {
+          "nombre": "Subir el tope único a 2000",
+          "descartada_porque": "No resuelve que una categoría desplace a las otras, y hoy se publica mucho menos. Queda como lo siguiente."
+        },
+        {
+          "nombre": "Numerar los avisos por categoría con una función de ventana",
+          "descartada_porque": "Ordena todos los avisos de 30 días en cada pregunta: con 5000 tarda 14 ms, contra 3 ms buscando los primeros de cada categoría."
+        }
+      ],
+      "decision": "La lista trae los 500 más nuevos de cada una de las tres categorías, todos juntos y del más nuevo al más viejo. `limite` cuenta por categoría, así que una app que ya estaba abierta también los recibe sin cambiar nada. `completaDesde` dice desde qué momento no falta ninguno de ninguna categoría, o `null` si están todos; forma parte de la versión de la lista (ADR-164). Los avisos de la lista ya no llevan `hashEntrada` ni `hashAnterior`, que siguen en `/api/registro` y en los datos propios.",
+      "consecuencias": [
+        "Con 500 avisos en total, la lista baja de 92 a 54 KB comprimida y de 362 a 278 KB sin comprimir.",
+        "En el peor caso, con las tres categorías llenas, son 1500 avisos y 160 KB comprimidos. Si algo cambia, cada app a la vista los vuelve a bajar, una vez por minuto como máximo.",
+        "En ese peor caso salen de la base 677 KB cada vez que cambia algo, contra 297 antes. Si cambia sin parar, como justo después de un sismo, son hasta 1,2 GB por hora y por instancia.",
+        "`completaDesde` todavía no se muestra: el Mapa e Inicio tienen que usarlo.",
+        "Lo siguiente, 1: releer de la base solo los días que cambiaron. Toca cuando lo que sale de la base pase de la mitad de lo que incluye el plan en un mes.",
+        "Lo siguiente, 2: subir el tope a 2000. Toca cuando `completaDesde` deje de ser `null` sin que haya habido un sismo: más de 17 avisos al día de una misma categoría."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: volver al tope único en dos consultas. `completaDesde` es opcional y no hay migración.",
+      "criterios_rubrica": [
+        "tecnica",
+        "problema"
+      ],
+      "evidencia": [
+        "src/lib/api/contrato.ts",
+        "backend/src/app.ts",
+        "backend/src/db/postgres.ts",
+        "backend/src/http/publico.ts",
+        "backend/src/lista-version.test.ts"
+      ],
+      "requiere_validacion_humana": false
     }
   ]
 }
