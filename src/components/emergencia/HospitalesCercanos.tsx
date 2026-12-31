@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { usePasosDeUbicacion } from "@/components/ubicacion/usePasosDeUbicacion";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
@@ -28,6 +28,9 @@ const TEXTO_DE_LICENCIA: Record<string, string> = {
 /** «Open Data Commons Attribution License (ODC-By)» → «ODC-By». */
 const licenciaCorta = (licencia: string) => /\(([^)]+)\)$/.exec(licencia)?.[1] ?? licencia;
 
+/** Los que se ven sin tocar: con más, la columna de escritorio se alargaba sola (V2-157, ADR-169). */
+const A_LA_VISTA = 3;
+
 /**
  * Los hospitales y clinicas con urgencias mas cercanos (ADR-113). La lista es un archivo
  * estatico y la distancia se calcula aqui: la ubicacion no sale del telefono.
@@ -39,9 +42,10 @@ export function HospitalesCercanos() {
     () => (coordenada ? hospitalesCercanos(coordenada, undefined, 5) : []),
     [coordenada],
   );
+  const [verTodos, setVerTodos] = useState(false);
 
   return (
-    <Tarjeta como="div" className="space-y-3">
+    <Tarjeta como="div" className="@container space-y-3">
       <div>
         <h3 className="text-base font-semibold text-texto">Hospitales y clínicas cerca</h3>
         <p className="mt-0.5 text-base leading-relaxed text-suave">
@@ -81,7 +85,17 @@ export function HospitalesCercanos() {
               {aviso}
             </p>
           ))}
-          <ListaCercanos cercanos={cercanos} />
+          <ListaCercanos cercanos={verTodos ? cercanos : cercanos.slice(0, A_LA_VISTA)} />
+          {cercanos.length > A_LA_VISTA ? (
+            <Boton
+              variante="secundario"
+              className="w-full"
+              aria-expanded={verTodos}
+              onClick={() => setVerTodos((v) => !v)}
+            >
+              {verTodos ? "Ver menos" : `Ver ${(cercanos.length - A_LA_VISTA).toString()} más`}
+            </Boton>
+          ) : null}
         </>
       )}
 
@@ -133,13 +147,14 @@ export function HospitalesCercanos() {
 /** La lista de resultados, separada para poder probarla sin ubicacion ni navegador. */
 export function ListaCercanos({ cercanos }: { cercanos: Cercano[] }) {
   return (
-    <ul className="divide-y divide-borde">
+    // Donde hay ancho de sobra, uno al lado del otro (ADR-169).
+    <ul className="divide-y divide-borde @2xl:grid @2xl:grid-cols-3 @2xl:gap-x-6 @2xl:gap-y-4 @2xl:divide-y-0">
       {cercanos.map(({ establecimiento: e, distanciaM }) => {
         const marcable = numeroMarcable(e.telefono);
         const anexo = marcable ? anexoDe(e.telefono) : null;
         const { horario, porConfirmar } = avisosDeFicha(e);
         return (
-          <li key={e.id} className="space-y-1.5 py-3 first:pt-0 last:pb-0">
+          <li key={e.id} className="space-y-1.5 py-3 first:pt-0 last:pb-0 @2xl:py-0">
             <div className="flex items-start justify-between gap-3">
               <p className="min-w-0 text-base font-medium leading-snug text-texto">{e.nombre}</p>
               <span className="shrink-0 text-xs font-semibold tabular-nums text-marca">
