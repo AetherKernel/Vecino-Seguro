@@ -745,6 +745,11 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   line-height: 1.5;
 }
 
+/* Subidos para que la barra de la app no los tape, quedan sobre las pastillas: mejor ninguna que media. */
+.recuadro-mapa:has([data-subidos]) [data-pastilla] {
+  visibility: hidden;
+}
+
 /* MapLibre los mete en un <details>: ya entran con su recuadro, no dos veces. */
 .creditos-mapa details > :not(summary) {
   animation: none;

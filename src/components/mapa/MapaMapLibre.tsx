@@ -18,7 +18,7 @@ import {
   type PropiedadesAviso,
 } from "@/lib/mapa/geojson";
 import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
-import { altoDeCreditos, lugarDeLaI, type LugarDeLaI } from "@/lib/mapa/creditos";
+import { altoDeCreditos } from "@/lib/mapa/creditos";
 import { opacidadConElegido, RADIO_APROXIMADO_M } from "@/lib/mapa/elegido";
 import { ORIGEN_MAPA, urlEstiloMapa } from "@/lib/mapa/estilo";
 import { margenDeNombres } from "@/lib/mapa/nombres";
@@ -29,7 +29,7 @@ import { DURACION } from "@/lib/movimiento";
 import type { Coordenada } from "@/lib/tipos";
 import { coordenadaDeDistrito, listaDistritos } from "@/lib/zonas";
 import { nombreEnElMapa } from "@/lib/margen-ubicacion";
-import { Creditos, useCreditos } from "./Creditos";
+import { Creditos, useCreditos, type DatosDeCreditos } from "./Creditos";
 import type { ContactoEnMapa, PropsMapa } from "./tipos";
 import { CapaAgrupada, CapaDistritos, ControlesMapa, Mapa, useMapa } from "./mapcn/mapa";
 import { useEscritorio, useMediaAltura } from "./useEscritorio";
@@ -47,7 +47,7 @@ const CAPA_CIRCULOS = "circulos";
 const FUENTE_CIRCULOS = "circulos-fuente";
 
 /** Los de MapLibre, dentro de la pieza que comparten los dos mapas. */
-function CreditosMapLibre({ lugar, onAlto }: { lugar: LugarDeLaI; onAlto: (px: number) => void }) {
+function CreditosMapLibre({ filtros, familiares, onAlto }: DatosDeCreditos) {
   const { mapa, lib, listo } = useMapa();
   const poner = useCallback(
     (hueco: HTMLElement) => {
@@ -62,7 +62,8 @@ function CreditosMapLibre({ lugar, onAlto }: { lugar: LugarDeLaI; onAlto: (px: n
     <Creditos
       contenedor={mapa.getContainer()}
       activo={listo}
-      lugar={lugar}
+      filtros={filtros}
+      familiares={familiares}
       poner={poner}
       onAlto={onAlto}
       className="z-10"
@@ -200,11 +201,11 @@ function VigilaVista({
   avisos,
   contactos,
   onVista,
-  onLugarI,
+  onFamiliares,
 }: {
   avisos: FeaturePunto<PropiedadesAviso>[];
-  /** Dónde cabe la «i» de los créditos sin tapar a un familiar. */
-  onLugarI: (lugar: LugarDeLaI) => void;
+  /** Dónde cae cada familiar: la «i» de los créditos no los tapa. */
+  onFamiliares: (puntos: readonly { x: number; y: number }[]) => void;
 } & Pick<PropsMapa, "contactos" | "onVista">) {
   const { mapa, listo } = useMapa();
   useEffect(() => {
@@ -217,7 +218,7 @@ function VigilaVista({
       const caja = { ancho, alto, arriba: top, abajo: bottom };
       const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize);
       onVista(sinAvisosALaVista(puntos, caja), hayFamiliarAbajo(familiares, caja, remPx));
-      onLugarI(lugarDeLaI(familiares, caja));
+      onFamiliares(familiares);
     };
     mirar();
     mapa.on("moveend", mirar);
@@ -226,7 +227,7 @@ function VigilaVista({
       mapa.off("moveend", mirar);
       mapa.off("resize", mirar);
     };
-  }, [mapa, listo, avisos, contactos, onVista, onLugarI]);
+  }, [mapa, listo, avisos, contactos, onVista, onFamiliares]);
   return null;
 }
 
@@ -505,7 +506,7 @@ export default function MapaMapLibre({
         hoja={seleccionado === null || escritorio ? 0 : aMedias ? HOJA.media : HOJA.entera}
         siSeVe={seleccionado !== null && escritorio ? onMover : null}
       />
-      <VigilaVista avisos={datos.features} contactos={contactos} onVista={onVista} onLugarI={creditos.onLugar} />
+      <VigilaVista avisos={datos.features} contactos={contactos} onVista={onVista} onFamiliares={creditos.onFamiliares} />
       <CapaDistritos distritos={distritos} texto={paleta.texto} halo={paleta.halo} />
       <CapaCirculos circulos={circulos} yo={posicionUsuario} />
       <CapaAgrupada
@@ -537,7 +538,7 @@ export default function MapaMapLibre({
       </AnimatePresence>
       <Marcadores contactos={contactos ?? []} posicionUsuario={posicionUsuario} />
       <ControlesMapa className="right-3" />
-      <CreditosMapLibre lugar={creditos.lugar} onAlto={creditos.onAlto} />
+      <CreditosMapLibre filtros={filtros} familiares={creditos.familiares} onAlto={creditos.onAlto} />
     </Mapa>
   );
 }

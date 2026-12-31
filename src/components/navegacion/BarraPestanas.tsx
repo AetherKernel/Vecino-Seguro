@@ -71,6 +71,7 @@ export function BarraPestanas() {
   return (
     <nav
       aria-label="Navegación principal"
+      data-barra=""
       /*
        * Una sola barra con dos formas (ADR-028): abajo y horizontal en movil, lateral y
        * vertical con la variante `lateral` (globals.css): desde 768 px de ancho si hay
@@ -117,6 +118,7 @@ export function BarraPestanas() {
               <Link
                 href={pestana.href}
                 aria-current={ruta === pestana.href ? "page" : undefined}
+                data-reportar={pestana.destacada ? "" : undefined}
                 aria-label={pestana.destacada ? "Reportar: publicar un aviso nuevo" : undefined}
                 onNavigate={() => startTransition(() => setDestino(pestana.href))}
                 // Tocar la pestaña en la que ya se está la devuelve a como se abrió. Con Ctrl o Mayús se abre aparte.

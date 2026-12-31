@@ -1,7 +1,14 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { altoDeCreditos, CREDITOS_A_LA_VISTA_MS, lugarDeLaI, pasarCreditos } from "./creditos";
+import {
+  altoDeCreditos,
+  CREDITOS_A_LA_VISTA_MS,
+  lugarDeLaI,
+  nuncaCaben,
+  pasarCreditos,
+  sobreLaBarra,
+} from "./creditos";
 
 const leer = (ruta: string) => readFileSync(join(process.cwd(), ruta), "utf8");
 
@@ -42,34 +49,84 @@ describe("la «i» no tapa a un familiar (ADR-174)", () => {
   const caja = { ancho: 360, alto: 320 };
   /** Si el área de toque de la «i» (44 px) pisa la de algún familiar (otros 44). */
   const pisa = (gente: { x: number; y: number }[]) => {
-    const { x, abajo } = lugarDeLaI(gente, caja);
-    return gente.some((p) => Math.abs(p.x - (x + 22)) < 44 && Math.abs(p.y - (caja.alto - abajo - 22)) < 44);
+    const { x, fila } = lugarDeLaI(gente, caja);
+    return gente.some((p) => Math.abs(p.x - (x + 22)) < 44 && Math.abs(p.y - (caja.alto - fila - 22)) < 44);
   };
 
   it("sin nadie cerca va en la esquina", () => {
     for (const gente of [[], [{ x: 180, y: 160 }], [{ x: 22, y: 254 }], [{ x: 66, y: 308 }]]) {
-      expect(lugarDeLaI(gente, caja)).toEqual({ x: 0, abajo: 0 });
+      expect(lugarDeLaI(gente, caja)).toEqual({ x: 0, fila: 0 });
     }
   });
 
   it("con uno debajo, a 12 y a 40 px del borde, se corre a su lado", () => {
     for (const y of [308, 280]) {
-      expect(lugarDeLaI([{ x: 22, y }], caja)).toEqual({ x: 44, abajo: 0 });
-      expect(lugarDeLaI([{ x: 30.4, y }], caja)).toEqual({ x: 53, abajo: 0 });
+      expect(lugarDeLaI([{ x: 22, y }], caja)).toEqual({ x: 44, fila: 0 });
+      expect(lugarDeLaI([{ x: 30.4, y }], caja)).toEqual({ x: 53, fila: 0 });
     }
   });
 
   it("salta a todos los que estén seguidos, en cualquier orden", () => {
     const gente = [{ x: 120, y: 300 }, { x: 20, y: 300 }, { x: 70, y: 310 }];
-    expect(lugarDeLaI(gente, caja)).toEqual({ x: 142, abajo: 0 });
+    expect(lugarDeLaI(gente, caja)).toEqual({ x: 142, fila: 0 });
     expect(pisa(gente)).toBe(false);
   });
 
   it("no llega al botón de ubicación: si abajo no cabe, sube un renglón", () => {
     const fila = [30, 90, 150, 210, 270].map((x) => ({ x, y: 318 }));
-    const { x, abajo } = lugarDeLaI(fila, caja);
-    expect([x, abajo]).toEqual([0, 44]);
+    const lugar = lugarDeLaI(fila, caja);
+    expect([lugar.x, lugar.fila]).toEqual([0, 44]);
     expect(pisa(fila)).toBe(false);
+  });
+});
+
+describe("ni la barra de la app ni «Reportar» los tapan (ADR-174)", () => {
+  /** Un teléfono de 640 de alto: «Reportar» empieza en 562. Los filtros ocupan 68. */
+  const mapaEn = (arriba: number, alto = 320) => ({ arriba, abajo: arriba + alto, filtros: 68, tope: 562 });
+
+  it("con el mapa entero a la vista no se suben", () => {
+    expect(sobreLaBarra(mapaEn(139), 88)).toEqual({ sube: 0, entero: true });
+  });
+
+  it("si la barra tapa el borde de abajo, suben justo lo tapado", () => {
+    expect(sobreLaBarra(mapaEn(267), 88)).toEqual({ sube: 25, entero: true });
+    expect(sobreLaBarra(mapaEn(406), 88)).toEqual({ sube: 164, entero: true });
+  });
+
+  it("sin sitio entre los filtros y la barra no se suben, y no cuentan como leídos", () => {
+    expect(sobreLaBarra(mapaEn(407), 88)).toEqual({ sube: 0, entero: false });
+    expect(sobreLaBarra(mapaEn(700), 88)).toEqual({ sube: 0, entero: false });
+    // La página bajó: del mapa solo queda el borde, arriba.
+    expect(sobreLaBarra(mapaEn(-260), 88)).toEqual({ sube: 0, entero: false });
+  });
+
+  it("un mapa tan bajo que no los muestra nunca no los deja abiertos para siempre", () => {
+    expect(nuncaCaben(mapaEn(0, 99))).toBe(true);
+    expect(nuncaCaben(mapaEn(0, 247))).toBe(false);
+  });
+
+  it("la «i» subida rodea la pastilla que tiene al lado", () => {
+    const caja = { ancho: 360, alto: 320 };
+    const pastilla = { x0: 12, x1: 134, y0: 48, y1: 92 };
+    expect(lugarDeLaI([], caja, 0, [pastilla])).toEqual({ x: 0, fila: 0 });
+    expect(lugarDeLaI([], caja, 25, [pastilla])).toEqual({ x: 134, fila: 0 });
+    expect(lugarDeLaI([], caja, 92, [pastilla])).toEqual({ x: 0, fila: 0 });
+    // Y a un familiar que está justo encima de la barra.
+    expect(lugarDeLaI([{ x: 22, y: 270 }], caja, 25)).toEqual({ x: 44, fila: 0 });
+  });
+
+  it("abiertos y subidos, esconden la pastilla que cubrirían a medias", () => {
+    expect(leer("src/components/mapa/Creditos.tsx")).toContain("data-subidos={!plegados && subeAbiertos > 0");
+    expect(leer("src/app/globals.css")).toMatch(
+      /\.recuadro-mapa:has\(\[data-subidos\]\) \[data-pastilla\] \{\s*visibility: hidden;/,
+    );
+  });
+
+  it("cada pastilla del Mapa, la barra y «Reportar» llevan la marca con la que se miden", () => {
+    expect(leer("src/components/mapa/MapaReportes.tsx").match(/data-pastilla=""/g)).toHaveLength(3);
+    const barra = leer("src/components/navegacion/BarraPestanas.tsx");
+    expect(barra).toContain('data-barra=""');
+    expect(barra).toContain('data-reportar={pestana.destacada ? "" : undefined}');
   });
 });
 

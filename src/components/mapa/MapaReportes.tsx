@@ -972,11 +972,13 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           */}
           <div
             role="status"
+            data-pastillas=""
             className="pointer-events-none absolute bottom-12 left-3 z-[1100] max-w-[calc(100%-1.5rem-160px)] max-[359px]:bottom-[96px] max-[14rem]:max-w-[calc(100%-2rem-60px)] apretado:max-w-[calc(100%-2rem-60px)] apretado:bottom-[calc(max(2.25rem,76px)+52px)]"
           >
             {mostrarVerTodos ? (
               <button
                 type="button"
+                data-pastilla=""
                 onClick={verTodos}
                 className="toque pointer-events-auto rounded-[22px] border border-tenue bg-superficie px-[14px] py-2 text-center text-sm leading-tight text-texto shadow-lg"
               >
@@ -988,7 +990,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           </div>
 
           {!mostrarVerTodos && conPastillas && !familiarAbajo && posicionUsuario && (ultimaConocida || margenAmplioM !== null) ? (
-            <p className="chip-ubicacion pointer-events-none absolute bottom-12 left-3 z-[1100] max-w-[calc(100%-2.5rem-136px)] rounded-[22px] border border-borde bg-superficie px-3.5 py-1.5 text-center text-xs font-medium leading-tight text-suave shadow-lg">
+            <p data-pastilla="" className="chip-ubicacion pointer-events-none absolute bottom-12 left-3 z-[1100] max-w-[calc(100%-2.5rem-136px)] rounded-[22px] border border-borde bg-superficie px-3.5 py-1.5 text-center text-xs font-medium leading-tight text-suave shadow-lg">
               {ultimaConocida ? "Última ubicación conocida" : "Ubicación aproximada"}
               {margenAmplioM !== null ? `: puede fallar por unos ${enCientos(margenAmplioM)}` : ""}
             </p>
@@ -997,6 +999,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           {!mostrarVerTodos && conPastillas && !familiarAbajo && !posicionUsuario && !avisoUbicacion && estadoUbicacion !== "no_soportada" ? (
             <button
               type="button"
+              data-pastilla=""
               onClick={ubicarme}
               className="chip-ubicacion toque absolute bottom-12 left-3 z-[1100] flex max-w-[calc(100%-2.5rem-136px)] items-center gap-2 rounded-[22px] border border-borde bg-superficie px-[clamp(8px,calc(20px-0.375rem),14px)] py-1.5 text-center text-xs font-medium leading-tight wrap-anywhere text-suave shadow-lg backdrop-blur"
             >

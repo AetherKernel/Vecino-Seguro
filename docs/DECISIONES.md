@@ -4380,7 +4380,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Sacarlos del mapa, a una línea debajo* — Quita alto a la lista en todos los tamaños y los aleja de lo que acreditan.
 - *Que la «i» suba o cambie de lado cuando hay un familiar debajo* — A la derecha está el botón de ubicación, y arriba quedaría suelta en medio del mapa. Correrse por el borde la deja donde se la busca.
 
-**Decision.** Reemplaza, de ADR-119, solo que los créditos estén siempre visibles. En los dos mapas y en todos los anchos abren completos y se pliegan a los 5 segundos, o en cuanto la persona mueve, acerca o toca el mapa. El tiempo corre desde que el mapa se dibuja y mientras se ve. Plegados queda una «i» de 44 px abajo a la izquierda, que los abre y los cierra; si la persona los abrió, el tiempo no los cierra, pero volver a usar el mapa sí. Con el foco del teclado dentro no se pliegan: esperan a que salga. Si debajo de la «i» hay un familiar, se corre por el borde de abajo hasta el primer hueco y, si no queda ninguno antes del botón de ubicación, sube un renglón. Es una sola pieza (`Creditos`) para MapLibre y Leaflet; el texto y los enlaces los sigue poniendo cada biblioteca según la fuente del mapa. Lo que tapan se mide: abiertos, su alto; plegados, nada.
+**Decision.** Reemplaza, de ADR-119, solo que los créditos estén siempre visibles. En los dos mapas y en todos los anchos abren completos y se pliegan a los 5 segundos, o en cuanto la persona mueve, acerca o toca el mapa. Mientras están abiertos se leen enteros: si la barra de la app o el botón «Reportar» tapan el borde de abajo del mapa, los créditos y la «i» suben lo justo para quedar encima. El tiempo corre con el mapa ya dibujado y solo mientras se leen enteros; antes de eso, tocar el mapa tampoco los pliega. Plegados queda una «i» de 44 px abajo a la izquierda, que los abre y los cierra; si la persona los abrió, el tiempo no los cierra, pero volver a usar el mapa sí. Con el foco del teclado dentro no se pliegan: esperan a que salga. Si debajo de la «i» hay un familiar, se corre por el borde de abajo hasta el primer hueco y, si no queda ninguno antes del botón de ubicación, sube un renglón. Es una sola pieza (`Creditos`) para MapLibre y Leaflet; el texto y los enlaces los sigue poniendo cada biblioteca según la fuente del mapa. Lo que tapan se mide: abiertos, su alto; plegados, nada.
 
 **Consecuencias.**
 
@@ -4388,6 +4388,9 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - Cada vez que se vuelve a la pantalla Mapa se ven completos otra vez.
 - Al plegarse, el dibujo no se corre: el centro del mapa se recalcula cuando la persona suelta y el mapa queda quieto.
 - Las pastillas y tarjetas de abajo suben 12 px para no pisar la «i».
+- Con los créditos abiertos y subidos, la pastilla de abajo se esconde; el botón redondo de ubicación hace lo mismo. Con la «i» subida, la «i» va al lado de la pastilla.
+- Si de la parte del mapa que está en la pantalla no queda sitio bajo los filtros (88 px para los créditos, 44 para la «i»), no se suben: pasa con letra grande antes de desplazar la página. Se quedan abiertos hasta que se puedan leer.
+- En un mapa tan bajo que los filtros nunca dejan sitio (menos de 88 px libres), el tiempo corre igual.
 - Con familiares repartidos por todo el borde de abajo, en dos renglones, la «i» vuelve a la esquina y puede tapar a uno.
 
 **Costo de revertir.** Bajo: basta con que `pasarCreditos` no los pliegue nunca.
