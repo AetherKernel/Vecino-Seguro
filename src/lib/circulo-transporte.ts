@@ -70,11 +70,14 @@ export async function consultarCanal(): Promise<"ok" | "no_disponible" | "descon
   }
 }
 
-/** Lo llama quien observa al crear la invitacion: sin esto nadie puede escribir en el buzon. */
+/**
+ * Lo llama quien observa al crear la invitacion: sin esto nadie puede escribir en el buzon.
+ * "sin_red": no hubo respuesta. Con "fallo" el servidor si respondio, y la conexion no es la causa.
+ */
 export async function registrarInvitacion(
   vinculoId: string,
   expiraEn: number,
-): Promise<ResultadoCanal> {
+): Promise<ResultadoCanal | "sin_red"> {
   try {
     const respuesta = await pedirConHora(`${rutaDe(vinculoId)}/invitacion`, {
       method: "POST",
@@ -83,7 +86,7 @@ export async function registrarInvitacion(
     });
     return await resultadoDe(respuesta);
   } catch {
-    return "fallo";
+    return "sin_red";
   }
 }
 
