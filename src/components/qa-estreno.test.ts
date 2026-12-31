@@ -149,7 +149,7 @@ describe("Accesibilidad, confirmaciones y honestidad (grupos C y D de QA)", () =
   it("el botón de publicar apagado se ve apagado (V1-034)", () => {
     // El tamaño grande de `Boton` pone el gris legible (boton.test.ts); aquí, que publicar lo use.
     expect(leer("./reportar/FlujoReporte.tsx")).toMatch(
-      /disabled=\{!listoParaEnviar\}\s+onClick=\{\(\) => void enviar\(\)\}\s+inmediato\s+tamano="grande"/,
+      /disabled=\{!listoParaEnviar\}\s+onClick=\{publicar\}\s+inmediato\s+tamano="grande"/,
     );
   });
 

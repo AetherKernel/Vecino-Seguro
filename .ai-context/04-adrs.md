@@ -211,3 +211,6 @@ El Mapa promete solo lo que muestra: con el servidor no hay «Siempre», la tarj
 
 ## ADR-168
 Sin cuenta, la ficha del aviso ofrece entrar con Google y vuelve al mismo aviso, sin confirmar sola (propuesta).
+
+## ADR-172
+Antes de publicar un aviso sin texto se pregunta una vez qué se vio, y siempre se puede publicar así (propuesta).
