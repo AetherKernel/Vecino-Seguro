@@ -72,18 +72,20 @@ export async function consultarCanal(): Promise<"ok" | "no_disponible" | "descon
 
 /**
  * Lo llama quien observa al crear la invitacion: sin esto nadie puede escribir en el buzon.
- * "sin_red": no hubo respuesta. Con "fallo" el servidor si respondio, y la conexion no es la causa.
+ * "sin_red": no hubo respuesta. "sin_sesion": hay que volver a entrar. Con "fallo" el servidor si respondio, y la
+ * conexion no es la causa.
  */
 export async function registrarInvitacion(
   vinculoId: string,
   expiraEn: number,
-): Promise<ResultadoCanal | "sin_red"> {
+): Promise<ResultadoCanal | "sin_red" | "sin_sesion"> {
   try {
     const respuesta = await pedirConHora(`${rutaDe(vinculoId)}/invitacion`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ expiraEn }),
     });
+    if (respuesta.status === 401) return "sin_sesion";
     return await resultadoDe(respuesta);
   } catch {
     return "sin_red";

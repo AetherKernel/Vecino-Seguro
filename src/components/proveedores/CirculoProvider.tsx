@@ -92,6 +92,7 @@ import {
   sinEnviosBuenos,
   type EnvioAlCirculo,
 } from "@/lib/circulo-compartir";
+import { anotarCodigo, tomarCodigo, type CodigoPorCrear } from "@/lib/codigo-por-crear";
 import { crearCortes, type CortePendiente } from "@/lib/circulo-corte";
 import { crearPublicador } from "@/lib/circulo-publicador";
 import { horaDelServidor, pedirHora, relojDelServidor } from "@/lib/hora-servidor";
@@ -186,14 +187,19 @@ interface EstadoCirculo {
   /**
    * Crea el vinculo del lado de quien quiere VER (ADR-046): genera id y clave, registra el
    * plazo en el canal (ADR-107), agrega el contacto en estado "esperando" y devuelve el
-   * enlace para QR o mensaje. Con `fallo` o `sin_red` no crea nada: un codigo sin registrar
-   * no serviria.
+   * enlace para QR o mensaje. Con `fallo`, `sin_red` o `sin_sesion` no crea nada: un codigo sin
+   * registrar no serviria.
    */
   crearInvitacion: (
     datos: NuevoContacto,
   ) => Promise<
-    { canal: "ok" | "no_disponible"; enlace: string; vinculoId: string } | { canal: "fallo" | "sin_red" }
+    | { canal: "ok" | "no_disponible"; enlace: string; vinculoId: string }
+    | { canal: "fallo" | "sin_red" | "sin_sesion" }
   >;
+  /** La sesion se cerro al crear un codigo: lo escrito espera, para esta cuenta, a que vuelva a entrar. */
+  anotarCodigoPorCrear: (datos: CodigoPorCrear) => void;
+  /** Lo que quedo anotado, una sola vez. */
+  tomarCodigoPorCrear: () => CodigoPorCrear | null;
   /** El enlace que ya se generó para alguien que todavía no lo acepta; null si no sirve (ADR-158). */
   codigoVigente: (contactoId: string) => { enlace: string; vinculoId: string } | null;
   /** Acepta una invitacion leida de un QR o enlace: desde ahora TU compartes con esa persona. */
@@ -845,7 +851,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
         // El mismo token con el que escribe quien acepta sale de la clave: el enlace viejo ya no publica.
         darDeBaja: (vinculoId, clave) => void revocarSobre(vinculoId, clave),
       });
-      if (canal === "fallo" || canal === "sin_red") return { canal };
+      if (canal !== "ok" && canal !== "no_disponible") return { canal };
 
       return {
         canal,
@@ -854,6 +860,17 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       };
     },
     [dueno, identidad, persistir],
+  );
+
+  const anotarCodigoPorCrear = useCallback<EstadoCirculo["anotarCodigoPorCrear"]>(
+    (datos) => {
+      if (dueno !== null) anotarCodigo(() => window.sessionStorage, dueno, datos, Date.now());
+    },
+    [dueno],
+  );
+  const tomarCodigoPorCrear = useCallback<EstadoCirculo["tomarCodigoPorCrear"]>(
+    () => (dueno === null ? null : tomarCodigo(() => window.sessionStorage, dueno, Date.now())),
+    [dueno],
   );
 
   const codigoVigente = useCallback<EstadoCirculo["codigoVigente"]>(
@@ -966,6 +983,8 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       reiniciarCirculo,
       vaciarCirculo,
       crearInvitacion,
+      anotarCodigoPorCrear,
+      tomarCodigoPorCrear,
       codigoVigente,
       aceptarInvitacion,
       revocarOtorgamiento,
@@ -981,6 +1000,8 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
       contactos,
       cortesPendientes,
       crearInvitacion,
+      anotarCodigoPorCrear,
+      tomarCodigoPorCrear,
       codigoVigente,
       descartarAviso,
       eliminarContacto,

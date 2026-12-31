@@ -163,6 +163,8 @@ export const TEXTO_SIN_CONEXION_PARA_CODIGO =
 export const TEXTO_CODIGO_NO_CREADO = {
   sin_red: "No pudimos crear el código. Revisa tu conexión e intenta de nuevo.",
   fallo: "No pudimos crear el código. No es tu conexión: intenta de nuevo en un momento.",
+  /** Solo si no hay con qué entrar desde ahí: si no, va el botón de Google con su motivo. */
+  sin_sesion: "No pudimos crear el código porque tu sesión se cerró. Entra otra vez con tu cuenta.",
 } as const;
 
 export const TEXTO_CODIGO_NO_COINCIDE =
