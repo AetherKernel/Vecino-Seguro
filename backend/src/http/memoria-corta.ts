@@ -24,12 +24,18 @@ export function crearMemoriaCorta<T>(leer: () => Promise<T>, duraMs: number, aho
     return enVuelo;
   };
 
+  /**
+   * Al terminar una lectura, otro que pregunta puede empezar la siguiente antes que quienes la esperaban. Esa ya les
+   * sirve: empezo despues de sus cambios.
+   */
+  const compartirSiguiente = (): Promise<T> => enVuelo ?? consultar();
+
   return {
     leer: (): Promise<T> => {
       if (guardada && guardada.vence > ahora()) return Promise.resolve(guardada.valor);
       if (!enVuelo) return consultar();
       if (!anticuada) return enVuelo;
-      return (siguiente ??= enVuelo.then(consultar, consultar));
+      return (siguiente ??= enVuelo.then(compartirSiguiente, compartirSiguiente));
     },
     /** Algo cambio: lo guardado y lo que venga en camino ya no valen. */
     olvidar: (): void => {
