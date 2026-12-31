@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**123 decisiones registradas · 69 esperan validacion humana**
+**124 decisiones registradas · 69 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -207,6 +207,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-166](#adr-166) | Los límites y las coincidencias se deciden con el turno de escritura tomado | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-167](#adr-167) | El Mapa promete solo lo que muestra: fechas según el servidor, el tipo en cada tarjeta y brújula solo al girar | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
 | [ADR-168](#adr-168) | Sin cuenta, la ficha del aviso ofrece entrar con Google y vuelve al mismo aviso | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
+| [ADR-170](#adr-170) | La lista de avisos trae los 500 más nuevos de cada categoría y dice desde cuándo está completa | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
 
 ---
 
@@ -4205,3 +4206,37 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Sirve a.** Producto y UX, Implementacion tecnica
 
 **Evidencia en el codigo.** `src/components/acceso/EntrarParaSeguir.tsx`, `src/components/acceso/entrar-para-seguir.test.ts`, `src/components/reportes/HojaDetalle.tsx`, `src/components/reportes/ReportarAviso.tsx`
+
+---
+
+## ADR-170
+
+### La lista de avisos trae los 500 más nuevos de cada categoría y dice desde cuándo está completa
+
+`2026-12-31` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** `GET /api/reportes` entregaba los 500 avisos más nuevos de los últimos 30 días. Con más, faltaban los más viejos y nadie lo sabía: el Mapa ofrece «30 días» e Inicio compara una semana con la anterior. Y el tope era de todos juntos: tras un sismo, cientos de avisos de «sismo sentido» sacaban de la lista los robos y los postes caídos de todo el mes. Cada aviso llevaba además dos hashes del registro que ninguna pantalla muestra.
+
+**Alternativas descartadas.**
+
+- *Pedir solo la zona que se ve en el mapa* — Cada movimiento del mapa sería una consulta, y el servidor sabría qué zona mira cada persona. Inicio también necesita la lista.
+- *Pedir solo el periodo elegido* — El Mapa se abre en «30 días»: se bajaría todo igual.
+- *Subir el tope único a 2000* — No resuelve que una categoría desplace a las otras, y hoy se publica mucho menos. Queda como lo siguiente.
+- *Numerar los avisos por categoría con una función de ventana* — Ordena todos los avisos de 30 días en cada pregunta: con 5000 tarda 14 ms, contra 3 ms buscando los primeros de cada categoría.
+
+**Decision.** La lista trae los 500 más nuevos de cada una de las tres categorías, todos juntos y del más nuevo al más viejo. `limite` cuenta por categoría, así que una app que ya estaba abierta también los recibe sin cambiar nada. `completaDesde` dice desde qué momento no falta ninguno de ninguna categoría, o `null` si están todos; forma parte de la versión de la lista (ADR-164). Los avisos de la lista ya no llevan `hashEntrada` ni `hashAnterior`, que siguen en `/api/registro` y en los datos propios.
+
+**Consecuencias.**
+
+- Con 500 avisos en total, la lista baja de 92 a 54 KB comprimida y de 362 a 278 KB sin comprimir.
+- En el peor caso, con las tres categorías llenas, son 1500 avisos y 160 KB comprimidos. Si algo cambia, cada app a la vista los vuelve a bajar, una vez por minuto como máximo.
+- En ese peor caso salen de la base 677 KB cada vez que cambia algo, contra 297 antes. Si cambia sin parar, como justo después de un sismo, son hasta 1,2 GB por hora y por instancia.
+- `completaDesde` todavía no se muestra: el Mapa e Inicio tienen que usarlo.
+- Lo siguiente, 1: releer de la base solo los días que cambiaron. Toca cuando lo que sale de la base pase de la mitad de lo que incluye el plan en un mes.
+- Lo siguiente, 2: subir el tope a 2000. Toca cuando `completaDesde` deje de ser `null` sin que haya habido un sismo: más de 17 avisos al día de una misma categoría.
+
+**Costo de revertir.** Bajo: volver al tope único en dos consultas. `completaDesde` es opcional y no hay migración.
+
+**Sirve a.** Implementacion tecnica, Problema e impacto
+
+**Evidencia en el codigo.** `src/lib/api/contrato.ts`, `backend/src/app.ts`, `backend/src/db/postgres.ts`, `backend/src/http/publico.ts`, `backend/src/lista-version.test.ts`

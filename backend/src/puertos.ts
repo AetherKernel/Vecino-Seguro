@@ -2,6 +2,7 @@ import type {
   Consentimiento,
   EntradaRegistro,
   MotivoDenuncia,
+  ReciboBreve,
   ReciboRegistro,
 } from "../../src/lib/api/contrato";
 import type { ReporteEvaluable } from "../../src/lib/antisybil";
@@ -132,6 +133,9 @@ export interface PoliticaAlGuardar {
   decidir(previos: readonly ReportePrevio[]): readonly string[];
 }
 
+/** Un reporte de la lista: los hashes de su comprobante no salen de la base (ADR-170). */
+export type FilaDeLista<R extends ReciboBreve = ReciboBreve> = Omit<FilaReporte, "registro"> & { registro: R };
+
 export interface ReporteInsertado extends FilaReporte {
   /** Ids de los reportes anteriores que este acaba de confirmar. */
   corroboro: string[];
@@ -139,7 +143,8 @@ export interface ReporteInsertado extends FilaReporte {
 
 export interface Repositorio {
   /* Reportes */
-  listarReportes(opciones: { desde: number; limite: number }): Promise<FilaReporte[]>;
+  /** Los `limite` mas nuevos de cada categoria (ADR-170), todos juntos y del mas nuevo al mas viejo. */
+  listarReportes(opciones: { desde: number; limite: number }): Promise<FilaDeLista[]>;
   /** Un texto corto que cambia siempre que cambia lo que devolveria `listarReportes` con lo mismo (ADR-164). */
   versionDeReportes(opciones: { desde: number; limite: number }): Promise<string>;
   obtenerReporte(id: string): Promise<FilaReporte | null>;

@@ -11,6 +11,7 @@ import { ReporteRepetido } from "../puertos";
 import type {
   DatosDeAutor,
   EstadoBuzon,
+  FilaDeLista,
   FilaReporte,
   NuevoReporte,
   PoliticaAlGuardar,
@@ -91,7 +92,7 @@ export class RepositorioMemoria implements Repositorio {
 
   /* --- Reportes --- */
 
-  async listarReportes(o: { desde: number; limite: number }): Promise<FilaReporte[]> {
+  async listarReportes(o: { desde: number; limite: number }): Promise<FilaDeLista[]> {
     return this.lista(o);
   }
 
@@ -99,12 +100,21 @@ export class RepositorioMemoria implements Repositorio {
     return JSON.stringify(this.lista(o));
   }
 
-  private lista(o: { desde: number; limite: number }): FilaReporte[] {
+  private lista(o: { desde: number; limite: number }): FilaDeLista[] {
+    const puestos = new Map<string, number>();
     return [...this.reportes.values()]
       .filter((g) => g.fila.creadoEn >= o.desde)
       .sort((a, b) => b.fila.creadoEn - a.fila.creadoEn)
-      .slice(0, o.limite)
-      .map((g) => this.aFila(g));
+      .filter(({ fila: { categoria } }) => {
+        const puesto = (puestos.get(categoria) ?? 0) + 1;
+        puestos.set(categoria, puesto);
+        return puesto <= o.limite;
+      })
+      .map((g) => {
+        const { registro, ...fila } = this.aFila(g);
+        const { secuencia, registradoEn, simulado } = registro;
+        return { ...fila, registro: { secuencia, registradoEn, simulado } };
+      });
   }
 
   async obtenerReporte(id: string): Promise<FilaReporte | null> {
