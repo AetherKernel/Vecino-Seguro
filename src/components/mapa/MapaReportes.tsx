@@ -761,12 +761,11 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             }}
           />
         ) : null}
-        {/* Lo mismo que dice su ficha: el punto solo parecería exacto (V2-161). */}
+        {/* Lo mismo que dice su ficha (V2-161). Corto: con letra grande, más renglones sacarían al familiar de la vista. */}
         {contactosEnMapa.map((c) =>
           c.margenM === null ? null : (
             <p key={c.id} className="px-4 pb-3 text-base leading-relaxed text-ambar">
-              La ubicación de {c.nombre} {fraseDeMargen(c.margenM)}: puede estar en cualquier parte del círculo a
-              trazos.
+              La ubicación de {c.nombre} {fraseDeMargen(c.margenM)}.
             </p>
           ),
         )}
