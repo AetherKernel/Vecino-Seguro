@@ -27,6 +27,7 @@ import { svgDeUbicacion } from "@/lib/mapa/ubicacion";
 import { DURACION } from "@/lib/movimiento";
 import type { Coordenada } from "@/lib/tipos";
 import { coordenadaDeDistrito, listaDistritos } from "@/lib/zonas";
+import { nombreEnElMapa } from "@/lib/margen-ubicacion";
 import type { ContactoEnMapa, PropsMapa } from "./tipos";
 import { CapaAgrupada, CapaDistritos, ControlesMapa, Mapa, useMapa } from "./mapcn/mapa";
 import { useEscritorio, useMediaAltura } from "./useEscritorio";
@@ -194,15 +195,15 @@ function CapaCirculos({ circulos, yo }: { circulos: CirculoEnMapa[]; yo: Coorden
       paint: {
         "line-color": ["match", ["get", "tipo"], "alerta", c.alerta, "precision", c.info, c.texto],
         "line-width": ["match", ["get", "tipo"], "alerta", BORDE_RADIO.alerta, BORDE_RADIO.contacto],
-        "line-opacity": ["match", ["get", "tipo"], "aviso", 0, 0.6],
+        "line-opacity": ["match", ["get", "tipo"], ["aviso", "margen"], 0, 0.6],
       },
     });
-    // El lugar del aviso abierto: a trazos, porque es aproximado.
+    // El lugar del aviso abierto y el margen de un familiar: a trazos, porque son aproximados.
     mapa.addLayer({
       id: `${CAPA_CIRCULOS}-aviso`,
       type: "line",
       source: FUENTE_CIRCULOS,
-      filter: ["==", ["get", "tipo"], "aviso"],
+      filter: ["in", ["get", "tipo"], ["literal", ["aviso", "margen"]]],
       paint: { "line-color": c.texto, "line-width": 1.5, "line-dasharray": [3, 2], "line-opacity": 0.8 },
     });
     mapa.addLayer({
@@ -303,10 +304,7 @@ function Marcadores({
       // Quien tiene un aviso cerca queda por encima de los demás contactos.
       if (c.enRiesgo) area.style.zIndex = "1";
       area.setAttribute("role", "img");
-      area.setAttribute(
-        "aria-label",
-        `${c.nombre}, comparte su ubicación${c.enRiesgo ? ", con un aviso cerca" : ""}`,
-      );
+      area.setAttribute("aria-label", nombreEnElMapa(c));
       creados.push(
         new lib.Marker({ element: area })
           .setLngLat([c.coordenada.lng, c.coordenada.lat])
@@ -373,8 +371,9 @@ export default function MapaMapLibre({
   const circulos = useMemo<CirculoEnMapa[]>(() => {
     const lista: CirculoEnMapa[] = (contactos ?? []).map((c) => ({
       centro: c.coordenada,
-      radioM: c.radioAvisoM,
-      tipo: c.enRiesgo ? "alerta" : "contacto",
+      // Uno u otro, nunca los dos: el radio de aviso se leería como el margen (V2-161).
+      radioM: c.margenM ?? c.radioAvisoM,
+      tipo: c.margenM !== null ? "margen" : c.enRiesgo ? "alerta" : "contacto",
     }));
     if (posicionUsuario && precisionUsuarioM && precisionUsuarioM > 30) {
       lista.push({ centro: posicionUsuario, radioM: precisionUsuarioM, tipo: "precision" });

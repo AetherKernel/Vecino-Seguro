@@ -34,7 +34,7 @@ describe("contacto del Círculo en el mapa", () => {
     expect(leer("src/components/mapa/MapaMapLibre.tsx")).toContain('if (c.enRiesgo) area.style.zIndex = "1"');
     const leaflet = leer("src/components/mapa/MapaLeaflet.tsx");
     expect(leaflet).toContain("zIndexOffset={contacto.enRiesgo ? 750 : 500}");
-    expect(leaflet).toContain("key={`${contacto.id}-${contacto.enRiesgo}`}");
+    expect(leaflet).toContain("key={`${contacto.id}-${nombreEnElMapa(contacto)}`}");
   });
 
   it("un nombre raro no rompe el marcador ni mete HTML", () => {

@@ -5,6 +5,7 @@ import { HospitalesCercanos } from "@/components/emergencia/HospitalesCercanos";
 import { aplicarLectura, evaluarAvisos, type ContactoCirculo } from "@/lib/circulo";
 import { estadoDeCompartir } from "@/lib/circulo-compartir";
 import { avisosDelPunto, fraseDeMargen } from "@/lib/margen-ubicacion";
+import { relojDelServidor } from "@/lib/hora-servidor";
 import { textoBorradoListo } from "@/lib/privacidad-datos";
 import { crearSeguidorDeUbicacion, type UbicacionDelTelefono } from "@/lib/seguidor-ubicacion";
 import type { Reporte } from "@/lib/tipos";
@@ -49,11 +50,26 @@ const reporte = {
   descripcion: "Poste",
 } as Reporte;
 
+/** El servidor y este teléfono, en hora. */
+const respondeElServidor = () => relojDelServidor.anotar(new Date().toUTCString(), relojDelServidor.alSalir());
+
 function circulo(contacto: ContactoCirculo) {
   s.reportes = [reporte];
   s.circulo = { habilitado: true, contactos: [contacto], avisos: [], permiso: "granted", listo: true };
   return renderToStaticMarkup(createElement(PanelCirculo));
 }
+
+describe("Círculo: sin saber la hora del servidor (ADR-173)", () => {
+  // Va primero: en este archivo todavía no respondió nadie.
+  it("no enseña dónde está ni ofrece ir, y tampoco dice que haya terminado o fallado", () => {
+    const html = circulo(beto({ precisionM: 5000, comparteHasta: Date.now() + 60_000 }));
+    expect(html).toContain("Buscando su ubicación…");
+    expect(html).not.toMatch(/Ver en el mapa|Compartiendo|Sin señal|Dejó de compartir|Ubicación aproximada|Actividad/);
+    expect(circulo(beto({ coordenada: null, comparteHasta: 1 }))).toContain("terminó el tiempo que eligió");
+    respondeElServidor();
+    expect(circulo(beto())).toContain("Ver en el mapa");
+  });
+});
 
 describe("Círculo: el margen de la ubicación que te comparten (V2-118)", () => {
   it("el margen del sobre llega al contacto y a sus avisos", () => {
@@ -85,7 +101,7 @@ describe("Círculo: el botón del código según el contacto (V2-132)", () => {
 
   it("esperando: verlo; vencido: otro; compartiendo: ninguno", () => {
     expect(circulo(beto(sinPunto))).toContain("Ver el código");
-    expect(circulo(beto({ ...sinPunto, invitacionExpiraEn: Date.now() - 1 }))).toContain("Enviarle otro código");
+    expect(circulo(beto({ ...sinPunto, invitacionExpiraEn: Date.now() - 5_000 }))).toContain("Enviarle otro código");
     expect(circulo(beto())).not.toMatch(/Ver el código|Enviarle (otro|un) código/);
   });
 });

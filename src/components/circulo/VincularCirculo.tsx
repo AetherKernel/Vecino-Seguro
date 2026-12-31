@@ -9,6 +9,7 @@ import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { usePasosDeUbicacion } from "@/components/ubicacion/usePasosDeUbicacion";
 import { useRedibujarA } from "@/components/reportar/useRedibujarA";
+import { useHoraDelServidor } from "@/components/circulo/useHoraDelServidor";
 import { AvisosDeCorte, type Tocado } from "@/components/circulo/AvisosDeCorte";
 import { Boton, clasesDeBoton, FilaBotones } from "@/components/ui/Boton";
 import { CampoTexto } from "@/components/ui/Campo";
@@ -38,6 +39,7 @@ import {
   textoMismoNombre,
   textoTiempoTerminado,
   TEXTO_CODIGO_NO_COINCIDE,
+  TEXTO_SIN_CONEXION_PARA_CODIGO,
   textoVinculoInservible,
   textoYaCompartes,
   type EstadoDeEnvio,
@@ -45,6 +47,7 @@ import {
 import { validarTelefono, type ContactoCirculo } from "@/lib/circulo";
 import { accionDeCodigo } from "@/lib/circulo-invitacion";
 import { llevarA } from "@/lib/foco-aviso";
+import { horaDelServidor, pedirHora } from "@/lib/hora-servidor";
 import { consultarCanal } from "@/lib/circulo-transporte";
 import { TEXTO_UBICACION_CIRCULO } from "@/lib/textos-consentimiento";
 
@@ -91,7 +94,7 @@ function MostrarCodigo({
   onCerrar: () => void;
 }) {
   const { crearInvitacion, codigoVigente, contactos } = useCirculo();
-  const [accion] = useState(() => (para ? accionDeCodigo(para, Date.now()) : null));
+  const [accion] = useState(() => (para ? accionDeCodigo(para, horaDelServidor()) : null));
   const [nombre, setNombre] = useState(para?.nombre ?? "");
   /** La invitación que se generó, para saber cuándo la aceptan (V1-040). */
   const [vinculoCreado, setVinculoCreado] = useState<string | null>(null);
@@ -325,8 +328,13 @@ function LeerCodigo({
   const pararRef = useRef<() => void>(() => {});
 
   const procesar = useCallback(
-    (texto: string) => {
-      const lectura = leerInvitacion(texto, Date.now());
+    async (texto: string) => {
+      const hora = await pedirHora();
+      if (hora === null) {
+        setError(TEXTO_SIN_CONEXION_PARA_CODIGO);
+        return false;
+      }
+      const lectura = leerInvitacion(texto, hora);
       if (lectura.estado !== "vigente") {
         setError(
           lectura.estado === "vencida"
@@ -391,7 +399,7 @@ function LeerCodigo({
           try {
             const codigos = await detector.detect(video);
             const valor = codigos[0]?.rawValue;
-            if (valor && procesar(valor)) {
+            if (valor && (await procesar(valor))) {
               pararRef.current();
               return;
             }
@@ -499,7 +507,8 @@ function Consentimiento({
   const { solicitar } = useUbicacion();
   const [duracion, setDuracion] = useState("1h");
   const [error, setError] = useState<string | null>(null);
-  const [abiertoEn] = useState(() => Date.now());
+  const [abiertoEn] = useState(() => horaDelServidor() ?? Date.now());
+  const [ocupado, setOcupado] = useState(false);
   const mismoNombre = comparteConOtroDeEseNombre(
     otorgamientos.filter((o) => envios[o.vinculoId]?.resultado !== "sin_vinculo"),
     invitacion,
@@ -554,11 +563,14 @@ function Consentimiento({
           Ahora no
         </Boton>
         <Boton
-          onClick={() => {
+          disabled={ocupado}
+          onClick={async () => {
             // El permiso de ubicación se pide en este mismo toque: sin él, el navegador no
             // entrega ninguna posición y no se compartiría nada (V1-009).
             solicitar();
-            const resultado = aceptarInvitacion(invitacion, duracion);
+            setOcupado(true);
+            const resultado = await aceptarInvitacion(invitacion, duracion);
+            setOcupado(false);
             if (resultado === "ok") onAceptada();
             else {
               setError(
@@ -566,7 +578,9 @@ function Consentimiento({
                   ? TEXTO_VENCIDA
                   : resultado === "otra_clave"
                     ? TEXTO_CODIGO_NO_COINCIDE
-                    : "Ya habías dejado de compartir con este código. Pide uno nuevo.",
+                    : resultado === "sin_conexion"
+                      ? TEXTO_SIN_CONEXION_PARA_CODIGO
+                      : "Ya habías dejado de compartir con este código. Pide uno nuevo.",
               );
             }
           }}
@@ -614,7 +628,8 @@ export function VincularCirculo({
   const pasos = usePasosDeUbicacion();
   const [vista, setVista] = useState<Vista>("cerrado");
   const [pendiente, setPendiente] = useState<InvitacionCirculo | null>(null);
-  const ahora = Date.now();
+  const hora = useHoraDelServidor();
+  const ahora = hora ?? Date.now();
   const [aviso, setAviso] = useState<string | null>(null);
   /** A quiénes se acaba de cortar, para que no se sienta que no pasó nada (V1-039). */
   const [cortados, setCortados] = useState<readonly OtorgamientoCirculo[]>([]);
@@ -655,32 +670,37 @@ export function VincularCirculo({
       }
     }
 
-    const lectura = leerInvitacion(crudo, Date.now());
-    if (guardada) {
-      try {
-        window.sessionStorage.removeItem("vecino-seguro:invitacion-pendiente");
-      } catch {
-        // sin almacenamiento no hay nada que limpiar
+    if (crudo === "") return;
+    void pedirHora().then((hora) => {
+      // Sin conexión no se toca el enlace ni lo guardado: al recargar se vuelve a leer.
+      if (hora === null) return setAviso(TEXTO_SIN_CONEXION_PARA_CODIGO);
+      const lectura = leerInvitacion(crudo, hora);
+      if (guardada) {
+        try {
+          window.sessionStorage.removeItem("vecino-seguro:invitacion-pendiente");
+        } catch {
+          // sin almacenamiento no hay nada que limpiar
+        }
       }
-    }
-    if (lectura.estado === "invalida") {
-      // Un enlace cortado al pegarlo no debe fallar en silencio (V1-010).
-      if (crudo.startsWith("#v=")) {
-        setEnlaceRoto(true);
-        window.history.replaceState({}, "", window.location.pathname);
+      if (lectura.estado === "invalida") {
+        // Un enlace cortado al pegarlo no debe fallar en silencio (V1-010).
+        if (crudo.startsWith("#v=")) {
+          setEnlaceRoto(true);
+          window.history.replaceState({}, "", window.location.pathname);
+        }
+        return;
       }
-      return;
-    }
-    if (lectura.estado === "vigente") setPendiente(lectura.invitacion);
-    else setAviso(TEXTO_VENCIDA);
-    // Se limpia el fragmento para que recargar no re-abra el consentimiento.
-    window.history.replaceState({}, "", window.location.pathname);
+      if (lectura.estado === "vigente") setPendiente(lectura.invitacion);
+      else setAviso(TEXTO_VENCIDA);
+      // Se limpia el fragmento para que recargar no re-abra el consentimiento.
+      window.history.replaceState({}, "", window.location.pathname);
+    });
   }, []);
 
   const vigentes = otorgamientos.filter((o) => vigenciaDe(o, ahora) === "activo");
-  const terminados = terminadosHacePoco(otorgamientos, ahora);
+  const terminados = terminadosHacePoco(otorgamientos, hora);
   // El "caduca en X min" de la lista se refresca solo, y a la hora justa el que termina sale de ella.
-  useRedibujarA(Math.min(ahora + 30_000, ...vigentes.map((o) => o.expiraEn ?? Infinity)));
+  useRedibujarA(Date.now() + Math.min(30_000, ...vigentes.map((o) => (o.expiraEn ?? Infinity) - ahora)));
   const activos = vigentes.filter((o) => o.inservible === undefined);
   const recien = activos.find((o) => o.vinculoId === aceptado?.vinculoId);
   const repetidos = nombresRepetidos(vigentes);
@@ -691,7 +711,7 @@ export function VincularCirculo({
     Date.now(),
     ubicacion.permitida,
   );
-  const envioDe = (o: OtorgamientoCirculo) => estadoDeEnvio(envios[o.vinculoId], o.otorgadoEn, Date.now());
+  const envioDe = (o: OtorgamientoCirculo) => estadoDeEnvio(envios[o.vinculoId], o.otorgadoEn, hora);
   /** Los alias que están en ese estado, o "" si no hay ninguno. */
   const aliasEn = (estado: EstadoDeEnvio) =>
     compartir === "compartiendo"

@@ -35,7 +35,7 @@ describe("«Ver en el mapa» en la ficha de un familiar (VS-58)", () => {
   });
 
   it("el Mapa vuelve a mirar si la ubicación vale y olvida el pedido", () => {
-    expect(mapa).toContain("c.id === pedidoAlEntrar && conUbicacionVigente(c, Date.now())");
+    expect(mapa).toContain("c.id === pedidoAlEntrar && conUbicacionVigente(c, horaDelServidor())");
     expect(mapa).toMatch(/useEffect\(\(\) => \{\s*olvidarFamiliar\(\);/);
   });
 });

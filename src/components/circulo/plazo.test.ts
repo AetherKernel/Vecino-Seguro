@@ -11,8 +11,13 @@ describe("al terminar el plazo, las pantallas cambian solas (VS-61)", () => {
   it("el Círculo espera a la hora justa y reparte otra lista: la ficha, el Mapa y los avisos salen de ella", () => {
     const proveedor = leer("src/components/proveedores/CirculoProvider.tsx");
     expect(proveedor).toMatch(
-      /proximoVencimiento\(contactos, Date\.now\(\)\);[\s\S]{0,120}setTimeout\(\(\) => setContactos\(\(previos\) => \[\.\.\.previos\]\), Math\.max\(0, hora - Date\.now\(\)\)\);[\s\S]{0,90}\}, \[contactos\]\);/,
+      /const ahora = horaDelServidor\(\);\s*const hora = proximoVencimiento\(contactos, ahora\);[\s\S]{0,120}setTimeout\(revisarPlazos, [\s\S]{0,160}\}, \[contactos, revisarPlazos\]\);/,
     );
+    // Lo que se borra se borra también de lo guardado: al recargar no vuelve.
+    expect(proveedor).toMatch(
+      /borrarPuntosVencidos\(previos, hora\);\s*if \(siguientes !== previos\) guardarContactos\(dueno, siguientes\);/,
+    );
+    expect(proveedor).toMatch(/avisosConPunto\(previos, contactos\);[\s\S]{0,120}\}, \[contactos\]\);/);
     const mapa = leer("src/components/mapa/MapaReportes.tsx");
     expect(mapa).toMatch(/estadoDeContacto\(contacto, ahora\) !== "en_linea"[\s\S]{0,700}\}, \[contactos, reportes\]\);/);
   });
@@ -23,9 +28,25 @@ describe("al terminar el plazo, las pantallas cambian solas (VS-61)", () => {
     }
   });
 
+  it("ningún plazo se mide con el reloj del teléfono (ADR-173)", () => {
+    for (const ruta of [
+      "src/components/proveedores/CirculoProvider.tsx",
+      "src/components/circulo/PanelCirculo.tsx",
+      "src/components/circulo/VincularCirculo.tsx",
+      "src/components/mapa/MapaReportes.tsx",
+    ]) {
+      expect(leer(ruta), ruta).not.toMatch(
+        /(estadoDeContacto|conUbicacionVigente|accionDeCodigo|invitacionPendiente|hayQuienComparte|proximoVencimiento|evaluarAvisos|leerInvitacion|plazoDeInvitacion|terminadosHacePoco|estadoDeEnvio)\([^;]*Date\.now\(\)/,
+      );
+    }
+    const proveedor = leer("src/components/proveedores/CirculoProvider.tsx");
+    expect(proveedor).toMatch(/const ahora = await pedirHora\(\);\s*if \(ahora === null \|\| duenoRef\.current !== dueno\) return "sin_conexion";/);
+    expect(proveedor).toContain("timestamp: hora,");
+  });
+
   it("quien comparte lo ve a la misma hora, sin esperar los 30 s de la lista", () => {
     expect(leer("src/components/circulo/VincularCirculo.tsx")).toContain(
-      "useRedibujarA(Math.min(ahora + 30_000, ...vigentes.map((o) => o.expiraEn ?? Infinity)));",
+      "useRedibujarA(Date.now() + Math.min(30_000, ...vigentes.map((o) => (o.expiraEn ?? Infinity) - ahora)));",
     );
   });
 });

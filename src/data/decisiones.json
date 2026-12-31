@@ -5478,6 +5478,52 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "Confirmar las dos opciones reescritas, los textos de la tarjeta «Actividad sospechosa» y que, durante la pregunta, tocar una opción publique sin otro toque."
+    },
+    {
+      "id": "ADR-173",
+      "titulo": "El plazo del Círculo se mide con la hora del servidor y al terminar se borra el punto",
+      "fecha": "2026-12-31",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "Quien comparte su ubicación elige por cuánto tiempo, y las dos personas tienen que ver el final a la misma hora, tengan como tengan puesto el reloj del teléfono.",
+      "opciones": [
+        {
+          "nombre": "Agregar la hora al contrato, en las respuestas de /api/circulo",
+          "descartada_porque": "Cada respuesta ya trae la cabecera `Date`, también las de error. Se puede agregar si hiciera falta más precisión que un segundo."
+        },
+        {
+          "nombre": "Que el servidor corte al terminar el plazo",
+          "descartada_porque": "Tendría que conocer el plazo, que hoy viaja cifrado y solo leen los dos teléfonos (ADR-046)."
+        },
+        {
+          "nombre": "Seguir con el último dato si no se sabe la hora",
+          "descartada_porque": "Ante la duda es mejor no mostrar una ubicación que mostrarla de más."
+        }
+      ],
+      "decision": "La hora sale de la cabecera `Date` de cada respuesta del canal y, entre respuestas, avanza con el reloj del navegador que no cambia al mover la hora (`performance.now()`). No se sabe antes de la primera respuesta, ni si ese reloj y el del teléfono se separan más de 2 segundos. Sin saberla no se muestra ninguna ubicación, no se envía la propia y no se acepta ni se crea un código. Con ella se miden el plazo, la edad del punto y el vencimiento del código. Al terminar el plazo, el teléfono de quien mira borra el punto y guarda solo a qué hora terminó.",
+      "consecuencias": [
+        "Los dos teléfonos leen la misma hora de fin, con un segundo de diferencia como mucho si la red responde rápido.",
+        "Al abrir la app, la ficha dice «Buscando su ubicación…» hasta la primera respuesta; sin conexión, se queda así.",
+        "Lo mismo pasa un momento al volver, si el teléfono detuvo su reloj mientras dormía.",
+        "Aceptar un código necesita conexión.",
+        "Si la cabecera `Date` no llegara, el Círculo no mostraría ni enviaría ubicaciones.",
+        "No cambia el contrato ni lo que viaja en el sobre."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: es un módulo del cliente y las reglas que lo usan; no cambia la API ni el formato guardado.",
+      "criterios_rubrica": [
+        "problema",
+        "ux"
+      ],
+      "evidencia": [
+        "src/lib/hora-servidor.ts",
+        "src/lib/hora-servidor.test.ts",
+        "src/lib/circulo.ts",
+        "src/lib/circulo-publicador.ts",
+        "src/components/proveedores/CirculoProvider.tsx"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Confirmar que, sin conexión desde que se abre la app, sea mejor no mostrar la última ubicación conocida de un familiar."
     }
   ]
 }
