@@ -27,6 +27,7 @@ import {
 import {
   RADIO_AVISO_POR_DEFECTO_M,
   aplicarLectura,
+  avisosConPunto,
   avisosParaElTelefono,
   borrarPuntosVencidos,
   evaluarAvisos,
@@ -623,6 +624,14 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (listo && dueno !== null) void publicador.alLeer();
   }, [dueno, listo, publicador, ubicacion.actualizadoEn]);
+
+  // El aviso abierto dice a que distancia estaba: se va con su punto.
+  useEffect(() => {
+    setAvisos((previos) => {
+      const siguientes = avisosConPunto(previos, contactos);
+      return siguientes === previos ? previos : [...siguientes];
+    });
+  }, [contactos]);
 
   // Evaluacion de cercania: corre con cada latido y con cada reporte nuevo.
   useEffect(() => {

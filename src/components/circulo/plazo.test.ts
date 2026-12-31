@@ -17,6 +17,7 @@ describe("al terminar el plazo, las pantallas cambian solas (VS-61)", () => {
     expect(proveedor).toMatch(
       /borrarPuntosVencidos\(previos, hora\);\s*if \(siguientes !== previos\) guardarContactos\(dueno, siguientes\);/,
     );
+    expect(proveedor).toMatch(/avisosConPunto\(previos, contactos\);[\s\S]{0,120}\}, \[contactos\]\);/);
     const mapa = leer("src/components/mapa/MapaReportes.tsx");
     expect(mapa).toMatch(/estadoDeContacto\(contacto, ahora\) !== "en_linea"[\s\S]{0,700}\}, \[contactos, reportes\]\);/);
   });

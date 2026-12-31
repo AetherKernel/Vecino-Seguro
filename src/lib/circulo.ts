@@ -288,6 +288,18 @@ export const avisosParaElTelefono = (
 ): AvisoCercania[] =>
   avisos.filter((a) => contactos.some((c) => c.id === a.contactoId && c.origen === "vinculo"));
 
+/**
+ * Los avisos de quien todavía tiene un punto guardado: al terminar su plazo, al dejar de compartir o al salir del
+ * círculo se van, porque dicen a qué distancia estaba. Devuelve la misma lista si no sobra ninguno.
+ */
+export function avisosConPunto(
+  avisos: readonly AvisoCercania[],
+  contactos: readonly ContactoCirculo[],
+): readonly AvisoCercania[] {
+  const conPunto = new Set(contactos.filter((c) => c.coordenada !== null).map((c) => c.id));
+  return avisos.every((a) => conPunto.has(a.contactoId)) ? avisos : avisos.filter((a) => conPunto.has(a.contactoId));
+}
+
 /** Primero las categorías urgentes; entre iguales, el más cercano a la persona y luego el más reciente. */
 export const porUrgencia = (a: AvisoCercania, b: AvisoCercania): number =>
   Number(obtenerCategoria(b.categoria).urgente) - Number(obtenerCategoria(a.categoria).urgente) ||
