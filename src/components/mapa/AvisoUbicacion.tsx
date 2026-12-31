@@ -27,7 +27,7 @@ export function AvisoUbicacion({
       className={`tarjeta space-y-2 p-3 ${
         suelto
           ? "mx-4 mt-3"
-          : "absolute bottom-9 left-3 z-[1110] max-h-[calc(100%-2.75rem)] overflow-y-auto overscroll-contain shadow-lg sm:right-auto sm:max-w-sm"
+          : "absolute bottom-12 left-3 z-[1110] max-h-[calc(100%-3.5rem)] overflow-y-auto overscroll-contain shadow-lg sm:right-auto sm:max-w-sm"
       } ${suelto ? "" : problema === "bloqueada" ? "right-3" : "right-[4.25rem]"}`}
     >
       <p className="text-base font-semibold text-texto">

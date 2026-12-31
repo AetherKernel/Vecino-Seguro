@@ -30,6 +30,7 @@ import { plazosRecienTerminados, textoPlazoEnElMapa } from "@/lib/circulo-compar
 import { horaDelServidor } from "@/lib/hora-servidor";
 import { fraseDeMargen } from "@/lib/margen-ubicacion";
 import { conexionLenta } from "@/lib/mapa/conexion";
+import { altoDeCreditos } from "@/lib/mapa/creditos";
 import {
   encuadreDeTodos,
   encuadreInicial,
@@ -292,18 +293,16 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const medirLibre = useCallback((): AreaLibre | null => {
     const caja = recuadro.current;
     if (!caja) return null;
-    // Los créditos pueden no estar todavía: se les guardan los 44 px de sus enlaces, que angosto van en dos renglones.
-    const creditos = caja.clientWidth < 360 ? 88 : 44;
     return {
       // La columna de controles, a la derecha; a la izquierda, lo mismo, porque el encuadre va centrado.
       ancho: caja.clientWidth - 2 * 44,
-      alto: caja.clientHeight - (filtros.current?.offsetHeight ?? 0) - creditos,
+      alto: caja.clientHeight - (filtros.current?.offsetHeight ?? 0) - altoDeCreditos(caja),
     };
   }, []);
   /** El lado menor de lo que se ve del mapa: ahí tiene que entrar el círculo de una ubicación aproximada. */
   const ladoLibre = useCallback((): number => {
     const caja = filtros.current?.parentElement;
-    return caja ? Math.min(caja.clientWidth, caja.clientHeight - filtros.current!.offsetHeight - 36) : 200;
+    return caja ? Math.min(caja.clientWidth, caja.clientHeight - filtros.current!.offsetHeight - altoDeCreditos(caja)) : 200;
   }, []);
   /** El mapa avisa que ya no queda ningún aviso a la vista (se arrastró lejos o se acercó demasiado). */
   const [nadaAqui, setNadaAqui] = useState(false);
@@ -953,7 +952,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           */}
           <div
             role="status"
-            className="pointer-events-none absolute bottom-9 left-3 z-[1100] max-w-[calc(100%-1.5rem-160px)] max-[359px]:bottom-[96px] max-[14rem]:max-w-[calc(100%-2rem-60px)] apretado:max-w-[calc(100%-2rem-60px)] apretado:bottom-[calc(max(2.25rem,76px)+52px)]"
+            className="pointer-events-none absolute bottom-12 left-3 z-[1100] max-w-[calc(100%-1.5rem-160px)] max-[359px]:bottom-[96px] max-[14rem]:max-w-[calc(100%-2rem-60px)] apretado:max-w-[calc(100%-2rem-60px)] apretado:bottom-[calc(max(2.25rem,76px)+52px)]"
           >
             {mostrarVerTodos ? (
               <button
@@ -969,7 +968,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           </div>
 
           {!mostrarVerTodos && conPastillas && !familiarAbajo && posicionUsuario && (ultimaConocida || margenAmplioM !== null) ? (
-            <p className="chip-ubicacion pointer-events-none absolute bottom-9 left-3 z-[1100] max-w-[calc(100%-2.5rem-136px)] rounded-[22px] border border-borde bg-superficie px-3.5 py-1.5 text-center text-xs font-medium leading-tight text-suave shadow-lg">
+            <p className="chip-ubicacion pointer-events-none absolute bottom-12 left-3 z-[1100] max-w-[calc(100%-2.5rem-136px)] rounded-[22px] border border-borde bg-superficie px-3.5 py-1.5 text-center text-xs font-medium leading-tight text-suave shadow-lg">
               {ultimaConocida ? "Última ubicación conocida" : "Ubicación aproximada"}
               {margenAmplioM !== null ? `: puede fallar por unos ${enCientos(margenAmplioM)}` : ""}
             </p>
@@ -979,7 +978,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             <button
               type="button"
               onClick={ubicarme}
-              className="chip-ubicacion toque absolute bottom-9 left-3 z-[1100] flex max-w-[calc(100%-2.5rem-136px)] items-center gap-2 rounded-[22px] border border-borde bg-superficie px-[clamp(8px,calc(20px-0.375rem),14px)] py-1.5 text-center text-xs font-medium leading-tight wrap-anywhere text-suave shadow-lg backdrop-blur"
+              className="chip-ubicacion toque absolute bottom-12 left-3 z-[1100] flex max-w-[calc(100%-2.5rem-136px)] items-center gap-2 rounded-[22px] border border-borde bg-superficie px-[clamp(8px,calc(20px-0.375rem),14px)] py-1.5 text-center text-xs font-medium leading-tight wrap-anywhere text-suave shadow-lg backdrop-blur"
             >
               {estadoUbicacion === "denegada"
                 ? "Ubicación bloqueada"

@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**127 decisiones registradas · 72 esperan validacion humana**
+**128 decisiones registradas · 73 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -82,6 +82,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-169 | Inicio dice qué se ve cerca de casa y sube «Tu zona»; las fuentes de hospitales quedan a la vista y su detalle se pliega | Validar que se quite «Tres toques. Tu nombre no se muestra.» de Inicio, y que basta con ver el nombre de cada fuente y su licencia corta: es una lectura del texto de las licencias, no una opinión legal. |
 | ADR-172 | Antes de publicar un aviso sin texto se pregunta una vez qué se vio | Confirmar las dos opciones reescritas, los textos de la tarjeta «Actividad sospechosa» y que, durante la pregunta, tocar una opción publique sin otro toque. |
 | ADR-173 | El plazo del Círculo se mide con la hora del servidor y al terminar se borra el punto | Confirmar que, sin conexión desde que se abre la app, sea mejor no mostrar la última ubicación conocida de un familiar. |
+| ADR-174 | Los créditos del mapa abren completos y se pliegan en un botón «i» | Leer la versión final de la guía de atribución de OpenStreetMap y confirmar que permite plegarlos así; lo leído es un borrador de 2021. |
 
 ## Indice
 
@@ -214,6 +215,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-170](#adr-170) | La lista de avisos trae los 500 más nuevos de cada categoría y dice desde cuándo está completa | IA | propuesta | alta | Implementacion tecnica, Problema e impacto |
 | [ADR-172](#adr-172) | Antes de publicar un aviso sin texto se pregunta una vez qué se vio | IA | propuesta | alta | Producto y UX, Problema e impacto |
 | [ADR-173](#adr-173) | El plazo del Círculo se mide con la hora del servidor y al terminar se borra el punto | IA | propuesta | alta | Problema e impacto, Producto y UX |
+| [ADR-174](#adr-174) | Los créditos del mapa abren completos y se pliegan en un botón «i» | IA+Humano | propuesta | alta | Producto y UX |
 
 ---
 
@@ -4359,3 +4361,38 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/hora-servidor.ts`, `src/lib/hora-servidor.test.ts`, `src/lib/circulo.ts`, `src/lib/circulo-publicador.ts`, `src/components/proveedores/CirculoProvider.tsx`
 
 > **Necesita decision humana:** Confirmar que, sin conexión desde que se abre la app, sea mejor no mostrar la última ubicación conocida de un familiar.
+
+---
+
+## ADR-174
+
+### Los créditos del mapa abren completos y se pliegan en un botón «i»
+
+`2026-12-31` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** A 360 px de ancho la franja «OpenFreeMap, OpenMapTiles, OpenStreetMap» ocupa casi todo el ancho del mapa y tapa a un familiar que esté en los últimos 45 px. Los créditos son obligatorios, así que solo se pueden plegar como lo permite quien los pide. La guía de atribución de OpenStreetMap que se leyó es el borrador 0.9, de junio de 2021, marcado como aceptado por la fundación: admite plegarlos si al abrir se ven unos segundos o hasta que la persona usa el mapa, y si después se pueden volver a ver. La página final no se pudo leer: no está confirmado que diga lo mismo.
+
+**Alternativas descartadas.**
+
+- *Dejarlos siempre visibles (ADR-119)* — Tapan a un familiar cerca del borde de abajo, que es lo que más importa ver.
+- *El modo compacto que trae MapLibre* — Pliega al arrastrar, pero no al tocar ni por tiempo, su botón mide 24 px y el mapa ligero no lo tiene.
+- *Sacarlos del mapa, a una línea debajo* — Quita alto a la lista en todos los tamaños y los aleja de lo que acreditan.
+- *Que la «i» suba o cambie de lado cuando hay un familiar debajo* — A la derecha está el botón de ubicación, y arriba quedaría suelta en medio del mapa. Correrse por el borde la deja donde se la busca.
+
+**Decision.** Reemplaza, de ADR-119, solo que los créditos estén siempre visibles. En los dos mapas y en todos los anchos abren completos y se pliegan a los 5 segundos, o en cuanto la persona mueve, acerca o toca el mapa. El tiempo corre desde que el mapa se dibuja y mientras se ve. Plegados queda una «i» de 44 px abajo a la izquierda, que los abre y los cierra; si la persona los abrió, el tiempo no los cierra, pero volver a usar el mapa sí. Con el foco del teclado dentro no se pliegan: esperan a que salga. Si debajo de la «i» hay un familiar, se corre por el borde de abajo hasta el primer hueco y, si no queda ninguno antes del botón de ubicación, sube un renglón. Es una sola pieza (`Creditos`) para MapLibre y Leaflet; el texto y los enlaces los sigue poniendo cada biblioteca según la fuente del mapa. Lo que tapan se mide: abiertos, su alto; plegados, nada.
+
+**Consecuencias.**
+
+- Durante los primeros 5 segundos los créditos todavía pueden tapar a un familiar en los últimos 44 px (88 con menos de 360 px de ancho), salvo que la persona use el mapa antes.
+- Cada vez que se vuelve a la pantalla Mapa se ven completos otra vez.
+- Al plegarse, el dibujo no se corre: el centro del mapa se recalcula cuando la persona suelta y el mapa queda quieto.
+- Las pastillas y tarjetas de abajo suben 12 px para no pisar la «i».
+- Con familiares repartidos por todo el borde de abajo, en dos renglones, la «i» vuelve a la esquina y puede tapar a uno.
+
+**Costo de revertir.** Bajo: basta con que `pasarCreditos` no los pliegue nunca.
+
+**Sirve a.** Producto y UX
+
+**Evidencia en el codigo.** `src/components/mapa/Creditos.tsx`, `src/lib/mapa/creditos.ts`, `src/lib/mapa/creditos.test.ts`
+
+> **Necesita decision humana:** Leer la versión final de la guía de atribución de OpenStreetMap y confirmar que permite plegarlos así; lo leído es un borrador de 2021.

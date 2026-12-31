@@ -51,7 +51,7 @@ export function ListaDeEsquina({
       ref={caja}
       tabIndex={-1}
       aria-label={titulo}
-      className="tarjeta absolute inset-x-3 bottom-9 z-[1110] max-h-[calc(100%-2.75rem)] scroll-mb-24 overflow-y-auto overscroll-contain shadow-lg outline-none! max-[14rem]:bottom-2 max-[14rem]:max-h-[calc(100%-1rem)] sm:right-auto sm:w-96 sm:max-w-[calc(100%-1.5rem)]"
+      className="tarjeta absolute inset-x-3 bottom-12 z-[1110] max-h-[calc(100%-3.5rem)] scroll-mb-24 overflow-y-auto overscroll-contain shadow-lg outline-none! max-[14rem]:bottom-2 max-[14rem]:max-h-[calc(100%-1rem)] sm:right-auto sm:w-96 sm:max-w-[calc(100%-1.5rem)]"
     >
       {/* Con la letra muy grande el título fijo no dejaría ver los avisos. */}
       <div className="top-0 z-10 flex items-center justify-between gap-2 border-b border-borde bg-superficie pl-3 min-[18rem]:sticky">
