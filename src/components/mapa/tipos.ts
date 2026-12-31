@@ -42,8 +42,11 @@ export interface PropsMapa {
   onGrupo: (ids: string[]) => boolean;
   /** El punto bajo el ratón; `null` al salir. */
   onApuntar: (id: string | null) => void;
-  /** Tras cada movimiento o cambio de avisos: `true` si no queda ninguno en la parte del mapa que se ve. */
-  onVista: (sinAvisos: boolean) => void;
+  /**
+   * Tras cada movimiento o cambio de avisos o familiares: si no queda ningún aviso en la parte del mapa que se ve,
+   * y si algún familiar está abajo, donde van las pastillas.
+   */
+  onVista: (sinAvisos: boolean, familiarAbajo: boolean) => void;
   /** Solo MapLibre: el mapa base no se pudo cargar. */
   onFallo?: (motivo: string) => void;
   /** Cuando el mapa base ya dibujó (también si llega tarde, después de un fallo). */

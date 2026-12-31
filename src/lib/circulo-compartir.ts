@@ -1,5 +1,6 @@
 import type { Plataforma } from "./instalacion";
 import type { MotivoVinculoInutil } from "./api/contrato";
+import { estadoDeContacto, type ContactoCirculo } from "./circulo";
 import { DURACIONES_COMPARTIR, vigenciaDe, type OtorgamientoCirculo } from "./circulo-vinculos";
 
 /**
@@ -199,8 +200,29 @@ export function textoAceptado(otorgadoEn: number, ahora: number): string {
 export const textoPlazoTerminado = (terminoEn: number, ahora: number): string =>
   `Dejó de compartir ${textoAceptado(terminoEn, ahora)}: terminó el tiempo que eligió`;
 
-/** Cuánto se le recuerda a quien compartía que su tiempo terminó. */
+/** Cuánto se le recuerda a quien compartía, y a quien miraba en el Mapa, que el tiempo terminó. */
 export const FIN_RECIENTE_MS = 60 * 60_000;
+
+/**
+ * De quiénes acaba de terminar el plazo, para decir en el Mapa por qué ya no está su punto (VS-69).
+ * Solo nombres: nada de dónde estaban. Sin quien se sigue viendo con el mismo nombre.
+ */
+export function plazosRecienTerminados(contactos: readonly ContactoCirculo[], ahora: number | null): string[] {
+  if (ahora === null) return [];
+  const aLaVista = new Set(contactos.filter((c) => estadoDeContacto(c, ahora) === "en_linea").map((c) => c.nombre));
+  const terminados = contactos.filter(
+    (c) =>
+      estadoDeContacto(c, ahora) === "plazo_terminado" &&
+      c.comparteHasta != null &&
+      ahora >= c.comparteHasta &&
+      ahora - c.comparteHasta < FIN_RECIENTE_MS &&
+      !aLaVista.has(c.nombre),
+  );
+  return [...new Set(terminados.map((c) => c.nombre))];
+}
+
+export const textoPlazoEnElMapa = (nombre: string): string =>
+  `${nombre} dejó de compartir: terminó el tiempo que eligió.`;
 
 export const textoTiempoTerminado = (o: Pick<OtorgamientoCirculo, "aliasObservador" | "expiraEn">): string =>
   `Terminó el tiempo que elegiste${o.expiraEn === null ? "" : `, a las ${horaYMinuto.format(o.expiraEn)}`}: ya no compartes tu ubicación con ${o.aliasObservador}.`;

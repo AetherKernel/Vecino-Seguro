@@ -3573,6 +3573,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - El aro y el círculo de 80 m se quedan en el último aviso abierto al cerrarlo; la atenuación solo mientras está abierto.
 - El mapa de respaldo (Leaflet) no agrupa, así que no tiene aros por tipo.
 - No se guarda ni se envía nada nuevo, y no se muestra ningún punto más exacto que la coordenada redondeada.
+- «Ver todos» y las pastillas de ubicación no salen si taparían el punto de un familiar: mirar a alguien manda sobre ofrecer volver a los avisos.
 
 **Costo de revertir.** Bajo: es presentación; no cambia datos guardados ni el contrato con el servidor.
 
@@ -4313,6 +4314,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - Mientras se pregunta, una opción tocada por error se publica: se puede borrar desde el aviso.
 - Un doble toque en «Publicar» no contesta la pregunta; hay que tocar otra vez pasado medio segundo.
 - No cambia lo que se envía ni el contrato: la opción sigue siendo el texto del aviso.
+- Con muy poca altura (letra al 200 %) la pantalla no sube sola a la pregunta: junto al botón se ofrece «Subir a las opciones».
 
 **Costo de revertir.** Bajo: es la pantalla de Reportar y dos textos; no cambia la API ni los datos.
 
@@ -4348,6 +4350,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - Aceptar un código necesita conexión.
 - Si la cabecera `Date` no llegara, el Círculo no mostraría ni enviaría ubicaciones.
 - No cambia el contrato ni lo que viaja en el sobre.
+- Al terminar el plazo, el Mapa dice durante una hora que esa persona dejó de compartir porque terminó el tiempo que eligió, sin lugar ni hora.
 
 **Costo de revertir.** Bajo: es un módulo del cliente y las reglas que lo usan; no cambia la API ni el formato guardado.
 
