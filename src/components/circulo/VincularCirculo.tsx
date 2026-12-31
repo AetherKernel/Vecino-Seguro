@@ -376,6 +376,9 @@ function LeerCodigo({
   /** Solo el fallo de «Continuar»: la cámara repite el suyo varias veces por segundo y movería la pantalla. */
   const [falloAlPegar, setFalloAlPegar] = useState<{ texto: string } | null>(null);
   const { aviso: avisoDeError, boton: botonContinuar } = useFalloALaVista(falloAlPegar, false);
+  /** La cámara no se abrió: pasa una vez, porque se tocó «Escanear QR», y se dice junto a ese botón. */
+  const [falloDeCamara, setFalloDeCamara] = useState<{ texto: string } | null>(null);
+  const { aviso: avisoDeCamara, boton: botonEscanear } = useFalloALaVista(falloDeCamara, false);
   const [escaneando, setEscaneando] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const pararRef = useRef<() => void>(() => {});
@@ -404,9 +407,11 @@ function LeerCodigo({
   );
 
   const escanear = async () => {
+    setError(null);
+    setFalloDeCamara(null);
     const detector = crearDetector();
     if (!detector) {
-      setError("Este navegador no puede escanear. Pega el enlace de abajo.");
+      setFalloDeCamara({ texto: "Este navegador no puede escanear. Pega el enlace de abajo." });
       return;
     }
 
@@ -419,7 +424,7 @@ function LeerCodigo({
      */
     const video = videoRef.current;
     if (!video) {
-      setError("No se pudo preparar la cámara. Pega el enlace de abajo.");
+      setFalloDeCamara({ texto: "No se pudo preparar la cámara. Pega el enlace de abajo." });
       return;
     }
 
@@ -430,7 +435,7 @@ function LeerCodigo({
       });
     } catch {
       // Permiso denegado, sin camara, o contexto no seguro (getUserMedia exige HTTPS).
-      setError("No se pudo abrir la cámara. Revisa el permiso, o pega el enlace de abajo.");
+      setFalloDeCamara({ texto: "No se pudo abrir la cámara. Revisa el permiso, o pega el enlace de abajo." });
       return;
     }
 
@@ -438,7 +443,6 @@ function LeerCodigo({
       video.srcObject = stream;
       await video.play();
       setEscaneando(true);
-      setError(null);
 
       let activo = true;
       pararRef.current = () => {
@@ -468,7 +472,7 @@ function LeerCodigo({
       // play() puede fallar (p. ej. pestana en segundo plano): soltar la camara siempre.
       for (const pista of stream.getTracks()) pista.stop();
       video.srcObject = null;
-      setError("No se pudo mostrar la cámara. Pega el enlace de abajo.");
+      setFalloDeCamara({ texto: "No se pudo mostrar la cámara. Pega el enlace de abajo." });
       setEscaneando(false);
     }
   };
@@ -489,10 +493,17 @@ function LeerCodigo({
         aria-label="Vista de la cámara para escanear el código QR"
       />
       {!escaneando ? (
-        <Boton onClick={() => void escanear()} className="w-full">
+        <Boton ref={botonEscanear} onClick={() => void escanear()} className="w-full">
           <Icono nombre="camara" className="h-4 w-4" />
           Escanear QR
         </Boton>
+      ) : null}
+      {falloDeCamara ? (
+        <div ref={avisoDeCamara} role="alert" className="scroll-mt-4">
+          <Aviso tono="alerta" icono="alerta">
+            {falloDeCamara.texto}
+          </Aviso>
+        </div>
       ) : null}
 
       <div className="flex items-center gap-2">
@@ -510,6 +521,7 @@ function LeerCodigo({
             onChange={(e) => {
               setPegado(e.target.value);
               setError(null);
+              setFalloDeCamara(null);
             }}
             placeholder="https://…/circulo#v=…"
           />
@@ -519,6 +531,7 @@ function LeerCodigo({
           disabled={pegado.trim() === ""}
           onClick={() => {
             setError(null);
+            setFalloDeCamara(null);
             void procesar(pegado, true);
           }}
           variante="secundario"
