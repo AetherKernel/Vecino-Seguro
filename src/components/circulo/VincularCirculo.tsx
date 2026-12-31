@@ -19,6 +19,7 @@ import { CampoTexto } from "@/components/ui/Campo";
 import { GrupoChips } from "@/components/ui/GrupoChips";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
+import { useFalloALaVista } from "@/components/ui/useFalloALaVista";
 import {
   DURACIONES_COMPARTIR,
   leerInvitacion,
@@ -50,7 +51,7 @@ import {
 } from "@/lib/circulo-compartir";
 import { validarTelefono, type ContactoCirculo } from "@/lib/circulo";
 import { accionDeCodigo } from "@/lib/circulo-invitacion";
-import { llevarA, mostrarFallo } from "@/lib/foco-aviso";
+import { llevarA } from "@/lib/foco-aviso";
 import { horaDelServidor, pedirHora } from "@/lib/hora-servidor";
 import type { CodigoPorCrear } from "@/lib/codigo-por-crear";
 import { consultarCanal } from "@/lib/circulo-transporte";
@@ -89,20 +90,6 @@ function crearDetector(): DetectorQR | null {
   }
 }
 
-/**
- * El fallo de un botón que se apaga mientras espera: cuando ya se encendió, porque apagado no puede recibir el foco,
- * se trae el aviso a la vista y el foco vuelve al botón (V2-167). `error` es otro objeto en cada intento, aunque el
- * texto se repita.
- */
-function useFalloALaVista(error: { texto: string } | null, ocupado: boolean) {
-  const aviso = useRef<HTMLDivElement>(null);
-  const boton = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (error && !ocupado && aviso.current && boton.current) mostrarFallo(aviso.current, boton.current, document);
-  }, [error, ocupado]);
-  return { aviso, boton };
-}
-
 /* --- Mostrar mi codigo --------------------------------------------------------------- */
 
 function MostrarCodigo({
@@ -118,7 +105,7 @@ function MostrarCodigo({
 }) {
   const { crearInvitacion, codigoVigente, contactos, anotarCodigoPorCrear, tomarCodigoPorCrear } = useCirculo();
   const googleDisponible = useGoogleDisponible();
-  const { abriendo, entrar } = useEntrarConGoogle();
+  const { entrar, ...salida } = useEntrarConGoogle();
   /** El servidor dijo que ya no hay sesión: reintentar no sirve. */
   const [sinSesion, setSinSesion] = useState(false);
   const [accion] = useState(() => (para ? accionDeCodigo(para, horaDelServidor()) : null));
@@ -290,7 +277,7 @@ function MostrarCodigo({
                 Tu sesión se cerró. Para crear el código, entra otra vez con tu cuenta.
               </MotivoParaEntrar>
               <BotonDeGoogle
-                abriendo={abriendo}
+                {...salida}
                 alTocar={() => {
                   anotar();
                   entrar("/circulo");
