@@ -31,7 +31,7 @@ describe("resumen de zona", () => {
   it("sin avisos dice que aún no hay, sin calificar la zona", () => {
     const r = resumirZona([], "Miraflores", AHORA);
     expect(r.total).toBe(0);
-    expect(frasesDelResumen(r, AHORA)).toEqual(["Aún no hay avisos en Miraflores esta semana."]);
+    expect(frasesDelResumen(r)).toEqual(["Aún no hay avisos en Miraflores esta semana."]);
   });
 
   it("no cuenta los avisos de demostración ni los de otro distrito", () => {
@@ -55,9 +55,7 @@ describe("resumen de zona", () => {
     );
     expect(r.confirmados).toBeNull();
     expect(r.tendencia).toBeNull();
-    expect(frasesDelResumen(r, AHORA)).toEqual([
-      "Hay 2 avisos esta semana. El más reciente: actividad sospechosa, hace 3 h.",
-    ]);
+    expect(frasesDelResumen(r)).toEqual(["Hay 2 avisos esta semana."]);
   });
 
   it("con 3 o más avisos desglosa por categoría y cuenta las confirmaciones", () => {
@@ -71,9 +69,8 @@ describe("resumen de zona", () => {
       AHORA,
     );
     expect(r.confirmados).toBe(1);
-    expect(frasesDelResumen(r, AHORA)).toEqual([
+    expect(frasesDelResumen(r)).toEqual([
       "3 avisos esta semana: 2 actividad sospechosa, 1 infraestructura en riesgo.",
-      "El más reciente: actividad sospechosa, hace 1 h.",
       "Otros vecinos confirmaron 1 de ellos.",
     ]);
   });
@@ -114,8 +111,23 @@ describe("con la lista recortada (ADR-170)", () => {
 
   it("si falta algo de esta semana, lo dice y no afirma que no haya avisos", () => {
     const salvedad = "Hay muchos avisos en la ciudad: puede que falten algunos de esta semana.";
-    expect(frasesDelResumen(resumen(AHORA - 2 * DIA), AHORA)).toContain(salvedad);
+    expect(frasesDelResumen(resumen(AHORA - 2 * DIA))).toContain(salvedad);
     const vacio = resumirZona([], "Miraflores", AHORA, AHORA - 2 * DIA);
-    expect(frasesDelResumen(vacio, AHORA)).toEqual([salvedad]);
+    expect(frasesDelResumen(vacio)).toEqual([salvedad]);
+  });
+});
+
+describe("el aviso más reciente (ADR-169)", () => {
+  it("es el último de la semana, con su texto y sus confirmaciones", () => {
+    const ultimo = aviso({ hace: HORA, descripcion: "Poste caído", corroboraciones: 2 });
+    const r = resumirZona([aviso({ hace: DIA }), ultimo], "Miraflores", AHORA);
+    expect(r.masReciente).toMatchObject({ id: ultimo.id, descripcion: "Poste caído", corroboraciones: 2 });
+  });
+
+  it("uno oculto por denuncias no sale ni se cuenta", () => {
+    const visible = aviso({ hace: DIA });
+    const r = resumirZona([aviso({ hace: HORA, oculto: true }), visible], "Miraflores", AHORA);
+    expect(r.masReciente?.id).toBe(visible.id);
+    expect(r.total).toBe(1);
   });
 });

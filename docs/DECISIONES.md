@@ -4234,7 +4234,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Poner «Tu zona» antes de los tres números* — Los números tienen que verse y tocarse al abrir.
 - *Plegar toda la atribución de hospitales* — ODbL 1.0 y ODC-By (4.3) piden un aviso que llegue a quien ve el resultado, y la guía de la fundación de OpenStreetMap pide que no haga falta tocar nada para verlo.
 
-**Decision.** En el celular el orden es: reportar, los tres números, «Tu zona», los accesos al mapa y a la familia, el último sismo, los avisos legales con los hospitales y la tarjeta de familia. La frase de arriba dice «Mira qué pasó cerca de tu casa y avisa a tus vecinos» solo con la red compartida; sin servidor dice que los avisos quedan en el teléfono. En los hospitales se ven siempre la advertencia de urgencias y, de cada fuente, el nombre y la licencia corta; las fechas, el nombre completo y el texto de cada licencia van en un desplegable. En pantalla ancha quedan dos columnas y el orden del código es el del celular.
+**Decision.** En el celular el orden es: reportar, los tres números, «Tu zona», los accesos al mapa y a la familia, el último sismo, los avisos legales con los hospitales y la tarjeta de familia. La frase de arriba dice «Mira qué pasó cerca de tu casa y avisa a tus vecinos» solo con la red compartida; sin servidor dice que los avisos quedan en el teléfono. En los hospitales se ven siempre la advertencia de urgencias y, de cada fuente, el nombre y la licencia corta; las fechas, el nombre completo y el texto de cada licencia van en un desplegable. De los hospitales salen los tres más cercanos y un botón muestra hasta cinco. En pantalla ancha el orden del código es el del celular: reportar y los números van junto a «Tu zona», y debajo, a todo el ancho, los hospitales (en tres columnas) y la tarjeta de familia. «Tu zona» muestra el aviso más reciente de la semana con su texto, cortado a dos renglones, y si alguien lo confirmó; al tocarlo se abre en el Mapa. Los ocultos por denuncias no salen ni se cuentan. Si el permiso de ubicación ya estaba dado y no hay distrito elegido, «Tu zona» lo propone («¿Vives en …?») y la persona confirma o elige otro; nada se guarda hasta entonces ni sale del teléfono, y al abrir no se pide el permiso.
 
 **Consecuencias.**
 
@@ -4247,7 +4247,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Sirve a.** Producto y UX, Implementacion tecnica
 
-**Evidencia en el codigo.** `src/app/page.tsx`, `src/components/emergencia/HospitalesCercanos.tsx`, `src/components/emergencia/emergencia-en-pantallas.test.ts`, `src/components/emergencia/hospitales-cercanos.test.ts`
+**Evidencia en el codigo.** `src/app/page.tsx`, `src/components/emergencia/HospitalesCercanos.tsx`, `src/components/emergencia/emergencia-en-pantallas.test.ts`, `src/components/emergencia/hospitales-cercanos.test.ts`, `src/components/inicio/AvisoMasReciente.tsx`, `src/lib/zona-resumen.ts`, `src/components/inicio/PropuestaDeDistrito.tsx`
 
 > **Necesita decision humana:** Validar que se quite «Tres toques. Tu nombre no se muestra.» de Inicio, y que basta con ver el nombre de cada fuente y su licencia corta: es una lectura del texto de las licencias, no una opinión legal.
 
@@ -4275,7 +4275,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - Con 500 avisos en total, la lista baja de 92 a 54 KB comprimida y de 362 a 278 KB sin comprimir.
 - En el peor caso, con las tres categorías llenas, son 1500 avisos y 160 KB comprimidos. Si algo cambia, cada app a la vista los vuelve a bajar, una vez por minuto como máximo.
 - En ese peor caso salen de la base 677 KB cada vez que cambia algo, contra 297 antes. Si cambia sin parar, como justo después de un sismo, son hasta 1,2 GB por hora y por instancia.
-- Con la lista recortada dentro del periodo elegido, el Mapa dice que pueden faltar avisos de ese día y anteriores. Inicio no compara con la semana anterior si no están los 14 días enteros y, si falta algo de esta semana, lo dice y no afirma que no haya avisos en la zona.
+- Con la lista recortada dentro del periodo elegido, el Mapa dice que pueden faltar avisos de ese día y anteriores. Inicio no compara con la semana anterior si no están los 14 días enteros y, si falta algo de esta semana, lo dice y no afirma que no haya avisos en la zona. Cuenta dice que sus números salen de los avisos de los últimos 30 días y, con la lista recortada, que pueden faltar algunos propios.
 - Lo siguiente, 1: releer de la base solo los días que cambiaron. Toca cuando lo que sale de la base pase de la mitad de lo que incluye el plan en un mes.
 - Lo siguiente, 2: subir el tope a 2000. Toca cuando `completaDesde` deje de ser `null` sin que haya habido un sismo: más de 17 avisos al día de una misma categoría.
 
