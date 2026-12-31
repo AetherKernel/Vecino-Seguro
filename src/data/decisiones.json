@@ -5583,6 +5583,47 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "Leer la versión final de la guía de atribución de OpenStreetMap y confirmar que permite plegarlos así; lo leído es un borrador de 2021."
+    },
+    {
+      "id": "ADR-175",
+      "titulo": "Con una ubicación muy imprecisa, los hospitales salen del distrito elegido",
+      "fecha": "2026-12-31",
+      "autor": "IA+Humano",
+      "estado": "aceptada",
+      "contexto": "Completa ADR-113 y ADR-159. Con un margen de decenas de kilómetros, la tarjeta avisaba que la ubicación podía fallar y aun así ordenaba los hospitales desde ese punto y afirmaba distancias de metros: alguien podía ir a uno que no es el más cercano.",
+      "opciones": [
+        {
+          "nombre": "Seguir con las distancias y el aviso del margen",
+          "descartada_porque": "El aviso no corrige el orden de la lista, que es lo que la persona usa."
+        },
+        {
+          "nombre": "No mostrar ningún hospital",
+          "descartada_porque": "En una urgencia, una lista aproximada con su origen a la vista ayuda más que nada."
+        },
+        {
+          "nombre": "Usar el distrito también con el permiso apagado",
+          "descartada_porque": "Es otro caso y queda como estaba: la tarjeta dice cómo activar la ubicación."
+        }
+      ],
+      "decision": "Con un margen de más de 5 km, la lista se ordena desde el centro del distrito de «Tu zona», en el teléfono, y lo dice; las distancias se redondean a kilómetros desde ese centro. Sin distrito elegido no se muestra lista: se pide ahí mismo y se guarda como «Tu zona». Se puede cambiar desde la tarjeta y el 106 queda a la vista. Con 5 km o menos no cambia nada; si llega una lectura buena, vuelve la lista normal.",
+      "consecuencias": [
+        "Elegir el distrito ahí cambia también el resumen de «Tu zona» y dónde abren el Mapa y el tráfico.",
+        "Quien esté lejos de su distrito tiene que cambiarlo: la tarjeta dice desde dónde mide.",
+        "Desde el centro de un distrito grande, el orden sigue siendo aproximado.",
+        "No sale nada nuevo del teléfono."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: es la tarjeta de hospitales y dos reglas puras; no cambia la API ni el formato guardado.",
+      "criterios_rubrica": [
+        "problema",
+        "ux"
+      ],
+      "evidencia": [
+        "src/lib/hospitales.ts",
+        "src/components/emergencia/HospitalesCercanos.tsx",
+        "src/components/emergencia/hospitales-por-distrito.test.ts"
+      ],
+      "requiere_validacion_humana": false
     }
   ]
 }

@@ -226,3 +226,6 @@ El plazo del Círculo se mide con la hora del servidor en los dos teléfonos y, 
 
 ## ADR-174
 Los créditos del mapa abren completos y se pliegan en un botón «i»; reemplaza la parte de ADR-119 que los dejaba siempre visibles (propuesta).
+
+## ADR-175
+Con una ubicación que falla por más de 5 km, los hospitales salen del centro del distrito de «Tu zona»; completa ADR-113 y ADR-159 (aceptada: la aprobó José el 31/12/2026).
