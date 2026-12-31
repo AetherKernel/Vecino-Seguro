@@ -11,6 +11,7 @@ import { Boton } from "@/components/ui/Boton";
 import { Icono } from "@/components/ui/Icono";
 import { LogoGoogle } from "@/components/ui/LogoGoogle";
 import { Aviso, EtiquetaSimulado, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
+import { textoDeAccesoFallido } from "@/lib/acceso-fallido";
 import { CONFIG } from "@/lib/config";
 
 /**
@@ -22,23 +23,6 @@ import { CONFIG } from "@/lib/config";
  * reportes en otro telefono; tu nombre y tu correo no se publican.
  */
 
-/**
- * NextAuth vuelve a /cuenta?error=CODIGO cuando algo falla. Sin esto, el vecino
- * regresa a la pantalla y no pasa nada: parece que el boton esta roto.
- */
-function mensajeDeError(codigo: string): string {
-  switch (codigo) {
-    case "Configuration":
-      return "El acceso con Google no está bien configurado todavía. Avisa al equipo: sin eso no se puede entrar.";
-    case "AccessDenied":
-      return "Google no autorizó el acceso. Si cancelaste, puedes intentarlo de nuevo.";
-    case "OAuthAccountNotLinked":
-      return "Esa cuenta ya está vinculada de otra forma. Prueba con otra cuenta de Google.";
-    default:
-      return "No se pudo completar el acceso. Inténtalo de nuevo.";
-  }
-}
-
 export function AccesoGoogle() {
   const { cuenta } = useApp();
   const disponible = useGoogleDisponible();
@@ -46,12 +30,13 @@ export function AccesoGoogle() {
   const { cerrando, problema, cerrar } = useCerrarSesion();
   const [errorAcceso, setErrorAcceso] = useState<string | null>(null);
 
+  // Sin leer el motivo, la persona regresa y no pasa nada: parece que el boton esta roto.
   useEffect(() => {
     const parametros = new URLSearchParams(window.location.search);
     const codigo = parametros.get("error");
     if (!codigo) return;
 
-    setErrorAcceso(mensajeDeError(codigo));
+    setErrorAcceso(textoDeAccesoFallido(codigo));
     // Se limpia la URL para que el aviso no reaparezca al recargar o compartir el enlace.
     const url = new URL(window.location.href);
     url.searchParams.delete("error");
