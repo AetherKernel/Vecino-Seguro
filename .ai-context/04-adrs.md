@@ -223,3 +223,6 @@ Antes de publicar un aviso sin texto se pregunta una vez qué se vio, y siempre 
 
 ## ADR-173
 El plazo del Círculo se mide con la hora del servidor en los dos teléfonos y, al terminar, se borra el punto guardado (propuesta).
+
+## ADR-174
+Los créditos del mapa abren completos y se pliegan en un botón «i»; reemplaza la parte de ADR-119 que los dejaba siempre visibles (propuesta).

@@ -3,7 +3,7 @@
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { AnimatePresence } from "motion/react";
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import {
   Circle,
@@ -30,6 +30,7 @@ import { svgDeCategoria } from "@/lib/mapa/marcas";
 import { LADO_ANILLO, svgDeUbicacion } from "@/lib/mapa/ubicacion";
 import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 import { nombreEnElMapa } from "@/lib/margen-ubicacion";
+import { Creditos, useCreditos, type DatosDeCreditos } from "./Creditos";
 import type { PropsMapa } from "./tipos";
 import { useEscritorio } from "./useEscritorio";
 
@@ -165,6 +166,7 @@ function Seguir({
   animar,
   seleccionado,
   filtros,
+  creditos,
   siSeVe,
   destino,
 }: {
@@ -173,6 +175,8 @@ function Seguir({
   zoom: number;
   intento: number;
   animar: boolean;
+  /** Cuánto tapan los créditos ahora. */
+  creditos: RefObject<number>;
   /** Con él, un aviso que ya se ve bien no mueve el mapa: se avisa dónde se quedó. */
   siSeVe: PropsMapa["onMover"] | null;
   /** A dónde se mandó el mapa, para no confundir ese movimiento con uno de la persona. */
@@ -188,7 +192,7 @@ function Seguir({
     if (otro && seQueda.current) {
       const { x: width, y: height } = map.getSize();
       const punto = map.latLngToContainerPoint([lat, lng]);
-      const margen = { arriba: filtros.current?.offsetHeight ?? 0, abajo: 0 };
+      const margen = { arriba: filtros.current?.offsetHeight ?? 0, abajo: creditos.current };
       if (yaSeVe({ punto, mapa: { width, height }, margen, zoom: map.getZoom(), zoomMinimo: ZOOM_SE_VE + 1 })) {
         const c = map.getCenter();
         seQueda.current({ lat: c.lat, lng: c.lng }, map.getZoom());
@@ -197,7 +201,7 @@ function Seguir({
     }
     destino.current = { centro: [lat, lng], zoom };
     map.flyTo([lat, lng], zoom, { duration: 0.6, animate: puedeVolar(map.getSize(), animar) });
-  }, [animar, destino, filtros, intento, lat, lng, map, seleccionado, zoom]);
+  }, [animar, creditos, destino, filtros, intento, lat, lng, map, seleccionado, zoom]);
   return null;
 }
 
@@ -206,8 +210,16 @@ function VigilaVista({
   posiciones,
   contactos,
   filtros,
+  creditos,
   onVista,
-}: { posiciones: Coordenada[] } & Pick<PropsMapa, "contactos" | "filtros" | "onVista">) {
+  onFamiliares,
+}: {
+  posiciones: Coordenada[];
+  /** Cuánto tapan los créditos ahora. */
+  creditos: number;
+  /** Dónde cae cada familiar: la «i» de los créditos no los tapa. */
+  onFamiliares: (puntos: readonly { x: number; y: number }[]) => void;
+} & Pick<PropsMapa, "contactos" | "filtros" | "onVista">) {
   const map = useMap();
   useEffect(() => {
     const mirar = () => {
@@ -215,15 +227,42 @@ function VigilaVista({
       const puntos = posiciones.map((p) => map.latLngToContainerPoint([p.lat, p.lng]));
       const arriba = filtros.current?.offsetHeight ?? 0;
       const familiares = (contactos ?? []).map((c) => map.latLngToContainerPoint([c.coordenada.lat, c.coordenada.lng]));
-      const caja = { ancho, alto, arriba, abajo: 0 };
+      const caja = { ancho, alto, arriba, abajo: creditos };
       const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize);
       onVista(sinAvisosALaVista(puntos, caja), hayFamiliarAbajo(familiares, caja, remPx));
+      onFamiliares(familiares);
     };
     mirar();
     map.on("moveend resize", mirar);
     return () => void map.off("moveend resize", mirar);
-  }, [map, posiciones, contactos, filtros, onVista]);
+  }, [map, posiciones, contactos, filtros, creditos, onVista, onFamiliares]);
   return null;
+}
+
+/** Los de Leaflet, dentro de la pieza que comparten los dos mapas. */
+function CreditosLeaflet({ filtros, familiares, onAlto }: DatosDeCreditos) {
+  const map = useMap();
+  const poner = useCallback(
+    (hueco: HTMLElement) => {
+      const control = L.control.attribution().addTo(map);
+      hueco.append(control.getContainer()!);
+      // Tocar la «i» no es tocar el mapa.
+      L.DomEvent.disableClickPropagation(hueco.parentElement!);
+      return () => void control.remove();
+    },
+    [map],
+  );
+  return (
+    <Creditos
+      contenedor={map.getContainer()}
+      activo
+      filtros={filtros}
+      familiares={familiares}
+      poner={poner}
+      onAlto={onAlto}
+      className="z-[1000]"
+    />
+  );
 }
 
 /** El aviso elegido (o el señalado en la lista), encima de su punto y por debajo de los contactos. El toque pasa de largo hasta el punto. */
@@ -279,6 +318,9 @@ export default function MapaLeaflet({
   const mapa = useRef<L.Map>(null);
   const destino = useRef<Destino | null>(null);
   const escritorio = useEscritorio();
+  const creditos = useCreditos();
+  const altoCreditos = useRef(0);
+  altoCreditos.current = creditos.alto;
   const marcadores = useMemo(() => {
     const posiciones = posicionesParaMapa(reportes);
     return reportes.map((reporte) => ({
@@ -290,6 +332,11 @@ export default function MapaLeaflet({
   const posiciones = useMemo(() => marcadores.map((m) => m.posicion), [marcadores]);
   const elegido = marcadores.find(({ reporte }) => reporte.id === marcado);
   const apuntado = marcadores.find(({ reporte }) => reporte.id === senalado);
+  // Un icono nuevo rehace el marcador, y el dedo que lo estaba tocando pierde el gesto: solo cuando cambian los contactos.
+  const iconosDeContacto = useMemo(
+    () => new Map((contactos ?? []).map((c) => [c.id, iconoContacto(c.nombre, c.enRiesgo)])),
+    [contactos],
+  );
   const { estilo } = useEstilo();
   const demas = opacidadDeLosDemas(estilo.contraste);
   // Leaflet no mira esta preferencia por su cuenta; MapLibre sí.
@@ -301,6 +348,7 @@ export default function MapaLeaflet({
       center={[centro.lat, centro.lng]}
       zoom={zoom}
       zoomControl={false}
+      attributionControl={false}
       zoomAnimation={animar}
       fadeAnimation={animar}
       scrollWheelZoom
@@ -315,7 +363,14 @@ export default function MapaLeaflet({
       {/* Botones + y − para quien no puede hacer pinza (V2-004). */}
       <ZoomControl position="bottomright" zoomInTitle="Acercar el mapa" zoomOutTitle="Alejar el mapa" />
       <AjustarTamano />
-      <VigilaVista posiciones={posiciones} contactos={contactos} filtros={filtros} onVista={onVista} />
+      <VigilaVista
+        posiciones={posiciones}
+        contactos={contactos}
+        filtros={filtros}
+        creditos={creditos.alto}
+        onVista={onVista}
+        onFamiliares={creditos.onFamiliares}
+      />
       <Encuadre onMover={onMover} destino={destino} />
       <Seguir
         lat={centro.lat}
@@ -325,6 +380,7 @@ export default function MapaLeaflet({
         animar={animar}
         seleccionado={seleccionado}
         filtros={filtros}
+        creditos={altoCreditos}
         siSeVe={seleccionado !== null && escritorio ? onMover : null}
         destino={destino}
       />
@@ -404,7 +460,7 @@ export default function MapaLeaflet({
           // Leaflet solo lee el título al crear el marcador: si cambia, es otro marcador.
           key={`${contacto.id}-${nombreEnElMapa(contacto)}`}
           position={[contacto.coordenada.lat, contacto.coordenada.lng]}
-          icon={iconoContacto(contacto.nombre, contacto.enRiesgo)}
+          icon={iconosDeContacto.get(contacto.id)}
           // Leaflet no usa `alt` en un marcador div: el nombre accesible es el title (V1-042).
           title={nombreEnElMapa(contacto)}
           // Quien tiene un aviso cerca queda por encima de los demás contactos.
@@ -449,6 +505,7 @@ export default function MapaLeaflet({
           />
         </>
       ) : null}
+      <CreditosLeaflet filtros={filtros} familiares={creditos.familiares} onAlto={creditos.onAlto} />
     </MapContainer>
   );
 }

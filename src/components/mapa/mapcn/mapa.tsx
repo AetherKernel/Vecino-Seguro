@@ -173,12 +173,10 @@ export function Mapa({
           pitchWithRotate: false,
           dragRotate: false,
           touchPitch: false,
-          // La atribución (OpenMapTiles y OpenStreetMap) es obligatoria: siempre visible,
-          // nunca plegada tras un icono.
-          attributionControl: { compact: false },
+          // La atribución es obligatoria: la pone `Creditos`, igual en los dos mapas (ADR-174).
+          attributionControl: false,
           // Los textos del mapa para lector de pantalla y tooltips, en español (V2-013).
           locale: {
-            "AttributionControl.ToggleAttribution": "Mostrar u ocultar la atribución del mapa",
             "AttributionControl.MapFeedback": "Enviar comentarios sobre el mapa",
             "Map.Title": "Mapa de avisos",
             "Marker.Title": "Marcador",

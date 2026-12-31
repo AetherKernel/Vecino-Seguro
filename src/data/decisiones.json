@@ -5534,6 +5534,55 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "Confirmar que, sin conexión desde que se abre la app, sea mejor no mostrar la última ubicación conocida de un familiar."
+    },
+    {
+      "id": "ADR-174",
+      "titulo": "Los créditos del mapa abren completos y se pliegan en un botón «i»",
+      "fecha": "2026-12-31",
+      "autor": "IA+Humano",
+      "estado": "propuesta",
+      "contexto": "A 360 px de ancho la franja «OpenFreeMap, OpenMapTiles, OpenStreetMap» ocupa casi todo el ancho del mapa y tapa a un familiar que esté en los últimos 45 px. Los créditos son obligatorios, así que solo se pueden plegar como lo permite quien los pide. La guía de atribución de OpenStreetMap que se leyó es el borrador 0.9, de junio de 2021, marcado como aceptado por la fundación: admite plegarlos si al abrir se ven unos segundos o hasta que la persona usa el mapa, y si después se pueden volver a ver. La página final no se pudo leer: no está confirmado que diga lo mismo.",
+      "opciones": [
+        {
+          "nombre": "Dejarlos siempre visibles (ADR-119)",
+          "descartada_porque": "Tapan a un familiar cerca del borde de abajo, que es lo que más importa ver."
+        },
+        {
+          "nombre": "El modo compacto que trae MapLibre",
+          "descartada_porque": "Pliega al arrastrar, pero no al tocar ni por tiempo, su botón mide 24 px y el mapa ligero no lo tiene."
+        },
+        {
+          "nombre": "Sacarlos del mapa, a una línea debajo",
+          "descartada_porque": "Quita alto a la lista en todos los tamaños y los aleja de lo que acreditan."
+        },
+        {
+          "nombre": "Que la «i» suba o cambie de lado cuando hay un familiar debajo",
+          "descartada_porque": "A la derecha está el botón de ubicación, y arriba quedaría suelta en medio del mapa. Correrse por el borde la deja donde se la busca."
+        }
+      ],
+      "decision": "Reemplaza, de ADR-119, solo que los créditos estén siempre visibles. En los dos mapas y en todos los anchos abren completos y se pliegan a los 5 segundos, o en cuanto la persona mueve, acerca o toca el mapa. Mientras están abiertos se leen enteros: si la barra de la app o el botón «Reportar» tapan el borde de abajo del mapa, los créditos y la «i» suben lo justo para quedar encima. El tiempo corre con el mapa ya dibujado y solo mientras se leen enteros; antes de eso, tocar el mapa tampoco los pliega. Plegados queda una «i» de 44 px abajo a la izquierda, que los abre y los cierra; si la persona los abrió, el tiempo no los cierra, pero volver a usar el mapa sí. Con el foco del teclado dentro no se pliegan: esperan a que salga. Si debajo de la «i» hay un familiar, se corre por el borde de abajo hasta el primer hueco y, si no queda ninguno antes del botón de ubicación, sube un renglón. Es una sola pieza (`Creditos`) para MapLibre y Leaflet; el texto y los enlaces los sigue poniendo cada biblioteca según la fuente del mapa. Lo que tapan se mide: abiertos, su alto; plegados, nada.",
+      "consecuencias": [
+        "Durante los primeros 5 segundos los créditos todavía pueden tapar a un familiar en los últimos 44 px (88 con menos de 360 px de ancho), salvo que la persona use el mapa antes.",
+        "Cada vez que se vuelve a la pantalla Mapa se ven completos otra vez.",
+        "Al plegarse, el dibujo no se corre: el centro del mapa se recalcula cuando la persona suelta y el mapa queda quieto.",
+        "Las pastillas y tarjetas de abajo suben 12 px para no pisar la «i».",
+        "Con los créditos abiertos y subidos, la pastilla de abajo se esconde; el botón redondo de ubicación hace lo mismo. Con la «i» subida, la «i» va al lado de la pastilla.",
+        "Si de la parte del mapa que está en la pantalla no queda sitio bajo los filtros (88 px para los créditos, 44 para la «i»), no se suben: pasa con letra grande antes de desplazar la página. Se quedan abiertos hasta que se puedan leer.",
+        "En un mapa tan bajo que los filtros nunca dejan sitio (menos de 88 px libres), el tiempo corre igual.",
+        "Con familiares repartidos por todo el borde de abajo, en dos renglones, la «i» vuelve a la esquina y puede tapar a uno."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: basta con que `pasarCreditos` no los pliegue nunca.",
+      "criterios_rubrica": [
+        "ux"
+      ],
+      "evidencia": [
+        "src/components/mapa/Creditos.tsx",
+        "src/lib/mapa/creditos.ts",
+        "src/lib/mapa/creditos.test.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Leer la versión final de la guía de atribución de OpenStreetMap y confirmar que permite plegarlos así; lo leído es un borrador de 2021."
     }
   ]
 }
