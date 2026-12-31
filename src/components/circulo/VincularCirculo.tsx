@@ -54,6 +54,7 @@ import { llevarA, mostrarFallo } from "@/lib/foco-aviso";
 import { horaDelServidor, pedirHora } from "@/lib/hora-servidor";
 import type { CodigoPorCrear } from "@/lib/codigo-por-crear";
 import { consultarCanal } from "@/lib/circulo-transporte";
+import { sondearALaVista } from "@/lib/sondeo";
 import { TEXTO_UBICACION_CIRCULO } from "@/lib/textos-consentimiento";
 
 /**
@@ -648,6 +649,9 @@ function Consentimiento({
 
 type Vista = "cerrado" | "mostrar" | "leer";
 
+/** Cada cuánto se vuelve a leer solo un enlace que no se pudo leer. Con la app oculta, nada. */
+const RELEER_ENLACE_MS = 20_000;
+
 const ETIQUETA_ENVIO: Record<EstadoDeEnvio, string> = {
   enviando: "Enviando tu ubicación…",
   enviada: "Tu ubicación se envió",
@@ -717,11 +721,17 @@ export function VincularCirculo({
     if (seccion.current) llevarA(seccion.current);
   }, [tomarCodigoPorCrear]);
 
+  /** El servidor no respondió: el enlace sigue donde estaba y se puede releer (V2-165). Otro objeto en cada toque. */
+  const [sinLeer, setSinLeer] = useState<{ vez: number } | null>(null);
+  const [leyendo, setLeyendo] = useState(false);
+  const enCurso = useRef(false);
+  const pidioReleer = useRef(false);
+
   // Si la persona llego con un enlace de invitacion (#v=...), se abre el consentimiento
   // directo: es el gesto de "el otro lo lee" hecho por WhatsApp en vez de camara.
   // Tambien se revisa la invitacion que la puerta de acceso guardo si el enlace se abrio
   // sin sesion: tras entrar y volver al circulo, el consentimiento reaparece solo.
-  useEffect(() => {
+  const leerEnlace = useCallback(() => {
     let crudo = window.location.hash;
     let guardada = false;
     if (!crudo.startsWith("#v=")) {
@@ -733,10 +743,19 @@ export function VincularCirculo({
       }
     }
 
-    if (crudo === "") return;
+    if (enCurso.current) return;
+    if (crudo === "") return setSinLeer(null);
+    enCurso.current = true;
     void pedirHora().then((hora) => {
-      // Sin conexión no se toca el enlace ni lo guardado: al recargar se vuelve a leer.
-      if (hora === null) return setAviso(TEXTO_SIN_CONEXION_PARA_CODIGO);
+      enCurso.current = false;
+      setLeyendo(false);
+      const pidio = pidioReleer.current;
+      pidioReleer.current = false;
+      // Sin conexión no se toca el enlace ni lo guardado. Solo se vuelve a anunciar a quien tocó «Reintentar».
+      if (hora === null) return setSinLeer((antes) => (antes && !pidio ? antes : { vez: (antes?.vez ?? 0) + 1 }));
+      setSinLeer(null);
+      // El botón se va: el foco pasa a donde sale la respuesta.
+      if (pidio && seccion.current) llevarA(seccion.current);
       const lectura = leerInvitacion(crudo, hora);
       if (guardada) {
         try {
@@ -759,6 +778,19 @@ export function VincularCirculo({
       window.history.replaceState({}, "", window.location.pathname);
     });
   }, []);
+  useEffect(leerEnlace, [leerEnlace]);
+
+  // Se relee solo al volver la red o la vista. Con otra cosa abierta espera: no se la empuja hacia abajo.
+  const puedeReleer = sinLeer !== null && vista === "cerrado" && !para && !pendiente;
+  useEffect(() => {
+    if (!puedeReleer) return;
+    const parar = sondearALaVista(leerEnlace, RELEER_ENLACE_MS);
+    window.addEventListener("online", leerEnlace);
+    return () => {
+      parar();
+      window.removeEventListener("online", leerEnlace);
+    };
+  }, [leerEnlace, puedeReleer]);
 
   const vigentes = otorgamientos.filter((o) => vigenciaDe(o, ahora) === "activo");
   const terminados = terminadosHacePoco(otorgamientos, hora);
@@ -798,6 +830,27 @@ export function VincularCirculo({
           <Aviso tono="alerta" icono="alerta">
             {aviso}
           </Aviso>
+        </div>
+      ) : null}
+      {sinLeer ? (
+        <div className="space-y-2">
+          <div key={sinLeer.vez} role="alert">
+            <Aviso tono="alerta" icono="alerta">
+              {TEXTO_SIN_CONEXION_PARA_CODIGO}
+            </Aviso>
+          </div>
+          {/* No se apaga mientras espera: perdería el foco. */}
+          <Boton
+            onClick={() => {
+              pidioReleer.current = true;
+              setLeyendo(true);
+              leerEnlace();
+            }}
+            variante="secundario"
+            className="w-full"
+          >
+            {leyendo ? "Reintentando…" : "Reintentar"}
+          </Boton>
         </div>
       ) : null}
       {permisosSinCuenta ? (
@@ -885,6 +938,8 @@ export function VincularCirculo({
       {!para && vista === "leer" ? (
         <LeerCodigo
           onInvitacion={(invitacion) => {
+            // Ya leyó un código por aquí: el enlace no se le vuelve a poner delante.
+            setSinLeer(null);
             setPendiente(invitacion);
             setVista("cerrado");
           }}
