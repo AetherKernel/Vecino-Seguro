@@ -20,4 +20,9 @@ describe("Hospitales: tres a la vista (V2-157, ADR-169)", () => {
     expect(tarjeta.match(/<li [^>]*space-y-1\.5/g)).toHaveLength(3);
     expect(tarjeta).toMatch(/aria-expanded="false"[^>]*>Ver 2 más</);
   });
+
+  it("en columnas, los botones de cada fila quedan a la misma altura aunque un texto ocupe más renglones", () => {
+    expect(tarjeta.match(/<li [^>]*@2xl:flex @2xl:flex-col/g)).toHaveLength(3);
+    expect(tarjeta.match(/<div class="[^"]*flex-wrap[^"]*@2xl:mt-auto"/g)).toHaveLength(3);
+  });
 });
