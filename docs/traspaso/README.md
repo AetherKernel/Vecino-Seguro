@@ -1,4 +1,4 @@
-# Traspaso del 29 de diciembre de 2026
+# Traspaso del 31 de diciembre de 2026
 
 Carpeta temporal de la rama `JoseFlores`. No se une a `staging` ni a `main`: cuando un pendiente se resuelve, se borra de aquí. Los responsables y fechas siguen en el [Project](https://github.com/orgs/AetherKernel/projects/3).
 
@@ -18,7 +18,8 @@ Carpeta temporal de la rama `JoseFlores`. No se une a `staging` ni a `main`: cua
    - Siete bajos del PR 91 al 96, corregidos en los PR 99 (V2-146 y V2-147, del Círculo) y 100 (V2-141 a V2-145). QA los dio por buenos en local, junto con el 97 y el 98. Falta confirmar la rueda al 80 % de zoom con un ratón real.
    - V2-148, medio, corregido en el PR 101 y revisado por QA el 29/12: el mapa queda centrado con GPS, sin GPS y con un enlace.
    - V2-152 y V2-153, medios, corregidos en el PR 104 (ADR-168), ya en Ensayo: sin cuenta, la ficha ofrece «Entrar con Google» y vuelve al mismo aviso; al aceptar compartir la ubicación se ve si ya sale o qué falta. Falta la vuelta real por Google.
-   - V2-149 y V2-151, bajos, en curso (Frontend, rama local `fix/vs-55-aviso-tras-terminos`): con una cuenta que no aceptó los términos, el aviso de un enlace se abre encima de ellos y se pierde; y al aceptarlos, Reportar y el Mapa aparecen a media página.
+   - V2-149 y V2-151, bajos, corregidos en el PR 106, que se une cuando pasen sus pruebas: el aviso de un enlace espera a los términos y se abre después, y la pantalla empieza arriba al aceptarlos. En curso (Frontend, rama local `fix/vs-57-entrar-y-volver`): ofrecer «Entrar con Google» si la sesión caduca con la app abierta, y volver al aviso si la persona cancela en Google.
+   - Borrar y volver a publicar, en curso (Backend, ADR-171): lo borrado hace menos de una hora también cuenta para el límite, sin guardar cuál era. Cambia el texto de Privacidad: lo valida José antes de unirlo.
    - V2-150, medio, corregido en el PR 105, ya en Ensayo: en pantallas bajas «Reportar» tapaba el 106 o el 116 en Inicio. Queda: con letra 18 a 360×560 y 20 a 360×640 la fila de números sale cortada al abrir.
    - El servidor entrega como máximo 500 avisos: con más en 30 días, los más antiguos no se ven en el Mapa y nadie lo dice. En curso (Backend, rama local `fix/vs-54-mas-de-500-avisos`; ADR-170 y 171 reservados): 500 por categoría, para que un sismo no saque los demás avisos, y que la respuesta diga desde qué fecha está completa. Después falta mostrarlo en el Mapa, y que Inicio no compare con la semana anterior si la lista no la cubre. Subir el tope a 2000 y releer solo los días que cambiaron queda para cuando haga falta.
    - Se deja así: a 320×720 con letra 18 se ven 37 de los 44 px de «Ver todo el aviso» (V2-129).
