@@ -290,6 +290,11 @@ export const TEXTO_CONTACTOS_SIN_ESPACIO =
 export const TEXTO_UBICACION_EXACTA =
   "verá tu ubicación sin redondear, tan precisa como la dé tu teléfono, mientras tengas la app abierta. Si cambias de app, puede seguir viéndose un rato; si la cierras o bloqueas el teléfono, tu último punto puede seguir viéndose unos 15 minutos más. Cuando se acaba el tiempo que elijas, deja de verse.";
 
+/** El mensaje con el que quien quiere ser visto pide el código; detrás va la dirección de la app. */
+export const TEXTO_PEDIR_CODIGO =
+  "Quiero que puedas ver dónde estoy. En Vecino Seguro entra a Círculo, toca «Quiero ver a alguien» y envíame el " +
+  "enlace que te salga. Aquí está la app:";
+
 /**
  * Lo que se pregunta antes de cortar. Que la otra persona se entera se afirma solo si la ubicación le
  * llegó hace poco; si el servidor no conoce el vínculo, no se entera; en lo demás no se sabe.

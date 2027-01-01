@@ -13,8 +13,9 @@ import { ErrorDeAcceso } from "./error-de-acceso";
  * La única salida a Google. Cada botón dice de dónde sale: así, quien cancela no termina en el aviso de una salida
  * anterior (V2-154). `destino` es a dónde se vuelve al entrar; `idReporte`, el aviso al que se vuelve si se cancela.
  * Si Google no se abre, la persona sigue en la misma pantalla y `FalloDeGoogle` dice por qué: necesita `fallo` y los dos refs.
+ * `desdeLaPuerta` lo pasa solo la puerta de acceso: al salir renueva la invitación que guardó (ADR-176).
  */
-export function useEntrarConGoogle() {
+export function useEntrarConGoogle({ desdeLaPuerta = false }: { desdeLaPuerta?: boolean } = {}) {
   const [abriendo, setAbriendo] = useState(false);
   const [fallo, setFallo] = useState<{ texto: string } | null>(null);
   const { aviso, boton } = useFalloALaVista(fallo, abriendo);
@@ -41,7 +42,7 @@ export function useEntrarConGoogle() {
     }).then((salida) => {
       if ("url" in salida) {
         // Solo cuando de verdad se sale: si Google no se abre, el enlace sigue en la dirección para reintentar.
-        guardarInvitacionAlSalir(almacen, window, Date.now());
+        guardarInvitacionAlSalir(almacen, window, Date.now(), desdeLaPuerta);
         window.location.assign(salida.url);
         return;
       }
@@ -49,7 +50,7 @@ export function useEntrarConGoogle() {
       setFallo({ texto: TEXTO_SIN_GOOGLE[salida.motivo] });
       setAbriendo(false);
     });
-  }, [olvidarErrorAnterior]);
+  }, [desdeLaPuerta, olvidarErrorAnterior]);
 
   return { abriendo, entrar, fallo, aviso, boton };
 }

@@ -50,6 +50,7 @@ import {
   TEXTO_SIN_CONEXION_PARA_CODIGO,
   textoVinculoInservible,
   textoYaCompartes,
+  TEXTO_PEDIR_CODIGO,
   type EstadoDeEnvio,
 } from "@/lib/circulo-compartir";
 import { validarTelefono, type ContactoCirculo } from "@/lib/circulo";
@@ -58,7 +59,13 @@ import { llevarA } from "@/lib/foco-aviso";
 import { horaDelServidor, pedirHora } from "@/lib/hora-servidor";
 import type { CodigoPorCrear } from "@/lib/codigo-por-crear";
 import { consultarCanal } from "@/lib/circulo-transporte";
-import { anotarInvitacion, invitacionGuardada, olvidarInvitacion } from "@/lib/notas-de-salida";
+import {
+  anotarInvitacionLeida,
+  hayInvitacionGuardada,
+  invitacionGuardada,
+  olvidarInvitacion,
+} from "@/lib/notas-de-salida";
+import { derivarIdentidadDeCuenta } from "@/lib/identidad";
 import { sondearALaVista } from "@/lib/sondeo";
 import { TEXTO_UBICACION_CIRCULO } from "@/lib/textos-consentimiento";
 
@@ -375,6 +382,49 @@ function MostrarCodigo({
 
 /* --- Leer un codigo -------------------------------------------------------------------- */
 
+/** Quien quiere que lo vean no crea el código: lo pide. Se abre el menú de compartir o se copia; nada sale solo. */
+function PedirCodigo() {
+  const [copia, setCopia] = useState<{ mensaje: string; hecha: boolean } | null>(null);
+  const pedir = async () => {
+    const url = `${window.location.origin}/circulo`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Vecino Seguro", text: TEXTO_PEDIR_CODIGO, url });
+        return;
+      } catch (error) {
+        // Cerró el menú sin elegir: no hay nada que copiar.
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
+    const mensaje = `${TEXTO_PEDIR_CODIGO} ${url}`;
+    try {
+      await navigator.clipboard.writeText(mensaje);
+      setCopia({ mensaje, hecha: true });
+    } catch {
+      setCopia({ mensaje, hecha: false });
+    }
+  };
+  return (
+    <>
+      <Boton onClick={() => void pedir()} className="w-full">
+        <Icono nombre="enlace" className="h-4 w-4" />
+        Pedirlo por mensaje
+      </Boton>
+      <p role="status" className="text-base leading-relaxed text-suave empty:hidden">
+        {copia?.hecha ? "Mensaje copiado: pégalo en su chat y envíalo." : null}
+      </p>
+      {copia && !copia.hecha ? (
+        <CampoTexto
+          etiqueta="No pudimos copiarlo solos. Mantén apretado el mensaje para copiarlo:"
+          readOnly
+          value={copia.mensaje}
+          onFocus={(e) => e.currentTarget.select()}
+        />
+      ) : null}
+    </>
+  );
+}
+
 function LeerCodigo({
   onInvitacion,
   onCerrar,
@@ -493,8 +543,13 @@ function LeerCodigo({
   return (
     <Tarjeta como="div" className="space-y-3">
       <p tabIndex={-1} data-titulo-panel className="scroll-mt-4 text-base font-medium text-texto outline-none">
-        Leer el código de alguien
+        Pídele un código a la persona que quieres que te vea
       </p>
+      <p className="text-base leading-relaxed text-suave">
+        Lo crea esa persona en su teléfono. Cuando lo aceptes, verá tu ubicación por el tiempo que elijas.
+      </p>
+      {escaneando ? null : <PedirCodigo />}
+      <p className="border-t border-borde pt-3 text-base font-medium text-texto">¿Ya te mandó su código?</p>
 
       {/* Siempre montado: el arreglo de la camara depende de que el ref exista ANTES
           de escanear. Oculto no ocupa sitio ni pide nada. */}
@@ -506,7 +561,7 @@ function LeerCodigo({
         aria-label="Vista de la cámara para escanear el código QR"
       />
       {!escaneando ? (
-        <Boton ref={botonEscanear} onClick={() => void escanear()} className="w-full">
+        <Boton ref={botonEscanear} onClick={() => void escanear()} variante="secundario" className="w-full">
           <Icono nombre="camara" className="h-4 w-4" />
           Escanear QR
         </Boton>
@@ -618,8 +673,8 @@ function Consentimiento({
         Si aceptas, tu posición viajará cifrada y solo esa persona podrá abrirla. Tú eliges
         por cuánto tiempo, y puedes cortar cuando quieras con &ldquo;Dejar de
         compartir&rdquo;, sin esperar el plazo: tu teléfono deja de enviar al momento. Si ambos
-        tienen conexión, esa persona lo verá en unos segundos. Si no, tu último punto puede verse
-        unos 15 minutos más.
+        tienen conexión, esa persona lo verá en menos de medio minuto con la app abierta, o al
+        abrirla. Sin conexión, tu último punto puede verse unos 15 minutos más.
       </p>
 
       <div>
@@ -695,6 +750,15 @@ const ETIQUETA_ENVIO: Record<EstadoDeEnvio, string> = {
   falla: "No se está enviando",
 };
 
+/** La dirección seudónima de la sesión, como en lo demás que se guarda por cuenta (ADR-139); null sin sesión. */
+const cuentaDe = (id: string | null): Promise<string | null> =>
+  id === null
+    ? Promise.resolve(null)
+    : derivarIdentidadDeCuenta(id, 0).then(
+        ({ direccion }) => direccion,
+        () => null,
+      );
+
 /** Decidido el permiso, el enlace sale de la dirección y de lo guardado. */
 const quitarEnlace = () => {
   olvidarInvitacion(() => window.localStorage);
@@ -766,6 +830,14 @@ export function VincularCirculo({
     (destino === "panel" ? nodo : filaDeAbrir.current)?.scrollIntoView({ block: "nearest" });
   }, [vista, pendiente]);
 
+  // Al volver de un panel los dos botones entran como un paso atrás de Reportar (`.paso-entra`, ADR-143); al abrir
+  // el Círculo no: ahí ya entra la pantalla.
+  const hayPanel = vista !== "cerrado" || pendiente !== null || para !== null;
+  const [huboPanel, setHuboPanel] = useState(false);
+  useEffect(() => {
+    if (hayPanel) setHuboPanel(true);
+  }, [hayPanel]);
+
   // El botón está más abajo, en la ficha: se sube hasta el código.
   useEffect(() => {
     if (para !== null && seccion.current) llevarA(seccion.current);
@@ -793,9 +865,11 @@ export function VincularCirculo({
       sigue.current = false;
     };
   }, []);
-  const { status } = useSession();
+  const { data: sesion, status } = useSession();
   const conSesion = useRef(false);
   conSesion.current = status === "authenticated";
+  const idCuenta = useRef<string | null>(null);
+  idCuenta.current = sesion?.user?.id ?? null;
   // Leer los Términos desmonta el Círculo: hasta que conste que los aceptó, la invitación leída no se gasta.
   const aceptoTerminos = useApp().consentimiento?.versionTerminos === VERSION_TERMINOS;
   const [leida, setLeida] = useState(false);
@@ -809,19 +883,24 @@ export function VincularCirculo({
   // Tambien se revisa la invitacion que la puerta de acceso guardo si el enlace se abrio
   // sin sesion: tras entrar y volver al circulo, el consentimiento reaparece solo.
   const leerEnlace = useCallback(() => {
-    let crudo = window.location.hash;
-    if (!crudo.startsWith("#v=")) crudo = invitacionGuardada(() => window.localStorage, Date.now());
+    const enDireccion = window.location.hash;
+    const enLaDireccion = enDireccion.startsWith("#v=");
+    const pedidaEn = Date.now();
 
     if (enCurso.current) return;
-    if (crudo === "") return setSinLeer(null);
+    if (!enLaDireccion && !hayInvitacionGuardada(() => window.localStorage, pedidaEn)) return setSinLeer(null);
     enCurso.current = true;
-    void pedirHora().then((hora) => {
+    const leido = pedirHora().then(async (hora) => ({ hora, cuenta: await cuentaDe(idCuenta.current) }));
+    void leido.then(({ hora, cuenta }) => {
       // Quitado ya el Círculo, no se gasta ni el enlace ni lo guardado: son de quien entre.
       if (!sigue.current) return;
       enCurso.current = false;
       setLeyendo(false);
       const pidio = pidioReleer.current;
       pidioReleer.current = false;
+      // La que leyó otra cuenta no es de quien mira: para esta no hay nada que leer.
+      const crudo = enLaDireccion ? enDireccion : invitacionGuardada(() => window.localStorage, pedidaEn, cuenta);
+      if (crudo === "") return setSinLeer(null);
       // Sin conexión no se toca el enlace ni lo guardado. Solo se vuelve a anunciar a quien tocó «Reintentar».
       if (hora === null) return setSinLeer((antes) => (antes && !pidio ? antes : { vez: (antes?.vez ?? 0) + 1 }));
       setSinLeer(null);
@@ -830,7 +909,7 @@ export function VincularCirculo({
       const lectura = leerInvitacion(crudo, hora);
       // Con sesión, la invitación queda guardada, no en la dirección: cerrar sesión la borra (ADR-176).
       if (conSesion.current) {
-        if (crudo.startsWith("#v=")) anotarInvitacion(() => window.localStorage, crudo, Date.now());
+        anotarInvitacionLeida(() => window.localStorage, { fragmento: crudo, enLaDireccion, cuenta }, Date.now());
         setLeida(true);
       }
       if (lectura.estado === "invalida") {
@@ -983,7 +1062,7 @@ export function VincularCirculo({
       ) : null}
 
       {vista === "cerrado" && !pendiente && !para ? (
-        <div ref={filaDeAbrir} className="scroll-mt-4">
+        <div ref={filaDeAbrir} className={`scroll-mt-4 ${huboPanel ? "paso-entra paso-atras" : ""}`}>
           <FilaBotones>
             <Boton
               ref={botonVer}
@@ -1011,36 +1090,40 @@ export function VincularCirculo({
       ) : null}
 
       {para || vista === "mostrar" ? (
-        <MostrarCodigo
-          key={para ? `${para.id}:${para.vinculoId ?? ""}` : "nuevo"}
-          para={para}
-          retomado={retomado}
-          onCerrar={() => {
-            if (!para) focoPendiente.current = "ver";
-            setVista("cerrado");
-            setRetomado(null);
-            if (para) {
-              alCerrarPara();
-              // Con letra grande el comienzo de la sección queda arriba: se lleva la vista junto con el foco.
-              if (seccion.current) llevarA(seccion.current);
-            }
-          }}
-        />
+        <div className="paso-entra">
+          <MostrarCodigo
+            key={para ? `${para.id}:${para.vinculoId ?? ""}` : "nuevo"}
+            para={para}
+            retomado={retomado}
+            onCerrar={() => {
+              if (!para) focoPendiente.current = "ver";
+              setVista("cerrado");
+              setRetomado(null);
+              if (para) {
+                alCerrarPara();
+                // Con letra grande el comienzo de la sección queda arriba: se lleva la vista junto con el foco.
+                if (seccion.current) llevarA(seccion.current);
+              }
+            }}
+          />
+        </div>
       ) : null}
       {!para && vista === "leer" ? (
-        <LeerCodigo
-          onInvitacion={(invitacion) => {
-            // Ya leyó un código por aquí: el enlace no se le vuelve a poner delante.
-            setSinLeer(null);
-            focoPendiente.current = "panel";
-            setPendiente(invitacion);
-            setVista("cerrado");
-          }}
-          onCerrar={() => {
-            focoPendiente.current = "vean";
-            setVista("cerrado");
-          }}
-        />
+        <div className="paso-entra">
+          <LeerCodigo
+            onInvitacion={(invitacion) => {
+              // Ya leyó un código por aquí: el enlace no se le vuelve a poner delante.
+              setSinLeer(null);
+              focoPendiente.current = "panel";
+              setPendiente(invitacion);
+              setVista("cerrado");
+            }}
+            onCerrar={() => {
+              focoPendiente.current = "vean";
+              setVista("cerrado");
+            }}
+          />
+        </div>
       ) : null}
 
       {/* Aquí llega quien acaba de aceptar (V2-153): qué pasa con su ubicación y con quién la comparte. */}

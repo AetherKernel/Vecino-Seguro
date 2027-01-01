@@ -10,10 +10,12 @@ import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { Icono } from "@/components/ui/Icono";
+import { Aviso } from "@/components/ui/primitivos";
 import { SimboloMarca } from "@/components/ui/SimboloMarca";
 import { LogoGoogle } from "@/components/ui/LogoGoogle";
 import { rutaRequiereSesion } from "@/lib/acceso";
 import { textoDeAccesoFallido } from "@/lib/acceso-fallido";
+import { direccionTrasSalir } from "@/lib/cerrar-sesion";
 import { AVISO_COMPLEMENTA } from "@/lib/emergencias";
 import { vueltaTrasFallo } from "@/lib/mapa/salida-a-google";
 import { anotarInvitacion, borrarNotasVencidas, guardarInvitacionAlSalir } from "@/lib/notas-de-salida";
@@ -78,7 +80,19 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const errorConOlvido = useMemo(() => (error ? { texto: error, olvidar: () => setError(null) } : null), [error]);
-  const { abriendo, entrar, fallo, aviso, boton } = useEntrarConGoogle();
+  const { abriendo, entrar, fallo, aviso, boton } = useEntrarConGoogle({ desdeLaPuerta: true });
+
+  /** La pantalla a la que se llegó de cerrar la sesión: al irse de ella el aviso no vuelve. */
+  const [salioEn, setSalioEn] = useState<string | null>(null);
+  useEffect(() => {
+    const url = direccionTrasSalir(window.location.href);
+    if (url === null) return;
+    window.history.replaceState({}, "", url.toString());
+    setSalioEn(url.pathname);
+  }, []);
+  useEffect(() => {
+    setSalioEn((antes) => (antes === pathname ? antes : null));
+  }, [pathname]);
 
   useEffect(() => {
     const codigo = new URLSearchParams(window.location.search).get("error");
@@ -117,17 +131,29 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
   if (!protegida) {
     return (
       <ErrorDeAcceso value={errorConOlvido}>
-        {error ? (
-          <div className="mx-auto max-w-lg px-4 pt-3">
-            <div
-              role="alert"
-              className="flex items-start gap-2.5 rounded-xl border border-alerta/40 bg-alerta/10 p-3"
-            >
-              <Icono nombre="alerta" className="mt-0.5 h-4 w-4 shrink-0 text-alerta" />
-              <p className="text-base leading-relaxed text-texto/90">{error}</p>
+        <>
+          {error ? (
+            <div className="mx-auto max-w-lg px-4 pt-3">
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 rounded-xl border border-alerta/40 bg-alerta/10 p-3"
+              >
+                <Icono nombre="alerta" className="mt-0.5 h-4 w-4 shrink-0 text-alerta" />
+                <p className="text-base leading-relaxed text-texto/90">{error}</p>
+              </div>
             </div>
+          ) : null}
+          {/* Está desde antes, vacío: si naciera con el texto, algunos lectores de pantalla no lo leerían. */}
+          <div role="status">
+            {salioEn === pathname && status === "unauthenticated" ? (
+              <div className="mx-auto max-w-lg px-4 pt-3">
+                <Aviso tono="exito" icono="check">
+                  Cerraste tu sesión.
+                </Aviso>
+              </div>
+            ) : null}
           </div>
-        ) : null}
+        </>
         {children}
       </ErrorDeAcceso>
     );
@@ -188,7 +214,7 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
         <BotonEnlace
           href="/"
           variante="secundario"
-          onNavigate={() => guardarInvitacionAlSalir(() => window.localStorage, window, Date.now())}
+          onNavigate={() => guardarInvitacionAlSalir(() => window.localStorage, window, Date.now(), true)}
         >
           Volver al inicio
         </BotonEnlace>
