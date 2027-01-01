@@ -5605,12 +5605,13 @@
           "descartada_porque": "Es otro caso y queda como estaba: la tarjeta dice cómo activar la ubicación."
         }
       ],
-      "decision": "Con un margen de más de 5 km, la lista se ordena desde el centro del distrito de «Tu zona», en el teléfono, y lo dice; las distancias se redondean a kilómetros desde ese centro. Sin distrito elegido no se muestra lista: se pide ahí mismo y se guarda como «Tu zona». Se puede cambiar desde la tarjeta y el 106 queda a la vista. Con 5 km o menos no cambia nada; si llega una lectura buena, vuelve la lista normal.",
+      "decision": "Con un margen de más de 5 km, la lista se ordena desde el centro del distrito de «Tu zona», en el teléfono, y lo dice; las distancias se redondean a kilómetros desde ese centro. Sin distrito elegido no se muestra lista: se pide ahí mismo y se guarda como «Tu zona». Se puede cambiar desde la tarjeta y el 106 queda a la vista. Con 5 km o menos no cambia nada; si llega una lectura buena, vuelve la lista normal. Tampoco se toma el distrito de «Tu zona» de un punto así: no se propone, y «Usar mi ubicación» espera hasta 10 segundos una lectura mejor y, si no llega, no guarda ninguno y pide elegirlo de la lista. Un distrito ya guardado no se toca.",
       "consecuencias": [
         "Elegir el distrito ahí cambia también el resumen de «Tu zona» y dónde abren el Mapa y el tráfico.",
         "Quien esté lejos de su distrito tiene que cambiarlo: la tarjeta dice desde dónde mide.",
         "Desde el centro de un distrito grande, el orden sigue siendo aproximado.",
-        "No sale nada nuevo del teléfono."
+        "No sale nada nuevo del teléfono.",
+        "En un equipo que no afina, «Usar mi ubicación» tarda 10 segundos en contestar que elija de la lista."
       ],
       "reversibilidad": "alta",
       "costo_de_revertir": "Bajo: es la tarjeta de hospitales y dos reglas puras; no cambia la API ni el formato guardado.",
@@ -5621,9 +5622,13 @@
       "evidencia": [
         "src/lib/hospitales.ts",
         "src/components/emergencia/HospitalesCercanos.tsx",
-        "src/components/emergencia/hospitales-por-distrito.test.ts"
+        "src/components/emergencia/hospitales-por-distrito.test.ts",
+        "src/lib/pedido-de-zona.ts",
+        "src/lib/pedido-de-zona.test.ts",
+        "src/components/inicio/MiZona.tsx"
       ],
-      "requiere_validacion_humana": false
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "José aprobó el 31/12 los 5 km y el distrito para los hospitales. Confirmar la extensión: con más de 5 km «Tu zona» tampoco propone ni guarda un distrito, después de esperar hasta 10 segundos."
     }
   ]
 }
