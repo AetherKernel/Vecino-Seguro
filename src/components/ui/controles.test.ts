@@ -389,7 +389,7 @@ describe("medidas del núcleo (ADR-135)", () => {
     // En un área de texto el navegador solo mira el cursor: se pide que se vea entera.
     expect(leer("src/components/ui/Campo.tsx")).toContain('scrollIntoView({ block: "nearest" })');
     const flujo = leer("src/components/reportar/FlujoReporte.tsx");
-    expect(flujo).toMatch(/<div className="sticky bottom-\[calc\(var\(--alto-barra\)[^"]*">[\s\S]{0,900}\binmediato\b/);
+    expect(flujo).toMatch(/<div className="sticky bottom-\[calc\(var\(--alto-barra\)[^"]*">[\s\S]{0,1200}\binmediato\b/);
     expect(flujo).toContain('id="paso-reporte"');
   });
 

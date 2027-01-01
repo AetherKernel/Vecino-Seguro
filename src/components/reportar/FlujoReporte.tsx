@@ -102,6 +102,9 @@ const MOTIVO_PUNTO_VENCIDO = "No se publicó porque tu ubicación era de hace m�
 /** Si el envío anterior quizá salió, no se puede decir que no se publicó. */
 const MOTIVO_SIN_REINTENTAR = "No reenviamos tu aviso: tu ubicación ya tenía más de 3 minutos.";
 
+/** Lo más largo que puede decir la línea del lugar: «Cerca de», el distrito de nombre más largo y la última frase. */
+const LUGAR_MAS_LARGO = "Lugar del aviso: Cerca de Villa María del Triunfo, el último que tenemos.";
+
 /** navigator.vibrate no existe en iOS Safari; por eso nunca es la unica senal. */
 function vibrar(patron: number | number[]): void {
   if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
@@ -698,9 +701,6 @@ export function FlujoReporte() {
             ) : null}
             {coordenada ? (
               <>
-                {buscando ? (
-                  <p className="mb-2 text-base text-suave">Buscando una ubicación más reciente…</p>
-                ) : null}
                 {estadoGps === "error" ? (
                   <div role="alert" className="mb-3 space-y-2.5">
                     <Aviso tono="alerta" icono="ubicacion">
@@ -739,8 +739,12 @@ export function FlujoReporte() {
                         {formatearCoordenada(coordenada)}
                         {precisionM !== null ? ` · ±${Math.round(precisionM)} m` : ""}
                       </p>
-                      <p className="mt-0.5 text-base leading-relaxed text-tenue">
-                        Se redondea a unos 100 m antes de salir del teléfono.
+                      {/* En el mismo sitio: al llegar la ubicación, el distrito y lo de abajo no se mueven. */}
+                      <p className="mt-0.5 grid text-base leading-relaxed *:col-start-1 *:row-start-1">
+                        <span className={buscando ? "invisible" : "text-tenue"}>
+                          Se redondea a unos 100 m antes de salir del teléfono.
+                        </span>
+                        {buscando ? <span className="text-suave">Buscando una ubicación más reciente…</span> : null}
                       </p>
 
                       {esperaPunto ? (
@@ -865,8 +869,12 @@ export function FlujoReporte() {
             </p>
           ) : null}
           {lugar ? (
-            <p id="lugar-del-aviso" className="mb-2 text-sm leading-snug text-texto">
-              {lugar}
+            <p className="mb-2 grid text-sm leading-snug text-texto *:col-start-1 *:row-start-1">
+              {/* La frase más larga guarda el sitio: al llegar la ubicación no se mueven ni «Publicar» ni las opciones. */}
+              <span aria-hidden="true" className="invisible">
+                {LUGAR_MAS_LARGO}
+              </span>
+              <span id="lugar-del-aviso">{lugar}</span>
             </p>
           ) : null}
           <div role="status">
