@@ -686,6 +686,11 @@ const ETIQUETA_ENVIO: Record<EstadoDeEnvio, string> = {
   falla: "No se está enviando",
 };
 
+/** Decidido el permiso, el enlace sale de la dirección. */
+const quitarEnlace = () => {
+  if (window.location.hash.startsWith("#v=")) window.history.replaceState({}, "", window.location.pathname);
+};
+
 export function VincularCirculo({
   tocadoEn,
   para,
@@ -813,14 +818,15 @@ export function VincularCirculo({
         // Un enlace cortado al pegarlo no debe fallar en silencio (V1-010).
         if (crudo.startsWith("#v=")) {
           setEnlaceRoto(true);
-          window.history.replaceState({}, "", window.location.pathname);
+          if (conSesion.current) window.history.replaceState({}, "", window.location.pathname);
         }
         return;
       }
       if (lectura.estado === "vigente") setPendiente(lectura.invitacion);
       else setAviso(TEXTO_VENCIDA);
-      // Se limpia el fragmento para que recargar no re-abra el consentimiento.
-      window.history.replaceState({}, "", window.location.pathname);
+      // Se limpia el fragmento para que recargar no re-abra el consentimiento. Sin sesión se deja hasta que se
+      // decida: si resulta que había que entrar, la puerta de acceso lo guarda de ahí.
+      if (conSesion.current) window.history.replaceState({}, "", window.location.pathname);
     });
   }, []);
   useEffect(leerEnlace, [leerEnlace]);
@@ -945,10 +951,12 @@ export function VincularCirculo({
         <Consentimiento
           invitacion={pendiente}
           onCerrar={() => {
+            quitarEnlace();
             focoPendiente.current = "vean";
             setPendiente(null);
           }}
           onAceptada={() => {
+            quitarEnlace();
             setPendiente(null);
             setAceptado({ vinculoId: pendiente.id });
           }}

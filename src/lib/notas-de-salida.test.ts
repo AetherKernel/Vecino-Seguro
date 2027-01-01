@@ -56,6 +56,9 @@ describe("las notas que cruzan la salida a Google (VS-83, ADR-176)", () => {
     expect(lectura.indexOf("if (!sigue.current) return;")).toBeLessThan(lectura.indexOf("replaceState"));
     expect(lectura).toContain("if (conSesion.current) olvidarInvitacion(");
     expect(f).toContain('conSesion.current = status === "authenticated";');
+    // Sin sesión el enlace sigue en la dirección, que es de donde lo guarda la puerta de acceso.
+    expect(lectura.match(/if \(conSesion\.current\) window\.history\.replaceState/g)).toHaveLength(2);
+    expect(f.match(/quitarEnlace\(\);/g)).toHaveLength(2);
   });
 
   it("cerrar sesión las borra", async () => {
