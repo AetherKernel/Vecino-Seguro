@@ -116,7 +116,7 @@ describe("ni la barra de la app ni «Reportar» los tapan (ADR-174)", () => {
   });
 
   it("abiertos y subidos, esconden la pastilla que cubrirían a medias", () => {
-    expect(leer("src/components/mapa/Creditos.tsx")).toContain("data-subidos={!plegados && subeAbiertos > 0");
+    expect(leer("src/components/mapa/Creditos.tsx")).toContain('caja.toggleAttribute("data-subidos", !plegados && abiertos.sube > 0)');
     expect(leer("src/app/globals.css")).toMatch(
       /\.recuadro-mapa:has\(\[data-subidos\]\) \[data-pastilla\] \{\s*visibility: hidden;/,
     );
@@ -128,6 +128,13 @@ describe("ni la barra de la app ni «Reportar» los tapan (ADR-174)", () => {
     expect(barra).toContain('data-barra=""');
     expect(barra).toContain('data-reportar={pestana.destacada ? "" : undefined}');
   });
+});
+
+it("los enlaces de los créditos del mapa ligero se abren aparte", () => {
+  const p = leer("src/components/mapa/MapaLeaflet.tsx");
+  expect(p).toContain(`const APARTE = 'target="_blank" rel="noopener noreferrer"';`);
+  expect(p).toContain("<a ${APARTE} href=\"https://www.openstreetmap.org/copyright\">");
+  expect(p).toContain('.replace("<a ", `<a ${APARTE} `)');
 });
 
 describe("lo que ocupan de verdad (ADR-174)", () => {
@@ -159,7 +166,7 @@ describe("los créditos son la misma pieza en los dos mapas (ADR-174)", () => {
     expect(leer("src/components/mapa/MapaMapLibre.tsx")).toContain("new lib!.AttributionControl({ compact: false })");
     const ligero = leer("src/components/mapa/MapaLeaflet.tsx");
     expect(ligero).toContain("attributionControl={false}");
-    expect(ligero).toContain("L.control.attribution().addTo(map)");
+    expect(ligero).toContain("L.control.attribution({ prefix: PREFIJO }).addTo(map)");
     for (const f of ["MapaMapLibre", "MapaLeaflet"]) expect(leer(`src/components/mapa/${f}.tsx`)).toContain("<Creditos\n");
   });
 

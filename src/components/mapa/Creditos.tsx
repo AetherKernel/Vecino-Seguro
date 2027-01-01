@@ -20,7 +20,7 @@ import {
  * Abiertos desde una «i» que se corrió por un familiar, o subidos por la barra: no llegan al botón de ubicación.
  * Con menos de 100 px no entra ni el nombre más largo: la «i» retrocede lo que haga falta.
  */
-const corridos = (x: number) => ({ left: `min(${x}px, calc(100% - 208px))`, right: 64, width: "fit-content" });
+const corridos = (x: number) => `left:min(${x}px, calc(100% - 208px));right:64px;width:fit-content;`;
 
 /** Todo el ancho desde 360 px, donde entran en un renglón. Con menos van en dos, y el de arriba no llega al botón de ubicación. */
 const ANCHO_EN_LA_ESQUINA = "min(100%, max(100% - 64px, (100% - 359px) * 1000))";
@@ -54,29 +54,18 @@ export function useCreditos() {
   return { alto, onAlto, familiares, onFamiliares };
 }
 
-/** Lo que tapa el mapa y lo que lo rodea, medido. */
-interface Entorno {
-  ancho: number;
-  alto: number;
-  /** Cuánto suben los créditos abiertos y la «i» para quedar sobre la barra de la app. */
-  subeAbiertos: number;
-  subeI: number;
-  /** Los créditos completos se leen enteros. */
-  enteros: boolean;
+/** Lo que no cambia al deslizar la página. */
+interface Fijo {
+  filtros: number;
+  tope: number;
   pastillas: Hueco[];
 }
 
-const SIN_MEDIR: Entorno = { ancho: 0, alto: 0, subeAbiertos: 0, subeI: 0, enteros: false, pastillas: [] };
-
-function medirEntorno(contenedor: HTMLElement, filtros: HTMLElement | null): Entorno {
+function medirFijo(contenedor: HTMLElement, filtros: HTMLElement | null): Fijo {
   const mapa = contenedor.getBoundingClientRect();
-  if (mapa.width === 0) return SIN_MEDIR;
   const barra = document.querySelector("[data-barra]")?.getBoundingClientRect();
   // De lado (teléfono echado, escritorio) empieza arriba y no tapa el mapa. «Reportar» sobresale de la de abajo.
   const reportar = document.querySelector("[data-barra] [data-reportar]")?.getBoundingClientRect();
-  const tope = barra && barra.top > 0 ? Math.min(barra.top, reportar?.top ?? barra.top) : window.innerHeight;
-  const pantalla = { arriba: mapa.top, abajo: mapa.bottom, filtros: filtros?.offsetHeight ?? 0, tope };
-  const abiertos = sobreLaBarra(pantalla, ALTO_ABIERTOS_PX);
   const pastillas = [...(contenedor.closest(".recuadro-mapa")?.querySelectorAll("[data-pastilla]") ?? [])]
     .map((e) => e.getBoundingClientRect())
     .filter((r) => r.width > 0)
@@ -87,28 +76,74 @@ function medirEntorno(contenedor: HTMLElement, filtros: HTMLElement | null): Ent
       y1: mapa.bottom - r.top,
     }));
   return {
-    ancho: mapa.width,
-    alto: mapa.height,
-    subeAbiertos: abiertos.sube,
-    subeI: sobreLaBarra(pantalla, 44).sube,
-    enteros: abiertos.entero || nuncaCaben(pantalla),
+    filtros: filtros?.offsetHeight ?? 0,
+    tope: barra && barra.top > 0 ? Math.min(barra.top, reportar?.top ?? barra.top) : window.innerHeight,
     pastillas,
   };
 }
 
-/** Se vuelve a medir cuando la página se desplaza, algo cambia de tamaño o aparece o se va una pastilla. */
-function useEntorno(contenedor: HTMLElement, filtros: RefObject<HTMLElement | null>): Entorno {
-  const [entorno, setEntorno] = useState(SIN_MEDIR);
+/**
+ * Pone los créditos o la «i» en su sitio, y dice si los créditos completos se leen enteros. Escribe el estilo en el
+ * elemento, sin pasar por React: al deslizar la página cambia en cada cuadro, y volver a dibujar el mapa no cabe en
+ * uno en un teléfono lento. Así queda puesto antes de que se pinte.
+ */
+function useSitio(
+  raiz: RefObject<HTMLElement | null>,
+  contenedor: HTMLElement,
+  filtros: RefObject<HTMLElement | null>,
+  familiares: readonly Punto[],
+  plegados: boolean,
+): boolean {
+  const [enteros, setEnteros] = useState(false);
+  const fijo = useRef<Fijo>({ filtros: 0, tope: 0, pastillas: [] });
+  // Abiertos no se corren por la gente: el enlace que se va a tocar no se mueve. Se quedan donde estaba la «i».
+  const puesto = useRef<LugarDeLaI>({ x: 0, fila: 0 });
+  const escrito = useRef("");
+
+  const colocar = useCallback(() => {
+    const caja = raiz.current!;
+    const mapa = contenedor.getBoundingClientRect();
+    if (mapa.width === 0) return setEnteros(false);
+    const { pastillas, ...resto } = fijo.current;
+    const pantalla = { arriba: mapa.top, abajo: mapa.bottom, ...resto };
+    const medida = { ancho: mapa.width, alto: mapa.height };
+    const abiertos = sobreLaBarra(pantalla, ALTO_ABIERTOS_PX);
+    setEnteros(abiertos.entero || nuncaCaben(pantalla));
+    let estilo: string;
+    if (plegados) {
+      const { sube } = sobreLaBarra(pantalla, 44);
+      const lugar = lugarDeLaI(familiares, medida, sube, pastillas);
+      // Abiertos tapan la pastilla, no la rodean.
+      puesto.current = lugarDeLaI(familiares, medida, abiertos.sube);
+      estilo = `left:${lugar.x}px;bottom:${sube + lugar.fila}px;`;
+    } else {
+      const { x, fila } = puesto.current;
+      // Lo que tapa la barra queda como relleno: así el fondo llega al borde y se cuenta como tapado.
+      estilo = `bottom:${fila}px;padding-bottom:${abiertos.sube}px;${abiertos.sube > 0 ? "z-index:1105;" : ""}${
+        x > 0 || abiertos.sube > 0 ? corridos(x) : `left:0;max-width:${ANCHO_EN_LA_ESQUINA};`
+      }`;
+    }
+    if (estilo === escrito.current) return;
+    escrito.current = estilo;
+    caja.style.cssText = estilo;
+    caja.toggleAttribute("data-subidos", !plegados && abiertos.sube > 0);
+  }, [raiz, contenedor, familiares, plegados]);
+
+  const ultimo = useRef(colocar);
   useLayoutEffect(() => {
-    let cuadro = 0;
+    ultimo.current = colocar;
+    colocar();
+  }, [colocar]);
+
+  // Lo fijo se vuelve a medir cuando algo cambia de tamaño o aparece o se va una pastilla.
+  useLayoutEffect(() => {
     const vistas = new Set<Element>();
+    const alDeslizar = () => ultimo.current();
     const medir = () => {
-      cuadro = 0;
-      const nuevo = medirEntorno(contenedor, filtros.current);
-      setEntorno((previo) => (JSON.stringify(previo) === JSON.stringify(nuevo) ? previo : nuevo));
+      fijo.current = medirFijo(contenedor, filtros.current);
+      ultimo.current();
     };
-    const pedir = () => void (cuadro ||= requestAnimationFrame(medir));
-    const tamanos = new ResizeObserver(pedir);
+    const tamanos = new ResizeObserver(medir);
     const recuadro = contenedor.closest(".recuadro-mapa");
     const vigilarPastillas = () => {
       for (const e of vistas) if (!e.isConnected && vistas.delete(e)) tamanos.unobserve(e);
@@ -118,7 +153,7 @@ function useEntorno(contenedor: HTMLElement, filtros: RefObject<HTMLElement | nu
           tamanos.observe(e);
         }
       }
-      pedir();
+      medir();
     };
     // El cuerpo cambia de alto cuando sobre el mapa aparece o se va una frase, y el mapa baja o sube.
     for (const e of [contenedor, filtros.current, document.body, document.querySelector("[data-barra]")]) {
@@ -128,20 +163,21 @@ function useEntorno(contenedor: HTMLElement, filtros: RefObject<HTMLElement | nu
     for (const e of recuadro ? [recuadro, ...recuadro.querySelectorAll("[data-pastillas]")] : []) {
       cambios.observe(e, { childList: true });
     }
-    medir();
     vigilarPastillas();
-    window.addEventListener("scroll", pedir, { passive: true });
-    window.addEventListener("resize", pedir);
+    window.addEventListener("scroll", alDeslizar, { passive: true });
+    window.addEventListener("resize", medir);
     return () => {
-      cancelAnimationFrame(cuadro);
       tamanos.disconnect();
       cambios.disconnect();
-      window.removeEventListener("scroll", pedir);
-      window.removeEventListener("resize", pedir);
+      window.removeEventListener("scroll", alDeslizar);
+      window.removeEventListener("resize", medir);
     };
   }, [contenedor, filtros]);
-  return entorno;
+  return enteros;
 }
+
+/** Al deslizar, lo que tapan cambia en cada cuadro: la cámara del mapa lo sabe al parar. */
+const ESPERA_ALTO_MS = 150;
 
 /**
  * Los créditos de los dos mapas (ADR-174). Abren completos y se pliegan en un botón «i» a los 5 s, o en cuanto la
@@ -172,13 +208,7 @@ export function Creditos({
   const boton = useRef<HTMLButtonElement>(null);
   const [estado, setEstado] = useState<EstadoCreditos>("al-abrir");
   const plegados = estado === "plegados";
-  const entorno = useEntorno(contenedor, filtros);
-  const { enteros, subeAbiertos, subeI } = entorno;
-  const lugar = lugarDeLaI(familiares, entorno, subeI, entorno.pastillas);
-  // Abiertos tapan la pastilla, no la rodean. Y no se corren por la gente: el enlace que se va a tocar no se mueve.
-  const [puesto, setPuesto] = useState<LugarDeLaI>({ x: 0, fila: 0 });
-  const siAbren = lugarDeLaI(familiares, entorno, subeAbiertos);
-  if (plegados && (puesto.x !== siAbren.x || puesto.fila !== siAbren.fila)) setPuesto(siAbren);
+  const enteros = useSitio(raiz, contenedor, filtros, familiares, plegados);
   const alAbrirSinVerse = useRef(false);
   alAbrirSinVerse.current = estado === "al-abrir" && !enteros;
 
@@ -198,10 +228,17 @@ export function Creditos({
   useLayoutEffect(() => {
     const medir = () => onAlto(altoDeCreditos(contenedor));
     medir();
-    const observador = new ResizeObserver(medir);
+    let espera: ReturnType<typeof setTimeout> | undefined;
+    const observador = new ResizeObserver(() => {
+      clearTimeout(espera);
+      espera = setTimeout(medir, ESPERA_ALTO_MS);
+    });
     // Con el relleno: es lo que suben para no quedar bajo la barra.
     observador.observe(raiz.current!, { box: "border-box" });
-    return () => observador.disconnect();
+    return () => {
+      clearTimeout(espera);
+      observador.disconnect();
+    };
   }, [contenedor, onAlto, plegados]);
 
   useEffect(() => {
@@ -242,21 +279,10 @@ export function Creditos({
     <div
       ref={raiz}
       data-creditos={plegados ? "plegados" : "abiertos"}
-      data-subidos={!plegados && subeAbiertos > 0 ? "" : undefined}
       onBlur={(ev) => {
         if (!ev.currentTarget.contains(ev.relatedTarget)) pasar("sale-el-foco");
       }}
-      className={`creditos-mapa absolute flex items-end ${plegados ? "" : "bg-superficie"} ${!plegados && subeAbiertos > 0 ? "z-[1105]" : className}`}
-      style={
-        plegados
-          ? { left: lugar.x, bottom: subeI + lugar.fila }
-          : {
-              bottom: puesto.fila,
-              // Lo que tapa la barra queda como relleno: así el fondo llega al borde y se cuenta como tapado.
-              paddingBottom: subeAbiertos,
-              ...(puesto.x > 0 || subeAbiertos > 0 ? corridos(puesto.x) : { left: 0, maxWidth: ANCHO_EN_LA_ESQUINA }),
-            }
-      }
+      className={`creditos-mapa absolute flex items-end ${plegados ? "" : "bg-superficie"} ${className}`}
     >
       <button
         ref={boton}
