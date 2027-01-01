@@ -14,7 +14,7 @@ import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { TarjetaReporte } from "@/components/reportes/TarjetaReporte";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { AlertasDeAndroid } from "@/components/sismos/AlertasDeAndroid";
-import { TarjetaSismo } from "@/components/sismos/ListaSismos";
+import { TarjetaSismo, TituloSismos } from "@/components/sismos/ListaSismos";
 import { useSismosOficiales } from "@/components/sismos/useSismosOficiales";
 import { Boton } from "@/components/ui/Boton";
 import { GrupoChips } from "@/components/ui/GrupoChips";
@@ -387,7 +387,6 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const desde = orden === "cerca" ? referencia : null;
   /** Dónde estaba la página al subir la hoja a media altura; `null` sin ella. La devuelve la hoja al cerrarse. */
   const paginaPrevia = useRef<number | null>(null);
-  useAnclaAlGirar(cajaLista, paginaPrevia);
   const queLista = `${filtro}-${lista}-${rango}-${claveDeOrden(desde)}`;
   const listaPrevia = useRef(queLista);
   useLayoutEffect(() => {
@@ -615,6 +614,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const [avisoNoCabe, setAvisoNoCabe] = useState(false);
   if (avisoNoCabe && !problemaUbicacion) setAvisoNoCabe(false);
   const avisoDebajo = falloBase || avisoNoCabe;
+  useAnclaAlGirar(cajaLista, paginaPrevia, avisoDebajo && problemaUbicacion !== null);
   const avisoUbicacion = problemaUbicacion ? (
     <AvisoUbicacion
       problema={problemaUbicacion}
@@ -972,9 +972,10 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
               </div>
 
               {!mostrarVerTodos && conPastillas && !familiarAbajo && posicionUsuario && (ultimaConocida || margenAmplioM !== null) ? (
+                // De pie, con un mapa bajo para la letra, no cabe sin tapar el zoom o la «i»: queda para el lector de pantalla.
                 <p
                   data-pastilla=""
-                  className="chip-ubicacion max-w-[calc(100%-1rem-136px)] shrink-0 rounded-[22px] border border-borde bg-superficie px-3.5 py-1.5 text-center text-xs font-medium leading-tight text-suave shadow-lg @max-[14rem]:max-w-[calc(100%-0.5rem-60px)] @max-[14rem]:px-[10px]"
+                  className="chip-ubicacion [@media(orientation:portrait)_and_(max-height:17.5em)]:sr-only max-w-[calc(100%-1rem-136px)] shrink-0 rounded-[22px] border border-borde bg-superficie px-3.5 py-1.5 text-center text-xs font-medium leading-tight text-suave shadow-lg @max-[14rem]:max-w-[calc(100%-0.5rem-60px)] @max-[14rem]:px-[10px]"
                 >
                   {ultimaConocida ? "Última ubicación conocida" : "Ubicación aproximada"}
                   {margenAmplioM !== null ? (
@@ -1167,7 +1168,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                 <>
                   {/* --- Sismos oficiales (ADR-042) --- */}
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                    <h2 className="etiqueta-seccion">Sismos recientes · IGP</h2>
+                    <TituloSismos />
                     {/* Con la lista vacía ya lo dice ella. */}
                     {sismos.degradado && !sismos.noDisponible && sismos.sismos.length > 0 ? (
                       <span className="text-xs text-ambar">{IGP_SIN_RESPUESTA}</span>

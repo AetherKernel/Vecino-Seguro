@@ -170,6 +170,10 @@ describe("mapa MapLibre", () => {
     const ancla = leer("src/components/mapa/useAnclaAlGirar.ts");
     expect(ancla).toContain("enElBoton = r !== undefined && r.bottom > 0 && r.top < window.innerHeight && !enLaLista;");
     expect(ancla).toContain('if (!seVeEntero(boton)) boton.scrollIntoView({ block: "nearest", behavior: "instant" });');
+    // Y al aviso de ubicación que va debajo del mapa, desde su título (V2-191).
+    expect(ancla).toContain("enElAviso = aviso !== null && !enLaLista && (ocupaElCentro(aviso) || seVeEntero(aviso));");
+    expect(ancla).toContain('if (!seVeEntero(aviso)) aviso.scrollIntoView({ block: "start", behavior: "instant" });');
+    expect(leer("src/components/mapa/AvisoUbicacion.tsx")).toContain('data-aviso-suelto={suelto ? "" : undefined}');
     // Justo bajo el buscador: las frases sobre la familia no alejan el botón.
     const sitio = junta.indexOf('className="hidden apretado:flex [&>button]:order-first"');
     expect(sitio).toBeGreaterThan(junta.indexOf("<Buscador elegido"));
