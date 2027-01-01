@@ -5653,12 +5653,12 @@
           "descartada_porque": "El nombre, el teléfono y la clave de una invitación quedarían en direcciones y en registros del servidor."
         }
       ],
-      "decision": "El código que quedó a medias, el aviso del que se salió y la invitación abierta sin sesión van a localStorage con su hora. Valen 10 minutos y un solo uso; las vencidas se borran al cargar la app y todas al cerrar sesión o con «Borrar mis datos». La invitación es de quien entre a continuación desde ese teléfono; sus 10 minutos cuentan desde que se sale de la puerta de acceso, hacia Google o a Inicio, y al salir la dirección queda sin el enlace. Con sesión, se borra cuando consta que aceptó los Términos o al decidir: hasta entonces queda guardada y no en la dirección.",
+      "decision": "El código que quedó a medias, el aviso del que se salió y la invitación abierta sin sesión van a localStorage con su hora. Valen 10 minutos y un solo uso; las vencidas se borran al cargar la app y todas al cerrar sesión o con «Borrar mis datos». La invitación es de quien entre a continuación desde ese teléfono; sus 10 minutos cuentan desde la última salida de la puerta de acceso, hacia Google o a Inicio, y al salir la dirección queda sin el enlace. Con sesión, se borra cuando consta que aceptó los Términos o al decidir: hasta entonces queda guardada y no en la dirección, y leerla otra vez no alarga sus 10 minutos. Leída con sesión, es de esa cuenta: solo ella la vuelve a recibir.",
       "consecuencias": [
         "Ya no mueren al cerrar la pestaña: hasta la siguiente carga de la app, una nota vencida sigue en el teléfono, sin usarse.",
         "Con dos pestañas, la primera que las lea las gasta; si otra carga mientras se está en Google, quien cancele se queda en Inicio.",
-        "Leer los Términos o la Política, o recargar, no pierde la invitación. Si no se puede saber si aceptó, se muestra y sigue guardada hasta decidir o vencer.",
-        "No sale nada nuevo del teléfono ni se guarda nada que antes no se guardara."
+        "Mientras falten los Términos, leerlos, leer la Política o recargar no pierde la invitación. Si no se puede saber si aceptó, se muestra y sigue guardada hasta decidir o vencer.",
+        "No sale nada nuevo del teléfono. La invitación leída con sesión lleva además la dirección seudónima de la cuenta, como el código a medias."
       ],
       "reversibilidad": "alta",
       "costo_de_revertir": "Bajo: son tres claves del teléfono; no cambia la API ni nada del servidor.",

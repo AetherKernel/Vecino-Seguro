@@ -4,11 +4,13 @@ import { cerrarSesion } from "./cerrar-sesion";
 import { borrarDatosLocales } from "./datos-locales";
 import {
   anotarInvitacion,
+  anotarInvitacionLeida,
   borrarNotasVencidas,
   CLAVE_AVISO_ANTES_DE_GOOGLE,
   CLAVE_CODIGO_POR_CREAR,
   CLAVE_INVITACION_PENDIENTE,
   guardarInvitacionAlSalir,
+  hayInvitacionGuardada,
   invitacionGuardada,
   NOTA_VALE_MS,
   olvidarInvitacion,
@@ -56,7 +58,12 @@ describe("las notas que cruzan la salida a Google (VS-83, ADR-176)", () => {
     expect(lectura.indexOf("if (!sigue.current) return;")).toBeGreaterThan(lectura.indexOf("pedirHora()"));
     expect(lectura.indexOf("if (!sigue.current) return;")).toBeLessThan(lectura.indexOf("replaceState"));
     // Con sesión, del enlace pasa a lo guardado; se gasta al constar los Términos o al decidir.
-    expect(lectura).toContain('if (crudo.startsWith("#v=")) anotarInvitacion(');
+    expect(lectura).toContain('const enLaDireccion = enDireccion.startsWith("#v=");');
+    expect(lectura).toContain("const crudo = enLaDireccion ? enDireccion : invitacionGuardada(() => window.localStorage, pedidaEn, cuenta);");
+    expect(lectura).toContain(
+      "anotarInvitacionLeida(() => window.localStorage, { fragmento: crudo, enLaDireccion, cuenta }, Date.now());",
+    );
+    expect(f).toContain("idCuenta.current = sesion?.user?.id ?? null;");
     expect(lectura).not.toContain("olvidarInvitacion(");
     expect(f).toContain("if (leida && aceptoTerminos) olvidarInvitacion(");
     expect(f).toContain("consentimiento?.versionTerminos === VERSION_TERMINOS;");
@@ -111,6 +118,40 @@ describe("las notas que cruzan la salida a Google (VS-83, ADR-176)", () => {
     expect(a.datos.size).toBe(0);
   });
 
+  it("leerla otra vez desde lo guardado no alarga sus 10 minutos; desde la dirección empiezan de nuevo", () => {
+    const a = almacen();
+    const leida = (enLaDireccion: boolean, ahora: number) =>
+      anotarInvitacionLeida(a.abrir, { fragmento: "#v=abc", enLaDireccion, cuenta: "0xuna" }, ahora);
+    leida(true, T);
+    for (const despues of [4 * 60_000, 8 * 60_000]) leida(false, T + despues);
+    expect(invitacionGuardada(a.abrir, T + NOTA_VALE_MS, "0xuna")).toBe("#v=abc");
+    expect(invitacionGuardada(a.abrir, T + NOTA_VALE_MS + 1, "0xuna")).toBe("");
+
+    leida(true, T);
+    leida(true, T + 8 * 60_000);
+    expect(invitacionGuardada(a.abrir, T + 8 * 60_000 + NOTA_VALE_MS, "0xuna")).toBe("#v=abc");
+  });
+
+  it("leída por una cuenta, es de esa cuenta; antes de leerla, de quien entre", () => {
+    const a = almacen();
+    anotarInvitacion(a.abrir, "#v=abc", T);
+    expect(invitacionGuardada(a.abrir, T, "0xuna")).toBe("#v=abc");
+
+    anotarInvitacionLeida(a.abrir, { fragmento: "#v=abc", enLaDireccion: false, cuenta: "0xuna" }, T + 60_000);
+    for (const ajena of ["0xotra", null]) expect(invitacionGuardada(a.abrir, T + 120_000, ajena)).toBe("");
+    // Pedirla desde fuera no la borra: su cuenta la sigue teniendo hasta que venza.
+    expect(hayInvitacionGuardada(a.abrir, T + 120_000)).toBe(true);
+    expect(invitacionGuardada(a.abrir, T + NOTA_VALE_MS, "0xuna")).toBe("#v=abc");
+    expect(hayInvitacionGuardada(a.abrir, T + NOTA_VALE_MS + 1)).toBe(false);
+
+    // Si la nota ya no está, leerla no la vuelve a crear; un enlace nuevo en la dirección es de quien lo abre.
+    anotarInvitacionLeida(a.abrir, { fragmento: "#v=abc", enLaDireccion: false, cuenta: "0xuna" }, T);
+    expect(hayInvitacionGuardada(a.abrir, T)).toBe(false);
+    anotarInvitacion(a.abrir, "#v=abc", T, "0xuna");
+    anotarInvitacionLeida(a.abrir, { fragmento: "#v=abc", enLaDireccion: true, cuenta: "0xotra" }, T);
+    expect(invitacionGuardada(a.abrir, T, "0xotra")).toBe("#v=abc");
+  });
+
   it("al salir a Google, la invitación de la dirección se anota de nuevo y la dirección queda sin el enlace", () => {
     const a = almacen();
     const salidas: string[] = [];
@@ -138,8 +179,49 @@ describe("las notas que cruzan la salida a Google (VS-83, ADR-176)", () => {
 
   it("la salida a Google anota la invitación solo cuando hay a dónde ir", () => {
     const f = readFileSync("src/components/acceso/useEntrarConGoogle.ts", "utf8").replace(/\r\n/g, "\n");
-    expect(f).toMatch(/if \("url" in salida\) \{[^}]*guardarInvitacionAlSalir\(almacen, window, Date\.now\(\)\);\s*window\.location\.assign\(salida\.url\);/);
+    expect(f).toMatch(/if \("url" in salida\) \{[^}]*guardarInvitacionAlSalir\(almacen, window, Date\.now\(\), desdeLaPuerta\);\s*window\.location\.assign\(salida\.url\);/);
     expect(f.match(/guardarInvitacionAlSalir\(/g)).toHaveLength(1);
+  });
+
+  it("la puerta renueva al salir la que guardó y nadie ha leído; otra salida, la vencida y la ya leída no", () => {
+    const a = almacen();
+    const sinEnlace = (pathname: string) => ({
+      location: { pathname, search: "", hash: "" },
+      history: { replaceState: () => {} },
+    });
+    const salir = (ahora: number, desdeLaPuerta: boolean, pathname = "/circulo") =>
+      guardarInvitacionAlSalir(a.abrir, sinEnlace(pathname), ahora, desdeLaPuerta);
+
+    anotarInvitacion(a.abrir, "#v=abc", T);
+    salir(T + 6 * 60_000, false);
+    expect(invitacionGuardada(a.abrir, T + NOTA_VALE_MS + 1)).toBe("");
+
+    anotarInvitacion(a.abrir, "#v=abc", T);
+    salir(T + 6 * 60_000, true, "/cuenta");
+    expect(invitacionGuardada(a.abrir, T + 12 * 60_000)).toBe("#v=abc");
+
+    salir(T + 17 * 60_000, true);
+    expect(hayInvitacionGuardada(a.abrir, T + 17 * 60_000)).toBe(false);
+
+    anotarInvitacion(a.abrir, "#v=abc", T, "0xuna");
+    salir(T + 6 * 60_000, true);
+    expect(hayInvitacionGuardada(a.abrir, T + NOTA_VALE_MS + 1)).toBe(false);
+  });
+
+  it("solo la puerta de acceso renueva", () => {
+    const puerta = readFileSync("src/components/acceso/PuertaAcceso.tsx", "utf8");
+    expect(puerta).toContain("useEntrarConGoogle({ desdeLaPuerta: true })");
+    for (const ruta of [
+      "src/components/acceso/EntrarParaSeguir.tsx",
+      "src/components/circulo/PanelCirculo.tsx",
+      "src/components/circulo/VincularCirculo.tsx",
+      "src/components/cuenta/AccesoBorrarCuenta.tsx",
+      "src/components/cuenta/AccesoGoogle.tsx",
+      "src/components/inicio/AccesoRapido.tsx",
+      "src/components/landing/VistaEventosPublica.tsx",
+    ]) {
+      expect(readFileSync(ruta, "utf8"), ruta).not.toContain("desdeLaPuerta");
+    }
   });
 
   it("«Volver al inicio» desde la puerta también deja la dirección sin el enlace", () => {
