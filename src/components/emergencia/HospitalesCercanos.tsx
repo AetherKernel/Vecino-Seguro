@@ -1,15 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { usePasosDeUbicacion } from "@/components/ubicacion/usePasosDeUbicacion";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
+import { CampoLista } from "@/components/ui/Campo";
 import { Tarjeta } from "@/components/ui/primitivos";
 import {
   anexoDe,
   avisosDeFicha,
   descripcionParaVecino,
+  distanciaDesdeElCentro,
   formatearDistancia,
   HOSPITALES,
   hospitalesCercanos,
@@ -17,7 +19,10 @@ import {
   numeroMarcable,
   urlComoLlegar,
 } from "@/lib/hospitales";
-import { avisosDelPunto } from "@/lib/margen-ubicacion";
+import { enCientos } from "@/lib/mapa/orden";
+import { avisosDelPunto, puntoDemasiadoImpreciso } from "@/lib/margen-ubicacion";
+import { alCambiarZonaElegida, guardarZonaElegida, leerZonaElegida } from "@/lib/zona-elegida";
+import { coordenadaDeDistrito, listaDistritos } from "@/lib/zonas";
 
 /** El texto de cada licencia, por fuente. */
 const TEXTO_DE_LICENCIA: Record<string, string> = {
@@ -33,21 +38,43 @@ const A_LA_VISTA = 3;
 
 /**
  * Los hospitales y clinicas con urgencias mas cercanos (ADR-113). La lista es un archivo
- * estatico y la distancia se calcula aqui: la ubicacion no sale del telefono.
+ * estatico y la distancia se calcula aqui: la ubicacion no sale del telefono. Con un punto
+ * demasiado impreciso se ordena desde el centro del distrito de «Tu zona» (ADR-175).
  */
 export function HospitalesCercanos() {
   const { coordenada, precisionM, sinLecturaDesde, estado, solicitar } = useUbicacion();
   const pasos = usePasosDeUbicacion();
-  const cercanos = useMemo(
-    () => (coordenada ? hospitalesCercanos(coordenada, undefined, 5) : []),
-    [coordenada],
-  );
+  const [distrito, setDistrito] = useState<string | null>(null);
+  useEffect(() => {
+    setDistrito(leerZonaElegida());
+    return alCambiarZonaElegida(setDistrito);
+  }, []);
+  const porDistrito = coordenada !== null && puntoDemasiadoImpreciso(precisionM);
+  const desde = porDistrito ? (distrito ? coordenadaDeDistrito(distrito) : null) : coordenada;
+  const cercanos = useMemo(() => (desde ? hospitalesCercanos(desde, undefined, 5) : []), [desde]);
   const [verTodos, setVerTodos] = useState(false);
 
+  // Si lo que tenía el foco se va al cambiar la lista, queda en el título, sin mover la pantalla.
+  const titulo = useRef<HTMLHeadingElement>(null);
+  /** Lo último que tuvo el foco dentro de la tarjeta. */
+  const enfocado = useRef<Element | null>(null);
+  useLayoutEffect(() => {
+    const ido = enfocado.current !== null && !enfocado.current.isConnected;
+    if (ido && document.activeElement === document.body) titulo.current?.focus({ preventScroll: true });
+  }, [porDistrito, cercanos]);
+
   return (
-    <Tarjeta como="div" className="@container space-y-3">
+    <Tarjeta
+      como="div"
+      className="@container space-y-3"
+      onFocus={(e) => {
+        enfocado.current = e.target;
+      }}
+    >
       <div>
-        <h3 className="text-base font-semibold text-texto">Hospitales y clínicas cerca</h3>
+        <h3 ref={titulo} tabIndex={-1} className="text-base font-semibold text-texto outline-none">
+          Hospitales y clínicas cerca
+        </h3>
         <p className="mt-0.5 text-base leading-relaxed text-suave">
           Calculado en tu teléfono: tu ubicación no se envía a nadie.
         </p>
@@ -80,12 +107,59 @@ export function HospitalesCercanos() {
         </div>
       ) : (
         <>
-          {avisosDelPunto(precisionM, sinLecturaDesde).map((aviso) => (
-            <p key={aviso} role="status" className="text-base leading-relaxed text-ambar">
-              {aviso}
-            </p>
-          ))}
-          <ListaCercanos cercanos={verTodos ? cercanos : cercanos.slice(0, A_LA_VISTA)} />
+          {porDistrito ? (
+            <div className="space-y-2">
+              <p className="text-base leading-relaxed text-ambar">
+                Tu ubicación falla por unos {enCientos(precisionM ?? 0)}.
+              </p>
+              {/*
+                Siempre puesta: con el teclado, cada flecha cambia el distrito sin cerrar nada (VS-70). Lo que cambia
+                al elegir va debajo, para que no se mueva bajo el dedo.
+              */}
+              <CampoLista
+                etiqueta="Distrito de «Tu zona»"
+                value={distrito ?? ""}
+                onChange={(e) => {
+                  const lista = e.currentTarget;
+                  if (!lista.value) return;
+                  const antes = lista.getBoundingClientRect().top;
+                  setDistrito(lista.value);
+                  guardarZonaElegida(lista.value);
+                  // En Inicio, «Tu zona» está arriba y cambia de alto: sin esto, en algunos navegadores la lista salta.
+                  requestAnimationFrame(() => window.scrollBy(0, lista.getBoundingClientRect().top - antes));
+                }}
+              >
+                <option value="">Elige tu distrito</option>
+                {listaDistritos().map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </CampoLista>
+              <p role="status" className="text-base leading-relaxed text-ambar">
+                {distrito
+                  ? `Mostramos los más cercanos al centro de ${distrito}.`
+                  : "Elige tu distrito para ver los más cercanos a su centro. Se guarda solo en tu teléfono."}
+              </p>
+              <a href="tel:106" className="toque flex items-center text-base leading-relaxed text-suave">
+                <span>
+                  En una emergencia, <span className="font-semibold text-texto underline">llama al 106</span>.
+                </span>
+              </a>
+            </div>
+          ) : (
+            avisosDelPunto(precisionM, sinLecturaDesde).map((aviso) => (
+              <p key={aviso} role="status" className="text-base leading-relaxed text-ambar">
+                {aviso}
+              </p>
+            ))
+          )}
+          {cercanos.length > 0 ? (
+            <ListaCercanos
+              cercanos={verTodos ? cercanos : cercanos.slice(0, A_LA_VISTA)}
+              desdeElCentro={porDistrito}
+            />
+          ) : null}
           {cercanos.length > A_LA_VISTA ? (
             <Boton
               variante="secundario"
@@ -145,7 +219,7 @@ export function HospitalesCercanos() {
 }
 
 /** La lista de resultados, separada para poder probarla sin ubicacion ni navegador. */
-export function ListaCercanos({ cercanos }: { cercanos: Cercano[] }) {
+export function ListaCercanos({ cercanos, desdeElCentro = false }: { cercanos: Cercano[]; desdeElCentro?: boolean }) {
   return (
     // Donde hay ancho de sobra, uno al lado del otro (ADR-169), con los botones de cada fila a la misma altura.
     <ul className="divide-y divide-borde @2xl:grid @2xl:grid-cols-3 @2xl:gap-x-6 @2xl:gap-y-4 @2xl:divide-y-0">
@@ -157,10 +231,16 @@ export function ListaCercanos({ cercanos }: { cercanos: Cercano[] }) {
           <li key={e.id} className="space-y-1.5 py-3 first:pt-0 last:pb-0 @2xl:flex @2xl:flex-col @2xl:py-0">
             <div className="flex items-start justify-between gap-3">
               <p className="min-w-0 text-base font-medium leading-snug text-texto">{e.nombre}</p>
-              <span className="shrink-0 text-xs font-semibold tabular-nums text-marca">
-                {formatearDistancia(distanciaM)}
-              </span>
+              {desdeElCentro ? null : (
+                <span className="shrink-0 text-xs font-semibold tabular-nums text-marca">
+                  {formatearDistancia(distanciaM)}
+                </span>
+              )}
             </div>
+            {/* En su propio renglón: es una frase, y al lado del nombre lo estrujaba. */}
+            {desdeElCentro ? (
+              <p className="text-base leading-relaxed text-marca">{distanciaDesdeElCentro(distanciaM)}</p>
+            ) : null}
             <p className="text-sm leading-relaxed text-tenue">{descripcionParaVecino(e)}</p>
             {horario ? <p className="text-base leading-relaxed text-suave">{horario}</p> : null}
             {porConfirmar ? (

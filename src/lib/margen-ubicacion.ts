@@ -1,6 +1,12 @@
 import { MARGEN_AMPLIO_M } from "./mapa/encuadre";
 import { enCientos } from "./mapa/orden";
 
+/** Con más margen que esto, el punto no dice de qué distrito es ni qué hospital queda cerca (ADR-175). */
+export const MARGEN_SIN_DISTRITO_M = 5_000;
+
+export const puntoDemasiadoImpreciso = (precisionM: number | null): boolean =>
+  precisionM !== null && precisionM > MARGEN_SIN_DISTRITO_M;
+
 /** La frase del Mapa, «puede fallar por unos 5 km»; null si el margen no es amplio. */
 export const fraseDeMargen = (precisionM: number | null | undefined): string | null =>
   typeof precisionM === "number" && precisionM > MARGEN_AMPLIO_M
