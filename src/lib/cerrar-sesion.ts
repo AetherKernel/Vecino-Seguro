@@ -8,6 +8,17 @@ const PLAZO_MS = 10_000;
 export const SESION_SIN_CERRAR =
   "No pudimos cerrar tu sesión. Revisa tu conexión y vuelve a intentar.";
 
+/** Inicio, con la marca que hace decir «Cerraste tu sesión» al llegar: salir recarga la app. */
+export const INICIO_TRAS_SALIR = "/?sesion=cerrada";
+
+/** Si se llega de cerrar la sesión, la dirección ya sin la marca; si no, null. */
+export function direccionTrasSalir(href: string): URL | null {
+  const url = new URL(href);
+  if (url.searchParams.get("sesion") !== "cerrada") return null;
+  url.searchParams.delete("sesion");
+  return url;
+}
+
 /** A dónde iba quien pidió salir y no pudo; null si nadie lo pidió en esta carga. */
 let pendiente: string | null = null;
 
