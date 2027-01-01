@@ -33,11 +33,30 @@ export function repartoDeControles(altoMapaPx: number, remPx: number, anchoMapaP
 }
 
 /**
- * En el mapa ligero, si el + y el − van lado a lado: apilados (90 px, a 4,5 rem + 44 px del borde de abajo) llegarían a
- * los filtros. `filtrosPx`: el alto de los filtros con su margen.
+ * Dónde van el + y el − del mapa ligero, sobre el botón de ubicación:
+ * - `columna`: apilados.
+ * - `fila`: lado a lado, si apilados llegarían a los filtros.
+ * - `junto`: a la izquierda del botón de ubicación, si con la fecha en una segunda fila tampoco caben encima.
+ * - `pegado`: como `fila` y sin hueco, si a la izquierda chocarían con el botón de la fecha.
  */
-export const zoomEnFila = (altoMapaPx: number, remPx: number, filtrosPx: number) =>
-  altoMapaPx < filtrosPx + 90 + 4.5 * (remPx > 0 ? remPx : 16) + 44;
+export type RepartoDelZoom = "columna" | "fila" | "junto" | "pegado";
+
+/**
+ * Apilados ocupan 90 px desde 4,5 rem + 44 px del borde de abajo. En fila, 46 px y 8 de hueco sobre el botón de
+ * ubicación (2,25 rem + 44 px), bajo el primer renglón de filtros (0,75 rem y un chip). Junto al botón, a lo ancho van
+ * el margen y la fecha (4,125 rem + 16 px), 4 px de hueco, el zoom (93 px) y el botón con sus márgenes (1,25 rem + 44 px).
+ * `filtrosPx`: el alto de los filtros con su margen.
+ */
+export function repartoDelZoom(
+  { alto, ancho }: { alto: number; ancho: number },
+  remPx: number,
+  filtrosPx: number,
+): RepartoDelZoom {
+  const rem = remPx > 0 ? remPx : 16;
+  if (alto >= filtrosPx + 90 + 4.5 * rem + 44) return "columna";
+  if (ancho >= ANCHO_DE_UNA_FILA * rem || alto >= 3 * rem + Math.max(44, rem + 18) + 98) return "fila";
+  return ancho >= 5.375 * rem + 157 ? "junto" : "pegado";
+}
 
 /** `abajo`: a la altura del botón de ubicación, sin tapar el texto del primer renglón de los créditos (a 58–74 px). */
 export const CONTROLES_ABAJO = { bottom: "max(2.25rem, 76px)", right: "calc(1.25rem + 44px)" };
