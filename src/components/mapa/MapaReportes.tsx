@@ -63,6 +63,7 @@ import {
 } from "@/lib/mapa/orden";
 import { paletaMapa } from "@/lib/mapa/paleta";
 import { recorridoDesde } from "@/lib/mapa/recorrido";
+import { enVisitaASismos, loQueSeRecuerda, sismosPedidos } from "@/lib/mapa/sismos-pedidos";
 import { AVISOS_POR_PARTE, SISMOS_POR_PARTE } from "@/lib/mapa/partes";
 import { urlEstiloMapa } from "@/lib/mapa/estilo";
 import { cargarMapLibre } from "@/lib/mapa/biblioteca";
@@ -238,7 +239,12 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const { reportes, cargando, errorRed, sinLista } = useApp();
   const { contactos } = useCirculo();
   // Al volver de otra pantalla, lo que se estaba mirando (ADR-145). Recién abierta la app no hay nada.
-  const [recordado] = useState(() => leerMemoriaMapa() ?? MAPA_NUEVO);
+  const [recordado] = useState(() => {
+    const antes = leerMemoriaMapa() ?? MAPA_NUEVO;
+    return sismosPedidos() ? enVisitaASismos(antes) : antes;
+  });
+  /** Se llegó desde «Último sismo» de Inicio y todavía no se eligió una lista: esa no se recuerda. */
+  const enVisita = useRef(sismosPedidos());
   const [filtro, setFiltro] = useState<IdCategoria | null>(recordado.filtro);
   const [rango, setRango] = useState<IdRango>(recordado.rango);
   const [seleccionado, setSeleccionado] = useState<string | null>(null);
@@ -254,6 +260,10 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const [apuntado, setApuntado] = useState<string | null>(null);
   /** Qué lista se ve. Los sismos tienen la suya: debajo de los avisos no se llegaba (V2-056). */
   const [lista, setLista] = useState<"avisos" | "sismos">(recordado.lista);
+  const elegirLista = (cual: "avisos" | "sismos") => {
+    enVisita.current = false;
+    setLista(cual);
+  };
   const [orden, setOrden] = useState<OrdenLista>(recordado.orden);
   /** Desde dónde se ordena «cerca»: donde estaba la persona al pedirlo, o el distrito. No sigue al GPS. */
   const [referencia, setReferencia] = useState<Referencia | null>(recordado.referencia);
@@ -459,11 +469,13 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
         : null,
     });
     guardarMemoriaMapa(abre);
+    if (conEnlace) enVisita.current = false;
+    const seVe = enVisita.current ? enVisitaASismos(abre) : abre;
     if (quien) vistaDeFamiliar.current = abre.vista;
     setVista(abre.vista);
     setFiltro(abre.filtro);
     setRango(abre.rango);
-    setLista(abre.lista);
+    setLista(seVe.lista);
     setOrden(abre.orden);
     setReferencia(abre.referencia);
 
@@ -473,7 +485,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     const cuadro = requestAnimationFrame(() => {
       // Con letra grande el mapa queda bajo la barra: se sube lo justo para ver a quien se pidió.
       if (quien) recuadro.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
-      const d = abre.desplazamiento;
+      const d = seVe.desplazamiento;
       // Con un aviso por abrir, la página va al mapa.
       if (d.pagina > 0 && pedido === null) window.scrollTo({ top: d.pagina, behavior: "instant" });
       if (d.panel > 0) panel?.scrollTo({ top: d.panel, behavior: "instant" });
@@ -481,10 +493,15 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     return () => {
       cancelAnimationFrame(cuadro);
       // Aquí la pantalla todavía está puesta: es el último momento en que se puede medir.
-      guardarMemoriaMapa({
-        filas: { ...cuantas },
-        desplazamiento: { pagina: window.scrollY, panel: panel?.scrollTop ?? 0 },
-      });
+      guardarMemoriaMapa(
+        loQueSeRecuerda(
+          {
+            filas: { ...cuantas },
+            desplazamiento: { pagina: window.scrollY, panel: panel?.scrollTop ?? 0 },
+          },
+          enVisita.current,
+        ),
+      );
     };
   }, [ladoLibre]);
   // En escritorio, al cerrar el detalle la lista vuelve con esa fila a la vista: pudo abrirse desde el
@@ -518,7 +535,11 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   useEffect(() => {
     // La primera vez los valores aún son los de antes de decidir cómo abre: guardarlos lo borraría.
     if (recienAbierto.current) recienAbierto.current = false;
-    else guardarMemoriaMapa({ filtro, rango, lista, orden, referencia, vista });
+    else {
+      guardarMemoriaMapa(
+        loQueSeRecuerda({ filtro, rango, lista, orden, referencia, vista }, enVisita.current),
+      );
+    }
   }, [filtro, lista, orden, rango, referencia, vista]);
 
   // Contactos que estan compartiendo ubicacion, con su radio de aviso.
@@ -820,7 +841,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           href="#lista-avisos"
           onClick={(e) => {
             e.preventDefault();
-            setLista("avisos");
+            elegirLista("avisos");
             document.getElementById("lista-avisos")?.focus();
           }}
           className="sr-only focus:not-sr-only focus:mx-4 focus:mb-2 focus:flex focus:min-h-11 focus:items-center focus:rounded-xl focus:bg-superficie-alta focus:px-4 focus:text-sm focus:font-semibold focus:text-texto"
@@ -887,7 +908,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             <TarjetaFalloMapa
               fallos={reintentosFallidos + 1}
               onVerAvisos={() => {
-                setLista("avisos");
+                elegirLista("avisos");
                 // La lista es más alta que la pantalla: sin esto el foco la deja a la mitad (V2-115).
                 const lista = document.getElementById("lista-avisos");
                 lista?.focus({ preventScroll: true });
@@ -1053,7 +1074,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             { valor: "sismos", texto: "Sismos IGP", cuenta: sismos.sismos.length || undefined },
           ]}
           valor={lista}
-          onCambio={setLista}
+          onCambio={elegirLista}
           // Sin partir el texto: si no caben los dos en un renglón, se apilan.
           className="px-4 pt-3 lg:border-b lg:border-borde lg:pb-3 *:min-w-min *:flex-1 *:whitespace-nowrap"
         />
