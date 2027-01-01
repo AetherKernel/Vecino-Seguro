@@ -130,6 +130,13 @@ describe("ni la barra de la app ni «Reportar» los tapan (ADR-174)", () => {
   });
 });
 
+it("al deslizar la página no se vuelve a dibujar el mapa: el sitio se escribe en el elemento y la cámara espera", () => {
+  const p = leer("src/components/mapa/Creditos.tsx");
+  expect(p).toContain("caja.style.cssText = estilo;");
+  expect(p).toContain('window.addEventListener("scroll", alDeslizar, { passive: true });');
+  expect(p).toContain("if (espera !== undefined) esperar();");
+});
+
 it("los enlaces de los créditos del mapa ligero se abren aparte", () => {
   const p = leer("src/components/mapa/MapaLeaflet.tsx");
   expect(p).toContain(`const APARTE = 'target="_blank" rel="noopener noreferrer"';`);

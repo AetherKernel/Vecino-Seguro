@@ -176,7 +176,7 @@ function useSitio(
   return enteros;
 }
 
-/** Al deslizar, lo que tapan cambia en cada cuadro: la cámara del mapa lo sabe al parar. */
+/** Con la página en movimiento, mover la cámara redibujaría el mapa entero: se avisa cuando lleva esto quieta. */
 const ESPERA_ALTO_MS = 150;
 
 /**
@@ -229,15 +229,25 @@ export function Creditos({
     const medir = () => onAlto(altoDeCreditos(contenedor));
     medir();
     let espera: ReturnType<typeof setTimeout> | undefined;
-    const observador = new ResizeObserver(() => {
+    const avisar = () => {
+      espera = undefined;
+      medir();
+    };
+    const esperar = () => {
       clearTimeout(espera);
-      espera = setTimeout(medir, ESPERA_ALTO_MS);
-    });
+      espera = setTimeout(avisar, ESPERA_ALTO_MS);
+    };
+    const alDeslizar = () => {
+      if (espera !== undefined) esperar();
+    };
+    const observador = new ResizeObserver(esperar);
+    window.addEventListener("scroll", alDeslizar, { passive: true });
     // Con el relleno: es lo que suben para no quedar bajo la barra.
     observador.observe(raiz.current!, { box: "border-box" });
     return () => {
       clearTimeout(espera);
       observador.disconnect();
+      window.removeEventListener("scroll", alDeslizar);
     };
   }, [contenedor, onAlto, plegados]);
 
