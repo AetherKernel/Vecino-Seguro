@@ -50,6 +50,18 @@ describe("que un aviso diga qué pasó (ADR-172)", () => {
   });
 });
 
+describe("en qué paso se está", () => {
+  it("se ve y lo dice el lector de pantalla, y ningún texto promete otra cantidad", () => {
+    for (const paso of [1, 2]) {
+      expect(flujo).toContain(`aria-label="Paso ${paso} de 2: `);
+      expect(flujo).toContain(`<NumeroDePaso paso={${paso}} />`);
+    }
+    for (const ruta of ["src/app/reportar/page.tsx", "src/data/arquitectura.json"]) {
+      expect(readFileSync(join(process.cwd(), ruta), "utf8"), ruta).not.toMatch(/(3|tres) pasos[.,]/i);
+    }
+  });
+});
+
 describe("con muy poca altura se puede llegar a las opciones (VS-69)", () => {
   it("un botón sube a la pregunta y pasa el foco a la primera opción, solo donde la pantalla no sube sola", () => {
     expect(flujo).toContain('pregunta.current?.scrollIntoView({ block: "start", behavior: "instant" });');

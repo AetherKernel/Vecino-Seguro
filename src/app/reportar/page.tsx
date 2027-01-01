@@ -9,7 +9,7 @@ export default function PaginaReportar() {
     <div>
       <Encabezado
         titulo="Nuevo aviso"
-        bajada="Tres pasos. La red te ve con tu alias, nunca con tu nombre."
+        bajada="La red te ve con tu alias, nunca con tu nombre."
       />
       {/*
         FlujoReporte lee ?categoria= para que "Yo tambien lo senti" del panel de sismos

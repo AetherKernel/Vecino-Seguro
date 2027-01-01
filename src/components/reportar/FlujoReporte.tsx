@@ -73,7 +73,8 @@ import { usePasosDeUbicacion } from "@/components/ubicacion/usePasosDeUbicacion"
 import { describirZona, listaDistritos } from "@/lib/zonas";
 
 /**
- * Flujo de reporte en tres pasos (ADR-011).
+ * Flujo de reporte en dos pasos: elegir la categoría, y contar y publicar (ADR-011). Enviar y ver el resultado no
+ * piden nada.
  *
  * Regla de diseno: nada obligatorio salvo la categoria y la ubicacion. Si alguien
  * esta reportando algo que esta pasando ahora, cada campo obligatorio de mas es
@@ -106,6 +107,15 @@ function vibrar(patron: number | number[]): void {
   if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
     navigator.vibrate(patron);
   }
+}
+
+/** En qué paso se está. El lector de pantalla lo dice con el nombre del paso, al llegar a él. */
+function NumeroDePaso({ paso }: { paso: 1 | 2 }) {
+  return (
+    <p aria-hidden className="text-sm text-tenue">
+      Paso {paso} de 2
+    </p>
+  );
 }
 
 /** Solo donde «Publicar» no va pegado y el paso no subió a la pregunta (globals.css). */
@@ -437,11 +447,14 @@ export function FlujoReporte() {
         id="paso-reporte"
         tabIndex={-1}
         role="group"
-        aria-label="Paso 1: elige qué está pasando"
+        aria-label="Paso 1 de 2: elige qué está pasando"
         className={`space-y-3 px-4 outline-none ${entrada}`}
       >
         <LlamadaUrgente />
-        <p className="text-base text-suave">¿Qué está pasando?</p>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <p className="text-base text-suave">¿Qué está pasando?</p>
+          <NumeroDePaso paso={1} />
+        </div>
         {/*
           sismo_sentido ya no se reporta a mano (ADR-042): el sismo llega del IGP y el
           vecino responde la intensidad desde la alarma. La categoria se conserva en
@@ -518,7 +531,7 @@ export function FlujoReporte() {
         id="paso-reporte"
         tabIndex={-1}
         role="group"
-        aria-label="Paso 2: cuenta qué viste"
+        aria-label="Paso 2 de 2: cuenta qué viste"
         className={`space-y-4 px-4 outline-none ${entrada}`}
       >
         {/* Lo primero del paso: junto a la ubicación quedaba bajo el borde de la pantalla (V2-142). */}
@@ -544,10 +557,13 @@ export function FlujoReporte() {
             />
           </Tarjeta>
         ) : null}
-        <Boton onClick={() => setPaso("categoria")} variante="texto">
-          <Icono nombre="flecha" className="h-3.5 w-3.5 rotate-180" />
-          Cambiar categoría
-        </Boton>
+        <div className="flex flex-wrap items-center justify-between gap-x-3">
+          <Boton onClick={() => setPaso("categoria")} variante="texto">
+            <Icono nombre="flecha" className="h-3.5 w-3.5 rotate-180" />
+            Cambiar categoría
+          </Boton>
+          <NumeroDePaso paso={2} />
+        </div>
 
         {/* La tarjeta tocada se pliega hasta aquí. Con fondo opaco: en el camino pasa por encima de lo demás. */}
         <m.div
