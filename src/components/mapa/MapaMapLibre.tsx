@@ -106,6 +106,8 @@ function MargenLibre({ filtros, creditos }: { filtros: PropsMapa["filtros"]; cre
     let espera: ReturnType<typeof setTimeout> | undefined;
     const aplicar = () => {
       const { top = 0, bottom = 0 } = mapa.getPadding();
+      // Detrás de los Términos mide 0×0: su centro saldría de otro sitio. Al aparecer cambia de tamaño y se vuelve a pedir.
+      if (caja.clientWidth === 0 || caja.clientHeight === 0) return;
       if (bottom === creditos || dedos > 0 || mapa.isMoving()) return;
       const centro: [number, number] = [caja.clientWidth / 2, (top + caja.clientHeight - creditos) / 2];
       mapa.jumpTo({ center: mapa.unproject(centro), padding: { top, bottom: creditos, left: 0, right: 0 } });
