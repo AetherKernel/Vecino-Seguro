@@ -9,9 +9,12 @@ import {
   CLAVE_AVISO_ANTES_DE_GOOGLE,
   CLAVE_CODIGO_POR_CREAR,
   CLAVE_INVITACION_PENDIENTE,
+  CLAVE_INVITACION_VENCIDA,
   guardarInvitacionAlSalir,
   hayInvitacionGuardada,
+  hayInvitacionVencida,
   invitacionGuardada,
+  MARCA_VALE_MS,
   NOTA_VALE_MS,
   olvidarInvitacion,
 } from "./notas-de-salida";
@@ -35,7 +38,8 @@ function almacen(inicial: Record<string, string> = {}) {
   };
   return { ...a, abrir: () => a };
 }
-const conNotas = () => almacen(Object.fromEntries(CLAVES.map((k) => [k, JSON.stringify({ en: T })])));
+const conNotas = () =>
+  almacen(Object.fromEntries([...CLAVES, CLAVE_INVITACION_VENCIDA].map((k) => [k, JSON.stringify({ en: T })])));
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -100,7 +104,7 @@ describe("las notas que cruzan la salida a Google (VS-83, ADR-176)", () => {
     ] as const) {
       const a = almacen(Object.fromEntries(CLAVES.map((k) => [k, guardado])));
       borrarNotasVencidas(a.abrir, T);
-      expect(a.datos.size, guardado).toBe(queda ? CLAVES.length : 0);
+      expect(CLAVES.filter((k) => a.datos.has(k)), guardado).toHaveLength(queda ? CLAVES.length : 0);
     }
   });
 
@@ -115,7 +119,7 @@ describe("las notas que cruzan la salida a Google (VS-83, ADR-176)", () => {
 
     anotarInvitacion(a.abrir, "#v=abc", T);
     expect(invitacionGuardada(a.abrir, T + NOTA_VALE_MS + 1)).toBe("");
-    expect(a.datos.size).toBe(0);
+    expect([...a.datos.keys()]).toEqual([CLAVE_INVITACION_VENCIDA]);
   });
 
   it("leerla otra vez desde lo guardado no alarga sus 10 minutos; desde la dirección empiezan de nuevo", () => {
@@ -236,5 +240,80 @@ describe("las notas que cruzan la salida a Google (VS-83, ADR-176)", () => {
     expect(() => anotarInvitacion(bloqueado, "#v=a", T)).not.toThrow();
     expect(() => borrarNotasVencidas(bloqueado, T)).not.toThrow();
     expect(invitacionGuardada(bloqueado, T)).toBe("");
+  });
+});
+
+describe("la invitación que venció sin decidirse (V2-197, ADR-176)", () => {
+  const VENCIDA = T + NOTA_VALE_MS + 1;
+  const conInvitacion = (cuenta: string | null = null) => {
+    const a = almacen();
+    anotarInvitacion(a.abrir, "#v=abc", T, cuenta);
+    return a;
+  };
+
+  it("se va el enlace y queda solo la hora, se note al cargar, al leerla o al salir de la puerta", () => {
+    const ventana = { location: { pathname: "/circulo", search: "", hash: "" }, history: { replaceState: () => {} } };
+    for (const notar of [
+      (a: ReturnType<typeof almacen>) => borrarNotasVencidas(a.abrir, VENCIDA),
+      (a: ReturnType<typeof almacen>) => void hayInvitacionGuardada(a.abrir, VENCIDA),
+      (a: ReturnType<typeof almacen>) => guardarInvitacionAlSalir(a.abrir, ventana, VENCIDA, true),
+      (a: ReturnType<typeof almacen>) => void hayInvitacionVencida(a.abrir, VENCIDA, null),
+    ]) {
+      const a = conInvitacion();
+      notar(a);
+      expect([...a.datos]).toEqual([[CLAVE_INVITACION_VENCIDA, JSON.stringify({ en: T })]]);
+    }
+  });
+
+  it("la que nadie había leído se le dice a quien entre; la leída, solo a esa cuenta, sin gastarle la marca", () => {
+    const deNadie = conInvitacion();
+    expect(hayInvitacionVencida(deNadie.abrir, VENCIDA, "0xuna")).toBe(true);
+    const deUna = conInvitacion("0xuna");
+    for (const otra of ["0xotra", null]) expect(hayInvitacionVencida(deUna.abrir, VENCIDA, otra)).toBe(false);
+    expect(hayInvitacionVencida(deUna.abrir, VENCIDA, "0xuna")).toBe(true);
+  });
+
+  it("se recuerda una hora desde que empezó a valer, y después se borra", () => {
+    expect(MARCA_VALE_MS).toBeLessThanOrEqual(60 * 60_000);
+    const a = conInvitacion();
+    borrarNotasVencidas(a.abrir, VENCIDA);
+    borrarNotasVencidas(a.abrir, T + MARCA_VALE_MS);
+    expect(hayInvitacionVencida(a.abrir, T + MARCA_VALE_MS, null)).toBe(true);
+    expect(hayInvitacionVencida(a.abrir, T + MARCA_VALE_MS + 1, null)).toBe(false);
+    borrarNotasVencidas(a.abrir, T + MARCA_VALE_MS + 1);
+    expect(a.datos.size).toBe(0);
+
+    for (const ahora of [T + MARCA_VALE_MS + 1, T - 1]) {
+      const tarde = conInvitacion();
+      borrarNotasVencidas(tarde.abrir, ahora);
+      expect(tarde.datos.size, String(ahora - T)).toBe(0);
+    }
+  });
+
+  it("mientras vale no se dice nada, y abrir otra, decidir o haberlo dicho borra la marca", () => {
+    expect(hayInvitacionVencida(conInvitacion().abrir, T + NOTA_VALE_MS, null)).toBe(false);
+    for (const resolver of [
+      (a: ReturnType<typeof almacen>) => anotarInvitacion(a.abrir, "#v=otra", VENCIDA),
+      (a: ReturnType<typeof almacen>) =>
+        anotarInvitacionLeida(a.abrir, { fragmento: "#v=abc", enLaDireccion: true, cuenta: "0xuna" }, VENCIDA),
+      (a: ReturnType<typeof almacen>) => olvidarInvitacion(a.abrir),
+    ]) {
+      const a = conInvitacion();
+      borrarNotasVencidas(a.abrir, VENCIDA);
+      resolver(a);
+      expect(a.datos.has(CLAVE_INVITACION_VENCIDA)).toBe(false);
+    }
+  });
+
+  it("el Círculo la dice con sesión y sin el enlace delante, y solo la gasta con los Términos aceptados", () => {
+    const f = readFileSync("src/components/circulo/VincularCirculo.tsx", "utf8").replace(/\r\n/g, "\n");
+    const efecto = f.slice(f.indexOf("const cuentaConSesion = "), f.indexOf("[cuentaConSesion, aceptoTerminos]);"));
+    expect(efecto).toContain('status === "authenticated" ? (sesion?.user?.id ?? null) : null;');
+    expect(efecto).toContain('if (cuentaConSesion === null || window.location.hash.startsWith("#v=")) return;');
+    expect(efecto).toMatch(/setAviso\(TEXTO_INVITACION_CERRADA\);\s*if \(aceptoTerminos\) olvidarInvitacion\(/);
+    expect(f).toContain(
+      '"La invitación se cerró tras 10 minutos. Vuelve a abrir el enlace que te enviaron."',
+    );
+    expect(f).toContain('if (aviso === TEXTO_INVITACION_CERRADA) dondeSeAvisa.current?.scrollIntoView({ block: "nearest" });');
   });
 });

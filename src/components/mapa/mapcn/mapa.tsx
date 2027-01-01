@@ -427,7 +427,7 @@ export function ControlesMapa({ filtros }: { filtros: RefObject<HTMLElement | nu
         </BotonControl>
       </div>
       {girado ? (
-        <div className={caja} style={en(reparto.brujula)}>
+        <div data-brujula="" className={caja} style={en(reparto.brujula)}>
           <Brujula
             onClick={() => {
               // El botón se va al llegar al norte: el foco pasa al mapa.
