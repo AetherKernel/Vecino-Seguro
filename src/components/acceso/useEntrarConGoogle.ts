@@ -6,6 +6,7 @@ import { useFalloALaVista } from "@/components/ui/useFalloALaVista";
 import { pedirSalidaAGoogle, TEXTO_SIN_GOOGLE } from "@/lib/abrir-google";
 import { conLimite } from "@/lib/hora-servidor";
 import { anotarSalida, olvidarSalida } from "@/lib/mapa/salida-a-google";
+import { guardarInvitacionAlSalir } from "@/lib/notas-de-salida";
 import { ErrorDeAcceso } from "./error-de-acceso";
 
 /**
@@ -38,6 +39,8 @@ export function useEntrarConGoogle() {
       origen: window.location.origin,
     }).then((salida) => {
       if ("url" in salida) {
+        // Solo cuando de verdad se sale: si Google no se abre, el enlace sigue en la dirección para reintentar.
+        guardarInvitacionAlSalir(almacen, window, Date.now());
         window.location.assign(salida.url);
         return;
       }

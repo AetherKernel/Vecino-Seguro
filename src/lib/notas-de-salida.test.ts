@@ -8,6 +8,7 @@ import {
   CLAVE_AVISO_ANTES_DE_GOOGLE,
   CLAVE_CODIGO_POR_CREAR,
   CLAVE_INVITACION_PENDIENTE,
+  guardarInvitacionAlSalir,
   invitacionGuardada,
   NOTA_VALE_MS,
   olvidarInvitacion,
@@ -108,6 +109,37 @@ describe("las notas que cruzan la salida a Google (VS-83, ADR-176)", () => {
     anotarInvitacion(a.abrir, "#v=abc", T);
     expect(invitacionGuardada(a.abrir, T + NOTA_VALE_MS + 1)).toBe("");
     expect(a.datos.size).toBe(0);
+  });
+
+  it("al salir a Google, la invitación de la dirección se anota de nuevo y la dirección queda sin el enlace", () => {
+    const a = almacen();
+    const salidas: string[] = [];
+    const ventana = (pathname: string, hash: string) => ({
+      location: { pathname, search: "?x=1", hash },
+      history: { replaceState: (_: unknown, __: string, url?: string | URL | null) => void salidas.push(String(url)) },
+    });
+    anotarInvitacion(a.abrir, "#v=abc", T);
+    const tarde = T + NOTA_VALE_MS + 1;
+    guardarInvitacionAlSalir(a.abrir, ventana("/circulo", "#v=abc"), tarde);
+    expect(invitacionGuardada(a.abrir, tarde + NOTA_VALE_MS)).toBe("#v=abc");
+    expect(salidas).toEqual(["/circulo?x=1"]);
+    // Fuera del Círculo o sin enlace no se toca nada.
+    guardarInvitacionAlSalir(a.abrir, ventana("/cuenta", "#v=otro"), tarde);
+    guardarInvitacionAlSalir(a.abrir, ventana("/circulo", ""), tarde);
+    expect(salidas).toHaveLength(1);
+    expect(invitacionGuardada(a.abrir, tarde)).toBe("#v=abc");
+    // Sin almacenamiento el enlace se queda en la dirección: es la única copia.
+    const bloqueado = () => {
+      throw new Error("SecurityError");
+    };
+    guardarInvitacionAlSalir(bloqueado, ventana("/circulo", "#v=abc"), tarde);
+    expect(salidas).toHaveLength(1);
+  });
+
+  it("la salida a Google anota la invitación solo cuando hay a dónde ir", () => {
+    const f = readFileSync("src/components/acceso/useEntrarConGoogle.ts", "utf8").replace(/\r\n/g, "\n");
+    expect(f).toMatch(/if \("url" in salida\) \{[^}]*guardarInvitacionAlSalir\(almacen, window, Date\.now\(\)\);\s*window\.location\.assign\(salida\.url\);/);
+    expect(f.match(/guardarInvitacionAlSalir\(/g)).toHaveLength(1);
   });
 
   it("con el almacenamiento bloqueado nada se rompe", () => {

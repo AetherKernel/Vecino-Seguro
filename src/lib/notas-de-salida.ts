@@ -70,6 +70,22 @@ export function invitacionGuardada(almacen: AlmacenDeNotas, ahora: number): stri
   }
 }
 
+/**
+ * Al salir hacia Google: la invitación que sigue en la dirección se anota con la hora de ahora, y la dirección queda
+ * sin el enlace. Si no se pudo anotar, se queda donde estaba.
+ */
+export function guardarInvitacionAlSalir(
+  almacen: AlmacenDeNotas,
+  ventana: { location: Pick<Location, "pathname" | "search" | "hash">; history: Pick<History, "replaceState"> },
+  ahora: number,
+): void {
+  const { pathname, search, hash } = ventana.location;
+  if (pathname !== "/circulo" || !hash.startsWith("#v=")) return;
+  anotarInvitacion(almacen, hash, ahora);
+  if (invitacionGuardada(almacen, ahora) !== hash) return;
+  ventana.history.replaceState({}, "", pathname + search);
+}
+
 export function olvidarInvitacion(almacen: AlmacenDeNotas): void {
   try {
     almacen().removeItem(CLAVE_INVITACION_PENDIENTE);
