@@ -36,6 +36,13 @@ describe("repartoDeControles (V2-022)", () => {
     expect(repartoDeControles(360, 32, 282)).toBe("abajo");
   });
 
+  it("si junto al botón de ubicación chocarían con la fecha, van encima casi sin hueco", () => {
+    expect(repartoDeControles(240, 32, 320)).toBe("pegado");
+    // A 360 px caben al lado de la fecha; con 215 px de alto tampoco caben encima.
+    expect(repartoDeControles(240, 32, 360)).toBe("abajo");
+    expect(repartoDeControles(215, 32, 320)).toBe("abajo");
+  });
+
   it("una raíz ilegible cae a 16 px", () => {
     expect(repartoDeControles(400, Number.NaN)).toBe("columna");
     expect(repartoDeControles(290, 0)).toBe("fila");

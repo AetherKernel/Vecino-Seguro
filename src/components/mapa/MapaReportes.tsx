@@ -76,6 +76,7 @@ import { DetalleEnPanel, HojaDetalle } from "@/components/reportes/HojaDetalleBa
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { AvisoPerdido } from "./AvisoPerdido";
 import { FiltroFecha } from "./FiltroFecha";
+import { FranjaMapaLigero } from "./FranjaMapaLigero";
 import { AvisoUbicacion } from "./AvisoUbicacion";
 import { BotonTrafico } from "./BotonTrafico";
 import { EstadoVacio } from "./EstadoVacio";
@@ -757,6 +758,8 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   };
   useEffect(() => alRepetirPestana("/mapa", () => alPrincipio.current()), []);
 
+  const esLigeroPorRed = ligeroPorRed && motor === "leaflet";
+
   return (
     <div
       data-pantalla-ancha=""
@@ -770,6 +773,10 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
         <div className="px-4 pb-3">
           <Buscador elegido={buscado} onElegir={irADistrito} onBorrar={olvidarBuscado} />
         </div>
+        {/* Echado y con letra grande, debajo del mapa lo dejaba sin alto (ADR-147). Aquí, el botón va primero: así queda a la vista. */}
+        {esLigeroPorRed ? (
+          <FranjaMapaLigero onAbrir={abrirMapaCompleto} className="hidden apretado:flex [&>button]:order-first" />
+        ) : null}
         {perdido ? (
           <AvisoPerdido
             modoApi={CONFIG.modoRegistro === "api"}
@@ -1012,20 +1019,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           ) : null}
         </div>
 
-        {ligeroPorRed && motor === "leaflet" ? (
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-borde px-4 py-2 lg:border-b-0 lg:border-t">
-            <p className="min-w-[min(100%,9rem)] flex-1 text-base leading-snug text-suave">
-              Mapa ligero: tu conexión es lenta o tienes el ahorro de datos activado.
-            </p>
-            <Boton
-              onClick={abrirMapaCompleto}
-              variante="secundario"
-              tamano="chico"
-            >
-              Abrir mapa completo
-            </Boton>
-          </div>
-        ) : null}
+        {esLigeroPorRed ? <FranjaMapaLigero onAbrir={abrirMapaCompleto} className="flex apretado:hidden" /> : null}
       </div>
 
       <div inert={tapado} className="flex min-h-0 flex-col lg:col-start-2 lg:row-start-2 apaisado:col-start-2 apaisado:row-start-2">
