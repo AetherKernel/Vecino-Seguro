@@ -122,7 +122,7 @@ export function FiltroFecha({
           ref={opciones}
           id={id}
           // El ancho deja las cuatro de a dos: en una fila tapaban el mapa de lado a lado.
-          className="tarjeta pointer-events-auto mx-3 mb-2 flex min-h-0 max-w-[13rem] flex-col self-end shadow-lg"
+          className="tarjeta pointer-events-auto z-10 col-start-1 row-start-2 mx-3 flex max-h-[calc(100%-0.5rem)] min-h-0 max-w-[13rem] flex-col self-start justify-self-end shadow-lg"
         >
           {/* El difuminado va por dentro: el borde de la tarjeta se ve entero. */}
           <div ref={lista} className="min-h-0 scroll-py-[30%] overflow-y-auto overscroll-contain p-2">

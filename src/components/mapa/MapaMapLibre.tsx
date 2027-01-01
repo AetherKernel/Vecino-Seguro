@@ -543,7 +543,7 @@ export default function MapaMapLibre({
         ) : null}
       </AnimatePresence>
       <Marcadores contactos={contactos ?? []} posicionUsuario={posicionUsuario} />
-      <ControlesMapa className="right-3" />
+      <ControlesMapa filtros={filtros} />
       <CreditosMapLibre filtros={filtros} familiares={creditos.familiares} onAlto={creditos.onAlto} />
     </Mapa>
   );

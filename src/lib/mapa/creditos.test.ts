@@ -196,10 +196,25 @@ describe("los créditos son la misma pieza en los dos mapas (ADR-174)", () => {
     expect(ligero).toMatch(/const iconosDeContacto = useMemo\([\s\S]{0,140}\[contactos\],/);
   });
 
+  it("las pastillas no suben hasta los filtros: si falta alto, se encoge el espacio que dejan abajo", () => {
+    const f = leer("src/components/mapa/MapaReportes.tsx");
+    const sitio = f.slice(f.indexOf("row-start-2 mx-3 -mt-2 flex min-h-0 flex-col items-start justify-end"));
+    expect(sitio.match(/data-pastilla=""/g)).toHaveLength(3);
+    expect(f).toContain("grid-rows-[auto_minmax(0,1fr)]");
+    // Con letra muy grande la frase larga queda para el lector de pantalla.
+    expect(f).toContain('<span className="@max-[14rem]:sr-only">puede fallar por unos');
+    // Las opciones de fecha se abren en el mismo sitio, por encima.
+    expect(leer("src/components/mapa/FiltroFecha.tsx")).toContain("z-10 col-start-1 row-start-2");
+  });
+
   it("las pastillas y las tarjetas de abajo dejan libre la «i»", () => {
     const f = leer("src/components/mapa/MapaReportes.tsx");
-    expect(f.match(/bottom-12 left-3/g)).toHaveLength(3);
-    expect(leer("src/components/mapa/AvisoUbicacion.tsx")).toContain("bottom-12 left-3");
+    expect(f).toContain("after:shrink after:basis-12");
+    const aviso = leer("src/components/mapa/AvisoUbicacion.tsx");
+    expect(aviso).toContain("after:shrink-[999] after:basis-12");
+    // Si no entra entero sobre el mapa, va debajo y se lleva a la vista.
+    expect(aviso).toContain("else if (e.scrollHeight > e.clientHeight + 1) onNoCabe();");
+    expect(f).toContain("{avisoDebajo ? avisoUbicacion : null}");
     expect(leer("src/components/mapa/ListaDeEsquina.tsx")).toContain("inset-x-3 bottom-12");
   });
 });
