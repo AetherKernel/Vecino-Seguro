@@ -9,8 +9,8 @@ const leer = (ruta: string) => readFileSync(new URL(ruta, import.meta.url), "utf
 describe("QA del Mapa nuevo, la ficha y los estilos (VS-37)", () => {
   it("echado y con letra grande, «Ver todos» va corto y encima de los controles (V2-116)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
-    expect(f).toContain('max-[14rem]:sr-only apretado:sr-only">No hay avisos aquí');
-    expect(f).toContain("apretado:bottom-[calc(max(2.25rem,76px)+52px)]");
+    expect(f).toContain('@max-[14rem]:sr-only apretado:sr-only">No hay avisos aquí');
+    expect(f).toContain("apretado:after:basis-[calc(max(2.25rem,76px)+52px)]");
   });
 
   it("con el GPS cortado, el Mapa dice que es la última ubicación conocida (V2-122)", () => {

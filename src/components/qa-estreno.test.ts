@@ -46,8 +46,8 @@ describe("Mapa: la ubicación bloqueada explica qué hacer (V1-002)", () => {
     expect(fuente).toContain('estadoUbicacion === "denegada"');
     expect(leer("./mapa/AvisoUbicacion.tsx")).toContain("usePasosDeUbicacion()");
     // Junto al botón que se tocó y, si el mapa falló, debajo de él (V2-098).
-    expect(fuente).toContain("{!falloBase ? avisoUbicacion : null}");
-    expect(fuente).toContain("{falloBase ? avisoUbicacion : null}");
+    expect(fuente).toContain("{!avisoDebajo ? avisoUbicacion : null}");
+    expect(fuente).toContain("{avisoDebajo ? avisoUbicacion : null}");
   });
 
   it("también si la rechaza en ese momento: con el mapa caído no hay píldora que lo diga", () => {
@@ -433,18 +433,14 @@ describe("Capa de carga y atribución del mapa completo (V2-018, V2-021)", () =>
 });
 
 describe("Controles del mapa con poco alto (V2-022)", () => {
-  it("con un mapa bajo van en fila, anclados abajo justo encima de «Mostrar mi ubicación»", () => {
+  it("van donde dice `repartir`, que cuenta con el sitio del botón de ubicación", () => {
     const f = leer("./mapa/mapcn/mapa.tsx");
-    expect(f).toContain("repartoDeControles(contenedor.clientHeight, rem, contenedor.clientWidth)");
-    expect(f).toContain('bottom: "calc(2.25rem + 44px + 0.5rem)"');
-    // La misma base (bottom-9) y los mismos 44 px que el botón de ubicación.
+    expect(f).toContain("style={en(reparto.zoom)}");
+    expect(f).toContain("style={en(reparto.brujula)}");
+    expect(f).toContain("({ right: derecha, bottom: abajo })");
+    // 0,75 rem y 2,25 rem en `controles.ts`, con sus 44 px.
     expect(leer("./mapa/MapaReportes.tsx")).toContain("toque absolute bottom-9 right-3");
-    // La posición ya no depende de un top fijo en rem ni de una media query solo en píxeles.
-    expect(leer("./mapa/MapaMapLibre.tsx")).toContain('<ControlesMapa className="right-3" />');
-    expect(f).not.toContain("max-height:500px");
-    // Con la fecha en segunda fila, el zoom va en su renglón y la brújula encima del botón redondo (ADR-154).
-    expect(f).toContain("top-[calc(1.25rem+max(44px,1rem+18px))]");
-    expect(f).toContain("bottom-[calc(2.25rem+44px+8px)]");
+    expect(leer("./mapa/MapaMapLibre.tsx")).toContain("<ControlesMapa filtros={filtros} />");
     expect(leer("../app/globals.css")).toMatch(/@media \(max-width: 14rem\) \{\s*\.recuadro-mapa button\.chip-ubicacion \{\s*display: none;/);
   });
 
@@ -456,12 +452,11 @@ describe("Controles del mapa con poco alto (V2-022)", () => {
     expect(8 + 44 + 44).toBe(96);
   });
 
-  it("si la letra cambia con el mapa abierto, los controles se recolocan: una sonda de 1 rem avisa", () => {
-    const f = leer("./mapa/mapcn/mapa.tsx");
-    expect(f).toContain("width:1rem");
-    expect(f).toContain("observador.observe(sonda)");
-    // La sonda se quita al desmontar, para no dejar elementos sueltos en la página.
-    expect(f).toContain("sonda.remove()");
+  it("si la letra o la fecha cambian con el mapa abierto, los controles se recolocan", () => {
+    const f = leer("./mapa/observarReparto.ts");
+    // Los márgenes de los filtros van en rem: con otra letra cambian de alto.
+    expect(f).toContain("for (const e of [contenedor, filtros, fecha]) observador.observe(e);");
+    expect(f).toContain("return () => observador.disconnect();");
   });
 });
 
@@ -484,14 +479,14 @@ describe("Letra al 200 % en el mapa y el detalle (V2-028, V2-029)", () => {
     const f = leer("./mapa/MapaReportes.tsx");
     // Con el mapa bajo los controles van en fila encima del botón de ubicación: el chip termina antes
     // de esa fila (márgenes de 0,75 rem a cada lado, ancho de los tres botones y su hueco) y no tapa el «+» (V2-037).
-    expect(f).toContain("max-w-[calc(100%-2.5rem-136px)]");
+    expect(f).toContain("max-w-[calc(100%-1rem-136px)]");
     expect(f).not.toContain("max-w-[calc(100%-4.75rem)]");
     // Con letra grande el relleno lateral se encoge (14 px con letra normal, 8 px al 200 %) para que
     // «bloqueada» no toque el borde; si aun así no cabe, la palabra se parte en vez de salirse (V2-039).
     expect(f).toContain("px-[clamp(8px,calc(20px-0.375rem),14px)]");
     expect(f).toContain("wrap-anywhere");
     // Radio de media altura mínima (44 px): píldora con un renglón y, con dos, sin curva que pise las letras.
-    expect(f).toMatch(/left-3 z-\[1100\][^"]*rounded-\[22px\]/);
+    expect(f).toMatch(/chip-ubicacion toque [^"]*rounded-\[22px\]/);
     expect(f).toContain("leading-tight");
   });
 });
@@ -559,9 +554,7 @@ describe("QA sobre la integración del 24 de diciembre", () => {
   });
 
   it("el chip de ubicación sube solo en pantallas angostas, no con letra grande (V2-060)", () => {
-    expect(leer("../app/globals.css")).toMatch(
-      /@media \(max-width: 359px\) \{\s*\.recuadro-mapa \.chip-ubicacion \{\s*bottom: 96px;/,
-    );
+    expect(leer("./mapa/MapaReportes.tsx")).toContain("max-[359px]:after:basis-[96px]");
     expect(leer("../app/globals.css")).toMatch(
       /@media \(max-width: 319px\), \(max-width: 10\.9375rem\) \{\s*\.recuadro-mapa \.chip-ubicacion \{\s*display: none;/,
     );
@@ -859,7 +852,7 @@ describe("QA sobre d2a1de6 (V2-114 y V2-115)", () => {
   const mapa = leer("./mapa/MapaReportes.tsx");
 
   it("«Ver todos» deja libre el ancho del zoom y la brújula, así la letra grande no los tapa", () => {
-    expect(mapa).toContain("max-w-[calc(100%-1.5rem-160px)] max-[359px]:bottom-[96px]");
+    expect(mapa).toContain("max-w-[calc(100%-160px)] shrink-0");
   });
 
   it("«Ver los avisos» lleva la pantalla al principio de la lista, no a su mitad", () => {

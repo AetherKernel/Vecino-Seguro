@@ -165,7 +165,11 @@ describe("mapa MapLibre", () => {
     const franja = leer("src/components/mapa/FranjaMapaLigero.tsx");
     expect(franja).toContain('propio.addEventListener("blur", pasarFoco)');
     expect(franja).toContain('window.addEventListener("resize", alCambiar)');
-    expect(leer("src/components/mapa/useAnclaAlGirar.ts")).toContain("if (conFoco) conFoco.scrollIntoView(");
+    expect(franja).toContain("focus({ preventScroll: true })");
+    // La página sigue al botón solo si se estaba viendo, y solo lo que haga falta (V2-185).
+    const ancla = leer("src/components/mapa/useAnclaAlGirar.ts");
+    expect(ancla).toContain("enElBoton = r !== undefined && r.bottom > 0 && r.top < window.innerHeight && !enLaLista;");
+    expect(ancla).toContain('if (!seVeEntero(boton)) boton.scrollIntoView({ block: "nearest", behavior: "instant" });');
     // Justo bajo el buscador: las frases sobre la familia no alejan el botón.
     const sitio = junta.indexOf('className="hidden apretado:flex [&>button]:order-first"');
     expect(sitio).toBeGreaterThan(junta.indexOf("<Buscador elegido"));

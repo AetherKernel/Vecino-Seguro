@@ -19,7 +19,8 @@ export function FranjaMapaLigero({ onAbrir, className }: { onAbrir: () => void; 
     const pasarFoco = () => {
       if (!propio.isConnected || seVe(propio)) return;
       const copias = document.querySelectorAll<HTMLElement>("[data-abrir-completo]");
-      [...copias].find(seVe)?.focus();
+      // Sin mover la página: de eso se ocupa `useAnclaAlGirar`.
+      [...copias].find(seVe)?.focus({ preventScroll: true });
     };
     const alCambiar = () => {
       if (document.activeElement === propio) pasarFoco();

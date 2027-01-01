@@ -406,38 +406,19 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   font-size: 22px;
 }
 
-/* El + y − van encima del botón de ubicación (abajo a la derecha). */
+/* Dónde van el + y el − lo dice `repartir` (`src/lib/mapa/controles.ts`); sin medir, sobre el botón de ubicación. */
 .mapa-oscuro.leaflet-container .leaflet-bottom.leaflet-right .leaflet-control-zoom {
-  margin-bottom: calc(4.5rem + 44px);
-  margin-right: 0.75rem;
+  margin-bottom: var(--zoom-abajo, calc(4.5rem + 44px));
+  margin-right: var(--zoom-derecha, 0.75rem);
 }
 /* La raya va entre los dos botones: debajo del + si van apilados, a su lado si van en fila. */
 .mapa-oscuro.leaflet-container .leaflet-control-zoom a:first-child {
   border-width: var(--raya-zoom, 0 0 1px);
   border-style: solid;
 }
-/* Con la fecha en una segunda fila (letra muy grande), apilados llegaban a los filtros: van lado a lado (ADR-154). */
-@media (max-width: 14rem), (orientation: landscape) and (max-height: 479px) and (max-width: 24rem) {
-  .mapa-oscuro.leaflet-container .leaflet-bottom.leaflet-right .leaflet-control-zoom {
-    --raya-zoom: 0 1px 0 0;
-    display: flex;
-    margin-bottom: calc(2.25rem + 44px + 8px);
-  }
-}
-/* En un mapa muy bajo tampoco entran apilados (`repartoDelZoom`). */
-.mapa-oscuro.leaflet-container:is([data-zoom="fila"], [data-zoom="pegado"], [data-zoom="junto"])
-  .leaflet-bottom.leaflet-right
-  .leaflet-control-zoom {
+.mapa-oscuro.leaflet-container[data-zoom-en-fila] .leaflet-control-zoom {
   --raya-zoom: 0 1px 0 0;
   display: flex;
-  margin-bottom: calc(2.25rem + 44px + 8px);
-}
-.mapa-oscuro.leaflet-container[data-zoom="pegado"] .leaflet-bottom.leaflet-right .leaflet-control-zoom {
-  margin-bottom: calc(2.25rem + 44px + 2px);
-}
-.mapa-oscuro.leaflet-container[data-zoom="junto"] .leaflet-bottom.leaflet-right .leaflet-control-zoom {
-  margin-right: calc(1.25rem + 44px);
-  margin-bottom: 2.25rem;
 }
 
 /* Tooltips de los contactos del circulo: por defecto Leaflet los pinta en blanco. */
@@ -890,13 +871,6 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 .recuadro-mapa:has([data-fallo-mapa]) .chip-ubicacion {
   display: none;
 }
-/* Con menos de 360 px los créditos del mapa ocupan dos renglones: el chip va encima de ellos (V2-060).
-   En px: en rem, con letra grande valía para cualquier teléfono y el chip tapaba los filtros. */
-@media (max-width: 359px) {
-  .recuadro-mapa .chip-ubicacion {
-    bottom: 96px;
-  }
-}
 /* Con menos de 320 px (V2-065), o 320 con letra al 200 %, no entra entre los filtros y los créditos.
    Queda el botón redondo. */
 @media (max-width: 319px), (max-width: 10.9375rem) {
@@ -924,13 +898,10 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   }
 }
 /* Con la columna del mapa angosta (o la letra grande: por eso en rem) el chip no entra entre los créditos y los
-   controles. El botón redondo hace lo mismo; el aviso de ubicación aproximada, que no es un botón, va más arriba. */
+   controles. El botón redondo hace lo mismo. */
 @media (orientation: landscape) and (max-height: 479px) and (min-width: 600px) and (max-width: 45rem) {
   .recuadro-mapa button.chip-ubicacion {
     display: none;
-  }
-  .recuadro-mapa p.chip-ubicacion {
-    bottom: 96px;
   }
 }
 
