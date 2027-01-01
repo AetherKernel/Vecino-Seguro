@@ -471,13 +471,13 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
         : null,
     });
     guardarMemoriaMapa(abre);
-    if (conEnlace) enVisita.current = false;
-    const seVe = visita && enVisita.current ? enVisitaASismos(abre, visita) : abre;
-    if (enVisita.current) marcarVisita(window.history, true);
     if (quien) vistaDeFamiliar.current = abre.vista;
     setVista(abre.vista);
     setFiltro(abre.filtro);
     setRango(abre.rango);
+    if (conEnlace) enVisita.current = false;
+    const seVe = visita && enVisita.current ? enVisitaASismos(abre, visita) : abre;
+    if (enVisita.current) marcarVisita(window.history, true);
     setLista(seVe.lista);
     setOrden(abre.orden);
     setReferencia(abre.referencia);
