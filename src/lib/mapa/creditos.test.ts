@@ -202,7 +202,7 @@ describe("los créditos son la misma pieza en los dos mapas (ADR-174)", () => {
     expect(sitio.match(/data-pastilla=""/g)).toHaveLength(3);
     expect(f).toContain("grid-rows-[auto_minmax(0,1fr)]");
     // Con letra muy grande la frase larga queda para el lector de pantalla.
-    expect(f).toContain('<span className="@max-[14rem]:sr-only">puede fallar por unos');
+    expect(f).toContain('<span className="@max-[16rem]:sr-only">: puede fallar por unos');
     // Las opciones de fecha se abren en el mismo sitio, por encima.
     expect(leer("src/components/mapa/FiltroFecha.tsx")).toContain("z-10 col-start-1 row-start-2");
   });

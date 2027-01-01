@@ -962,7 +962,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                     type="button"
                     data-pastilla=""
                     onClick={verTodos}
-                    className="toque pointer-events-auto rounded-[22px] border border-tenue bg-superficie px-[14px] py-[8px] text-center text-sm leading-tight text-texto shadow-lg"
+                    className="toque pointer-events-auto rounded-[22px] border border-tenue bg-superficie px-[14px] py-[8px] text-center text-sm leading-tight text-texto shadow-lg @max-[14rem]:px-[10px]"
                   >
                     {/* En pantallas angostas o con letra grande la frase entera tapaba el zoom: queda para el lector de pantalla. */}
                     <span className="max-[359px]:sr-only @max-[14rem]:sr-only apretado:sr-only">No hay avisos aquí · </span>
@@ -978,10 +978,11 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                 >
                   {ultimaConocida ? "Última ubicación conocida" : "Ubicación aproximada"}
                   {margenAmplioM !== null ? (
-                    // Con letra muy grande queda «Ubicación aproximada: 900 m»: entera llegaba a los filtros.
+                    // Con letra muy grande queda «Ubicación aproximada 900 m», o sin la medida en el mapa más angosto:
+                    // entera llegaba a los filtros o al zoom. El lector de pantalla la lee completa.
                     <>
-                      : <span className="@max-[14rem]:sr-only">puede fallar por unos </span>
-                      <span className="whitespace-nowrap">{enCientos(margenAmplioM)}</span>
+                      <span className="@max-[16rem]:sr-only">: puede fallar por unos</span>{" "}
+                      <span className="whitespace-nowrap @max-[10rem]:sr-only">{enCientos(margenAmplioM)}</span>
                     </>
                   ) : null}
                 </p>
