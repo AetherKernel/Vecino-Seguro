@@ -103,12 +103,13 @@ export function repartir({ ancho, alto, rem, tira, fecha }: MapaMedido, alFinal 
 
   const uno = { ancho: CORTO, alto: CORTO };
   const alLadoDelZoom: Recuadro = { ...uno, derecha: zoom.derecha + zoom.ancho + HUECO, abajo: zoom.abajo };
+  const bajoUbicacion: Recuadro = { ...uno, derecha: margen, abajo: ubicacion.abajo - ROCE - CORTO };
   const brujula =
     primerLibre(
       [
         { ...uno, derecha: margen, abajo: sobreUbicacion + ROCE },
-        { ...uno, derecha: margen, abajo: ubicacion.abajo - ROCE - CORTO },
-        alLadoDelZoom,
+        // Bajo el botón de ubicación se abren los créditos; al lado de un zoom corrido están las pastillas.
+        ...(zoom.derecha === margen ? [alLadoDelZoom, bajoUbicacion] : [bajoUbicacion, alLadoDelZoom]),
         { ...uno, derecha: juntoAUbicacion, abajo: ubicacion.abajo },
       ],
       [...ocupado, zoom],

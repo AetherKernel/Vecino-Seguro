@@ -99,6 +99,12 @@ describe("repartir: el zoom y la brújula van al primer sitio que no toca nada",
     expect(zoomEn(281, 360, 32).y).toBe(360 - 76 - 46);
   });
 
+  it("la brújula va al lado del zoom antes que bajo el botón de ubicación, donde se abren los créditos (V2-192)", () => {
+    const { zoom, brujula } = repartir(medido(360, 320, 24));
+    expect(brujula.abajo).toBe(zoom.abajo);
+    expect(brujula.derecha).toBeGreaterThan(zoom.derecha + zoom.ancho);
+  });
+
   it("en un mapa bajo y ancho con letra al 200 % van al lado del botón de ubicación, no sobre los filtros", () => {
     expect(zoomEn(568, 200, 32).y).toBe(200 - 76 - 46);
   });
