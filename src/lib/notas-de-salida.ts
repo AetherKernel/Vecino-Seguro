@@ -2,7 +2,8 @@
  * Las tres notas que cruzan la salida a Google: el código que quedó a medias, el aviso del que se salió y la
  * invitación abierta sin sesión (ADR-176). Van en `localStorage`: con el service worker instalado, al volver de otro
  * sitio el navegador puede entregar una copia vieja de `sessionStorage`. Como ahí no mueren con la pestaña, llevan
- * hora, caducan, sirven una vez y se borran al cerrar sesión. «Borrar mis datos» las quita por su prefijo.
+ * hora, caducan, sirven una vez y se borran al cerrar sesión. «Borrar mis datos» las quita por su prefijo. La
+ * invitación que ya leyó una cuenta lleva su dirección seudónima (ADR-139): solo esa cuenta la vuelve a recibir.
  */
 export const CLAVE_CODIGO_POR_CREAR = "vecino-seguro:codigo-por-crear";
 export const CLAVE_AVISO_ANTES_DE_GOOGLE = "vecino-seguro:aviso-antes-de-google";
@@ -48,38 +49,63 @@ export function borrarNotasVencidas(almacen: AlmacenDeNotas, ahora: number): voi
 }
 
 /** La invitación con la que se llegó sin sesión: entrar recarga la app y el fragmento no sobrevive. */
-export function anotarInvitacion(almacen: AlmacenDeNotas, fragmento: string, ahora: number): void {
+export function anotarInvitacion(
+  almacen: AlmacenDeNotas,
+  fragmento: string,
+  ahora: number,
+  cuenta: string | null = null,
+): void {
   try {
-    almacen().setItem(CLAVE_INVITACION_PENDIENTE, JSON.stringify({ fragmento, en: ahora }));
+    const nota = { fragmento, en: ahora, ...(cuenta === null ? {} : { cuenta }) };
+    almacen().setItem(CLAVE_INVITACION_PENDIENTE, JSON.stringify(nota));
   } catch {
     // Sin almacenamiento hay que volver a abrir el enlace.
   }
 }
 
+/** La invitación vigente, sea de quien sea. La vencida o ilegible se borra. */
+function notaDeInvitacion(
+  almacen: AlmacenDeNotas,
+  ahora: number,
+): { fragmento: string; en: number; cuenta: unknown } | null {
+  try {
+    const guardado = almacen().getItem(CLAVE_INVITACION_PENDIENTE);
+    if (guardado === null) return null;
+    const { fragmento, en, cuenta } = leer(guardado);
+    if (typeof fragmento === "string" && typeof en === "number" && vigente(en, ahora)) return { fragmento, en, cuenta };
+    almacen().removeItem(CLAVE_INVITACION_PENDIENTE);
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** Si hay una vigente que leer. De quién es se comprueba al pedirla. */
+export function hayInvitacionGuardada(almacen: AlmacenDeNotas, ahora: number): boolean {
+  return notaDeInvitacion(almacen, ahora) !== null;
+}
+
 /**
- * El Círculo la leyó con sesión: queda guardada (ADR-176). La hora de ahora la lleva solo la que venía en la
- * dirección; la que salió de lo guardado conserva la suya, así que recargar no alarga sus 10 minutos.
+ * El fragmento guardado, o "" si no hay, ya venció o lo leyó otra cuenta. No lo borra: se borra al haberlo leído el
+ * Círculo.
+ */
+export function invitacionGuardada(almacen: AlmacenDeNotas, ahora: number, cuenta: string | null = null): string {
+  const nota = notaDeInvitacion(almacen, ahora);
+  return nota !== null && (nota.cuenta === undefined || nota.cuenta === cuenta) ? nota.fragmento : "";
+}
+
+/**
+ * El Círculo la leyó con sesión: queda guardada para esa cuenta (ADR-176). La hora de ahora la lleva solo la que
+ * venía en la dirección; la que salió de lo guardado conserva la suya, así que recargar no alarga sus 10 minutos.
  */
 export function anotarInvitacionLeida(
   almacen: AlmacenDeNotas,
-  { fragmento, enLaDireccion }: { fragmento: string; enLaDireccion: boolean },
+  { fragmento, enLaDireccion, cuenta }: { fragmento: string; enLaDireccion: boolean; cuenta: string | null },
   ahora: number,
 ): void {
-  if (enLaDireccion) anotarInvitacion(almacen, fragmento, ahora);
-}
-
-/** El fragmento guardado, o "" si no hay o ya venció. No lo borra: se borra al haberlo leído el Círculo. */
-export function invitacionGuardada(almacen: AlmacenDeNotas, ahora: number): string {
-  try {
-    const guardado = almacen().getItem(CLAVE_INVITACION_PENDIENTE);
-    if (guardado === null) return "";
-    const { fragmento, en } = leer(guardado);
-    if (typeof fragmento === "string" && vigente(en, ahora)) return fragmento;
-    almacen().removeItem(CLAVE_INVITACION_PENDIENTE);
-    return "";
-  } catch {
-    return "";
-  }
+  if (enLaDireccion) return anotarInvitacion(almacen, fragmento, ahora, cuenta);
+  const nota = notaDeInvitacion(almacen, ahora);
+  if (nota?.fragmento === fragmento && cuenta !== null) anotarInvitacion(almacen, fragmento, nota.en, cuenta);
 }
 
 /**

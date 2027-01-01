@@ -58,7 +58,13 @@ import { llevarA } from "@/lib/foco-aviso";
 import { horaDelServidor, pedirHora } from "@/lib/hora-servidor";
 import type { CodigoPorCrear } from "@/lib/codigo-por-crear";
 import { consultarCanal } from "@/lib/circulo-transporte";
-import { anotarInvitacionLeida, invitacionGuardada, olvidarInvitacion } from "@/lib/notas-de-salida";
+import {
+  anotarInvitacionLeida,
+  hayInvitacionGuardada,
+  invitacionGuardada,
+  olvidarInvitacion,
+} from "@/lib/notas-de-salida";
+import { derivarIdentidadDeCuenta } from "@/lib/identidad";
 import { sondearALaVista } from "@/lib/sondeo";
 import { TEXTO_UBICACION_CIRCULO } from "@/lib/textos-consentimiento";
 
@@ -695,6 +701,15 @@ const ETIQUETA_ENVIO: Record<EstadoDeEnvio, string> = {
   falla: "No se está enviando",
 };
 
+/** La dirección seudónima de la sesión, como en lo demás que se guarda por cuenta (ADR-139); null sin sesión. */
+const cuentaDe = (id: string | null): Promise<string | null> =>
+  id === null
+    ? Promise.resolve(null)
+    : derivarIdentidadDeCuenta(id, 0).then(
+        ({ direccion }) => direccion,
+        () => null,
+      );
+
 /** Decidido el permiso, el enlace sale de la dirección y de lo guardado. */
 const quitarEnlace = () => {
   olvidarInvitacion(() => window.localStorage);
@@ -793,9 +808,11 @@ export function VincularCirculo({
       sigue.current = false;
     };
   }, []);
-  const { status } = useSession();
+  const { data: sesion, status } = useSession();
   const conSesion = useRef(false);
   conSesion.current = status === "authenticated";
+  const idCuenta = useRef<string | null>(null);
+  idCuenta.current = sesion?.user?.id ?? null;
   // Leer los Términos desmonta el Círculo: hasta que conste que los aceptó, la invitación leída no se gasta.
   const aceptoTerminos = useApp().consentimiento?.versionTerminos === VERSION_TERMINOS;
   const [leida, setLeida] = useState(false);
@@ -809,20 +826,24 @@ export function VincularCirculo({
   // Tambien se revisa la invitacion que la puerta de acceso guardo si el enlace se abrio
   // sin sesion: tras entrar y volver al circulo, el consentimiento reaparece solo.
   const leerEnlace = useCallback(() => {
-    let crudo = window.location.hash;
-    const enLaDireccion = crudo.startsWith("#v=");
-    if (!enLaDireccion) crudo = invitacionGuardada(() => window.localStorage, Date.now());
+    const enDireccion = window.location.hash;
+    const enLaDireccion = enDireccion.startsWith("#v=");
+    const pedidaEn = Date.now();
 
     if (enCurso.current) return;
-    if (crudo === "") return setSinLeer(null);
+    if (!enLaDireccion && !hayInvitacionGuardada(() => window.localStorage, pedidaEn)) return setSinLeer(null);
     enCurso.current = true;
-    void pedirHora().then((hora) => {
+    const leido = pedirHora().then(async (hora) => ({ hora, cuenta: await cuentaDe(idCuenta.current) }));
+    void leido.then(({ hora, cuenta }) => {
       // Quitado ya el Círculo, no se gasta ni el enlace ni lo guardado: son de quien entre.
       if (!sigue.current) return;
       enCurso.current = false;
       setLeyendo(false);
       const pidio = pidioReleer.current;
       pidioReleer.current = false;
+      // La que leyó otra cuenta no es de quien mira: para esta no hay nada que leer.
+      const crudo = enLaDireccion ? enDireccion : invitacionGuardada(() => window.localStorage, pedidaEn, cuenta);
+      if (crudo === "") return setSinLeer(null);
       // Sin conexión no se toca el enlace ni lo guardado. Solo se vuelve a anunciar a quien tocó «Reintentar».
       if (hora === null) return setSinLeer((antes) => (antes && !pidio ? antes : { vez: (antes?.vez ?? 0) + 1 }));
       setSinLeer(null);
@@ -831,7 +852,7 @@ export function VincularCirculo({
       const lectura = leerInvitacion(crudo, hora);
       // Con sesión, la invitación queda guardada, no en la dirección: cerrar sesión la borra (ADR-176).
       if (conSesion.current) {
-        anotarInvitacionLeida(() => window.localStorage, { fragmento: crudo, enLaDireccion }, Date.now());
+        anotarInvitacionLeida(() => window.localStorage, { fragmento: crudo, enLaDireccion, cuenta }, Date.now());
         setLeida(true);
       }
       if (lectura.estado === "invalida") {

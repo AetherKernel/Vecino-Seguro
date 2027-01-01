@@ -10,6 +10,7 @@ import {
   CLAVE_CODIGO_POR_CREAR,
   CLAVE_INVITACION_PENDIENTE,
   guardarInvitacionAlSalir,
+  hayInvitacionGuardada,
   invitacionGuardada,
   NOTA_VALE_MS,
   olvidarInvitacion,
@@ -57,8 +58,12 @@ describe("las notas que cruzan la salida a Google (VS-83, ADR-176)", () => {
     expect(lectura.indexOf("if (!sigue.current) return;")).toBeGreaterThan(lectura.indexOf("pedirHora()"));
     expect(lectura.indexOf("if (!sigue.current) return;")).toBeLessThan(lectura.indexOf("replaceState"));
     // Con sesión, del enlace pasa a lo guardado; se gasta al constar los Términos o al decidir.
-    expect(lectura).toContain('const enLaDireccion = crudo.startsWith("#v=");');
-    expect(lectura).toContain("anotarInvitacionLeida(() => window.localStorage, { fragmento: crudo, enLaDireccion }, Date.now());");
+    expect(lectura).toContain('const enLaDireccion = enDireccion.startsWith("#v=");');
+    expect(lectura).toContain("const crudo = enLaDireccion ? enDireccion : invitacionGuardada(() => window.localStorage, pedidaEn, cuenta);");
+    expect(lectura).toContain(
+      "anotarInvitacionLeida(() => window.localStorage, { fragmento: crudo, enLaDireccion, cuenta }, Date.now());",
+    );
+    expect(f).toContain("idCuenta.current = sesion?.user?.id ?? null;");
     expect(lectura).not.toContain("olvidarInvitacion(");
     expect(f).toContain("if (leida && aceptoTerminos) olvidarInvitacion(");
     expect(f).toContain("consentimiento?.versionTerminos === VERSION_TERMINOS;");
@@ -115,16 +120,36 @@ describe("las notas que cruzan la salida a Google (VS-83, ADR-176)", () => {
 
   it("leerla otra vez desde lo guardado no alarga sus 10 minutos; desde la dirección empiezan de nuevo", () => {
     const a = almacen();
-    anotarInvitacionLeida(a.abrir, { fragmento: "#v=abc", enLaDireccion: true }, T);
-    for (const despues of [4 * 60_000, 8 * 60_000]) {
-      anotarInvitacionLeida(a.abrir, { fragmento: "#v=abc", enLaDireccion: false }, T + despues);
-    }
-    expect(invitacionGuardada(a.abrir, T + NOTA_VALE_MS)).toBe("#v=abc");
-    expect(invitacionGuardada(a.abrir, T + NOTA_VALE_MS + 1)).toBe("");
+    const leida = (enLaDireccion: boolean, ahora: number) =>
+      anotarInvitacionLeida(a.abrir, { fragmento: "#v=abc", enLaDireccion, cuenta: "0xuna" }, ahora);
+    leida(true, T);
+    for (const despues of [4 * 60_000, 8 * 60_000]) leida(false, T + despues);
+    expect(invitacionGuardada(a.abrir, T + NOTA_VALE_MS, "0xuna")).toBe("#v=abc");
+    expect(invitacionGuardada(a.abrir, T + NOTA_VALE_MS + 1, "0xuna")).toBe("");
 
-    anotarInvitacionLeida(a.abrir, { fragmento: "#v=abc", enLaDireccion: true }, T);
-    anotarInvitacionLeida(a.abrir, { fragmento: "#v=abc", enLaDireccion: true }, T + 8 * 60_000);
-    expect(invitacionGuardada(a.abrir, T + 8 * 60_000 + NOTA_VALE_MS)).toBe("#v=abc");
+    leida(true, T);
+    leida(true, T + 8 * 60_000);
+    expect(invitacionGuardada(a.abrir, T + 8 * 60_000 + NOTA_VALE_MS, "0xuna")).toBe("#v=abc");
+  });
+
+  it("leída por una cuenta, es de esa cuenta; antes de leerla, de quien entre", () => {
+    const a = almacen();
+    anotarInvitacion(a.abrir, "#v=abc", T);
+    expect(invitacionGuardada(a.abrir, T, "0xuna")).toBe("#v=abc");
+
+    anotarInvitacionLeida(a.abrir, { fragmento: "#v=abc", enLaDireccion: false, cuenta: "0xuna" }, T + 60_000);
+    for (const ajena of ["0xotra", null]) expect(invitacionGuardada(a.abrir, T + 120_000, ajena)).toBe("");
+    // Pedirla desde fuera no la borra: su cuenta la sigue teniendo hasta que venza.
+    expect(hayInvitacionGuardada(a.abrir, T + 120_000)).toBe(true);
+    expect(invitacionGuardada(a.abrir, T + NOTA_VALE_MS, "0xuna")).toBe("#v=abc");
+    expect(hayInvitacionGuardada(a.abrir, T + NOTA_VALE_MS + 1)).toBe(false);
+
+    // Si la nota ya no está, leerla no la vuelve a crear; un enlace nuevo en la dirección es de quien lo abre.
+    anotarInvitacionLeida(a.abrir, { fragmento: "#v=abc", enLaDireccion: false, cuenta: "0xuna" }, T);
+    expect(hayInvitacionGuardada(a.abrir, T)).toBe(false);
+    anotarInvitacion(a.abrir, "#v=abc", T, "0xuna");
+    anotarInvitacionLeida(a.abrir, { fragmento: "#v=abc", enLaDireccion: true, cuenta: "0xotra" }, T);
+    expect(invitacionGuardada(a.abrir, T, "0xotra")).toBe("#v=abc");
   });
 
   it("al salir a Google, la invitación de la dirección se anota de nuevo y la dirección queda sin el enlace", () => {
