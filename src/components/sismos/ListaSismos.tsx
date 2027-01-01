@@ -1,12 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
+import { usePasosDeUbicacion } from "@/components/ubicacion/usePasosDeUbicacion";
 import { Boton } from "@/components/ui/Boton";
 import { GrupoChips } from "@/components/ui/GrupoChips";
 import { Icono } from "@/components/ui/Icono";
 import { Tarjeta } from "@/components/ui/primitivos";
 import { tiempoRelativo } from "@/lib/formato";
-import { NIVELES_INTENSIDAD, type MapaIntensidad } from "@/lib/sismos-oficiales";
+import { olvidarSismos, sismosPedidos } from "@/lib/mapa/sismos-pedidos";
+import { NIVELES_INTENSIDAD, type MapaIntensidad, type ResultadoAlerta } from "@/lib/sismos-oficiales";
 import type { SismoConContexto } from "./useSismosOficiales";
 
 /**
@@ -69,6 +72,99 @@ function BarraIntensidad({ mapa }: { mapa: MapaIntensidad }) {
   );
 }
 
+/**
+ * El título de la lista. Si se llegó tocando «Último sismo en el Perú» en Inicio, la página baja hasta él, con
+ * «Avisos» y «Sismos IGP» a la vista encima: en el teléfono la lista va debajo del mapa.
+ */
+export function TituloSismos() {
+  const [pedidos] = useState(sismosPedidos);
+  const titulo = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    olvidarSismos();
+    if (!pedidos) return;
+    // En el siguiente cuadro: al cambiar de pantalla la app sube la página.
+    const cuadro = requestAnimationFrame(() => {
+      titulo.current?.scrollIntoView({ block: "start", behavior: "instant" });
+      titulo.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(cuadro);
+  }, [pedidos]);
+
+  return (
+    <h2
+      ref={titulo}
+      tabIndex={-1}
+      className="etiqueta-seccion scroll-mt-[calc(env(safe-area-inset-top,0px)+5.5rem)] outline-none"
+    >
+      Sismos recientes · IGP
+    </h2>
+  );
+}
+
+/** A qué distancia quedó. Sin ubicación, la frase es un botón que la pide (V2-194). */
+function Distancia({ alerta }: { alerta: ResultadoAlerta }) {
+  const { estado, solicitar } = useUbicacion();
+  const pasos = usePasosDeUbicacion();
+  /** La pidió desde esta tarjeta: lo que pase se dice aquí y no en todas. */
+  const [pedida, setPedida] = useState(false);
+  const dato = useRef<HTMLElement>(null);
+  const sinDistancia = alerta.distanciaKm === null;
+  // Al llegar la ubicación el botón desaparece: el foco pasa a la distancia en vez de perderse.
+  useLayoutEffect(() => {
+    if (pedida && !sinDistancia && document.activeElement === document.body) dato.current?.focus();
+  }, [pedida, sinDistancia]);
+
+  if (!sinDistancia) {
+    return (
+      <div className="flex items-center gap-2 text-xs text-suave">
+        <Icono nombre="ubicacion" className="h-3.5 w-3.5 shrink-0 text-tenue" />
+        <dt className="sr-only">Distancia</dt>
+        <dd ref={dato} tabIndex={pedida ? -1 : undefined} className="outline-none">
+          A {alerta.distanciaKm} km de ti, hacia el {alerta.rumbo}
+        </dd>
+      </div>
+    );
+  }
+
+  const buscando = pedida && estado === "buscando";
+  return (
+    <div>
+      <dt className="sr-only">Distancia</dt>
+      <dd>
+        <button
+          type="button"
+          onClick={() => {
+            setPedida(true);
+            // Bloqueada, el navegador no vuelve a preguntar: se explica cómo activarla.
+            if (estado !== "denegada") solicitar();
+          }}
+          className="toque flex w-full items-center gap-2 text-left text-base text-suave"
+        >
+          <Icono nombre="ubicacion" className="h-3.5 w-3.5 shrink-0" />
+          {/* Los dos textos ocupan el mismo sitio: al tocar no se mueve nada. */}
+          <span className="grid *:col-start-1 *:row-start-1">
+            <span className={`underline ${buscando ? "invisible" : ""}`}>
+              Activa tu ubicación para saber a qué distancia quedó
+            </span>
+            <span className={buscando ? undefined : "invisible"}>Buscando tu ubicación…</span>
+          </span>
+        </button>
+        {pedida ? (
+          <p role="status" className="text-base leading-relaxed text-tenue">
+            {estado === "denegada"
+              ? `El permiso de ubicación está bloqueado. ${pasos} Luego vuelve aquí.`
+              : estado === "error"
+                ? "No pudimos saber dónde estás. Activa la ubicación del teléfono y vuelve a tocar."
+                : estado === "no_soportada"
+                  ? "Este navegador no puede dar tu ubicación."
+                  : null}
+          </p>
+        ) : null}
+      </dd>
+    </div>
+  );
+}
+
 export function TarjetaSismo({
   entrada,
   mapa,
@@ -109,20 +205,7 @@ export function TarjetaSismo({
             </dd>
           </div>
 
-          {alerta.distanciaKm !== null ? (
-            <div className="flex items-center gap-2 text-xs text-suave">
-              <Icono nombre="ubicacion" className="h-3.5 w-3.5 shrink-0 text-tenue" />
-              <dt className="sr-only">Distancia</dt>
-              <dd>
-                A {alerta.distanciaKm} km de ti, hacia el {alerta.rumbo}
-              </dd>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2 text-base text-tenue">
-              <Icono nombre="ubicacion" className="h-3.5 w-3.5 shrink-0" />
-              <dd>Activa tu ubicación para saber a qué distancia quedó</dd>
-            </div>
-          )}
+          <Distancia alerta={alerta} />
 
           {sismo.intensidadMaxima ? (
             <div className="flex items-center gap-2 text-xs text-suave">

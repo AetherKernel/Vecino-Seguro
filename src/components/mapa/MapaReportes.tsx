@@ -14,7 +14,7 @@ import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { TarjetaReporte } from "@/components/reportes/TarjetaReporte";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { AlertasDeAndroid } from "@/components/sismos/AlertasDeAndroid";
-import { TarjetaSismo } from "@/components/sismos/ListaSismos";
+import { TarjetaSismo, TituloSismos } from "@/components/sismos/ListaSismos";
 import { useSismosOficiales } from "@/components/sismos/useSismosOficiales";
 import { Boton } from "@/components/ui/Boton";
 import { GrupoChips } from "@/components/ui/GrupoChips";
@@ -1167,7 +1167,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                 <>
                   {/* --- Sismos oficiales (ADR-042) --- */}
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                    <h2 className="etiqueta-seccion">Sismos recientes · IGP</h2>
+                    <TituloSismos />
                     {/* Con la lista vacía ya lo dice ella. */}
                     {sismos.degradado && !sismos.noDisponible && sismos.sismos.length > 0 ? (
                       <span className="text-xs text-ambar">{IGP_SIN_RESPUESTA}</span>

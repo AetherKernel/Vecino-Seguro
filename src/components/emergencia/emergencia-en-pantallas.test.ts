@@ -178,6 +178,10 @@ describe("Inicio en un celular bajo (V2-150)", () => {
       expect(numeros, despues).toBeLessThan(inicio.indexOf(despues));
   });
 
+  it("«Hospitales cerca» va justo debajo de los tres números, sin empujarlos (ADR-179)", () => {
+    expect(leer("../../app/page.tsx")).toMatch(/<LlamarEmergencia \/>\s*<AccesoHospitales \/>\s*<\/section>/);
+  });
+
   it("«Tu zona» va antes que los accesos, los textos y los hospitales (ADR-169)", () => {
     const inicio = leer("../../app/page.tsx");
     const zona = inicio.indexOf("<MiZona />");
