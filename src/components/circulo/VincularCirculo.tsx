@@ -386,7 +386,10 @@ function MostrarCodigo({
 
 /** Quien quiere que lo vean no crea el código: lo pide. Se abre el menú de compartir o se copia; nada sale solo. */
 function PedirCodigo() {
-  const [copia, setCopia] = useState<{ mensaje: string; hecha: boolean } | null>(null);
+  /** Otro objeto en cada toque, para volver a traerlo a la vista. */
+  const [copia, setCopia] = useState<{ texto: string; hecha: boolean } | null>(null);
+  // Con letra grande el resultado sale debajo de la barra y parece que el toque no hizo nada (V2-200).
+  const { aviso: resultado, boton } = useFalloALaVista(copia, false);
   const pedir = async () => {
     const url = `${window.location.origin}/circulo`;
     if (navigator.share) {
@@ -401,28 +404,31 @@ function PedirCodigo() {
     const mensaje = `${TEXTO_PEDIR_CODIGO} ${url}`;
     try {
       await navigator.clipboard.writeText(mensaje);
-      setCopia({ mensaje, hecha: true });
+      setCopia({ texto: mensaje, hecha: true });
     } catch {
-      setCopia({ mensaje, hecha: false });
+      setCopia({ texto: mensaje, hecha: false });
     }
   };
   return (
     <>
-      <Boton onClick={() => void pedir()} className="w-full">
+      <Boton ref={boton} onClick={() => void pedir()} className="w-full">
         <Icono nombre="enlace" className="h-4 w-4" />
         Pedirlo por mensaje
       </Boton>
-      <p role="status" className="text-base leading-relaxed text-suave empty:hidden">
-        {copia?.hecha ? "Mensaje copiado: pégalo en su chat y envíalo." : null}
-      </p>
-      {copia && !copia.hecha ? (
-        <CampoTexto
-          etiqueta="No pudimos copiarlo solos. Mantén apretado el mensaje para copiarlo:"
-          readOnly
-          value={copia.mensaje}
-          onFocus={(e) => e.currentTarget.select()}
-        />
-      ) : null}
+      {/* Está desde antes, vacío, para que lo que entre se anuncie. */}
+      <div ref={resultado} role="status" className="scroll-mt-4 empty:mb-0">
+        {copia?.hecha ? (
+          <p className="text-base leading-relaxed text-suave">Mensaje copiado: pégalo en su chat y envíalo.</p>
+        ) : null}
+        {copia && !copia.hecha ? (
+          <CampoTexto
+            etiqueta="No pudimos copiarlo solos. Mantén apretado el mensaje para copiarlo:"
+            readOnly
+            value={copia.texto}
+            onFocus={(e) => e.currentTarget.select()}
+          />
+        ) : null}
+      </div>
     </>
   );
 }

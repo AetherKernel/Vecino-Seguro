@@ -27,8 +27,15 @@ describe("pedir el código (VS-93)", () => {
     expect(pedir).toContain("const url = `${window.location.origin}/circulo`;");
   });
 
+  it("lo que salga se trae a la vista y se anuncia, copiado o para copiar a mano (V2-200)", () => {
+    expect(pedir).toContain("useFalloALaVista(copia, false)");
+    const region = pedir.slice(pedir.indexOf('<div ref={resultado} role="status"'), pedir.lastIndexOf("</div>"));
+    expect(region).toContain("Mensaje copiado");
+    expect(region).toContain("No pudimos copiarlo solos");
+  });
+
   it("solo se comparte o se copia al tocar: la app no envía nada", () => {
-    expect(pedir).toContain("<Boton onClick={() => void pedir()}");
+    expect(pedir).toContain("<Boton ref={boton} onClick={() => void pedir()}");
     expect(pedir).not.toMatch(/useEffect|fetch\(|wa\.me/);
     expect(pedir).toContain('error.name === "AbortError") return;');
   });
