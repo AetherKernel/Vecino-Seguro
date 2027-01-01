@@ -12,6 +12,7 @@ import {
 } from "react";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { olvidarBorrador, olvidarSiSeBorro } from "@/lib/borrador-reporte";
 import { debeCrearIdentidad } from "@/lib/datos-locales";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
@@ -455,10 +456,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const resultado = await registro.borrarReporte(idReporte, identidad);
       if (!resultado.ok) return rechazo(resultado);
 
+      const borrado = reportes.find((r) => r.id === idReporte);
+      if (borrado) olvidarSiSeBorro(borrado);
       cambiar(identidad, (previos) => previos.filter((r) => r.id !== idReporte));
       return { ok: true, mensaje: "Tu aviso se borró." };
     },
-    [cambiar, identidad, registro],
+    [cambiar, identidad, registro, reportes],
   );
 
   const descargarMisDatos = useCallback<EstadoApp["descargarMisDatos"]>(async () => {
@@ -480,6 +483,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     cambiar(identidad, (previos) => previos.filter((r) => !r.esMio));
     fotos.current = new Map();
+    olvidarBorrador();
     // Tambien se va lo que este telefono recordaba de esa persona.
     limpiarEscalamientos();
     setEscalamientos({});

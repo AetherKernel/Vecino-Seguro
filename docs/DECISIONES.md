@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**132 decisiones registradas · 77 esperan validacion humana**
+**133 decisiones registradas · 78 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -87,6 +87,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-176 | Lo que cruza la entrada con Google se guarda en localStorage, por minutos | Confirmar que un nombre, un teléfono o un enlace de invitación puedan quedar hasta 10 minutos en el teléfono aunque se cierre la pestaña, y que quien cancela en Google conserve la invitación para volver a intentarlo. |
 | ADR-177 | Por qué sismos ya vibró el teléfono se recuerda en localStorage, por una hora | Confirmar que el id de un sismo pueda quedar en el teléfono aunque se cierre la pestaña. Vale una hora. |
 | ADR-179 | «Hospitales cerca» va debajo de los tres números de Inicio, y la advertencia y las fuentes acompañan a la lista | Confirmar que basta con mostrar las fuentes y licencias junto a la lista de hospitales: es una lectura del texto de las licencias, no una opinión legal. |
+| ADR-178 | El aviso a medio llenar sigue en memoria hasta 30 minutos fuera de Reportar | Confirmar los 30 minutos: es el tiempo en que alguien con el teléfono desbloqueado y la app abierta podría ver el texto y la foto de un aviso sin publicar. |
 
 ## Indice
 
@@ -224,6 +225,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-176](#adr-176) | Lo que cruza la entrada con Google se guarda en localStorage, por minutos | IA+Humano | propuesta | alta | Implementacion tecnica, Producto y UX |
 | [ADR-177](#adr-177) | Por qué sismos ya vibró el teléfono se recuerda en localStorage, por una hora | IA+Humano | propuesta | alta | Problema e impacto, Producto y UX, Implementacion tecnica |
 | [ADR-179](#adr-179) | «Hospitales cerca» va debajo de los tres números de Inicio, y la advertencia y las fuentes acompañan a la lista | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
+| [ADR-178](#adr-178) | El aviso a medio llenar sigue en memoria hasta 30 minutos fuera de Reportar | IA | propuesta | alta | Producto y UX, Problema e impacto |
 
 ---
 
@@ -3868,7 +3870,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - La app guarda el identificador solo en memoria: si se cierra o se recarga antes de reintentar, vuelve a salir el mensaje de los 15 minutos.
 - Si la persona cambia la categoría, el texto o la foto antes de reintentar, o se aleja más de 300 m, es un aviso distinto y se le aplican los límites.
 - Si el primer intento sí se guardó, el aviso queda con el punto de ese intento; si nunca llegó, se publica con el punto del reintento.
-- Si la persona borra el aviso desde otra pestaña u otro teléfono y luego toca «Reintentar», se publica de nuevo: evitarlo exige guardar rastro de lo borrado, y se prefirió que borrar no deje ninguno. En la misma pestaña no pasa, porque al salir de Reportar el aviso a medio enviar se olvida.
+- Si la persona borra el aviso desde otra pestaña u otro teléfono y luego toca «Reintentar», se publica de nuevo: evitarlo exige guardar rastro de lo borrado, y se prefirió que borrar no deje ninguno. En la misma pestaña no pasa, porque al borrar ese aviso se olvida también lo que quedó a medio enviar.
 - Si un envío queda sin respuesta, Reportar dice que quizá salió y hasta qué hora repetirlo no publica otro; los límites y los fallos con respuesta del servidor no lo dicen.
 - La foto se limpia y se reduce una sola vez, al elegirla, y su identificador sale de sus bytes: el reintento manda el mismo. Volver a elegirla puede dar otro.
 - La respuesta del reintento no dice a qué otros avisos confirmó; la app lo ve al volver a leer la lista.
@@ -3952,7 +3954,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Alternativas descartadas.**
 
-- *Guardar el borrador al salir de Reportar* — El texto y la foto quedarían en el teléfono después de irse, que hoy no pasa.
+- *Guardar el borrador al salir de Reportar* — El texto y la foto quedarían en el teléfono después de irse. ADR-178 lo revisa: siguen un rato, solo en memoria.
 - *Una ruta o un parámetro por paso* — Cambiaría las direcciones de la app para un solo salto.
 
 **Decision.** Al entrar al paso 2 se deja una entrada de historial sobre la misma dirección; «Atrás» la consume y vuelve al paso 1 con el texto y la foto. Volver con un botón retira la entrada.
@@ -4544,3 +4546,39 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/app/page.tsx`, `src/components/inicio/AccesoHospitales.tsx`, `src/components/emergencia/HospitalesCercanos.tsx`, `src/components/emergencia/hospitales-cercanos.test.ts`, `src/components/emergencia/emergencia-en-pantallas.test.ts`
 
 > **Necesita decision humana:** Confirmar que basta con mostrar las fuentes y licencias junto a la lista de hospitales: es una lectura del texto de las licencias, no una opinión legal.
+
+---
+
+## ADR-178
+
+### El aviso a medio llenar sigue en memoria hasta 30 minutos fuera de Reportar
+
+`2027-01-01` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Tras un envío sin conexión la app decía «Lo que escribiste sigue guardado», pero al cambiar de pestaña o salir con «Atrás» el formulario volvía vacío (V2-195). Era así a propósito: ADR-160 descartó guardar lo escrito para que el texto y la foto no quedaran en el teléfono. Quien espera señal mira otras pantallas, y perdía el aviso.
+
+**Alternativas descartadas.**
+
+- *Corregir solo la frase: «sigue aquí mientras no salgas de esta pantalla»* — Es cierta, pero el aviso se sigue perdiendo justo cuando no hay conexión.
+- *Guardarlo en el teléfono (IndexedDB o localStorage)* — Sobreviviría a recargar, pero dejaría en el teléfono una foto y un texto sobre un hecho de seguridad, que es lo que ADR-160 evita.
+- *Conservarlo en memoria hasta que se cierre la app, sin límite* — Una app puede quedar abierta días, y el teléfono puede pasar a otras manos.
+- *Un límite de 15 minutos o de varias horas* — Con 15 no alcanza para llegar a un lugar con señal. Con horas, el aviso ya no cuenta lo que pasa ahora.
+- *La pregunta del navegador al recargar o cerrar con algo escrito* — En Chrome sale también al tocar el 105, el 116 o el 106, y detiene la llamada hasta contestarla.
+
+**Decision.** Lo escrito, la foto y la categoría siguen en memoria, por cuenta, hasta 30 minutos después de salir de Reportar; dentro de Reportar no vencen. Al volver, el aviso abre en el paso 2, dice «Dejaste este aviso sin publicar» y ofrece «Empezar de nuevo», que pregunta antes de borrar. Se olvida al publicar, al empezar de nuevo, al cambiar de cuenta, al cerrar sesión, al borrar la cuenta y al recargar o cerrar la app. Nunca se escribe en el teléfono. La ubicación no se conserva: se lee la de ese momento y su nombre sale encima de «Publicar aviso». Si se sale con el envío en camino, al volver se ve cómo terminó. De ADR-160 sigue vigente cómo funciona «Atrás»; cambia solo que salir de Reportar ya no borra lo escrito.
+
+**Consecuencias.**
+
+- Durante 30 minutos, quien tenga el teléfono desbloqueado con la app abierta puede ver ese texto y esa foto.
+- Un aviso escrito en un sitio y publicado en otro sale con el lugar donde se publica: la app lo dice, no lo impide. Si el punto en pantalla venció y la persona se alejó más de 300 m, tampoco se cambia en silencio: lo muestra y pide tocar «Publicar aviso» otra vez.
+- El distrito corregido a mano se pierde al salir, porque es parte del lugar.
+- Recargar la app borra el aviso sin preguntar; la pantalla del fallo lo advierte.
+- Un envío que quedó sin respuesta sigue diciendo, al volver, hasta qué hora repetirlo no publica otro (ADR-157).
+
+**Costo de revertir.** Bajo: olvidar lo escrito al salir de Reportar, como antes.
+
+**Sirve a.** Producto y UX, Problema e impacto
+
+**Evidencia en el codigo.** `src/lib/borrador-reporte.ts`, `src/lib/borrador-reporte.test.ts`, `src/components/proveedores/useEstadoDeSesion.ts`, `src/components/reportar/FlujoReporte.tsx`, `src/lib/punto-para-reportar.ts`
+
+> **Necesita decision humana:** Confirmar los 30 minutos: es el tiempo en que alguien con el teléfono desbloqueado y la app abierta podría ver el texto y la foto de un aviso sin publicar.

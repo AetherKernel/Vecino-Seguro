@@ -18,6 +18,7 @@ import { CabeceraResultado } from "@/components/reportar/CabeceraResultado";
 import { CodigoCopiable } from "@/components/reportes/CodigoCopiable";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
+import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { CampoArea, CampoLista } from "@/components/ui/Campo";
 import { GrupoChips } from "@/components/ui/GrupoChips";
@@ -25,11 +26,14 @@ import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato, EtiquetaSimulado, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { useSinToqueRepetido } from "@/components/ui/useSinToqueRepetido";
 import {
+  anotarEnvio,
   anotarFoto,
   borradorEnElServidor,
+  DURA_FUERA_MS,
   escribirBorrador,
   leerBorrador,
   olvidarBorrador,
+  olvidarEnvio,
   suscribirBorrador,
   type BorradorReporte,
 } from "@/lib/borrador-reporte";
@@ -44,7 +48,6 @@ import {
 } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import {
-  dudaTrasEnviar,
   irAlPaso,
   TEXTO_ETAPA,
   textoEnvioEnDuda,
@@ -132,8 +135,8 @@ export function FlujoReporte() {
       ? preseleccion
       : null;
 
-  // Lo escrito y la foto viven fuera de esta pantalla (`borrador-reporte.ts`): si la sesión se cae un
-  // momento al volver de la cámara, la puerta de acceso la quita y al volver la sesión sigue todo aquí.
+  // Lo escrito y la foto viven fuera de esta pantalla (`borrador-reporte.ts`): al cambiar de pestaña, o si la
+  // sesión se cae un momento al volver de la cámara, al volver sigue todo aquí (ADR-178).
   const { data: sesion } = useSession();
   const cuenta = sesion?.user?.id ?? null;
   const borrador = useSyncExternalStore(
@@ -141,14 +144,18 @@ export function FlujoReporte() {
     () => leerBorrador(cuenta),
     borradorEnElServidor,
   );
-  const { descripcion, archivo } = borrador;
+  const { descripcion, archivo, enDudaHasta, retomado } = borrador;
   const categoria = borrador.categoria ?? categoriaPrevia;
+  /** Lo que había al abrir: el cuadro de texto y la foto quedan más abajo, y así se reconoce cuál es. No cambia al escribir. */
+  const [loDejado] = useState(() =>
+    [archivo && "Con foto", descripcion.trim() && `«${descripcion.trim()}»`].filter(Boolean).join(" · "),
+  );
   const anotar = (parte: Partial<BorradorReporte>) =>
     escribirBorrador(cuenta, { categoria, ...parte });
   const setDescripcion = (texto: string) => anotar({ descripcion: texto });
 
   const [{ paso: pasoElegido, lado, cambios }, setPaso] = useReducer(irAlPaso, {
-    paso: categoria ? "detalle" : "categoria",
+    paso: borrador.envio ? "enviando" : categoria ? "detalle" : "categoria",
     lado: 0,
     cambios: 0,
   });
@@ -185,10 +192,8 @@ export function FlujoReporte() {
   const [reintentando, setReintentando] = useState(false);
   /** Se tocó «Publicar» con un punto vencido: hay que decir por qué no salió. */
   const [puntoVencido, setPuntoVencido] = useState(false);
-  const [etapa, setEtapa] = useState<EtapaFlujo>("validando");
+  const [etapa, setEtapa] = useState<EtapaFlujo>(borrador.envio ? "guardando" : "validando");
   const [resultado, setResultado] = useState<ResultadoFlujo | null>(null);
-  /** Un envío quedó sin respuesta: hasta esta hora, mandarlo otra vez no publica otro. */
-  const [enDudaHasta, setEnDudaHasta] = useState<number | null>(null);
   useRedibujarA(enDudaHasta);
   const motivoVencido = enDudaHasta === null ? MOTIVO_PUNTO_VENCIDO : MOTIVO_SIN_REINTENTAR;
 
@@ -210,6 +215,7 @@ export function FlujoReporte() {
     pregunta.current?.querySelector("button")?.focus({ preventScroll: true });
   };
 
+  const montada = useRef(true);
   const inputArchivo = useRef<HTMLInputElement>(null);
   /** Cuándo se leyó el punto que está en pantalla. */
   const leidoEn = useRef<number | null>(null);
@@ -348,18 +354,35 @@ export function FlujoReporte() {
     setReintentando(false);
     setPuntoVencido(false);
     setYaPregunto(false);
-    setEnDudaHasta(null);
     ponerPunto(null);
     setZonaManual(null);
     setEstadoGps("inactivo");
     setResultado(null);
   };
 
+  const mostrarResultado = useCallback(async (envio: Promise<ResultadoFlujo>) => {
+    const res = await envio;
+    if (!montada.current) return;
+    setResultado(res);
+    setPaso("resultado");
+    olvidarEnvio(envio);
+  }, []);
+
+  // Se salió con el envío en camino: al volver se espera su respuesta, o se muestra si ya llegó.
+  const envioAlAbrir = useRef(borrador.envio);
+  useEffect(() => {
+    montada.current = true;
+    if (envioAlAbrir.current) void mostrarResultado(envioAlAbrir.current);
+    return () => {
+      montada.current = false;
+    };
+  }, [mostrarResultado]);
+
   const enviar = async () => {
     if (!categoria || !coordenada) return;
     let desde = coordenada;
     if (!esReciente(leidoEn.current, Date.now())) {
-      const relevo = relevoAlDia(compartida, precisionM, Date.now());
+      const relevo = relevoAlDia(compartida, { coordenada, precisionM }, Date.now());
       if (!relevo) {
         vibrar(180);
         setPuntoVencido(true);
@@ -376,10 +399,11 @@ export function FlujoReporte() {
     setPaso("enviando");
     setEtapa("validando");
 
+    // Aunque no se haya escrito nada, hay un aviso del que cuelga el envío.
+    anotar({});
     // Se lee ahora y no del dibujo: la opción que se acaba de tocar también va.
     const enviado = leerBorrador(cuenta);
-    const enviadoEn = Date.now();
-    const res = await enviarReporte(
+    const envio = enviarReporte(
       {
         categoria,
         descripcion: enviado.descripcion,
@@ -389,17 +413,14 @@ export function FlujoReporte() {
       },
       setEtapa,
     );
+    // Lo escrito se olvida al publicarse aunque esta pantalla ya no esté: no puede ofrecerse otra vez.
+    anotarEnvio(cuenta, envio, Date.now());
+    const res = await envio;
 
     // Confirmacion fisica: en la calle la persona puede haber bajado el telefono o estar
     // mirando la situacion en vez de la pantalla. Dos pulsos si salio, uno largo si no.
     vibrar(res.ok ? [40, 60, 40] : 180);
-
-    // Ya está publicado: si esta pantalla se quitó mientras se enviaba, no puede ofrecerse otra vez.
-    // Si mientras tanto la persona empezó otro aviso, ese no se toca.
-    if (res.ok && leerBorrador(cuenta) === enviado) olvidarBorrador();
-    setEnDudaHasta(dudaTrasEnviar(enDudaHasta, res, enviadoEn));
-    setResultado(res);
-    setPaso("resultado");
+    await mostrarResultado(envio);
   };
 
   /** Sin nada dicho, primero se pregunta; la segunda vez sale así, para no trabar a quien está en peligro (ADR-172). */
@@ -480,6 +501,13 @@ export function FlujoReporte() {
     const esperaPunto = coordenada !== null && esperaMejorPunto(buscando, precisionM);
     const listoParaEnviar = coordenada !== null && !reintentando && !esperaPunto;
     const tocarPublica = preguntando && listoParaEnviar;
+    // Lo escrito puede venir de otro sitio: el lugar se lee justo encima de «Publicar», sin ir a buscarlo.
+    const cuando = buscando ? "hace un momento" : estadoGps === "error" ? "el último que tenemos" : "donde estás ahora";
+    const lugar = !(retomado || puntoVencido)
+      ? null
+      : coordenada
+        ? `Lugar del aviso: ${zonaManual ?? describirZona(coordenada).etiqueta}, ${cuando}.`
+        : "Lugar del aviso: donde estés ahora.";
     const queViste = `${categoria === "sismo_sentido" ? "¿Qué tan fuerte lo sentiste?" : "¿Qué viste?"} Toca una${
       tocarPublica ? " y se publica" : ""
     }`;
@@ -494,10 +522,27 @@ export function FlujoReporte() {
         className={`space-y-4 px-4 outline-none ${entrada}`}
       >
         {/* Lo primero del paso: junto a la ubicación quedaba bajo el borde de la pantalla (V2-142). */}
-        {puntoVencido && enDudaHasta !== null ? (
+        {(puntoVencido || retomado) && enDudaHasta !== null ? (
           <p role="alert" className="text-base leading-relaxed text-ambar">
             {textoEnvioEnDuda(enDudaHasta, "Publicar aviso", Date.now())}
           </p>
+        ) : null}
+        {retomado ? (
+          <Tarjeta como="div" relleno="chico" className="flex flex-wrap items-center justify-between gap-x-3">
+            <div className="min-w-[min(100%,9rem)] flex-1">
+              <p className="text-base leading-snug text-texto">
+                {enDudaHasta === null ? "Dejaste este aviso sin publicar." : "Este es el aviso que dejaste."}
+              </p>
+              {loDejado ? <p className="line-clamp-1 text-sm text-suave">{loDejado}</p> : null}
+            </div>
+            <BotonConfirmar
+              etiqueta="Empezar de nuevo"
+              pregunta="¿Borrar este aviso y empezar otro? No se puede recuperar."
+              etiquetaConfirmar="Sí, borrar"
+              onConfirmar={reiniciar}
+              className="toque text-sm font-medium text-suave underline"
+            />
+          </Tarjeta>
         ) : null}
         <Boton onClick={() => setPaso("categoria")} variante="texto">
           <Icono nombre="flecha" className="h-3.5 w-3.5 rotate-180" />
@@ -803,6 +848,11 @@ export function FlujoReporte() {
               {motivoVencido}
             </p>
           ) : null}
+          {lugar ? (
+            <p id="lugar-del-aviso" className="mb-2 text-sm leading-snug text-texto">
+              {lugar}
+            </p>
+          ) : null}
           <div role="status">
             {tocarPublica ? (
               <>
@@ -818,6 +868,7 @@ export function FlujoReporte() {
             onClick={publicar}
             inmediato
             tamano="grande"
+            aria-describedby={lugar ? "lugar-del-aviso" : undefined}
             className="w-full"
           >
             <Icono nombre="reportar" className="h-5 w-5" />
@@ -967,10 +1018,11 @@ export function FlujoReporte() {
           {archivo !== null || descripcion.trim() !== "" ? (
             <p className="text-center text-base leading-relaxed text-tenue">
               {archivo !== null && descripcion.trim() !== ""
-                ? "Tu foto y lo que escribiste siguen guardados."
+                ? "Tu foto y lo que escribiste siguen aquí"
                 : archivo !== null
-                  ? "Tu foto sigue guardada."
-                  : "Lo que escribiste sigue guardado."}
+                  ? "Tu foto sigue aquí"
+                  : "Lo que escribiste sigue aquí"}
+              {` aunque cambies de pantalla, hasta por ${DURA_FUERA_MS / 60_000} minutos. Recargar o cerrar la app borra el aviso.`}
             </p>
           ) : null}
 

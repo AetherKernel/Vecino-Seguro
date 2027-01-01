@@ -113,18 +113,22 @@ describe("con qué punto se queda Reportar", () => {
   });
 
   it("con el de la pantalla vencido usa el compartido, si está al día y su margen no es peor", () => {
-    expect(relevoAlDia(leido(5_000), 20, AHORA)).toEqual({
+    const visto = (precisionM: number | null, coordenada = AQUI) => ({ coordenada, precisionM });
+    expect(relevoAlDia(leido(5_000), visto(20), AHORA)).toEqual({
       coordenada: AQUI,
       precisionM: 12,
       leidoEn: AHORA - 5_000,
     });
     const con = (precisionM: number | null) => ({ ...leido(5_000), precisionM });
-    expect(relevoAlDia(con(30), 10, AHORA)).not.toBeNull();
-    expect(relevoAlDia(con(90), 10, AHORA)).toBeNull();
-    expect(relevoAlDia(con(90), 400, AHORA)).not.toBeNull();
-    expect(relevoAlDia(con(null), 10, AHORA)).toBeNull();
-    expect(relevoAlDia(leido(PUNTO_RECIENTE_MS + 1), 20, AHORA)).toBeNull();
-    expect(relevoAlDia(leido(5_000, 0), 20, AHORA)).toBeNull();
+    expect(relevoAlDia(con(30), visto(10), AHORA)).not.toBeNull();
+    expect(relevoAlDia(con(90), visto(10), AHORA)).toBeNull();
+    expect(relevoAlDia(con(90), visto(400), AHORA)).not.toBeNull();
+    expect(relevoAlDia(con(null), visto(10), AHORA)).toBeNull();
+    expect(relevoAlDia(leido(PUNTO_RECIENTE_MS + 1), visto(20), AHORA)).toBeNull();
+    expect(relevoAlDia(leido(5_000, 0), visto(20), AHORA)).toBeNull();
+    // Si se alejó del punto que vio, no se cambia en silencio: unos 220 m sí, unos 440 m no.
+    expect(relevoAlDia(leido(5_000), visto(20, { lat: AQUI.lat + 0.002, lng: AQUI.lng }), AHORA)).not.toBeNull();
+    expect(relevoAlDia(leido(5_000), visto(20, { lat: AQUI.lat + 0.004, lng: AQUI.lng }), AHORA)).toBeNull();
   });
 });
 
@@ -186,7 +190,7 @@ describe("las pantallas no usan un punto viejo sin decirlo", () => {
 
   it("al publicar vuelve a mirar la edad: vencido y sin relevo, no sale, lo explica y lee otro", () => {
     expect(flujo).toMatch(
-      /const enviar = async \(\) => \{\s*if \(!categoria \|\| !coordenada\) return;\s*let desde = coordenada;\s*if \(!esReciente\(leidoEn\.current, Date\.now\(\)\)\) \{\s*const relevo = relevoAlDia\(compartida, precisionM, Date\.now\(\)\);\s*if \(!relevo\) \{\s*vibrar\(180\);\s*setPuntoVencido\(true\);\s*setPaso\("detalle"\);\s*soltarPuntoVencido\(\);\s*return;/,
+      /const enviar = async \(\) => \{\s*if \(!categoria \|\| !coordenada\) return;\s*let desde = coordenada;\s*if \(!esReciente\(leidoEn\.current, Date\.now\(\)\)\) \{\s*const relevo = relevoAlDia\(compartida, \{ coordenada, precisionM \}, Date\.now\(\)\);\s*if \(!relevo\) \{\s*vibrar\(180\);\s*setPuntoVencido\(true\);\s*setPaso\("detalle"\);\s*soltarPuntoVencido\(\);\s*return;/,
     );
     expect(flujo).toMatch(/ponerPunto\(relevo\);\s*desde = relevo\.coordenada;/);
     expect(flujo).toContain("coordenada: desde,");
@@ -204,6 +208,16 @@ describe("las pantallas no usan un punto viejo sin decirlo", () => {
     expect(flujo).toMatch(/\{puntoVencido && estadoGps !== "error" \? \(\s*<p role="alert"/);
     // «Reintentar» pasa por `enviar`; «Volver a mi aviso» suelta el punto vencido al volver.
     expect(flujo).toMatch(/if \(esFalloTecnico\) void enviar\(\);\s*else if \(!esReciente\([^)]*\(\)\)\) soltarPuntoVencido\(\);/);
+  });
+
+  it("un aviso retomado dice qué es y su lugar va pegado a «Publicar», que lo lee también (ADR-178)", () => {
+    expect(flujo).toMatch(/const lugar = !\(retomado \|\| puntoVencido\)\s*\? null/);
+    expect(flujo.indexOf('id="lugar-del-aviso"')).toBeGreaterThan(flujo.indexOf('<div className="sticky bottom-'));
+    expect(flujo.indexOf('id="lugar-del-aviso"')).toBeLessThan(flujo.indexOf("onClick={publicar}"));
+    expect(flujo).toContain('aria-describedby={lugar ? "lugar-del-aviso" : undefined}');
+    expect(flujo).toMatch(/\{retomado \? \([\s\S]{0,900}etiqueta="Empezar de nuevo"[\s\S]{0,250}onConfirmar=\{reiniciar\}/);
+    // La pregunta del navegador al recargar se pondría delante de la llamada al 105.
+    expect(flujo).not.toContain('"beforeunload"');
   });
 
   it("con un punto en pantalla siempre se ve su margen, también mientras busca otro (V2-073)", () => {

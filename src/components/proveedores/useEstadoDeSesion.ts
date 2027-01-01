@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { getSession, useSession } from "next-auth/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { olvidarBorrador, olvidarBorradorDeOtra } from "@/lib/borrador-reporte";
+import { dejarBorrador, olvidarBorrador, olvidarBorradorDeOtra, retomarBorrador } from "@/lib/borrador-reporte";
 import { cerrarSesion, cierrePendiente, olvidarCierrePendiente } from "@/lib/cerrar-sesion";
 import { hayCirculoConCuenta } from "@/lib/datos-locales";
 import { preguntarSesion, recuperarSesion, type EstadoDeSesion } from "@/lib/sesion-perdida";
@@ -23,10 +23,11 @@ export function useEstadoDeSesion(conLogin: boolean): {
   const hubo = useRef(false);
   const [estado, setEstado] = useState<EstadoDeSesion>("normal");
 
-  // El aviso a medio llenar dura lo que se esté en Reportar, también mientras la puerta de acceso lo tapa.
+  // Fuera de Reportar, el aviso a medio llenar dura un rato; ahí no vence, tampoco mientras la puerta de acceso lo tapa.
   const enReportar = usePathname() === "/reportar";
   useEffect(() => {
-    if (!enReportar) olvidarBorrador();
+    if (enReportar) retomarBorrador();
+    else dejarBorrador();
   }, [enReportar]);
   useEffect(() => {
     if (idCuenta !== null) olvidarBorradorDeOtra(idCuenta);
