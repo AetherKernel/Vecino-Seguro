@@ -1082,19 +1082,21 @@ export function VincularCirculo({
       ) : null}
 
       {pendiente ? (
-        <Consentimiento
-          invitacion={pendiente}
-          onCerrar={() => {
-            quitarEnlace();
-            focoPendiente.current = "vean";
-            setPendiente(null);
-          }}
-          onAceptada={() => {
-            quitarEnlace();
-            setPendiente(null);
-            setAceptado({ vinculoId: pendiente.id });
-          }}
-        />
+        <div className="paso-entra">
+          <Consentimiento
+            invitacion={pendiente}
+            onCerrar={() => {
+              quitarEnlace();
+              focoPendiente.current = "vean";
+              setPendiente(null);
+            }}
+            onAceptada={() => {
+              quitarEnlace();
+              setPendiente(null);
+              setAceptado({ vinculoId: pendiente.id });
+            }}
+          />
+        </div>
       ) : null}
 
       {vista === "cerrado" && !pendiente && !para ? (
