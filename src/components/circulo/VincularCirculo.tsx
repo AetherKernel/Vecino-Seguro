@@ -545,13 +545,18 @@ function LeerCodigo({
   return (
     <Tarjeta como="div" className="space-y-3">
       <p tabIndex={-1} data-titulo-panel className="scroll-mt-4 text-base font-medium text-texto outline-none">
-        Pídele un código a la persona que quieres que te vea
+        {escaneando ? "Escanea su código" : "Pídele un código a la persona que quieres que te vea"}
       </p>
-      <p className="text-base leading-relaxed text-suave">
-        Lo crea esa persona en su teléfono. Cuando lo aceptes, verá tu ubicación por el tiempo que elijas.
-      </p>
-      {escaneando ? null : <PedirCodigo />}
-      <p className="border-t border-borde pt-3 text-base font-medium text-texto">¿Ya te mandó su código?</p>
+      {/* Con la cámara abierta sobra todo esto: empujaba «Cancelar» bajo la barra (V2-199). */}
+      {escaneando ? null : (
+        <>
+          <p className="text-base leading-relaxed text-suave">
+            Lo crea esa persona en su teléfono. Cuando lo aceptes, verá tu ubicación por el tiempo que elijas.
+          </p>
+          <PedirCodigo />
+          <p className="border-t border-borde pt-3 text-base font-medium text-texto">¿Ya te mandó su código?</p>
+        </>
+      )}
 
       {/* Siempre montado: el arreglo de la camara depende de que el ref exista ANTES
           de escanear. Oculto no ocupa sitio ni pide nada. */}

@@ -16,6 +16,11 @@ describe("pedir el código (VS-93)", () => {
     expect([...lugares].sort((a, b) => a - b)).toEqual(lugares);
   });
 
+  it("con la cámara abierta queda un título corto y lo demás se quita, para que «Cancelar» se vea (V2-199)", () => {
+    expect(leer).toContain('{escaneando ? "Escanea su código" : "Pídele un código a la persona que quieres que te vea"}');
+    expect(leer).toMatch(/\{escaneando \? null : \(\s*<>[\s\S]*?<PedirCodigo \/>[\s\S]*?¿Ya te mandó su código\?<\/p>\s*<\/>\s*\)\}/);
+  });
+
   it("el mensaje dice dónde tocar y lleva la dirección del Círculo de esta app", () => {
     expect(TEXTO_PEDIR_CODIGO).toContain("«Quiero ver a alguien»");
     expect(f).toContain("Quiero ver a alguien\n");
