@@ -5724,6 +5724,50 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "Confirmar que el id de un sismo pueda quedar en el teléfono aunque se cierre la pestaña. Vale una hora."
+    },
+    {
+      "id": "ADR-179",
+      "titulo": "«Hospitales cerca» va debajo de los tres números de Inicio, y la advertencia y las fuentes acompañan a la lista",
+      "fecha": "2027-01-01",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "A 360×640 el botón «Mostrar los más cercanos» quedaba a 1198 px, tres deslizamientos, y la tarjeta medía 486 px sin haber mostrado todavía ningún hospital: la mitad era la advertencia, las fuentes y las licencias de unos datos que no estaban a la vista.",
+      "opciones": [
+        {
+          "nombre": "Un tercer acceso al lado de «Ver el mapa» y «Mi familia»",
+          "descartada_porque": "A 360×640 esa fila queda fuera de la primera pantalla, y tres columnas no dejan sitio a los textos con letra grande."
+        },
+        {
+          "nombre": "Subir la tarjeta entera de hospitales",
+          "descartada_porque": "Empuja «Tu zona», que es lo que responde qué pasó cerca (ADR-169)."
+        },
+        {
+          "nombre": "Plegar la advertencia y las fuentes también con la lista a la vista",
+          "descartada_porque": "ODbL 1.0 y ODC-By piden un aviso que llegue a quien ve los datos, y la advertencia importa justo al elegir a dónde ir."
+        }
+      ],
+      "decision": "Debajo del 105, 116 y 106 va «Hospitales cerca», a todo el ancho y con el aspecto de un botón secundario, para que los números rojos sigan siendo lo primero. Es un enlace a la tarjeta de hospitales de la misma pantalla: lleva ahí, pone el foco en su título y pide la ubicación si hace falta; si está bloqueada, la tarjeta explica cómo activarla. En esa tarjeta, la advertencia de urgencias, las fuentes y sus licencias salen completas siempre que haya un hospital a la vista, y no salen antes de pedir la lista. Vale igual en la pantalla que sigue a publicar un aviso. Cambia la parte de ADR-169 que las dejaba siempre visibles.",
+      "consecuencias": [
+        "El acceso se ve sin deslizar a 360×640, 390×844 y 1366×768, y no mueve «Reportar un aviso» ni los tres números. «Tu zona» baja 52 px en el celular.",
+        "Inicio mide menos: de 2859 a 2593 px a 360×640, de 2791 a 2525 a 390×844 y de 1814 a 1590 a 1366×768.",
+        "Con letra al 200 % los tres números ya quedaban fuera de la primera pantalla a 360×640, y el acceso queda justo después.",
+        "Antes de pedir la lista, la app no dice de dónde salen esos datos en esa tarjeta."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: es un enlace y una condición en dos componentes; no cambia la API ni los datos.",
+      "criterios_rubrica": [
+        "ux",
+        "tecnica"
+      ],
+      "evidencia": [
+        "src/app/page.tsx",
+        "src/components/inicio/AccesoHospitales.tsx",
+        "src/components/emergencia/HospitalesCercanos.tsx",
+        "src/components/emergencia/hospitales-cercanos.test.ts",
+        "src/components/emergencia/emergencia-en-pantallas.test.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Confirmar que basta con mostrar las fuentes y licencias junto a la lista de hospitales: es una lectura del texto de las licencias, no una opinión legal."
     }
   ]
 }

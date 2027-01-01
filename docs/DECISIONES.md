@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**131 decisiones registradas · 76 esperan validacion humana**
+**132 decisiones registradas · 77 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -86,6 +86,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-175 | Con una ubicación muy imprecisa, los hospitales salen del distrito elegido | José aprobó el 31/12 los 5 km y el distrito para los hospitales. Confirmar la extensión: con más de 5 km «Tu zona» tampoco propone ni guarda un distrito, después de esperar hasta 10 segundos. |
 | ADR-176 | Lo que cruza la entrada con Google se guarda en localStorage, por minutos | Confirmar que un nombre, un teléfono o un enlace de invitación puedan quedar hasta 10 minutos en el teléfono aunque se cierre la pestaña, y que quien cancela en Google conserve la invitación para volver a intentarlo. |
 | ADR-177 | Por qué sismos ya vibró el teléfono se recuerda en localStorage, por una hora | Confirmar que el id de un sismo pueda quedar en el teléfono aunque se cierre la pestaña. Vale una hora. |
+| ADR-179 | «Hospitales cerca» va debajo de los tres números de Inicio, y la advertencia y las fuentes acompañan a la lista | Confirmar que basta con mostrar las fuentes y licencias junto a la lista de hospitales: es una lectura del texto de las licencias, no una opinión legal. |
 
 ## Indice
 
@@ -222,6 +223,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-175](#adr-175) | Con una ubicación muy imprecisa, los hospitales salen del distrito elegido | IA+Humano | aceptada | alta | Problema e impacto, Producto y UX |
 | [ADR-176](#adr-176) | Lo que cruza la entrada con Google se guarda en localStorage, por minutos | IA+Humano | propuesta | alta | Implementacion tecnica, Producto y UX |
 | [ADR-177](#adr-177) | Por qué sismos ya vibró el teléfono se recuerda en localStorage, por una hora | IA+Humano | propuesta | alta | Problema e impacto, Producto y UX, Implementacion tecnica |
+| [ADR-179](#adr-179) | «Hospitales cerca» va debajo de los tres números de Inicio, y la advertencia y las fuentes acompañan a la lista | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
 
 ---
 
@@ -4509,3 +4511,36 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/sismos-alarmados.ts`, `src/lib/sismos-alarmados.test.ts`, `src/components/sismos/AlarmaSismo.tsx`, `src/components/sismos/alarma-sismo.test.ts`
 
 > **Necesita decision humana:** Confirmar que el id de un sismo pueda quedar en el teléfono aunque se cierre la pestaña. Vale una hora.
+
+---
+
+## ADR-179
+
+### «Hospitales cerca» va debajo de los tres números de Inicio, y la advertencia y las fuentes acompañan a la lista
+
+`2027-01-01` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** A 360×640 el botón «Mostrar los más cercanos» quedaba a 1198 px, tres deslizamientos, y la tarjeta medía 486 px sin haber mostrado todavía ningún hospital: la mitad era la advertencia, las fuentes y las licencias de unos datos que no estaban a la vista.
+
+**Alternativas descartadas.**
+
+- *Un tercer acceso al lado de «Ver el mapa» y «Mi familia»* — A 360×640 esa fila queda fuera de la primera pantalla, y tres columnas no dejan sitio a los textos con letra grande.
+- *Subir la tarjeta entera de hospitales* — Empuja «Tu zona», que es lo que responde qué pasó cerca (ADR-169).
+- *Plegar la advertencia y las fuentes también con la lista a la vista* — ODbL 1.0 y ODC-By piden un aviso que llegue a quien ve los datos, y la advertencia importa justo al elegir a dónde ir.
+
+**Decision.** Debajo del 105, 116 y 106 va «Hospitales cerca», a todo el ancho y con el aspecto de un botón secundario, para que los números rojos sigan siendo lo primero. Es un enlace a la tarjeta de hospitales de la misma pantalla: lleva ahí, pone el foco en su título y pide la ubicación si hace falta; si está bloqueada, la tarjeta explica cómo activarla. En esa tarjeta, la advertencia de urgencias, las fuentes y sus licencias salen completas siempre que haya un hospital a la vista, y no salen antes de pedir la lista. Vale igual en la pantalla que sigue a publicar un aviso. Cambia la parte de ADR-169 que las dejaba siempre visibles.
+
+**Consecuencias.**
+
+- El acceso se ve sin deslizar a 360×640, 390×844 y 1366×768, y no mueve «Reportar un aviso» ni los tres números. «Tu zona» baja 52 px en el celular.
+- Inicio mide menos: de 2859 a 2593 px a 360×640, de 2791 a 2525 a 390×844 y de 1814 a 1590 a 1366×768.
+- Con letra al 200 % los tres números ya quedaban fuera de la primera pantalla a 360×640, y el acceso queda justo después.
+- Antes de pedir la lista, la app no dice de dónde salen esos datos en esa tarjeta.
+
+**Costo de revertir.** Bajo: es un enlace y una condición en dos componentes; no cambia la API ni los datos.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/app/page.tsx`, `src/components/inicio/AccesoHospitales.tsx`, `src/components/emergencia/HospitalesCercanos.tsx`, `src/components/emergencia/hospitales-cercanos.test.ts`, `src/components/emergencia/emergencia-en-pantallas.test.ts`
+
+> **Necesita decision humana:** Confirmar que basta con mostrar las fuentes y licencias junto a la lista de hospitales: es una lectura del texto de las licencias, no una opinión legal.
