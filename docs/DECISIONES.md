@@ -84,7 +84,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-173 | El plazo del Círculo se mide con la hora del servidor y al terminar se borra el punto | Confirmar que, sin conexión desde que se abre la app, sea mejor no mostrar la última ubicación conocida de un familiar. |
 | ADR-174 | Los créditos del mapa abren completos y se pliegan en un botón «i» | Leer la versión final de la guía de atribución de OpenStreetMap y confirmar que permite plegarlos así; lo leído es un borrador de 2021. |
 | ADR-175 | Con una ubicación muy imprecisa, los hospitales salen del distrito elegido | José aprobó el 31/12 los 5 km y el distrito para los hospitales. Confirmar la extensión: con más de 5 km «Tu zona» tampoco propone ni guarda un distrito, después de esperar hasta 10 segundos. |
-| ADR-176 | Lo que cruza la entrada con Google se guarda en localStorage, por minutos | Confirmar que un nombre, un teléfono o un enlace de invitación puedan quedar hasta 10 minutos en el teléfono aunque se cierre la pestaña, y que quien cancela en Google conserve la invitación para volver a intentarlo. |
+| ADR-176 | Lo que cruza la entrada con Google se guarda en localStorage, por minutos | Confirmar que un nombre, un teléfono o un enlace de invitación puedan quedar hasta 10 minutos en el teléfono aunque se cierre la pestaña, y que quien cancela en Google conserve la invitación para volver a intentarlo. Confirmar también la marca de hasta una hora de que una invitación venció. |
 | ADR-177 | Por qué sismos ya vibró el teléfono se recuerda en localStorage, por una hora | Confirmar que el id de un sismo pueda quedar en el teléfono aunque se cierre la pestaña. Vale una hora. |
 
 ## Indice
@@ -4458,7 +4458,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Añadir a localStorage una marca por pestaña* — La marca tendría que vivir en sessionStorage, que es lo que falla, y la sesión es la misma en todas las pestañas: no separa a nadie.
 - *Llevarlo en la dirección de vuelta* — El nombre, el teléfono y la clave de una invitación quedarían en direcciones y en registros del servidor.
 
-**Decision.** El código que quedó a medias, el aviso del que se salió y la invitación abierta sin sesión van a localStorage con su hora. Valen 10 minutos y un solo uso; las vencidas se borran al cargar la app y todas al cerrar sesión o con «Borrar mis datos». La invitación es de quien entre a continuación desde ese teléfono; sus 10 minutos cuentan desde la última salida de la puerta de acceso, hacia Google o a Inicio, y al salir la dirección queda sin el enlace. Con sesión, se borra cuando consta que aceptó los Términos o al decidir: hasta entonces queda guardada y no en la dirección, y leerla otra vez no alarga sus 10 minutos. Leída con sesión, es de esa cuenta: solo ella la vuelve a recibir.
+**Decision.** El código que quedó a medias, el aviso del que se salió y la invitación abierta sin sesión van a localStorage con su hora. Valen 10 minutos y un solo uso; las vencidas se borran al cargar la app y todas al cerrar sesión o con «Borrar mis datos». La invitación es de quien entre a continuación desde ese teléfono; sus 10 minutos cuentan desde la última salida de la puerta de acceso, hacia Google o a Inicio, y al salir la dirección queda sin el enlace. La puerta es la misma en Círculo, Reportar y Cuenta: salir de cualquiera de las tres vuelve a contarlos. Con sesión, se borra cuando consta que aceptó los Términos o al decidir: hasta entonces queda guardada y no en la dirección, y leerla otra vez no alarga sus 10 minutos. Leída con sesión, es de esa cuenta: solo ella la vuelve a recibir. Si vence sin decidirse queda una marca, sin el enlace ni nada de quien invita, y el Círculo dice una vez que se cerró: a quien entre si nadie la había leído, o a la cuenta que la leyó. La marca vale una hora desde que empezó a valer la invitación, y se borra al decirlo, al abrir otra, al cerrar sesión y con «Borrar mis datos».
 
 **Consecuencias.**
 
@@ -4466,14 +4466,15 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - Con dos pestañas, la primera que las lea las gasta; si otra carga mientras se está en Google, quien cancele se queda en Inicio.
 - Mientras falten los Términos, leerlos, leer la Política o recargar no pierde la invitación. Si no se puede saber si aceptó, se muestra y sigue guardada hasta decidir o vencer.
 - No sale nada nuevo del teléfono. La invitación leída con sesión lleva además la dirección seudónima de la cuenta, como el código a medias.
+- La marca de una invitación vencida guarda la hora y, si se leyó con sesión, la dirección seudónima de la cuenta; dura como mucho una hora.
 
-**Costo de revertir.** Bajo: son tres claves del teléfono; no cambia la API ni nada del servidor.
+**Costo de revertir.** Bajo: son cuatro claves del teléfono; no cambia la API ni nada del servidor.
 
 **Sirve a.** Implementacion tecnica, Producto y UX
 
 **Evidencia en el codigo.** `src/lib/notas-de-salida.ts`, `src/lib/notas-de-salida.test.ts`, `src/lib/codigo-por-crear.ts`, `src/lib/mapa/salida-a-google.ts`, `src/components/acceso/PuertaAcceso.tsx`
 
-> **Necesita decision humana:** Confirmar que un nombre, un teléfono o un enlace de invitación puedan quedar hasta 10 minutos en el teléfono aunque se cierre la pestaña, y que quien cancela en Google conserve la invitación para volver a intentarlo.
+> **Necesita decision humana:** Confirmar que un nombre, un teléfono o un enlace de invitación puedan quedar hasta 10 minutos en el teléfono aunque se cierre la pestaña, y que quien cancela en Google conserve la invitación para volver a intentarlo. Confirmar también la marca de hasta una hora de que una invitación venció.
 
 ---
 
