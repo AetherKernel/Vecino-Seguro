@@ -8,6 +8,7 @@ import {
   CLAVE_AVISO_ANTES_DE_GOOGLE,
   CLAVE_CODIGO_POR_CREAR,
   CLAVE_INVITACION_PENDIENTE,
+  guardarInvitacionAlSalir,
   invitacionGuardada,
   NOTA_VALE_MS,
   olvidarInvitacion,
@@ -54,7 +55,12 @@ describe("las notas que cruzan la salida a Google (VS-83, ADR-176)", () => {
     expect(f).toMatch(/sigue\.current = true;\s*return \(\) => \{\s*sigue\.current = false;/);
     expect(lectura.indexOf("if (!sigue.current) return;")).toBeGreaterThan(lectura.indexOf("pedirHora()"));
     expect(lectura.indexOf("if (!sigue.current) return;")).toBeLessThan(lectura.indexOf("replaceState"));
-    expect(lectura).toContain("if (conSesion.current) olvidarInvitacion(");
+    // Con sesión, del enlace pasa a lo guardado; se gasta al constar los Términos o al decidir.
+    expect(lectura).toContain('if (crudo.startsWith("#v=")) anotarInvitacion(');
+    expect(lectura).not.toContain("olvidarInvitacion(");
+    expect(f).toContain("if (leida && aceptoTerminos) olvidarInvitacion(");
+    expect(f).toContain("consentimiento?.versionTerminos === VERSION_TERMINOS;");
+    expect(f).toMatch(/const quitarEnlace = \(\) => \{\s*olvidarInvitacion\(/);
     expect(f).toContain('conSesion.current = status === "authenticated";');
     // Sin sesión el enlace sigue en la dirección, que es de donde lo guarda la puerta de acceso.
     expect(lectura.match(/if \(conSesion\.current\) window\.history\.replaceState/g)).toHaveLength(2);
@@ -103,6 +109,42 @@ describe("las notas que cruzan la salida a Google (VS-83, ADR-176)", () => {
     anotarInvitacion(a.abrir, "#v=abc", T);
     expect(invitacionGuardada(a.abrir, T + NOTA_VALE_MS + 1)).toBe("");
     expect(a.datos.size).toBe(0);
+  });
+
+  it("al salir a Google, la invitación de la dirección se anota de nuevo y la dirección queda sin el enlace", () => {
+    const a = almacen();
+    const salidas: string[] = [];
+    const ventana = (pathname: string, hash: string) => ({
+      location: { pathname, search: "?x=1", hash },
+      history: { replaceState: (_: unknown, __: string, url?: string | URL | null) => void salidas.push(String(url)) },
+    });
+    anotarInvitacion(a.abrir, "#v=abc", T);
+    const tarde = T + NOTA_VALE_MS + 1;
+    guardarInvitacionAlSalir(a.abrir, ventana("/circulo", "#v=abc"), tarde);
+    expect(invitacionGuardada(a.abrir, tarde + NOTA_VALE_MS)).toBe("#v=abc");
+    expect(salidas).toEqual(["/circulo?x=1"]);
+    // Fuera del Círculo o sin enlace no se toca nada.
+    guardarInvitacionAlSalir(a.abrir, ventana("/cuenta", "#v=otro"), tarde);
+    guardarInvitacionAlSalir(a.abrir, ventana("/circulo", ""), tarde);
+    expect(salidas).toHaveLength(1);
+    expect(invitacionGuardada(a.abrir, tarde)).toBe("#v=abc");
+    // Sin almacenamiento el enlace se queda en la dirección: es la única copia.
+    const bloqueado = () => {
+      throw new Error("SecurityError");
+    };
+    guardarInvitacionAlSalir(bloqueado, ventana("/circulo", "#v=abc"), tarde);
+    expect(salidas).toHaveLength(1);
+  });
+
+  it("la salida a Google anota la invitación solo cuando hay a dónde ir", () => {
+    const f = readFileSync("src/components/acceso/useEntrarConGoogle.ts", "utf8").replace(/\r\n/g, "\n");
+    expect(f).toMatch(/if \("url" in salida\) \{[^}]*guardarInvitacionAlSalir\(almacen, window, Date\.now\(\)\);\s*window\.location\.assign\(salida\.url\);/);
+    expect(f.match(/guardarInvitacionAlSalir\(/g)).toHaveLength(1);
+  });
+
+  it("«Volver al inicio» desde la puerta también deja la dirección sin el enlace", () => {
+    const f = readFileSync("src/components/acceso/PuertaAcceso.tsx", "utf8").replace(/\r\n/g, "\n");
+    expect(f).toMatch(/href="\/"\s*variante="secundario"\s*onNavigate=\{\(\) => guardarInvitacionAlSalir\(/);
   });
 
   it("con el almacenamiento bloqueado nada se rompe", () => {

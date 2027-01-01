@@ -9,6 +9,7 @@ import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
 import { BotonDeGoogle, MotivoParaEntrar } from "@/components/acceso/EntrarParaSeguir";
 import { useEntrarConGoogle } from "@/components/acceso/useEntrarConGoogle";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
+import { useApp } from "@/components/proveedores/AppProvider";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { usePasosDeUbicacion } from "@/components/ubicacion/usePasosDeUbicacion";
@@ -20,6 +21,7 @@ import { CampoTexto } from "@/components/ui/Campo";
 import { GrupoChips } from "@/components/ui/GrupoChips";
 import { Icono } from "@/components/ui/Icono";
 import { Aviso, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
+import { VERSION_TERMINOS } from "@/lib/api/contrato";
 import { useFalloALaVista } from "@/components/ui/useFalloALaVista";
 import {
   DURACIONES_COMPARTIR,
@@ -56,7 +58,7 @@ import { llevarA } from "@/lib/foco-aviso";
 import { horaDelServidor, pedirHora } from "@/lib/hora-servidor";
 import type { CodigoPorCrear } from "@/lib/codigo-por-crear";
 import { consultarCanal } from "@/lib/circulo-transporte";
-import { invitacionGuardada, olvidarInvitacion } from "@/lib/notas-de-salida";
+import { anotarInvitacion, invitacionGuardada, olvidarInvitacion } from "@/lib/notas-de-salida";
 import { sondearALaVista } from "@/lib/sondeo";
 import { TEXTO_UBICACION_CIRCULO } from "@/lib/textos-consentimiento";
 
@@ -125,6 +127,13 @@ function MostrarCodigo({
   const [copiaManual, setCopiaManual] = useState(false);
   /** Si no hay canal, se dice antes de generar y no se deja un contacto «esperando» sin fin (V2-010). */
   const [canalApagado, setCanalApagado] = useState(false);
+  // El botón tocado ya no está cuando sale el código: el foco pasa a su título, si nadie lo movió a otra cosa.
+  const tituloCodigo = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const titulo = tituloCodigo.current;
+    const activo = document.activeElement;
+    if (enlace && titulo && (activo === null || activo.contains(titulo))) llevarA(titulo);
+  }, [enlace]);
   useEffect(() => {
     let vigente = true;
     void consultarCanal().then((estado) => {
@@ -320,7 +329,7 @@ function MostrarCodigo({
         </>
       ) : (
         <>
-          <p className="text-base font-medium text-texto">
+          <p ref={tituloCodigo} tabIndex={-1} className="scroll-mt-4 text-base font-medium text-texto outline-none">
             Muéstrale este código a {nombre.trim()}
           </p>
           {qr ? (
@@ -686,8 +695,9 @@ const ETIQUETA_ENVIO: Record<EstadoDeEnvio, string> = {
   falla: "No se está enviando",
 };
 
-/** Decidido el permiso, el enlace sale de la dirección. */
+/** Decidido el permiso, el enlace sale de la dirección y de lo guardado. */
 const quitarEnlace = () => {
+  olvidarInvitacion(() => window.localStorage);
   if (window.location.hash.startsWith("#v=")) window.history.replaceState({}, "", window.location.pathname);
 };
 
@@ -786,6 +796,12 @@ export function VincularCirculo({
   const { status } = useSession();
   const conSesion = useRef(false);
   conSesion.current = status === "authenticated";
+  // Leer los Términos desmonta el Círculo: hasta que conste que los aceptó, la invitación leída no se gasta.
+  const aceptoTerminos = useApp().consentimiento?.versionTerminos === VERSION_TERMINOS;
+  const [leida, setLeida] = useState(false);
+  useEffect(() => {
+    if (leida && aceptoTerminos) olvidarInvitacion(() => window.localStorage);
+  }, [leida, aceptoTerminos]);
   const pidioReleer = useRef(false);
 
   // Si la persona llego con un enlace de invitacion (#v=...), se abre el consentimiento
@@ -812,8 +828,11 @@ export function VincularCirculo({
       // El botón se va: el foco pasa a donde sale la respuesta.
       if (pidio && seccion.current) llevarA(seccion.current);
       const lectura = leerInvitacion(crudo, hora);
-      // Con sesión y el código leído, lo guardado ya no hace falta, llegara por el enlace o de ahí.
-      if (conSesion.current) olvidarInvitacion(() => window.localStorage);
+      // Con sesión, la invitación queda guardada, no en la dirección: cerrar sesión la borra (ADR-176).
+      if (conSesion.current) {
+        if (crudo.startsWith("#v=")) anotarInvitacion(() => window.localStorage, crudo, Date.now());
+        setLeida(true);
+      }
       if (lectura.estado === "invalida") {
         // Un enlace cortado al pegarlo no debe fallar en silencio (V1-010).
         if (crudo.startsWith("#v=")) {
@@ -1002,7 +1021,8 @@ export function VincularCirculo({
             setRetomado(null);
             if (para) {
               alCerrarPara();
-              seccion.current?.focus({ preventScroll: true });
+              // Con letra grande el comienzo de la sección queda arriba: se lleva la vista junto con el foco.
+              if (seccion.current) llevarA(seccion.current);
             }
           }}
         />
