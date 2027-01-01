@@ -250,7 +250,7 @@ function MostrarCodigo({
               </Aviso>
             </div>
           ) : null}
-          <p className="text-base font-medium text-texto">
+          <p tabIndex={-1} data-titulo-panel className="scroll-mt-4 text-base font-medium text-texto outline-none">
             {accion === "otro" ? `Otro código para ${para?.nombre}` : "¿A quién quieres cuidar?"}
           </p>
           <p className="text-base leading-relaxed text-suave">
@@ -482,7 +482,9 @@ function LeerCodigo({
 
   return (
     <Tarjeta como="div" className="space-y-3">
-      <p className="text-base font-medium text-texto">Leer el código de alguien</p>
+      <p tabIndex={-1} data-titulo-panel className="scroll-mt-4 text-base font-medium text-texto outline-none">
+        Leer el código de alguien
+      </p>
 
       {/* Siempre montado: el arreglo de la camara depende de que el ref exista ANTES
           de escanear. Oculto no ocupa sitio ni pide nada. */}
@@ -590,7 +592,7 @@ function Consentimiento({
 
   return (
     <Tarjeta como="div" className="space-y-3 border-marca/30">
-      <p className="text-base font-medium text-texto">
+      <p tabIndex={-1} data-titulo-panel className="scroll-mt-4 text-base font-medium text-texto outline-none">
         <span className="font-mono text-marca">{invitacion.alias}</span> quiere ver tu ubicación
       </p>
       {mismoNombre ? (
@@ -728,6 +730,25 @@ export function VincularCirculo({
   useEffect(() => {
     if (cortados.length > 0) corte.current?.scrollIntoView({ block: "nearest", behavior: "auto" });
   }, [cortados]);
+
+  // Lo que se tocó desaparece: el foco pasa al panel que se abre o al botón que lo abrió (V2-172).
+  const botonVer = useRef<HTMLButtonElement>(null);
+  const botonVean = useRef<HTMLButtonElement>(null);
+  /** La fila de esos dos: lleva el margen para que el botón no quede pegado al borde. */
+  const filaDeAbrir = useRef<HTMLDivElement>(null);
+  const focoPendiente = useRef<"panel" | "ver" | "vean" | null>(null);
+  useEffect(() => {
+    const destino = focoPendiente.current;
+    if (!destino) return;
+    focoPendiente.current = null;
+    const nodo =
+      destino === "panel"
+        ? seccion.current?.querySelector<HTMLElement>("[data-titulo-panel]")
+        : (destino === "ver" ? botonVer : botonVean).current;
+    nodo?.focus({ preventScroll: true });
+    // La barra de abajo la descuenta `scroll-padding-bottom`.
+    (destino === "panel" ? nodo : filaDeAbrir.current)?.scrollIntoView({ block: "nearest" });
+  }, [vista, pendiente]);
 
   // El botón está más abajo, en la ficha: se sube hasta el código.
   useEffect(() => {
@@ -909,7 +930,10 @@ export function VincularCirculo({
       {pendiente ? (
         <Consentimiento
           invitacion={pendiente}
-          onCerrar={() => setPendiente(null)}
+          onCerrar={() => {
+            focoPendiente.current = "vean";
+            setPendiente(null);
+          }}
           onAceptada={() => {
             setPendiente(null);
             setAceptado({ vinculoId: pendiente.id });
@@ -918,16 +942,31 @@ export function VincularCirculo({
       ) : null}
 
       {vista === "cerrado" && !pendiente && !para ? (
-        <FilaBotones>
-          <Boton onClick={() => setVista("mostrar")}>
-            <Icono nombre="personas" className="h-4 w-4" />
-            Quiero ver a alguien
-          </Boton>
-          <Boton onClick={() => setVista("leer")} variante="secundario">
-            <Icono nombre="camara" className="h-4 w-4" />
-            Quiero que me vean
-          </Boton>
-        </FilaBotones>
+        <div ref={filaDeAbrir} className="scroll-mt-4">
+          <FilaBotones>
+            <Boton
+              ref={botonVer}
+              onClick={() => {
+                focoPendiente.current = "panel";
+                setVista("mostrar");
+              }}
+            >
+              <Icono nombre="personas" className="h-4 w-4" />
+              Quiero ver a alguien
+            </Boton>
+            <Boton
+              ref={botonVean}
+              onClick={() => {
+                focoPendiente.current = "panel";
+                setVista("leer");
+              }}
+              variante="secundario"
+            >
+              <Icono nombre="camara" className="h-4 w-4" />
+              Quiero que me vean
+            </Boton>
+          </FilaBotones>
+        </div>
       ) : null}
 
       {para || vista === "mostrar" ? (
@@ -936,6 +975,7 @@ export function VincularCirculo({
           para={para}
           retomado={retomado}
           onCerrar={() => {
+            if (!para) focoPendiente.current = "ver";
             setVista("cerrado");
             setRetomado(null);
             if (para) {
@@ -950,10 +990,14 @@ export function VincularCirculo({
           onInvitacion={(invitacion) => {
             // Ya leyó un código por aquí: el enlace no se le vuelve a poner delante.
             setSinLeer(null);
+            focoPendiente.current = "panel";
             setPendiente(invitacion);
             setVista("cerrado");
           }}
-          onCerrar={() => setVista("cerrado")}
+          onCerrar={() => {
+            focoPendiente.current = "vean";
+            setVista("cerrado");
+          }}
         />
       ) : null}
 
