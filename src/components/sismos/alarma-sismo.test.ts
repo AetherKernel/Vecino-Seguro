@@ -36,17 +36,20 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const conAlmacen = () => {
+const almacen = () => {
   const datos = new Map<string, string>();
-  vi.stubGlobal("window", {
-    sessionStorage: { getItem: (k: string) => datos.get(k) ?? null, setItem: (k: string, v: string) => void datos.set(k, v) },
-  });
+  return {
+    getItem: (k: string) => datos.get(k) ?? null,
+    setItem: (k: string, v: string) => void datos.set(k, v),
+    removeItem: (k: string) => void datos.delete(k),
+  };
 };
+const conAlmacen = () => void vi.stubGlobal("window", { localStorage: almacen() });
 const sinAlmacen = () => {
   const bloqueado = () => {
     throw new Error("bloqueado");
   };
-  vi.stubGlobal("window", { sessionStorage: { getItem: bloqueado, setItem: bloqueado } });
+  vi.stubGlobal("window", { localStorage: { getItem: bloqueado, setItem: bloqueado, removeItem: bloqueado } });
 };
 
 it.each([
@@ -70,6 +73,18 @@ it("al volver a Inicio no vibra otra vez por el mismo", () => {
   llega("a");
   recargarPagina();
   llega(null);
+  llega("a");
+  expect(vibrar).toHaveBeenCalledTimes(1);
+});
+
+it("aunque sessionStorage vuelva con una copia vieja, no vibra otra vez (VS-85)", () => {
+  // Lo que entrega Chrome al volver de otro sitio: lo escrito en la página anterior no está.
+  vi.stubGlobal("window", {
+    localStorage: almacen(),
+    sessionStorage: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined },
+  });
+  llega("a");
+  recargarPagina();
   llega("a");
   expect(vibrar).toHaveBeenCalledTimes(1);
 });

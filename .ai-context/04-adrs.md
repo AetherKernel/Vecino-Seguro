@@ -232,3 +232,6 @@ Con una ubicación que falla por más de 5 km, los hospitales salen del centro d
 
 ## ADR-176
 Lo que cruza la entrada con Google se guarda en `localStorage`, con 10 minutos de vida y un solo uso, y se borra al cerrar sesión (propuesta).
+
+## ADR-177
+Por qué sismos ya vibró el teléfono se guarda en `localStorage`, con la hora del sismo, mientras pueda volver a sonar (propuesta).
