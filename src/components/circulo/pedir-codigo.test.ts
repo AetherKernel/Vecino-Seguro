@@ -23,6 +23,8 @@ describe("pedir el código (VS-93)", () => {
 
   it("el mensaje dice dónde tocar y lleva la dirección del Círculo de esta app", () => {
     expect(TEXTO_PEDIR_CODIGO).toContain("«Quiero ver a alguien»");
+    // Quien no conoce la app puede desconfiar de un enlace que le pide su cuenta sin aviso.
+    expect(TEXTO_PEDIR_CODIGO).toContain("Te pedirá entrar con Google. Aquí está la app:");
     expect(f).toContain("Quiero ver a alguien\n");
     expect(pedir).toContain("const url = `${window.location.origin}/circulo`;");
   });

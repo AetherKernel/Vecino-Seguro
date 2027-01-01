@@ -293,7 +293,7 @@ export const TEXTO_UBICACION_EXACTA =
 /** El mensaje con el que quien quiere ser visto pide el código; detrás va la dirección de la app. */
 export const TEXTO_PEDIR_CODIGO =
   "Quiero que puedas ver dónde estoy. En Vecino Seguro entra a Círculo, toca «Quiero ver a alguien» y envíame el " +
-  "enlace que te salga. Aquí está la app:";
+  "enlace que te salga. Te pedirá entrar con Google. Aquí está la app:";
 
 /**
  * Lo que se pregunta antes de cortar. Que la otra persona se entera se afirma solo si la ubicación le
