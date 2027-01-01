@@ -179,8 +179,49 @@ describe("las notas que cruzan la salida a Google (VS-83, ADR-176)", () => {
 
   it("la salida a Google anota la invitación solo cuando hay a dónde ir", () => {
     const f = readFileSync("src/components/acceso/useEntrarConGoogle.ts", "utf8").replace(/\r\n/g, "\n");
-    expect(f).toMatch(/if \("url" in salida\) \{[^}]*guardarInvitacionAlSalir\(almacen, window, Date\.now\(\)\);\s*window\.location\.assign\(salida\.url\);/);
+    expect(f).toMatch(/if \("url" in salida\) \{[^}]*guardarInvitacionAlSalir\(almacen, window, Date\.now\(\), desdeLaPuerta\);\s*window\.location\.assign\(salida\.url\);/);
     expect(f.match(/guardarInvitacionAlSalir\(/g)).toHaveLength(1);
+  });
+
+  it("la puerta renueva al salir la que guardó y nadie ha leído; otra salida, la vencida y la ya leída no", () => {
+    const a = almacen();
+    const sinEnlace = (pathname: string) => ({
+      location: { pathname, search: "", hash: "" },
+      history: { replaceState: () => {} },
+    });
+    const salir = (ahora: number, desdeLaPuerta: boolean, pathname = "/circulo") =>
+      guardarInvitacionAlSalir(a.abrir, sinEnlace(pathname), ahora, desdeLaPuerta);
+
+    anotarInvitacion(a.abrir, "#v=abc", T);
+    salir(T + 6 * 60_000, false);
+    expect(invitacionGuardada(a.abrir, T + NOTA_VALE_MS + 1)).toBe("");
+
+    anotarInvitacion(a.abrir, "#v=abc", T);
+    salir(T + 6 * 60_000, true, "/cuenta");
+    expect(invitacionGuardada(a.abrir, T + 12 * 60_000)).toBe("#v=abc");
+
+    salir(T + 17 * 60_000, true);
+    expect(hayInvitacionGuardada(a.abrir, T + 17 * 60_000)).toBe(false);
+
+    anotarInvitacion(a.abrir, "#v=abc", T, "0xuna");
+    salir(T + 6 * 60_000, true);
+    expect(hayInvitacionGuardada(a.abrir, T + NOTA_VALE_MS + 1)).toBe(false);
+  });
+
+  it("solo la puerta de acceso renueva", () => {
+    const puerta = readFileSync("src/components/acceso/PuertaAcceso.tsx", "utf8");
+    expect(puerta).toContain("useEntrarConGoogle({ desdeLaPuerta: true })");
+    for (const ruta of [
+      "src/components/acceso/EntrarParaSeguir.tsx",
+      "src/components/circulo/PanelCirculo.tsx",
+      "src/components/circulo/VincularCirculo.tsx",
+      "src/components/cuenta/AccesoBorrarCuenta.tsx",
+      "src/components/cuenta/AccesoGoogle.tsx",
+      "src/components/inicio/AccesoRapido.tsx",
+      "src/components/landing/VistaEventosPublica.tsx",
+    ]) {
+      expect(readFileSync(ruta, "utf8"), ruta).not.toContain("desdeLaPuerta");
+    }
   });
 
   it("«Volver al inicio» desde la puerta también deja la dirección sin el enlace", () => {

@@ -108,17 +108,28 @@ export function anotarInvitacionLeida(
   if (nota?.fragmento === fragmento && cuenta !== null) anotarInvitacion(almacen, fragmento, nota.en, cuenta);
 }
 
+/** Renueva la hora de la invitación vigente que ninguna cuenta ha leído. */
+function renovarInvitacion(almacen: AlmacenDeNotas, ahora: number): void {
+  const nota = notaDeInvitacion(almacen, ahora);
+  if (nota !== null && nota.cuenta === undefined) anotarInvitacion(almacen, nota.fragmento, ahora);
+}
+
 /**
- * Al salir de la puerta de acceso (a Google o a Inicio): la invitación que sigue en la dirección se anota con la hora
- * de ahora, y la dirección queda sin el enlace. Si no se pudo anotar, se queda donde estaba.
+ * Al salir de una pantalla hacia Google o a Inicio: la invitación que sigue en la dirección se anota con la hora de
+ * ahora, y la dirección queda sin el enlace. Si no se pudo anotar, se queda donde estaba. Sin enlace en la dirección,
+ * solo la puerta de acceso renueva la que ya guardó.
  */
 export function guardarInvitacionAlSalir(
   almacen: AlmacenDeNotas,
   ventana: { location: Pick<Location, "pathname" | "search" | "hash">; history: Pick<History, "replaceState"> },
   ahora: number,
+  desdeLaPuerta = false,
 ): void {
   const { pathname, search, hash } = ventana.location;
-  if (pathname !== "/circulo" || !hash.startsWith("#v=")) return;
+  if (pathname !== "/circulo" || !hash.startsWith("#v=")) {
+    if (desdeLaPuerta) renovarInvitacion(almacen, ahora);
+    return;
+  }
   anotarInvitacion(almacen, hash, ahora);
   if (invitacionGuardada(almacen, ahora) !== hash) return;
   ventana.history.replaceState({}, "", pathname + search);
