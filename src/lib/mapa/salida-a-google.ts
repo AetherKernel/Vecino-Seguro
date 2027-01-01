@@ -1,21 +1,19 @@
 /**
  * De qué aviso se salió hacia Google. Si la persona cancela, el login vuelve a Inicio con `?error=` y sin decir de
- * dónde venía: con esto se la lleva otra vez al aviso (ADR-168). Se guardan solo el id y la hora, en esta pestaña; el
+ * dónde venía: con esto se la lleva otra vez al aviso (ADR-168). Se guardan solo el id y la hora, en este teléfono; el
  * destino lo arma `rutaDeAviso`. Sirve una vez, caduca y se olvida al salir desde otro botón (`useEntrarConGoogle`).
  */
+import { CLAVE_AVISO_ANTES_DE_GOOGLE as CLAVE, NOTA_VALE_MS, type AlmacenDeNotas as Almacen } from "../notas-de-salida";
 import { idDeEnlace, rutaDeAviso } from "./enlace";
 
-const CLAVE = "vecino-seguro:aviso-antes-de-google";
 /** Alcanza para elegir la cuenta y recordar la clave. Después, volver a Inicio extraña menos. */
-export const SALIDA_VALE_MS = 10 * 60_000;
-/** Como función: con el almacenamiento bloqueado, nombrar `sessionStorage` ya lanza un error. */
-type Almacen = () => Pick<Storage, "getItem" | "setItem" | "removeItem">;
+export const SALIDA_VALE_MS = NOTA_VALE_MS;
 
 export function anotarSalida(almacen: Almacen, idReporte: string, ahora: number): void {
   try {
     almacen().setItem(CLAVE, JSON.stringify({ id: idReporte, en: ahora }));
   } catch {
-    // Sin sessionStorage, quien cancela se queda en Inicio: el acceso funciona igual.
+    // Sin almacenamiento, quien cancela se queda en Inicio: el acceso funciona igual.
   }
 }
 

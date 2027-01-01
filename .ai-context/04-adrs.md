@@ -229,3 +229,6 @@ Los créditos del mapa abren completos y se pliegan en un botón «i»; reemplaz
 
 ## ADR-175
 Con una ubicación que falla por más de 5 km, los hospitales salen del centro del distrito de «Tu zona» y «Tu zona» no toma distrito de ese punto; completa ADR-113 y ADR-159 (aceptada: la aprobó José el 31/12/2026; falta que confirme lo de «Tu zona»).
+
+## ADR-176
+Lo que cruza la entrada con Google se guarda en `localStorage`, con 10 minutos de vida y un solo uso, y se borra al cerrar sesión (propuesta).

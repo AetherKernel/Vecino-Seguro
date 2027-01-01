@@ -29,7 +29,7 @@ export function useEntrarConGoogle() {
     setAbriendo(true);
     setFallo(null);
     olvidarErrorAnterior?.();
-    const almacen = () => window.sessionStorage;
+    const almacen = () => window.localStorage;
     if (idReporte === undefined) olvidarSalida(almacen);
     else anotarSalida(almacen, idReporte, Date.now());
     void pedirSalidaAGoogle({

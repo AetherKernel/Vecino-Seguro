@@ -864,7 +864,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
 
   const anotarCodigoPorCrear = useCallback<EstadoCirculo["anotarCodigoPorCrear"]>(
     (datos) => {
-      if (dueno !== null) anotarCodigo(() => window.sessionStorage, dueno, datos, Date.now());
+      if (dueno !== null) anotarCodigo(() => window.localStorage, dueno, datos, Date.now());
     },
     [dueno],
   );
@@ -873,7 +873,7 @@ export function CirculoProvider({ children }: { children: ReactNode }) {
     () =>
       dueno === null || dueno === DUENO_SIN_LOGIN
         ? null
-        : tomarCodigo(() => window.sessionStorage, dueno, Date.now()),
+        : tomarCodigo(() => window.localStorage, dueno, Date.now()),
     [dueno],
   );
 
