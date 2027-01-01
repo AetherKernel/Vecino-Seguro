@@ -54,7 +54,12 @@ describe("las notas que cruzan la salida a Google (VS-83, ADR-176)", () => {
     expect(f).toMatch(/sigue\.current = true;\s*return \(\) => \{\s*sigue\.current = false;/);
     expect(lectura.indexOf("if (!sigue.current) return;")).toBeGreaterThan(lectura.indexOf("pedirHora()"));
     expect(lectura.indexOf("if (!sigue.current) return;")).toBeLessThan(lectura.indexOf("replaceState"));
-    expect(lectura).toContain("if (conSesion.current) olvidarInvitacion(");
+    // Con sesión, del enlace pasa a lo guardado; se gasta al constar los Términos o al decidir.
+    expect(lectura).toContain('if (crudo.startsWith("#v=")) anotarInvitacion(');
+    expect(lectura).not.toContain("olvidarInvitacion(");
+    expect(f).toContain("if (leida && aceptoTerminos) olvidarInvitacion(");
+    expect(f).toContain("consentimiento?.versionTerminos === VERSION_TERMINOS;");
+    expect(f).toMatch(/const quitarEnlace = \(\) => \{\s*olvidarInvitacion\(/);
     expect(f).toContain('conSesion.current = status === "authenticated";');
     // Sin sesión el enlace sigue en la dirección, que es de donde lo guarda la puerta de acceso.
     expect(lectura.match(/if \(conSesion\.current\) window\.history\.replaceState/g)).toHaveLength(2);

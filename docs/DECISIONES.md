@@ -4457,12 +4457,13 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Añadir a localStorage una marca por pestaña* — La marca tendría que vivir en sessionStorage, que es lo que falla, y la sesión es la misma en todas las pestañas: no separa a nadie.
 - *Llevarlo en la dirección de vuelta* — El nombre, el teléfono y la clave de una invitación quedarían en direcciones y en registros del servidor.
 
-**Decision.** El código que quedó a medias, el aviso del que se salió y la invitación abierta sin sesión van a localStorage con su hora. Valen 10 minutos y un solo uso; las vencidas se borran al cargar la app y todas al cerrar sesión o con «Borrar mis datos». La invitación es de quien entre a continuación desde ese teléfono y se borra al leerla el Círculo con sesión.
+**Decision.** El código que quedó a medias, el aviso del que se salió y la invitación abierta sin sesión van a localStorage con su hora. Valen 10 minutos y un solo uso; las vencidas se borran al cargar la app y todas al cerrar sesión o con «Borrar mis datos». La invitación es de quien entre a continuación desde ese teléfono y, con sesión, se borra cuando consta que aceptó los Términos o al decidir: hasta entonces queda guardada y no en la dirección.
 
 **Consecuencias.**
 
 - Ya no mueren al cerrar la pestaña: hasta la siguiente carga de la app, una nota vencida sigue en el teléfono, sin usarse.
 - Con dos pestañas, la primera que las lea las gasta; si otra carga mientras se está en Google, quien cancele se queda en Inicio.
+- Leer los Términos o la Política, o recargar, no pierde la invitación. Si no se puede saber si aceptó, se muestra y sigue guardada hasta decidir o vencer.
 - No sale nada nuevo del teléfono ni se guarda nada que antes no se guardara.
 
 **Costo de revertir.** Bajo: son tres claves del teléfono; no cambia la API ni nada del servidor.

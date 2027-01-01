@@ -5651,10 +5651,11 @@
           "descartada_porque": "El nombre, el teléfono y la clave de una invitación quedarían en direcciones y en registros del servidor."
         }
       ],
-      "decision": "El código que quedó a medias, el aviso del que se salió y la invitación abierta sin sesión van a localStorage con su hora. Valen 10 minutos y un solo uso; las vencidas se borran al cargar la app y todas al cerrar sesión o con «Borrar mis datos». La invitación es de quien entre a continuación desde ese teléfono y se borra al leerla el Círculo con sesión.",
+      "decision": "El código que quedó a medias, el aviso del que se salió y la invitación abierta sin sesión van a localStorage con su hora. Valen 10 minutos y un solo uso; las vencidas se borran al cargar la app y todas al cerrar sesión o con «Borrar mis datos». La invitación es de quien entre a continuación desde ese teléfono y, con sesión, se borra cuando consta que aceptó los Términos o al decidir: hasta entonces queda guardada y no en la dirección.",
       "consecuencias": [
         "Ya no mueren al cerrar la pestaña: hasta la siguiente carga de la app, una nota vencida sigue en el teléfono, sin usarse.",
         "Con dos pestañas, la primera que las lea las gasta; si otra carga mientras se está en Google, quien cancele se queda en Inicio.",
+        "Leer los Términos o la Política, o recargar, no pierde la invitación. Si no se puede saber si aceptó, se muestra y sigue guardada hasta decidir o vencer.",
         "No sale nada nuevo del teléfono ni se guarda nada que antes no se guardara."
       ],
       "reversibilidad": "alta",
