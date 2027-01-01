@@ -58,6 +58,10 @@ describe("los filtros del Mapa en una fila, con la fecha en un botón (ADR-154)"
     }
   });
 
+  it("con letra muy grande, las opciones usan todo el alto que dejan los filtros", () => {
+    expect(leer("./FiltroFecha.tsx")).toContain("@max-[14rem]:-mt-2 @max-[14rem]:max-h-[calc(100%+0.5rem)]");
+  });
+
   it("abrir las opciones no cambia el alto de la fila, de donde sale la parte libre del mapa", () => {
     const f = leer("./FiltroFecha.tsx");
     expect(f.indexOf("{abierto ? (")).toBeGreaterThan(f.indexOf("</button>,"));

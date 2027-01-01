@@ -103,8 +103,8 @@ export function repartir({ ancho, alto, rem, tira, fecha }: MapaMedido, alFinal 
   const brujula =
     primerLibre(
       [
-        { ...uno, derecha: margen, abajo: sobreUbicacion + HUECO },
-        { ...uno, derecha: margen, abajo: ubicacion.abajo - HUECO - CORTO },
+        { ...uno, derecha: margen, abajo: sobreUbicacion + ROCE },
+        { ...uno, derecha: margen, abajo: ubicacion.abajo - ROCE - CORTO },
         alLadoDelZoom,
         { ...uno, derecha: juntoAUbicacion, abajo: ubicacion.abajo },
       ],
