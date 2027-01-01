@@ -33,13 +33,17 @@ const TEXTO_DE_LICENCIA: Record<string, string> = {
 /** «Open Data Commons Attribution License (ODC-By)» → «ODC-By». */
 const licenciaCorta = (licencia: string) => /\(([^)]+)\)$/.exec(licencia)?.[1] ?? licencia;
 
+/** El título de la tarjeta, a donde lleva «Hospitales cerca» de Inicio. */
+export const ID_HOSPITALES = "hospitales-cerca";
+
 /** Los que se ven sin tocar: con más, la columna de escritorio se alargaba sola (V2-157, ADR-169). */
 const A_LA_VISTA = 3;
 
 /**
  * Los hospitales y clinicas con urgencias mas cercanos (ADR-113). La lista es un archivo
  * estatico y la distancia se calcula aqui: la ubicacion no sale del telefono. Con un punto
- * demasiado impreciso se ordena desde el centro del distrito de «Tu zona» (ADR-175).
+ * demasiado impreciso se ordena desde el centro del distrito de «Tu zona» (ADR-175). La advertencia, las
+ * fuentes y las licencias van con la lista: sin ningún hospital a la vista no hay dato que acreditar (ADR-179).
  */
 export function HospitalesCercanos() {
   const { coordenada, precisionM, sinLecturaDesde, estado, solicitar } = useUbicacion();
@@ -72,7 +76,12 @@ export function HospitalesCercanos() {
       }}
     >
       <div>
-        <h3 ref={titulo} tabIndex={-1} className="text-base font-semibold text-texto outline-none">
+        <h3
+          ref={titulo}
+          id={ID_HOSPITALES}
+          tabIndex={-1}
+          className="scroll-mt-[calc(env(safe-area-inset-top,0px)+2rem)] text-base font-semibold text-texto outline-none"
+        >
           Hospitales y clínicas cerca
         </h3>
         <p className="mt-0.5 text-base leading-relaxed text-suave">
@@ -173,10 +182,18 @@ export function HospitalesCercanos() {
         </>
       )}
 
+      {cercanos.length > 0 ? <Fuentes /> : null}
+    </Tarjeta>
+  );
+}
+
+/** Lo que acompaña a la lista siempre que se ve: la advertencia de urgencias, de quién son los datos y su licencia. */
+function Fuentes() {
+  return (
+    <>
       <p className="text-base leading-relaxed text-tenue">
         {HOSPITALES.aviso} El horario puede estar desactualizado o incompleto.
       </p>
-
       {/* ODbL y ODC-By: la fuente y su licencia se ven sin tocar nada; solo el detalle se pliega. */}
       <div className="text-xs text-tenue">
         <p>Datos de:</p>
@@ -214,7 +231,7 @@ export function HospitalesCercanos() {
           </ul>
         </details>
       </div>
-    </Tarjeta>
+    </>
   );
 }
 

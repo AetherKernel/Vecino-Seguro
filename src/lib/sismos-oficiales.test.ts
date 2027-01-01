@@ -155,6 +155,18 @@ describe("evaluarAlerta", () => {
     expect(evaluarAlerta(sismo({ magnitud: 6 }), LIMA, viejo).codigo).toBe("antiguo");
   });
 
+  it("la distancia sale siempre que haya ubicación, aunque no alerte (V2-194)", () => {
+    const viejo = AHORA + POLITICA_ALERTA.antiguedadMaximaMs + 60_000;
+    const esperada = evaluarAlerta(sismo({ magnitud: 4.8 }), LIMA, AHORA);
+    for (const [r, codigo] of [
+      [evaluarAlerta(sismo({ magnitud: 3 }), LIMA, AHORA), "magnitud_baja"],
+      [evaluarAlerta(sismo({ magnitud: 6 }), LIMA, viejo), "antiguo"],
+    ] as const) {
+      expect(r).toMatchObject({ alertar: false, codigo, distanciaKm: esperada.distanciaKm, rumbo: "E" });
+    }
+    expect(evaluarAlerta(sismo({ magnitud: 3 }), null, viejo)).toMatchObject({ distanciaKm: null, rumbo: null });
+  });
+
   it("NO alerta sin ubicacion: avisar de todo ensena a silenciar la app", () => {
     const r = evaluarAlerta(sismo({ magnitud: 6 }), null, AHORA);
     expect(r.alertar).toBe(false);
