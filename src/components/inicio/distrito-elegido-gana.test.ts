@@ -190,6 +190,26 @@ describe("lo que elige la persona gana al GPS (VS-82)", () => {
     expect(pantalla()).toContain("Tomamos el distrito de una ubicación aproximada: puede fallar por unos 3 km.");
   });
 
+  it("si la ubicación tarda, el distrito queda elegido y la tarjeta no se abre sola: se abre al tocar (VS-99)", () => {
+    leer("Comas", 20, "inactiva");
+    s.ubicacion.coordenada = null;
+    dibujar();
+    usarMiUbicacion();
+    vi.advanceTimersByTime(1_000);
+    leer("Comas", 20);
+    dibujar();
+    expect(guardado.get(CLAVE_ZONA_ELEGIDA)).toBe("Comas");
+    expect(pantalla()).toContain("¿En qué distrito vives?");
+    expect(pantalla()).toContain("Por tu ubicación elegimos Comas.");
+    expect(pantalla()).not.toContain("Tu zona: Comas");
+
+    botones(arbol)
+      .find((b) => texto(b.props?.children).includes("Ver mi zona"))
+      ?.props?.onClick?.();
+    dibujar();
+    expect(pantalla()).toContain("Tu zona: Comas");
+  });
+
   it("si otra tarjeta quita el distrito, no se corta el pedido", () => {
     leer("Comas", 50_000);
     dibujar();
