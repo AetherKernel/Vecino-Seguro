@@ -16,6 +16,7 @@ import { rutaRequiereSesion } from "@/lib/acceso";
 import { textoDeAccesoFallido } from "@/lib/acceso-fallido";
 import { AVISO_COMPLEMENTA } from "@/lib/emergencias";
 import { vueltaTrasFallo } from "@/lib/mapa/salida-a-google";
+import { anotarInvitacion, borrarNotasVencidas } from "@/lib/notas-de-salida";
 
 /**
  * Puerta de acceso — aviso con boton, no porton ni redireccion muda (ADR-048).
@@ -82,7 +83,8 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
   useEffect(() => {
     const codigo = new URLSearchParams(window.location.search).get("error");
     // Quien salió a Google desde un aviso vuelve a él, y el motivo sale igual (ADR-168).
-    const alAviso = vueltaTrasFallo(() => window.sessionStorage, codigo !== null, Date.now());
+    borrarNotasVencidas(() => window.localStorage, Date.now());
+    const alAviso = vueltaTrasFallo(() => window.localStorage, codigo !== null, Date.now());
     if (!codigo) return;
 
     setError(textoDeAccesoFallido(codigo));
@@ -106,11 +108,7 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
     if (!pideCuenta) return;
     const hash = window.location.hash;
     if (pathname === "/circulo" && hash.startsWith("#v=")) {
-      try {
-        window.sessionStorage.setItem("vecino-seguro:invitacion-pendiente", hash);
-      } catch {
-        // Sin sessionStorage la invitacion se pierde, como antes: no es peor.
-      }
+      anotarInvitacion(() => window.localStorage, hash, Date.now());
     }
   }, [pideCuenta, pathname]);
 

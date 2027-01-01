@@ -24,6 +24,6 @@ describe("un enlace de invitación abierto sin respuesta del servidor (V2-165)",
     const sinHora = lectura.indexOf("if (hora === null) return setSinLeer(");
     expect(sinHora).toBeGreaterThan(0);
     expect(lectura.indexOf("replaceState")).toBeGreaterThan(sinHora);
-    expect(lectura.indexOf("removeItem")).toBeGreaterThan(sinHora);
+    expect(lectura.indexOf("olvidarInvitacion")).toBeGreaterThan(sinHora);
   });
 });

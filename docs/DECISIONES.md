@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**129 decisiones registradas · 74 esperan validacion humana**
+**130 decisiones registradas · 75 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -84,6 +84,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-173 | El plazo del Círculo se mide con la hora del servidor y al terminar se borra el punto | Confirmar que, sin conexión desde que se abre la app, sea mejor no mostrar la última ubicación conocida de un familiar. |
 | ADR-174 | Los créditos del mapa abren completos y se pliegan en un botón «i» | Leer la versión final de la guía de atribución de OpenStreetMap y confirmar que permite plegarlos así; lo leído es un borrador de 2021. |
 | ADR-175 | Con una ubicación muy imprecisa, los hospitales salen del distrito elegido | José aprobó el 31/12 los 5 km y el distrito para los hospitales. Confirmar la extensión: con más de 5 km «Tu zona» tampoco propone ni guarda un distrito, después de esperar hasta 10 segundos. |
+| ADR-176 | Lo que cruza la entrada con Google se guarda en localStorage, por minutos | Confirmar que un nombre, un teléfono o un enlace de invitación puedan quedar hasta 10 minutos en el teléfono aunque se cierre la pestaña, y que quien cancela en Google conserve la invitación para volver a intentarlo. |
 
 ## Indice
 
@@ -218,6 +219,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-173](#adr-173) | El plazo del Círculo se mide con la hora del servidor y al terminar se borra el punto | IA | propuesta | alta | Problema e impacto, Producto y UX |
 | [ADR-174](#adr-174) | Los créditos del mapa abren completos y se pliegan en un botón «i» | IA+Humano | propuesta | alta | Producto y UX |
 | [ADR-175](#adr-175) | Con una ubicación muy imprecisa, los hospitales salen del distrito elegido | IA+Humano | aceptada | alta | Problema e impacto, Producto y UX |
+| [ADR-176](#adr-176) | Lo que cruza la entrada con Google se guarda en localStorage, por minutos | IA+Humano | propuesta | alta | Implementacion tecnica, Producto y UX |
 
 ---
 
@@ -4436,3 +4438,35 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/hospitales.ts`, `src/components/emergencia/HospitalesCercanos.tsx`, `src/components/emergencia/hospitales-por-distrito.test.ts`, `src/lib/pedido-de-zona.ts`, `src/lib/pedido-de-zona.test.ts`, `src/components/inicio/MiZona.tsx`
 
 > **Necesita decision humana:** José aprobó el 31/12 los 5 km y el distrito para los hospitales. Confirmar la extensión: con más de 5 km «Tu zona» tampoco propone ni guarda un distrito, después de esperar hasta 10 segundos.
+
+---
+
+## ADR-176
+
+### Lo que cruza la entrada con Google se guarda en localStorage, por minutos
+
+`2026-12-31` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Entrar con Google sale de la app y la recarga. Lo que debía esperar a la vuelta estaba en sessionStorage y, con el service worker instalado, Chrome podía entregar al volver una copia vieja: se perdía lo recién escrito o reaparecía lo ya borrado. Medido en la app con Chrome y perfil nuevo: 1 de 8 escrituras y 1 de 8 borrados conservados; sin service worker, y con localStorage, 8 de 8.
+
+**Alternativas descartadas.**
+
+- *Quitar el service worker* — Es lo que muestra los teléfonos de emergencia sin conexión (ADR-127).
+- *Añadir a localStorage una marca por pestaña* — La marca tendría que vivir en sessionStorage, que es lo que falla, y la sesión es la misma en todas las pestañas: no separa a nadie.
+- *Llevarlo en la dirección de vuelta* — El nombre, el teléfono y la clave de una invitación quedarían en direcciones y en registros del servidor.
+
+**Decision.** El código que quedó a medias, el aviso del que se salió y la invitación abierta sin sesión van a localStorage con su hora. Valen 10 minutos y un solo uso; las vencidas se borran al cargar la app y todas al cerrar sesión o con «Borrar mis datos». La invitación es de quien entre a continuación desde ese teléfono y se borra al leerla el Círculo con sesión.
+
+**Consecuencias.**
+
+- Ya no mueren al cerrar la pestaña: hasta la siguiente carga de la app, una nota vencida sigue en el teléfono, sin usarse.
+- Con dos pestañas, la primera que las lea las gasta; si otra carga mientras se está en Google, quien cancele se queda en Inicio.
+- No sale nada nuevo del teléfono ni se guarda nada que antes no se guardara.
+
+**Costo de revertir.** Bajo: son tres claves del teléfono; no cambia la API ni nada del servidor.
+
+**Sirve a.** Implementacion tecnica, Producto y UX
+
+**Evidencia en el codigo.** `src/lib/notas-de-salida.ts`, `src/lib/notas-de-salida.test.ts`, `src/lib/codigo-por-crear.ts`, `src/lib/mapa/salida-a-google.ts`, `src/components/acceso/PuertaAcceso.tsx`
+
+> **Necesita decision humana:** Confirmar que un nombre, un teléfono o un enlace de invitación puedan quedar hasta 10 minutos en el teléfono aunque se cierre la pestaña, y que quien cancela en Google conserve la invitación para volver a intentarlo.

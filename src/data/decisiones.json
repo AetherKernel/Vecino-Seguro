@@ -5629,6 +5629,49 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "José aprobó el 31/12 los 5 km y el distrito para los hospitales. Confirmar la extensión: con más de 5 km «Tu zona» tampoco propone ni guarda un distrito, después de esperar hasta 10 segundos."
+    },
+    {
+      "id": "ADR-176",
+      "titulo": "Lo que cruza la entrada con Google se guarda en localStorage, por minutos",
+      "fecha": "2026-12-31",
+      "autor": "IA+Humano",
+      "estado": "propuesta",
+      "contexto": "Entrar con Google sale de la app y la recarga. Lo que debía esperar a la vuelta estaba en sessionStorage y, con el service worker instalado, Chrome podía entregar al volver una copia vieja: se perdía lo recién escrito o reaparecía lo ya borrado. Medido en la app con Chrome y perfil nuevo: 1 de 8 escrituras y 1 de 8 borrados conservados; sin service worker, y con localStorage, 8 de 8.",
+      "opciones": [
+        {
+          "nombre": "Quitar el service worker",
+          "descartada_porque": "Es lo que muestra los teléfonos de emergencia sin conexión (ADR-127)."
+        },
+        {
+          "nombre": "Añadir a localStorage una marca por pestaña",
+          "descartada_porque": "La marca tendría que vivir en sessionStorage, que es lo que falla, y la sesión es la misma en todas las pestañas: no separa a nadie."
+        },
+        {
+          "nombre": "Llevarlo en la dirección de vuelta",
+          "descartada_porque": "El nombre, el teléfono y la clave de una invitación quedarían en direcciones y en registros del servidor."
+        }
+      ],
+      "decision": "El código que quedó a medias, el aviso del que se salió y la invitación abierta sin sesión van a localStorage con su hora. Valen 10 minutos y un solo uso; las vencidas se borran al cargar la app y todas al cerrar sesión o con «Borrar mis datos». La invitación es de quien entre a continuación desde ese teléfono y se borra al leerla el Círculo con sesión.",
+      "consecuencias": [
+        "Ya no mueren al cerrar la pestaña: hasta la siguiente carga de la app, una nota vencida sigue en el teléfono, sin usarse.",
+        "Con dos pestañas, la primera que las lea las gasta; si otra carga mientras se está en Google, quien cancele se queda en Inicio.",
+        "No sale nada nuevo del teléfono ni se guarda nada que antes no se guardara."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: son tres claves del teléfono; no cambia la API ni nada del servidor.",
+      "criterios_rubrica": [
+        "tecnica",
+        "ux"
+      ],
+      "evidencia": [
+        "src/lib/notas-de-salida.ts",
+        "src/lib/notas-de-salida.test.ts",
+        "src/lib/codigo-por-crear.ts",
+        "src/lib/mapa/salida-a-google.ts",
+        "src/components/acceso/PuertaAcceso.tsx"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Confirmar que un nombre, un teléfono o un enlace de invitación puedan quedar hasta 10 minutos en el teléfono aunque se cierre la pestaña, y que quien cancela en Google conserve la invitación para volver a intentarlo."
     }
   ]
 }
