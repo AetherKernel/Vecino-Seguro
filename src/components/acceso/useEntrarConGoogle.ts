@@ -35,6 +35,7 @@ export function useEntrarConGoogle() {
     else anotarSalida(almacen, idReporte, Date.now());
     void pedirSalidaAGoogle({
       proveedores: () => fetch("/api/auth/providers", { cache: "no-store", signal: conLimite() }),
+      csrf: () => fetch("/api/auth/csrf", { cache: "no-store", signal: conLimite() }),
       iniciar: () => signIn("google", { redirect: false, redirectTo: destino }),
       origen: window.location.origin,
     }).then((salida) => {

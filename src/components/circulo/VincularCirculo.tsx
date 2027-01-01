@@ -127,6 +127,13 @@ function MostrarCodigo({
   const [copiaManual, setCopiaManual] = useState(false);
   /** Si no hay canal, se dice antes de generar y no se deja un contacto «esperando» sin fin (V2-010). */
   const [canalApagado, setCanalApagado] = useState(false);
+  // El botón tocado ya no está cuando sale el código: el foco pasa a su título, si nadie lo movió a otra cosa.
+  const tituloCodigo = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const titulo = tituloCodigo.current;
+    const activo = document.activeElement;
+    if (enlace && titulo && (activo === null || activo.contains(titulo))) llevarA(titulo);
+  }, [enlace]);
   useEffect(() => {
     let vigente = true;
     void consultarCanal().then((estado) => {
@@ -322,7 +329,7 @@ function MostrarCodigo({
         </>
       ) : (
         <>
-          <p className="text-base font-medium text-texto">
+          <p ref={tituloCodigo} tabIndex={-1} className="scroll-mt-4 text-base font-medium text-texto outline-none">
             Muéstrale este código a {nombre.trim()}
           </p>
           {qr ? (
@@ -1014,7 +1021,8 @@ export function VincularCirculo({
             setRetomado(null);
             if (para) {
               alCerrarPara();
-              seccion.current?.focus({ preventScroll: true });
+              // Con letra grande el comienzo de la sección queda arriba: se lleva la vista junto con el foco.
+              if (seccion.current) llevarA(seccion.current);
             }
           }}
         />
