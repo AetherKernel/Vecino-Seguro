@@ -73,7 +73,7 @@ describe("Base UI (ADR-120)", () => {
     }
   });
 
-  it("los avisos breves solo existen en Cuenta y no cambian el comportamiento sin proveedor", () => {
+  it("los avisos breves existen en Cuenta y en el cierre de sesión, y no cambian nada sin proveedor", () => {
     expect(leer("src/components/cuenta/PanelCuenta.tsx")).toContain("<AvisosBreves>");
     expect(leer("src/app/layout.tsx")).not.toContain("AvisosBreves");
     expect(leer("src/components/ui/AvisosBreves.tsx")).toContain("() => undefined");

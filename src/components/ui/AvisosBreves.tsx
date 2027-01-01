@@ -7,7 +7,8 @@ import { createContext, useContext, useMemo, useRef, type ReactNode } from "reac
 /**
  * Avisos breves («Estilo guardado en este teléfono»), con Base UI (ADR-120). Se anuncian a los
  * lectores de pantalla, se cierran solos y se pueden descartar. Solo existe donde se monta el
- * proveedor (Cuenta): el resto de la app no descarga este código.
+ * proveedor (Cuenta y, al cerrar sesión, `AvisoDeSalida`, que se carga aparte): el resto de la app no descarga
+ * este código.
  */
 
 type Avisar = (texto: string) => void;
