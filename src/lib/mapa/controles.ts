@@ -1,6 +1,6 @@
 /**
  * Dónde van el zoom y la brújula de los dos mapas, con una sola regla: cada uno va al primer sitio de su lista que no
- * toca los filtros ni el botón de ubicación. Los filtros se miden en la pantalla (`useReparto`), así que vale para
+ * toca los filtros ni el botón de ubicación. Los filtros se miden en la pantalla (`observarReparto`), así que vale para
  * cualquier tamaño de mapa y de letra.
  */
 
@@ -76,6 +76,10 @@ export function repartir({ ancho, alto, rem, tira, fecha }: MapaMedido, alFinal 
   const junto: Recuadro = { ...enFila, derecha: juntoAUbicacion, abajo: Math.max(ubicacion.abajo, 76) };
   const apilado: Recuadro = { ...enColumna, derecha: juntoAUbicacion, abajo: tira.abajo - ROCE - LARGO };
 
+  const pegado: Recuadro = { ...fila, abajo: sobreUbicacion + 2 };
+  // `junto` queda a la altura de las pastillas: va antes solo si encima de él cabe una, debajo de la fecha.
+  const cabeUnaPastilla = fecha.abajo >= junto.abajo + 2 * CORTO;
+
   const ocupado = [tira, fecha, ubicacion];
   // La columna reserva el sitio de la brújula: al girar el mapa, el zoom no se corre bajo el dedo.
   const conAire = alFinal
@@ -90,8 +94,7 @@ export function repartir({ ancho, alto, rem, tira, fecha }: MapaMedido, alFinal 
         ? // En fila quedaría a media altura, tapando el centro: primero, al lado de la fecha.
           [
             { ...fila, abajo: fecha.abajo + fecha.alto - CORTO },
-            junto,
-            { ...fila, abajo: sobreUbicacion + 2 },
+            ...(cabeUnaPastilla ? [junto, pegado] : [pegado, junto]),
             apilado,
           ]
         : [fila, junto, apilado],

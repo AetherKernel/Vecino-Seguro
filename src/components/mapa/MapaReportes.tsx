@@ -972,9 +972,10 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
               </div>
 
               {!mostrarVerTodos && conPastillas && !familiarAbajo && posicionUsuario && (ultimaConocida || margenAmplioM !== null) ? (
+                // De pie, con un mapa bajo para la letra, no cabe sin tapar el zoom o la «i»: queda para el lector de pantalla.
                 <p
                   data-pastilla=""
-                  className="chip-ubicacion max-w-[calc(100%-1rem-136px)] shrink-0 rounded-[22px] border border-borde bg-superficie px-3.5 py-1.5 text-center text-xs font-medium leading-tight text-suave shadow-lg @max-[14rem]:max-w-[calc(100%-0.5rem-60px)] @max-[14rem]:px-[10px]"
+                  className="chip-ubicacion [@media(orientation:portrait)_and_(max-height:17.5em)]:sr-only max-w-[calc(100%-1rem-136px)] shrink-0 rounded-[22px] border border-borde bg-superficie px-3.5 py-1.5 text-center text-xs font-medium leading-tight text-suave shadow-lg @max-[14rem]:max-w-[calc(100%-0.5rem-60px)] @max-[14rem]:px-[10px]"
                 >
                   {ultimaConocida ? "Última ubicación conocida" : "Ubicación aproximada"}
                   {margenAmplioM !== null ? (
