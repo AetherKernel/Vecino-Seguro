@@ -118,8 +118,11 @@ describe("ni la barra de la app ni «Reportar» los tapan (ADR-174)", () => {
   it("abiertos y subidos, esconden la pastilla que cubrirían a medias", () => {
     expect(leer("src/components/mapa/Creditos.tsx")).toContain('"data-sobre-pastilla", !plegados && (abiertos.sube > 0 || pastillas.some(pisa))');
     expect(leer("src/app/globals.css")).toMatch(
-      /\.recuadro-mapa:has\(\[data-sobre-pastilla\]\) \[data-pastilla\] \{\s*visibility: hidden;/,
+      /\.recuadro-mapa:has\(\[data-sobre-pastilla\]\) \[data-pastilla\],\s*\.recuadro-mapa:has\(\[data-sobre-brujula\]\) \[data-brujula\] \{\s*visibility: hidden;/,
     );
+    // Y la brújula: tocarla no puede abrir un enlace de los créditos (V2-192).
+    expect(leer("src/components/mapa/Creditos.tsx")).toContain('caja.toggleAttribute("data-sobre-brujula", b != null && ');
+    expect(leer("src/components/mapa/mapcn/mapa.tsx")).toContain('<div data-brujula=""');
   });
 
   it("cada pastilla del Mapa, la barra y «Reportar» llevan la marca con la que se miden", () => {

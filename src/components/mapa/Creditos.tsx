@@ -133,6 +133,10 @@ function useSitio(
       p.x1 > caja.offsetLeft &&
       p.x0 < caja.offsetLeft + caja.offsetWidth;
     caja.toggleAttribute("data-sobre-pastilla", !plegados && (abiertos.sube > 0 || pastillas.some(pisa)));
+    // Tocar la brújula no debe abrir un enlace: se esconde mientras la tapan.
+    const b = plegados ? null : contenedor.closest(".recuadro-mapa")?.querySelector("[data-brujula]")?.getBoundingClientRect();
+    const c = caja.getBoundingClientRect();
+    caja.toggleAttribute("data-sobre-brujula", b != null && b.bottom > c.top && b.top < c.bottom && b.left < c.right);
   }, [raiz, contenedor, familiares, plegados]);
 
   const ultimo = useRef(colocar);

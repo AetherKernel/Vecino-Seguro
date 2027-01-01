@@ -749,7 +749,8 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
 }
 
 /* Abiertos pueden quedar sobre una pastilla (subidos por la barra de la app, o en dos renglones): mejor ninguna que media. */
-.recuadro-mapa:has([data-sobre-pastilla]) [data-pastilla] {
+.recuadro-mapa:has([data-sobre-pastilla]) [data-pastilla],
+.recuadro-mapa:has([data-sobre-brujula]) [data-brujula] {
   visibility: hidden;
 }
 
