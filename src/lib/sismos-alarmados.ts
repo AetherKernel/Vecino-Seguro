@@ -1,7 +1,8 @@
 /**
- * Por qué sismos ya vibró este teléfono (ADR-177). Va en `localStorage`: con el service worker instalado, al volver de
- * otro sitio el navegador puede entregar una copia vieja de `sessionStorage` y el teléfono vibraba otra vez. Cada uno
- * se guarda con la hora del sismo y se olvida cuando ya no puede sonar (`POLITICA_ALERTA.antiguedadMaximaMs`).
+ * Por qué sismos ya vibró este teléfono (ADR-177): solo los que el navegador dejó vibrar. Va en `localStorage`: con el
+ * service worker instalado, al volver de otro sitio el navegador puede entregar una copia vieja de `sessionStorage` y el
+ * teléfono vibraba otra vez. Cada uno se guarda con la hora del sismo y se olvida cuando ya no puede sonar
+ * (`POLITICA_ALERTA.antiguedadMaximaMs`).
  */
 import { POLITICA_ALERTA } from "./sismos-oficiales";
 
