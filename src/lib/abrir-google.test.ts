@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { ESPERA_SALIDA_MS, pedirSalidaAGoogle, TEXTO_SIN_GOOGLE, type PasosDeSalida } from "./abrir-google";
 import { textoDeAccesoFallido } from "./acceso-fallido";
@@ -10,6 +11,7 @@ const sinRed = async () => {
 const pedir = (pasos: Partial<PasosDeSalida>) =>
   pedirSalidaAGoogle({
     proveedores: async () => contesta(true, { google: {} }),
+    csrf: async () => contesta(true, { csrfToken: "x" }),
     iniciar: async () => ({ url: GOOGLE }),
     origen: "https://app.test",
     ...pasos,
@@ -31,6 +33,21 @@ describe("pedir la salida a Google", () => {
       const iniciar = vi.fn();
       expect(await pedir({ proveedores: async () => r, iniciar })).toEqual({ motivo: "servidor" });
       expect(iniciar).not.toHaveBeenCalled();
+    }
+  });
+
+  it("si el pedido que `signIn` hace antes no responde, no se llama a `signIn`; al volver el servidor, sí", async () => {
+    const iniciar = vi.fn(async () => ({ url: GOOGLE }));
+    expect(await pedir({ csrf: sinRed, iniciar })).toEqual({ motivo: "conexion" });
+    expect(await pedir({ csrf: async () => contesta(true, {}), iniciar })).toEqual({ motivo: "servidor" });
+    expect(iniciar).not.toHaveBeenCalled();
+    expect(await pedir({ iniciar })).toEqual({ url: GOOGLE });
+  });
+
+  it("los dos pedidos previos van sin caché y con límite", () => {
+    const f = readFileSync("src/components/acceso/useEntrarConGoogle.ts", "utf8");
+    for (const ruta of ["providers", "csrf"]) {
+      expect(f).toContain(`fetch("/api/auth/${ruta}", { cache: "no-store", signal: conLimite() })`);
     }
   });
 
