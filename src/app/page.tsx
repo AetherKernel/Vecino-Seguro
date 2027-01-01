@@ -82,7 +82,11 @@ export default function PaginaInicio() {
       <div className="space-y-[20px] lg:flow-root lg:space-y-0">
         <div className="space-y-[12px] lg:float-left lg:w-[calc(50%-0.75rem)]">
           <section className="relleno-lados">
-            <h1 className="text-3xl font-semibold leading-tight tracking-tight text-texto">
+            {/*
+              Cerca de 390 px la primera frase cabe en un renglón con la letra de respaldo y no con Archivo: se reserva
+              el tercero para que los números de emergencia no bajen cuando llega la letra (ADR-136).
+            */}
+            <h1 className="text-3xl font-semibold leading-tight tracking-tight text-texto min-[24.0625rem]:max-[24.5rem]:min-h-[3lh]">
               Tu cuadra, más atenta. Sin dar tu nombre.
             </h1>
             {/*
