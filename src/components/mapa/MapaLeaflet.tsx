@@ -24,7 +24,7 @@ import { posicionesParaMapa } from "@/lib/geo";
 import { hayFamiliarAbajo, sinAvisosALaVista } from "@/lib/mapa/a-la-vista";
 import { llegoAlDestino, puedeVolar, yaSeVe, ZOOM_SE_VE } from "@/lib/mapa/camara";
 import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
-import { zoomEnFila } from "@/lib/mapa/controles";
+import { repartoDelZoom } from "@/lib/mapa/controles";
 import { opacidadDeLosDemas, RADIO_APROXIMADO_M } from "@/lib/mapa/elegido";
 import { claveDeEsquina } from "@/lib/mapa/esquina";
 import { svgDeCategoria } from "@/lib/mapa/marcas";
@@ -124,8 +124,8 @@ function ColocarZoom({ filtros }: Pick<PropsMapa, "filtros">) {
     const observador = new ResizeObserver(() => {
       if (contenedor.clientHeight === 0) return;
       const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
-      const enFila = zoomEnFila(contenedor.clientHeight, rem, filtros.current?.offsetHeight ?? 0);
-      contenedor.dataset.zoom = enFila ? "fila" : "columna";
+      const medida = { alto: contenedor.clientHeight, ancho: contenedor.clientWidth };
+      contenedor.dataset.zoom = repartoDelZoom(medida, rem, filtros.current?.offsetHeight ?? 0);
     });
     observador.observe(contenedor);
     // Su alto cambia con el tamaño de la letra.

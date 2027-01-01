@@ -123,10 +123,16 @@ function useSitio(
         x > 0 || abiertos.sube > 0 ? corridos(x) : `left:0;max-width:${ANCHO_EN_LA_ESQUINA};`
       }`;
     }
-    if (estilo === escrito.current) return;
-    escrito.current = estilo;
-    caja.style.cssText = estilo;
-    caja.toggleAttribute("data-subidos", !plegados && abiertos.sube > 0);
+    if (estilo !== escrito.current) {
+      escrito.current = estilo;
+      caja.style.cssText = estilo;
+    }
+    // Una pastilla puede aparecer con los créditos ya abiertos: se esconde ella, los enlaces no se mueven.
+    const pisa = (p: Hueco) =>
+      p.y0 < puesto.current.fila + caja.offsetHeight &&
+      p.x1 > caja.offsetLeft &&
+      p.x0 < caja.offsetLeft + caja.offsetWidth;
+    caja.toggleAttribute("data-sobre-pastilla", !plegados && (abiertos.sube > 0 || pastillas.some(pisa)));
   }, [raiz, contenedor, familiares, plegados]);
 
   const ultimo = useRef(colocar);

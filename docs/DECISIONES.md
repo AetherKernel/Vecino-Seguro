@@ -3509,6 +3509,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - En la columna del mapa angosta (menos de 45rem de pantalla) no sale el chip «Ver mi ubicación»; queda el botón redondo.
 - Ver un aviso en el mapa pasa a costar un toque.
 - Con la letra grande para el alto que hay (en teléfono echado, el alto no pasa de 20 veces la letra elegida; V2-113), la ficha ocupa también la columna del mapa, su cabecera queda con la categoría y «Cerrar», y el 105, 116 y 106 pasan arriba: mientras está abierta no se ve el mapa.
+- Con esa misma letra, la franja del mapa ligero va bajo el buscador, con el botón primero: debajo del mapa lo dejaba sin alto.
 
 **Costo de revertir.** Bajo: se quita la variante «apaisado» y sus clases; no hay datos guardados.
 
@@ -4482,19 +4483,22 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 `2026-12-31` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
 
-**Contexto.** La alarma promete vibrar una vez por sismo (ADR-042) y lo recordaba en sessionStorage. Con el service worker instalado, Chrome puede entregar una copia vieja al volver de otro sitio: medido en la app con perfil nuevo, quien volvía y tocaba Inicio sentía otra vibración por el mismo sismo en 4 de 4 intentos; sin service worker, en ninguno.
+**Contexto.** La alarma promete vibrar una vez por sismo (ADR-042) y lo recordaba en sessionStorage. Con el service worker instalado, Chrome puede entregar una copia vieja al volver de otro sitio: medido en la app con perfil nuevo, quien volvía y tocaba Inicio sentía otra vibración por el mismo sismo en 4 de 4 intentos; sin service worker, en ninguno. Además, Chrome no deja vibrar hasta que la persona toca la página: quien abría la app directo en Inicio se quedaba sin la vibración, porque el sismo se anotaba aunque el navegador la hubiera rechazado.
 
 **Alternativas descartadas.**
 
 - *Dejarlo como está* — Una vibración repetida por el mismo sismo se lee como un sismo nuevo.
 - *Reutilizar las notas de la salida a Google (ADR-176)* — Duran 10 minutos, sirven una vez y se borran al cerrar sesión; un sismo puede sonar durante una hora, tenga o no sesión la persona.
 - *localStorage sin caducidad* — Quedaría guardado mucho más de lo que sirve.
+- *Vibrar en el primer toque después de un rechazo* — La persona toca para hacer otra cosa: una vibración en ese momento asusta o parece la respuesta a su toque.
 
-**Decision.** Cada sismo por el que vibró se guarda en localStorage con la hora del sismo. Deja de valer cuando supera la antigüedad máxima de la alerta, que es cuando ya no puede sonar, y se borra al abrir Inicio. «Borrar mis datos» lo quita por su prefijo.
+**Decision.** Un sismo cuenta como vibrado solo si el navegador aceptó la vibración. Si la rechazó, se intenta otra vez en la siguiente lectura o al volver a Inicio, mientras la alerta siga vigente y la persona no haya dicho cómo lo sintió. Cada sismo por el que vibró se guarda en localStorage con la hora del sismo. Deja de valer cuando supera la antigüedad máxima de la alerta, que es cuando ya no puede sonar, y se borra al abrir Inicio. «Borrar mis datos» lo quita por su prefijo.
 
 **Consecuencias.**
 
 - Cerrar la pestaña y volver a abrir la app dentro de esa hora ya no vuelve a hacer vibrar por el mismo sismo.
+- Quien abre la app directo en Inicio puede sentir la vibración hasta unos 2 minutos después de su primer toque, o al volver a Inicio. La alarma en pantalla sale desde el principio.
+- Si no toca la página, no vibra: la alarma en pantalla sigue siendo la señal principal.
 - Si no se vuelve a abrir Inicio, el último id vencido queda en el teléfono, sin usarse.
 - No se guarda nada sobre la persona: el id y la hora son datos públicos del sismo.
 

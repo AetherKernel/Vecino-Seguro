@@ -5,6 +5,7 @@ import { Icono } from "@/components/ui/Icono";
 import { tiempoRelativo } from "@/lib/formato";
 import { anotarVibrado, olvidarVibradosViejos, yaVibro } from "@/lib/sismos-alarmados";
 import { NIVELES_INTENSIDAD, POLITICA_ALERTA } from "@/lib/sismos-oficiales";
+import { cargarRespuestas } from "@/lib/sismos-repositorio";
 import { useSismosOficiales, type SismoConContexto } from "./useSismosOficiales";
 
 /**
@@ -43,25 +44,34 @@ export function HuecoDeLaAlarma() {
 }
 
 export function AlarmaSismo() {
-  const { alertaActiva, responder } = useSismosOficiales();
+  const { alertaActiva, responder, ahora } = useSismosOficiales();
   /** Todos los sismos por los que ya vibró: con el almacén bloqueado es la única memoria que queda. */
   const vibrados = useRef(new Set<string>());
+  /** El último intento: por qué sismo y con qué lectura. */
+  const intento = useRef("");
 
   useEffect(() => olvidarVibradosViejos(() => window.localStorage, Date.now()), []);
 
   // Vibracion al aparecer la alerta, una vez por sismo. Nunca es la unica senal:
   // iOS Safari no la soporta, y por eso la tarjeta ocupa la parte alta de la pantalla.
+  // Chrome la rechaza (`false`) hasta que la persona toca la página: entonces ese sismo no cuenta como vibrado y se
+  // intenta en la lectura siguiente o al volver a Inicio, nunca en el toque mismo, que asustaría (ADR-177).
   useEffect(() => {
     if (!alertaActiva) return;
     const { id, ocurridoEn } = alertaActiva.sismo;
+    // La alerta también cambia al responder o al moverse la persona: eso no es una lectura nueva.
+    if (intento.current === `${id} ${ahora}`) return;
+    intento.current = `${id} ${ahora}`;
+    // Quien ya dijo cómo lo sintió no necesita que le avisen.
+    if (alertaActiva.miIntensidad !== null || cargarRespuestas().some((r) => r.sismoId === id)) return;
     if (vibrados.current.has(id) || yaVibro(() => window.localStorage, id, Date.now())) return;
     // La alerta se calculó con la hora de la última lectura, que puede ser vieja: aquí cuenta la de ahora.
     if (Date.now() - ocurridoEn > POLITICA_ALERTA.antiguedadMaximaMs) return;
 
+    if (!("vibrate" in navigator) || !navigator.vibrate([260, 120, 260])) return;
     vibrados.current.add(id);
     anotarVibrado(() => window.localStorage, id, ocurridoEn, Date.now());
-    if ("vibrate" in navigator) navigator.vibrate([260, 120, 260]);
-  }, [alertaActiva]);
+  }, [alertaActiva, ahora]);
 
   return alertaActiva ? <Franja alerta={alertaActiva} responder={responder} /> : null;
 }
