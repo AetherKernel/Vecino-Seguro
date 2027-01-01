@@ -5672,6 +5672,49 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "Confirmar que un nombre, un teléfono o un enlace de invitación puedan quedar hasta 10 minutos en el teléfono aunque se cierre la pestaña, y que quien cancela en Google conserve la invitación para volver a intentarlo."
+    },
+    {
+      "id": "ADR-177",
+      "titulo": "Por qué sismos ya vibró el teléfono se recuerda en localStorage, por una hora",
+      "fecha": "2026-12-31",
+      "autor": "IA+Humano",
+      "estado": "propuesta",
+      "contexto": "La alarma promete vibrar una vez por sismo (ADR-042) y lo recordaba en sessionStorage. Con el service worker instalado, Chrome puede entregar una copia vieja al volver de otro sitio: medido en la app con perfil nuevo, quien volvía y tocaba Inicio sentía otra vibración por el mismo sismo en 4 de 4 intentos; sin service worker, en ninguno.",
+      "opciones": [
+        {
+          "nombre": "Dejarlo como está",
+          "descartada_porque": "Una vibración repetida por el mismo sismo se lee como un sismo nuevo."
+        },
+        {
+          "nombre": "Reutilizar las notas de la salida a Google (ADR-176)",
+          "descartada_porque": "Duran 10 minutos, sirven una vez y se borran al cerrar sesión; un sismo puede sonar durante una hora, tenga o no sesión la persona."
+        },
+        {
+          "nombre": "localStorage sin caducidad",
+          "descartada_porque": "Quedaría guardado mucho más de lo que sirve."
+        }
+      ],
+      "decision": "Cada sismo por el que vibró se guarda en localStorage con la hora del sismo. Deja de valer cuando supera la antigüedad máxima de la alerta, que es cuando ya no puede sonar, y se borra al abrir Inicio. «Borrar mis datos» lo quita por su prefijo.",
+      "consecuencias": [
+        "Cerrar la pestaña y volver a abrir la app dentro de esa hora ya no vuelve a hacer vibrar por el mismo sismo.",
+        "Si no se vuelve a abrir Inicio, el último id vencido queda en el teléfono, sin usarse.",
+        "No se guarda nada sobre la persona: el id y la hora son datos públicos del sismo."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: es una clave del teléfono; no cambia la API ni nada del servidor.",
+      "criterios_rubrica": [
+        "problema",
+        "ux",
+        "tecnica"
+      ],
+      "evidencia": [
+        "src/lib/sismos-alarmados.ts",
+        "src/lib/sismos-alarmados.test.ts",
+        "src/components/sismos/AlarmaSismo.tsx",
+        "src/components/sismos/alarma-sismo.test.ts"
+      ],
+      "requiere_validacion_humana": true,
+      "nota_para_humano": "Confirmar que el id de un sismo pueda quedar en el teléfono aunque se cierre la pestaña. Vale una hora."
     }
   ]
 }
