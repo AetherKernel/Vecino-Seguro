@@ -673,8 +673,8 @@ function Consentimiento({
         Si aceptas, tu posición viajará cifrada y solo esa persona podrá abrirla. Tú eliges
         por cuánto tiempo, y puedes cortar cuando quieras con &ldquo;Dejar de
         compartir&rdquo;, sin esperar el plazo: tu teléfono deja de enviar al momento. Si ambos
-        tienen conexión, esa persona lo verá en unos segundos. Si no, tu último punto puede verse
-        unos 15 minutos más.
+        tienen conexión, esa persona lo verá en menos de medio minuto con la app abierta, o al
+        abrirla. Sin conexión, tu último punto puede verse unos 15 minutos más.
       </p>
 
       <div>
