@@ -69,7 +69,7 @@ describe("la lista de distritos se puede recorrer con el teclado (VS-70)", () =>
   });
 
   it("con teclado guarda y deja la lista abierta; con toque o ratón, cierra y va al título", () => {
-    expect(zona).toMatch(/guardarZonaElegida\(valor\);\s*setDistrito\(valor\);/);
+    expect(zona).toMatch(/guardarAqui\(valor\);\s*setDistrito\(valor\);/);
     expect(zona).toContain("setCambiando(conTeclado.current);");
     expect(zona).toContain('if (!conTeclado.current) focoPendiente.current = "titulo";');
   });

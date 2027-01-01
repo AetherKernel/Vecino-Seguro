@@ -71,6 +71,6 @@ describe("con un punto demasiado impreciso no se toma distrito (VS-79, ADR-175)"
     expect(tarjeta).toContain("window.setTimeout(() => setSinEsperarMas(true), ESPERA_PUNTO_MS)");
     expect(tarjeta).toContain("Buscando un punto más exacto…");
     expect(tarjeta).toContain("distritoPropuesto(zonaDelGps, sinLecturaDesde, precisionM)");
-    expect(tarjeta).toMatch(/if \("sinDistrito" in respuesta\) \{[\s\S]{0,120}return;\s*\}[\s\S]*guardarZonaElegida\(respuesta\.distrito\);/);
+    expect(tarjeta).toMatch(/if \("sinDistrito" in respuesta\) \{[\s\S]{0,120}return;\s*\}[\s\S]*guardarAqui\(respuesta\.distrito\);/);
   });
 });

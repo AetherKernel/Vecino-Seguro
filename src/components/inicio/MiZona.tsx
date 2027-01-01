@@ -42,6 +42,15 @@ export function MiZona() {
   const [esperaba] = useState(cargando);
   const entra = esperaba ? "aparecer " : "";
   const distritos = useMemo(() => listaDistritos(), []);
+  /** A dónde va el foco al cambiar la tarjeta: lo que se tocó desaparece (V2-164). */
+  const focoPendiente = useRef<"titulo" | "titulo_quieto" | "cambiar" | null>(null);
+  /** Está guardando esta tarjeta: así distingue su propio aviso del de otra. */
+  const guardandoAqui = useRef(false);
+  const guardarAqui = (valor: string) => {
+    guardandoAqui.current = true;
+    guardarZonaElegida(valor);
+    guardandoAqui.current = false;
+  };
 
   useEffect(() => {
     setDistrito(leerZonaElegida());
@@ -50,6 +59,13 @@ export function MiZona() {
     return alCambiarZonaElegida((nuevo) => {
       setDistrito(nuevo);
       setMargenDelDistrito(null);
+      if (guardandoAqui.current || nuevo === null) return;
+      // Lo eligió la persona en otra tarjeta y eso gana: se deja de esperar al GPS y se cierra la pregunta,
+      // sin llevarse el foco ni mover la pantalla.
+      focoPendiente.current = null;
+      setQuiereGps(false);
+      setSinDistrito(null);
+      setCambiando(false);
     });
   }, []);
 
@@ -62,8 +78,6 @@ export function MiZona() {
   const conTeclado = useRef(false);
   /** Ya se guardó un distrito recorriendo la lista con el teclado: la tarjeta sigue abierta y se cierra con «Listo». */
   const [guardadoConTeclado, setGuardadoConTeclado] = useState(false);
-  /** A dónde va el foco al cambiar la tarjeta: lo que se tocó desaparece (V2-164). */
-  const focoPendiente = useRef<"titulo" | "titulo_quieto" | "cambiar" | null>(null);
   const esperaRespuesta = useRef(false);
   const reintentar = async () => {
     if (reintentando) return;
@@ -106,7 +120,7 @@ export function MiZona() {
       const caja = tarjeta?.getBoundingClientRect();
       focoPendiente.current = caja && caja.bottom > 0 && caja.top < window.innerHeight ? "titulo" : "titulo_quieto";
     }
-    guardarZonaElegida(respuesta.distrito);
+    guardarAqui(respuesta.distrito);
     setDistrito(respuesta.distrito);
     setMargenDelDistrito(fraseDeMargen(precisionM));
     setCambiando(false);
@@ -155,7 +169,7 @@ export function MiZona() {
         margen={fraseDeMargen(precisionM)}
         onConfirmar={() => {
           focoPendiente.current = "titulo";
-          guardarZonaElegida(propuesta);
+          guardarAqui(propuesta);
           setDistrito(propuesta);
         }}
         onElegirOtro={() => {
@@ -193,7 +207,7 @@ export function MiZona() {
             if (!valor) return;
             dejarElGps();
             setMargenDelDistrito(null);
-            guardarZonaElegida(valor);
+            guardarAqui(valor);
             setDistrito(valor);
             // Con el teclado no se cierra: la primera tecla no es la elección. No se espera a Enter porque con la
             // lista abierta el navegador puede no avisar de esa tecla.
