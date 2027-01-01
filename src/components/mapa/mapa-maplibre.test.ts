@@ -152,8 +152,24 @@ describe("mapa MapLibre", () => {
   it("con ahorro de datos o conexión lenta abre el mapa ligero y ofrece el completo", () => {
     const p = leer("src/components/mapa/MapaReportes.tsx");
     expect(p).toContain("conexionLenta()");
-    expect(p).toContain("Abrir mapa completo");
-    expect(p).toContain("Mapa ligero");
+    const franja = leer("src/components/mapa/FranjaMapaLigero.tsx");
+    expect(franja).toContain("Abrir mapa completo");
+    expect(franja).toContain("Mapa ligero por tu conexión o ahorro de datos.");
+  });
+
+  it("echado y con letra grande, la franja del mapa ligero va bajo el buscador y no le quita alto al mapa", () => {
+    const p = leer("src/components/mapa/MapaReportes.tsx");
+    const [junta = "", columnaDelMapa = ""] = p.split("<div inert={mapaTapado}");
+    expect(columnaDelMapa).toContain('className="flex apretado:hidden"');
+    // Al girar, el foco no se queda en la copia escondida.
+    const franja = leer("src/components/mapa/FranjaMapaLigero.tsx");
+    expect(franja).toContain('propio.addEventListener("blur", pasarFoco)');
+    expect(franja).toContain('window.addEventListener("resize", alCambiar)');
+    expect(leer("src/components/mapa/useAnclaAlGirar.ts")).toContain("if (conFoco) conFoco.scrollIntoView(");
+    // Justo bajo el buscador: las frases sobre la familia no alejan el botón.
+    const sitio = junta.indexOf('className="hidden apretado:flex [&>button]:order-first"');
+    expect(sitio).toBeGreaterThan(junta.indexOf("<Buscador elegido"));
+    expect(sitio).toBeLessThan(junta.indexOf("sinPunto.map("));
   });
 
   it("Inicio descarga el mapa solo con la página quieta y con buena conexión, sin tocar el LCP", () => {

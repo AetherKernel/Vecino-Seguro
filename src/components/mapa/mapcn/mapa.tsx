@@ -33,7 +33,7 @@ import { MENOS_MOVIMIENTO, useMovimiento } from "@/components/movimiento/Proveed
 import { Icono } from "@/components/ui/Icono";
 import { cargarMapLibre, type BibliotecaMapa } from "@/lib/mapa/biblioteca";
 import { observarAtribucion } from "@/lib/mapa/atribucion-dom";
-import { ARRIBA_DE_CONTROLES, CONTROLES_ABAJO, repartoDeControles, type RepartoDeControles } from "@/lib/mapa/controles";
+import { ARRIBA_DE_CONTROLES, CONTROLES_ABAJO, CONTROLES_PEGADOS, repartoDeControles, type RepartoDeControles } from "@/lib/mapa/controles";
 import { pausarDobleToque } from "@/lib/mapa/doble-toque";
 import { RADIO_GRUPO_PX } from "@/lib/mapa/encuadre";
 import {
@@ -441,7 +441,9 @@ export function ControlesMapa({ className = "" }: { className?: string }) {
           ? { bottom: "calc(2.25rem + 44px + 0.5rem)" }
           : reparto === "abajo"
             ? CONTROLES_ABAJO
-            : { top: ARRIBA_DE_CONTROLES }
+            : reparto === "pegado"
+              ? CONTROLES_PEGADOS
+              : { top: ARRIBA_DE_CONTROLES }
       }
     >
       <div
