@@ -161,6 +161,11 @@ describe("mapa MapLibre", () => {
     const p = leer("src/components/mapa/MapaReportes.tsx");
     const [junta = "", columnaDelMapa = ""] = p.split("<div inert={mapaTapado}");
     expect(columnaDelMapa).toContain('className="flex apretado:hidden"');
+    // Al girar, el foco no se queda en la copia escondida.
+    const franja = leer("src/components/mapa/FranjaMapaLigero.tsx");
+    expect(franja).toContain('propio.addEventListener("blur", pasarFoco)');
+    expect(franja).toContain('window.addEventListener("resize", alCambiar)');
+    expect(leer("src/components/mapa/useAnclaAlGirar.ts")).toContain("if (conFoco) conFoco.scrollIntoView(");
     // Justo bajo el buscador: las frases sobre la familia no alejan el botón.
     const sitio = junta.indexOf('className="hidden apretado:flex [&>button]:order-first"');
     expect(sitio).toBeGreaterThan(junta.indexOf("<Buscador elegido"));
