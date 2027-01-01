@@ -142,6 +142,11 @@ describe("las notas que cruzan la salida a Google (VS-83, ADR-176)", () => {
     expect(f.match(/guardarInvitacionAlSalir\(/g)).toHaveLength(1);
   });
 
+  it("«Volver al inicio» desde la puerta también deja la dirección sin el enlace", () => {
+    const f = readFileSync("src/components/acceso/PuertaAcceso.tsx", "utf8").replace(/\r\n/g, "\n");
+    expect(f).toMatch(/href="\/"\s*variante="secundario"\s*onNavigate=\{\(\) => guardarInvitacionAlSalir\(/);
+  });
+
   it("con el almacenamiento bloqueado nada se rompe", () => {
     const bloqueado = () => {
       throw new Error("bloqueado");

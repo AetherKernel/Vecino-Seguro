@@ -71,8 +71,8 @@ export function invitacionGuardada(almacen: AlmacenDeNotas, ahora: number): stri
 }
 
 /**
- * Al salir hacia Google: la invitación que sigue en la dirección se anota con la hora de ahora, y la dirección queda
- * sin el enlace. Si no se pudo anotar, se queda donde estaba.
+ * Al salir de la puerta de acceso (a Google o a Inicio): la invitación que sigue en la dirección se anota con la hora
+ * de ahora, y la dirección queda sin el enlace. Si no se pudo anotar, se queda donde estaba.
  */
 export function guardarInvitacionAlSalir(
   almacen: AlmacenDeNotas,

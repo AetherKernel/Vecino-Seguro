@@ -16,7 +16,7 @@ import { rutaRequiereSesion } from "@/lib/acceso";
 import { textoDeAccesoFallido } from "@/lib/acceso-fallido";
 import { AVISO_COMPLEMENTA } from "@/lib/emergencias";
 import { vueltaTrasFallo } from "@/lib/mapa/salida-a-google";
-import { anotarInvitacion, borrarNotasVencidas } from "@/lib/notas-de-salida";
+import { anotarInvitacion, borrarNotasVencidas, guardarInvitacionAlSalir } from "@/lib/notas-de-salida";
 
 /**
  * Puerta de acceso — aviso con boton, no porton ni redireccion muda (ADR-048).
@@ -188,6 +188,7 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
         <BotonEnlace
           href="/"
           variante="secundario"
+          onNavigate={() => guardarInvitacionAlSalir(() => window.localStorage, window, Date.now())}
         >
           Volver al inicio
         </BotonEnlace>

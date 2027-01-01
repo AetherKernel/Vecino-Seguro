@@ -4457,7 +4457,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Añadir a localStorage una marca por pestaña* — La marca tendría que vivir en sessionStorage, que es lo que falla, y la sesión es la misma en todas las pestañas: no separa a nadie.
 - *Llevarlo en la dirección de vuelta* — El nombre, el teléfono y la clave de una invitación quedarían en direcciones y en registros del servidor.
 
-**Decision.** El código que quedó a medias, el aviso del que se salió y la invitación abierta sin sesión van a localStorage con su hora. Valen 10 minutos y un solo uso; las vencidas se borran al cargar la app y todas al cerrar sesión o con «Borrar mis datos». La invitación es de quien entre a continuación desde ese teléfono; sus 10 minutos cuentan desde la salida a Google, y al salir la dirección queda sin el enlace. Con sesión, se borra cuando consta que aceptó los Términos o al decidir: hasta entonces queda guardada y no en la dirección.
+**Decision.** El código que quedó a medias, el aviso del que se salió y la invitación abierta sin sesión van a localStorage con su hora. Valen 10 minutos y un solo uso; las vencidas se borran al cargar la app y todas al cerrar sesión o con «Borrar mis datos». La invitación es de quien entre a continuación desde ese teléfono; sus 10 minutos cuentan desde que se sale de la puerta de acceso, hacia Google o a Inicio, y al salir la dirección queda sin el enlace. Con sesión, se borra cuando consta que aceptó los Términos o al decidir: hasta entonces queda guardada y no en la dirección.
 
 **Consecuencias.**
 
