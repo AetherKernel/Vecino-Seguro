@@ -48,6 +48,16 @@ describe("las notas que cruzan la salida a Google (VS-83, ADR-176)", () => {
     }
   });
 
+  it("una lectura a medias no gasta la invitación si el Círculo ya se quitó, y sin sesión no la borra", () => {
+    const f = readFileSync("src/components/circulo/VincularCirculo.tsx", "utf8").replace(/\r\n/g, "\n");
+    const lectura = f.slice(f.indexOf("const leerEnlace = "), f.indexOf("useEffect(leerEnlace"));
+    expect(f).toMatch(/sigue\.current = true;\s*return \(\) => \{\s*sigue\.current = false;/);
+    expect(lectura.indexOf("if (!sigue.current) return;")).toBeGreaterThan(lectura.indexOf("pedirHora()"));
+    expect(lectura.indexOf("if (!sigue.current) return;")).toBeLessThan(lectura.indexOf("replaceState"));
+    expect(lectura).toContain("if (conSesion.current) olvidarInvitacion(");
+    expect(f).toContain('conSesion.current = status === "authenticated";');
+  });
+
   it("cerrar sesión las borra", async () => {
     const a = conNotas();
     vi.stubGlobal("window", { localStorage: a.abrir() });

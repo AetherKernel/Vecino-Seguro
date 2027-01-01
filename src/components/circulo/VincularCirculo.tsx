@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 
+import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
@@ -769,6 +770,17 @@ export function VincularCirculo({
   const [sinLeer, setSinLeer] = useState<{ vez: number } | null>(null);
   const [leyendo, setLeyendo] = useState(false);
   const enCurso = useRef(false);
+  // Al abrir, la app puede montar el Círculo un instante antes de saber que había que pedir cuenta.
+  const sigue = useRef(true);
+  useEffect(() => {
+    sigue.current = true;
+    return () => {
+      sigue.current = false;
+    };
+  }, []);
+  const { status } = useSession();
+  const conSesion = useRef(false);
+  conSesion.current = status === "authenticated";
   const pidioReleer = useRef(false);
 
   // Si la persona llego con un enlace de invitacion (#v=...), se abre el consentimiento
@@ -783,6 +795,8 @@ export function VincularCirculo({
     if (crudo === "") return setSinLeer(null);
     enCurso.current = true;
     void pedirHora().then((hora) => {
+      // Quitado ya el Círculo, no se gasta ni el enlace ni lo guardado: son de quien entre.
+      if (!sigue.current) return;
       enCurso.current = false;
       setLeyendo(false);
       const pidio = pidioReleer.current;
@@ -794,7 +808,7 @@ export function VincularCirculo({
       if (pidio && seccion.current) llevarA(seccion.current);
       const lectura = leerInvitacion(crudo, hora);
       // Con sesión y el código leído, lo guardado ya no hace falta, llegara por el enlace o de ahí.
-      olvidarInvitacion(() => window.localStorage);
+      if (conSesion.current) olvidarInvitacion(() => window.localStorage);
       if (lectura.estado === "invalida") {
         // Un enlace cortado al pegarlo no debe fallar en silencio (V1-010).
         if (crudo.startsWith("#v=")) {
