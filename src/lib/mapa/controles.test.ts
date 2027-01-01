@@ -83,10 +83,26 @@ describe("repartir: el zoom y la brújula van al primer sitio que no toca nada",
     expect(zoomEn(360, 215, 16, true)).toEqual(zoomEn(360, 215, 16));
   });
 
-  it("con la fecha en una segunda fila van a su lado y, si no caben, junto al botón de ubicación (ADR-154)", () => {
+  it("con la fecha en una segunda fila van a su lado y, si no caben, sobre el botón de ubicación (ADR-154)", () => {
     const fecha = (m: MapaMedido) => m.alto - m.fecha.abajo - m.fecha.alto;
     expect(zoomEn(360, 320, 32).y).toBe(fecha(medido(360, 320, 32)));
-    expect(zoomEn(360, 240, 32)).toEqual({ x: 186, y: 118, apilado: false });
+    expect(zoomEn(360, 240, 32)).toEqual({ x: 246, y: 76, apilado: false });
+  });
+
+  it("con una fecha corta tampoco baja a la altura de las pastillas (V2-193)", () => {
+    const m = medido(320, 240, 32);
+    const corta = { ...m, fecha: { ...m.fecha, derecha: m.fecha.derecha + 32, ancho: m.fecha.ancho - 32 } };
+    expect(repartir(corta).zoom).toEqual(repartir(m).zoom);
+  });
+
+  it("si sobre el zoom cabe una pastilla, va junto al botón de ubicación, debajo de ella", () => {
+    expect(zoomEn(281, 360, 32).y).toBe(360 - 76 - 46);
+  });
+
+  it("la brújula va al lado del zoom antes que bajo el botón de ubicación, donde se abren los créditos (V2-192)", () => {
+    const { zoom, brujula } = repartir(medido(360, 320, 24));
+    expect(brujula.abajo).toBe(zoom.abajo);
+    expect(brujula.derecha).toBeGreaterThan(zoom.derecha + zoom.ancho);
   });
 
   it("en un mapa bajo y ancho con letra al 200 % van al lado del botón de ubicación, no sobre los filtros", () => {

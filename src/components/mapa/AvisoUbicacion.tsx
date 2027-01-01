@@ -36,6 +36,7 @@ export function AvisoUbicacion({
     <div
       ref={caja}
       role="alert"
+      data-aviso-suelto={suelto ? "" : undefined}
       className={`tarjeta space-y-2 p-3 ${
         suelto ? "mx-4 mt-3 scroll-mt-3" : "pointer-events-auto min-h-0 overflow-y-auto overscroll-contain shadow-lg sm:max-w-sm"
       }`}
