@@ -32,6 +32,13 @@ export function repartoDeControles(altoMapaPx: number, remPx: number, anchoMapaP
   return altoMapaPx < 4.75 * rem + chip + 184 ? "fila" : "columna";
 }
 
+/**
+ * En el mapa ligero, si el + y el − van lado a lado: apilados (90 px, a 4,5 rem + 44 px del borde de abajo) llegarían a
+ * los filtros. `filtrosPx`: el alto de los filtros con su margen.
+ */
+export const zoomEnFila = (altoMapaPx: number, remPx: number, filtrosPx: number) =>
+  altoMapaPx < filtrosPx + 90 + 4.5 * (remPx > 0 ? remPx : 16) + 44;
+
 /** `abajo`: a la altura del botón de ubicación, sin tapar el texto del primer renglón de los créditos (a 58–74 px). */
 export const CONTROLES_ABAJO = { bottom: "max(2.25rem, 76px)", right: "calc(1.25rem + 44px)" };
 

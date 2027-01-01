@@ -81,14 +81,18 @@ const ESPERA_MARGEN_MS = 400;
  */
 function MargenLibre({ filtros, creditos }: { filtros: PropsMapa["filtros"]; creditos: number }) {
   const { mapa, listo } = useMapa();
+  /** El mapa ya se vio: desde ahí, el margen de abajo no corre el dibujo. Detrás de los Términos todavía no. */
+  const visto = useRef(false);
   // Antes que `Seguir`, que ya centra con este margen.
   useLayoutEffect(() => {
     if (!mapa) return;
     const medir = () => {
+      if (mapa.getContainer().clientWidth === 0) return;
       const top = filtros.current?.offsetHeight ?? 0;
       const previo = mapa.getPadding();
       // Con el mapa ya a la vista, el de abajo lo cambia el otro efecto.
-      const bottom = listo ? (previo.bottom ?? 0) : altoDeCreditos(mapa.getContainer());
+      const bottom = visto.current ? (previo.bottom ?? 0) : altoDeCreditos(mapa.getContainer());
+      visto.current = listo;
       if (previo.top === top && previo.bottom === bottom) return;
       mapa.setPadding({ top, bottom, left: 0, right: 0 });
     };
