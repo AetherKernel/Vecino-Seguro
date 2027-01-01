@@ -10,7 +10,7 @@ import type { Coordenada } from "./tipos";
  * Quien la acepta es quien COMPARTE: al aceptar elige por cuanto tiempo (15 min, 1 h,
  * 8 h o indefinido) y puede cortar en cualquier momento con "Dejar de compartir" —
  * es unilateral, no pide permiso a nadie: el telefono deja de enviar al momento y quien
- * observa lo ve en su siguiente consulta, en unos segundos.
+ * observa lo ve en su siguiente consulta: cada 20 s con la app a la vista, o al volver a ella.
  *
  * La invitacion sin aceptar caduca (ADR-107): como maximo 24 h.
  *

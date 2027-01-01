@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { INTERVALO_SIMULACION_MS } from "@/lib/circulo-simulacion";
 import { textoSinSismos } from "@/lib/sismos-oficiales";
 import { clasesDeBoton } from "./ui/Boton";
 
@@ -403,7 +404,10 @@ describe("Cortar el compartir no pasa inadvertido (integración)", () => {
   it("el consentimiento y la confirmación dicen que la otra persona se entera", () => {
     const f = leer("./circulo/VincularCirculo.tsx");
     expect(f).not.toMatch(/sin\s+avisar/);
-    expect(f).toMatch(/esa persona lo verá en unos segundos/);
+    // El texto sale de cada cuánto consulta quien mira (VS-93): si la consulta se espacia, la promesa cambia.
+    expect(f.replace(/\s+/g, " ")).toContain("esa persona lo verá en menos de medio minuto con la app abierta, o al abrirla");
+    expect(INTERVALO_SIMULACION_MS).toBeLessThan(30_000);
+    expect(leer("./circulo/PanelCirculo.tsx")).toContain("lo ves en menos de medio minuto con la app abierta, o al abrirla");
     expect(f).toContain("tu último punto puede verse");
     expect(f).toContain("pregunta={preguntaDeCorte(o.aliasObservador, envioDe(o))}");
   });
