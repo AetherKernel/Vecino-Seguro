@@ -1,0 +1,30 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { TEXTO_PEDIR_CODIGO } from "@/lib/circulo-compartir";
+
+/** VS-93: quien quiere que lo vean no tiene código; tiene que pedírselo a la otra persona. */
+const f = readFileSync("src/components/circulo/VincularCirculo.tsx", "utf8").replace(/\r\n/g, "\n");
+const leer = f.slice(f.indexOf("function LeerCodigo("), f.indexOf("function Consentimiento("));
+const pedir = f.slice(f.indexOf("function PedirCodigo()"), f.indexOf("function LeerCodigo("));
+
+describe("pedir el código (VS-93)", () => {
+  it("lo primero del panel dice a quién pedirlo y ofrece el mensaje; escanear y pegar siguen después", () => {
+    const orden = ["Pídele un código a la persona que quieres que te vea", "<PedirCodigo />", "¿Ya te mandó su código?", "Escanear QR", "o pega el enlace"];
+    const dibujo = leer.slice(leer.indexOf('<Tarjeta como="div"'));
+    const lugares = orden.map((t) => dibujo.indexOf(t));
+    expect(lugares.every((l) => l > 0)).toBe(true);
+    expect([...lugares].sort((a, b) => a - b)).toEqual(lugares);
+  });
+
+  it("el mensaje dice dónde tocar y lleva la dirección del Círculo de esta app", () => {
+    expect(TEXTO_PEDIR_CODIGO).toContain("«Quiero ver a alguien»");
+    expect(f).toContain("Quiero ver a alguien\n");
+    expect(pedir).toContain("const url = `${window.location.origin}/circulo`;");
+  });
+
+  it("solo se comparte o se copia al tocar: la app no envía nada", () => {
+    expect(pedir).toContain("<Boton onClick={() => void pedir()}");
+    expect(pedir).not.toMatch(/useEffect|fetch\(|wa\.me/);
+    expect(pedir).toContain('error.name === "AbortError") return;');
+  });
+});

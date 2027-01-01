@@ -9,7 +9,7 @@ describe("el foco en los formularios del Círculo (V2-172)", () => {
     const titulos = f.match(/<p tabIndex=\{-1\} data-titulo-panel[^>]*>\s*[\s\S]{0,140}?<\/p>/g) ?? [];
     expect(titulos).toHaveLength(3);
     expect(titulos.join()).toContain("¿A quién quieres cuidar?");
-    expect(titulos.join()).toContain("Leer el código de alguien");
+    expect(titulos.join()).toContain("Pídele un código a la persona que quieres que te vea");
     expect(titulos.join()).toContain("quiere ver tu ubicación");
   });
 

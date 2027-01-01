@@ -50,6 +50,7 @@ import {
   TEXTO_SIN_CONEXION_PARA_CODIGO,
   textoVinculoInservible,
   textoYaCompartes,
+  TEXTO_PEDIR_CODIGO,
   type EstadoDeEnvio,
 } from "@/lib/circulo-compartir";
 import { validarTelefono, type ContactoCirculo } from "@/lib/circulo";
@@ -381,6 +382,49 @@ function MostrarCodigo({
 
 /* --- Leer un codigo -------------------------------------------------------------------- */
 
+/** Quien quiere que lo vean no crea el código: lo pide. Se abre el menú de compartir o se copia; nada sale solo. */
+function PedirCodigo() {
+  const [copia, setCopia] = useState<{ mensaje: string; hecha: boolean } | null>(null);
+  const pedir = async () => {
+    const url = `${window.location.origin}/circulo`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Vecino Seguro", text: TEXTO_PEDIR_CODIGO, url });
+        return;
+      } catch (error) {
+        // Cerró el menú sin elegir: no hay nada que copiar.
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
+    const mensaje = `${TEXTO_PEDIR_CODIGO} ${url}`;
+    try {
+      await navigator.clipboard.writeText(mensaje);
+      setCopia({ mensaje, hecha: true });
+    } catch {
+      setCopia({ mensaje, hecha: false });
+    }
+  };
+  return (
+    <>
+      <Boton onClick={() => void pedir()} className="w-full">
+        <Icono nombre="enlace" className="h-4 w-4" />
+        Pedirlo por mensaje
+      </Boton>
+      <p role="status" className="text-base leading-relaxed text-suave empty:hidden">
+        {copia?.hecha ? "Mensaje copiado: pégalo en su chat y envíalo." : null}
+      </p>
+      {copia && !copia.hecha ? (
+        <CampoTexto
+          etiqueta="No pudimos copiarlo solos. Mantén apretado el mensaje para copiarlo:"
+          readOnly
+          value={copia.mensaje}
+          onFocus={(e) => e.currentTarget.select()}
+        />
+      ) : null}
+    </>
+  );
+}
+
 function LeerCodigo({
   onInvitacion,
   onCerrar,
@@ -499,8 +543,13 @@ function LeerCodigo({
   return (
     <Tarjeta como="div" className="space-y-3">
       <p tabIndex={-1} data-titulo-panel className="scroll-mt-4 text-base font-medium text-texto outline-none">
-        Leer el código de alguien
+        Pídele un código a la persona que quieres que te vea
       </p>
+      <p className="text-base leading-relaxed text-suave">
+        Lo crea esa persona en su teléfono. Cuando lo aceptes, verá tu ubicación por el tiempo que elijas.
+      </p>
+      {escaneando ? null : <PedirCodigo />}
+      <p className="border-t border-borde pt-3 text-base font-medium text-texto">¿Ya te mandó su código?</p>
 
       {/* Siempre montado: el arreglo de la camara depende de que el ref exista ANTES
           de escanear. Oculto no ocupa sitio ni pide nada. */}
@@ -512,7 +561,7 @@ function LeerCodigo({
         aria-label="Vista de la cámara para escanear el código QR"
       />
       {!escaneando ? (
-        <Boton ref={botonEscanear} onClick={() => void escanear()} className="w-full">
+        <Boton ref={botonEscanear} onClick={() => void escanear()} variante="secundario" className="w-full">
           <Icono nombre="camara" className="h-4 w-4" />
           Escanear QR
         </Boton>
