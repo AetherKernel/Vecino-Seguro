@@ -4,6 +4,7 @@ import { cerrarSesion } from "./cerrar-sesion";
 import { borrarDatosLocales } from "./datos-locales";
 import {
   anotarInvitacion,
+  anotarInvitacionLeida,
   borrarNotasVencidas,
   CLAVE_AVISO_ANTES_DE_GOOGLE,
   CLAVE_CODIGO_POR_CREAR,
@@ -56,7 +57,8 @@ describe("las notas que cruzan la salida a Google (VS-83, ADR-176)", () => {
     expect(lectura.indexOf("if (!sigue.current) return;")).toBeGreaterThan(lectura.indexOf("pedirHora()"));
     expect(lectura.indexOf("if (!sigue.current) return;")).toBeLessThan(lectura.indexOf("replaceState"));
     // Con sesión, del enlace pasa a lo guardado; se gasta al constar los Términos o al decidir.
-    expect(lectura).toContain('if (crudo.startsWith("#v=")) anotarInvitacion(');
+    expect(lectura).toContain('const enLaDireccion = crudo.startsWith("#v=");');
+    expect(lectura).toContain("anotarInvitacionLeida(() => window.localStorage, { fragmento: crudo, enLaDireccion }, Date.now());");
     expect(lectura).not.toContain("olvidarInvitacion(");
     expect(f).toContain("if (leida && aceptoTerminos) olvidarInvitacion(");
     expect(f).toContain("consentimiento?.versionTerminos === VERSION_TERMINOS;");
@@ -109,6 +111,20 @@ describe("las notas que cruzan la salida a Google (VS-83, ADR-176)", () => {
     anotarInvitacion(a.abrir, "#v=abc", T);
     expect(invitacionGuardada(a.abrir, T + NOTA_VALE_MS + 1)).toBe("");
     expect(a.datos.size).toBe(0);
+  });
+
+  it("leerla otra vez desde lo guardado no alarga sus 10 minutos; desde la dirección empiezan de nuevo", () => {
+    const a = almacen();
+    anotarInvitacionLeida(a.abrir, { fragmento: "#v=abc", enLaDireccion: true }, T);
+    for (const despues of [4 * 60_000, 8 * 60_000]) {
+      anotarInvitacionLeida(a.abrir, { fragmento: "#v=abc", enLaDireccion: false }, T + despues);
+    }
+    expect(invitacionGuardada(a.abrir, T + NOTA_VALE_MS)).toBe("#v=abc");
+    expect(invitacionGuardada(a.abrir, T + NOTA_VALE_MS + 1)).toBe("");
+
+    anotarInvitacionLeida(a.abrir, { fragmento: "#v=abc", enLaDireccion: true }, T);
+    anotarInvitacionLeida(a.abrir, { fragmento: "#v=abc", enLaDireccion: true }, T + 8 * 60_000);
+    expect(invitacionGuardada(a.abrir, T + 8 * 60_000 + NOTA_VALE_MS)).toBe("#v=abc");
   });
 
   it("al salir a Google, la invitación de la dirección se anota de nuevo y la dirección queda sin el enlace", () => {

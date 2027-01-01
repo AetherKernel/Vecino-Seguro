@@ -58,7 +58,7 @@ import { llevarA } from "@/lib/foco-aviso";
 import { horaDelServidor, pedirHora } from "@/lib/hora-servidor";
 import type { CodigoPorCrear } from "@/lib/codigo-por-crear";
 import { consultarCanal } from "@/lib/circulo-transporte";
-import { anotarInvitacion, invitacionGuardada, olvidarInvitacion } from "@/lib/notas-de-salida";
+import { anotarInvitacionLeida, invitacionGuardada, olvidarInvitacion } from "@/lib/notas-de-salida";
 import { sondearALaVista } from "@/lib/sondeo";
 import { TEXTO_UBICACION_CIRCULO } from "@/lib/textos-consentimiento";
 
@@ -810,7 +810,8 @@ export function VincularCirculo({
   // sin sesion: tras entrar y volver al circulo, el consentimiento reaparece solo.
   const leerEnlace = useCallback(() => {
     let crudo = window.location.hash;
-    if (!crudo.startsWith("#v=")) crudo = invitacionGuardada(() => window.localStorage, Date.now());
+    const enLaDireccion = crudo.startsWith("#v=");
+    if (!enLaDireccion) crudo = invitacionGuardada(() => window.localStorage, Date.now());
 
     if (enCurso.current) return;
     if (crudo === "") return setSinLeer(null);
@@ -830,7 +831,7 @@ export function VincularCirculo({
       const lectura = leerInvitacion(crudo, hora);
       // Con sesión, la invitación queda guardada, no en la dirección: cerrar sesión la borra (ADR-176).
       if (conSesion.current) {
-        if (crudo.startsWith("#v=")) anotarInvitacion(() => window.localStorage, crudo, Date.now());
+        anotarInvitacionLeida(() => window.localStorage, { fragmento: crudo, enLaDireccion }, Date.now());
         setLeida(true);
       }
       if (lectura.estado === "invalida") {

@@ -56,6 +56,18 @@ export function anotarInvitacion(almacen: AlmacenDeNotas, fragmento: string, aho
   }
 }
 
+/**
+ * El Círculo la leyó con sesión: queda guardada (ADR-176). La hora de ahora la lleva solo la que venía en la
+ * dirección; la que salió de lo guardado conserva la suya, así que recargar no alarga sus 10 minutos.
+ */
+export function anotarInvitacionLeida(
+  almacen: AlmacenDeNotas,
+  { fragmento, enLaDireccion }: { fragmento: string; enLaDireccion: boolean },
+  ahora: number,
+): void {
+  if (enLaDireccion) anotarInvitacion(almacen, fragmento, ahora);
+}
+
 /** El fragmento guardado, o "" si no hay o ya venció. No lo borra: se borra al haberlo leído el Círculo. */
 export function invitacionGuardada(almacen: AlmacenDeNotas, ahora: number): string {
   try {
