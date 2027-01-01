@@ -1052,8 +1052,34 @@ export function FlujoReporte() {
           <section className="space-y-2">
             <TituloSeccion>¿Necesitas ayuda ahora?</TituloSeccion>
             <LlamarEmergencia />
-            <HospitalesCercanos />
+          </section>
+        ) : null}
 
+        {/* Lo que sigue a publicar, sin bajar: quedaba después de los hospitales y de los datos del aviso. */}
+        <FilaBotones>
+          <BotonEnlace href={rutaDeAviso(reporte.id)} variante="secundario">
+            Ver en el mapa
+          </BotonEnlace>
+          <Boton onClick={reiniciar} variante="secundario">
+            Otro aviso
+          </Boton>
+        </FilaBotones>
+
+        {cat.urgente ? (
+          <section className="space-y-3" aria-label="Más ayuda">
+            {/* Al abrirlo sale la tarjeta entera, con su advertencia, sus fuentes y sus licencias (ADR-179). */}
+            <details className="group">
+              <summary className="tarjeta toque flex cursor-pointer items-center justify-between gap-3 border-tenue px-4 py-2 text-base font-medium text-texto">
+                ¿Alguien herido? Hospitales cerca
+                <Icono
+                  nombre="flecha"
+                  className="h-4 w-4 shrink-0 rotate-90 text-suave transition group-open:-rotate-90"
+                />
+              </summary>
+              <div className="desplegado mt-2">
+                <HospitalesCercanos />
+              </div>
+            </details>
             <p className="text-base leading-relaxed text-tenue">
               La app todavía no avisa a la policía ni al serenazgo por ti. Si es urgente, llama al
               105, 116 o 106.
@@ -1109,15 +1135,6 @@ export function FlujoReporte() {
             </Tarjeta>
           </section>
         )}
-
-        <FilaBotones>
-          <BotonEnlace href={rutaDeAviso(reporte.id)} variante="secundario">
-            Ver en el mapa
-          </BotonEnlace>
-          <Boton onClick={reiniciar} variante="secundario">
-            Otro aviso
-          </Boton>
-        </FilaBotones>
       </div>
     );
   }

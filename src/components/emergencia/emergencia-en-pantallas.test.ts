@@ -28,6 +28,17 @@ describe("105, 116 y 106 donde alguien en peligro puede quedarse sin salida", ()
     expect(fallo.match(/<LlamarEmergencia \/>/g)).toHaveLength(2);
   });
 
+  it("tras publicar, «Ver en el mapa» va justo después de los números y los hospitales se abren al tocar", () => {
+    const flujo = leer("../reportar/FlujoReporte.tsx").replaceAll("\r\n", "\n");
+    const publicado = flujo.slice(flujo.indexOf("const { reporte } = resultado;"));
+    const orden = ["<LlamarEmergencia />", "Ver en el mapa", "¿Alguien herido? Hospitales cerca", "<HospitalesCercanos />", "La app todavía no avisa", "Datos del registro"];
+    const donde = orden.map((t) => publicado.indexOf(t));
+    expect(donde).not.toContain(-1);
+    expect(donde).toEqual([...donde].sort((a, b) => a - b));
+    // Dentro va la tarjeta entera: la advertencia, las fuentes y las licencias no se pliegan aparte (ADR-179).
+    expect(publicado).toMatch(/<\/summary>\s*<div className="desplegado mt-2">\s*<HospitalesCercanos \/>\s*<\/div>\s*<\/details>/);
+  });
+
   it("cada caso de una variante repite `@media`: sin él, Tailwind lo descarta", () => {
     const variantes = leer("../../app/globals.css").match(/^@custom-variant .*\(@media .*$/gm) ?? [];
     expect(variantes.length).toBeGreaterThanOrEqual(4);
