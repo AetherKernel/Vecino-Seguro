@@ -101,63 +101,95 @@ export function TituloSismos() {
   );
 }
 
-/** A qué distancia quedó. Sin ubicación, la frase es un botón que la pide (V2-194). */
+const PIDE_UBICACION = "Activa tu ubicación para saber a qué distancia quedó";
+const SIN_LECTURA = "No pudimos saber dónde estás. Activa la ubicación y vuelve a tocar.";
+
+/**
+ * A qué distancia quedó. Sin ubicación, la frase es un botón que la pide (V2-194). La ubicación puede llegar cuando
+ * la persona ya está en otra parte: ni la tarjeta cambia de alto ni la página se mueve (VS-99).
+ */
 function Distancia({ alerta }: { alerta: ResultadoAlerta }) {
   const { estado, solicitar } = useUbicacion();
   const pasos = usePasosDeUbicacion();
   /** La pidió desde esta tarjeta: lo que pase se dice aquí y no en todas. */
   const [pedida, setPedida] = useState(false);
-  const dato = useRef<HTMLElement>(null);
+  const boton = useRef<HTMLButtonElement>(null);
+  const dato = useRef<HTMLDivElement>(null);
   const sinDistancia = alerta.distanciaKm === null;
-  // Al llegar la ubicación el botón desaparece: el foco pasa a la distancia en vez de perderse.
+  /** Se abrió con el botón: su sitio se guarda aunque luego llegue la distancia, que es más baja. */
+  const [guardaSitio] = useState(sinDistancia);
+  const bloqueada = pedida && sinDistancia && estado === "denegada";
+  /** Ya se explicó cómo activarla: al permitirla, ese sitio también se guarda. */
+  const [explicada, setExplicada] = useState(false);
+  useEffect(() => {
+    if (bloqueada) setExplicada(true);
+  }, [bloqueada]);
+
+  // El botón se oculta al llegar la distancia. Si tenía el foco y sigue a la vista, el foco pasa a la distancia, que
+  // así se lee en voz alta. Si la persona ya está en otra parte no se le quita: la lee la línea de estado.
   useLayoutEffect(() => {
-    if (pedida && !sinDistancia && document.activeElement === document.body) dato.current?.focus();
-  }, [pedida, sinDistancia]);
+    if (sinDistancia || boton.current === null || document.activeElement !== boton.current) return;
+    const caja = boton.current.getBoundingClientRect();
+    if (caja.bottom <= 0 || caja.top >= window.innerHeight) return;
+    dato.current?.focus({ preventScroll: true });
+    setPedida(false);
+  }, [sinDistancia]);
 
-  if (!sinDistancia) {
-    return (
-      <div className="flex items-center gap-2 text-xs text-suave">
-        <Icono nombre="ubicacion" className="h-3.5 w-3.5 shrink-0 text-tenue" />
-        <dt className="sr-only">Distancia</dt>
-        <dd ref={dato} tabIndex={pedida ? -1 : undefined} className="outline-none">
-          A {alerta.distanciaKm} km de ti, hacia el {alerta.rumbo}
-        </dd>
-      </div>
-    );
-  }
-
+  const frase = sinDistancia ? null : `A ${alerta.distanciaKm} km de ti, hacia el ${alerta.rumbo}`;
   const buscando = pedida && estado === "buscando";
+  const fallo = pedida && estado === "error";
+  const enElBoton = buscando ? "Buscando tu ubicación…" : fallo ? SIN_LECTURA : PIDE_UBICACION;
   return (
     <div>
       <dt className="sr-only">Distancia</dt>
       <dd>
-        <button
-          type="button"
-          onClick={() => {
-            setPedida(true);
-            // Bloqueada, el navegador no vuelve a preguntar: se explica cómo activarla.
-            if (estado !== "denegada") solicitar();
-          }}
-          className="toque flex w-full items-center gap-2 text-left text-base text-suave"
-        >
-          <Icono nombre="ubicacion" className="h-3.5 w-3.5 shrink-0" />
-          {/* Los dos textos ocupan el mismo sitio: al tocar no se mueve nada. */}
-          <span className="grid *:col-start-1 *:row-start-1">
-            <span className={`underline ${buscando ? "invisible" : ""}`}>
-              Activa tu ubicación para saber a qué distancia quedó
-            </span>
-            <span className={buscando ? undefined : "invisible"}>Buscando tu ubicación…</span>
-          </span>
-        </button>
+        <div className="grid items-start *:col-start-1 *:row-start-1">
+          {guardaSitio ? (
+            <button
+              ref={boton}
+              type="button"
+              onClick={() => {
+                setPedida(true);
+                // Bloqueada, el navegador no vuelve a preguntar: se explica cómo activarla.
+                if (estado !== "denegada") solicitar();
+              }}
+              className={`toque flex w-full items-center gap-2 text-left text-base text-suave ${sinDistancia ? "" : "invisible"}`}
+            >
+              <Icono nombre="ubicacion" className="h-3.5 w-3.5 shrink-0" />
+              {/* Los textos ocupan el mismo sitio: al tocar, o si falla, no se mueve nada. */}
+              <span className="grid *:col-start-1 *:row-start-1">
+                {[PIDE_UBICACION, "Buscando tu ubicación…", SIN_LECTURA].map((texto) => (
+                  <span key={texto} className={texto !== enElBoton ? "invisible" : buscando ? undefined : "underline"}>
+                    {texto}
+                  </span>
+                ))}
+              </span>
+            </button>
+          ) : null}
+          {frase ? (
+            <div ref={dato} tabIndex={-1} className="flex items-center gap-2 text-xs text-suave outline-none">
+              <Icono nombre="ubicacion" className="h-3.5 w-3.5 shrink-0 text-tenue" />
+              {frase}
+            </div>
+          ) : null}
+        </div>
+        {/* Lo que llega después del toque, para quien no lo ve. */}
         {pedida ? (
+          <p role="status" className="sr-only">
+            {frase ?? (fallo ? SIN_LECTURA : null)}
+          </p>
+        ) : null}
+        {bloqueada || explicada ? (
+          <p
+            role={bloqueada ? "status" : undefined}
+            className={`text-base leading-relaxed text-tenue ${bloqueada ? "" : "invisible"}`}
+          >
+            El permiso de ubicación está bloqueado. {pasos} Luego vuelve aquí.
+          </p>
+        ) : null}
+        {pedida && estado === "no_soportada" ? (
           <p role="status" className="text-base leading-relaxed text-tenue">
-            {estado === "denegada"
-              ? `El permiso de ubicación está bloqueado. ${pasos} Luego vuelve aquí.`
-              : estado === "error"
-                ? "No pudimos saber dónde estás. Activa la ubicación del teléfono y vuelve a tocar."
-                : estado === "no_soportada"
-                  ? "Este navegador no puede dar tu ubicación."
-                  : null}
+            Este navegador no puede dar tu ubicación.
           </p>
         ) : null}
       </dd>
