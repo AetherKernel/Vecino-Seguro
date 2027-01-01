@@ -830,6 +830,14 @@ export function VincularCirculo({
     (destino === "panel" ? nodo : filaDeAbrir.current)?.scrollIntoView({ block: "nearest" });
   }, [vista, pendiente]);
 
+  // Al volver de un panel los dos botones entran como un paso atrás de Reportar (`.paso-entra`, ADR-143); al abrir
+  // el Círculo no: ahí ya entra la pantalla.
+  const hayPanel = vista !== "cerrado" || pendiente !== null || para !== null;
+  const [huboPanel, setHuboPanel] = useState(false);
+  useEffect(() => {
+    if (hayPanel) setHuboPanel(true);
+  }, [hayPanel]);
+
   // El botón está más abajo, en la ficha: se sube hasta el código.
   useEffect(() => {
     if (para !== null && seccion.current) llevarA(seccion.current);
@@ -1054,7 +1062,7 @@ export function VincularCirculo({
       ) : null}
 
       {vista === "cerrado" && !pendiente && !para ? (
-        <div ref={filaDeAbrir} className="scroll-mt-4">
+        <div ref={filaDeAbrir} className={`scroll-mt-4 ${huboPanel ? "paso-entra paso-atras" : ""}`}>
           <FilaBotones>
             <Boton
               ref={botonVer}
@@ -1082,36 +1090,40 @@ export function VincularCirculo({
       ) : null}
 
       {para || vista === "mostrar" ? (
-        <MostrarCodigo
-          key={para ? `${para.id}:${para.vinculoId ?? ""}` : "nuevo"}
-          para={para}
-          retomado={retomado}
-          onCerrar={() => {
-            if (!para) focoPendiente.current = "ver";
-            setVista("cerrado");
-            setRetomado(null);
-            if (para) {
-              alCerrarPara();
-              // Con letra grande el comienzo de la sección queda arriba: se lleva la vista junto con el foco.
-              if (seccion.current) llevarA(seccion.current);
-            }
-          }}
-        />
+        <div className="paso-entra">
+          <MostrarCodigo
+            key={para ? `${para.id}:${para.vinculoId ?? ""}` : "nuevo"}
+            para={para}
+            retomado={retomado}
+            onCerrar={() => {
+              if (!para) focoPendiente.current = "ver";
+              setVista("cerrado");
+              setRetomado(null);
+              if (para) {
+                alCerrarPara();
+                // Con letra grande el comienzo de la sección queda arriba: se lleva la vista junto con el foco.
+                if (seccion.current) llevarA(seccion.current);
+              }
+            }}
+          />
+        </div>
       ) : null}
       {!para && vista === "leer" ? (
-        <LeerCodigo
-          onInvitacion={(invitacion) => {
-            // Ya leyó un código por aquí: el enlace no se le vuelve a poner delante.
-            setSinLeer(null);
-            focoPendiente.current = "panel";
-            setPendiente(invitacion);
-            setVista("cerrado");
-          }}
-          onCerrar={() => {
-            focoPendiente.current = "vean";
-            setVista("cerrado");
-          }}
-        />
+        <div className="paso-entra">
+          <LeerCodigo
+            onInvitacion={(invitacion) => {
+              // Ya leyó un código por aquí: el enlace no se le vuelve a poner delante.
+              setSinLeer(null);
+              focoPendiente.current = "panel";
+              setPendiente(invitacion);
+              setVista("cerrado");
+            }}
+            onCerrar={() => {
+              focoPendiente.current = "vean";
+              setVista("cerrado");
+            }}
+          />
+        </div>
       ) : null}
 
       {/* Aquí llega quien acaba de aceptar (V2-153): qué pasa con su ubicación y con quién la comparte. */}
