@@ -55,6 +55,7 @@ import { llevarA } from "@/lib/foco-aviso";
 import { horaDelServidor, pedirHora } from "@/lib/hora-servidor";
 import type { CodigoPorCrear } from "@/lib/codigo-por-crear";
 import { consultarCanal } from "@/lib/circulo-transporte";
+import { invitacionGuardada, olvidarInvitacion } from "@/lib/notas-de-salida";
 import { sondearALaVista } from "@/lib/sondeo";
 import { TEXTO_UBICACION_CIRCULO } from "@/lib/textos-consentimiento";
 
@@ -755,15 +756,7 @@ export function VincularCirculo({
   // sin sesion: tras entrar y volver al circulo, el consentimiento reaparece solo.
   const leerEnlace = useCallback(() => {
     let crudo = window.location.hash;
-    let guardada = false;
-    if (!crudo.startsWith("#v=")) {
-      try {
-        crudo = window.sessionStorage.getItem("vecino-seguro:invitacion-pendiente") ?? "";
-        guardada = crudo !== "";
-      } catch {
-        crudo = "";
-      }
-    }
+    if (!crudo.startsWith("#v=")) crudo = invitacionGuardada(() => window.localStorage, Date.now());
 
     if (enCurso.current) return;
     if (crudo === "") return setSinLeer(null);
@@ -779,13 +772,8 @@ export function VincularCirculo({
       // El botón se va: el foco pasa a donde sale la respuesta.
       if (pidio && seccion.current) llevarA(seccion.current);
       const lectura = leerInvitacion(crudo, hora);
-      if (guardada) {
-        try {
-          window.sessionStorage.removeItem("vecino-seguro:invitacion-pendiente");
-        } catch {
-          // sin almacenamiento no hay nada que limpiar
-        }
-      }
+      // Con sesión y el código leído, lo guardado ya no hace falta, llegara por el enlace o de ahí.
+      olvidarInvitacion(() => window.localStorage);
       if (lectura.estado === "invalida") {
         // Un enlace cortado al pegarlo no debe fallar en silencio (V1-010).
         if (crudo.startsWith("#v=")) {

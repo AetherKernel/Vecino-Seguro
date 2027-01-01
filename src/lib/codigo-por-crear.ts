@@ -1,12 +1,10 @@
 /**
  * El nombre y el teléfono de un código que no se pudo crear porque la sesión se cerró: entrar con Google recarga la
- * app. Se guardan en esta pestaña y con su cuenta, sirven una vez y caducan.
+ * app. Se guardan en este teléfono con su cuenta, sirven una vez y caducan (`notas-de-salida`).
  */
-const CLAVE = "vecino-seguro:codigo-por-crear";
-/** Lo que se espera a quien elige la cuenta y recuerda la clave (como `SALIDA_VALE_MS`). */
-export const CODIGO_POR_CREAR_VALE_MS = 10 * 60_000;
-/** Como función: con el almacenamiento bloqueado, nombrar `sessionStorage` ya lanza un error. */
-type Almacen = () => Pick<Storage, "getItem" | "setItem" | "removeItem">;
+import { CLAVE_CODIGO_POR_CREAR as CLAVE, NOTA_VALE_MS, type AlmacenDeNotas as Almacen } from "./notas-de-salida";
+
+export const CODIGO_POR_CREAR_VALE_MS = NOTA_VALE_MS;
 
 export interface CodigoPorCrear {
   nombre: string;
@@ -18,7 +16,7 @@ export function anotarCodigo(almacen: Almacen, dueno: string, datos: CodigoPorCr
     const { nombre, telefono } = datos;
     almacen().setItem(CLAVE, JSON.stringify({ dueno, nombre, telefono, en: ahora }));
   } catch {
-    // Sin sessionStorage hay que escribirlo otra vez.
+    // Sin almacenamiento hay que escribirlo otra vez.
   }
 }
 

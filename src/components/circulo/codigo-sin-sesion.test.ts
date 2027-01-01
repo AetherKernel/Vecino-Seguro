@@ -18,7 +18,7 @@ describe("crear un código con la sesión cerrada (V2-168)", () => {
     // Con su cuenta: la dirección derivada, la misma con la que se guarda el Círculo.
     // Y nunca sin cuenta: al abrir, la app puede creer un instante que no hay login, y lo borraría.
     expect(leer("../proveedores/CirculoProvider.tsx")).toMatch(
-      /dueno === null \|\| dueno === DUENO_SIN_LOGIN\s*\? null\s*: tomarCodigo\(\(\) => window\.sessionStorage, dueno, Date\.now\(\)\)/,
+      /dueno === null \|\| dueno === DUENO_SIN_LOGIN\s*\? null\s*: tomarCodigo\(\(\) => window\.localStorage, dueno, Date\.now\(\)\)/,
     );
   });
 });

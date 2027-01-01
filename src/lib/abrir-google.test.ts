@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { pedirSalidaAGoogle, TEXTO_SIN_GOOGLE, type PasosDeSalida } from "./abrir-google";
+import { ESPERA_SALIDA_MS, pedirSalidaAGoogle, TEXTO_SIN_GOOGLE, type PasosDeSalida } from "./abrir-google";
 import { textoDeAccesoFallido } from "./acceso-fallido";
 
 const GOOGLE = "https://accounts.google.com/o/oauth2/v2/auth?x=1";
@@ -37,6 +37,21 @@ describe("pedir la salida a Google", () => {
   it("una dirección de la propia app es un error de acceso: no se abre", async () => {
     for (const r of [{ url: "https://app.test/?csrf=true" }, { url: null }, {}, undefined]) {
       expect(await pedir({ iniciar: async () => r })).toEqual({ motivo: "servidor" });
+    }
+  });
+
+  it("si el pedido de salida no contesta, a los 10 s dice que no se pudo abrir (V2-171)", async () => {
+    vi.useFakeTimers();
+    try {
+      let salida: unknown;
+      void pedir({ iniciar: () => new Promise(() => {}) }).then((s) => (salida = s));
+      await vi.advanceTimersByTimeAsync(9_999);
+      expect(salida).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(salida).toEqual({ motivo: "servidor" });
+      expect(ESPERA_SALIDA_MS).toBe(10_000);
+    } finally {
+      vi.useRealTimers();
     }
   });
 

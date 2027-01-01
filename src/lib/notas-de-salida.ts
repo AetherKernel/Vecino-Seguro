@@ -1,0 +1,79 @@
+/**
+ * Las tres notas que cruzan la salida a Google: el código que quedó a medias, el aviso del que se salió y la
+ * invitación abierta sin sesión (ADR-176). Van en `localStorage`: con el service worker instalado, al volver de otro
+ * sitio el navegador puede entregar una copia vieja de `sessionStorage`. Como ahí no mueren con la pestaña, llevan
+ * hora, caducan, sirven una vez y se borran al cerrar sesión. «Borrar mis datos» las quita por su prefijo.
+ */
+export const CLAVE_CODIGO_POR_CREAR = "vecino-seguro:codigo-por-crear";
+export const CLAVE_AVISO_ANTES_DE_GOOGLE = "vecino-seguro:aviso-antes-de-google";
+export const CLAVE_INVITACION_PENDIENTE = "vecino-seguro:invitacion-pendiente";
+const CLAVES = [CLAVE_CODIGO_POR_CREAR, CLAVE_AVISO_ANTES_DE_GOOGLE, CLAVE_INVITACION_PENDIENTE];
+
+/** Lo que alcanza para elegir la cuenta, recordar la clave y aceptar los términos. */
+export const NOTA_VALE_MS = 10 * 60_000;
+
+/** Como función: con el almacenamiento bloqueado, nombrar `localStorage` ya lanza un error. */
+export type AlmacenDeNotas = () => Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+const vigente = (en: unknown, ahora: number): boolean =>
+  typeof en === "number" && ahora >= en && ahora - en <= NOTA_VALE_MS;
+
+const leer = (guardado: string): Record<string, unknown> => {
+  try {
+    const valor: unknown = JSON.parse(guardado);
+    return typeof valor === "object" && valor !== null ? (valor as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+};
+
+export function borrarNotasDeSalida(almacen: AlmacenDeNotas): void {
+  try {
+    for (const clave of CLAVES) almacen().removeItem(clave);
+  } catch {
+    // Con el almacenamiento bloqueado tampoco se anotó nada.
+  }
+}
+
+/** En cada carga: una nota que ya no sirve no se queda en el teléfono. */
+export function borrarNotasVencidas(almacen: AlmacenDeNotas, ahora: number): void {
+  try {
+    for (const clave of CLAVES) {
+      const guardado = almacen().getItem(clave);
+      if (guardado !== null && !vigente(leer(guardado).en, ahora)) almacen().removeItem(clave);
+    }
+  } catch {
+    // Con el almacenamiento bloqueado no hay nada que limpiar.
+  }
+}
+
+/** La invitación con la que se llegó sin sesión: entrar recarga la app y el fragmento no sobrevive. */
+export function anotarInvitacion(almacen: AlmacenDeNotas, fragmento: string, ahora: number): void {
+  try {
+    almacen().setItem(CLAVE_INVITACION_PENDIENTE, JSON.stringify({ fragmento, en: ahora }));
+  } catch {
+    // Sin almacenamiento hay que volver a abrir el enlace.
+  }
+}
+
+/** El fragmento guardado, o "" si no hay o ya venció. No lo borra: se borra al haberlo leído el Círculo. */
+export function invitacionGuardada(almacen: AlmacenDeNotas, ahora: number): string {
+  try {
+    const guardado = almacen().getItem(CLAVE_INVITACION_PENDIENTE);
+    if (guardado === null) return "";
+    const { fragmento, en } = leer(guardado);
+    if (typeof fragmento === "string" && vigente(en, ahora)) return fragmento;
+    almacen().removeItem(CLAVE_INVITACION_PENDIENTE);
+    return "";
+  } catch {
+    return "";
+  }
+}
+
+export function olvidarInvitacion(almacen: AlmacenDeNotas): void {
+  try {
+    almacen().removeItem(CLAVE_INVITACION_PENDIENTE);
+  } catch {
+    // Sin almacenamiento no hay nada que limpiar.
+  }
+}

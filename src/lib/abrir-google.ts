@@ -3,6 +3,11 @@
  * cambia la app por la página de error del navegador, y con otros fallos no dice nada.
  */
 
+import { conPlazo } from "./plazo";
+
+/** `signIn` no tiene límite propio: pasado este, se dice que no se pudo y se puede volver a tocar. */
+export const ESPERA_SALIDA_MS = 10_000;
+
 /** `"servidor"`: respondió, pero sin una dirección de Google. */
 export type MotivoSinGoogle = "conexion" | "servidor";
 
@@ -45,7 +50,7 @@ export async function pedirSalidaAGoogle({
   const antes = await motivoSinProveedor(proveedores);
   if (antes !== null) return { motivo: antes };
   try {
-    const url = (await iniciar())?.url;
+    const url = (await conPlazo(iniciar(), ESPERA_SALIDA_MS))?.url;
     if (url && new URL(url).origin !== origen) return { url };
     return { motivo: "servidor" };
   } catch {

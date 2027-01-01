@@ -1,0 +1,103 @@
+import { readFileSync } from "node:fs";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cerrarSesion } from "./cerrar-sesion";
+import { borrarDatosLocales } from "./datos-locales";
+import {
+  anotarInvitacion,
+  borrarNotasVencidas,
+  CLAVE_AVISO_ANTES_DE_GOOGLE,
+  CLAVE_CODIGO_POR_CREAR,
+  CLAVE_INVITACION_PENDIENTE,
+  invitacionGuardada,
+  NOTA_VALE_MS,
+  olvidarInvitacion,
+} from "./notas-de-salida";
+
+vi.mock("next-auth/react", () => ({ getCsrfToken: async () => "csrf", signOut: async () => {} }));
+
+const CLAVES = [CLAVE_CODIGO_POR_CREAR, CLAVE_AVISO_ANTES_DE_GOOGLE, CLAVE_INVITACION_PENDIENTE];
+const T = 1_800_000_000_000;
+
+function almacen(inicial: Record<string, string> = {}) {
+  const datos = new Map(Object.entries(inicial));
+  const a = {
+    datos,
+    get length() {
+      return datos.size;
+    },
+    key: (i: number) => [...datos.keys()][i] ?? null,
+    getItem: (k: string) => datos.get(k) ?? null,
+    setItem: (k: string, v: string) => void datos.set(k, v),
+    removeItem: (k: string) => void datos.delete(k),
+  };
+  return { ...a, abrir: () => a };
+}
+const conNotas = () => almacen(Object.fromEntries(CLAVES.map((k) => [k, JSON.stringify({ en: T })])));
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("las notas que cruzan la salida a Google (VS-83, ADR-176)", () => {
+  it("ninguna va ya por sessionStorage", () => {
+    for (const ruta of [
+      "src/components/acceso/PuertaAcceso.tsx",
+      "src/components/acceso/useEntrarConGoogle.ts",
+      "src/components/circulo/VincularCirculo.tsx",
+      "src/components/proveedores/CirculoProvider.tsx",
+    ]) {
+      expect(readFileSync(ruta, "utf8"), ruta).not.toContain("window.sessionStorage");
+    }
+  });
+
+  it("cerrar sesión las borra", async () => {
+    const a = conNotas();
+    vi.stubGlobal("window", { localStorage: a.abrir() });
+    await cerrarSesion({ redirectTo: "/" });
+    expect([...a.datos.keys()]).toEqual([]);
+  });
+
+  it("«Borrar mis datos» también, aunque conserve lo de otra cuenta", () => {
+    const a = conNotas();
+    a.setItem("vecino-seguro:circulo:v1:otra", "[]");
+    borrarDatosLocales([a], (clave) => clave.startsWith("vecino-seguro:circulo:"));
+    expect([...a.datos.keys()]).toEqual(["vecino-seguro:circulo:v1:otra"]);
+  });
+
+  it("al cargar se quitan las vencidas, las sin hora y las ilegibles; las vigentes se quedan", () => {
+    const vale = JSON.stringify({ en: T });
+    for (const [guardado, queda] of [
+      [vale, true],
+      [JSON.stringify({ en: T - NOTA_VALE_MS }), true],
+      [JSON.stringify({ en: T - NOTA_VALE_MS - 1 }), false],
+      [JSON.stringify({ en: T + 1 }), false],
+      ["#v=suelto", false],
+      ["null", false],
+    ] as const) {
+      const a = almacen(Object.fromEntries(CLAVES.map((k) => [k, guardado])));
+      borrarNotasVencidas(a.abrir, T);
+      expect(a.datos.size, guardado).toBe(queda ? CLAVES.length : 0);
+    }
+  });
+
+  it("la invitación se entrega mientras vale, hasta que el Círculo la olvida; vencida, se borra", () => {
+    const a = almacen();
+    anotarInvitacion(a.abrir, "#v=abc", T);
+    expect(invitacionGuardada(a.abrir, T + 60_000)).toBe("#v=abc");
+    // Sin servidor se relee: leerla no la gasta.
+    expect(invitacionGuardada(a.abrir, T + 120_000)).toBe("#v=abc");
+    olvidarInvitacion(a.abrir);
+    expect(invitacionGuardada(a.abrir, T + 130_000)).toBe("");
+
+    anotarInvitacion(a.abrir, "#v=abc", T);
+    expect(invitacionGuardada(a.abrir, T + NOTA_VALE_MS + 1)).toBe("");
+    expect(a.datos.size).toBe(0);
+  });
+
+  it("con el almacenamiento bloqueado nada se rompe", () => {
+    const bloqueado = () => {
+      throw new Error("bloqueado");
+    };
+    expect(() => anotarInvitacion(bloqueado, "#v=a", T)).not.toThrow();
+    expect(() => borrarNotasVencidas(bloqueado, T)).not.toThrow();
+    expect(invitacionGuardada(bloqueado, T)).toBe("");
+  });
+});
