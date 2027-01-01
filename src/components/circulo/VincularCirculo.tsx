@@ -62,6 +62,7 @@ import { consultarCanal } from "@/lib/circulo-transporte";
 import {
   anotarInvitacionLeida,
   hayInvitacionGuardada,
+  hayInvitacionVencida,
   invitacionGuardada,
   olvidarInvitacion,
 } from "@/lib/notas-de-salida";
@@ -83,6 +84,7 @@ import { TEXTO_UBICACION_CIRCULO } from "@/lib/textos-consentimiento";
  */
 
 const TEXTO_VENCIDA = "Ese código ya venció: se puede aceptar durante 24 horas. Pide uno nuevo.";
+const TEXTO_INVITACION_CERRADA = "La invitación se cerró tras 10 minutos. Vuelve a abrir el enlace que te enviaron.";
 
 /** BarcodeDetector existe en Chrome/Android — el resto pega el enlace. */
 interface DetectorQR {
@@ -929,6 +931,29 @@ export function VincularCirculo({
   }, []);
   useEffect(leerEnlace, [leerEnlace]);
 
+  // La invitación que venció sin decidirse se dice una vez (ADR-176). Hasta que conste que aceptó los Términos, que
+  // desmontan el Círculo, la marca se queda.
+  const cuentaConSesion = status === "authenticated" ? (sesion?.user?.id ?? null) : null;
+  useEffect(() => {
+    // Con el enlace en la dirección ya volvió a abrirlo: no hay nada que decirle.
+    if (cuentaConSesion === null || window.location.hash.startsWith("#v=")) return;
+    let sigueAbierto = true;
+    void cuentaDe(cuentaConSesion).then((cuenta) => {
+      if (!sigueAbierto || !hayInvitacionVencida(() => window.localStorage, Date.now(), cuenta)) return;
+      setAviso(TEXTO_INVITACION_CERRADA);
+      if (aceptoTerminos) olvidarInvitacion(() => window.localStorage);
+    });
+    return () => {
+      sigueAbierto = false;
+    };
+  }, [cuentaConSesion, aceptoTerminos]);
+
+  // Con letra grande queda debajo de la pantalla, y se dice una sola vez: se trae a la vista.
+  const dondeSeAvisa = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (aviso === TEXTO_INVITACION_CERRADA) dondeSeAvisa.current?.scrollIntoView({ block: "nearest" });
+  }, [aviso, aceptoTerminos]);
+
   // Se relee solo al volver la red o la vista. Con otra cosa abierta espera: no se la empuja hacia abajo.
   const puedeReleer = sinLeer !== null && vista === "cerrado" && !para && !pendiente;
   useEffect(() => {
@@ -975,7 +1000,7 @@ export function VincularCirculo({
       <TituloSeccion>Compartir ubicación con tu familia</TituloSeccion>
 
       {aviso ? (
-        <div role="alert">
+        <div ref={dondeSeAvisa} role="alert" className="scroll-mt-4">
           <Aviso tono="alerta" icono="alerta">
             {aviso}
           </Aviso>
@@ -1114,6 +1139,7 @@ export function VincularCirculo({
             onInvitacion={(invitacion) => {
               // Ya leyó un código por aquí: el enlace no se le vuelve a poner delante.
               setSinLeer(null);
+              setAviso(null);
               focoPendiente.current = "panel";
               setPendiente(invitacion);
               setVista("cerrado");
