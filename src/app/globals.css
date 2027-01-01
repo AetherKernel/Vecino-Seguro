@@ -392,6 +392,7 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
   align-items: center;
   min-height: 44px;
   padding: 0 6px;
+  text-decoration: underline;
 }
 
 .mapa-oscuro.leaflet-container .leaflet-control-zoom a {
@@ -416,6 +417,11 @@ html:not([data-esquema="claro"]) .mapa-oscuro .leaflet-tile {
     display: flex;
     margin-bottom: calc(2.25rem + 44px + 8px);
   }
+}
+/* En un mapa muy bajo tampoco entran apilados (`zoomEnFila`). */
+.mapa-oscuro.leaflet-container[data-zoom="fila"] .leaflet-bottom.leaflet-right .leaflet-control-zoom {
+  display: flex;
+  margin-bottom: calc(2.25rem + 44px + 8px);
 }
 
 /* Tooltips de los contactos del circulo: por defecto Leaflet los pinta en blanco. */

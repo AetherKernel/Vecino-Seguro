@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { repartoDeControles } from "./controles";
+import { repartoDeControles, zoomEnFila } from "./controles";
 
 describe("repartoDeControles (V2-022)", () => {
   it("el mapa de 400 px con la letra normal deja los controles en columna", () => {
@@ -38,5 +39,30 @@ describe("repartoDeControles (V2-022)", () => {
   it("una raíz ilegible cae a 16 px", () => {
     expect(repartoDeControles(400, Number.NaN)).toBe("columna");
     expect(repartoDeControles(290, 0)).toBe("fila");
+  });
+});
+
+describe("zoomEnFila: el + y el − del mapa ligero no llegan a los filtros", () => {
+  it("en los tamaños comunes siguen apilados", () => {
+    expect(zoomEnFila(319, 16, 68)).toBe(false);
+    expect(zoomEnFila(284, 16, 68)).toBe(false);
+  });
+
+  it("el mapa ligero lo mide y la hoja de estilos lo aplica", () => {
+    const leer = (ruta: string) => readFileSync(ruta, "utf8");
+    expect(leer("src/components/mapa/MapaLeaflet.tsx")).toContain('contenedor.dataset.zoom = enFila ? "fila" : "columna"');
+    const css = leer("src/app/globals.css");
+    expect(css).toMatch(/\[data-zoom="fila"\] [^{]*\.leaflet-control-zoom \{\s*display: flex;/);
+    // Los enlaces de los créditos, subrayados como en el otro mapa.
+    expect(css).toMatch(/\.leaflet-control-attribution a \{[^}]*text-decoration: underline;/);
+  });
+
+  it("en un mapa de 215 px van lado a lado", () => {
+    expect(zoomEnFila(215, 16, 60)).toBe(true);
+  });
+
+  it("el límite: apilados tocan justo el margen de los filtros", () => {
+    expect(zoomEnFila(274, 16, 68)).toBe(false);
+    expect(zoomEnFila(273, 16, 68)).toBe(true);
   });
 });
