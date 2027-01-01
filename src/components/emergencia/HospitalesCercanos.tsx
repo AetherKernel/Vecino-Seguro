@@ -102,7 +102,8 @@ export function HospitalesCercanos() {
           </Boton>
           {estado === "denegada" ? (
             <p className="text-base leading-relaxed text-tenue">
-              El permiso de ubicación está bloqueado. {pasos} Luego vuelve aquí.
+              El permiso de ubicación está bloqueado. {pasos} Luego vuelve aquí. En una emergencia, llama al
+              106.
             </p>
           ) : null}
           {estado === "error" || estado === "no_soportada" ? (

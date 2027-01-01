@@ -4,9 +4,13 @@ import { describe, expect, it, vi } from "vitest";
 import { HOSPITALES, hospitalesCercanos } from "@/lib/hospitales";
 import { HospitalesCercanos, ListaCercanos } from "./HospitalesCercanos";
 
-const s = vi.hoisted(() => ({ coordenada: null as { lat: number; lng: number } | null, precisionM: 20 }));
+const s = vi.hoisted(() => ({
+  coordenada: null as { lat: number; lng: number } | null,
+  precisionM: 20,
+  sinUbicacion: "inactiva",
+}));
 vi.mock("@/components/proveedores/UbicacionProvider", () => ({
-  useUbicacion: () => ({ ...s, sinLecturaDesde: null, estado: s.coordenada ? "lista" : "inactiva", solicitar: () => {} }),
+  useUbicacion: () => ({ ...s, sinLecturaDesde: null, estado: s.coordenada ? "lista" : s.sinUbicacion, solicitar: () => {} }),
 }));
 vi.mock("@/components/ubicacion/usePasosDeUbicacion", () => ({ usePasosDeUbicacion: () => "" }));
 
@@ -17,6 +21,15 @@ const html = renderToStaticMarkup(
 );
 
 const enTexto = (marcado: string) => marcado.replace(/<[^>]+>/g, "");
+
+it("sin poder usar la ubicación, la tarjeta recuerda el 106 una vez, también si está bloqueada", () => {
+  for (const [estado, veces] of [["inactiva", 0], ["denegada", 1], ["error", 1], ["no_soportada", 1]] as const) {
+    Object.assign(s, { coordenada: null, sinUbicacion: estado });
+    const tarjeta = enTexto(renderToStaticMarkup(createElement(HospitalesCercanos)));
+    expect(tarjeta.split("En una emergencia, llama al 106.").length - 1, estado).toBe(veces);
+  }
+  s.sinUbicacion = "inactiva";
+});
 
 describe("ListaCercanos", () => {
   it("muestra cinco establecimientos con distancia, horario y como llegar", () => {
