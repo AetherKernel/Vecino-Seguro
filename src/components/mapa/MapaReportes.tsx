@@ -63,7 +63,7 @@ import {
 } from "@/lib/mapa/orden";
 import { paletaMapa } from "@/lib/mapa/paleta";
 import { recorridoDesde } from "@/lib/mapa/recorrido";
-import { enVisitaASismos, loQueSeRecuerda, sismosPedidos } from "@/lib/mapa/sismos-pedidos";
+import { enVisitaASismos, guardarVisita, marcarVisita, visitaAlEntrar } from "@/lib/mapa/sismos-pedidos";
 import { AVISOS_POR_PARTE, SISMOS_POR_PARTE } from "@/lib/mapa/partes";
 import { urlEstiloMapa } from "@/lib/mapa/estilo";
 import { cargarMapLibre } from "@/lib/mapa/biblioteca";
@@ -239,12 +239,13 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const { reportes, cargando, errorRed, sinLista } = useApp();
   const { contactos } = useCirculo();
   // Al volver de otra pantalla, lo que se estaba mirando (ADR-145). Recién abierta la app no hay nada.
+  const [visita] = useState(() => visitaAlEntrar(typeof window === "undefined" ? null : window.history.state));
   const [recordado] = useState(() => {
     const antes = leerMemoriaMapa() ?? MAPA_NUEVO;
-    return sismosPedidos() ? enVisitaASismos(antes) : antes;
+    return visita ? enVisitaASismos(antes, visita) : antes;
   });
   /** Se llegó desde «Último sismo» de Inicio y todavía no se eligió una lista: esa no se recuerda. */
-  const enVisita = useRef(sismosPedidos());
+  const enVisita = useRef(visita !== null);
   const [filtro, setFiltro] = useState<IdCategoria | null>(recordado.filtro);
   const [rango, setRango] = useState<IdRango>(recordado.rango);
   const [seleccionado, setSeleccionado] = useState<string | null>(null);
@@ -261,6 +262,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   /** Qué lista se ve. Los sismos tienen la suya: debajo de los avisos no se llegaba (V2-056). */
   const [lista, setLista] = useState<"avisos" | "sismos">(recordado.lista);
   const elegirLista = (cual: "avisos" | "sismos") => {
+    if (enVisita.current) marcarVisita(window.history, false);
     enVisita.current = false;
     setLista(cual);
   };
@@ -470,7 +472,8 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     });
     guardarMemoriaMapa(abre);
     if (conEnlace) enVisita.current = false;
-    const seVe = enVisita.current ? enVisitaASismos(abre) : abre;
+    const seVe = visita && enVisita.current ? enVisitaASismos(abre, visita) : abre;
+    if (enVisita.current) marcarVisita(window.history, true);
     if (quien) vistaDeFamiliar.current = abre.vista;
     setVista(abre.vista);
     setFiltro(abre.filtro);
@@ -493,17 +496,14 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     return () => {
       cancelAnimationFrame(cuadro);
       // Aquí la pantalla todavía está puesta: es el último momento en que se puede medir.
-      guardarMemoriaMapa(
-        loQueSeRecuerda(
-          {
-            filas: { ...cuantas },
-            desplazamiento: { pagina: window.scrollY, panel: panel?.scrollTop ?? 0 },
-          },
-          enVisita.current,
-        ),
-      );
+      const queda = {
+        filas: { ...cuantas },
+        desplazamiento: { pagina: window.scrollY, panel: panel?.scrollTop ?? 0 },
+      };
+      if (enVisita.current) guardarVisita(queda);
+      else guardarMemoriaMapa(queda);
     };
-  }, [ladoLibre]);
+  }, [ladoLibre, visita]);
   // En escritorio, al cerrar el detalle la lista vuelve con esa fila a la vista: pudo abrirse desde el
   // mapa. En el teléfono no: la persona sigue mirando el mapa y la página no se mueve sola.
   useLayoutEffect(() => {
@@ -535,11 +535,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   useEffect(() => {
     // La primera vez los valores aún son los de antes de decidir cómo abre: guardarlos lo borraría.
     if (recienAbierto.current) recienAbierto.current = false;
-    else {
-      guardarMemoriaMapa(
-        loQueSeRecuerda({ filtro, rango, lista, orden, referencia, vista }, enVisita.current),
-      );
-    }
+    else guardarMemoriaMapa({ filtro, rango, orden, referencia, vista, ...(enVisita.current ? {} : { lista }) });
   }, [filtro, lista, orden, rango, referencia, vista]);
 
   // Contactos que estan compartiendo ubicacion, con su radio de aviso.
