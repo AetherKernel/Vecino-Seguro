@@ -21,6 +21,11 @@ describe("pedir el código (VS-93)", () => {
     expect(leer).toMatch(/\{escaneando \? null : \(\s*<>[\s\S]*?<PedirCodigo \/>[\s\S]*?¿Ya te mandó su código\?<\/p>\s*<\/>\s*\)\}/);
   });
 
+  it("al abrirse la cámara el panel sube, y una cámara vertical no empuja «Cancelar» fuera (V2-199)", () => {
+    expect(leer).toMatch(/if \(!escaneando\) return;[\s\S]{0,140}scrollIntoView\(\{ block: "start" \}\);\s*\}, \[escaneando\]\);/);
+    expect(leer).toContain('className={escaneando ? "max-h-[45dvh] w-full rounded-xl object-cover" : "hidden"}');
+  });
+
   it("el mensaje dice dónde tocar y lleva la dirección del Círculo de esta app", () => {
     expect(TEXTO_PEDIR_CODIGO).toContain("«Quiero ver a alguien»");
     // Quien no conoce la app puede desconfiar de un enlace que le pide su cuenta sin aviso.

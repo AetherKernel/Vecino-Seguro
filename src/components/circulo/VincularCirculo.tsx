@@ -548,9 +548,18 @@ function LeerCodigo({
 
   useEffect(() => () => pararRef.current(), []);
 
+  // Al abrirse la cámara, su panel sube hasta arriba: si no, «Cancelar» quedaba bajo la barra (V2-199). El botón
+  // tocado ya no está, así que el foco pasa al título.
+  const titulo = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (!escaneando) return;
+    titulo.current?.focus({ preventScroll: true });
+    titulo.current?.scrollIntoView({ block: "start" });
+  }, [escaneando]);
+
   return (
     <Tarjeta como="div" className="space-y-3">
-      <p tabIndex={-1} data-titulo-panel className="scroll-mt-4 text-base font-medium text-texto outline-none">
+      <p tabIndex={-1} data-titulo-panel ref={titulo} className="scroll-mt-4 text-base font-medium text-texto outline-none">
         {escaneando ? "Escanea su código" : "Pídele un código a la persona que quieres que te vea"}
       </p>
       {/* Con la cámara abierta sobra todo esto: empujaba «Cancelar» bajo la barra (V2-199). */}
@@ -568,7 +577,8 @@ function LeerCodigo({
           de escanear. Oculto no ocupa sitio ni pide nada. */}
       <video
         ref={videoRef}
-        className={escaneando ? "w-full rounded-xl" : "hidden"}
+        // La cámara de un teléfono en vertical es más alta que ancha: se recorta a la vista, no para leer el código.
+        className={escaneando ? "max-h-[45dvh] w-full rounded-xl object-cover" : "hidden"}
         muted
         playsInline
         aria-label="Vista de la cámara para escanear el código QR"
