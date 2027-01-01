@@ -10,7 +10,7 @@ vi.mock("@/components/proveedores/UbicacionProvider", () => ({
 const { AlarmaSismo } = await import("./AlarmaSismo");
 const { useSismosOficiales } = await import("./useSismosOficiales");
 
-const vibrar = vi.fn();
+const vibrar = vi.fn<(patron: number[]) => boolean>();
 const pedir = vi.fn<() => Promise<Response>>();
 /** En cada dibujo de Inicio, si la tarjeta de la alarma estaba. */
 let tarjetas: boolean[] = [];
@@ -33,7 +33,7 @@ const mostrar = async (Pantalla: FunctionComponent | null) => {
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
   tarjetas = [];
-  vibrar.mockReset();
+  vibrar.mockReset().mockReturnValue(true);
   pedir.mockReset().mockImplementation(async () =>
     Response.json({
       sismos: [
@@ -97,6 +97,19 @@ it("del Mapa a Inicio, la tarjeta sale desde el primer dibujo, no parpadea y no 
   expect(tarjetas).not.toContain(false);
   expect(vibrar).toHaveBeenCalledTimes(1);
   expect(pedir).toHaveBeenCalledTimes(1);
+});
+
+it("rechazada al abrir Inicio, vibra al volver desde el Mapa o en la lectura siguiente, una sola vez (V2-184)", async () => {
+  vibrar.mockReturnValueOnce(false);
+  await mostrar(Inicio);
+  expect(vibrar).toHaveBeenCalledTimes(1);
+  await mostrar(Mapa);
+  await mostrar(Inicio);
+  expect(pedir).toHaveBeenCalledTimes(1);
+  expect(vibrar).toHaveBeenCalledTimes(2);
+  await vi.advanceTimersByTimeAsync(5 * 60_000);
+  expect(pedir).toHaveBeenCalledTimes(3);
+  expect(vibrar).toHaveBeenCalledTimes(2);
 });
 
 it("si ninguna pantalla los usa, se para; y al volver se lee de nuevo", async () => {
