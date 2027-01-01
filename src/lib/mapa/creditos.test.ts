@@ -116,9 +116,9 @@ describe("ni la barra de la app ni «Reportar» los tapan (ADR-174)", () => {
   });
 
   it("abiertos y subidos, esconden la pastilla que cubrirían a medias", () => {
-    expect(leer("src/components/mapa/Creditos.tsx")).toContain('caja.toggleAttribute("data-subidos", !plegados && abiertos.sube > 0)');
+    expect(leer("src/components/mapa/Creditos.tsx")).toContain('"data-sobre-pastilla", !plegados && (abiertos.sube > 0 || pastillas.some(pisa))');
     expect(leer("src/app/globals.css")).toMatch(
-      /\.recuadro-mapa:has\(\[data-subidos\]\) \[data-pastilla\] \{\s*visibility: hidden;/,
+      /\.recuadro-mapa:has\(\[data-sobre-pastilla\]\) \[data-pastilla\] \{\s*visibility: hidden;/,
     );
   });
 
