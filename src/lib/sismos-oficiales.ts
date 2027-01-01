@@ -217,7 +217,10 @@ export function evaluarAlerta(
   ahora: number,
 ): ResultadoAlerta {
   const radioKm = radioAlertaKm(sismo.magnitud);
-  const base = { alertar: false, distanciaKm: null, rumbo: null, radioKm };
+  // A qué distancia quedó se sabe siempre que haya ubicación, suene o no (V2-194).
+  const km = ubicacion ? distanciaKm(ubicacion, sismo.epicentro) : null;
+  const rumbo = ubicacion ? rumboCardinal(ubicacion, sismo.epicentro) : null;
+  const base = { alertar: false, distanciaKm: km, rumbo, radioKm };
 
   if (sismo.magnitud < POLITICA_ALERTA.magnitudMinima) {
     return { ...base, codigo: "magnitud_baja" };
@@ -225,18 +228,14 @@ export function evaluarAlerta(
   if (ahora - sismo.ocurridoEn > POLITICA_ALERTA.antiguedadMaximaMs) {
     return { ...base, codigo: "antiguo" };
   }
-  if (!ubicacion) {
+  if (km === null) {
     return { ...base, codigo: "sin_ubicacion" };
   }
-
-  const km = distanciaKm(ubicacion, sismo.epicentro);
-  const rumbo = rumboCardinal(ubicacion, sismo.epicentro);
-
   if (km > radioKm) {
-    return { alertar: false, codigo: "lejos", distanciaKm: km, rumbo, radioKm };
+    return { ...base, codigo: "lejos" };
   }
 
-  return { alertar: true, codigo: "alertar", distanciaKm: km, rumbo, radioKm };
+  return { ...base, alertar: true, codigo: "alertar" };
 }
 
 /* --- Como lo sentiste: la escala de intensidad -------------------------------------- */
