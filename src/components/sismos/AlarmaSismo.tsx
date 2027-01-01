@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icono } from "@/components/ui/Icono";
 import { tiempoRelativo } from "@/lib/formato";
+import { anotarVibrado, olvidarVibradosViejos, yaVibro } from "@/lib/sismos-alarmados";
 import { NIVELES_INTENSIDAD, POLITICA_ALERTA } from "@/lib/sismos-oficiales";
 import { useSismosOficiales, type SismoConContexto } from "./useSismosOficiales";
 
@@ -41,47 +42,24 @@ export function HuecoDeLaAlarma() {
   );
 }
 
-/** Recordar por que sismos ya se vibro, para no re-alarmar en cada refresco. */
-const CLAVE_ALARMADOS = "vecino-seguro:sismos-alarmados:v1";
-
-function yaAlarmado(sismoId: string): boolean {
-  try {
-    const bruto = window.sessionStorage.getItem(CLAVE_ALARMADOS);
-    return bruto ? (JSON.parse(bruto) as string[]).includes(sismoId) : false;
-  } catch {
-    return false;
-  }
-}
-
-function marcarAlarmado(sismoId: string): void {
-  try {
-    const bruto = window.sessionStorage.getItem(CLAVE_ALARMADOS);
-    const lista = bruto ? (JSON.parse(bruto) as string[]) : [];
-    window.sessionStorage.setItem(
-      CLAVE_ALARMADOS,
-      JSON.stringify([...new Set([...lista, sismoId])].slice(-20)),
-    );
-  } catch {
-    // sessionStorage bloqueado: la alarma sonara de nuevo al refrescar. Molesto, no roto.
-  }
-}
-
 export function AlarmaSismo() {
   const { alertaActiva, responder } = useSismosOficiales();
   /** Todos los sismos por los que ya vibró: con el almacén bloqueado es la única memoria que queda. */
   const vibrados = useRef(new Set<string>());
+
+  useEffect(() => olvidarVibradosViejos(() => window.localStorage, Date.now()), []);
 
   // Vibracion al aparecer la alerta, una vez por sismo. Nunca es la unica senal:
   // iOS Safari no la soporta, y por eso la tarjeta ocupa la parte alta de la pantalla.
   useEffect(() => {
     if (!alertaActiva) return;
     const { id, ocurridoEn } = alertaActiva.sismo;
-    if (vibrados.current.has(id) || yaAlarmado(id)) return;
+    if (vibrados.current.has(id) || yaVibro(() => window.localStorage, id, Date.now())) return;
     // La alerta se calculó con la hora de la última lectura, que puede ser vieja: aquí cuenta la de ahora.
     if (Date.now() - ocurridoEn > POLITICA_ALERTA.antiguedadMaximaMs) return;
 
     vibrados.current.add(id);
-    marcarAlarmado(id);
+    anotarVibrado(() => window.localStorage, id, ocurridoEn, Date.now());
     if ("vibrate" in navigator) navigator.vibrate([260, 120, 260]);
   }, [alertaActiva]);
 

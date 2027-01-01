@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**130 decisiones registradas · 75 esperan validacion humana**
+**131 decisiones registradas · 76 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -85,6 +85,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-174 | Los créditos del mapa abren completos y se pliegan en un botón «i» | Leer la versión final de la guía de atribución de OpenStreetMap y confirmar que permite plegarlos así; lo leído es un borrador de 2021. |
 | ADR-175 | Con una ubicación muy imprecisa, los hospitales salen del distrito elegido | José aprobó el 31/12 los 5 km y el distrito para los hospitales. Confirmar la extensión: con más de 5 km «Tu zona» tampoco propone ni guarda un distrito, después de esperar hasta 10 segundos. |
 | ADR-176 | Lo que cruza la entrada con Google se guarda en localStorage, por minutos | Confirmar que un nombre, un teléfono o un enlace de invitación puedan quedar hasta 10 minutos en el teléfono aunque se cierre la pestaña, y que quien cancela en Google conserve la invitación para volver a intentarlo. |
+| ADR-177 | Por qué sismos ya vibró el teléfono se recuerda en localStorage, por una hora | Confirmar que el id de un sismo pueda quedar en el teléfono aunque se cierre la pestaña. Vale una hora. |
 
 ## Indice
 
@@ -220,6 +221,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-174](#adr-174) | Los créditos del mapa abren completos y se pliegan en un botón «i» | IA+Humano | propuesta | alta | Producto y UX |
 | [ADR-175](#adr-175) | Con una ubicación muy imprecisa, los hospitales salen del distrito elegido | IA+Humano | aceptada | alta | Problema e impacto, Producto y UX |
 | [ADR-176](#adr-176) | Lo que cruza la entrada con Google se guarda en localStorage, por minutos | IA+Humano | propuesta | alta | Implementacion tecnica, Producto y UX |
+| [ADR-177](#adr-177) | Por qué sismos ya vibró el teléfono se recuerda en localStorage, por una hora | IA+Humano | propuesta | alta | Problema e impacto, Producto y UX, Implementacion tecnica |
 
 ---
 
@@ -4471,3 +4473,35 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/lib/notas-de-salida.ts`, `src/lib/notas-de-salida.test.ts`, `src/lib/codigo-por-crear.ts`, `src/lib/mapa/salida-a-google.ts`, `src/components/acceso/PuertaAcceso.tsx`
 
 > **Necesita decision humana:** Confirmar que un nombre, un teléfono o un enlace de invitación puedan quedar hasta 10 minutos en el teléfono aunque se cierre la pestaña, y que quien cancela en Google conserve la invitación para volver a intentarlo.
+
+---
+
+## ADR-177
+
+### Por qué sismos ya vibró el teléfono se recuerda en localStorage, por una hora
+
+`2026-12-31` · autor: **IA+Humano** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** La alarma promete vibrar una vez por sismo (ADR-042) y lo recordaba en sessionStorage. Con el service worker instalado, Chrome puede entregar una copia vieja al volver de otro sitio: medido en la app con perfil nuevo, quien volvía y tocaba Inicio sentía otra vibración por el mismo sismo en 4 de 4 intentos; sin service worker, en ninguno.
+
+**Alternativas descartadas.**
+
+- *Dejarlo como está* — Una vibración repetida por el mismo sismo se lee como un sismo nuevo.
+- *Reutilizar las notas de la salida a Google (ADR-176)* — Duran 10 minutos, sirven una vez y se borran al cerrar sesión; un sismo puede sonar durante una hora, tenga o no sesión la persona.
+- *localStorage sin caducidad* — Quedaría guardado mucho más de lo que sirve.
+
+**Decision.** Cada sismo por el que vibró se guarda en localStorage con la hora del sismo. Deja de valer cuando supera la antigüedad máxima de la alerta, que es cuando ya no puede sonar, y se borra al abrir Inicio. «Borrar mis datos» lo quita por su prefijo.
+
+**Consecuencias.**
+
+- Cerrar la pestaña y volver a abrir la app dentro de esa hora ya no vuelve a hacer vibrar por el mismo sismo.
+- Si no se vuelve a abrir Inicio, el último id vencido queda en el teléfono, sin usarse.
+- No se guarda nada sobre la persona: el id y la hora son datos públicos del sismo.
+
+**Costo de revertir.** Bajo: es una clave del teléfono; no cambia la API ni nada del servidor.
+
+**Sirve a.** Problema e impacto, Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/lib/sismos-alarmados.ts`, `src/lib/sismos-alarmados.test.ts`, `src/components/sismos/AlarmaSismo.tsx`, `src/components/sismos/alarma-sismo.test.ts`
+
+> **Necesita decision humana:** Confirmar que el id de un sismo pueda quedar en el teléfono aunque se cierre la pestaña. Vale una hora.
