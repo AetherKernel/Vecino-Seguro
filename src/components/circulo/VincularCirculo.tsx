@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 
+import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
@@ -55,6 +56,7 @@ import { llevarA } from "@/lib/foco-aviso";
 import { horaDelServidor, pedirHora } from "@/lib/hora-servidor";
 import type { CodigoPorCrear } from "@/lib/codigo-por-crear";
 import { consultarCanal } from "@/lib/circulo-transporte";
+import { invitacionGuardada, olvidarInvitacion } from "@/lib/notas-de-salida";
 import { sondearALaVista } from "@/lib/sondeo";
 import { TEXTO_UBICACION_CIRCULO } from "@/lib/textos-consentimiento";
 
@@ -249,7 +251,7 @@ function MostrarCodigo({
               </Aviso>
             </div>
           ) : null}
-          <p className="text-base font-medium text-texto">
+          <p tabIndex={-1} data-titulo-panel className="scroll-mt-4 text-base font-medium text-texto outline-none">
             {accion === "otro" ? `Otro código para ${para?.nombre}` : "¿A quién quieres cuidar?"}
           </p>
           <p className="text-base leading-relaxed text-suave">
@@ -481,7 +483,9 @@ function LeerCodigo({
 
   return (
     <Tarjeta como="div" className="space-y-3">
-      <p className="text-base font-medium text-texto">Leer el código de alguien</p>
+      <p tabIndex={-1} data-titulo-panel className="scroll-mt-4 text-base font-medium text-texto outline-none">
+        Leer el código de alguien
+      </p>
 
       {/* Siempre montado: el arreglo de la camara depende de que el ref exista ANTES
           de escanear. Oculto no ocupa sitio ni pide nada. */}
@@ -589,7 +593,7 @@ function Consentimiento({
 
   return (
     <Tarjeta como="div" className="space-y-3 border-marca/30">
-      <p className="text-base font-medium text-texto">
+      <p tabIndex={-1} data-titulo-panel className="scroll-mt-4 text-base font-medium text-texto outline-none">
         <span className="font-mono text-marca">{invitacion.alias}</span> quiere ver tu ubicación
       </p>
       {mismoNombre ? (
@@ -682,6 +686,11 @@ const ETIQUETA_ENVIO: Record<EstadoDeEnvio, string> = {
   falla: "No se está enviando",
 };
 
+/** Decidido el permiso, el enlace sale de la dirección. */
+const quitarEnlace = () => {
+  if (window.location.hash.startsWith("#v=")) window.history.replaceState({}, "", window.location.pathname);
+};
+
 export function VincularCirculo({
   tocadoEn,
   para,
@@ -728,6 +737,25 @@ export function VincularCirculo({
     if (cortados.length > 0) corte.current?.scrollIntoView({ block: "nearest", behavior: "auto" });
   }, [cortados]);
 
+  // Lo que se tocó desaparece: el foco pasa al panel que se abre o al botón que lo abrió (V2-172).
+  const botonVer = useRef<HTMLButtonElement>(null);
+  const botonVean = useRef<HTMLButtonElement>(null);
+  /** La fila de esos dos: lleva el margen para que el botón no quede pegado al borde. */
+  const filaDeAbrir = useRef<HTMLDivElement>(null);
+  const focoPendiente = useRef<"panel" | "ver" | "vean" | null>(null);
+  useEffect(() => {
+    const destino = focoPendiente.current;
+    if (!destino) return;
+    focoPendiente.current = null;
+    const nodo =
+      destino === "panel"
+        ? seccion.current?.querySelector<HTMLElement>("[data-titulo-panel]")
+        : (destino === "ver" ? botonVer : botonVean).current;
+    nodo?.focus({ preventScroll: true });
+    // La barra de abajo la descuenta `scroll-padding-bottom`.
+    (destino === "panel" ? nodo : filaDeAbrir.current)?.scrollIntoView({ block: "nearest" });
+  }, [vista, pendiente]);
+
   // El botón está más abajo, en la ficha: se sube hasta el código.
   useEffect(() => {
     if (para !== null && seccion.current) llevarA(seccion.current);
@@ -747,6 +775,17 @@ export function VincularCirculo({
   const [sinLeer, setSinLeer] = useState<{ vez: number } | null>(null);
   const [leyendo, setLeyendo] = useState(false);
   const enCurso = useRef(false);
+  // Al abrir, la app puede montar el Círculo un instante antes de saber que había que pedir cuenta.
+  const sigue = useRef(true);
+  useEffect(() => {
+    sigue.current = true;
+    return () => {
+      sigue.current = false;
+    };
+  }, []);
+  const { status } = useSession();
+  const conSesion = useRef(false);
+  conSesion.current = status === "authenticated";
   const pidioReleer = useRef(false);
 
   // Si la persona llego con un enlace de invitacion (#v=...), se abre el consentimiento
@@ -755,20 +794,14 @@ export function VincularCirculo({
   // sin sesion: tras entrar y volver al circulo, el consentimiento reaparece solo.
   const leerEnlace = useCallback(() => {
     let crudo = window.location.hash;
-    let guardada = false;
-    if (!crudo.startsWith("#v=")) {
-      try {
-        crudo = window.sessionStorage.getItem("vecino-seguro:invitacion-pendiente") ?? "";
-        guardada = crudo !== "";
-      } catch {
-        crudo = "";
-      }
-    }
+    if (!crudo.startsWith("#v=")) crudo = invitacionGuardada(() => window.localStorage, Date.now());
 
     if (enCurso.current) return;
     if (crudo === "") return setSinLeer(null);
     enCurso.current = true;
     void pedirHora().then((hora) => {
+      // Quitado ya el Círculo, no se gasta ni el enlace ni lo guardado: son de quien entre.
+      if (!sigue.current) return;
       enCurso.current = false;
       setLeyendo(false);
       const pidio = pidioReleer.current;
@@ -779,25 +812,21 @@ export function VincularCirculo({
       // El botón se va: el foco pasa a donde sale la respuesta.
       if (pidio && seccion.current) llevarA(seccion.current);
       const lectura = leerInvitacion(crudo, hora);
-      if (guardada) {
-        try {
-          window.sessionStorage.removeItem("vecino-seguro:invitacion-pendiente");
-        } catch {
-          // sin almacenamiento no hay nada que limpiar
-        }
-      }
+      // Con sesión y el código leído, lo guardado ya no hace falta, llegara por el enlace o de ahí.
+      if (conSesion.current) olvidarInvitacion(() => window.localStorage);
       if (lectura.estado === "invalida") {
         // Un enlace cortado al pegarlo no debe fallar en silencio (V1-010).
         if (crudo.startsWith("#v=")) {
           setEnlaceRoto(true);
-          window.history.replaceState({}, "", window.location.pathname);
+          if (conSesion.current) window.history.replaceState({}, "", window.location.pathname);
         }
         return;
       }
       if (lectura.estado === "vigente") setPendiente(lectura.invitacion);
       else setAviso(TEXTO_VENCIDA);
-      // Se limpia el fragmento para que recargar no re-abra el consentimiento.
-      window.history.replaceState({}, "", window.location.pathname);
+      // Se limpia el fragmento para que recargar no re-abra el consentimiento. Sin sesión se deja hasta que se
+      // decida: si resulta que había que entrar, la puerta de acceso lo guarda de ahí.
+      if (conSesion.current) window.history.replaceState({}, "", window.location.pathname);
     });
   }, []);
   useEffect(leerEnlace, [leerEnlace]);
@@ -921,8 +950,13 @@ export function VincularCirculo({
       {pendiente ? (
         <Consentimiento
           invitacion={pendiente}
-          onCerrar={() => setPendiente(null)}
+          onCerrar={() => {
+            quitarEnlace();
+            focoPendiente.current = "vean";
+            setPendiente(null);
+          }}
           onAceptada={() => {
+            quitarEnlace();
             setPendiente(null);
             setAceptado({ vinculoId: pendiente.id });
           }}
@@ -930,16 +964,31 @@ export function VincularCirculo({
       ) : null}
 
       {vista === "cerrado" && !pendiente && !para ? (
-        <FilaBotones>
-          <Boton onClick={() => setVista("mostrar")}>
-            <Icono nombre="personas" className="h-4 w-4" />
-            Quiero ver a alguien
-          </Boton>
-          <Boton onClick={() => setVista("leer")} variante="secundario">
-            <Icono nombre="camara" className="h-4 w-4" />
-            Quiero que me vean
-          </Boton>
-        </FilaBotones>
+        <div ref={filaDeAbrir} className="scroll-mt-4">
+          <FilaBotones>
+            <Boton
+              ref={botonVer}
+              onClick={() => {
+                focoPendiente.current = "panel";
+                setVista("mostrar");
+              }}
+            >
+              <Icono nombre="personas" className="h-4 w-4" />
+              Quiero ver a alguien
+            </Boton>
+            <Boton
+              ref={botonVean}
+              onClick={() => {
+                focoPendiente.current = "panel";
+                setVista("leer");
+              }}
+              variante="secundario"
+            >
+              <Icono nombre="camara" className="h-4 w-4" />
+              Quiero que me vean
+            </Boton>
+          </FilaBotones>
+        </div>
       ) : null}
 
       {para || vista === "mostrar" ? (
@@ -948,6 +997,7 @@ export function VincularCirculo({
           para={para}
           retomado={retomado}
           onCerrar={() => {
+            if (!para) focoPendiente.current = "ver";
             setVista("cerrado");
             setRetomado(null);
             if (para) {
@@ -962,10 +1012,14 @@ export function VincularCirculo({
           onInvitacion={(invitacion) => {
             // Ya leyó un código por aquí: el enlace no se le vuelve a poner delante.
             setSinLeer(null);
+            focoPendiente.current = "panel";
             setPendiente(invitacion);
             setVista("cerrado");
           }}
-          onCerrar={() => setVista("cerrado")}
+          onCerrar={() => {
+            focoPendiente.current = "vean";
+            setVista("cerrado");
+          }}
         />
       ) : null}
 
