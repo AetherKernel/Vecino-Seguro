@@ -69,6 +69,12 @@ describe("mapa MapLibre", () => {
     expect(p.indexOf("<MargenLibre")).toBeLessThan(p.indexOf("<Seguir"));
   });
 
+  it("si el mapa todavía no se vio, el margen de los créditos se pone antes de centrar", () => {
+    const p = codigo("src/components/mapa/MapaMapLibre.tsx");
+    expect(p).toContain("if (mapa.getContainer().clientWidth === 0) return;");
+    expect(p).toContain("visto.current ? (previo.bottom ?? 0) : altoDeCreditos(mapa.getContainer())");
+  });
+
   it("escondido detrás de los Términos no recalcula el centro: mide 0×0 (ADR-174)", () => {
     const p = codigo("src/components/mapa/MapaMapLibre.tsx");
     const aplicar = p.slice(p.indexOf("const aplicar = () => {"), p.indexOf("const pedir = () => {"));

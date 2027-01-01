@@ -24,6 +24,7 @@ import { posicionesParaMapa } from "@/lib/geo";
 import { hayFamiliarAbajo, sinAvisosALaVista } from "@/lib/mapa/a-la-vista";
 import { llegoAlDestino, puedeVolar, yaSeVe, ZOOM_SE_VE } from "@/lib/mapa/camara";
 import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
+import { zoomEnFila } from "@/lib/mapa/controles";
 import { opacidadDeLosDemas, RADIO_APROXIMADO_M } from "@/lib/mapa/elegido";
 import { claveDeEsquina } from "@/lib/mapa/esquina";
 import { svgDeCategoria } from "@/lib/mapa/marcas";
@@ -108,6 +109,30 @@ function AjustarTamano() {
 
     return () => observador.disconnect();
   }, [map]);
+
+  return null;
+}
+
+/** Pone el + y el − lado a lado cuando el mapa es tan bajo que, apilados, llegarían a los filtros. */
+function ColocarZoom({ filtros }: Pick<PropsMapa, "filtros">) {
+  const map = useMap();
+
+  useEffect(() => {
+    const contenedor = map.getContainer();
+    if (typeof ResizeObserver === "undefined") return;
+
+    const observador = new ResizeObserver(() => {
+      if (contenedor.clientHeight === 0) return;
+      const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const enFila = zoomEnFila(contenedor.clientHeight, rem, filtros.current?.offsetHeight ?? 0);
+      contenedor.dataset.zoom = enFila ? "fila" : "columna";
+    });
+    observador.observe(contenedor);
+    // Su alto cambia con el tamaño de la letra.
+    if (filtros.current) observador.observe(filtros.current);
+
+    return () => observador.disconnect();
+  }, [map, filtros]);
 
   return null;
 }
@@ -239,12 +264,16 @@ function VigilaVista({
   return null;
 }
 
+/** Los enlaces de los créditos se abren aparte: nadie pierde el mapa por tocarlos. */
+const APARTE = 'target="_blank" rel="noopener noreferrer"';
+const PREFIJO = String(L.Control.Attribution.prototype.options.prefix).replace("<a ", `<a ${APARTE} `);
+
 /** Los de Leaflet, dentro de la pieza que comparten los dos mapas. */
 function CreditosLeaflet({ filtros, familiares, onAlto }: DatosDeCreditos) {
   const map = useMap();
   const poner = useCallback(
     (hueco: HTMLElement) => {
-      const control = L.control.attribution().addTo(map);
+      const control = L.control.attribution({ prefix: PREFIJO }).addTo(map);
       hueco.append(control.getContainer()!);
       // Tocar la «i» no es tocar el mapa.
       L.DomEvent.disableClickPropagation(hueco.parentElement!);
@@ -355,7 +384,7 @@ export default function MapaLeaflet({
       className="mapa-oscuro h-full w-full"
     >
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        attribution={`&copy; <a ${APARTE} href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>`}
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         maxZoom={19}
       />
@@ -363,6 +392,7 @@ export default function MapaLeaflet({
       {/* Botones + y − para quien no puede hacer pinza (V2-004). */}
       <ZoomControl position="bottomright" zoomInTitle="Acercar el mapa" zoomOutTitle="Alejar el mapa" />
       <AjustarTamano />
+      <ColocarZoom filtros={filtros} />
       <VigilaVista
         posiciones={posiciones}
         contactos={contactos}
