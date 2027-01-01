@@ -10,28 +10,38 @@ vi.mock("react", async (original) => ({
   useEffect: (efecto: () => void) => efecto(),
 }));
 let activa: unknown = null;
+let lectura = 0;
 vi.mock("./useSismosOficiales", () => ({
-  useSismosOficiales: () => ({ alertaActiva: activa, responder: () => undefined }),
+  useSismosOficiales: () => ({ alertaActiva: activa, ahora: lectura, responder: () => undefined }),
 }));
 const { AlarmaSismo } = await import("./AlarmaSismo");
 const { POLITICA_ALERTA } = await import("@/lib/sismos-oficiales");
+const { CLAVE_SISMOS_ALARMADOS } = await import("@/lib/sismos-alarmados");
+const { guardarRespuesta } = await import("@/lib/sismos-repositorio");
 
-const vibrar = vi.fn();
-/** Cada lectura del IGP trae un objeto nuevo, aunque el sismo sea el mismo. */
-const llega = (id: string | null, haceMs = 0) => {
+/** Lo que contesta el navegador: `false` si la persona todavía no tocó la página. */
+const vibrar = vi.fn<(patron: number[]) => boolean>();
+const dibujar = (id: string | null, haceMs: number, miIntensidad: string | null) => {
   activa = id && {
     sismo: { id, magnitud: 5, tipoMagnitud: "ML", ocurridoEn: Date.now() - haceMs, referencia: "x", fuente: "IGP" },
     alerta: { distanciaKm: 10, rumbo: "N" },
-    miIntensidad: null,
+    miIntensidad,
   };
   puesto = 0;
   AlarmaSismo();
 };
+/** Cada lectura del IGP trae un objeto nuevo, aunque el sismo sea el mismo. */
+const llega = (id: string | null, haceMs = 0) => {
+  lectura += 1;
+  dibujar(id, haceMs, null);
+};
+/** La alerta cambia sin otra lectura: la persona se movió o respondió. */
+const cambiaSinLeer = (id: string, miIntensidad: string | null = null) => dibujar(id, 0, miIntensidad);
 const recargarPagina = () => void refs.splice(0);
 
 beforeEach(() => {
   recargarPagina();
-  vibrar.mockReset();
+  vibrar.mockReset().mockReturnValue(true);
   vi.stubGlobal("navigator", { vibrate: vibrar });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -87,6 +97,69 @@ it("aunque sessionStorage vuelva con una copia vieja, no vibra otra vez (VS-85)"
   recargarPagina();
   llega("a");
   expect(vibrar).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  ["con almacén", conAlmacen],
+  ["con el almacén bloqueado", sinAlmacen],
+])("%s, si el navegador no deja vibrar lo intenta en la lectura siguiente, y una vez que vibró ya no (V2-184)", (_caso, preparar) => {
+  preparar();
+  vibrar.mockReturnValue(false);
+  llega("a");
+  llega("a");
+  expect(vibrar).toHaveBeenCalledTimes(2);
+  vibrar.mockReturnValue(true);
+  llega("a");
+  expect(vibrar).toHaveBeenCalledTimes(3);
+  llega("a");
+  expect(vibrar).toHaveBeenCalledTimes(3);
+});
+
+it("rechazada al abrir Inicio, vibra al volver a Inicio, y solo esa vez (V2-184)", () => {
+  conAlmacen();
+  vibrar.mockReturnValueOnce(false);
+  llega("a");
+  expect(window.localStorage.getItem(CLAVE_SISMOS_ALARMADOS)).toBeNull();
+  // Los sismos ya leídos pasan de una pantalla a la otra: es la misma lectura.
+  recargarPagina();
+  cambiaSinLeer("a");
+  expect(vibrar).toHaveBeenCalledTimes(2);
+  recargarPagina();
+  llega("a");
+  expect(vibrar).toHaveBeenCalledTimes(2);
+});
+
+it("tras un rechazo no vibra al tocar: ni al responder ni porque la persona se movió", () => {
+  conAlmacen();
+  vibrar.mockReturnValueOnce(false);
+  llega("a");
+  cambiaSinLeer("a");
+  cambiaSinLeer("a", "fuerte");
+  expect(vibrar).toHaveBeenCalledTimes(1);
+  // Otro sismo que ahora le toca sí suena en el momento.
+  cambiaSinLeer("b");
+  expect(vibrar).toHaveBeenCalledTimes(2);
+});
+
+it("a quien ya dijo cómo lo sintió no le vibra después, tampoco al volver a Inicio", () => {
+  conAlmacen();
+  vibrar.mockReturnValueOnce(false);
+  llega("a");
+  guardarRespuesta({ sismoId: "a", intensidad: "fuerte", zonaId: "z", zonaNombre: "x", respondidoEn: 0 });
+  llega("a");
+  recargarPagina();
+  llega("a");
+  expect(vibrar).toHaveBeenCalledTimes(1);
+  llega("b");
+  expect(vibrar).toHaveBeenCalledTimes(2);
+});
+
+it("sin `vibrate`, como en Safari, no falla ni anota nada", () => {
+  conAlmacen();
+  vi.stubGlobal("navigator", {});
+  llega("a");
+  llega("a");
+  expect(window.localStorage.getItem(CLAVE_SISMOS_ALARMADOS)).toBeNull();
 });
 
 it("no vibra por un sismo que ya pasó la antigüedad máxima, aunque la lectura vieja lo dé por reciente", () => {

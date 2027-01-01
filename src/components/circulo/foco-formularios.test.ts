@@ -17,6 +17,15 @@ describe("el foco en los formularios del Círculo (V2-172)", () => {
     expect(f.match(/focoPendiente\.current = "panel";\s*set(Vista|Pendiente)\(/g)).toHaveLength(3);
   });
 
+  it("al salir el código, el foco va a su título (V2-182)", () => {
+    expect(f).toMatch(/if \(enlace && titulo && \(activo === null \|\| activo\.contains\(titulo\)\)\) llevarA\(titulo\);\s*\}, \[enlace\]\);/);
+    expect(f).toMatch(/<p ref=\{tituloCodigo\} tabIndex=\{-1\}[^>]*>\s*Muéstrale este código a/);
+  });
+
+  it("al cerrar el código abierto desde una ficha, el foco queda a la vista", () => {
+    expect(f).toMatch(/alCerrarPara\(\);[^}]*if \(seccion\.current\) llevarA\(seccion\.current\);/);
+  });
+
   it("al cerrar vuelve al botón que lo abrió", () => {
     expect(f).toContain('if (!para) focoPendiente.current = "ver";');
     expect(f.match(/focoPendiente\.current = "vean";\s*set(Vista|Pendiente)\(/g)).toHaveLength(2);

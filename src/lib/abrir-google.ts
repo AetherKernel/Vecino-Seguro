@@ -21,22 +21,28 @@ type Respuesta = Pick<Response, "ok" | "json">;
 export type PasosDeSalida = {
   /** `/api/auth/providers`. Se mira antes: si no responde, `signIn` se va a una página de error. */
   proveedores: () => Promise<Respuesta>;
+  /**
+   * `/api/auth/csrf`, que `signIn` pide después. Se pide antes, sin caché y con límite: si queda colgado dentro de
+   * `signIn`, el navegador hace esperar detrás de él a los toques siguientes.
+   */
+  csrf: () => Promise<Respuesta>;
   /** `signIn` con `redirect: false`: contesta la dirección en vez de abrirla. */
   iniciar: () => Promise<{ url?: string | null } | undefined>;
   /** El origen de la app: una dirección propia es un error de acceso, no Google. */
   origen: string;
 };
 
-async function motivoSinProveedor(proveedores: PasosDeSalida["proveedores"]): Promise<MotivoSinGoogle | null> {
+/** `null` si respondió con lo que hace falta: el campo `clave`. */
+async function motivoSinRespuesta(pedido: () => Promise<Respuesta>, clave: string): Promise<MotivoSinGoogle | null> {
   let respuesta: Respuesta;
   try {
-    respuesta = await proveedores();
+    respuesta = await pedido();
   } catch {
     return "conexion";
   }
   try {
     const lista: unknown = respuesta.ok ? await respuesta.json() : null;
-    return typeof lista === "object" && lista !== null && "google" in lista ? null : "servidor";
+    return typeof lista === "object" && lista !== null && clave in lista ? null : "servidor";
   } catch {
     return "servidor";
   }
@@ -44,10 +50,11 @@ async function motivoSinProveedor(proveedores: PasosDeSalida["proveedores"]): Pr
 
 export async function pedirSalidaAGoogle({
   proveedores,
+  csrf,
   iniciar,
   origen,
 }: PasosDeSalida): Promise<{ url: string } | { motivo: MotivoSinGoogle }> {
-  const antes = await motivoSinProveedor(proveedores);
+  const antes = (await motivoSinRespuesta(proveedores, "google")) ?? (await motivoSinRespuesta(csrf, "csrfToken"));
   if (antes !== null) return { motivo: antes };
   try {
     const url = (await conPlazo(iniciar(), ESPERA_SALIDA_MS))?.url;
@@ -55,6 +62,6 @@ export async function pedirSalidaAGoogle({
     return { motivo: "servidor" };
   } catch {
     // El error no dice si fue la red o la respuesta: se vuelve a mirar si el servidor contesta.
-    return { motivo: (await motivoSinProveedor(proveedores)) ?? "servidor" };
+    return { motivo: (await motivoSinRespuesta(proveedores, "google")) ?? "servidor" };
   }
 }
