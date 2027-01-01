@@ -612,10 +612,14 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
       : ayudaBloqueo && estadoUbicacion === "error" && !posicionUsuario
         ? "sin_lectura"
         : null;
+  const [avisoNoCabe, setAvisoNoCabe] = useState(false);
+  if (avisoNoCabe && !problemaUbicacion) setAvisoNoCabe(false);
+  const avisoDebajo = falloBase || avisoNoCabe;
   const avisoUbicacion = problemaUbicacion ? (
     <AvisoUbicacion
       problema={problemaUbicacion}
-      suelto={falloBase}
+      suelto={avisoDebajo}
+      onNoCabe={() => setAvisoNoCabe(true)}
       onReintentar={() => {
         recuadro.current?.focus({ preventScroll: true });
         ubicarme();
@@ -903,7 +907,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             a 320 px los chips median 430 px y no habia forma de arrastrar para alcanzar el
             ultimo: el filtro de sismos era inaccesible.
           */}
-          <div className="@container pointer-events-none absolute inset-0 z-[1100] flex flex-col has-aria-expanded:z-[1120]">
+          <div className="@container pointer-events-none absolute inset-0 z-[1100] grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] has-aria-expanded:z-[1120]">
             <FiltroFecha
               rangos={RANGOS}
               rango={rango}
@@ -938,6 +942,67 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                 </div>
               )}
             />
+
+            {/*
+              Las pastillas comparten el sitio que dejan los filtros. Van abajo, sobre los créditos (`after`); si no
+              hay alto, ese espacio se encoge y bajan: nunca suben hasta los filtros, sea cual sea la letra.
+            */}
+            <div
+              data-pastillas=""
+              className="col-start-1 row-start-2 mx-3 -mt-2 flex min-h-0 flex-col items-start justify-end after:shrink after:basis-12 after:content-[''] max-[359px]:after:basis-[96px] apretado:after:basis-[calc(max(2.25rem,76px)+52px)]"
+            >
+              {/* La caja está siempre: así se anuncia. Su ancho deja libres los 160 px del zoom y la brújula (V2-114). */}
+              <div
+                role="status"
+                data-pastillas=""
+                className="max-w-[calc(100%-160px)] shrink-0 @max-[14rem]:max-w-[calc(100%-0.5rem-60px)] apretado:max-w-[calc(100%-0.5rem-60px)]"
+              >
+                {mostrarVerTodos ? (
+                  <button
+                    type="button"
+                    data-pastilla=""
+                    onClick={verTodos}
+                    className="toque pointer-events-auto rounded-[22px] border border-tenue bg-superficie px-[14px] py-[8px] text-center text-sm leading-tight text-texto shadow-lg @max-[14rem]:px-[10px]"
+                  >
+                    {/* En pantallas angostas o con letra grande la frase entera tapaba el zoom: queda para el lector de pantalla. */}
+                    <span className="max-[359px]:sr-only @max-[14rem]:sr-only apretado:sr-only">No hay avisos aquí · </span>
+                    <span className="font-semibold whitespace-nowrap underline">Ver todos</span>
+                  </button>
+                ) : null}
+              </div>
+
+              {!mostrarVerTodos && conPastillas && !familiarAbajo && posicionUsuario && (ultimaConocida || margenAmplioM !== null) ? (
+                <p
+                  data-pastilla=""
+                  className="chip-ubicacion max-w-[calc(100%-1rem-136px)] shrink-0 rounded-[22px] border border-borde bg-superficie px-3.5 py-1.5 text-center text-xs font-medium leading-tight text-suave shadow-lg @max-[14rem]:max-w-[calc(100%-0.5rem-60px)] @max-[14rem]:px-[10px]"
+                >
+                  {ultimaConocida ? "Última ubicación conocida" : "Ubicación aproximada"}
+                  {margenAmplioM !== null ? (
+                    // Con letra muy grande queda «Ubicación aproximada 900 m», o sin la medida en el mapa más angosto:
+                    // entera llegaba a los filtros o al zoom. El lector de pantalla la lee completa.
+                    <>
+                      <span className="@max-[16rem]:sr-only">: puede fallar por unos</span>{" "}
+                      <span className="whitespace-nowrap @max-[10rem]:sr-only">{enCientos(margenAmplioM)}</span>
+                    </>
+                  ) : null}
+                </p>
+              ) : null}
+
+              {!mostrarVerTodos && conPastillas && !familiarAbajo && !posicionUsuario && !avisoUbicacion && estadoUbicacion !== "no_soportada" ? (
+                <button
+                  type="button"
+                  data-pastilla=""
+                  onClick={ubicarme}
+                  className="chip-ubicacion toque pointer-events-auto flex max-w-[calc(100%-1rem-136px)] shrink-0 items-center gap-2 rounded-[22px] border border-borde bg-superficie px-[clamp(8px,calc(20px-0.375rem),14px)] py-1.5 text-center text-xs font-medium leading-tight wrap-anywhere text-suave shadow-lg backdrop-blur"
+                >
+                  {estadoUbicacion === "denegada"
+                    ? "Ubicación bloqueada"
+                    : estadoUbicacion === "buscando"
+                      ? "Buscando…"
+                      : "Ver mi ubicación"}
+                </button>
+              ) : null}
+            </div>
           </div>
 
           <button
@@ -965,57 +1030,10 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             />
           </button>
 
-          {!falloBase ? avisoUbicacion : null}
+          {!avisoDebajo ? avisoUbicacion : null}
 
           {esquina !== null && enEsquina.length > 0 && !avisoUbicacion ? (
             <ListaDeEsquina clave={esquina} avisos={enEsquina} onAbrir={abrirAviso} onCerrar={cerrarEsquina} />
-          ) : null}
-
-          {/*
-            Ocupa el sitio del chip de ubicación mientras no queda nada a la vista: arriba chocaba con los filtros y
-            los controles con letra grande, y el botón redondo sigue ahí. La caja está siempre: así se anuncia. Su ancho
-            deja libres los 160 px del zoom y la brújula: con letra grande, la frase baja de línea y no los tapa (V2-114).
-            Echado y con letra grande, los controles pueden ir abajo (`CONTROLES_ABAJO`): va encima de ellos (V2-116).
-          */}
-          <div
-            role="status"
-            data-pastillas=""
-            className="pointer-events-none absolute bottom-12 left-3 z-[1100] max-w-[calc(100%-1.5rem-160px)] max-[359px]:bottom-[96px] max-[14rem]:max-w-[calc(100%-2rem-60px)] apretado:max-w-[calc(100%-2rem-60px)] apretado:bottom-[calc(max(2.25rem,76px)+52px)]"
-          >
-            {mostrarVerTodos ? (
-              <button
-                type="button"
-                data-pastilla=""
-                onClick={verTodos}
-                className="toque pointer-events-auto rounded-[22px] border border-tenue bg-superficie px-[14px] py-2 text-center text-sm leading-tight text-texto shadow-lg"
-              >
-                {/* En pantallas angostas o con letra grande la frase entera tapaba el zoom: queda para el lector de pantalla. */}
-                <span className="max-[359px]:sr-only max-[14rem]:sr-only apretado:sr-only">No hay avisos aquí · </span>
-                <span className="font-semibold whitespace-nowrap underline">Ver todos</span>
-              </button>
-            ) : null}
-          </div>
-
-          {!mostrarVerTodos && conPastillas && !familiarAbajo && posicionUsuario && (ultimaConocida || margenAmplioM !== null) ? (
-            <p data-pastilla="" className="chip-ubicacion pointer-events-none absolute bottom-12 left-3 z-[1100] max-w-[calc(100%-2.5rem-136px)] rounded-[22px] border border-borde bg-superficie px-3.5 py-1.5 text-center text-xs font-medium leading-tight text-suave shadow-lg">
-              {ultimaConocida ? "Última ubicación conocida" : "Ubicación aproximada"}
-              {margenAmplioM !== null ? `: puede fallar por unos ${enCientos(margenAmplioM)}` : ""}
-            </p>
-          ) : null}
-
-          {!mostrarVerTodos && conPastillas && !familiarAbajo && !posicionUsuario && !avisoUbicacion && estadoUbicacion !== "no_soportada" ? (
-            <button
-              type="button"
-              data-pastilla=""
-              onClick={ubicarme}
-              className="chip-ubicacion toque absolute bottom-12 left-3 z-[1100] flex max-w-[calc(100%-2.5rem-136px)] items-center gap-2 rounded-[22px] border border-borde bg-superficie px-[clamp(8px,calc(20px-0.375rem),14px)] py-1.5 text-center text-xs font-medium leading-tight wrap-anywhere text-suave shadow-lg backdrop-blur"
-            >
-              {estadoUbicacion === "denegada"
-                ? "Ubicación bloqueada"
-                : estadoUbicacion === "buscando"
-                  ? "Buscando…"
-                  : "Ver mi ubicación"}
-            </button>
           ) : null}
         </div>
 
@@ -1023,7 +1041,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
       </div>
 
       <div inert={tapado} className="flex min-h-0 flex-col lg:col-start-2 lg:row-start-2 apaisado:col-start-2 apaisado:row-start-2">
-        {falloBase ? avisoUbicacion : null}
+        {avisoDebajo ? avisoUbicacion : null}
 
         <p role="status" className="sr-only">
           {anuncio}

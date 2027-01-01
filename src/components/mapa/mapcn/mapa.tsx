@@ -28,12 +28,14 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { MENOS_MOVIMIENTO, useMovimiento } from "@/components/movimiento/ProveedorMovimiento";
 import { Icono } from "@/components/ui/Icono";
+import { observarReparto } from "@/components/mapa/observarReparto";
 import { cargarMapLibre, type BibliotecaMapa } from "@/lib/mapa/biblioteca";
 import { observarAtribucion } from "@/lib/mapa/atribucion-dom";
-import { ARRIBA_DE_CONTROLES, CONTROLES_ABAJO, CONTROLES_PEGADOS, repartoDeControles, type RepartoDeControles } from "@/lib/mapa/controles";
+import type { Recuadro, Reparto } from "@/lib/mapa/controles";
 import { pausarDobleToque } from "@/lib/mapa/doble-toque";
 import { RADIO_GRUPO_PX } from "@/lib/mapa/encuadre";
 import {
@@ -374,9 +376,9 @@ function useGirado(mapa: MapLibreGL.Map | null): boolean {
 }
 
 /** Zoom y, con el mapa girado, brújula. «Mi ubicación» lo pone la pantalla, porque el permiso lo gestiona el proveedor de ubicación. */
-export function ControlesMapa({ className = "" }: { className?: string }) {
+export function ControlesMapa({ filtros }: { filtros: RefObject<HTMLElement | null> }) {
   const { mapa } = useMapa();
-  const [reparto, setReparto] = useState<RepartoDeControles>("columna");
+  const [reparto, setReparto] = useState<Reparto | null>(null);
   const girado = useGirado(mapa);
   /** El acercamiento al que va el botón: tocarlo otra vez a mitad de camino suma desde ahí, no desde donde va (V2-101). */
   const meta = useRef<Viaje | null>(null);
@@ -398,63 +400,18 @@ export function ControlesMapa({ className = "" }: { className?: string }) {
     return () => void mapa.off("moveend", llego);
   }, [mapa]);
 
-  // Con un mapa bajo (teléfono acostado o letra al 200 %) la columna choca con «Mostrar mi
-  // ubicación»: los controles pasan a una fila justo encima de ese botón, anclada abajo como
-  // él, así que no se pisan sea cual sea el tamaño de la letra (V2-022).
   useEffect(() => {
-    if (!mapa) return;
-    const contenedor = mapa.getContainer();
-    const medir = () => {
-      const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
-      setReparto(repartoDeControles(contenedor.clientHeight, rem, contenedor.clientWidth));
-    };
-    medir();
-    const observador = new ResizeObserver(medir);
-    observador.observe(contenedor);
-    // Cambiar el tamaño de letra del navegador con el mapa ya abierto no dispara `resize` y no
-    // siempre cambia el alto del mapa: una sonda de 1 rem de ancho, fuera de la vista, sí cambia
-    // de tamaño y vuelve a medir.
-    const sonda = document.createElement("div");
-    sonda.setAttribute("aria-hidden", "true");
-    sonda.style.cssText =
-      "position:fixed;left:-9999px;top:0;width:1rem;height:0;visibility:hidden;pointer-events:none";
-    document.body.appendChild(sonda);
-    observador.observe(sonda);
-    window.addEventListener("resize", medir);
-    return () => {
-      observador.disconnect();
-      sonda.remove();
-      window.removeEventListener("resize", medir);
-    };
-  }, [mapa]);
+    if (mapa) return observarReparto(mapa.getContainer(), filtros.current, false, setReparto);
+  }, [mapa, filtros]);
 
-  if (!mapa) return null;
-  const repartidos = reparto === "repartidos";
+  if (!mapa || !reparto) return null;
+  const caja = "absolute z-10 overflow-hidden rounded-xl border border-tenue bg-superficie shadow-lg backdrop-blur";
+  const en = ({ derecha, abajo }: Recuadro) => ({ right: derecha, bottom: abajo });
   return (
-    <div
-      className={
-        repartidos ? "contents" : `absolute z-10 flex gap-2 ${reparto === "columna" ? "flex-col" : "flex-row"} ${className}`
-      }
-      // Misma base que el botón de ubicación (bottom-9, 44 px): encima, con un hueco de 0,5 rem.
-      style={
-        reparto === "fila"
-          ? { bottom: "calc(2.25rem + 44px + 0.5rem)" }
-          : reparto === "abajo"
-            ? CONTROLES_ABAJO
-            : reparto === "pegado"
-              ? CONTROLES_PEGADOS
-              : { top: ARRIBA_DE_CONTROLES }
-      }
-    >
+    <>
       <div
-        className={`flex divide-borde overflow-hidden rounded-xl border border-tenue bg-superficie shadow-lg backdrop-blur ${
-          reparto === "columna" ? "flex-col divide-y" : "flex-row divide-x"
-        } ${
-          repartidos
-            ? // El renglón de la fecha: el margen de la capa de filtros, un chip y 0,5 rem.
-              `absolute z-10 top-[calc(1.25rem+max(44px,1rem+18px))] ${className}`
-            : ""
-        }`}
+        className={`${caja} flex divide-borde ${reparto.apilado ? "flex-col divide-y" : "flex-row divide-x"}`}
+        style={en(reparto.zoom)}
       >
         <BotonControl
           onClick={() => acercar(1)}
@@ -470,16 +427,7 @@ export function ControlesMapa({ className = "" }: { className?: string }) {
         </BotonControl>
       </div>
       {girado ? (
-        <div
-          className={`overflow-hidden rounded-xl border border-tenue bg-superficie shadow-lg backdrop-blur ${
-            repartidos
-              ? `absolute bottom-[calc(2.25rem+44px+8px)] z-10 ${className}`
-              : // En fila va delante: los controles crecen hacia la izquierda y el zoom no se corre bajo el dedo.
-                reparto === "columna"
-                ? ""
-                : "order-first"
-          }`}
-        >
+        <div className={caja} style={en(reparto.brujula)}>
           <Brujula
             onClick={() => {
               // El botón se va al llegar al norte: el foco pasa al mapa.
@@ -489,7 +437,7 @@ export function ControlesMapa({ className = "" }: { className?: string }) {
           />
         </div>
       ) : null}
-    </div>
+    </>
   );
 }
 

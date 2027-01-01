@@ -24,7 +24,7 @@ import { posicionesParaMapa } from "@/lib/geo";
 import { hayFamiliarAbajo, sinAvisosALaVista } from "@/lib/mapa/a-la-vista";
 import { llegoAlDestino, puedeVolar, yaSeVe, ZOOM_SE_VE } from "@/lib/mapa/camara";
 import { BORDE_RADIO, htmlDeContacto } from "@/lib/mapa/contacto";
-import { repartoDelZoom } from "@/lib/mapa/controles";
+import { observarReparto } from "./observarReparto";
 import { opacidadDeLosDemas, RADIO_APROXIMADO_M } from "@/lib/mapa/elegido";
 import { claveDeEsquina } from "@/lib/mapa/esquina";
 import { svgDeCategoria } from "@/lib/mapa/marcas";
@@ -113,25 +113,17 @@ function AjustarTamano() {
   return null;
 }
 
-/** Pone el + y el − lado a lado cuando el mapa es tan bajo que, apilados, llegarían a los filtros. */
+/** Pone el + y el − donde dice `repartir`; la hoja de estilos usa las dos medidas. */
 function ColocarZoom({ filtros }: Pick<PropsMapa, "filtros">) {
   const map = useMap();
 
   useEffect(() => {
     const contenedor = map.getContainer();
-    if (typeof ResizeObserver === "undefined") return;
-
-    const observador = new ResizeObserver(() => {
-      if (contenedor.clientHeight === 0) return;
-      const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
-      const medida = { alto: contenedor.clientHeight, ancho: contenedor.clientWidth };
-      contenedor.dataset.zoom = repartoDelZoom(medida, rem, filtros.current?.offsetHeight ?? 0);
+    return observarReparto(contenedor, filtros.current, true, ({ zoom, apilado }) => {
+      contenedor.style.setProperty("--zoom-derecha", `${zoom.derecha}px`);
+      contenedor.style.setProperty("--zoom-abajo", `${zoom.abajo}px`);
+      contenedor.toggleAttribute("data-zoom-en-fila", !apilado);
     });
-    observador.observe(contenedor);
-    // Su alto cambia con el tamaño de la letra.
-    if (filtros.current) observador.observe(filtros.current);
-
-    return () => observador.disconnect();
   }, [map, filtros]);
 
   return null;
