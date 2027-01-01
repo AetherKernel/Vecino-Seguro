@@ -235,3 +235,6 @@ Lo que cruza la entrada con Google se guarda en `localStorage`, con 10 minutos d
 
 ## ADR-177
 Por qué sismos ya vibró el teléfono se guarda en `localStorage`, con la hora del sismo, mientras pueda volver a sonar (propuesta).
+
+## ADR-179
+«Hospitales cerca» va debajo de los tres números de Inicio, y la advertencia y las fuentes acompañan a la lista de hospitales; cambia esa parte de ADR-169 (propuesta).
