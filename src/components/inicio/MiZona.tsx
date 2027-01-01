@@ -9,8 +9,9 @@ import { BotonReintento } from "@/components/ui/BotonReintento";
 import { CampoLista } from "@/components/ui/Campo";
 import { EtiquetaSimulado, Tarjeta } from "@/components/ui/primitivos";
 import { CONFIG } from "@/lib/config";
-import { fraseDeMargen } from "@/lib/margen-ubicacion";
-import { distritoPropuesto, respuestaDelGps } from "@/lib/pedido-de-zona";
+import { enCientos } from "@/lib/mapa/orden";
+import { fraseDeMargen, puntoDemasiadoImpreciso } from "@/lib/margen-ubicacion";
+import { ESPERA_PUNTO_MS, distritoPropuesto, esperandoAlGps, respuestaDelGps } from "@/lib/pedido-de-zona";
 import { alCambiarZonaElegida, guardarZonaElegida, leerZonaElegida } from "@/lib/zona-elegida";
 import { frasesDelResumen, resumirZona } from "@/lib/zona-resumen";
 import { describirZona, listaDistritos } from "@/lib/zonas";
@@ -31,7 +32,9 @@ export function MiZona() {
   const [cambiando, setCambiando] = useState(false);
   const [quiereGps, setQuiereGps] = useState(false);
   /** En qué terminó el pedido al GPS, cuando no dio un distrito. */
-  const [sinDistrito, setSinDistrito] = useState<"denegada" | "error" | "fuera" | null>(null);
+  const [sinDistrito, setSinDistrito] = useState<"denegada" | "error" | "fuera" | "imprecisa" | null>(null);
+  /** Se esperó un punto mejor y no llegó. */
+  const [sinEsperarMas, setSinEsperarMas] = useState(false);
   /** El distrito salió de un punto con este margen (ADR-159). */
   const [margenDelDistrito, setMargenDelDistrito] = useState<string | null>(null);
   const [listo, setListo] = useState(false);
@@ -81,9 +84,12 @@ export function MiZona() {
 
   // Tras tocar "Usar mi ubicación": cuando llega la coordenada, se toma su distrito.
   const zonaDelGps = coordenada ? describirZona(coordenada) : null;
+  const impreciso = puntoDemasiadoImpreciso(precisionM);
   // El pedido se apaga al responder, bien o mal: una lectura que llegue después no cambia nada (V2-117).
   useEffect(() => {
-    const respuesta = quiereGps ? respuestaDelGps(estado, zonaDelGps, sinLecturaDesde) : null;
+    const respuesta = quiereGps
+      ? respuestaDelGps(estado, zonaDelGps, sinLecturaDesde, precisionM, sinEsperarMas)
+      : null;
     if (!respuesta) return;
     setQuiereGps(false);
     // El botón se apaga mientras se busca y el foco queda suelto: se recoge, salvo que la persona ya esté en otra
@@ -104,7 +110,15 @@ export function MiZona() {
     setDistrito(respuesta.distrito);
     setMargenDelDistrito(fraseDeMargen(precisionM));
     setCambiando(false);
-  }, [quiereGps, estado, zonaDelGps, sinLecturaDesde, precisionM]);
+  }, [quiereGps, estado, zonaDelGps, sinLecturaDesde, precisionM, sinEsperarMas]);
+
+  // El tope corre desde que hay un punto y es demasiado impreciso; si llega uno bueno, se cancela.
+  const afinando = quiereGps && impreciso && zonaDelGps !== null && estado !== "denegada";
+  useEffect(() => {
+    if (!afinando) return;
+    const espera = window.setTimeout(() => setSinEsperarMas(true), ESPERA_PUNTO_MS);
+    return () => window.clearTimeout(espera);
+  }, [afinando]);
 
   /** La persona decide por su cuenta: se deja de esperar al GPS. */
   const dejarElGps = () => {
@@ -121,7 +135,8 @@ export function MiZona() {
     // Con letra grande puede quedar fuera de la pantalla.
     if (destino !== "titulo_quieto") elemento?.scrollIntoView({ block: "nearest" });
   }, [distrito, cambiando]);
-  const propuesta = quiereGps ? null : distritoPropuesto(zonaDelGps, sinLecturaDesde);
+  const esperando = esperandoAlGps(quiereGps, estado);
+  const propuesta = quiereGps ? null : distritoPropuesto(zonaDelGps, sinLecturaDesde, precisionM);
 
   const resumen = useMemo(
     // `ahora` se fija al calcular: la tarjeta se actualiza cuando cambian los avisos.
@@ -198,14 +213,21 @@ export function MiZona() {
           type="button"
           onClick={() => {
             setSinDistrito(null);
+            setSinEsperarMas(false);
             setQuiereGps(true);
             solicitar();
           }}
-          disabled={estado === "buscando" || estado === "no_soportada"}
+          disabled={esperando || estado === "buscando" || estado === "no_soportada"}
           className="toque w-full rounded-xl border border-borde text-sm font-medium text-suave disabled:opacity-60"
         >
-          {estado === "buscando" && quiereGps ? "Buscando tu ubicación…" : "Usar mi ubicación"}
+          {!esperando ? "Usar mi ubicación" : afinando ? "Buscando un punto más exacto…" : "Buscando tu ubicación…"}
         </button>
+        {/* Si luego llega un punto bueno, la frase deja de ser cierta y se quita. */}
+        {sinDistrito === "imprecisa" && impreciso ? (
+          <p role="status" className="text-base leading-relaxed text-ambar">
+            Tu ubicación falla por unos {enCientos(precisionM ?? 0)}. Elige tu distrito de la lista.
+          </p>
+        ) : null}
         {sinDistrito === "denegada" ? (
           <p className="text-base leading-relaxed text-tenue">
             Tu navegador no nos dejó usar la ubicación. Elige tu distrito de la lista.
