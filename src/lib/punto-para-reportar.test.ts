@@ -14,7 +14,6 @@ import {
   relevoAlDia,
   textoMargenGrande,
 } from "./punto-para-reportar";
-import { listaDistritos } from "./zonas";
 
 const AHORA = 1_000_000_000;
 const AQUI = { lat: -12.04, lng: -77.04 };
@@ -222,18 +221,14 @@ describe("las pantallas no usan un punto viejo sin decirlo", () => {
   });
 
   it("la línea del lugar guarda el sitio de la frase más larga: al llegar la ubicación nada se mueve (VS-99)", () => {
-    const larga = /const LUGAR_MAS_LARGO = "([^"]+)"/.exec(flujo)?.[1] ?? "";
     const bloque = flujo.slice(flujo.indexOf("{lugar ? ("), flujo.indexOf('<span id="lugar-del-aviso">'));
     expect(bloque).toContain("grid");
     expect(bloque).toContain("*:col-start-1 *:row-start-1");
-    expect(bloque).toMatch(/aria-hidden="true" className="invisible">\s*\{LUGAR_MAS_LARGO\}/);
+    expect(bloque).toMatch(/LUGARES_QUE_MAS_OCUPAN\.map\(\(frase\) => \(\s*<span key=\{frase\} aria-hidden="true" className="invisible">/);
+    const final = /LUGARES_QUE_MAS_OCUPAN = DISTRITOS_QUE_MAS_OCUPAN\.map\(\(d\) => `Lugar del aviso: Cerca de \$\{d\}, ([^`]+)\.`/.exec(flujo)?.[1] ?? "";
     const cuando = [...(/const cuando = .+;/.exec(flujo)?.[0] ?? "").matchAll(/\? "([^"]+)"|: "([^"]+)"/g)].map((m) => m[1] ?? m[2] ?? "");
     expect(cuando).toHaveLength(3);
-    for (const distrito of listaDistritos()) {
-      for (const frase of cuando) {
-        expect(`Lugar del aviso: Cerca de ${distrito}, ${frase}.`.length).toBeLessThanOrEqual(larga.length);
-      }
-    }
+    expect(final).toBe([...cuando].sort((a, b) => b.length - a.length)[0]);
   });
 
   it("«Buscando una ubicación más reciente…» ocupa el sitio de otra frase: al irse, el distrito no sube (VS-99)", () => {

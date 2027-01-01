@@ -70,7 +70,7 @@ import {
 } from "@/lib/punto-para-reportar";
 import type { Coordenada, IdCategoria } from "@/lib/tipos";
 import { usePasosDeUbicacion } from "@/components/ubicacion/usePasosDeUbicacion";
-import { describirZona, listaDistritos } from "@/lib/zonas";
+import { describirZona, DISTRITOS_QUE_MAS_OCUPAN, listaDistritos } from "@/lib/zonas";
 
 /**
  * Flujo de reporte en dos pasos: elegir la categoría, y contar y publicar (ADR-011). Enviar y ver el resultado no
@@ -102,8 +102,8 @@ const MOTIVO_PUNTO_VENCIDO = "No se publicó porque tu ubicación era de hace m�
 /** Si el envío anterior quizá salió, no se puede decir que no se publicó. */
 const MOTIVO_SIN_REINTENTAR = "No reenviamos tu aviso: tu ubicación ya tenía más de 3 minutos.";
 
-/** Lo más largo que puede decir la línea del lugar: «Cerca de», el distrito de nombre más largo y la última frase. */
-const LUGAR_MAS_LARGO = "Lugar del aviso: Cerca de Villa María del Triunfo, el último que tenemos.";
+/** Lo más largo que puede decir la línea del lugar. */
+const LUGARES_QUE_MAS_OCUPAN = DISTRITOS_QUE_MAS_OCUPAN.map((d) => `Lugar del aviso: Cerca de ${d}, el último que tenemos.`);
 
 /** navigator.vibrate no existe en iOS Safari; por eso nunca es la unica senal. */
 function vibrar(patron: number | number[]): void {
@@ -871,9 +871,11 @@ export function FlujoReporte() {
           {lugar ? (
             <p className="mb-2 grid text-sm leading-snug text-texto *:col-start-1 *:row-start-1">
               {/* La frase más larga guarda el sitio: al llegar la ubicación no se mueven ni «Publicar» ni las opciones. */}
-              <span aria-hidden="true" className="invisible">
-                {LUGAR_MAS_LARGO}
-              </span>
+              {LUGARES_QUE_MAS_OCUPAN.map((frase) => (
+                <span key={frase} aria-hidden="true" className="invisible">
+                  {frase}
+                </span>
+              ))}
               <span id="lugar-del-aviso">{lugar}</span>
             </p>
           ) : null}
