@@ -68,6 +68,6 @@ describe("la ficha a media altura en el teléfono (mejora 2, ADR-151)", () => {
   it("al girar el teléfono con la hoja abierta la página no se va del mapa", () => {
     const ancla = leer("src/components/mapa/useAnclaAlGirar.ts");
     expect(ancla).toContain("if (pagina.current !== null) pagina.current = window.scrollY + top;");
-    expect(ancla).toContain("window.innerWidth !== ancho || pagina.current !== null) return;");
+    expect(ancla).toContain("esDelGiro() || pagina.current !== null) return;");
   });
 });
