@@ -22,7 +22,7 @@ describe("salir a Google (V2-154)", () => {
   });
 
   it("si Google no se abre, todos los botones lo dicen al lado y recuperan el foco (VS-72)", () => {
-    const usan = fuentes.filter((r) => /= useEntrarConGoogle\(\)/.test(leer(r)));
+    const usan = fuentes.filter((r) => /= useEntrarConGoogle\(/.test(leer(r)));
     expect(usan).toHaveLength(8);
     for (const ruta of usan) {
       const f = leer(ruta);

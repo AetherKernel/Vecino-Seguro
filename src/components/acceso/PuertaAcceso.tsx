@@ -78,7 +78,7 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const errorConOlvido = useMemo(() => (error ? { texto: error, olvidar: () => setError(null) } : null), [error]);
-  const { abriendo, entrar, fallo, aviso, boton } = useEntrarConGoogle();
+  const { abriendo, entrar, fallo, aviso, boton } = useEntrarConGoogle({ desdeLaPuerta: true });
 
   useEffect(() => {
     const codigo = new URLSearchParams(window.location.search).get("error");
@@ -188,7 +188,7 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
         <BotonEnlace
           href="/"
           variante="secundario"
-          onNavigate={() => guardarInvitacionAlSalir(() => window.localStorage, window, Date.now())}
+          onNavigate={() => guardarInvitacionAlSalir(() => window.localStorage, window, Date.now(), true)}
         >
           Volver al inicio
         </BotonEnlace>
