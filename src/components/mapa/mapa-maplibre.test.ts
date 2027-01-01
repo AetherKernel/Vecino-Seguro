@@ -69,6 +69,14 @@ describe("mapa MapLibre", () => {
     expect(p.indexOf("<MargenLibre")).toBeLessThan(p.indexOf("<Seguir"));
   });
 
+  it("escondido detrás de los Términos no recalcula el centro: mide 0×0 (ADR-174)", () => {
+    const p = codigo("src/components/mapa/MapaMapLibre.tsx");
+    const aplicar = p.slice(p.indexOf("const aplicar = () => {"), p.indexOf("const pedir = () => {"));
+    const guarda = aplicar.indexOf("if (caja.clientWidth === 0 || caja.clientHeight === 0) return;");
+    expect(guarda).toBeGreaterThan(-1);
+    expect(guarda).toBeLessThan(aplicar.indexOf("mapa.unproject("));
+  });
+
   it("un aviso se abre donde los de su misma esquina ya no van en un grupo (ADR-145)", () => {
     const grupos = /clusterMaxZoom: (\d+)/.exec(codigo("src/components/mapa/mapcn/mapa.tsx"))?.[1];
     const aviso = /ZOOM_AVISO = (\d+)/.exec(codigo("src/components/mapa/MapaReportes.tsx"))?.[1];
