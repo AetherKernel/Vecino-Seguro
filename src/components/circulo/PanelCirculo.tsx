@@ -675,7 +675,7 @@ export function PanelCirculo() {
             "Si alguien publica un aviso dentro del radio que elegiste alrededor de esa persona, te lo decimos.",
             "Ahí tienes su teléfono a un toque, porque lo primero que uno hace es llamar.",
             "Los teléfonos se quedan en tu dispositivo. Las posiciones viajan cifradas de extremo a extremo: nuestro servidor solo ve datos cerrados que no puede leer.",
-            "Quien comparte elige por cuánto tiempo (15 min, 1 h, 8 h o hasta que lo detenga) y puede cortar cuando quiera con Dejar de compartir. Si ambos tienen conexión, lo ves en unos segundos. Si no, su último punto puede verse unos 15 minutos más.",
+            "Quien comparte elige por cuánto tiempo (15 min, 1 h, 8 h o hasta que lo detenga) y puede cortar cuando quiera con Dejar de compartir. Si ambos tienen conexión, lo ves en menos de medio minuto con la app abierta, o al abrirla. Sin conexión, su último punto puede verse unos 15 minutos más.",
             "Cada código se puede aceptar durante 24 horas.",
           ].map((linea) => (
             <li key={linea} className="flex gap-2 text-base leading-relaxed text-suave">
