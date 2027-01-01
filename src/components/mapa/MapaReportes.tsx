@@ -387,7 +387,6 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const desde = orden === "cerca" ? referencia : null;
   /** Dónde estaba la página al subir la hoja a media altura; `null` sin ella. La devuelve la hoja al cerrarse. */
   const paginaPrevia = useRef<number | null>(null);
-  useAnclaAlGirar(cajaLista, paginaPrevia);
   const queLista = `${filtro}-${lista}-${rango}-${claveDeOrden(desde)}`;
   const listaPrevia = useRef(queLista);
   useLayoutEffect(() => {
@@ -615,6 +614,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const [avisoNoCabe, setAvisoNoCabe] = useState(false);
   if (avisoNoCabe && !problemaUbicacion) setAvisoNoCabe(false);
   const avisoDebajo = falloBase || avisoNoCabe;
+  useAnclaAlGirar(cajaLista, paginaPrevia, avisoDebajo && problemaUbicacion !== null);
   const avisoUbicacion = problemaUbicacion ? (
     <AvisoUbicacion
       problema={problemaUbicacion}
