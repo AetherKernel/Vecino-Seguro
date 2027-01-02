@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describirZona, listaDistritos, nombreDeZona } from "./zonas";
+import { describirZona, DISTRITOS_QUE_MAS_OCUPAN, listaDistritos, nombreDeZona } from "./zonas";
 
 /**
  * Regresion de ADR-020: con 16 distritos y 12 km de tolerancia, medio Lima aparecia
@@ -65,4 +65,8 @@ describe("catalogo de distritos", () => {
     const lista = listaDistritos();
     expect(lista).toEqual([...lista].sort((a, b) => a.localeCompare(b, "es")));
   });
+});
+
+it("los distritos que guardan el sitio de una frase existen en la lista", () => {
+  for (const d of DISTRITOS_QUE_MAS_OCUPAN) expect(listaDistritos()).toContain(d);
 });
