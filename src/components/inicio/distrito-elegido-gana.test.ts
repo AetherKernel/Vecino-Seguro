@@ -56,7 +56,7 @@ vi.mock("@/components/proveedores/UbicacionProvider", () => ({ useUbicacion: () 
 
 interface Nodo {
   type?: unknown;
-  props?: { children?: ReactNode; onClick?: () => void; onFocus?: () => void };
+  props?: { children?: ReactNode; className?: string; "aria-hidden"?: unknown; onClick?: () => void; onFocus?: () => void };
 }
 
 let arbol: Nodo;
@@ -74,7 +74,9 @@ function dibujar() {
 const texto = (nodo: unknown): string => {
   if (typeof nodo === "string" || typeof nodo === "number") return String(nodo);
   if (Array.isArray(nodo)) return nodo.map(texto).join("");
-  return nodo && typeof nodo === "object" ? ` ${texto((nodo as Nodo).props?.children)}` : "";
+  // Lo que solo guarda sitio no se ve ni se lee.
+  if (!nodo || typeof nodo !== "object" || (nodo as Nodo).props?.["aria-hidden"]) return "";
+  return ` ${texto((nodo as Nodo).props?.children)}`;
 };
 const pantalla = () => texto(arbol).replace(/\s+/g, " ");
 
@@ -85,13 +87,17 @@ const botones = (nodo: unknown): Nodo[] => {
   return [...(n.type === "button" ? [n] : []), ...botones(n.props?.children)];
 };
 
+const boton = (dice: string) => botones(arbol).find((b) => texto(b.props?.children).includes(dice));
+const tocar = (dice: string) => {
+  boton(dice)?.props?.onClick?.();
+  dibujar();
+};
+
 /** Como en el teléfono: el toque pone antes el foco en la tarjeta, que por eso queda abierta. */
 const usarMiUbicacion = () => {
   arbol.props?.onFocus?.();
   dibujar();
-  const boton = botones(arbol).find((b) => texto(b.props?.children).includes("Usar mi ubicación"));
-  boton?.props?.onClick?.();
-  dibujar();
+  tocar("Usar mi ubicación");
 };
 
 const leer = (distrito: string, precisionM: number, estado = "lista") => {
@@ -200,7 +206,7 @@ describe("lo que elige la persona gana al GPS (VS-82)", () => {
     dibujar();
     expect(guardado.get(CLAVE_ZONA_ELEGIDA)).toBe("Comas");
     expect(pantalla()).toContain("¿En qué distrito vives?");
-    expect(pantalla()).toContain("Por tu ubicación elegimos Comas.");
+    expect(pantalla()).toContain("Parece que estás en Comas. Si no vives ahí, cámbialo.");
     expect(pantalla()).not.toContain("Tu zona: Comas");
 
     botones(arbol)
@@ -219,5 +225,107 @@ describe("lo que elige la persona gana al GPS (VS-82)", () => {
     leer("Comas", 20);
     dibujar();
     expect(guardado.get(CLAVE_ZONA_ELEGIDA)).toBe("Comas");
+  });
+});
+
+describe("«Tu zona» no se mueve ni dice lo que ya no es cierto (VS-103)", () => {
+  /** Sin permiso todavía: el pedido tarda más de medio segundo y termina en lo que se diga. */
+  const pedirYEsperar = () => {
+    leer("Comas", 20, "buscando");
+    s.ubicacion.coordenada = null;
+    dibujar();
+    usarMiUbicacion();
+    vi.advanceTimersByTime(1_000);
+  };
+  const fallar = (estado: string) => {
+    Object.assign(s.ubicacion, { estado, sinLecturaDesde: 1 });
+    dibujar();
+  };
+  const conZona = (distrito: string) => {
+    guardado.set(CLAVE_ZONA_ELEGIDA, distrito);
+    leer("Comas", 20, "inactiva");
+    s.ubicacion.coordenada = null;
+    dibujar();
+    tocar("Cambiar zona");
+  };
+
+  it("el sitio de las respuestas está desde que se abre, antes de tocar nada", () => {
+    leer("Comas", 20, "inactiva");
+    s.ubicacion.coordenada = null;
+    dibujar();
+    const ocultas = JSON.stringify(arbol, (k, v: unknown) => (k.startsWith("_") ? undefined : v));
+    expect(ocultas).toContain("No pudimos saber dónde estás.");
+    expect(ocultas).toContain("Parece que estás en San Juan de Lurigancho.");
+    expect(ocultas).toContain("Buscando un punto más exacto…");
+    expect(pantalla()).not.toContain("No pudimos saber");
+  });
+
+  it("con «Ver mi zona» no sale «Listo», y se vuelve al distrito de antes con un toque", () => {
+    conZona("Lince");
+    expect(boton("Volver a Lince")).toBeDefined();
+    pedirYEsperar();
+    leer("Comas", 20);
+    dibujar();
+    expect(guardado.get(CLAVE_ZONA_ELEGIDA)).toBe("Comas");
+    expect(boton("Ver mi zona")).toBeDefined();
+    expect(boton("Listo")).toBeUndefined();
+    tocar("Volver a Lince");
+    expect(guardado.get(CLAVE_ZONA_ELEGIDA)).toBe("Lince");
+    expect(pantalla()).toContain("Tu zona: Lince");
+  });
+
+  it("si la ubicación da el mismo distrito, «Volver a…» deja su sitio pero no se ve", () => {
+    conZona("Comas");
+    expect(boton("Volver a Comas")?.props?.className).not.toContain("invisible");
+    pedirYEsperar();
+    leer("Comas", 20);
+    dibujar();
+    expect(boton("Volver a Comas")?.props?.className).toContain("invisible");
+  });
+
+  it("la primera vez no hay a dónde volver", () => {
+    pedirYEsperar();
+    leer("Comas", 20);
+    dibujar();
+    expect(boton("Ver mi zona")).toBeDefined();
+    expect(boton("Volver a")).toBeUndefined();
+    expect(boton("Listo")).toBeUndefined();
+  });
+
+  it("«No pudimos saber dónde estás» se va al llegar una lectura, y no vuelve si otra falla después", () => {
+    pedirYEsperar();
+    fallar("error");
+    expect(pantalla()).toContain("No pudimos saber dónde estás.");
+    Object.assign(s.ubicacion, { estado: "buscando" });
+    dibujar();
+    expect(pantalla()).toContain("No pudimos saber dónde estás.");
+
+    leer("Comas", 20);
+    dibujar();
+    expect(pantalla()).not.toContain("No pudimos saber");
+    expect(pantalla()).toContain("¿En qué distrito vives?");
+    expect(guardado.get(CLAVE_ZONA_ELEGIDA)).toBeUndefined();
+
+    fallar("error");
+    expect(pantalla()).not.toContain("No pudimos saber");
+  });
+
+  it("la del permiso se va en cuanto se permite", () => {
+    pedirYEsperar();
+    fallar("denegada");
+    expect(pantalla()).toContain("Tu navegador no nos dejó usar la ubicación.");
+    fallar("buscando");
+    expect(pantalla()).not.toContain("no nos dejó");
+  });
+
+  it("aunque el botón no reciba el foco, la pregunta no cambia sola después de un fallo", () => {
+    leer("Comas", 20, "buscando");
+    s.ubicacion.coordenada = null;
+    dibujar();
+    tocar("Usar mi ubicación");
+    fallar("error");
+    leer("Comas", 20);
+    dibujar();
+    expect(pantalla()).toContain("¿En qué distrito vives?");
   });
 });

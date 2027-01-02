@@ -19,13 +19,15 @@ import { describirZona, DISTRITOS_QUE_MAS_OCUPAN, listaDistritos } from "@/lib/z
 /** Lo que pasa hasta aquí después de un toque se siente como su respuesta; más tarde, la pantalla no se mueve. */
 const RESPUESTA_AL_TOQUE_MS = 500;
 
+// Ninguna respuesta pide más renglones que esta frase (medido en Chrome de 320 a 1280 px y hasta el 200 %): comparten
+// el sitio desde que se abre la tarjeta, sin dejar un hueco (V2-216).
 const ASI_FUNCIONA = "Así te mostramos los avisos de tu zona. Se guarda solo en tu teléfono.";
 const ELIGE_DE_LA_LISTA = "Elige tu distrito de la lista.";
 const SIN_PERMISO = `Tu navegador no nos dejó usar la ubicación. ${ELIGE_DE_LA_LISTA}`;
 const SIN_LECTURA = `No pudimos saber dónde estás. ${ELIGE_DE_LA_LISTA}`;
-const SIN_COBERTURA = `Todavía no cubrimos tu ciudad. ${CONFIG.haySismos ? "Los sismos y los" : "Los"} teléfonos de emergencia sí funcionan.`;
+const SIN_COBERTURA = `Aún no cubrimos tu ciudad. ${CONFIG.haySismos ? "Los sismos y el 105 sí funcionan" : "El 105 sí funciona"}.`;
 const IMPRECISA = (precisionM: number) => `Tu ubicación falla por unos ${enCientos(precisionM)}. ${ELIGE_DE_LA_LISTA}`;
-const HALLADO = (distrito: string) => `Por tu ubicación elegimos ${distrito}. Si no es el tuyo, cámbialo aquí.`;
+const HALLADO = (distrito: string) => `Parece que estás en ${distrito}. Si no vives ahí, cámbialo.`;
 
 /**
  * "Tu zona": los avisos de tu distrito en los últimos 7 días.
@@ -43,7 +45,7 @@ export function MiZona() {
   const [cambiando, setCambiando] = useState(false);
   const [quiereGps, setQuiereGps] = useState(false);
   const tocadoEn = useRef(0);
-  /** Tocó «Usar mi ubicación»: la tarjeta guarda desde ese momento el sitio de cualquier respuesta. */
+  /** Tocó «Usar mi ubicación»: ya no se le guarda sitio a «¿Vives en…?». */
   const [pidio, setPidio] = useState(false);
   /** El distrito llegó tarde: queda elegido en la lista y el resumen, que es más alto, se abre con un toque (VS-99). */
   const [porVer, setPorVer] = useState<"nuevo" | "cambio" | null>(null);
@@ -55,6 +57,8 @@ export function MiZona() {
   const [sinEsperarMas, setSinEsperarMas] = useState(false);
   /** El distrito salió de un punto con este margen (ADR-159). */
   const [margenDelDistrito, setMargenDelDistrito] = useState<string | null>(null);
+  /** El que tenía al abrir la pregunta o al tocar «Usar mi ubicación»: se vuelve a él con un toque (V2-217). */
+  const [anterior, setAnterior] = useState<{ distrito: string; margen: string | null } | null>(null);
   const [listo, setListo] = useState(false);
   /** Solo se funde el resumen que llega después que la pantalla. «Reintentar» nunca. */
   const [esperaba] = useState(cargando);
@@ -147,6 +151,21 @@ export function MiZona() {
     setCambiando(tarde);
   }, [quiereGps, estado, zonaDelGps, sinLecturaDesde, precisionM, sinEsperarMas, distrito]);
 
+  // La frase se va cuando deja de ser cierta, por ejemplo si el permiso se da después en otra tarjeta. Ocupa el mismo
+  // sitio que la de siempre, así que nada se mueve.
+  const lecturaDeAhora = coordenada !== null && sinLecturaDesde === null;
+  const yaNoEsCierto =
+    sinDistrito === "denegada"
+      ? estado !== "denegada"
+      : sinDistrito === "imprecisa"
+        ? !impreciso
+        : sinDistrito === "fuera"
+          ? lecturaDeAhora && zonaDelGps?.distrito != null
+          : sinDistrito === "error" && lecturaDeAhora;
+  useEffect(() => {
+    if (yaNoEsCierto) setSinDistrito(null);
+  }, [yaNoEsCierto]);
+
   useEffect(() => {
     if (permitida && !pidio && distrito === null) setEsperaPropuesta(true);
   }, [permitida, pidio, distrito]);
@@ -174,7 +193,7 @@ export function MiZona() {
     elemento?.focus({ preventScroll: true });
     // Con letra grande puede quedar fuera de la pantalla.
     if (destino !== "titulo_quieto") elemento?.scrollIntoView({ block: "nearest" });
-  }, [distrito, cambiando]);
+  }, [distrito, cambiando, porVer]);
   const esperando = esperandoAlGps(quiereGps, estado);
   const propuesta = quiereGps ? null : distritoPropuesto(zonaDelGps, sinLecturaDesde, precisionM);
 
@@ -220,8 +239,7 @@ export function MiZona() {
     const mensaje =
       porVer !== null && distrito !== null
         ? HALLADO(distrito)
-        : // Si luego llega un punto bueno, la frase deja de ser cierta y se quita.
-          sinDistrito === "imprecisa" && impreciso
+        : sinDistrito === "imprecisa"
           ? IMPRECISA(precisionM ?? 0)
           : sinDistrito === "denegada"
             ? SIN_PERMISO
@@ -248,15 +266,20 @@ export function MiZona() {
             <h3 ref={titulo} tabIndex={-1} className="scroll-mt-4 text-base font-semibold text-texto outline-none">
               ¿En qué distrito vives?
             </h3>
-            {/* Desde el toque, aquí caben todas las respuestas: la que llegue no mueve nada. */}
+            {/* Aquí caben todas las respuestas: ni el toque ni la que llegue mueven nada. */}
             <div className="mt-0.5 grid text-base leading-relaxed text-suave *:col-start-1 *:row-start-1">
-              {pidio
-                ? [SIN_PERMISO, SIN_LECTURA, SIN_COBERTURA, IMPRECISA(999_000), ...DISTRITOS_QUE_MAS_OCUPAN.map(HALLADO)].map((t) => (
-                    <p key={t} aria-hidden="true" className="invisible">
-                      {t}
-                    </p>
-                  ))
-                : null}
+              {[
+                ASI_FUNCIONA,
+                SIN_PERMISO,
+                SIN_LECTURA,
+                SIN_COBERTURA,
+                IMPRECISA(999_000),
+                ...DISTRITOS_QUE_MAS_OCUPAN.map(HALLADO),
+              ].map((t) => (
+                <p key={t} aria-hidden="true" className="invisible">
+                  {t}
+                </p>
+              ))}
               {mensaje === null ? <p>{ASI_FUNCIONA}</p> : null}
               <p role="status" className={sinDistrito === "imprecisa" ? "text-ambar" : undefined}>
                 {mensaje}
@@ -306,6 +329,10 @@ export function MiZona() {
               }
               tocadoEn.current = Date.now();
               setPidio(true);
+              // En algunos navegadores tocar un botón no le da el foco: así la pregunta tampoco cambia después sola.
+              setCambiando(true);
+              if (guardadoConTeclado && distrito !== null) setAnterior({ distrito, margen: margenDelDistrito });
+              setGuardadoConTeclado(false);
               setSinDistrito(null);
               setSinEsperarMas(false);
               setQuiereGps(true);
@@ -314,24 +341,28 @@ export function MiZona() {
             disabled={porVer === null && (esperando || estado === "buscando" || estado === "no_soportada")}
             className="toque grid w-full place-items-center rounded-xl border border-borde text-sm font-medium text-suave *:col-start-1 *:row-start-1 disabled:opacity-60"
           >
-            {pidio ? (
-              <span aria-hidden="true" className="invisible">
-                Buscando un punto más exacto…
-              </span>
-            ) : null}
+            <span aria-hidden="true" className="invisible">
+              Buscando un punto más exacto…
+            </span>
             <span>{enElBoton}</span>
           </button>
-          {distrito !== null && porVer !== "nuevo" ? (
+          {distrito !== null && (guardadoConTeclado || anterior !== null) ? (
             <button
               type="button"
               onClick={() => {
                 focoPendiente.current = guardadoConTeclado ? "titulo" : "cambiar";
                 dejarElGps();
+                if (!guardadoConTeclado && anterior !== null && anterior.distrito !== distrito) {
+                  guardarAqui(anterior.distrito);
+                  setDistrito(anterior.distrito);
+                  setMargenDelDistrito(anterior.margen);
+                }
                 setCambiando(false);
               }}
-              className="toque w-full text-xs text-tenue underline"
+              // Si la ubicación dio el mismo distrito, sobra: deja su sitio para no mover nada.
+              className={`toque w-full text-xs text-tenue underline ${porVer && anterior?.distrito === distrito ? "invisible" : ""}`}
             >
-              {guardadoConTeclado || porVer ? "Listo" : "Cancelar"}
+              {guardadoConTeclado || anterior === null ? "Listo" : `Volver a ${anterior.distrito}`}
             </button>
           ) : null}
         </Tarjeta>
@@ -360,7 +391,7 @@ export function MiZona() {
           onClick={() => {
             focoPendiente.current = "titulo";
             setGuardadoConTeclado(false);
-            setPidio(false);
+            setAnterior({ distrito, margen: margenDelDistrito });
             setCambiando(true);
           }}
           className="toque shrink-0 px-1 text-xs font-medium text-suave underline"
