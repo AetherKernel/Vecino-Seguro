@@ -63,7 +63,7 @@ describe("con un punto demasiado impreciso no se toma distrito (VS-79, ADR-175)"
     expect(esperandoAlGps(true, "lista")).toBe(true);
     expect(esperandoAlGps(true, "inactiva")).toBe(false);
     expect(esperandoAlGps(false, "lista")).toBe(false);
-    expect(tarjeta).toContain("disabled={esperando || ");
+    expect(tarjeta).toContain("disabled={porVer === null && (esperando || ");
   });
 
   it("la tarjeta espera con un tope, lo dice y no guarda nada", () => {
