@@ -230,6 +230,13 @@ export const TEXTO_SI_SALIO = "Tu aviso sí salió. No hace falta mandarlo otra 
 
 export const TEXTO_SALIO_EL_ANTERIOR = "El aviso que mandaste antes sí salió. Este sería otro.";
 
+/** «Empezar de nuevo» con un envío en duda: eso no toca la red, y hay que decir dónde se borra lo publicado. */
+export const TEXTO_BORRAR_EN_DUDA =
+  "Se borra solo de aquí y no se puede recuperar. Si el aviso que mandaste ya salió, sigue publicado: bórralo en Cuenta, en «Tus avisos».";
+
+export const TEXTO_BORRAR_Y_SI_SALIO =
+  "Se borra solo lo escrito aquí. El aviso que mandaste ya está publicado y ahí sigue: bórralo en Cuenta, en «Tus avisos».";
+
 /** Los pasos de la pantalla, en orden: de él sale por qué lado entra cada uno. */
 const PASOS = ["categoria", "detalle", "enviando", "resultado"] as const;
 export type PasoReporte = (typeof PASOS)[number];

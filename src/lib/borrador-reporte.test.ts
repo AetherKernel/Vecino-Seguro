@@ -5,8 +5,10 @@ import {
   anotarSiSalio,
   dejarBorrador,
   DURA_FUERA_MS,
+  ESPERA_ENTRE_MIRADAS_MS,
   escribirBorrador,
   leerBorrador,
+  mirarPorLaDuda,
   olvidarBorrador,
   olvidarBorradorDeOtra,
   olvidarEnvio,
@@ -222,5 +224,47 @@ describe("la lista trae el aviso que estaba en duda", () => {
     vi.advanceTimersByTime(16 * 60_000);
     anotarSiSalio([EL_MIO]);
     expect(leerBorrador(CUENTA)).toMatchObject({ descripcion: "", enDuda: null });
+  });
+});
+
+describe("con un envío en duda, entrar donde se busca lee la lista (V2-210)", () => {
+  const PANTALLAS = ["/reportar", "/mapa", "/cuenta"];
+  const conDuda = async () => {
+    escribirBorrador(CUENTA, TEXTO);
+    await enviar().contestar(SIN_RESPUESTA);
+  };
+
+  it("sin duda no se pide nada de más", async () => {
+    expect(PANTALLAS.map((p) => mirarPorLaDuda(p, null, Date.now()))).toEqual([null, null, null]);
+    escribirBorrador(CUENTA, TEXTO);
+    expect(mirarPorLaDuda("/mapa", null, Date.now())).toBeNull();
+    await enviar().contestar(PUBLICADO);
+    expect(mirarPorLaDuda("/mapa", null, Date.now())).toBeNull();
+  });
+
+  it("con duda, en Reportar, Mapa y Cuenta; en las demás, no", async () => {
+    await conDuda();
+    for (const p of PANTALLAS) expect(mirarPorLaDuda(p, null, Date.now())).not.toBeNull();
+    for (const p of ["/", "/circulo", "/arquitectura"]) expect(mirarPorLaDuda(p, null, Date.now())).toBeNull();
+  });
+
+  it("ir y venir entre pantallas no la pide cada vez; un intento nuevo sin respuesta, sí", async () => {
+    await conDuda();
+    const primera = mirarPorLaDuda("/mapa", null, Date.now());
+    vi.advanceTimersByTime(ESPERA_ENTRE_MIRADAS_MS - 1);
+    expect(mirarPorLaDuda("/cuenta", primera, Date.now())).toBeNull();
+    await enviar().contestar(SIN_RESPUESTA);
+    expect(mirarPorLaDuda("/cuenta", primera, Date.now())).not.toBeNull();
+    vi.advanceTimersByTime(ESPERA_ENTRE_MIRADAS_MS);
+    expect(mirarPorLaDuda("/cuenta", primera, Date.now())).not.toBeNull();
+  });
+
+  it("mientras se comprueba, o si la lista ya lo trajo, no hace falta", async () => {
+    await conDuda();
+    const { contestar } = enviar();
+    expect(mirarPorLaDuda("/reportar", null, Date.now())).toBeNull();
+    await contestar(SIN_RESPUESTA);
+    anotarSiSalio([EL_MIO]);
+    expect(mirarPorLaDuda("/mapa", null, Date.now())).toBeNull();
   });
 });

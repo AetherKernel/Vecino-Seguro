@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { TEXTO_BORRAR_EN_DUDA, TEXTO_BORRAR_Y_SI_SALIO } from "./flujo-reporte";
 import {
   CONFIRMAR_SIN_LECTURA,
   confirmarSinPermiso,
@@ -215,7 +216,18 @@ describe("las pantallas no usan un punto viejo sin decirlo", () => {
     expect(flujo.indexOf('id="lugar-del-aviso"')).toBeGreaterThan(flujo.indexOf('<div className="sticky bottom-'));
     expect(flujo.indexOf('id="lugar-del-aviso"')).toBeLessThan(flujo.indexOf("onClick={publicar}"));
     expect(flujo).toContain('aria-describedby={lugar ? "lugar-del-aviso" : undefined}');
-    expect(flujo).toMatch(/\{retomado \? \([\s\S]{0,900}etiqueta="Empezar de nuevo"[\s\S]{0,250}onConfirmar=\{reiniciar\}/);
+    const desde = flujo.indexOf("{retomado ? (");
+    const tarjeta = flujo.slice(desde, flujo.indexOf("</Tarjeta>", desde));
+    expect(tarjeta).toMatch(/etiqueta="Empezar de nuevo"[\s\S]*onConfirmar=\{reiniciar\}/);
+    // Con un envío en duda no dice que lo borra: dice que es solo de aquí y lleva a donde se borra (V2-213).
+    expect(tarjeta).toContain("enDuda.salio ? TEXTO_BORRAR_Y_SI_SALIO : TEXTO_BORRAR_EN_DUDA");
+    expect(tarjeta).toContain('enDuda === null ? "Sí, borrar" : "Sí, borrar de aquí"');
+    expect(tarjeta).toContain('href: "/cuenta#reportes"');
+    for (const texto of [TEXTO_BORRAR_EN_DUDA, TEXTO_BORRAR_Y_SI_SALIO]) {
+      expect(texto).toMatch(/^Se borra solo .*aquí.*publicado.*Cuenta, en «Tus avisos»\.$/);
+    }
+    // El texto usa todo el ancho: el botón va debajo, no al lado (V2-212).
+    expect(tarjeta).not.toContain("flex");
     // La pregunta del navegador al recargar se pondría delante de la llamada al 105.
     expect(flujo).not.toContain('"beforeunload"');
   });
@@ -234,11 +246,15 @@ describe("las pantallas no usan un punto viejo sin decirlo", () => {
     expect(flujo).toMatch(/\[@media\(min-height:25\.5rem\)\]:hidden \$\{porComprobar \|\| yaSalio \? "" : "invisible"\}/);
   });
 
+  it("mientras se publica, el pie con sus enlaces no queda donde estaba «Publicar aviso» (V2-209)", () => {
+    expect(flujo).toMatch(/aria-label="Enviando tu aviso"[\s\S]{0,200}className=\{`min-h-dvh /);
+  });
+
   it("si el aviso en duda aparece en la lista, la frase cambia en su sitio y nada se mueve (VS-99)", () => {
     const pieza = flujo.slice(flujo.indexOf("function FraseConSitio"), flujo.indexOf("/** navigator.vibrate"));
     expect(pieza).toContain("*:col-start-1 *:row-start-1");
-    expect(pieza).toMatch(/aria-hidden="true" className="invisible">\s*\{otra\}/);
-    expect(flujo.match(/<FraseConSitio/g)).toHaveLength(2);
+    expect(pieza).toMatch(/aria-hidden="true" className=\{`invisible \$\{className\}`\}>\s*\{otra\}/);
+    expect(flujo.match(/<FraseConSitio/g)).toHaveLength(3);
   });
 
   it("la línea del lugar guarda el sitio de la frase más larga: al llegar la ubicación nada se mueve (VS-99)", () => {

@@ -170,6 +170,30 @@ export function anotarSiSalio(reportes: readonly Reporte[]): void {
   poner({ ...guardado, borrador: vence === null ? conEl : sinLoQueSalio(conEl) });
 }
 
+/** Lo menos que pasa entre dos lecturas de la lista pedidas por la misma duda. */
+export const ESPERA_ENTRE_MIRADAS_MS = 10_000;
+
+/** Dónde se busca un aviso que quizá salió. */
+const DONDE_SE_BUSCA = ["/reportar", "/mapa", "/cuenta"];
+
+export interface Mirada {
+  /** El intento por el que se leyó. */
+  duda: string;
+  en: number;
+}
+
+/**
+ * Con un envío en duda, entrar en una de esas pantallas lee la lista en el momento, sin esperar el minuto: quien lo
+ * busca y no lo ve cree que no salió. Devuelve lo que hay que anotar si toca leer, o null. Se lee una vez por entrada.
+ */
+export function mirarPorLaDuda(pantalla: string, anterior: Mirada | null, ahora: number): Mirada | null {
+  if (!guardado || vencido(guardado) || !DONDE_SE_BUSCA.includes(pantalla)) return null;
+  const { enDuda, envio } = guardado.borrador;
+  if (!enDuda || enDuda.salio || envio) return null;
+  const duda = `${enDuda.clave} ${enDuda.hasta}`;
+  return anterior?.duda === duda && ahora - anterior.en < ESPERA_ENTRE_MIRADAS_MS ? null : { duda, en: ahora };
+}
+
 /** La persona ya vio que se publicó. */
 export function olvidarEnvio(envio: Promise<ResultadoFlujo>): void {
   if (guardado?.borrador.envio === envio) poner(null);

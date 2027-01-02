@@ -54,6 +54,8 @@ import {
   TEXTO_ES_OTRO_AVISO,
   TEXTO_ETAPA,
   TEXTO_SALIO_EL_ANTERIOR,
+  TEXTO_BORRAR_EN_DUDA,
+  TEXTO_BORRAR_Y_SI_SALIO,
   TEXTO_SI_SALIO,
   textoEnvioEnDuda,
   type AvisoAEnviar,
@@ -114,15 +116,26 @@ const LUGARES_QUE_MAS_OCUPAN = DISTRITOS_QUE_MAS_OCUPAN.map((d) => `Lugar del av
 const COMPROBAR = "Comprobar mi aviso";
 
 /** Guarda el sitio de la frase más larga: si la que se ve cambia sola, lo de abajo no se mueve. */
-function FraseConSitio({ frase, otras, className }: { frase: string; otras: readonly string[]; className: string }) {
+function FraseConSitio({
+  frase,
+  otras,
+  className,
+  rol = "alert",
+}: {
+  frase: string;
+  otras: readonly string[];
+  className: string;
+  /** Sin rol dentro de algo que ya se anuncia. */
+  rol?: "alert" | null;
+}) {
   return (
-    <div className="grid text-base leading-relaxed *:col-start-1 *:row-start-1">
+    <div className="grid *:col-start-1 *:row-start-1">
       {otras.map((otra) => (
-        <span key={otra} aria-hidden="true" className="invisible">
+        <span key={otra} aria-hidden="true" className={`invisible ${className}`}>
           {otra}
         </span>
       ))}
-      <p role="alert" className={className}>
+      <p role={rol ?? undefined} className={className}>
         {frase}
       </p>
     </div>
@@ -610,7 +623,7 @@ export function FlujoReporte() {
             <FraseConSitio
               frase={textoDeLaDuda(porComprobar ? COMPROBAR : "Publicar aviso")}
               otras={otrasFrases(COMPROBAR)}
-              className={enDuda.salio ? "text-texto" : "text-ambar"}
+              className={`text-base leading-relaxed ${enDuda.salio ? "text-texto" : "text-ambar"}`}
             />
             {/* Con muy poca altura el botón de abajo no va pegado y queda lejos de la frase que lo nombra. */}
             <div
@@ -636,17 +649,28 @@ export function FlujoReporte() {
           </div>
         ) : null}
         {retomado ? (
-          <Tarjeta como="div" relleno="chico" className="flex flex-wrap items-center justify-between gap-x-3">
-            <div className="min-w-[min(100%,9rem)] flex-1">
-              <p className="text-base leading-snug text-texto">
-                {enDuda === null ? "Dejaste este aviso sin publicar." : "Este es el aviso que dejaste."}
-              </p>
-              {loDejado ? <p className="line-clamp-1 text-sm text-suave">{loDejado}</p> : null}
-            </div>
+          <Tarjeta como="div" relleno="chico">
+            <p className="text-base leading-snug text-texto">
+              {enDuda === null ? "Dejaste este aviso sin publicar." : "Este es el aviso que dejaste."}
+            </p>
+            {/* El botón va debajo: al lado, en un teléfono angosto, dejaba ver una sola palabra (V2-212). */}
+            {loDejado ? <p className="line-clamp-1 text-sm text-suave">{loDejado}</p> : null}
             <BotonConfirmar
               etiqueta="Empezar de nuevo"
-              pregunta="¿Borrar este aviso y empezar otro? No se puede recuperar."
-              etiquetaConfirmar="Sí, borrar"
+              pregunta={
+                enDuda === null ? (
+                  "¿Borrar este aviso y empezar otro? No se puede recuperar."
+                ) : (
+                  <FraseConSitio
+                    frase={enDuda.salio ? TEXTO_BORRAR_Y_SI_SALIO : TEXTO_BORRAR_EN_DUDA}
+                    otras={[TEXTO_BORRAR_EN_DUDA, TEXTO_BORRAR_Y_SI_SALIO]}
+                    className=""
+                    rol={null}
+                  />
+                )
+              }
+              etiquetaConfirmar={enDuda === null ? "Sí, borrar" : "Sí, borrar de aquí"}
+              enlace={enDuda === null ? undefined : { texto: "Ir a «Tus avisos»", href: "/cuenta#reportes" }}
               onConfirmar={reiniciar}
               className="toque text-sm font-medium text-suave underline"
             />
@@ -1039,7 +1063,8 @@ export function FlujoReporte() {
         tabIndex={-1}
         role="group"
         aria-label="Enviando tu aviso"
-        className={`space-y-4 px-4 outline-none ${entrada}`}
+        // Alto de una pantalla: el pie, con sus enlaces, no queda donde estaba «Publicar aviso» (V2-209).
+        className={`min-h-dvh space-y-4 px-4 outline-none ${entrada}`}
       >
         <p className="text-base text-suave">Publicando tu aviso…</p>
         {/* Region viva: los cambios de etapa se anuncian a quien usa lector de pantalla. */}

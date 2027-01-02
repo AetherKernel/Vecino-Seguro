@@ -12,7 +12,13 @@ import {
 } from "react";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { anotarSiSalio, olvidarBorrador, olvidarSiSeBorro } from "@/lib/borrador-reporte";
+import {
+  anotarSiSalio,
+  mirarPorLaDuda,
+  olvidarBorrador,
+  olvidarSiSeBorro,
+  type Mirada,
+} from "@/lib/borrador-reporte";
 import { debeCrearIdentidad } from "@/lib/datos-locales";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
@@ -281,6 +287,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     return sondearALaVista(() => void recargar(), INTERVALO_REFRESCO_MS);
   }, [direccion, recargar, registro.simulado]);
+
+  // Con un envío en duda, al entrar donde se busca se lee la lista sin esperar el minuto (V2-210).
+  const mirada = useRef<Mirada | null>(null);
+  useEffect(() => {
+    if (direccion === null) return;
+    const nueva = mirarPorLaDuda(pathname, mirada.current, Date.now());
+    if (!nueva) return;
+    mirada.current = nueva;
+    void recargar();
+  }, [direccion, pathname, recargar]);
 
   // Con sesion, se consulta si ya acepto la version vigente. Si no se puede saber (sin
   // servidor), no se bloquea nada: el servidor vuelve a exigirlo al publicar. Si falla, se repite al

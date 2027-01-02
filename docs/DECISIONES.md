@@ -3872,6 +3872,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - Se haya guardado o no el primer intento, el aviso queda con el punto donde se mandó. Si no se había guardado, sale con la hora en que se comprueba, hasta 15 minutos después del último intento.
 - Si la persona borra el aviso desde otra pestaña u otro teléfono y luego toca «Reintentar», se publica de nuevo: evitarlo exige guardar rastro de lo borrado, y se prefirió que borrar no deje ninguno. En la misma pestaña no pasa, porque al borrar ese aviso se olvida también lo que quedó a medio enviar.
 - La duda se aclara solo si el envío se publica o si su aviso aparece en la lista. Ningún fallo la borra, tampoco «Ya reportaste en esta zona», que puede venir de ese mismo aviso. Pasados los 15 minutos la app pide buscarlo en el Mapa antes de publicar, porque entonces sí saldría otro.
+- Con un envío en duda, entrar en Reportar, Mapa o Cuenta lee la lista en el momento, como mucho una vez cada 10 segundos por intento. Sin duda no hay lecturas de más.
 - La foto se limpia y se reduce una sola vez, al elegirla, y su identificador sale de sus bytes: el reintento manda el mismo. Volver a elegirla puede dar otro.
 - La respuesta del reintento no dice a qué otros avisos confirmó; la app lo ve al volver a leer la lista.
 
@@ -4575,6 +4576,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - El distrito corregido a mano se pierde al salir, porque es parte del lugar; el de un envío sin respuesta se conserva con él.
 - Recargar la app borra el aviso sin preguntar; la pantalla del fallo lo advierte.
 - Con un envío sin respuesta, al volver dice «Este es el aviso que dejaste», ofrece comprobarlo y hasta qué hora hacerlo no publica otro. Si la lista ya lo trae, dice «Tu aviso sí salió» (ADR-157).
+- «Empezar de nuevo» nunca borra de la red. Con un envío sin respuesta, la pregunta dice que se borra solo de aquí y lleva a «Tus avisos», en Cuenta, donde se borra lo publicado.
 
 **Costo de revertir.** Bajo: olvidar lo escrito al salir de Reportar, como antes.
 
