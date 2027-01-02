@@ -18,7 +18,7 @@ describe("el foco en los formularios del Círculo (V2-172)", () => {
   });
 
   it("al salir el código, el foco va a su título (V2-182)", () => {
-    expect(f).toMatch(/if \(enlace && titulo && \(activo === null \|\| activo\.contains\(titulo\)\)\) llevarA\(titulo\);\s*\}, \[enlace\]\);/);
+    expect(f).toMatch(/if \(enlace && titulo && \(activo === null \|\| activo\.contains\(titulo\)\)\) llevarA\(titulo, !seFue\.current\);\s*\}, \[enlace\]\);/);
     expect(f).toMatch(/<p ref=\{tituloCodigo\} tabIndex=\{-1\}[^>]*>\s*Muéstrale este código a/);
   });
 

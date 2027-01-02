@@ -13,6 +13,7 @@ import {
   guardarInvitacionAlSalir,
   hayInvitacionGuardada,
   hayInvitacionVencida,
+  puedeHaberInvitacionVencida,
   invitacionGuardada,
   MARCA_VALE_MS,
   NOTA_VALE_MS,
@@ -314,6 +315,20 @@ describe("la invitación que venció sin decidirse (V2-197, ADR-176)", () => {
     expect(f).toContain(
       '"La invitación se cerró tras 10 minutos. Vuelve a abrir el enlace que te enviaron."',
     );
-    expect(f).toContain('if (aviso === TEXTO_INVITACION_CERRADA) dondeSeAvisa.current?.scrollIntoView({ block: "nearest" });');
+    // Solo si no ha deslizado desde que abrió: la frase llega tarde (VS-97).
+    expect(f).toContain("if (aviso !== TEXTO_INVITACION_CERRADA || !sigueAlAbrir.current()) return;");
+    // Y su sitio está guardado desde que se pinta, para no bajar los botones al llegar.
+    expect(f).toContain('guardaSitio && status !== "unauthenticated" ?');
+    expect(f).toContain("setGuardaSitio(puedeHaberInvitacionVencida(() => window.localStorage, Date.now()));");
+  });
+
+  it("antes de saber la cuenta se le guarda sitio a la que ya venció, y a ninguna otra", () => {
+    expect(puedeHaberInvitacionVencida(conInvitacion().abrir, T + NOTA_VALE_MS)).toBe(false);
+    expect(puedeHaberInvitacionVencida(conInvitacion().abrir, VENCIDA)).toBe(true);
+    expect(puedeHaberInvitacionVencida(conInvitacion().abrir, T + MARCA_VALE_MS + 1)).toBe(false);
+    const cerrada = conInvitacion();
+    borrarNotasVencidas(cerrada.abrir, VENCIDA);
+    expect(puedeHaberInvitacionVencida(cerrada.abrir, VENCIDA)).toBe(true);
+    expect(puedeHaberInvitacionVencida(almacen().abrir, VENCIDA)).toBe(false);
   });
 });

@@ -158,6 +158,18 @@ export function guardarInvitacionAlSalir(
  * Si hay que decirle a esta cuenta que su invitación se cerró sola: solo si nadie la había leído o la leyó ella.
  * No borra la marca: eso es al haberlo dicho (`olvidarInvitacion`).
  */
+export function puedeHaberInvitacionVencida(almacen: AlmacenDeNotas, ahora: number): boolean {
+  try {
+    return [CLAVE_INVITACION_PENDIENTE, CLAVE_INVITACION_VENCIDA].some((clave) => {
+      const guardado = almacen().getItem(clave);
+      return guardado !== null && seRecuerda(leer(guardado).en, ahora);
+    });
+  } catch {
+    return false;
+  }
+}
+
+/** La misma pregunta con la respuesta cierta, cuando ya se sabe la cuenta. */
 export function hayInvitacionVencida(almacen: AlmacenDeNotas, ahora: number, cuenta: string | null): boolean {
   if (notaDeInvitacion(almacen, ahora) !== null) return false;
   try {

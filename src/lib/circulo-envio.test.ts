@@ -58,9 +58,9 @@ describe("solo se dice «Compartes» si el envío salió", () => {
       /recien && compartir === "compartiendo" && envioDe\(recien\) === "enviada" \? \(\s*<Aviso tono="exito" icono="check">\s*\{textoYaCompartes\(recien\)\}/,
     );
     // La vista y el foco van a la tarjeta, y el `status` está desde antes para que se anuncie.
-    expect(pantalla).toContain("if (aceptado && comparto.current) llevarA(comparto.current);");
+    expect(pantalla).toContain("if (aceptado && comparto.current) llevarA(comparto.current, !aceptado.seFue);");
     expect(pantalla).toContain('<div role="status" className="empty:mb-0">');
-    expect(pantalla).toContain('if (resultado === "ok") onAceptada();');
+    expect(pantalla).toContain('if (resultado === "ok") onAceptada(seFue);');
   });
 
   it("dice por cuánto tiempo y hasta qué hora, que sigue siendo cierto un rato después", () => {

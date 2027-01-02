@@ -26,14 +26,17 @@ export function useFaltaCuenta(rechazada = false): "si" | "no" | "mirando" {
   return status === "loading" ? "mirando" : "si";
 }
 
-/** Por qué hace falta entrar. `enfocar`: la persona acaba de tocar algo que desaparece, y el foco pasa a esto. */
-export function MotivoParaEntrar({ enfocar, children }: { enfocar: boolean; children: ReactNode }) {
+/**
+ * Por qué hace falta entrar. `enfocar`: la persona acaba de tocar algo que desaparece, y el foco pasa a esto.
+ * `seFue`: mientras esperaba ya deslizó, y no se la mueve.
+ */
+export function MotivoParaEntrar({ enfocar, seFue, children }: { enfocar: boolean; seFue?: boolean; children: ReactNode }) {
   const texto = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (!enfocar) return;
     texto.current?.focus({ preventScroll: true });
-    texto.current?.parentElement?.scrollIntoView({ block: "nearest" });
-  }, [enfocar]);
+    if (!seFue) texto.current?.parentElement?.scrollIntoView({ block: "nearest" });
+  }, [enfocar, seFue]);
   return (
     <p ref={texto} tabIndex={-1} className="text-base leading-relaxed text-texto outline-none">
       {children}
