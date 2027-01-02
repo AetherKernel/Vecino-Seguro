@@ -150,7 +150,7 @@ describe("Accesibilidad, confirmaciones y honestidad (grupos C y D de QA)", () =
   it("el botón de publicar apagado se ve apagado (V1-034)", () => {
     // El tamaño grande de `Boton` pone el gris legible (boton.test.ts); aquí, que publicar lo use.
     expect(leer("./reportar/FlujoReporte.tsx")).toMatch(
-      /disabled=\{!listoParaEnviar\}\s+onClick=\{publicar\}\s+inmediato\s+tamano="grande"/,
+      /disabled=\{!listoParaEnviar && !porComprobar && !yaSalio\}\s+onClick=\{publicar\}\s+inmediato\s+tamano="grande"/,
     );
   });
 
@@ -236,10 +236,15 @@ describe("Tanda 1 de la segunda vuelta de QA (v2)", () => {
   it("cambiar de pantalla no vuelve a derivar la identidad ni a pedir los avisos", () => {
     const f = leer("./proveedores/AppProvider.tsx");
     expect(f).toContain("[crear, idCuenta, status]");
-    // La única consulta que mira la ruta es la del consentimiento, y solo hasta saber la respuesta.
+    // Miran la ruta dos consultas: la lista, solo con un envío en duda (V2-210), y el consentimiento, solo hasta
+    // saber la respuesta.
     expect(f.match(/\[[^\]\n]*\bpathname\b[^\]\n]*\]\)/g)).toEqual([
+      "[direccion, pathname, recargar])",
       "[idCuenta, identidad, pathname, registro])",
     ]);
+    expect(f).toMatch(
+      /const nueva = mirarPorLaDuda\(pathname, mirada\.current, Date\.now\(\)\);\s*if \(!nueva\) return;\s*mirada\.current = nueva;\s*void recargar\(\);/,
+    );
     expect(f).toMatch(/if \(consentimientoDe\.current === identidad\.direccion\) return;[\s\S]*?if \(vigente && r\.ok\) \{\s*consentimientoDe\.current = identidad\.direccion;/);
     expect(f).not.toMatch(/setIdentidad\((?!\(previa\) => conservarIdentidad)/);
   });

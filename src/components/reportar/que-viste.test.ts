@@ -12,11 +12,11 @@ describe("que un aviso diga qué pasó (ADR-172)", () => {
 
   it("sin nada dicho se pregunta una sola vez; la segunda, sale", () => {
     expect(flujo).toMatch(
-      /const publicar = \(\) => \{\s*if \(yaPregunto \|\| descripcion\.trim\(\) !== ""\) void enviar\(\);\s*else setYaPregunto\(true\);/,
+      /const publicar = \(\) => \{[^}]*?else if \(yaPregunto \|\| descripcion\.trim\(\) !== ""\) void enviar\(\);\s*else setYaPregunto\(true\);/,
     );
     expect(flujo).toContain('"Publicar así"');
-    // Solo un aviso nuevo o elegir categoría vuelven a preguntar.
-    expect(flujo.match(/setYaPregunto\(false\)/g)).toHaveLength(2);
+    // Solo un aviso nuevo, elegir categoría o volver al que se mandó vuelven a preguntar.
+    expect(flujo.match(/setYaPregunto\(false\)/g)).toHaveLength(3);
     expect(flujo).toMatch(/const reiniciar = \(\) => \{[^}]*setYaPregunto\(false\)/);
   });
 
@@ -46,7 +46,19 @@ describe("que un aviso diga qué pasó (ADR-172)", () => {
     expect(flujo).toContain('tocarPublica ? " y se publica" : ""');
     expect(flujo).toContain("Toca una opción y se publica.");
     // Lo que se envía es el texto de ese momento, con la opción recién tocada.
-    expect(flujo).toContain("descripcion: enviado.descripcion,");
+    expect(flujo).toContain("descripcion: leerBorrador(cuenta).descripcion,");
+  });
+});
+
+describe("en qué paso se está", () => {
+  it("se ve y lo dice el lector de pantalla, y ningún texto promete otra cantidad", () => {
+    for (const paso of [1, 2]) {
+      expect(flujo).toContain(`aria-label="Paso ${paso} de 2: `);
+      expect(flujo).toContain(`<NumeroDePaso paso={${paso}} />`);
+    }
+    for (const ruta of ["src/app/reportar/page.tsx", "src/data/arquitectura.json"]) {
+      expect(readFileSync(join(process.cwd(), ruta), "utf8"), ruta).not.toMatch(/(3|tres) pasos[.,]/i);
+    }
   });
 });
 

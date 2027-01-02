@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { CABECERA_ENVIO, LIMITES_API, VERSION_TERMINOS, type ReportePublico } from "../api/contrato";
+import { idDeEnvio } from "../envio";
 import type { Identidad } from "../tipos";
 import { crearAdaptadorApi, reporteDesdeApi } from "./api";
 
@@ -121,81 +122,40 @@ describe("adaptador api", () => {
       zonaNombreManual: null,
       evidencia: null,
     };
-    const PERDIDA = () => {
+    const perdida = () => {
       throw new TypeError("Failed to fetch");
     };
-    const PUBLICADO = () => json({ ok: true, reporte: publico({ esMio: true }), corroboro: [] });
-    const rechazo = (codigo: string) => () =>
-      json({ ok: false, codigo, mensaje: "No.", proximoPermitidoEn: null }, 429);
+    const clave = (init?: RequestInit) => new Headers(init?.headers).get(CABECERA_ENVIO) ?? "";
 
-    /** Cada llamada gasta una respuesta; `envios` son los identificadores que salieron. */
-    function conRespuestas(...respuestas: (() => Response)[]) {
-      let t = AHORA;
-      const fetchFn = vi.fn<typeof fetch>(async () => (respuestas.shift() ?? PERDIDA)());
-      const adaptador = crearAdaptadorApi({ fetchFn, ahora: () => t });
-      return {
-        adaptador,
-        avanzar: (ms: number) => (t += ms),
-        envios: () => fetchFn.mock.calls.map(([, init]) => new Headers(init?.headers).get(CABECERA_ENVIO)),
-      };
-    }
-
-    it("repite el identificador y, con la respuesta en la mano, lo suelta", async () => {
-      const { adaptador, envios } = conRespuestas(PERDIDA, PUBLICADO, PUBLICADO);
-      expect(adaptador.esReintento?.(AVISO, IDENTIDAD)).toBe(false);
-      expect((await adaptador.publicarReporte(AVISO, IDENTIDAD)).ok).toBe(false);
-      expect(adaptador.esReintento?.(AVISO, IDENTIDAD)).toBe(true);
-      expect((await adaptador.publicarReporte(AVISO, IDENTIDAD)).ok).toBe(true);
-      expect(adaptador.esReintento?.(AVISO, IDENTIDAD)).toBe(false);
-      await adaptador.publicarReporte(AVISO, IDENTIDAD);
-
-      const [uno, dos, tres] = envios();
-      expect(uno).toMatch(/^[A-Za-z0-9_-]{16,64}$/);
-      expect(dos).toBe(uno);
-      expect(tres).not.toBe(uno);
+    it("sin respuesta, dice con qué clave repetirlo y qué id tendría su aviso", async () => {
+      const fetchFn = vi.fn<typeof fetch>(async () => perdida());
+      const adaptador = crearAdaptadorApi({ fetchFn, ahora: () => AHORA });
+      const r = await adaptador.publicarReporte(AVISO, IDENTIDAD);
+      const salio = clave(fetchFn.mock.calls[0]?.[1]);
+      expect(salio).toMatch(/^[A-Za-z0-9_-]{16,64}$/);
+      expect(r).toMatchObject({
+        ok: false,
+        sinRespuesta: true,
+        envio: { clave: salio, idAviso: await idDeEnvio(IDENTIDAD.direccion, salio, AVISO) },
+      });
     });
 
-    it("dos toques seguidos son el mismo envio", async () => {
-      const { adaptador, envios } = conRespuestas(PUBLICADO, PUBLICADO);
-      await Promise.all([adaptador.publicarReporte(AVISO, IDENTIDAD), adaptador.publicarReporte(AVISO, IDENTIDAD)]);
-      expect(new Set(envios()).size).toBe(1);
+    it("con una clave, la repite; sin ella, cada aviso lleva la suya aunque diga lo mismo", async () => {
+      const fetchFn = vi.fn<typeof fetch>(async () => perdida());
+      const adaptador = crearAdaptadorApi({ fetchFn, ahora: () => AHORA });
+      await adaptador.publicarReporte({ ...AVISO, envio: "clave-de-antes-0001" }, IDENTIDAD);
+      await adaptador.publicarReporte(AVISO, IDENTIDAD);
+      await adaptador.publicarReporte(AVISO, IDENTIDAD);
+      const [una, dos, tres] = fetchFn.mock.calls.map(([, init]) => clave(init));
+      expect(una).toBe("clave-de-antes-0001");
+      expect(new Set([una, dos, tres]).size).toBe(3);
+      // Va en la cabecera: el servidor rechaza los campos que no conoce.
+      expect(String(fetchFn.mock.calls[0]?.[1]?.body)).not.toContain("clave-de-antes");
     });
 
-    it("sigue siendo el mismo si el GPS paso a la cuadricula de al lado o si el servidor pidio esperar un momento", async () => {
-      const { adaptador, envios } = conRespuestas(PERDIDA, rechazo("limite_tasa"), PUBLICADO);
-      await adaptador.publicarReporte(AVISO, IDENTIDAD);
-      await adaptador.publicarReporte({ ...AVISO, coordenada: { lat: -12.047, lng: -77.044 } }, IDENTIDAD);
-      await adaptador.publicarReporte(AVISO, IDENTIDAD);
-      expect(new Set(envios()).size).toBe(1);
-    });
-
-    it("si el servidor lo rechazo por los limites, ya no es un envio sin respuesta", async () => {
-      const { adaptador } = conRespuestas(rechazo("zona_en_espera"));
-      await adaptador.publicarReporte(AVISO, IDENTIDAD);
-      expect(adaptador.esReintento?.(AVISO, IDENTIDAD)).toBe(false);
-    });
-
-    it.each([
-      ["otro texto", { descripcion: "Bache" }],
-      ["otra categoria", { categoria: "actividad_sospechosa" as const }],
-      ["otro lugar, a mas de 300 m", { coordenada: { lat: -12.049, lng: -77.043 } }],
-      ["otra zona elegida a mano", { zonaNombreManual: "Breña" }],
-    ])("un aviso con %s lleva su propio identificador", async (_nombre, cambio) => {
-      const { adaptador, envios } = conRespuestas(PERDIDA, PUBLICADO);
-      await adaptador.publicarReporte(AVISO, IDENTIDAD);
-      expect(adaptador.esReintento?.({ ...AVISO, ...cambio }, IDENTIDAD)).toBe(false);
-      await adaptador.publicarReporte({ ...AVISO, ...cambio }, IDENTIDAD);
-      expect(new Set(envios()).size).toBe(2);
-    });
-
-    it("no se reconoce con otra cuenta ni pasados los 15 minutos", async () => {
-      const { adaptador, avanzar } = conRespuestas(PERDIDA);
-      await adaptador.publicarReporte(AVISO, IDENTIDAD);
-      expect(adaptador.esReintento?.(AVISO, { ...IDENTIDAD, direccion: `0x${"b".repeat(40)}` })).toBe(false);
-      avanzar(15 * 60_000 - 1);
-      expect(adaptador.esReintento?.(AVISO, IDENTIDAD)).toBe(true);
-      avanzar(1);
-      expect(adaptador.esReintento?.(AVISO, IDENTIDAD)).toBe(false);
+    it("si el servidor contestó, aunque sea que no, no hay envío que repetir", async () => {
+      const { adaptador } = crear(json({ ok: false, codigo: "zona_en_espera", mensaje: "No.", proximoPermitidoEn: null }, 429));
+      expect(await adaptador.publicarReporte(AVISO, IDENTIDAD)).not.toHaveProperty("envio");
     });
   });
 

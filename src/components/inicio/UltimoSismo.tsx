@@ -12,14 +12,18 @@ import { textoSinSismos } from "@/lib/sismos-oficiales";
 /** Con el largo de un sismo, sin ser ninguno: guarda el alto mientras se consulta al IGP, y al llegar nada se mueve. */
 const HUECO = { magnitud: 0, referencia: "Lugar del sismo, provincia y región" };
 
-function Datos({ sismo, hace }: { sismo: typeof HUECO; hace: string }) {
+function Datos({ sismo, hace, km = null }: { sismo: typeof HUECO; hace: string; km?: number | null }) {
   return (
     <>
       <p className="mt-0.5 text-base leading-relaxed text-texto">
         Magnitud {sismo.magnitud.toFixed(1)} · {hace}
       </p>
       <p className="text-base leading-relaxed text-suave">{sismo.referencia}</p>
-      <p className="mt-0.5 text-base leading-relaxed text-tenue">Dato del IGP. Puede estar lejos de Lima y Callao.</p>
+      {/* La frase larga guarda su sitio: al llegar la ubicación nada se mueve. */}
+      <p className="mt-0.5 grid text-base leading-relaxed text-tenue *:col-start-1 *:row-start-1">
+        <span className={km === null ? undefined : "invisible"}>Dato del IGP. Puede estar lejos de Lima y Callao.</span>
+        {km === null ? null : <span>Dato del IGP. A {km} km de ti.</span>}
+      </p>
     </>
   );
 }
@@ -60,7 +64,7 @@ export function UltimoSismo() {
         </div>
         {ultimo ? (
           <div className={esperaba ? "aparecer" : undefined}>
-            <Datos sismo={ultimo} hace={tiempoRelativo(ultimo.ocurridoEn, ahora)} />
+            <Datos sismo={ultimo} hace={tiempoRelativo(ultimo.ocurridoEn, ahora)} km={sismos[0]?.alerta.distanciaKm} />
           </div>
         ) : cargando ? (
           <div className="grid *:col-start-1 *:row-start-1">

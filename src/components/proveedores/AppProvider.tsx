@@ -12,6 +12,13 @@ import {
 } from "react";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
+import {
+  anotarSiSalio,
+  mirarPorLaDuda,
+  olvidarBorrador,
+  olvidarSiSeBorro,
+  type Mirada,
+} from "@/lib/borrador-reporte";
 import { debeCrearIdentidad } from "@/lib/datos-locales";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
@@ -31,7 +38,7 @@ import {
   crearReporte,
   type EtapaFlujo,
   type ResultadoFlujo,
-  type SolicitudReporte,
+  type AvisoAEnviar,
 } from "@/lib/flujo-reporte";
 import {
   cargarIdentidadExistente,
@@ -66,8 +73,6 @@ import type { Identidad, Reporte } from "@/lib/tipos";
  * funciones puras de src/lib y al adaptador de registro (ADR-105). Sea que los reportes
  * vengan del servidor o del dispositivo, aqui llegan con la misma forma.
  */
-
-type SolicitudUI = Omit<SolicitudReporte, "identidad" | "reportesPrevios">;
 
 /** Con un servidor de por medio, la red de otros vecinos cambia sola: se refresca cada tanto. */
 const INTERVALO_REFRESCO_MS = 60_000;
@@ -135,7 +140,7 @@ interface EstadoApp {
     detalle: string,
   ) => Promise<ResultadoAccion>;
   enviarReporte: (
-    solicitud: SolicitudUI,
+    solicitud: AvisoAEnviar,
     onEtapa?: (etapa: EtapaFlujo) => void,
   ) => Promise<ResultadoFlujo>;
   /** Devuelve el veredicto: si no se permitio, dice por que (ADR-041). */
@@ -283,6 +288,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return sondearALaVista(() => void recargar(), INTERVALO_REFRESCO_MS);
   }, [direccion, recargar, registro.simulado]);
 
+  // Con un envío en duda, al entrar donde se busca se lee la lista sin esperar el minuto (V2-210).
+  const mirada = useRef<Mirada | null>(null);
+  useEffect(() => {
+    if (direccion === null) return;
+    const nueva = mirarPorLaDuda(pathname, mirada.current, Date.now());
+    if (!nueva) return;
+    mirada.current = nueva;
+    void recargar();
+  }, [direccion, pathname, recargar]);
+
   // Con sesion, se consulta si ya acepto la version vigente. Si no se puede saber (sin
   // servidor), no se bloquea nada: el servidor vuelve a exigirlo al publicar. Si falla, se repite al
   // cambiar de pantalla; en cuanto se sabe la respuesta, ya no se vuelve a pedir.
@@ -337,6 +352,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }),
     [base, deOtraCuenta, escalamientos],
   );
+
+  // Un envío que quedó sin respuesta: si su aviso ya está en la lista, sí salió.
+  useEffect(() => anotarSiSalio(reportes), [reportes]);
 
   const enviarReporte = useCallback<EstadoApp["enviarReporte"]>(
     async (solicitud, onEtapa) => {
@@ -455,10 +473,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const resultado = await registro.borrarReporte(idReporte, identidad);
       if (!resultado.ok) return rechazo(resultado);
 
+      const borrado = reportes.find((r) => r.id === idReporte);
+      if (borrado) olvidarSiSeBorro(borrado);
       cambiar(identidad, (previos) => previos.filter((r) => r.id !== idReporte));
       return { ok: true, mensaje: "Tu aviso se borró." };
     },
-    [cambiar, identidad, registro],
+    [cambiar, identidad, registro, reportes],
   );
 
   const descargarMisDatos = useCallback<EstadoApp["descargarMisDatos"]>(async () => {
@@ -480,6 +500,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     cambiar(identidad, (previos) => previos.filter((r) => !r.esMio));
     fotos.current = new Map();
+    olvidarBorrador();
     // Tambien se va lo que este telefono recordaba de esa persona.
     limpiarEscalamientos();
     setEscalamientos({});

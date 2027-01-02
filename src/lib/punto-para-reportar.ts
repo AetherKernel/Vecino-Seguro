@@ -1,5 +1,6 @@
 import { LIMITES_ANTISYBIL } from "./antisybil";
 import { pasosParaActivarUbicacion, puntoVigente } from "./circulo-compartir";
+import { distanciaMetros } from "./geo";
 import type { Coordenada } from "./tipos";
 
 /**
@@ -97,15 +98,19 @@ export const esMejorElQueHay = (
   (nueva.precisionM ?? 0) > MARGEN_GRANDE_M &&
   (actual.precisionM ?? Infinity) < (nueva.precisionM ?? 0);
 
-/** Con el punto en pantalla vencido: el que la app sigue leyendo sirve igual si su margen no es peor. */
+/**
+ * Con el punto en pantalla vencido: el que la app sigue leyendo sirve igual si su margen no es peor y si la persona
+ * sigue cerca. Si se alejó, el aviso saldría en un lugar que no vio: tiene que verlo antes (ADR-178).
+ */
 export function relevoAlDia(
   u: UbicacionCompartida,
-  margenActual: number | null,
+  actual: { coordenada: Coordenada; precisionM: number | null },
   ahora: number,
 ): LecturaDePunto | null {
   const coordenada = puntoReciente(u, ahora);
   if (!coordenada || u.actualizadoEn === null) return null;
-  return (u.precisionM ?? Infinity) <= Math.max(margenActual ?? Infinity, MARGEN_BUENO_M)
+  if (distanciaMetros(actual.coordenada, coordenada) > LIMITES_ANTISYBIL.radioCorroboracionM) return null;
+  return (u.precisionM ?? Infinity) <= Math.max(actual.precisionM ?? Infinity, MARGEN_BUENO_M)
     ? { coordenada, precisionM: u.precisionM, leidoEn: u.actualizadoEn }
     : null;
 }

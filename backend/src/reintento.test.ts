@@ -1,9 +1,19 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CABECERA_ENVIO } from "../../src/lib/api/contrato";
-import { crearReporte } from "../../src/lib/flujo-reporte";
+import {
+  anotarEnvio,
+  anotarSiSalio,
+  dejarBorrador,
+  escribirBorrador,
+  leerBorrador,
+  olvidarBorrador,
+  retomarBorrador,
+} from "../../src/lib/borrador-reporte";
+import { crearReporte, diceLoMismo, envioParaRepetir } from "../../src/lib/flujo-reporte";
+import { derivarIdentidadDeCuenta } from "../../src/lib/identidad";
 import { crearAdaptadorApi } from "../../src/lib/registro/api";
 import { obtenerAdaptadorDeEvidencia } from "../../src/lib/storage";
-import type { IdCategoria, Reporte } from "../../src/lib/tipos";
+import type { Coordenada, IdCategoria, Reporte } from "../../src/lib/tipos";
 import { esperarAQueLleguen, montar, pedir, reporteValido, T0, type Montaje } from "./pruebas/ayudas";
 
 /** ADR-157: el servidor guardo el aviso, la respuesta se perdio y la app lo manda otra vez. */
@@ -120,23 +130,32 @@ describe("reintento de un envio (ADR-157)", () => {
   });
 });
 
-describe("reintento de punta a punta: la app contra el servidor (ADR-157)", () => {
+describe("reintento de punta a punta: la app contra el servidor (ADR-157, ADR-178)", () => {
   type Red = "bien" | "no_llega" | "se_pierde_la_respuesta";
 
-  const ANA = { seudonimo: "vecino-0001", direccion: "0xana", creadoEn: T0, simulado: true };
-  const AVISO = {
-    categoria: "infraestructura" as IdCategoria,
-    descripcion: " Poste sin luz ",
-    coordenada: { lat: -12.12191, lng: -77.02972 },
-    archivo: null as File | null,
-  };
+  const CUENTA = "cuenta-de-ana";
+  const AQUI = { lat: -12.12191, lng: -77.02972 };
+  const AQUI_REDONDEADO = { lat: -12.122, lng: -77.03 };
+  const A_400_M = { lat: -12.12551, lng: -77.02972 };
+  const A_3_KM = { lat: -12.14891, lng: -77.02972 };
+  const foto = (texto: string) => new File([texto], "foto.jpg", { type: "image/jpeg" });
 
-  function telefono() {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"], now: T0 });
+    olvidarBorrador();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  /** Lo que hace Reportar, sin dibujarlo: lo escrito, el botón de abajo, salir y volver. */
+  async function telefono() {
     const m = montar();
+    const ana = await derivarIdentidadDeCuenta("demo:ana", T0);
+    const evidencia = obtenerAdaptadorDeEvidencia();
     let red: Red = "bien";
     let lista: Reporte[] = [];
+    let lugar: Coordenada = AQUI;
+    let zonaManual: string | null = null;
     const registro = crearAdaptadorApi({
-      ahora: () => T0,
       fetchFn: async (ruta, init) => {
         const cabeceras = new Headers(init?.headers);
         cabeceras.set("x-vecino-demo", "ana");
@@ -146,107 +165,178 @@ describe("reintento de punta a punta: la app contra el servidor (ADR-157)", () =
         return respuesta;
       },
     });
-    // El de verdad: el CID sale de los bytes de la foto, asi que el reintento manda el mismo.
-    const evidencia = obtenerAdaptadorDeEvidencia();
+    const enPantalla = () => leerBorrador(CUENTA);
     return {
       m,
-      registro,
-      publicar: (con: Red, aviso: Partial<typeof AVISO> = {}) => {
+      enPantalla,
+      escribir: (parte: Parameters<typeof escribirBorrador>[1]) => escribirBorrador(CUENTA, parte),
+      corregirDistrito: (zona: string) => (zonaManual = zona),
+      /** «Comprobar mi aviso» si se ofrece; si no, «Publicar aviso» con el punto de ahora. */
+      tocarElBoton: async (con: Red) => {
         red = con;
-        return crearReporte(
-          { ...AVISO, ...aviso, identidad: ANA, reportesPrevios: lista },
-          { registro, evidencia, ahora: () => T0 },
+        const { categoria, descripcion, archivo, enDuda } = enPantalla();
+        if (!categoria) throw new Error("no hay nada escrito");
+        const mismo = enDuda && diceLoMismo(enDuda, enPantalla()) ? envioParaRepetir(enDuda, Date.now()) : null;
+        const aviso = mismo ?? { categoria, descripcion, archivo, coordenada: lugar, zonaNombreManual: zonaManual };
+        const envio = crearReporte(
+          { ...aviso, identidad: ana, reportesPrevios: lista },
+          { registro, evidencia, ahora: () => Date.now() },
         );
+        anotarEnvio(CUENTA, envio, aviso, Date.now());
+        return envio;
+      },
+      salirYVolver: (min: number, donde: Coordenada) => {
+        dejarBorrador();
+        m.avanzar(min * MIN);
+        vi.advanceTimersByTime(min * MIN);
+        lugar = donde;
+        zonaManual = null;
+        retomarBorrador();
       },
       /** Lo que hace la app cada minuto. */
       actualizarLista: async () => {
         red = "bien";
-        const r = await registro.listarReportes(ANA);
+        const r = await registro.listarReportes(ana);
         if (!r.ok) throw new Error(r.mensaje);
         lista = r.reportes;
+        anotarSiSalio(lista);
         return lista;
       },
-      esReintento: () =>
-        registro.esReintento?.({ ...AVISO, descripcion: AVISO.descripcion.trim(), zonaNombreManual: null }, ANA),
     };
   }
 
+  const POSTE = { categoria: "infraestructura" as IdCategoria, descripcion: " Poste sin luz " };
+
+  const casos = [
+    ["a 400 m", A_400_M, null],
+    ["a 400 m, con el distrito corregido", A_400_M, "Surquillo"],
+    ["a 3 km", A_3_KM, null],
+    ["a 3 km, con el distrito corregido", A_3_KM, "Surquillo"],
+  ] as const;
+
+  it.each(casos)("sí salió; vuelve %s a los 14 minutos y lo comprueba: es el mismo (V2-207)", async (_n, donde, zona) => {
+    const t = await telefono();
+    t.escribir(POSTE);
+    if (zona) t.corregirDistrito(zona);
+    expect(await t.tocarElBoton("se_pierde_la_respuesta")).toMatchObject({ ok: false, codigo: "sin_conexion" });
+    t.salirYVolver(14, donde);
+
+    const [publicado] = [...t.m.repo.reportes.values()];
+    const r = await t.tocarElBoton("bien");
+    expect(r).toMatchObject({ ok: true, reporte: { id: publicado?.fila.id, coordenada: AQUI_REDONDEADO, zonaNombre: zona ?? "Miraflores" } });
+    expect(t.m.repo.reportes.size).toBe(1);
+  });
+
+  it.each(casos)("no había salido; vuelve %s y lo comprueba: sale uno, donde se mandó", async (_n, donde, zona) => {
+    const t = await telefono();
+    t.escribir(POSTE);
+    if (zona) t.corregirDistrito(zona);
+    await t.tocarElBoton("no_llega");
+    t.salirYVolver(14, donde);
+    expect(await t.tocarElBoton("bien")).toMatchObject({
+      ok: true,
+      reporte: { coordenada: AQUI_REDONDEADO, zonaNombre: zona ?? "Miraflores" },
+    });
+    expect(t.m.repo.reportes.size).toBe(1);
+  });
+
+  it.each([
+    ["14 minutos", 14],
+    ["16 minutos", 16],
+    ["29 minutos", 29],
+  ])("al volver a los %s, si la lista ya lo trae, no se ofrece publicarlo", async (_n, min) => {
+    const t = await telefono();
+    t.escribir(POSTE);
+    t.corregirDistrito("Surquillo");
+    await t.tocarElBoton("se_pierde_la_respuesta");
+    t.salirYVolver(min, A_3_KM);
+    const [visto] = await t.actualizarLista();
+    expect(t.enPantalla().enDuda?.salio?.id).toBe(visto?.id);
+
+    t.salirYVolver(0, A_3_KM);
+    expect(t.enPantalla()).toMatchObject({ descripcion: "", categoria: null, enDuda: null });
+    expect(await t.enPantalla().envio).toMatchObject({ ok: true, yaHabiaSalido: true, reporte: { id: visto?.id } });
+  });
+
+  it("un «Ya reportaste en esta zona» no borra la duda, ni con dos salidas seguidas (V2-208)", async () => {
+    const t = await telefono();
+    t.escribir(POSTE);
+    t.corregirDistrito("Surquillo");
+    await t.tocarElBoton("se_pierde_la_respuesta");
+    t.salirYVolver(5, AQUI);
+    // Lo cambia: es otro aviso y le toca esperar por el primero, que sí salió.
+    t.escribir({ descripcion: "Poste caído" });
+    expect(await t.tocarElBoton("bien")).toMatchObject({ ok: false, codigo: "zona_en_espera" });
+    expect(t.enPantalla().enDuda).not.toBeNull();
+    t.salirYVolver(4, A_400_M);
+    expect(t.enPantalla().enDuda).not.toBeNull();
+
+    // Lo deja como estaba: vuelve a ser el que mandó.
+    t.escribir({ descripcion: "Poste sin luz" });
+    t.salirYVolver(5, A_3_KM);
+    expect(await t.tocarElBoton("bien")).toMatchObject({ ok: true, reporte: { zonaNombre: "Surquillo" } });
+    expect(t.m.repo.reportes.size).toBe(1);
+  });
+
+  it("pasados los 15 minutos la duda sigue y ya no se ofrece comprobarlo", async () => {
+    const t = await telefono();
+    t.escribir(POSTE);
+    await t.tocarElBoton("se_pierde_la_respuesta");
+    for (const min of [16, 13]) {
+      t.salirYVolver(min, A_400_M);
+      const { enDuda } = t.enPantalla();
+      expect(enDuda).toMatchObject({ lugar: null, salio: null });
+      expect(envioParaRepetir(enDuda, Date.now())).toBeNull();
+    }
+  });
+
   it.each([
     ["sin foto", null],
-    ["con foto", new File(["x"], "foto.jpg", { type: "image/jpeg" })],
-  ])("la lista del telefono ya trae el aviso y el reintento termina en publicado (%s)", async (_nombre, archivo) => {
-    const t = telefono();
-    expect(await t.publicar("se_pierde_la_respuesta", { archivo })).toMatchObject({ ok: false, codigo: "sin_conexion" });
+    ["con foto", foto("x")],
+  ])("la lista del teléfono ya trae el aviso y comprobarlo termina en publicado (%s)", async (_n, archivo) => {
+    const t = await telefono();
+    t.escribir({ ...POSTE, archivo });
+    await t.tocarElBoton("se_pierde_la_respuesta");
     const [visto] = await t.actualizarLista();
-    expect(visto).toMatchObject({ esMio: true });
-
-    const r = await t.publicar("bien", { archivo });
-    expect(r).toMatchObject({ ok: true, reporte: { id: visto?.id, esMio: true } });
+    expect(await t.tocarElBoton("bien")).toMatchObject({ ok: true, reporte: { id: visto?.id, esMio: true } });
     expect(t.m.repo.reportes.size).toBe(1);
   });
 
   it.each([
     ["otro texto", { descripcion: "Un bache" }],
-    ["otra categoria", { categoria: "actividad_sospechosa" as const }],
-    ["otro lugar a mas de 300 m", { coordenada: { lat: -12.122, lng: -77.026 } }],
-    ["otra foto", { archivo: new File(["x"], "foto.jpg", { type: "image/jpeg" }) }],
-  ])("un aviso con %s en la misma zona sigue esperando sus 15 minutos", async (_nombre, cambio) => {
-    const t = telefono();
-    await t.publicar("se_pierde_la_respuesta");
+    ["otra categoría", { categoria: "actividad_sospechosa" as const }],
+    ["otra foto", { archivo: foto("otra") }],
+  ])("con %s es otro aviso y espera sus 15 minutos, esté o no el primero en la lista", async (_n, cambio) => {
+    const t = await telefono();
+    t.escribir({ ...POSTE, archivo: foto("una") });
+    await t.tocarElBoton("se_pierde_la_respuesta");
+    t.escribir(cambio);
     const espera = { ok: false, codigo: "zona_en_espera", proximoPermitidoEn: T0 + 15 * MIN };
-
-    // Antes y despues de que la lista del telefono traiga el aviso anterior.
-    expect(await t.publicar("bien", cambio)).toMatchObject(espera);
+    expect(await t.tocarElBoton("bien")).toMatchObject(espera);
     await t.actualizarLista();
-    expect(await t.publicar("bien", cambio)).toMatchObject(espera);
+    expect(await t.tocarElBoton("bien")).toMatchObject(espera);
     expect(t.m.repo.reportes.size).toBe(1);
   });
 
-  it("si el primero nunca llego al servidor, el reintento lo publica una sola vez", async () => {
-    const t = telefono();
-    expect((await t.publicar("no_llega")).ok).toBe(false);
-    expect(t.m.repo.reportes.size).toBe(0);
-    await t.actualizarLista();
-
-    expect((await t.publicar("bien")).ok).toBe(true);
-    expect(t.m.repo.reportes.size).toBe(1);
-    expect(t.esReintento()).toBe(false);
-  });
-
-  it.each([
-    ["la cuadricula de al lado", { lat: -12.12291, lng: -77.02972 }],
-    ["la cuadricula de al lado, que ya es otra zona", { lat: -12.12191, lng: -77.03061 }],
-  ])("respuesta perdida y el GPS pasa a %s: el reintento termina en publicado", async (_nombre, coordenada) => {
-    const t = telefono();
-    await t.publicar("se_pierde_la_respuesta");
-    const [visto] = await t.actualizarLista();
-
-    expect(await t.publicar("bien", { coordenada })).toMatchObject({ ok: true, reporte: { id: visto?.id } });
+  it("comprobarlo dos veces sin respuesta tampoco publica dos", async () => {
+    const t = await telefono();
+    t.escribir(POSTE);
+    for (let i = 0; i < 3; i++) {
+      expect(await t.tocarElBoton("se_pierde_la_respuesta")).toMatchObject({ ok: false });
+      t.salirYVolver(14, A_400_M);
+    }
+    expect((await t.tocarElBoton("bien")).ok).toBe(true);
     expect(t.m.repo.reportes.size).toBe(1);
   });
 
-  it("si el primero nunca llego, se publica con el punto de ahora y no con el viejo", async () => {
-    const t = telefono();
-    await t.publicar("no_llega");
-    const r = await t.publicar("bien", { coordenada: { lat: -12.12291, lng: -77.02972 } });
-    expect(r).toMatchObject({ ok: true, reporte: { coordenada: { lat: -12.123, lng: -77.03 } } });
-    expect(t.m.repo.reportes.size).toBe(1);
-  });
-
-  it("si en vez de reintentar cambia la foto por otra, es otro aviso y espera", async () => {
-    const t = telefono();
-    const foto = (texto: string) => new File([texto], "foto.jpg", { type: "image/jpeg" });
-    await t.publicar("se_pierde_la_respuesta", { archivo: foto("una") });
-    await t.actualizarLista();
-    expect(await t.publicar("bien", { archivo: foto("otra") })).toMatchObject({ ok: false, codigo: "zona_en_espera" });
-    expect(t.m.repo.reportes.size).toBe(1);
-  });
-
-  it("tras un envio con respuesta ya no hay reintento: repetirlo espera", async () => {
-    const t = telefono();
-    expect((await t.publicar("bien")).ok).toBe(true);
-    expect(t.esReintento()).toBe(false);
-    expect(await t.publicar("bien")).toMatchObject({ ok: false, codigo: "zona_en_espera" });
+  it("tras un envío con respuesta no queda nada que repetir, y el mismo aviso espera", async () => {
+    const t = await telefono();
+    t.escribir(POSTE);
+    expect((await t.tocarElBoton("bien")).ok).toBe(true);
+    expect(t.enPantalla()).toMatchObject({ descripcion: "", enDuda: null });
+    olvidarBorrador();
+    t.escribir(POSTE);
+    expect(await t.tocarElBoton("bien")).toMatchObject({ ok: false, codigo: "zona_en_espera" });
     expect(t.m.repo.reportes.size).toBe(1);
   });
 });

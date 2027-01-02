@@ -18,6 +18,7 @@ import { CabeceraResultado } from "@/components/reportar/CabeceraResultado";
 import { CodigoCopiable } from "@/components/reportes/CodigoCopiable";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { Boton, FilaBotones } from "@/components/ui/Boton";
+import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
 import { CampoArea, CampoLista } from "@/components/ui/Campo";
 import { GrupoChips } from "@/components/ui/GrupoChips";
@@ -25,11 +26,14 @@ import { Icono } from "@/components/ui/Icono";
 import { Aviso, Dato, EtiquetaSimulado, Tarjeta, TituloSeccion } from "@/components/ui/primitivos";
 import { useSinToqueRepetido } from "@/components/ui/useSinToqueRepetido";
 import {
+  anotarEnvio,
   anotarFoto,
   borradorEnElServidor,
+  DURA_FUERA_MS,
   escribirBorrador,
   leerBorrador,
   olvidarBorrador,
+  olvidarEnvio,
   suscribirBorrador,
   type BorradorReporte,
 } from "@/lib/borrador-reporte";
@@ -44,10 +48,17 @@ import {
 } from "@/lib/categorias";
 import { CONFIG } from "@/lib/config";
 import {
-  dudaTrasEnviar,
+  diceLoMismo,
+  envioParaRepetir,
   irAlPaso,
+  TEXTO_ES_OTRO_AVISO,
   TEXTO_ETAPA,
+  TEXTO_SALIO_EL_ANTERIOR,
+  TEXTO_BORRAR_EN_DUDA,
+  TEXTO_BORRAR_Y_SI_SALIO,
+  TEXTO_SI_SALIO,
   textoEnvioEnDuda,
+  type AvisoAEnviar,
   type EtapaFlujo,
   type ResultadoFlujo,
 } from "@/lib/flujo-reporte";
@@ -65,12 +76,13 @@ import {
   relevoAlDia,
   type LecturaDePunto,
 } from "@/lib/punto-para-reportar";
-import type { Coordenada, IdCategoria } from "@/lib/tipos";
+import type { Coordenada, IdCategoria, Reporte } from "@/lib/tipos";
 import { usePasosDeUbicacion } from "@/components/ubicacion/usePasosDeUbicacion";
-import { describirZona, listaDistritos } from "@/lib/zonas";
+import { describirZona, DISTRITOS_QUE_MAS_OCUPAN, listaDistritos } from "@/lib/zonas";
 
 /**
- * Flujo de reporte en tres pasos (ADR-011).
+ * Flujo de reporte en dos pasos: elegir la categoría, y contar y publicar (ADR-011). Enviar y ver el resultado no
+ * piden nada.
  *
  * Regla de diseno: nada obligatorio salvo la categoria y la ubicacion. Si alguien
  * esta reportando algo que esta pasando ahora, cada campo obligatorio de mas es
@@ -98,11 +110,52 @@ const MOTIVO_PUNTO_VENCIDO = "No se publicó porque tu ubicación era de hace m�
 /** Si el envío anterior quizá salió, no se puede decir que no se publicó. */
 const MOTIVO_SIN_REINTENTAR = "No reenviamos tu aviso: tu ubicación ya tenía más de 3 minutos.";
 
+/** Lo más largo que puede decir la línea del lugar. */
+const LUGARES_QUE_MAS_OCUPAN = DISTRITOS_QUE_MAS_OCUPAN.map((d) => `Lugar del aviso: Cerca de ${d}, el último que tenemos.`);
+
+const COMPROBAR = "Comprobar mi aviso";
+
+/** Guarda el sitio de la frase más larga: si la que se ve cambia sola, lo de abajo no se mueve. */
+function FraseConSitio({
+  frase,
+  otras,
+  className,
+  rol = "alert",
+}: {
+  frase: string;
+  otras: readonly string[];
+  className: string;
+  /** Sin rol dentro de algo que ya se anuncia. */
+  rol?: "alert" | null;
+}) {
+  return (
+    <div className="grid *:col-start-1 *:row-start-1">
+      {otras.map((otra) => (
+        <span key={otra} aria-hidden="true" className={`invisible ${className}`}>
+          {otra}
+        </span>
+      ))}
+      <p role={rol ?? undefined} className={className}>
+        {frase}
+      </p>
+    </div>
+  );
+}
+
 /** navigator.vibrate no existe en iOS Safari; por eso nunca es la unica senal. */
 function vibrar(patron: number | number[]): void {
   if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
     navigator.vibrate(patron);
   }
+}
+
+/** En qué paso se está. El lector de pantalla lo dice con el nombre del paso, al llegar a él. */
+function NumeroDePaso({ paso }: { paso: 1 | 2 }) {
+  return (
+    <p aria-hidden className="text-sm text-tenue">
+      Paso {paso} de 2
+    </p>
+  );
 }
 
 /** Solo donde «Publicar» no va pegado y el paso no subió a la pregunta (globals.css). */
@@ -132,8 +185,8 @@ export function FlujoReporte() {
       ? preseleccion
       : null;
 
-  // Lo escrito y la foto viven fuera de esta pantalla (`borrador-reporte.ts`): si la sesión se cae un
-  // momento al volver de la cámara, la puerta de acceso la quita y al volver la sesión sigue todo aquí.
+  // Lo escrito y la foto viven fuera de esta pantalla (`borrador-reporte.ts`): al cambiar de pestaña, o si la
+  // sesión se cae un momento al volver de la cámara, al volver sigue todo aquí (ADR-178).
   const { data: sesion } = useSession();
   const cuenta = sesion?.user?.id ?? null;
   const borrador = useSyncExternalStore(
@@ -141,14 +194,35 @@ export function FlujoReporte() {
     () => leerBorrador(cuenta),
     borradorEnElServidor,
   );
-  const { descripcion, archivo } = borrador;
+  const { descripcion, archivo, enDuda, retomado } = borrador;
   const categoria = borrador.categoria ?? categoriaPrevia;
+  /** La persona pidió mandarlo desde donde está ahora: ya no es el envío en duda con esta clave. */
+  const [otroLugarQue, setOtroLugarQue] = useState<string | null>(null);
+  const esElQueMande =
+    enDuda !== null && otroLugarQue !== enDuda.clave && diceLoMismo(enDuda, { categoria, descripcion, archivo });
+  /** Su aviso ya está en la lista. */
+  const yaSalio = esElQueMande ? enDuda.salio : null;
+  /** El envío en duda, para comprobarlo tal cual salió, esté donde esté la persona (ADR-157). */
+  const porComprobar = esElQueMande && !yaSalio ? envioParaRepetir(enDuda, Date.now()) : null;
+  const textoDeLaDuda = (boton: string) => {
+    if (!enDuda) return "";
+    if (yaSalio) return TEXTO_SI_SALIO;
+    if (!esElQueMande) return enDuda.salio ? TEXTO_SALIO_EL_ANTERIOR : TEXTO_ES_OTRO_AVISO;
+    return textoEnvioEnDuda(enDuda.hasta, boton, porComprobar ? Date.now() : enDuda.hasta);
+  };
+  /** Las demás frases que puede pasar a decir ese mismo sitio. */
+  const otrasFrases = (boton: string) =>
+    enDuda ? [textoEnvioEnDuda(enDuda.hasta, boton, 0), textoEnvioEnDuda(enDuda.hasta, boton, enDuda.hasta), TEXTO_ES_OTRO_AVISO] : [];
+  /** Lo que había al abrir: el cuadro de texto y la foto quedan más abajo, y así se reconoce cuál es. No cambia al escribir. */
+  const [loDejado] = useState(() =>
+    [archivo && "Con foto", descripcion.trim() && `«${descripcion.trim()}»`].filter(Boolean).join(" · "),
+  );
   const anotar = (parte: Partial<BorradorReporte>) =>
     escribirBorrador(cuenta, { categoria, ...parte });
   const setDescripcion = (texto: string) => anotar({ descripcion: texto });
 
   const [{ paso: pasoElegido, lado, cambios }, setPaso] = useReducer(irAlPaso, {
-    paso: categoria ? "detalle" : "categoria",
+    paso: borrador.envio ? "enviando" : categoria ? "detalle" : "categoria",
     lado: 0,
     cambios: 0,
   });
@@ -185,16 +259,15 @@ export function FlujoReporte() {
   const [reintentando, setReintentando] = useState(false);
   /** Se tocó «Publicar» con un punto vencido: hay que decir por qué no salió. */
   const [puntoVencido, setPuntoVencido] = useState(false);
-  const [etapa, setEtapa] = useState<EtapaFlujo>("validando");
+  const [etapa, setEtapa] = useState<EtapaFlujo>(borrador.envio ? "guardando" : "validando");
   const [resultado, setResultado] = useState<ResultadoFlujo | null>(null);
-  /** Un envío quedó sin respuesta: hasta esta hora, mandarlo otra vez no publica otro. */
-  const [enDudaHasta, setEnDudaHasta] = useState<number | null>(null);
-  useRedibujarA(enDudaHasta);
-  const motivoVencido = enDudaHasta === null ? MOTIVO_PUNTO_VENCIDO : MOTIVO_SIN_REINTENTAR;
+  useRedibujarA(enDuda?.hasta ?? null);
+  const motivoVencido = enDuda === null ? MOTIVO_PUNTO_VENCIDO : MOTIVO_SIN_REINTENTAR;
 
   /** Ya se preguntó qué vio, al tocar «Publicar» sin haberlo dicho: una sola vez por aviso (ADR-172). */
   const [yaPregunto, setYaPregunto] = useState(false);
-  const preguntando = paso === "detalle" && yaPregunto && descripcion.trim() === "";
+  const preguntando =
+    paso === "detalle" && yaPregunto && descripcion.trim() === "" && !porComprobar && !yaSalio;
   // El botón pasa a «Publicar así» en el mismo sitio: un doble toque no puede contestar la pregunta sin leerla.
   useSinToqueRepetido(preguntando);
   const pregunta = useRef<HTMLDivElement>(null);
@@ -210,6 +283,7 @@ export function FlujoReporte() {
     pregunta.current?.querySelector("button")?.focus({ preventScroll: true });
   };
 
+  const montada = useRef(true);
   const inputArchivo = useRef<HTMLInputElement>(null);
   /** Cuándo se leyó el punto que está en pantalla. */
   const leidoEn = useRef<number | null>(null);
@@ -348,18 +422,55 @@ export function FlujoReporte() {
     setReintentando(false);
     setPuntoVencido(false);
     setYaPregunto(false);
-    setEnDudaHasta(null);
     ponerPunto(null);
     setZonaManual(null);
     setEstadoGps("inactivo");
     setResultado(null);
   };
 
+  const mostrarResultado = useCallback(async (envio: Promise<ResultadoFlujo>) => {
+    const res = await envio;
+    if (!montada.current) return;
+    setResultado(res);
+    setPaso("resultado");
+    olvidarEnvio(envio);
+  }, []);
+
+  // Se salió con el envío en camino: al volver se espera su respuesta, o se muestra si ya llegó.
+  const envioAlAbrir = useRef(borrador.envio);
+  useEffect(() => {
+    montada.current = true;
+    if (envioAlAbrir.current) void mostrarResultado(envioAlAbrir.current);
+    return () => {
+      montada.current = false;
+    };
+  }, [mostrarResultado]);
+
+  const mandar = async (aviso: AvisoAEnviar) => {
+    // Uno a la vez: el segundo toque, si llega, es del mismo.
+    if (leerBorrador(cuenta).envio) return;
+    setPuntoVencido(false);
+    setPaso("enviando");
+    setEtapa("validando");
+
+    // Aunque no se haya escrito nada, hay un aviso del que cuelga el envío.
+    anotar({});
+    const envio = enviarReporte(aviso, setEtapa);
+    // Lo escrito se olvida al publicarse aunque esta pantalla ya no esté: no puede ofrecerse otra vez.
+    anotarEnvio(cuenta, envio, aviso, Date.now());
+    const res = await envio;
+
+    // Confirmacion fisica: en la calle la persona puede haber bajado el telefono o estar
+    // mirando la situacion en vez de la pantalla. Dos pulsos si salio, uno largo si no.
+    vibrar(res.ok ? [40, 60, 40] : 180);
+    await mostrarResultado(envio);
+  };
+
   const enviar = async () => {
     if (!categoria || !coordenada) return;
     let desde = coordenada;
     if (!esReciente(leidoEn.current, Date.now())) {
-      const relevo = relevoAlDia(compartida, precisionM, Date.now());
+      const relevo = relevoAlDia(compartida, { coordenada, precisionM }, Date.now());
       if (!relevo) {
         vibrar(180);
         setPuntoVencido(true);
@@ -372,39 +483,35 @@ export function FlujoReporte() {
     }
     // Si falla el envío, «Reintentar» publica el punto que se vio, no uno que llegó mientras tanto.
     if (estadoGps === "buscando") quedarseConEstePunto();
-    setPuntoVencido(false);
-    setPaso("enviando");
-    setEtapa("validando");
+    await mandar({
+      categoria,
+      // Se lee ahora y no del dibujo: la opción que se acaba de tocar también va.
+      descripcion: leerBorrador(cuenta).descripcion,
+      coordenada: desde,
+      archivo,
+      zonaNombreManual: zonaManual,
+    });
+  };
 
-    // Se lee ahora y no del dibujo: la opción que se acaba de tocar también va.
-    const enviado = leerBorrador(cuenta);
-    const enviadoEn = Date.now();
-    const res = await enviarReporte(
-      {
-        categoria,
-        descripcion: enviado.descripcion,
-        coordenada: desde,
-        archivo,
-        zonaNombreManual: zonaManual,
-      },
-      setEtapa,
-    );
-
-    // Confirmacion fisica: en la calle la persona puede haber bajado el telefono o estar
-    // mirando la situacion en vez de la pantalla. Dos pulsos si salio, uno largo si no.
-    vibrar(res.ok ? [40, 60, 40] : 180);
-
-    // Ya está publicado: si esta pantalla se quitó mientras se enviaba, no puede ofrecerse otra vez.
-    // Si mientras tanto la persona empezó otro aviso, ese no se toca.
-    if (res.ok && leerBorrador(cuenta) === enviado) olvidarBorrador();
-    setEnDudaHasta(dudaTrasEnviar(enDudaHasta, res, enviadoEn));
-    setResultado(res);
+  const verElQueSalio = (reporte: Reporte) => {
+    setResultado({ ok: true, reporte, corroboro: [], yaHabiaSalido: true });
     setPaso("resultado");
+    olvidarBorrador();
+  };
+
+  /** La pantalla vuelve a decir lo que se mandó, para comprobarlo. */
+  const volverAlQueMande = () => {
+    if (enDuda) anotar(enDuda.aviso);
+    setOtroLugarQue(null);
+    setPuntoVencido(false);
+    setYaPregunto(false);
   };
 
   /** Sin nada dicho, primero se pregunta; la segunda vez sale así, para no trabar a quien está en peligro (ADR-172). */
   const publicar = () => {
-    if (yaPregunto || descripcion.trim() !== "") void enviar();
+    if (yaSalio) verElQueSalio(yaSalio);
+    else if (porComprobar) void mandar(porComprobar);
+    else if (yaPregunto || descripcion.trim() !== "") void enviar();
     else setYaPregunto(true);
   };
 
@@ -416,11 +523,14 @@ export function FlujoReporte() {
         id="paso-reporte"
         tabIndex={-1}
         role="group"
-        aria-label="Paso 1: elige qué está pasando"
+        aria-label="Paso 1 de 2: elige qué está pasando"
         className={`space-y-3 px-4 outline-none ${entrada}`}
       >
         <LlamadaUrgente />
-        <p className="text-base text-suave">¿Qué está pasando?</p>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <p className="text-base text-suave">¿Qué está pasando?</p>
+          <NumeroDePaso paso={1} />
+        </div>
         {/*
           sismo_sentido ya no se reporta a mano (ADR-042): el sismo llega del IGP y el
           vecino responde la intensidad desde la alarma. La categoria se conserva en
@@ -480,6 +590,20 @@ export function FlujoReporte() {
     const esperaPunto = coordenada !== null && esperaMejorPunto(buscando, precisionM);
     const listoParaEnviar = coordenada !== null && !reintentando && !esperaPunto;
     const tocarPublica = preguntando && listoParaEnviar;
+    // Lo escrito puede venir de otro sitio: el lugar se lee justo encima de «Publicar», sin ir a buscarlo.
+    const cuando = buscando ? "hace un momento" : estadoGps === "error" ? "el último que tenemos" : "donde estás ahora";
+    const dondeLoMande = yaSalio
+      ? yaSalio.zonaNombre
+      : porComprobar
+        ? (porComprobar.zonaNombreManual ?? describirZona(porComprobar.coordenada).etiqueta)
+        : null;
+    const lugar = dondeLoMande
+      ? `Lugar del aviso: ${dondeLoMande}, donde lo mandaste.`
+      : !(retomado || puntoVencido)
+        ? null
+        : coordenada
+          ? `Lugar del aviso: ${zonaManual ?? describirZona(coordenada).etiqueta}, ${cuando}.`
+          : "Lugar del aviso: donde estés ahora.";
     const queViste = `${categoria === "sismo_sentido" ? "¿Qué tan fuerte lo sentiste?" : "¿Qué viste?"} Toca una${
       tocarPublica ? " y se publica" : ""
     }`;
@@ -490,19 +614,75 @@ export function FlujoReporte() {
         id="paso-reporte"
         tabIndex={-1}
         role="group"
-        aria-label="Paso 2: cuenta qué viste"
+        aria-label="Paso 2 de 2: cuenta qué viste"
         className={`space-y-4 px-4 outline-none ${entrada}`}
       >
         {/* Lo primero del paso: junto a la ubicación quedaba bajo el borde de la pantalla (V2-142). */}
-        {puntoVencido && enDudaHasta !== null ? (
-          <p role="alert" className="text-base leading-relaxed text-ambar">
-            {textoEnvioEnDuda(enDudaHasta, "Publicar aviso", Date.now())}
-          </p>
+        {enDuda ? (
+          <div>
+            <FraseConSitio
+              frase={textoDeLaDuda(porComprobar ? COMPROBAR : "Publicar aviso")}
+              otras={otrasFrases(COMPROBAR)}
+              className={`text-base leading-relaxed ${enDuda.salio ? "text-texto" : "text-ambar"}`}
+            />
+            {/* Con muy poca altura el botón de abajo no va pegado y queda lejos de la frase que lo nombra. */}
+            <div
+              className={`mt-2 [@media(min-height:25.5rem)]:hidden ${porComprobar || yaSalio ? "" : "invisible"}`}
+            >
+              <Boton onClick={() => publicar()} inmediato className="w-full">
+                {/* El texto cambia solo cuando llega la lista: los dos ocupan el mismo sitio. */}
+                <span className="grid *:col-start-1 *:row-start-1">
+                  <span className={yaSalio ? "invisible" : undefined}>{COMPROBAR}</span>
+                  <span className={yaSalio ? undefined : "invisible"}>Ver mi aviso</span>
+                </span>
+              </Boton>
+            </div>
+            {!esElQueMande && !enDuda.salio && envioParaRepetir(enDuda, Date.now()) ? (
+              <Boton onClick={volverAlQueMande} variante="texto">
+                Volver al que mandé
+              </Boton>
+            ) : (
+              <BotonEnlace href={enDuda.salio ? rutaDeAviso(enDuda.salio.id) : "/mapa"} variante="texto">
+                {enDuda.salio ? "Verlo en el Mapa" : "Buscarlo en el Mapa"}
+              </BotonEnlace>
+            )}
+          </div>
         ) : null}
-        <Boton onClick={() => setPaso("categoria")} variante="texto">
-          <Icono nombre="flecha" className="h-3.5 w-3.5 rotate-180" />
-          Cambiar categoría
-        </Boton>
+        {retomado ? (
+          <Tarjeta como="div" relleno="chico">
+            <p className="text-base leading-snug text-texto">
+              {enDuda === null ? "Dejaste este aviso sin publicar." : "Este es el aviso que dejaste."}
+            </p>
+            {/* El botón va debajo: al lado, en un teléfono angosto, dejaba ver una sola palabra (V2-212). */}
+            {loDejado ? <p className="line-clamp-1 text-sm text-suave">{loDejado}</p> : null}
+            <BotonConfirmar
+              etiqueta="Empezar de nuevo"
+              pregunta={
+                enDuda === null ? (
+                  "¿Borrar este aviso y empezar otro? No se puede recuperar."
+                ) : (
+                  <FraseConSitio
+                    frase={enDuda.salio ? TEXTO_BORRAR_Y_SI_SALIO : TEXTO_BORRAR_EN_DUDA}
+                    otras={[TEXTO_BORRAR_EN_DUDA, TEXTO_BORRAR_Y_SI_SALIO]}
+                    className=""
+                    rol={null}
+                  />
+                )
+              }
+              etiquetaConfirmar={enDuda === null ? "Sí, borrar" : "Sí, borrar de aquí"}
+              enlace={enDuda === null ? undefined : { texto: "Ir a «Tus avisos»", href: "/cuenta#reportes" }}
+              onConfirmar={reiniciar}
+              className="toque text-sm font-medium text-suave underline"
+            />
+          </Tarjeta>
+        ) : null}
+        <div className="flex flex-wrap items-center justify-between gap-x-3">
+          <Boton onClick={() => setPaso("categoria")} variante="texto">
+            <Icono nombre="flecha" className="h-3.5 w-3.5 rotate-180" />
+            Cambiar categoría
+          </Boton>
+          <NumeroDePaso paso={2} />
+        </div>
 
         {/* La tarjeta tocada se pliega hasta aquí. Con fondo opaco: en el camino pasa por encima de lo demás. */}
         <m.div
@@ -627,19 +807,29 @@ export function FlujoReporte() {
           <TituloSeccion>Ubicación</TituloSeccion>
           <Tarjeta como="div" relleno="chico">
             {/* Si el GPS no contesta, el motivo se lee aquí: pegado al fondo tapaba «Reintentar GPS» (V2-075). */}
-            {puntoVencido && (estadoGps === "error" || enDudaHasta === null) ? (
+            {puntoVencido && (estadoGps === "error" || enDuda === null) ? (
               <p role="alert" className="mb-2 text-base leading-relaxed text-ambar">
                 {estadoGps === "error" ? motivoVencido : ""}{" "}
-                {enDudaHasta === null
+                {enDuda === null
                   ? "Lo que escribiste y tu foto siguen aquí: cuando salga la ubicación nueva, vuelve a tocar «Publicar aviso»."
                   : null}
               </p>
             ) : null}
-            {coordenada ? (
+            {enDuda && dondeLoMande ? (
+              <div className="space-y-2.5">
+                <p className="flex items-center gap-2 text-base text-texto">
+                  <Icono nombre="ubicacion" className="h-4 w-4 shrink-0 text-suave" />
+                  {dondeLoMande}
+                </p>
+                <p className="text-base leading-relaxed text-tenue">
+                  Desde ahí lo mandaste, y ahí sale. Si usas otro lugar, será otro aviso.
+                </p>
+                <Boton onClick={() => setOtroLugarQue(enDuda.clave)} variante="secundario" className="w-full">
+                  Usar mi ubicación de ahora
+                </Boton>
+              </div>
+            ) : coordenada ? (
               <>
-                {buscando ? (
-                  <p className="mb-2 text-base text-suave">Buscando una ubicación más reciente…</p>
-                ) : null}
                 {estadoGps === "error" ? (
                   <div role="alert" className="mb-3 space-y-2.5">
                     <Aviso tono="alerta" icono="ubicacion">
@@ -678,8 +868,12 @@ export function FlujoReporte() {
                         {formatearCoordenada(coordenada)}
                         {precisionM !== null ? ` · ±${Math.round(precisionM)} m` : ""}
                       </p>
-                      <p className="mt-0.5 text-base leading-relaxed text-tenue">
-                        Se redondea a unos 100 m antes de salir del teléfono.
+                      {/* En el mismo sitio: al llegar la ubicación, el distrito y lo de abajo no se mueven. */}
+                      <p className="mt-0.5 grid text-base leading-relaxed *:col-start-1 *:row-start-1">
+                        <span className={buscando ? "invisible" : "text-tenue"}>
+                          Se redondea a unos 100 m antes de salir del teléfono.
+                        </span>
+                        {buscando ? <span className="text-suave">Buscando una ubicación más reciente…</span> : null}
                       </p>
 
                       {esperaPunto ? (
@@ -803,6 +997,17 @@ export function FlujoReporte() {
               {motivoVencido}
             </p>
           ) : null}
+          {lugar ? (
+            <p className="mb-2 grid text-sm leading-snug text-texto *:col-start-1 *:row-start-1">
+              {/* La frase más larga guarda el sitio: al llegar la ubicación no se mueven ni «Publicar» ni las opciones. */}
+              {LUGARES_QUE_MAS_OCUPAN.map((frase) => (
+                <span key={frase} aria-hidden="true" className="invisible">
+                  {frase}
+                </span>
+              ))}
+              <span id="lugar-del-aviso">{lugar}</span>
+            </p>
+          ) : null}
           <div role="status">
             {tocarPublica ? (
               <>
@@ -814,23 +1019,30 @@ export function FlujoReporte() {
             ) : null}
           </div>
           <Boton
-            disabled={!listoParaEnviar}
+            disabled={!listoParaEnviar && !porComprobar && !yaSalio}
             onClick={publicar}
             inmediato
             tamano="grande"
+            aria-describedby={lugar ? "lugar-del-aviso" : undefined}
             className="w-full"
           >
-            <Icono nombre="reportar" className="h-5 w-5" />
+            <Icono nombre={yaSalio ? "check" : "reportar"} className="h-5 w-5" />
             {/* El boton explica por que esta apagado, en vez de quedarse gris y mudo. */}
-            {listoParaEnviar
-              ? preguntando
-                ? "Publicar así"
-                : "Publicar aviso"
-              : esperaPunto
-                ? "Buscando un punto más exacto…"
-                : buscando
-                  ? "Buscando tu ubicación…"
-                  : "Falta la ubicación"}
+            {yaSalio
+              ? "Ver mi aviso"
+              : porComprobar
+                ? COMPROBAR
+                : listoParaEnviar
+                  ? preguntando
+                    ? "Publicar así"
+                    : enDuda && !esElQueMande
+                      ? "Publicar como otro"
+                      : "Publicar aviso"
+                  : esperaPunto
+                    ? "Buscando un punto más exacto…"
+                    : buscando
+                      ? "Buscando tu ubicación…"
+                      : "Falta la ubicación"}
           </Boton>
         </div>
       </div>
@@ -851,7 +1063,8 @@ export function FlujoReporte() {
         tabIndex={-1}
         role="group"
         aria-label="Enviando tu aviso"
-        className={`space-y-4 px-4 outline-none ${entrada}`}
+        // Alto de una pantalla: el pie, con sus enlaces, no queda donde estaba «Publicar aviso» (V2-209).
+        className={`min-h-dvh space-y-4 px-4 outline-none ${entrada}`}
       >
         <p className="text-base text-suave">Publicando tu aviso…</p>
         {/* Region viva: los cambios de etapa se anuncian a quien usa lector de pantalla. */}
@@ -906,13 +1119,21 @@ export function FlujoReporte() {
         resultado.codigo,
       );
 
+      const boton = yaSalio ? "Ver mi aviso" : esFalloTecnico ? "Reintentar" : "Volver a mi aviso";
+
       return (
         <div
           key="resultado"
           id="paso-reporte"
           tabIndex={-1}
           role="group"
-          aria-label={resultado.sinRespuesta ? "No sabemos si tu aviso se publicó" : "No se publicó el aviso"}
+          aria-label={
+            yaSalio
+              ? "Tu aviso sí salió"
+              : esElQueMande
+                ? "No sabemos si tu aviso se publicó"
+                : "No se publicó el aviso"
+          }
           className={`space-y-4 px-4 pt-2 outline-none ${entrada}`}
         >
           {/* Con letra grande van antes del mensaje, que los dejaba fuera de la pantalla, como en la ficha (V2-127).
@@ -947,30 +1168,32 @@ export function FlujoReporte() {
             </p>
           ) : null}
 
-          {resultado.sinRespuesta && enDudaHasta !== null ? (
-            <p role="status" className="text-base leading-relaxed text-suave">
-              {textoEnvioEnDuda(enDudaHasta, "Reintentar", Date.now())}
-            </p>
+          {enDuda ? (
+            <FraseConSitio frase={textoDeLaDuda(boton)} otras={otrasFrases(boton)} className="text-suave" />
           ) : null}
           <Boton
             onClick={() => {
+              if (yaSalio) return verElQueSalio(yaSalio);
               setResultado(null);
               setPaso("detalle");
-              if (esFalloTecnico) void enviar();
+              if (porComprobar) {
+                if (esFalloTecnico) void mandar(porComprobar);
+              } else if (esFalloTecnico) void enviar();
               else if (!esReciente(leidoEn.current, Date.now())) soltarPuntoVencido();
             }}
             inmediato
             className="w-full"
           >
-            {esFalloTecnico ? "Reintentar" : "Volver a mi aviso"}
+            {boton}
           </Boton>
           {archivo !== null || descripcion.trim() !== "" ? (
             <p className="text-center text-base leading-relaxed text-tenue">
               {archivo !== null && descripcion.trim() !== ""
-                ? "Tu foto y lo que escribiste siguen guardados."
+                ? "Tu foto y lo que escribiste siguen aquí"
                 : archivo !== null
-                  ? "Tu foto sigue guardada."
-                  : "Lo que escribiste sigue guardado."}
+                  ? "Tu foto sigue aquí"
+                  : "Lo que escribiste sigue aquí"}
+              {` aunque cambies de pantalla, hasta por ${DURA_FUERA_MS / 60_000} minutos. Recargar o cerrar la app borra el aviso.`}
             </p>
           ) : null}
 
@@ -994,14 +1217,44 @@ export function FlujoReporte() {
         aria-label="Tu aviso se guardó"
         className={`space-y-5 px-4 pt-2 outline-none ${entrada}`}
       >
-        <CabeceraResultado soloLocal={soloLocal} zonaNombre={reporte.zonaNombre} />
+        <CabeceraResultado
+          soloLocal={soloLocal}
+          zonaNombre={reporte.zonaNombre}
+          yaHabiaSalido={resultado.yaHabiaSalido}
+        />
 
         {cat.urgente ? (
           <section className="space-y-2">
             <TituloSeccion>¿Necesitas ayuda ahora?</TituloSeccion>
             <LlamarEmergencia />
-            <HospitalesCercanos />
+          </section>
+        ) : null}
 
+        {/* Lo que sigue a publicar, sin bajar: quedaba después de los hospitales y de los datos del aviso. */}
+        <FilaBotones>
+          <BotonEnlace href={rutaDeAviso(reporte.id)} variante="secundario">
+            Ver en el mapa
+          </BotonEnlace>
+          <Boton onClick={reiniciar} variante="secundario">
+            Otro aviso
+          </Boton>
+        </FilaBotones>
+
+        {cat.urgente ? (
+          <section className="space-y-3" aria-label="Más ayuda">
+            {/* Al abrirlo sale la tarjeta entera, con su advertencia, sus fuentes y sus licencias (ADR-179). */}
+            <details className="group">
+              <summary className="tarjeta toque flex cursor-pointer items-center justify-between gap-3 border-tenue px-4 py-2 text-base font-medium text-texto">
+                ¿Alguien herido? Hospitales cerca
+                <Icono
+                  nombre="flecha"
+                  className="h-4 w-4 shrink-0 rotate-90 text-suave transition group-open:-rotate-90"
+                />
+              </summary>
+              <div className="desplegado mt-2">
+                <HospitalesCercanos />
+              </div>
+            </details>
             <p className="text-base leading-relaxed text-tenue">
               La app todavía no avisa a la policía ni al serenazgo por ti. Si es urgente, llama al
               105, 116 o 106.
@@ -1057,15 +1310,6 @@ export function FlujoReporte() {
             </Tarjeta>
           </section>
         )}
-
-        <FilaBotones>
-          <BotonEnlace href={rutaDeAviso(reporte.id)} variante="secundario">
-            Ver en el mapa
-          </BotonEnlace>
-          <Boton onClick={reiniciar} variante="secundario">
-            Otro aviso
-          </Boton>
-        </FilaBotones>
       </div>
     );
   }
