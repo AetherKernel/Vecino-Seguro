@@ -8,6 +8,22 @@ export interface Ancla {
   top: number;
 }
 
+/**
+ * Si se mira el mapa y no la lista: ocupa el centro de la pantalla o se ve entero, como pegado arriba tras «Ver en
+ * el mapa». Echado van uno al lado del otro: ahí el mapa siempre está, y no dice qué se mira.
+ */
+export function seMiraElMapa(
+  mapa: Pick<DOMRect, "top" | "bottom" | "right">,
+  lista: Pick<DOMRect, "left">,
+  altoPantalla: number,
+): boolean {
+  const medio = altoPantalla / 2;
+  const alCentro = mapa.top < medio && mapa.bottom > medio;
+  // Un píxel de margen: el desplazamiento puede quedar en una fracción.
+  const entero = mapa.top > -1 && mapa.bottom < altoPantalla + 1;
+  return mapa.right > lista.left && (alCentro || entero);
+}
+
 /** La primera fila que se ve; `null` si la persona no había bajado. */
 export function anclaDeLista(
   filas: Iterable<{ id: string; top: number; bottom: number }>,
