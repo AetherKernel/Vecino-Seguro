@@ -9,7 +9,7 @@ export function PropuestaDeDistrito({
   onElegirOtro,
 }: {
   distrito: string;
-  /** «puede fallar por unos 3 km», si la ubicación es imprecisa. */
+  /** «puede fallar por unos 3 km», si la ubicación es imprecisa. Va dentro de la frase: no pide otro renglón. */
   margen: string | null;
   onConfirmar: () => void;
   onElegirOtro: () => void;
@@ -19,11 +19,15 @@ export function PropuestaDeDistrito({
       <div>
         <h3 className="text-base font-semibold text-texto">¿Vives en {distrito}?</h3>
         <p className="mt-0.5 text-base leading-relaxed text-suave">
-          Lo proponemos por tu ubicación de ahora, y puedes estar de paso. Se guarda solo en tu teléfono.
+          {margen ? (
+            <>
+              Lo proponemos por tu ubicación, que <span className="text-ambar">{margen}</span>.
+            </>
+          ) : (
+            "Lo proponemos por tu ubicación de ahora, y puedes estar de paso."
+          )}{" "}
+          Se guarda solo en tu teléfono.
         </p>
-        {margen ? (
-          <p className="mt-1 text-base leading-relaxed text-ambar">Tu ubicación es aproximada: {margen}.</p>
-        ) : null}
       </div>
       <Boton variante="secundario" className="w-full" onClick={onConfirmar}>
         Sí, vivo ahí

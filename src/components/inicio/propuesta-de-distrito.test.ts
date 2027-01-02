@@ -25,8 +25,19 @@ describe("el distrito se propone, no se impone (ADR-169)", () => {
       );
     expect(pinta(null)).toContain("¿Vives en Miraflores?");
     expect(pinta(null)).toContain("Elegir otro distrito");
-    expect(pinta(null)).not.toContain("aproximada");
+    expect(pinta(null)).not.toContain("fallar");
     expect(pinta("puede fallar por unos 3 km")).toContain("puede fallar por unos 3 km");
+  });
+
+  it("el margen va dentro de la frase y no la alarga: la pregunta mide lo mismo con ubicación aproximada (VS-103)", () => {
+    const parrafo = (margen: string | null) => {
+      const html = renderToStaticMarkup(
+        createElement(PropuestaDeDistrito, { distrito: "Comas", margen, onConfirmar: () => {}, onElegirOtro: () => {} }),
+      );
+      expect(html.match(/<p /g)).toHaveLength(1);
+      return /<p [^>]*>(.*?)<\/p>/.exec(html)![1]!.replace(/<[^>]+>/g, "");
+    };
+    expect(parrafo("puede fallar por unos 4,9 km").length).toBeLessThanOrEqual(parrafo(null).length + 2);
   });
 
   it("la tarjeta no pide el permiso por su cuenta", () => {
@@ -41,14 +52,14 @@ describe("al cambiar la tarjeta el foco no se pierde (V2-164)", () => {
   it("confirmar, pedir otro distrito, «Cambiar zona» y elegir de la lista lo llevan al título", () => {
     expect(zona).toMatch(/onConfirmar=\{\(\) => \{\s*focoPendiente\.current = "titulo";/);
     expect(zona).toMatch(/onElegirOtro=\{\(\) => \{\s*focoPendiente\.current = "titulo";\s*setCambiando\(true\);/);
-    expect(zona).toMatch(/focoPendiente\.current = "titulo";\s*setGuardadoConTeclado\(false\);\s*setPidio\(false\);\s*setCambiando\(true\);\s*\}\}\s*className="toque shrink-0/);
+    expect(zona).toMatch(/focoPendiente\.current = "titulo";\s*setGuardadoConTeclado\(false\);\s*setAnterior\([^)]*\);\s*setCambiando\(true\);\s*\}\}\s*className="toque shrink-0/);
     expect(zona).toContain('if (!conTeclado.current) focoPendiente.current = "titulo";');
     expect(zona).toMatch(/<h3 ref=\{titulo\} tabIndex=\{-1\}[^>]*>\s*¿En qué distrito vives\?/);
     expect(zona).toMatch(/<h3 ref=\{titulo\} tabIndex=\{-1\}[^>]*>\s*Tu zona:/);
   });
 
-  it("«Cancelar» lo devuelve a «Cambiar zona»", () => {
-    expect(zona).toMatch(/focoPendiente\.current = guardadoConTeclado \? "titulo" : "cambiar";\s*dejarElGps\(\);\s*setCambiando\(false\);/);
+  it("«Volver a…» lo devuelve a «Cambiar zona»", () => {
+    expect(zona).toMatch(/focoPendiente\.current = guardadoConTeclado \? "titulo" : "cambiar";\s*dejarElGps\(\);[\s\S]{0,400}?setCambiando\(false\);/);
     expect(zona).toContain("ref={botonCambiar}");
   });
 
@@ -74,8 +85,8 @@ describe("la lista de distritos se puede recorrer con el teclado (VS-70)", () =>
     expect(zona).toContain('if (!conTeclado.current) focoPendiente.current = "titulo";');
   });
 
-  it("tras guardar con teclado, «Cancelar» pasa a «Listo»", () => {
-    expect(zona).toContain('{guardadoConTeclado || porVer ? "Listo" : "Cancelar"}');
-    expect(zona).toMatch(/setGuardadoConTeclado\(false\);\s*setPidio\(false\);\s*setCambiando\(true\);/);
+  it("tras guardar con teclado, «Volver a…» pasa a «Listo»", () => {
+    expect(zona).toContain('{guardadoConTeclado || anterior === null ? "Listo" : `Volver a ${anterior.distrito}`}');
+    expect(zona).toMatch(/setGuardadoConTeclado\(false\);\s*setAnterior\([^)]*\);\s*setCambiando\(true\);/);
   });
 });
