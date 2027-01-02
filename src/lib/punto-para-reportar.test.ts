@@ -283,7 +283,7 @@ describe("las pantallas no usan un punto viejo sin decirlo", () => {
 
   it("mientras llega el punto, «Publicar aviso» no dice nada más largo que él con letra grande (V2-214)", () => {
     expect(flujo).toContain('const UBICANDO = "Ubicándote…";');
-    expect(flujo).toMatch(/\? "Afinando el punto…"\s*: buscando\s*\? UBICANDO\s*: "Falta la ubicación"/);
+    expect(flujo).toMatch(/className="invisible">\s*Publicar aviso\s*<\/span>\s*<span>\{esperaPunto \? "Afinando el punto…" : buscando \? UBICANDO : "Falta la ubicación"\}/);
   });
 
   it("con un punto en pantalla siempre se ve su margen, también mientras busca otro (V2-073)", () => {
@@ -307,7 +307,11 @@ describe("las pantallas no usan un punto viejo sin decirlo", () => {
       "const listoParaEnviar = coordenada !== null && !reintentando && !esperaPunto;",
     );
     // Sin punto, con el último punto y con un margen grande.
-    expect(flujo.match(/onClick=\{reintentarGps\}|^\s+reintentarGps\(\);/gm)).toHaveLength(3);
+    expect(flujo.match(/onClick=\{reintentarGps\}/g)).toHaveLength(3);
+    // Los tres botones se van mientras busca: el foco se queda en el paso (VS-101).
+    expect(flujo).toMatch(/const reintentarGps = [^\n]*\{\s*\/\/[^\n]*\s*document\.getElementById\("paso-reporte"\)\?\.focus\(\{ preventScroll: true \}\);/);
+    // Sin ningún punto, la falla también se anuncia.
+    expect(flujo).toMatch(/<p role=\{estadoGps === "error" \? "alert" : undefined\}[^>]*>\s*\{estadoGps === "error"\s*\? "No pudimos saber dónde estás/);
     expect(flujo).toMatch(/\) : precisionPobre \? \([\s\S]{0,600}puede fallar por unos[\s\S]{0,300}\{alDia \? \(\s*<Boton onClick=\{reintentarGps\}/);
     expect(flujo.match(/setReintentando\(true\)/g)).toHaveLength(1);
   });

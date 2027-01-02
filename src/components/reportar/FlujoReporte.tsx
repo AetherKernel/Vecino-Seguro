@@ -333,6 +333,8 @@ export function FlujoReporte() {
 
   /** Lo pidió la persona porque el punto en pantalla no le sirve: «Publicar» espera la respuesta. */
   const reintentarGps = () => {
+    // El botón que se tocó se va mientras busca: el foco se queda en el paso y no se pierde.
+    document.getElementById("paso-reporte")?.focus({ preventScroll: true });
     setReintentando(true);
     void pedirUbicacion();
   };
@@ -863,14 +865,7 @@ export function FlujoReporte() {
                         </span>
                         {/* Su sitio queda guardado: si el GPS falla, aparece sin mover nada. */}
                         <span className={alDia ? "invisible" : undefined}>
-                          <Boton
-                            onClick={() => {
-                              // Este botón se va mientras busca: el foco se queda en el paso.
-                              document.getElementById("paso-reporte")?.focus({ preventScroll: true });
-                              reintentarGps();
-                            }}
-                            variante="texto"
-                          >
+                          <Boton onClick={reintentarGps} variante="texto">
                             Reintentar GPS
                           </Boton>
                         </span>
@@ -966,7 +961,7 @@ export function FlujoReporte() {
             ) : (
               // El margen evita que un botón, al recibir el foco, quede debajo de «Publicar».
               <div className="space-y-2.5 [&_button]:scroll-mb-48">
-                <p className="text-base leading-relaxed text-suave">
+                <p role={estadoGps === "error" ? "alert" : undefined} className="text-base leading-relaxed text-suave">
                   {estadoGps === "error"
                     ? "No pudimos saber dónde estás: la ubicación está apagada, sin permiso o sin señal."
                     : "Hace falta la ubicación para publicar el aviso."}
@@ -1057,11 +1052,15 @@ export function FlujoReporte() {
                     : enDuda && !esElQueMande
                       ? "Publicar como otro"
                       : "Publicar aviso"
-                  : esperaPunto
-                    ? "Afinando el punto…"
-                    : buscando
-                      ? UBICANDO
-                      : "Falta la ubicación"}
+                  : (
+                      // Guarda el sitio de «Publicar aviso», que con letra al 200 % ocupa dos renglones (V2-214).
+                      <span className="grid items-center *:col-start-1 *:row-start-1">
+                        <span aria-hidden="true" className="invisible">
+                          Publicar aviso
+                        </span>
+                        <span>{esperaPunto ? "Afinando el punto…" : buscando ? UBICANDO : "Falta la ubicación"}</span>
+                      </span>
+                    )}
           </Boton>
         </div>
       </div>
