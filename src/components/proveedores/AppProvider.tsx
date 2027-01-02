@@ -12,7 +12,7 @@ import {
 } from "react";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { olvidarBorrador, olvidarSiSeBorro } from "@/lib/borrador-reporte";
+import { anotarSiSalio, olvidarBorrador, olvidarSiSeBorro } from "@/lib/borrador-reporte";
 import { debeCrearIdentidad } from "@/lib/datos-locales";
 import { useEstilo } from "@/components/proveedores/EstiloProvider";
 import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
@@ -32,7 +32,7 @@ import {
   crearReporte,
   type EtapaFlujo,
   type ResultadoFlujo,
-  type SolicitudReporte,
+  type AvisoAEnviar,
 } from "@/lib/flujo-reporte";
 import {
   cargarIdentidadExistente,
@@ -67,8 +67,6 @@ import type { Identidad, Reporte } from "@/lib/tipos";
  * funciones puras de src/lib y al adaptador de registro (ADR-105). Sea que los reportes
  * vengan del servidor o del dispositivo, aqui llegan con la misma forma.
  */
-
-type SolicitudUI = Omit<SolicitudReporte, "identidad" | "reportesPrevios">;
 
 /** Con un servidor de por medio, la red de otros vecinos cambia sola: se refresca cada tanto. */
 const INTERVALO_REFRESCO_MS = 60_000;
@@ -136,7 +134,7 @@ interface EstadoApp {
     detalle: string,
   ) => Promise<ResultadoAccion>;
   enviarReporte: (
-    solicitud: SolicitudUI,
+    solicitud: AvisoAEnviar,
     onEtapa?: (etapa: EtapaFlujo) => void,
   ) => Promise<ResultadoFlujo>;
   /** Devuelve el veredicto: si no se permitio, dice por que (ADR-041). */
@@ -338,6 +336,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }),
     [base, deOtraCuenta, escalamientos],
   );
+
+  // Un envío que quedó sin respuesta: si su aviso ya está en la lista, sí salió.
+  useEffect(() => anotarSiSalio(reportes), [reportes]);
 
   const enviarReporte = useCallback<EstadoApp["enviarReporte"]>(
     async (solicitud, onEtapa) => {

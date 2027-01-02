@@ -1,4 +1,5 @@
 import { evaluarReporte, LIMITES_ANTISYBIL, type ReporteEvaluable } from "./antisybil";
+import type { EnvioHecho } from "./envio";
 import { truncarCoordenada, zonaIdDe } from "./geo";
 import type { Lado } from "./pestanas";
 import type { AdaptadorRegistro, CodigoFalloRegistro } from "./registro";
@@ -39,17 +40,28 @@ export interface SolicitudReporte {
    * coordenada: si fuera editable, seria un modo trivial de saltarse el limite por zona.
    */
   zonaNombreManual?: string | null;
+  /** `clave` de un envío que quedó sin respuesta: lo demás va tal cual salió esa vez (ADR-157). */
+  envio?: string;
 }
 
+/** Lo que manda la pantalla: quién es y qué avisos conoce los pone la app. */
+export type AvisoAEnviar = Omit<SolicitudReporte, "identidad" | "reportesPrevios">;
+
 export type ResultadoFlujo =
-  | { ok: true; reporte: Reporte; corroboro: string[] }
+  | {
+      ok: true;
+      reporte: Reporte;
+      corroboro: string[];
+      /** No es la respuesta de un envío: se reconoció en la lista el aviso que estaba en duda. */
+      yaHabiaSalido?: true;
+    }
   | {
       ok: false;
       codigo: CodigoFalloRegistro | "error";
       mensaje: string;
       proximoPermitidoEn: number | null;
       /** Se envió y no llegó respuesta: pudo publicarse. */
-      sinRespuesta?: true;
+      envio?: EnvioHecho;
     };
 
 /**
@@ -91,7 +103,7 @@ export async function crearReporte(
   });
 
   // Un envio que quedo sin respuesta pudo publicarse y estar ya en esa lista: lo decide el servidor (ADR-157).
-  if (!evaluacion.permitido && !deps.registro.esReintento?.(aviso, solicitud.identidad)) {
+  if (!evaluacion.permitido && solicitud.envio === undefined) {
     return {
       ok: false,
       codigo: evaluacion.codigo === "ok" ? "error" : evaluacion.codigo,
@@ -115,6 +127,7 @@ export async function crearReporte(
         ...aviso,
         evidencia: evidencia ? { cid: evidencia.cid, bytes: evidencia.bytes } : null,
         miniatura: evidencia?.miniatura ?? null,
+        ...(solicitud.envio === undefined ? {} : { envio: solicitud.envio }),
       },
       solicitud.identidad,
     );
@@ -125,7 +138,7 @@ export async function crearReporte(
         codigo: resultado.codigo,
         mensaje: resultado.mensaje,
         proximoPermitidoEn: resultado.proximoPermitidoEn,
-        ...(resultado.sinRespuesta ? { sinRespuesta: true } : {}),
+        ...(resultado.envio ? { envio: resultado.envio } : {}),
       };
     }
 
@@ -151,29 +164,71 @@ export async function crearReporte(
   }
 }
 
-/**
- * Hasta cuándo volver a mandarlo cuenta como el mismo envío (`pendienteDe`, en `registro/api.ts`), o null si no hay
- * ninguno en duda. Un fallo que no aclara nada, como la sesión vencida, deja la duda anterior.
- */
-export function dudaTrasEnviar(previa: number | null, res: ResultadoFlujo, enviadoEn: number): number | null {
-  if (res.ok || res.codigo === "limite_horario" || res.codigo === "zona_en_espera") return null;
-  return res.sinRespuesta ? enviadoEn + LIMITES_ANTISYBIL.esperaMismaZonaMs : previa;
+/** Un envío que quedó sin respuesta: pudo publicarse. Solo en memoria. */
+export interface EnvioEnDuda extends EnvioHecho {
+  /** Hasta esta hora se puede repetir tal cual. Después, el aviso ya no cuenta lo que pasa ahora. */
+  hasta: number;
+  /** Lo que decía, para saber si lo que hay en pantalla sigue siendo ese mismo. */
+  aviso: Pick<AvisoAEnviar, "categoria" | "descripcion" | "archivo">;
+  /** Dónde se mandó, ya redondeado. Se olvida al llegar `hasta`. */
+  lugar: { coordenada: Coordenada; zonaNombreManual: string | null } | null;
+  /** Su aviso ya apareció en la lista: sí salió. */
+  salio: Reporte | null;
 }
 
 /**
- * Qué hacer con un aviso que quizá salió. Solo promete lo que se cumple: a tiempo, igual y cerca. Pasada la hora,
- * mandarlo otra vez publica otro, así que pide mirar antes (V2-142).
+ * Qué queda en duda tras un envío. Solo la aclara la respuesta de que se publicó: un fallo, aunque sea un límite, no
+ * demuestra que el envío anterior no salió; «Ya reportaste en esta zona» puede venir justo de ese aviso.
  */
-export function textoEnvioEnDuda(hasta: number, boton: "Reintentar" | "Publicar aviso", ahora: number): string {
+export function dudaTrasEnviar(
+  previa: EnvioEnDuda | null,
+  res: ResultadoFlujo,
+  enviado: AvisoAEnviar,
+  enviadoEn: number,
+): EnvioEnDuda | null {
+  if (res.ok) return null;
+  if (!res.envio) return previa;
+  const { categoria, descripcion, archivo, coordenada, zonaNombreManual } = enviado;
+  return {
+    ...res.envio,
+    hasta: enviadoEn + LIMITES_ANTISYBIL.esperaMismaZonaMs,
+    aviso: { categoria, descripcion, archivo },
+    lugar: { coordenada: truncarCoordenada(coordenada), zonaNombreManual: zonaNombreManual ?? null },
+    salio: null,
+  };
+}
+
+/** ¿Lo que hay en pantalla dice lo mismo que se mandó? */
+export const diceLoMismo = (
+  { aviso }: EnvioEnDuda,
+  pantalla: { categoria: IdCategoria | null; descripcion: string; archivo: File | null },
+): boolean =>
+  aviso.categoria === pantalla.categoria &&
+  aviso.descripcion.trim() === pantalla.descripcion.trim() &&
+  aviso.archivo === pantalla.archivo;
+
+/** El mismo envío, tal cual salió, esté donde esté la persona; null si ya pasó su hora. */
+export const envioParaRepetir = (duda: EnvioEnDuda | null, ahora: number): AvisoAEnviar | null =>
+  duda?.lugar && ahora < duda.hasta ? { ...duda.aviso, ...duda.lugar, envio: duda.clave } : null;
+
+/**
+ * Qué hacer con un aviso que quizá salió. A tiempo, comprobarlo no publica otro. Pasada la hora, mandarlo otra vez
+ * publica otro, así que pide mirar antes (V2-142).
+ */
+export function textoEnvioEnDuda(hasta: number, boton: string, ahora: number): string {
   if (ahora >= hasta)
     return `Puede que tu aviso ya haya salido. Antes de tocar «${boton}», búscalo en el Mapa: si lo mandas otra vez, puede salir dos veces.`;
   const hora = new Intl.DateTimeFormat("es-PE", { hour: "2-digit", minute: "2-digit", hour12: false }).format(hasta);
-  const paso =
-    boton === "Reintentar"
-      ? "Toca «Reintentar» para comprobarlo"
-      : "Con la ubicación nueva, toca «Publicar aviso» sin cambiar nada";
-  return `Puede que tu aviso ya haya salido. ${paso}: hasta las ${hora}, y sin alejarte, no se publica dos veces.`;
+  return `Puede que tu aviso ya haya salido. Toca «${boton}» antes de las ${hora} para saberlo: no sale dos veces, aunque ya no estés ahí.`;
 }
+
+/** Con un envío en duda y otra cosa en pantalla: eso sería otro aviso, y no se promete nada del primero. */
+export const TEXTO_ES_OTRO_AVISO =
+  "Cambiaste el aviso: si lo publicas, sale como otro. El que mandaste antes puede haber salido ya.";
+
+export const TEXTO_SI_SALIO = "Tu aviso sí salió. No hace falta mandarlo otra vez.";
+
+export const TEXTO_SALIO_EL_ANTERIOR = "El aviso que mandaste antes sí salió. Este sería otro.";
 
 /** Los pasos de la pantalla, en orden: de él sale por qué lado entra cada uno. */
 const PASOS = ["categoria", "detalle", "enviando", "resultado"] as const;

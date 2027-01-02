@@ -300,7 +300,7 @@ describe("cerrar sesión sin red", () => {
 describe("el aviso a medio llenar", () => {
   beforeEach(abrirConSesion);
   const foto = new File(["x"], "foto.jpg");
-  const VACIO = { categoria: null, descripcion: "", archivo: null, enDudaHasta: null, envio: null, retomado: false };
+  const VACIO = { categoria: null, descripcion: "", archivo: null, enDuda: null, envio: null, retomado: false };
 
   it("sigue ahí cuando la sesión vuelve tras un corte, y solo para esa cuenta", async () => {
     escribirBorrador("u-1", { categoria: "infraestructura", descripcion: "Poste caído" });
@@ -348,12 +348,14 @@ describe("el aviso a medio llenar", () => {
     const leer = (archivo: string) => readFileSync(new URL(archivo, import.meta.url), "utf8");
     expect(leer("../../lib/borrador-reporte.ts")).not.toMatch(/localStorage|sessionStorage|indexedDB/);
     const flujo = leer("../reportar/FlujoReporte.tsx");
-    expect(flujo).toMatch(/const envio = enviarReporte\([\s\S]{0,400}anotarEnvio\(cuenta, envio, Date\.now\(\)\);/);
+    expect(flujo).toMatch(/const envio = enviarReporte\(aviso, setEtapa\);[\s\S]{0,200}anotarEnvio\(cuenta, envio, aviso, Date\.now\(\)\);/);
     expect(flujo).toMatch(/const reiniciar = \(\) => \{\s*olvidarBorrador\(\);/);
     // Borrar la cuenta, o el aviso que quedó a medio enviar, también se lleva lo escrito.
     const app = leer("./AppProvider.tsx");
     expect(app).toMatch(/registro\.borrarMisDatos\(identidad\);[\s\S]{0,250}olvidarBorrador\(\);/);
     expect(app).toContain("if (borrado) olvidarSiSeBorro(borrado);");
+    // Cada lista que llega puede traer el aviso que quedó en duda (ADR-157).
+    expect(app).toContain("useEffect(() => anotarSiSalio(reportes), [reportes]);");
   });
 
   it("al salir de Reportar sigue ahí un rato, y al volver deja de contar el tiempo (ADR-178)", async () => {

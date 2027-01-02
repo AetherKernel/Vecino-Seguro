@@ -87,7 +87,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | ADR-176 | Lo que cruza la entrada con Google se guarda en localStorage, por minutos | Confirmar que un nombre, un teléfono o un enlace de invitación puedan quedar hasta 10 minutos en el teléfono aunque se cierre la pestaña, y que quien cancela en Google conserve la invitación para volver a intentarlo. Confirmar también la marca de hasta una hora de que una invitación venció. |
 | ADR-177 | Por qué sismos ya vibró el teléfono se recuerda en localStorage, por una hora | Confirmar que el id de un sismo pueda quedar en el teléfono aunque se cierre la pestaña. Vale una hora. |
 | ADR-179 | «Hospitales cerca» va debajo de los tres números de Inicio, y la advertencia y las fuentes acompañan a la lista | Confirmar que basta con mostrar las fuentes y licencias junto a la lista de hospitales: es una lectura del texto de las licencias, no una opinión legal. |
-| ADR-178 | El aviso a medio llenar sigue en memoria hasta 30 minutos fuera de Reportar | Confirmar los 30 minutos: es el tiempo en que alguien con el teléfono desbloqueado y la app abierta podría ver el texto y la foto de un aviso sin publicar. |
+| ADR-178 | El aviso a medio llenar sigue en memoria hasta 30 minutos fuera de Reportar | Confirmar los 30 minutos: es el tiempo en que alguien con el teléfono desbloqueado y la app abierta podría ver el texto y la foto de un aviso sin publicar. Confirmar también que el punto redondeado de un envío sin respuesta siga en memoria hasta 15 minutos después del último intento. |
 
 ## Indice
 
@@ -3861,17 +3861,17 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Cambiar solo el mensaje por «puede que tu aviso ya se haya publicado»* — Deja a la persona con la duda y la obliga a buscar su aviso en el Mapa.
 - *Mandar el identificador en el cuerpo del aviso* — El servidor rechaza los campos que no conoce: una app nueva con un servidor anterior no podría publicar. Una cabecera desconocida se ignora.
 
-**Decision.** La app acompaña cada aviso con un identificador al azar en la cabecera `idempotency-key` y lo repite si reintenta. El servidor calcula el id del aviso con la persona de la sesión, ese identificador y lo que dice el aviso (categoría, texto, zona elegida a mano y foto). Si ese aviso ya existe, responde 200 con él, antes de revisar la espera de 15 minutos. Si dos envíos iguales llegan a la vez, se guarda uno y el otro recibe el mismo aviso. La app considera que es el mismo envío si es la misma cuenta, el aviso dice lo mismo, sale a 300 m o menos del anterior y no pasaron 15 minutos desde el último intento. El punto no entra en el id porque el GPS se mueve entre un intento y otro. En ese caso no aplica su propia revisión de los límites, porque su lista puede traer ya el aviso: decide el servidor. El identificador es opcional: sin él todo funciona como antes. No hace falta migración.
+**Decision.** La app acompaña cada aviso con un identificador al azar en la cabecera `idempotency-key` y lo repite si reintenta. El servidor calcula el id del aviso con la persona de la sesión, ese identificador y lo que dice el aviso (categoría, texto, zona elegida a mano y foto). Si ese aviso ya existe, responde 200 con él, antes de revisar la espera de 15 minutos. Si dos envíos iguales llegan a la vez, se guarda uno y el otro recibe el mismo aviso. El punto no entra en el id. Mientras no pasen 15 minutos del último intento sin respuesta, lo que la app ofrece primero es «Comprobar mi aviso»: repite ese envío tal cual salió (categoría, texto, foto, distrito, punto e identificador), esté donde esté la persona. Ahí no aplica su propia revisión de los límites, porque su lista puede traer ya el aviso: decide el servidor. La regla del id está en `src/lib/envio.ts` y la usan los dos lados: si un aviso con ese id aparece en la lista, la app dice «Tu aviso sí salió» y olvida lo escrito. Con otro texto, categoría, foto o lugar es otro aviso, y la pantalla lo dice antes de publicar. El identificador es opcional: sin él todo funciona como antes. No hace falta migración.
 
 **Consecuencias.**
 
 - El reintento gasta el cupo por minuto como cualquier envío, y un aviso distinto sigue esperando sus 15 minutos.
 - Con el identificador de otra persona sale otro id, así que no se puede saber si ese envío existe.
-- La app guarda el identificador solo en memoria: si se cierra o se recarga antes de reintentar, vuelve a salir el mensaje de los 15 minutos.
-- Si la persona cambia la categoría, el texto o la foto antes de reintentar, o se aleja más de 300 m, es un aviso distinto y se le aplican los límites.
-- Si el primer intento sí se guardó, el aviso queda con el punto de ese intento; si nunca llegó, se publica con el punto del reintento.
+- La app guarda el envío solo en memoria: si se cierra o se recarga antes de reintentar, vuelve a salir el mensaje de los 15 minutos.
+- Alejarse no cambia el envío. Si la persona cambia la categoría, el texto o la foto, o pide usar su ubicación de ahora, es un aviso distinto: se le aplican los límites y nada se promete sobre el primero.
+- Se haya guardado o no el primer intento, el aviso queda con el punto donde se mandó. Si no se había guardado, sale con la hora en que se comprueba, hasta 15 minutos después del último intento.
 - Si la persona borra el aviso desde otra pestaña u otro teléfono y luego toca «Reintentar», se publica de nuevo: evitarlo exige guardar rastro de lo borrado, y se prefirió que borrar no deje ninguno. En la misma pestaña no pasa, porque al borrar ese aviso se olvida también lo que quedó a medio enviar.
-- Si un envío queda sin respuesta, Reportar dice que quizá salió y hasta qué hora repetirlo no publica otro; los límites y los fallos con respuesta del servidor no lo dicen.
+- La duda se aclara solo si el envío se publica o si su aviso aparece en la lista. Ningún fallo la borra, tampoco «Ya reportaste en esta zona», que puede venir de ese mismo aviso. Pasados los 15 minutos la app pide buscarlo en el Mapa antes de publicar, porque entonces sí saldría otro.
 - La foto se limpia y se reduce una sola vez, al elegirla, y su identificador sale de sus bytes: el reintento manda el mismo. Volver a elegirla puede dar otro.
 - La respuesta del reintento no dice a qué otros avisos confirmó; la app lo ve al volver a leer la lista.
 
@@ -3879,7 +3879,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Sirve a.** Implementacion tecnica, Problema e impacto
 
-**Evidencia en el codigo.** `backend/src/reintento.test.ts`, `backend/src/db/postgres.test.ts`, `backend/src/http/envio.ts`, `backend/src/app.ts`, `src/lib/registro/api.ts`, `src/lib/registro/api.test.ts`, `src/lib/flujo-reporte.ts`
+**Evidencia en el codigo.** `backend/src/reintento.test.ts`, `backend/src/db/postgres.test.ts`, `backend/src/http/envio.ts`, `backend/src/app.ts`, `src/lib/registro/api.ts`, `src/lib/registro/api.test.ts`, `src/lib/envio.ts`, `src/lib/flujo-reporte.ts`
 
 ---
 
@@ -4566,15 +4566,15 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 - *Un límite de 15 minutos o de varias horas* — Con 15 no alcanza para llegar a un lugar con señal. Con horas, el aviso ya no cuenta lo que pasa ahora.
 - *La pregunta del navegador al recargar o cerrar con algo escrito* — En Chrome sale también al tocar el 105, el 116 o el 106, y detiene la llamada hasta contestarla.
 
-**Decision.** Lo escrito, la foto y la categoría siguen en memoria, por cuenta, hasta 30 minutos después de salir de Reportar; dentro de Reportar no vencen. Al volver, el aviso abre en el paso 2, dice «Dejaste este aviso sin publicar» y ofrece «Empezar de nuevo», que pregunta antes de borrar. Se olvida al publicar, al empezar de nuevo, al cambiar de cuenta, al cerrar sesión, al borrar la cuenta y al recargar o cerrar la app. Nunca se escribe en el teléfono. La ubicación no se conserva: se lee la de ese momento y su nombre sale encima de «Publicar aviso». Si se sale con el envío en camino, al volver se ve cómo terminó. De ADR-160 sigue vigente cómo funciona «Atrás»; cambia solo que salir de Reportar ya no borra lo escrito.
+**Decision.** Lo escrito, la foto y la categoría siguen en memoria, por cuenta, hasta 30 minutos después de salir de Reportar; dentro de Reportar no vencen. Al volver, el aviso abre en el paso 2, dice «Dejaste este aviso sin publicar» y ofrece «Empezar de nuevo», que pregunta antes de borrar. Se olvida al publicar, al empezar de nuevo, al cambiar de cuenta, al cerrar sesión, al borrar la cuenta y al recargar o cerrar la app. Nunca se escribe en el teléfono. La ubicación no se conserva: se lee la de ese momento y su nombre sale encima de «Publicar aviso». La excepción es un envío sin respuesta (ADR-157): el punto donde se mandó, redondeado a unos 100 m, y su distrito siguen en memoria mientras se puede comprobar, 15 minutos desde el último intento, y luego se olvidan. Si se sale con el envío en camino, al volver se ve cómo terminó. De ADR-160 sigue vigente cómo funciona «Atrás»; cambia solo que salir de Reportar ya no borra lo escrito.
 
 **Consecuencias.**
 
 - Durante 30 minutos, quien tenga el teléfono desbloqueado con la app abierta puede ver ese texto y esa foto.
 - Un aviso escrito en un sitio y publicado en otro sale con el lugar donde se publica: la app lo dice, no lo impide. Si el punto en pantalla venció y la persona se alejó más de 300 m, tampoco se cambia en silencio: lo muestra y pide tocar «Publicar aviso» otra vez.
-- El distrito corregido a mano se pierde al salir, porque es parte del lugar.
+- El distrito corregido a mano se pierde al salir, porque es parte del lugar; el de un envío sin respuesta se conserva con él.
 - Recargar la app borra el aviso sin preguntar; la pantalla del fallo lo advierte.
-- Un envío que quedó sin respuesta sigue diciendo, al volver, hasta qué hora repetirlo no publica otro (ADR-157).
+- Con un envío sin respuesta, al volver dice «Este es el aviso que dejaste», ofrece comprobarlo y hasta qué hora hacerlo no publica otro. Si la lista ya lo trae, dice «Tu aviso sí salió» (ADR-157).
 
 **Costo de revertir.** Bajo: olvidar lo escrito al salir de Reportar, como antes.
 
@@ -4582,4 +4582,4 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 
 **Evidencia en el codigo.** `src/lib/borrador-reporte.ts`, `src/lib/borrador-reporte.test.ts`, `src/components/proveedores/useEstadoDeSesion.ts`, `src/components/reportar/FlujoReporte.tsx`, `src/lib/punto-para-reportar.ts`
 
-> **Necesita decision humana:** Confirmar los 30 minutos: es el tiempo en que alguien con el teléfono desbloqueado y la app abierta podría ver el texto y la foto de un aviso sin publicar.
+> **Necesita decision humana:** Confirmar los 30 minutos: es el tiempo en que alguien con el teléfono desbloqueado y la app abierta podría ver el texto y la foto de un aviso sin publicar. Confirmar también que el punto redondeado de un envío sin respuesta siga en memoria hasta 15 minutos después del último intento.

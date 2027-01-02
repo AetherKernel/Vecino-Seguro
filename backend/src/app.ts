@@ -36,11 +36,11 @@ import { nombreDeZona } from "../../src/lib/zonas";
 import { LIMITES_TASA, MAX_EN_CURSO, MEMORIA_AVISOS_MS, TOPES_CUERPO, type Config } from "./config";
 import { leerJson, leerTexto } from "./http/cuerpo";
 import { crearCuposEnMemoria } from "./http/cupos";
-import { idDeEnvio } from "./http/envio";
 import { AVISO_A_AUTORIDAD_ACTIVO, escalar, validarEscalamiento } from "./http/escalamiento";
 import { ErrorHttp, esBaseSaturada } from "./http/errores";
 import { errorDeBuzon } from "./http/circulo";
 import { crearMemoriaCorta } from "./http/memoria-corta";
+import { idDeEnvio } from "./http/envio";
 import { aReportePublico, recortarLista } from "./http/publico";
 import { crearComprobadorDeProxy, ipValida } from "./http/proxy";
 import { leerSesion, type Sesion } from "./http/sesion";
@@ -398,7 +398,7 @@ export function crearApp(deps: DependenciasApp): Hono<{ Variables: Variables }> 
 
     const solicitud = validarSolicitudPublicar(await leerJson(c, TOPES_CUERPO.json));
     const envio = validarEnvio(c.req.header(CABECERA_ENVIO));
-    const id = envio === null ? crypto.randomUUID() : idDeEnvio(sesion.direccion, envio, solicitud);
+    const id = envio === null ? crypto.randomUUID() : await idDeEnvio(sesion.direccion, envio, solicitud);
 
     // El servidor fija todo lo que el cliente podria falsear.
     const t = ahora();

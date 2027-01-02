@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   anotarEnvio,
   anotarFoto,
+  anotarSiSalio,
   dejarBorrador,
   DURA_FUERA_MS,
   escribirBorrador,
@@ -14,7 +15,8 @@ import {
   suscribirBorrador,
 } from "./borrador-reporte";
 import { LIMITES_ANTISYBIL } from "./antisybil";
-import type { ResultadoFlujo } from "./flujo-reporte";
+import { envioParaRepetir, type ResultadoFlujo } from "./flujo-reporte";
+import type { Reporte } from "./tipos";
 
 const CUENTA = "u-1";
 const TEXTO = { categoria: "infraestructura", descripcion: "Poste caído" } as const;
@@ -24,14 +26,16 @@ const SIN_RESPUESTA: ResultadoFlujo = {
   codigo: "sin_conexion",
   mensaje: "",
   proximoPermitidoEn: null,
-  sinRespuesta: true,
+  envio: { clave: "clave-1", idAviso: "aviso-1" },
 };
 const foto = new File(["x"], "foto.jpg");
+const ENVIADO = { ...TEXTO, archivo: null, coordenada: { lat: -12.12191, lng: -77.02972 }, zonaNombreManual: "Surquillo" };
+const EL_MIO = { ...TEXTO, id: "aviso-1", zonaNombre: "Surquillo" } as unknown as Reporte;
 /** Un envío que contesta cuando se le pide. */
 const enviar = () => {
   let contestar: (r: ResultadoFlujo) => void = () => undefined;
   const envio = new Promise<ResultadoFlujo>((listo) => (contestar = listo));
-  anotarEnvio(CUENTA, envio, Date.now());
+  anotarEnvio(CUENTA, envio, ENVIADO, Date.now());
   return { envio, contestar: async (r: ResultadoFlujo) => (contestar(r), void (await envio)) };
 };
 
@@ -130,8 +134,24 @@ describe("un envío cuya respuesta llega con la pantalla cerrada", () => {
     expect(leerBorrador(CUENTA)).toMatchObject({
       ...TEXTO,
       envio: null,
-      enDudaHasta: enviadoEn + LIMITES_ANTISYBIL.esperaMismaZonaMs,
+      enDuda: { clave: "clave-1", idAviso: "aviso-1", hasta: enviadoEn + LIMITES_ANTISYBIL.esperaMismaZonaMs },
     });
+  });
+
+  it("dónde se mandó se guarda redondeado y solo los 15 minutos en que se puede repetir", async () => {
+    escribirBorrador(CUENTA, TEXTO);
+    const { contestar } = enviar();
+    await contestar(SIN_RESPUESTA);
+    dejarBorrador();
+    const duda = () => leerBorrador(CUENTA).enDuda;
+    expect(duda()?.lugar).toEqual({ coordenada: { lat: -12.122, lng: -77.03 }, zonaNombreManual: "Surquillo" });
+    vi.advanceTimersByTime(LIMITES_ANTISYBIL.esperaMismaZonaMs - 1);
+    expect(envioParaRepetir(duda(), Date.now())).toMatchObject({ descripcion: "Poste caído", envio: "clave-1" });
+    vi.advanceTimersByTime(1);
+    expect(JSON.stringify(leerBorrador(CUENTA))).not.toMatch(/12\.12|77\.0/);
+    expect(envioParaRepetir(duda(), Date.now())).toBeNull();
+    // La duda sigue: nadie ha dicho que no salió.
+    expect(duda()?.idAviso).toBe("aviso-1");
   });
 
   it("si mientras tanto se empezó otro aviso, ese no se toca", async () => {
@@ -146,13 +166,61 @@ describe("un envío cuya respuesta llega con la pantalla cerrada", () => {
 
   it("borrar el aviso que quizá salió también olvida lo escrito; borrar otro, no", async () => {
     escribirBorrador(CUENTA, TEXTO);
-    olvidarSiSeBorro(TEXTO);
+    olvidarSiSeBorro(EL_MIO);
     expect(leerBorrador(CUENTA).descripcion).toBe("Poste caído");
     const { contestar } = enviar();
     await contestar(SIN_RESPUESTA);
-    olvidarSiSeBorro({ ...TEXTO, descripcion: "Otro poste" });
+    // Dice lo mismo, pero es uno de ayer.
+    olvidarSiSeBorro({ ...EL_MIO, id: "aviso-0" });
     expect(leerBorrador(CUENTA).descripcion).toBe("Poste caído");
-    olvidarSiSeBorro(TEXTO);
+    olvidarSiSeBorro(EL_MIO);
     expect(leerBorrador(CUENTA).descripcion).toBe("");
+  });
+
+  it("si ya lo había cambiado, borrar el que mandó quita la duda y deja lo escrito", async () => {
+    escribirBorrador(CUENTA, TEXTO);
+    await enviar().contestar(SIN_RESPUESTA);
+    escribirBorrador(CUENTA, { descripcion: "Otro poste" });
+    olvidarSiSeBorro(EL_MIO);
+    expect(leerBorrador(CUENTA)).toMatchObject({ descripcion: "Otro poste", enDuda: null });
+  });
+});
+
+describe("la lista trae el aviso que estaba en duda", () => {
+  beforeEach(async () => {
+    escribirBorrador(CUENTA, { ...TEXTO, archivo: null });
+    await enviar().contestar(SIN_RESPUESTA);
+  });
+
+  it("fuera de Reportar se olvida lo escrito y queda solo la respuesta", async () => {
+    dejarBorrador();
+    anotarSiSalio([{ ...EL_MIO, id: "otro" }]);
+    expect(leerBorrador(CUENTA).descripcion).toBe("Poste caído");
+    anotarSiSalio([EL_MIO]);
+    const { envio, ...resto } = leerBorrador(CUENTA);
+    expect(resto).toEqual({ categoria: null, descripcion: "", archivo: null, enDuda: null, retomado: false });
+    expect(await envio).toEqual({ ok: true, reporte: EL_MIO, corroboro: [], yaHabiaSalido: true });
+  });
+
+  it("con Reportar a la vista no quita nada de la pantalla: lo dice, y lo escrito se olvida al salir", () => {
+    anotarSiSalio([EL_MIO]);
+    expect(leerBorrador(CUENTA)).toMatchObject({ ...TEXTO, envio: null, enDuda: { salio: EL_MIO } });
+    dejarBorrador();
+    expect(leerBorrador(CUENTA)).toMatchObject({ descripcion: "", enDuda: null });
+    expect(leerBorrador(CUENTA).envio).not.toBeNull();
+  });
+
+  it("si la persona ya lo había cambiado, lo suyo es otro aviso y no se borra", () => {
+    escribirBorrador(CUENTA, { descripcion: "Otro poste" });
+    dejarBorrador();
+    anotarSiSalio([EL_MIO]);
+    expect(leerBorrador(CUENTA)).toMatchObject({ descripcion: "Otro poste", enDuda: null, envio: null });
+  });
+
+  it("también lo reconoce pasados los 15 minutos", () => {
+    dejarBorrador();
+    vi.advanceTimersByTime(16 * 60_000);
+    anotarSiSalio([EL_MIO]);
+    expect(leerBorrador(CUENTA)).toMatchObject({ descripcion: "", enDuda: null });
   });
 });

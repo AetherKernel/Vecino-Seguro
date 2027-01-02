@@ -1,5 +1,5 @@
-import { dudaTrasEnviar, type ResultadoFlujo } from "./flujo-reporte";
-import type { IdCategoria } from "./tipos";
+import { diceLoMismo, dudaTrasEnviar, type AvisoAEnviar, type EnvioEnDuda, type ResultadoFlujo } from "./flujo-reporte";
+import type { IdCategoria, Reporte } from "./tipos";
 
 /**
  * El aviso a medio llenar, fuera de la pantalla que lo escribe: al cambiar de pestaña, con «Atrás» o si la sesión
@@ -7,14 +7,15 @@ import type { IdCategoria } from "./tipos";
  *
  * Solo en memoria, nunca en el teléfono: puede llevar una foto y es de una cuenta concreta. Se olvida al publicar,
  * empezar de nuevo, cambiar de cuenta, cerrar sesión, recargar o cerrar la app, y cuando pasa `DURA_FUERA_MS` desde
- * que se salió de Reportar. La ubicación no se guarda aquí: al volver se lee la de ese momento.
+ * que se salió de Reportar. La ubicación no se guarda aquí, salvo la de un envío en duda, redondeada y solo mientras se
+ * puede repetir tal cual (ADR-157): al volver se lee la de ese momento.
  */
 export interface BorradorReporte {
   categoria: IdCategoria | null;
   descripcion: string;
   archivo: File | null;
-  /** Un envío quedó sin respuesta: hasta esta hora, mandarlo otra vez no publica otro. */
-  enDudaHasta: number | null;
+  /** El envío que quedó sin respuesta, tal cual salió. Lo escrito puede haber cambiado desde entonces. */
+  enDuda: EnvioEnDuda | null;
   /** El envío en camino, o el que se publicó sin que nadie viera la respuesta. */
   envio: Promise<ResultadoFlujo> | null;
   /** Se salió de Reportar y se volvió: hay que decir qué es esto que aparece escrito. */
@@ -31,7 +32,7 @@ const VACIO: BorradorReporte = {
   categoria: null,
   descripcion: "",
   archivo: null,
-  enDudaHasta: null,
+  enDuda: null,
   envio: null,
   retomado: false,
 };
@@ -45,20 +46,42 @@ interface Guardado {
 
 let guardado: Guardado | null = null;
 let reloj: ReturnType<typeof setTimeout> | undefined;
+let relojDelLugar: ReturnType<typeof setTimeout> | undefined;
 const oyentes = new Set<() => void>();
 
 const poner = (nuevo: Guardado | null) => {
   if (nuevo === guardado) return;
   guardado = nuevo;
   if (!nuevo) clearTimeout(reloj);
+  clearTimeout(relojDelLugar);
+  const duda = nuevo?.borrador.enDuda;
+  if (duda?.lugar) relojDelLugar = setTimeout(soltarLugar, Math.max(0, duda.hasta - Date.now()));
   for (const avisar of oyentes) avisar();
 };
+
+/** Ya no se puede repetir ese envío: dónde se mandó no se guarda más. */
+function soltarLugar(): void {
+  if (!guardado?.borrador.enDuda) return;
+  const { borrador } = guardado;
+  poner({ ...guardado, borrador: { ...borrador, enDuda: { ...guardado.borrador.enDuda, lugar: null } } });
+}
 
 /** El temporizador se atrasa con el teléfono dormido: la hora se vuelve a mirar en cada lectura. */
 const vencido = ({ vence }: Guardado) => vence !== null && Date.now() >= vence;
 
-const tieneAlgo = ({ descripcion, archivo, enDudaHasta, envio }: BorradorReporte) =>
-  descripcion.trim() !== "" || archivo !== null || enDudaHasta !== null || envio !== null;
+const tieneAlgo = ({ descripcion, archivo, enDuda, envio }: BorradorReporte) =>
+  descripcion.trim() !== "" || archivo !== null || enDuda !== null || envio !== null;
+
+/**
+ * Nadie está mirando Reportar y el envío en duda sí salió: de ese aviso no queda nada escrito, solo la respuesta. Si la
+ * persona ya lo había cambiado, lo suyo es otro aviso y sigue ahí.
+ */
+function sinLoQueSalio(borrador: BorradorReporte): BorradorReporte {
+  const { enDuda } = borrador;
+  if (!enDuda?.salio) return borrador;
+  if (!diceLoMismo(enDuda, borrador)) return { ...borrador, enDuda: null };
+  return { ...VACIO, envio: Promise.resolve({ ok: true, reporte: enDuda.salio, corroboro: [], yaHabiaSalido: true }) };
+}
 
 /** `cuenta` es null si el login no está configurado. Lo de otra cuenta no se ve. */
 export const leerBorrador = (cuenta: string | null): BorradorReporte =>
@@ -94,7 +117,8 @@ export function olvidarBorradorDeOtra(cuenta: string): void {
 /** Se salió de Reportar: lo escrito empieza a contar su tiempo. Una categoría sola no es un aviso a medias. */
 export function dejarBorrador(): void {
   if (!guardado || guardado.vence !== null) return;
-  const { cuenta, borrador } = guardado;
+  const { cuenta } = guardado;
+  const borrador = sinLoQueSalio(guardado.borrador);
   reloj = setTimeout(olvidarBorrador, DURA_FUERA_MS);
   poner({
     cuenta,
@@ -115,7 +139,12 @@ export function retomarBorrador(): void {
  * no queda nada escrito, solo la respuesta hasta que alguien la vea. Si mientras tanto la persona empezó otro aviso,
  * ese no se toca.
  */
-export function anotarEnvio(cuenta: string | null, envio: Promise<ResultadoFlujo>, enviadoEn: number): void {
+export function anotarEnvio(
+  cuenta: string | null,
+  envio: Promise<ResultadoFlujo>,
+  enviado: AvisoAEnviar,
+  enviadoEn: number,
+): void {
   escribirBorrador(cuenta, { envio });
   void envio.then((res) => {
     if (guardado?.borrador.envio !== envio) return;
@@ -124,9 +153,21 @@ export function anotarEnvio(cuenta: string | null, envio: Promise<ResultadoFlujo
       ...guardado,
       borrador: res.ok
         ? { ...VACIO, envio }
-        : { ...borrador, envio: null, enDudaHasta: dudaTrasEnviar(borrador.enDudaHasta, res, enviadoEn) },
+        : { ...borrador, envio: null, enDuda: dudaTrasEnviar(borrador.enDuda, res, enviado, enviadoEn) },
     });
   });
+}
+
+/** La lista que acaba de llegar puede traer el aviso en duda. */
+export function anotarSiSalio(reportes: readonly Reporte[]): void {
+  if (!guardado) return;
+  const { borrador, vence } = guardado;
+  const { enDuda, envio } = borrador;
+  if (!enDuda || enDuda.salio || envio) return;
+  const salio = reportes.find((r) => r.id === enDuda.idAviso);
+  if (!salio) return;
+  const conEl = { ...borrador, enDuda: { ...enDuda, salio } };
+  poner({ ...guardado, borrador: vence === null ? conEl : sinLoQueSalio(conEl) });
 }
 
 /** La persona ya vio que se publicó. */
@@ -138,10 +179,14 @@ export function olvidarEnvio(envio: Promise<ResultadoFlujo>): void {
  * La persona borró un aviso suyo. Si era el que quedó a medio enviar, también se olvida aquí: «Publicar aviso» lo
  * volvería a publicar.
  */
-export function olvidarSiSeBorro(aviso: { categoria: IdCategoria; descripcion: string }): void {
+export function olvidarSiSeBorro(aviso: Pick<Reporte, "id" | "categoria" | "descripcion">): void {
   if (!guardado) return;
-  const { categoria, descripcion, envio, enDudaHasta } = guardado.borrador;
-  const pudoSalir = envio !== null || enDudaHasta !== null;
-  const esEse = categoria === null || (categoria === aviso.categoria && descripcion.trim() === aviso.descripcion);
-  if (pudoSalir && esEse) poner(null);
+  const { borrador } = guardado;
+  const { categoria, descripcion, envio, enDuda } = borrador;
+  if (envio) {
+    const esEse = categoria === null || (categoria === aviso.categoria && descripcion.trim() === aviso.descripcion);
+    if (esEse) poner(null);
+  } else if (enDuda?.idAviso === aviso.id) {
+    poner(diceLoMismo(enDuda, borrador) ? null : { ...guardado, borrador: { ...borrador, enDuda: null } });
+  }
 }
