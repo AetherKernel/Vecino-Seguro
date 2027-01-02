@@ -4,8 +4,13 @@ import { describe, expect, it, vi } from "vitest";
 import { HOSPITALES, hospitalesCercanos } from "@/lib/hospitales";
 import { HospitalesCercanos, ListaCercanos } from "./HospitalesCercanos";
 
+const s = vi.hoisted(() => ({
+  coordenada: null as { lat: number; lng: number } | null,
+  precisionM: 20,
+  sinUbicacion: "inactiva",
+}));
 vi.mock("@/components/proveedores/UbicacionProvider", () => ({
-  useUbicacion: () => ({ coordenada: null, precisionM: null, sinLecturaDesde: null, estado: "inactiva", solicitar: () => {} }),
+  useUbicacion: () => ({ ...s, sinLecturaDesde: null, estado: s.coordenada ? "lista" : s.sinUbicacion, solicitar: () => {} }),
 }));
 vi.mock("@/components/ubicacion/usePasosDeUbicacion", () => ({ usePasosDeUbicacion: () => "" }));
 
@@ -16,6 +21,15 @@ const html = renderToStaticMarkup(
 );
 
 const enTexto = (marcado: string) => marcado.replace(/<[^>]+>/g, "");
+
+it("sin poder usar la ubicación, la tarjeta recuerda el 106 una vez, también si está bloqueada", () => {
+  for (const [estado, veces] of [["inactiva", 0], ["denegada", 1], ["error", 1], ["no_soportada", 1]] as const) {
+    Object.assign(s, { coordenada: null, sinUbicacion: estado });
+    const tarjeta = enTexto(renderToStaticMarkup(createElement(HospitalesCercanos)));
+    expect(tarjeta.split("En una emergencia, llama al 106.").length - 1, estado).toBe(veces);
+  }
+  s.sinUbicacion = "inactiva";
+});
 
 describe("ListaCercanos", () => {
   it("muestra cinco establecimientos con distancia, horario y como llegar", () => {
@@ -90,9 +104,20 @@ describe("ListaCercanos", () => {
   });
 });
 
-describe("Fuentes de la lista de hospitales (ADR-169)", () => {
-  const tarjeta = renderToStaticMarkup(createElement(HospitalesCercanos));
-  const [aLaVista = "", plegado = ""] = tarjeta.split("<details");
+describe("Fuentes de la lista de hospitales (ADR-169, ADR-179)", () => {
+  const pintar = (coordenada: typeof s.coordenada, precisionM = 20) => {
+    Object.assign(s, { coordenada, precisionM });
+    return renderToStaticMarkup(createElement(HospitalesCercanos));
+  };
+  const [aLaVista = "", plegado = ""] = pintar({ lat: -12.121, lng: -77.03 }).split("<details");
+
+  it("sin ningún hospital a la vista no salen: ni antes de pedirlos ni sin distrito con un punto impreciso", () => {
+    for (const html of [pintar(null), pintar({ lat: -12.121, lng: -77.03 }, 50_000)]) {
+      expect(html).not.toContain("Cómo llegar");
+      expect(html).not.toMatch(/Datos de:|licencia|no garantiza/);
+    }
+    expect(pintar(null)).toContain("Mostrar los más cercanos");
+  });
 
   it("el nombre de cada fuente y su licencia se ven sin desplegar nada", () => {
     for (const fuente of HOSPITALES.fuentes) expect(aLaVista).toContain(fuente.nombre);

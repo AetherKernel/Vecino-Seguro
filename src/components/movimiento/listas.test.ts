@@ -117,6 +117,17 @@ describe("de «cargando» al contenido sin salto", () => {
     expect(pintar(createElement(UltimoSismo))).not.toMatch(/invisible|Magnitud/);
   });
 
+  it("con un sismo, la tarjeta entera abre el Mapa; consultando o sin ninguno no es un enlace (VS-92)", () => {
+    for (const cargando of [true, false]) {
+      igp.estado.cargando = cargando;
+      expect(pintar(createElement(UltimoSismo))).not.toContain("<a ");
+    }
+    igp.estado.sismos = [{ sismo }];
+    const html = pintar(createElement(UltimoSismo));
+    expect(html).toMatch(/<a [^>]*class="after:absolute after:inset-0 after:z-1"[^>]*href="\/mapa"[^>]*>Último sismo en el Perú<\/a>/);
+    expect(html).toMatch(/^<div class="tarjeta [^"]*relative[^"]*border-tenue/);
+  });
+
   it("«Reintentar» y su mensaje nunca se funden", () => {
     const fallo = entre(leer("components/inicio/MiZona.tsx"), ") : sinLista ? (", "      ) : (\n");
     expect(fallo).toContain("<BotonReintento");

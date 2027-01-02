@@ -14,7 +14,7 @@ import { useUbicacion } from "@/components/proveedores/UbicacionProvider";
 import { TarjetaReporte } from "@/components/reportes/TarjetaReporte";
 import { useCirculo } from "@/components/proveedores/CirculoProvider";
 import { AlertasDeAndroid } from "@/components/sismos/AlertasDeAndroid";
-import { TarjetaSismo } from "@/components/sismos/ListaSismos";
+import { TarjetaSismo, TituloSismos } from "@/components/sismos/ListaSismos";
 import { useSismosOficiales } from "@/components/sismos/useSismosOficiales";
 import { Boton } from "@/components/ui/Boton";
 import { GrupoChips } from "@/components/ui/GrupoChips";
@@ -63,6 +63,7 @@ import {
 } from "@/lib/mapa/orden";
 import { paletaMapa } from "@/lib/mapa/paleta";
 import { recorridoDesde } from "@/lib/mapa/recorrido";
+import { enVisitaASismos, guardarVisita, marcarVisita, visitaAlEntrar } from "@/lib/mapa/sismos-pedidos";
 import { AVISOS_POR_PARTE, SISMOS_POR_PARTE } from "@/lib/mapa/partes";
 import { urlEstiloMapa } from "@/lib/mapa/estilo";
 import { cargarMapLibre } from "@/lib/mapa/biblioteca";
@@ -238,7 +239,13 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const { reportes, cargando, errorRed, sinLista } = useApp();
   const { contactos } = useCirculo();
   // Al volver de otra pantalla, lo que se estaba mirando (ADR-145). Recién abierta la app no hay nada.
-  const [recordado] = useState(() => leerMemoriaMapa() ?? MAPA_NUEVO);
+  const [visita] = useState(() => visitaAlEntrar(typeof window === "undefined" ? null : window.history.state));
+  const [recordado] = useState(() => {
+    const antes = leerMemoriaMapa() ?? MAPA_NUEVO;
+    return visita ? enVisitaASismos(antes, visita) : antes;
+  });
+  /** Se llegó desde «Último sismo» de Inicio y todavía no se eligió una lista: esa no se recuerda. */
+  const enVisita = useRef(visita !== null);
   const [filtro, setFiltro] = useState<IdCategoria | null>(recordado.filtro);
   const [rango, setRango] = useState<IdRango>(recordado.rango);
   const [seleccionado, setSeleccionado] = useState<string | null>(null);
@@ -254,6 +261,11 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const [apuntado, setApuntado] = useState<string | null>(null);
   /** Qué lista se ve. Los sismos tienen la suya: debajo de los avisos no se llegaba (V2-056). */
   const [lista, setLista] = useState<"avisos" | "sismos">(recordado.lista);
+  const elegirLista = (cual: "avisos" | "sismos") => {
+    if (enVisita.current) marcarVisita(window.history, false);
+    enVisita.current = false;
+    setLista(cual);
+  };
   const [orden, setOrden] = useState<OrdenLista>(recordado.orden);
   /** Desde dónde se ordena «cerca»: donde estaba la persona al pedirlo, o el distrito. No sigue al GPS. */
   const [referencia, setReferencia] = useState<Referencia | null>(recordado.referencia);
@@ -387,7 +399,6 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const desde = orden === "cerca" ? referencia : null;
   /** Dónde estaba la página al subir la hoja a media altura; `null` sin ella. La devuelve la hoja al cerrarse. */
   const paginaPrevia = useRef<number | null>(null);
-  useAnclaAlGirar(cajaLista, paginaPrevia);
   const queLista = `${filtro}-${lista}-${rango}-${claveDeOrden(desde)}`;
   const listaPrevia = useRef(queLista);
   useLayoutEffect(() => {
@@ -463,7 +474,10 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     setVista(abre.vista);
     setFiltro(abre.filtro);
     setRango(abre.rango);
-    setLista(abre.lista);
+    if (conEnlace) enVisita.current = false;
+    const seVe = visita && enVisita.current ? enVisitaASismos(abre, visita) : abre;
+    if (enVisita.current) marcarVisita(window.history, true);
+    setLista(seVe.lista);
     setOrden(abre.orden);
     setReferencia(abre.referencia);
 
@@ -473,7 +487,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     const cuadro = requestAnimationFrame(() => {
       // Con letra grande el mapa queda bajo la barra: se sube lo justo para ver a quien se pidió.
       if (quien) recuadro.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
-      const d = abre.desplazamiento;
+      const d = seVe.desplazamiento;
       // Con un aviso por abrir, la página va al mapa.
       if (d.pagina > 0 && pedido === null) window.scrollTo({ top: d.pagina, behavior: "instant" });
       if (d.panel > 0) panel?.scrollTo({ top: d.panel, behavior: "instant" });
@@ -481,12 +495,14 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
     return () => {
       cancelAnimationFrame(cuadro);
       // Aquí la pantalla todavía está puesta: es el último momento en que se puede medir.
-      guardarMemoriaMapa({
+      const queda = {
         filas: { ...cuantas },
         desplazamiento: { pagina: window.scrollY, panel: panel?.scrollTop ?? 0 },
-      });
+      };
+      if (enVisita.current) guardarVisita(queda);
+      else guardarMemoriaMapa(queda);
     };
-  }, [ladoLibre]);
+  }, [ladoLibre, visita]);
   // En escritorio, al cerrar el detalle la lista vuelve con esa fila a la vista: pudo abrirse desde el
   // mapa. En el teléfono no: la persona sigue mirando el mapa y la página no se mueve sola.
   useLayoutEffect(() => {
@@ -518,7 +534,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   useEffect(() => {
     // La primera vez los valores aún son los de antes de decidir cómo abre: guardarlos lo borraría.
     if (recienAbierto.current) recienAbierto.current = false;
-    else guardarMemoriaMapa({ filtro, rango, lista, orden, referencia, vista });
+    else guardarMemoriaMapa({ filtro, rango, orden, referencia, vista, ...(enVisita.current ? {} : { lista }) });
   }, [filtro, lista, orden, rango, referencia, vista]);
 
   // Contactos que estan compartiendo ubicacion, con su radio de aviso.
@@ -615,6 +631,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
   const [avisoNoCabe, setAvisoNoCabe] = useState(false);
   if (avisoNoCabe && !problemaUbicacion) setAvisoNoCabe(false);
   const avisoDebajo = falloBase || avisoNoCabe;
+  useAnclaAlGirar(cajaLista, paginaPrevia, avisoDebajo && problemaUbicacion !== null);
   const avisoUbicacion = problemaUbicacion ? (
     <AvisoUbicacion
       problema={problemaUbicacion}
@@ -820,7 +837,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
           href="#lista-avisos"
           onClick={(e) => {
             e.preventDefault();
-            setLista("avisos");
+            elegirLista("avisos");
             document.getElementById("lista-avisos")?.focus();
           }}
           className="sr-only focus:not-sr-only focus:mx-4 focus:mb-2 focus:flex focus:min-h-11 focus:items-center focus:rounded-xl focus:bg-superficie-alta focus:px-4 focus:text-sm focus:font-semibold focus:text-texto"
@@ -887,7 +904,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             <TarjetaFalloMapa
               fallos={reintentosFallidos + 1}
               onVerAvisos={() => {
-                setLista("avisos");
+                elegirLista("avisos");
                 // La lista es más alta que la pantalla: sin esto el foco la deja a la mitad (V2-115).
                 const lista = document.getElementById("lista-avisos");
                 lista?.focus({ preventScroll: true });
@@ -972,9 +989,10 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
               </div>
 
               {!mostrarVerTodos && conPastillas && !familiarAbajo && posicionUsuario && (ultimaConocida || margenAmplioM !== null) ? (
+                // De pie, con un mapa bajo para la letra, no cabe sin tapar el zoom o la «i»: queda para el lector de pantalla.
                 <p
                   data-pastilla=""
-                  className="chip-ubicacion max-w-[calc(100%-1rem-136px)] shrink-0 rounded-[22px] border border-borde bg-superficie px-3.5 py-1.5 text-center text-xs font-medium leading-tight text-suave shadow-lg @max-[14rem]:max-w-[calc(100%-0.5rem-60px)] @max-[14rem]:px-[10px]"
+                  className="chip-ubicacion [@media(orientation:portrait)_and_(max-height:17.5em)]:sr-only max-w-[calc(100%-1rem-136px)] shrink-0 rounded-[22px] border border-borde bg-superficie px-3.5 py-1.5 text-center text-xs font-medium leading-tight text-suave shadow-lg @max-[14rem]:max-w-[calc(100%-0.5rem-60px)] @max-[14rem]:px-[10px]"
                 >
                   {ultimaConocida ? "Última ubicación conocida" : "Ubicación aproximada"}
                   {margenAmplioM !== null ? (
@@ -1053,7 +1071,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             { valor: "sismos", texto: "Sismos IGP", cuenta: sismos.sismos.length || undefined },
           ]}
           valor={lista}
-          onCambio={setLista}
+          onCambio={elegirLista}
           // Sin partir el texto: si no caben los dos en un renglón, se apilan.
           className="px-4 pt-3 lg:border-b lg:border-borde lg:pb-3 *:min-w-min *:flex-1 *:whitespace-nowrap"
         />
@@ -1167,7 +1185,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
                 <>
                   {/* --- Sismos oficiales (ADR-042) --- */}
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                    <h2 className="etiqueta-seccion">Sismos recientes · IGP</h2>
+                    <TituloSismos />
                     {/* Con la lista vacía ya lo dice ella. */}
                     {sismos.degradado && !sismos.noDisponible && sismos.sismos.length > 0 ? (
                       <span className="text-xs text-ambar">{IGP_SIN_RESPUESTA}</span>

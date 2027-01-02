@@ -3,6 +3,7 @@ import { AlertasDeAndroid } from "@/components/sismos/AlertasDeAndroid";
 import { AvisosDeAntesEnInicio } from "@/components/circulo/AvisosDeAntes";
 import { HospitalesCercanos } from "@/components/emergencia/HospitalesCercanos";
 import { LlamarEmergencia } from "@/components/emergencia/LlamarEmergencia";
+import { AccesoHospitales } from "@/components/inicio/AccesoHospitales";
 import { AccesoRapido } from "@/components/inicio/AccesoRapido";
 import { BotonCirculo } from "@/components/inicio/BotonCirculo";
 import { InvitarInstalar } from "@/components/inicio/InvitarInstalar";
@@ -27,7 +28,7 @@ import { AVISO_COMPLEMENTA } from "@/lib/emergencias";
  * alertas con la app cerrada; que los vecinos vean tu aviso solo se dice con la red
  * compartida activa (`CONFIG.modoRegistro`).
  *
- * Orden en el celular (ADR-169): reportar, los tres números, tu zona y después el resto.
+ * Orden en el celular (ADR-169, ADR-179): reportar, los tres números con «Hospitales cerca», tu zona y el resto.
  */
 
 const COMO_FUNCIONA = [
@@ -120,6 +121,7 @@ export default function PaginaInicio() {
           <section className="space-y-[8px] relleno-lados">
             <TituloSeccion>Si necesitas ayuda ahora, llama</TituloSeccion>
             <LlamarEmergencia />
+            <AccesoHospitales />
           </section>
         </div>
 
