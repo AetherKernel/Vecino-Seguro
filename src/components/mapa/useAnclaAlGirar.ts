@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
-import { anclaDeLista, cuantoBajar, type Ancla } from "@/lib/mapa/ancla";
+import { anclaDeLista, cuantoBajar, seMiraElMapa, type Ancla } from "@/lib/mapa/ancla";
 
 /** Se ve entero: ni la orilla de la pantalla ni la barra de la app le tapan un borde. */
 const seVeEntero = (e: Element) => {
@@ -18,10 +18,11 @@ const ocupaElCentro = (e: Element) => {
 const ASENTARSE_MS = 150;
 
 /**
- * Al cambiar el ancho de la pantalla, la lista vuelve a la fila que se estaba leyendo (V2-104). Con la hoja a
- * media altura la página está en el mapa: no se mueve, y se corrige a dónde vuelve al cerrarla (`pagina`). Si se
- * estaba viendo «Abrir mapa completo» con el foco puesto, sin haber entrado en la lista, lo que se sigue es ese botón. Si
- * no, y se estaba leyendo el aviso de ubicación que va debajo del mapa (`hayAviso`), se sigue el aviso.
+ * Al cambiar el ancho de la pantalla, la lista vuelve a la fila que se estaba leyendo (V2-104). Quien miraba el
+ * mapa, aunque haya bajado un poco, sigue en el mapa (V2-204). Con la hoja a media altura la página está en el
+ * mapa: no se mueve, y se corrige a dónde vuelve al cerrarla (`pagina`). Si se estaba viendo «Abrir mapa completo»
+ * con el foco puesto, sin haber entrado en la lista, lo que se sigue es ese botón. Si no, y se estaba leyendo el aviso
+ * de ubicación que va debajo del mapa (`hayAviso`), se sigue el aviso.
  */
 export function useAnclaAlGirar(
   lista: RefObject<HTMLElement | null>,
@@ -55,6 +56,9 @@ export function useAnclaAlGirar(
     const alBajar = () => {
       mirar();
       if (esDelGiro() || pagina.current !== null) return;
+      const mapa = document.querySelector(".recuadro-mapa")?.getBoundingClientRect();
+      const caja = lista.current?.getBoundingClientRect();
+      if (mapa && caja && seMiraElMapa(mapa, caja, window.innerHeight)) return void (ancla = null);
       ancla = anclaDeLista(
         filas().map((f) => {
           const { top, bottom } = f.getBoundingClientRect();

@@ -924,7 +924,7 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
             a 320 px los chips median 430 px y no habia forma de arrastrar para alcanzar el
             ultimo: el filtro de sismos era inaccesible.
           */}
-          <div className="@container pointer-events-none absolute inset-0 z-[1100] grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] has-aria-expanded:z-[1120]">
+          <div className="[container-type:size] pointer-events-none absolute inset-0 z-[1100] grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] has-aria-expanded:z-[1120]">
             <FiltroFecha
               rangos={RANGOS}
               rango={rango}
@@ -989,10 +989,11 @@ export function MapaReportes({ encabezado }: { encabezado: ReactNode }) {
               </div>
 
               {!mostrarVerTodos && conPastillas && !familiarAbajo && posicionUsuario && (ultimaConocida || margenAmplioM !== null) ? (
-                // De pie, con un mapa bajo para la letra, no cabe sin tapar el zoom o la «i»: queda para el lector de pantalla.
+                // De pie, con el mapa (no la pantalla) bajo para la letra, no cabe sin tapar el zoom o la «i»: queda para
+                // el lector de pantalla.
                 <p
                   data-pastilla=""
-                  className="chip-ubicacion [@media(orientation:portrait)_and_(max-height:17.5em)]:sr-only max-w-[calc(100%-1rem-136px)] shrink-0 rounded-[22px] border border-borde bg-superficie px-3.5 py-1.5 text-center text-xs font-medium leading-tight text-suave shadow-lg @max-[14rem]:max-w-[calc(100%-0.5rem-60px)] @max-[14rem]:px-[10px]"
+                  className="chip-ubicacion [@media(orientation:portrait)]:[@container(max-height:8.75rem)]:sr-only max-w-[calc(100%-1rem-136px)] shrink-0 rounded-[22px] border border-borde bg-superficie px-3.5 py-1.5 text-center text-xs font-medium leading-tight text-suave shadow-lg @max-[14rem]:max-w-[calc(100%-0.5rem-60px)] @max-[14rem]:px-[10px]"
                 >
                   {ultimaConocida ? "Última ubicación conocida" : "Ubicación aproximada"}
                   {margenAmplioM !== null ? (
