@@ -114,6 +114,12 @@ const MOTIVO_SIN_REINTENTAR = "No reenviamos tu aviso: tu ubicación ya tenía m
 const LUGARES_QUE_MAS_OCUPAN = DISTRITOS_QUE_MAS_OCUPAN.map((d) => `Lugar del aviso: Cerca de ${d}, el último que tenemos.`);
 
 const COMPROBAR = "Comprobar mi aviso";
+/** Un renglón también con letra grande, como «Publicar aviso»: al llegar el punto, el botón no cambia de alto (V2-214). */
+const UBICANDO = "Ubicándote…";
+
+/** El GPS no contestó y se queda el punto de hace poco. Corto: su sitio queda guardado también cuando todo va bien. */
+const TEXTO_ULTIMO_PUNTO =
+  "Es tu último punto y vale pocos minutos. Si te moviste, toca «Reintentar GPS» antes de publicar.";
 
 /** Guarda el sitio de la frase más larga: si la que se ve cambia sola, lo de abajo no se mueve. */
 function FraseConSitio({
@@ -828,53 +834,67 @@ export function FlujoReporte() {
                   Usar mi ubicación de ahora
                 </Boton>
               </div>
-            ) : coordenada ? (
+            ) : coordenada || buscando ? (
+              // La misma forma mientras busca, con el punto y si el GPS falla: nada se mueve al contestar (V2-211).
               <>
-                {estadoGps === "error" ? (
-                  <div role="alert" className="mb-3 space-y-2.5">
-                    <Aviso tono="alerta" icono="ubicacion">
-                      No pudimos saber dónde estás ahora. Este es el último punto que tenemos y vale por
-                      pocos minutos. Si ya te moviste, toca «Reintentar GPS» antes de publicar.
-                    </Aviso>
-                    <Boton onClick={reintentarGps} variante="secundario" className="w-full">
-                      Reintentar GPS
-                    </Boton>
-                  </div>
-                ) : null}
                 {(() => {
-                  const zona = describirZona(coordenada);
-                  const etiqueta = zonaManual ?? zona.etiqueta;
+                  const zona = coordenada ? describirZona(coordenada) : null;
+                  const etiqueta = zona ? (zonaManual ?? zona.etiqueta) : UBICANDO;
                   // El navegador se ubica por wifi o IP cuando no hay GPS: ahi el error puede
                   // ser de kilometros y ningun catalogo de distritos lo puede arreglar.
                   const precisionPobre = precisionM !== null && precisionM > MARGEN_GRANDE_M;
                   const alDia = estadoGps !== "error";
+                  const bueno = zona?.confiable && alDia && !precisionPobre && !esperaPunto;
 
                   return (
                     <>
-                      <div className="flex items-center gap-2">
-                        <Icono
-                          nombre="ubicacion"
-                          className={`h-4 w-4 ${alDia && zona.confiable && !precisionPobre && !esperaPunto ? "text-exito" : "text-ambar"}`}
-                        />
-                        <span className="text-base text-texto">{etiqueta}</span>
-                        {zonaManual ? (
-                          <span className="rounded-full bg-superficie-alta px-2 py-0.5 text-xs text-tenue">
-                            corregido
-                          </span>
-                        ) : null}
+                      <div className="flex min-h-12 flex-wrap items-center gap-x-2">
+                        <span className="flex min-w-[min(100%,9rem)] flex-1 items-center gap-2">
+                          <Icono
+                            nombre="ubicacion"
+                            className={`h-4 w-4 shrink-0 ${bueno ? "text-exito" : zona ? "text-ambar" : "text-suave"}`}
+                          />
+                          <span className={`text-base ${zona ? "text-texto" : "text-suave"}`}>{etiqueta}</span>
+                          {zona && zonaManual ? (
+                            <span className="rounded-full bg-superficie-alta px-2 py-0.5 text-xs text-tenue">
+                              corregido
+                            </span>
+                          ) : null}
+                        </span>
+                        {/* Su sitio queda guardado: si el GPS falla, aparece sin mover nada. */}
+                        <span className={alDia ? "invisible" : undefined}>
+                          <Boton
+                            onClick={() => {
+                              // Este botón se va mientras busca: el foco se queda en el paso.
+                              document.getElementById("paso-reporte")?.focus({ preventScroll: true });
+                              reintentarGps();
+                            }}
+                            variante="texto"
+                          >
+                            Reintentar GPS
+                          </Boton>
+                        </span>
                       </div>
 
-                      <p className="mt-1 font-mono text-xs text-tenue">
-                        {formatearCoordenada(coordenada)}
-                        {precisionM !== null ? ` · ±${Math.round(precisionM)} m` : ""}
+                      <p className={`font-mono text-xs text-tenue ${coordenada ? "" : "invisible"}`}>
+                        {formatearCoordenada(coordenada ?? UBICACION_DEMO)}
+                        {coordenada && precisionM === null ? "" : ` · ±${Math.round(precisionM ?? 10)} m`}
                       </p>
-                      {/* En el mismo sitio: al llegar la ubicación, el distrito y lo de abajo no se mueven. */}
-                      <p className="mt-0.5 grid text-base leading-relaxed *:col-start-1 *:row-start-1">
-                        <span className={buscando ? "invisible" : "text-tenue"}>
-                          Se redondea a unos 100 m antes de salir del teléfono.
+                      {/* En el mismo sitio: cambie a lo que cambie, el distrito y lo de abajo no se mueven. */}
+                      <div className="mt-0.5 grid text-base leading-relaxed *:col-start-1 *:row-start-1">
+                        <span aria-hidden="true" className="invisible">
+                          {TEXTO_ULTIMO_PUNTO}
                         </span>
-                        {buscando ? <span className="text-suave">Buscando una ubicación más reciente…</span> : null}
-                      </p>
+                        {!alDia ? (
+                          <p role="alert" className="text-ambar">
+                            {TEXTO_ULTIMO_PUNTO}
+                          </p>
+                        ) : coordenada && buscando ? (
+                          <p className="text-suave">Buscando una ubicación más reciente…</p>
+                        ) : (
+                          <p className="text-tenue">Se redondea a unos 100 m antes de salir del teléfono.</p>
+                        )}
+                      </div>
 
                       {esperaPunto ? (
                         <div className="mt-2 space-y-2.5">
@@ -911,7 +931,7 @@ export function FlujoReporte() {
                         </div>
                       ) : null}
 
-                      {!zona.confiable && !zonaManual ? (
+                      {zona && !zona.confiable && !zonaManual ? (
                         <p className="mt-2 text-base leading-relaxed text-ambar">
                           Estás entre distritos. Lo detectado es una aproximación.
                         </p>
@@ -921,10 +941,11 @@ export function FlujoReporte() {
                         <CampoLista
                           id="distrito"
                           etiqueta="Distrito (corrígelo si no es el tuyo)"
-                          value={zonaManual ?? zona.distrito ?? ""}
+                          disabled={!zona}
+                          value={zona ? (zonaManual ?? zona.distrito ?? "") : ""}
                           onChange={(e) => setZonaManual(e.target.value || null)}
                         >
-                          <option value="">Sin especificar</option>
+                          <option value="">{zona ? "Sin especificar" : UBICANDO}</option>
                           {listaDistritos().map((d) => (
                             <option key={d} value={d}>
                               {d}
@@ -932,7 +953,7 @@ export function FlujoReporte() {
                           ))}
                         </CampoLista>
                       </div>
-                      {zonaManual !== null && zonaManual !== zona.distrito ? (
+                      {zona && zonaManual !== null && zonaManual !== zona.distrito ? (
                         <p className="mt-2 text-base leading-relaxed text-tenue">
                           Tu aviso dirá «{zonaManual}», pero el punto en el mapa sigue siendo el de
                           tu ubicación real: así se evita publicar avisos desde lejos.
@@ -942,8 +963,6 @@ export function FlujoReporte() {
                   );
                 })()}
               </>
-            ) : buscando ? (
-              <p className="text-base text-suave">Buscando tu ubicación…</p>
             ) : (
               // El margen evita que un botón, al recibir el foco, quede debajo de «Publicar».
               <div className="space-y-2.5 [&_button]:scroll-mb-48">
@@ -1039,9 +1058,9 @@ export function FlujoReporte() {
                       ? "Publicar como otro"
                       : "Publicar aviso"
                   : esperaPunto
-                    ? "Buscando un punto más exacto…"
+                    ? "Afinando el punto…"
                     : buscando
-                      ? "Buscando tu ubicación…"
+                      ? UBICANDO
                       : "Falta la ubicación"}
           </Boton>
         </div>

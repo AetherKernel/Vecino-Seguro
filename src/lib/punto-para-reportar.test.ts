@@ -185,8 +185,9 @@ describe("las pantallas no usan un punto viejo sin decirlo", () => {
     expect(flujo).toMatch(
       /if \(fallo === "sin_permiso" \|\| !esReciente\(leidoEn\.current, Date\.now\(\)\)\) \{\s*ponerPunto\(null\);/,
     );
-    expect(flujo).toMatch(/\) : coordenada \? \(\s*<>[\s\S]{0,250}\{estadoGps === "error" \? \(\s*<div role="alert"/);
-    expect(flujo).toMatch(/Si ya te moviste, toca «Reintentar GPS» antes de publicar/);
+    // Se anuncia, dice que es el último y que vale poco, y qué hacer si se movió (VS-101).
+    expect(flujo).toMatch(/\{!alDia \? \(\s*<p role="alert" className="text-ambar">\s*\{TEXTO_ULTIMO_PUNTO\}/);
+    expect(flujo).toMatch(/último punto y vale pocos minutos\. Si te moviste, toca «Reintentar GPS» antes de publicar/);
   });
 
   it("al publicar vuelve a mirar la edad: vencido y sin relevo, no sale, lo explica y lee otro", () => {
@@ -268,19 +269,28 @@ describe("las pantallas no usan un punto viejo sin decirlo", () => {
     expect(final).toBe([...cuando].sort((a, b) => b.length - a.length)[0]);
   });
 
-  it("«Buscando una ubicación más reciente…» ocupa el sitio de otra frase: al irse, el distrito no sube (VS-99)", () => {
-    expect(flujo.match(/Buscando una ubicación más reciente…/g)).toHaveLength(1);
-    expect(flujo).toMatch(
-      /\*:col-start-1 \*:row-start-1">\s*<span className=\{buscando \? "invisible" : "text-tenue"\}>\s*Se redondea[^<]*<\/span>\s*\{buscando \? <span[^>]*>Buscando una ubicación más reciente…/,
-    );
+  it("la tarjeta de ubicación guarda su sitio: ni al llegar el punto ni si el GPS falla se mueve lo de abajo (VS-101)", () => {
+    const tarjeta = flujo.slice(flujo.indexOf(") : coordenada || buscando ? ("), flujo.indexOf("{esperaPunto ? ("));
+    // La primera búsqueda usa la misma tarjeta, con el distrito apagado (V2-211).
+    expect(tarjeta).not.toBe("");
+    expect(flujo).toContain("disabled={!zona}");
+    // El sitio de «Reintentar GPS» está siempre; el botón se ve y se alcanza solo si falla.
+    expect(tarjeta).toMatch(/<span className=\{alDia \? "invisible" : undefined\}>\s*<Boton[\s\S]{0,500}Reintentar GPS/);
+    // Las tres frases comparten sitio, y lo guarda la más larga.
+    expect(tarjeta).toMatch(/grid [^"]*\*:col-start-1 \*:row-start-1">\s*<span aria-hidden="true" className="invisible">\s*\{TEXTO_ULTIMO_PUNTO\}/);
+    expect(tarjeta.match(/Buscando una ubicación más reciente…|Se redondea a unos 100 m/g)).toHaveLength(2);
+  });
+
+  it("mientras llega el punto, «Publicar aviso» no dice nada más largo que él con letra grande (V2-214)", () => {
+    expect(flujo).toContain('const UBICANDO = "Ubicándote…";');
+    expect(flujo).toMatch(/\? "Afinando el punto…"\s*: buscando\s*\? UBICANDO\s*: "Falta la ubicación"/);
   });
 
   it("con un punto en pantalla siempre se ve su margen, también mientras busca otro (V2-073)", () => {
-    // El «Buscando…» que reemplaza a la tarjeta sale solo si no hay ningún punto.
-    expect(flujo).toMatch(/\) : buscando \? \(\s*<p className="text-base text-suave">Buscando tu ubicación…<\/p>/);
+    expect(flujo).toMatch(/className=\{`font-mono text-xs text-tenue \$\{coordenada \? "" : "invisible"\}`\}/);
     expect(flujo).toContain("const esperaPunto = coordenada !== null && esperaMejorPunto(buscando, precisionM);");
     expect(flujo).toMatch(/\{esperaPunto \? \([\s\S]{0,300}margen de ±\{Math\.round\(precisionM \?\? 0\)\} m[\s\S]{0,900}Usar este punto/);
-    expect(flujo).toContain('"Buscando un punto más exacto…"');
+    expect(flujo).toContain('"Afinando el punto…"');
   });
 
   it("aceptar el punto o publicarlo suelta la lectura en camino: no lo cambia después sin verse", () => {
@@ -297,7 +307,7 @@ describe("las pantallas no usan un punto viejo sin decirlo", () => {
       "const listoParaEnviar = coordenada !== null && !reintentando && !esperaPunto;",
     );
     // Sin punto, con el último punto y con un margen grande.
-    expect(flujo.match(/onClick=\{reintentarGps\}/g)).toHaveLength(3);
+    expect(flujo.match(/onClick=\{reintentarGps\}|^\s+reintentarGps\(\);/gm)).toHaveLength(3);
     expect(flujo).toMatch(/\) : precisionPobre \? \([\s\S]{0,600}puede fallar por unos[\s\S]{0,300}\{alDia \? \(\s*<Boton onClick=\{reintentarGps\}/);
     expect(flujo.match(/setReintentando\(true\)/g)).toHaveLength(1);
   });
