@@ -107,10 +107,18 @@ describe("de «cargando» al contenido sin salto", () => {
   });
 
   it("si el sismo ya estaba al abrir, se ve sin fundido y sin hueco", () => {
-    igp.estado.sismos = [{ sismo }];
+    igp.estado.sismos = [{ sismo, alerta: { distanciaKm: null } }];
     const html = pintar(createElement(UltimoSismo));
     expect(html).toContain("Magnitud 5.1");
+    expect(html).toContain("Puede estar lejos de Lima y Callao");
     expect(html).not.toMatch(/aparecer|invisible/);
+  });
+
+  it("con ubicación dice a cuántos kilómetros, sin cambiar el alto al saberlo", () => {
+    igp.estado.sismos = [{ sismo, alerta: { distanciaKm: 28 } }];
+    const html = pintar(createElement(UltimoSismo));
+    expect(html).toContain("<span>Dato del IGP. A 28 km de ti.</span>");
+    expect(html).toContain('<span class="invisible">Dato del IGP. Puede estar lejos de Lima y Callao.</span>');
   });
 
   it("sin sismos no queda un hueco vacío", () => {
@@ -122,7 +130,7 @@ describe("de «cargando» al contenido sin salto", () => {
       igp.estado.cargando = cargando;
       expect(pintar(createElement(UltimoSismo))).not.toContain("<a ");
     }
-    igp.estado.sismos = [{ sismo }];
+    igp.estado.sismos = [{ sismo, alerta: { distanciaKm: null } }];
     const html = pintar(createElement(UltimoSismo));
     expect(html).toMatch(/<a [^>]*class="after:absolute after:inset-0 after:z-1"[^>]*href="\/mapa"[^>]*>Último sismo en el Perú<\/a>/);
     expect(html).toMatch(/^<div class="tarjeta [^"]*relative[^"]*border-tenue/);

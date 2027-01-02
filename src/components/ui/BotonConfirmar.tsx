@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Boton, FilaBotones } from "./Boton";
+import { BotonEnlace } from "./BotonEnlace";
 
 /**
  * Botón para una acción que no se deshace (quitar un contacto, dejar de compartir, vaciar):
@@ -19,14 +20,17 @@ export function BotonConfirmar({
   onConfirmar,
   className,
   nombre,
+  enlace,
 }: {
   etiqueta: string;
-  pregunta: string;
+  pregunta: ReactNode;
   etiquetaConfirmar: string;
   onConfirmar: () => void;
   className: string;
   /** Nombre completo para lectores de pantalla, si la etiqueta no dice sobre qué actúa. */
   nombre?: string;
+  /** Adónde ir si lo que la persona busca se hace en otra pantalla. */
+  enlace?: { texto: string; href: string };
 }) {
   const [preguntando, setPreguntando] = useState(false);
   const botonOrigen = useRef<HTMLButtonElement | null>(null);
@@ -53,7 +57,7 @@ export function BotonConfirmar({
 
   return (
     <div role="alert" className="w-full space-y-2">
-      <p className="text-sm text-texto">{pregunta}</p>
+      <div className="text-sm text-texto">{pregunta}</div>
       <FilaBotones>
         <Boton
           onClick={() => {
@@ -75,6 +79,11 @@ export function BotonConfirmar({
           No, volver
         </Boton>
       </FilaBotones>
+      {enlace ? (
+        <BotonEnlace href={enlace.href} variante="texto">
+          {enlace.texto}
+        </BotonEnlace>
+      ) : null}
     </div>
   );
 }

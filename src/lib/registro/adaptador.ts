@@ -8,6 +8,7 @@ import type {
   SolicitudPublicarReporte,
 } from "../api/contrato";
 import type { ModoRegistro } from "../config";
+import type { EnvioHecho } from "../envio";
 import type { Coordenada, Identidad, Reporte } from "../tipos";
 
 /**
@@ -43,6 +44,8 @@ export interface FalloRegistro {
   proximoPermitidoEn: number | null;
   /** Se envio y no se sabe si el servidor lo hizo: no se puede decir que no salio (ADR-157). */
   sinRespuesta?: true;
+  /** Al publicar sin respuesta: lo que hace falta para repetir ese envio y reconocer su aviso (ADR-157). */
+  envio?: EnvioHecho;
 }
 
 export type ResultadoRegistro<T> = ({ ok: true } & T) | FalloRegistro;
@@ -53,6 +56,8 @@ export type ResultadoRegistro<T> = ({ ok: true } & T) | FalloRegistro;
  */
 export interface SolicitudRegistro extends SolicitudPublicarReporte {
   miniatura?: string | null;
+  /** `clave` de un envio anterior que quedo sin respuesta: esto es ese mismo, otra vez (ADR-157). */
+  envio?: string;
 }
 
 export interface AdaptadorRegistro {
@@ -88,12 +93,6 @@ export interface AdaptadorRegistro {
     solicitud: SolicitudRegistro,
     identidad: Identidad,
   ): Promise<ResultadoRegistro<{ reporte: Reporte; corroboro: string[] }>>;
-
-  /**
-   * ¿Es otra vez un envío que quedó sin respuesta? Pudo publicarse, así que lo decide el servidor y no la lista de este
-   * teléfono, donde el aviso puede estar ya (ADR-157). Solo la implementación con servidor.
-   */
-  esReintento?(solicitud: Omit<SolicitudRegistro, "evidencia">, identidad: Identidad): boolean;
 
   /** Confirmar el reporte de otro exige estar a menos de 300 m del hecho (ADR-041). */
   corroborar(

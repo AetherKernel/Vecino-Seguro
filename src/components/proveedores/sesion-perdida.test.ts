@@ -4,12 +4,13 @@ import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { anotarFoto, escribirBorrador, leerBorrador, olvidarBorrador } from "@/lib/borrador-reporte";
+import { anotarFoto, DURA_FUERA_MS, escribirBorrador, leerBorrador, olvidarBorrador } from "@/lib/borrador-reporte";
 import { cerrarSesion, cierrePendiente, olvidarCierrePendiente } from "@/lib/cerrar-sesion";
 import { preguntarSesion, recuperarSesion } from "@/lib/sesion-perdida";
 import { useEstadoDeSesion } from "./useEstadoDeSesion";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/reportar" }));
+let ruta = "/reportar";
+vi.mock("next/navigation", () => ({ usePathname: () => ruta }));
 
 // next-auth se queda con `console.error` al cargarse: se calla antes, o cada corte simulado llena la salida.
 vi.hoisted(() => {
@@ -299,7 +300,7 @@ describe("cerrar sesión sin red", () => {
 describe("el aviso a medio llenar", () => {
   beforeEach(abrirConSesion);
   const foto = new File(["x"], "foto.jpg");
-  const VACIO = { categoria: null, descripcion: "", archivo: null };
+  const VACIO = { categoria: null, descripcion: "", archivo: null, enDuda: null, envio: null, retomado: false };
 
   it("sigue ahí cuando la sesión vuelve tras un corte, y solo para esa cuenta", async () => {
     escribirBorrador("u-1", { categoria: "infraestructura", descripcion: "Poste caído" });
@@ -310,7 +311,12 @@ describe("el aviso a medio llenar", () => {
     servidor = "con_sesion";
     await volverALaApp();
     expect(visto.estado).toBe("authenticated");
-    expect(leerBorrador("u-1")).toEqual({ categoria: "infraestructura", descripcion: "Poste caído", archivo: foto });
+    expect(leerBorrador("u-1")).toEqual({
+      ...VACIO,
+      categoria: "infraestructura",
+      descripcion: "Poste caído",
+      archivo: foto,
+    });
     expect(leerBorrador("u-2")).toEqual(VACIO);
   });
 
@@ -338,14 +344,35 @@ describe("el aviso a medio llenar", () => {
     expect(leerBorrador("u-1")).toEqual(VACIO);
   });
 
-  it("no se escribe en el teléfono, y se olvida al publicar, reiniciar y salir de Reportar", () => {
+  it("no se escribe en el teléfono, y se olvida al publicar y al empezar de nuevo", () => {
     const leer = (archivo: string) => readFileSync(new URL(archivo, import.meta.url), "utf8");
     expect(leer("../../lib/borrador-reporte.ts")).not.toMatch(/localStorage|sessionStorage|indexedDB/);
     const flujo = leer("../reportar/FlujoReporte.tsx");
-    // Solo el que se envió: si mientras salía se empezó otro, ese se queda.
-    expect(flujo).toContain("if (res.ok && leerBorrador(cuenta) === enviado) olvidarBorrador();");
+    expect(flujo).toMatch(/const envio = enviarReporte\(aviso, setEtapa\);[\s\S]{0,200}anotarEnvio\(cuenta, envio, aviso, Date\.now\(\)\);/);
     expect(flujo).toMatch(/const reiniciar = \(\) => \{\s*olvidarBorrador\(\);/);
-    expect(leer("./useEstadoDeSesion.ts")).toContain("if (!enReportar) olvidarBorrador();");
+    // Borrar la cuenta, o el aviso que quedó a medio enviar, también se lleva lo escrito.
+    const app = leer("./AppProvider.tsx");
+    expect(app).toMatch(/registro\.borrarMisDatos\(identidad\);[\s\S]{0,250}olvidarBorrador\(\);/);
+    expect(app).toContain("if (borrado) olvidarSiSeBorro(borrado);");
+    // Cada lista que llega puede traer el aviso que quedó en duda (ADR-157).
+    expect(app).toContain("useEffect(() => anotarSiSalio(reportes), [reportes]);");
+  });
+
+  it("al salir de Reportar sigue ahí un rato, y al volver deja de contar el tiempo (ADR-178)", async () => {
+    escribirBorrador("u-1", { categoria: "infraestructura", descripcion: "Poste caído" });
+    ruta = "/mapa";
+    await volverALaApp();
+    await pasa(DURA_FUERA_MS - 60_000);
+    ruta = "/reportar";
+    await volverALaApp();
+    await pasa(DURA_FUERA_MS * 2);
+    expect(leerBorrador("u-1")).toMatchObject({ descripcion: "Poste caído", retomado: true });
+
+    ruta = "/mapa";
+    await volverALaApp();
+    await pasa(DURA_FUERA_MS);
+    expect(leerBorrador("u-1")).toEqual(VACIO);
+    ruta = "/reportar";
   });
 });
 

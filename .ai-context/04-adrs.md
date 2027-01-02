@@ -238,3 +238,6 @@ Por qué sismos ya vibró el teléfono se guarda en `localStorage`, con la hora 
 
 ## ADR-179
 «Hospitales cerca» va debajo de los tres números de Inicio, y la advertencia y las fuentes acompañan a la lista de hospitales; cambia esa parte de ADR-169 (propuesta).
+
+## ADR-178
+El aviso a medio llenar sigue en memoria hasta 30 minutos fuera de Reportar; completa ADR-160 (propuesta).

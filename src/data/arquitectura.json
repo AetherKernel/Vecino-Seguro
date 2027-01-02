@@ -61,7 +61,7 @@
     {
       "id": "ui",
       "nombre": "Interfaz mobile-first",
-      "rol": "Seis pestañas (la de Círculo solo con sesión iniciada), flujo para reportar en 3 pasos, mapa y panel de arquitectura. Diseñada para una mano, de noche, con prisa.",
+      "rol": "Seis pestañas (la de Círculo solo con sesión iniciada), flujo para reportar en 2 pasos, mapa y panel de arquitectura. Diseñada para una mano, de noche, con prisa.",
       "estado": "listo",
       "tecnologias": [
         "Next.js 15 (App Router)",
@@ -508,7 +508,7 @@
       "criterio": "Producto y experiencia de usuario",
       "peso": 20,
       "evidencia": [
-        "Un aviso en 3 pasos, sin campos obligatorios que frenen la urgencia.",
+        "Un aviso en 2 pasos, sin campos obligatorios que frenen la urgencia.",
         "Mobile-first real: barra inferior, áreas táctiles grandes, safe-area, tema oscuro.",
         "Sin contraseñas nuevas: se entra con Google y el alias se deriva solo."
       ]

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { TEXTO_BORRAR_EN_DUDA, TEXTO_BORRAR_Y_SI_SALIO } from "./flujo-reporte";
 import {
   CONFIRMAR_SIN_LECTURA,
   confirmarSinPermiso,
@@ -113,18 +114,22 @@ describe("con qué punto se queda Reportar", () => {
   });
 
   it("con el de la pantalla vencido usa el compartido, si está al día y su margen no es peor", () => {
-    expect(relevoAlDia(leido(5_000), 20, AHORA)).toEqual({
+    const visto = (precisionM: number | null, coordenada = AQUI) => ({ coordenada, precisionM });
+    expect(relevoAlDia(leido(5_000), visto(20), AHORA)).toEqual({
       coordenada: AQUI,
       precisionM: 12,
       leidoEn: AHORA - 5_000,
     });
     const con = (precisionM: number | null) => ({ ...leido(5_000), precisionM });
-    expect(relevoAlDia(con(30), 10, AHORA)).not.toBeNull();
-    expect(relevoAlDia(con(90), 10, AHORA)).toBeNull();
-    expect(relevoAlDia(con(90), 400, AHORA)).not.toBeNull();
-    expect(relevoAlDia(con(null), 10, AHORA)).toBeNull();
-    expect(relevoAlDia(leido(PUNTO_RECIENTE_MS + 1), 20, AHORA)).toBeNull();
-    expect(relevoAlDia(leido(5_000, 0), 20, AHORA)).toBeNull();
+    expect(relevoAlDia(con(30), visto(10), AHORA)).not.toBeNull();
+    expect(relevoAlDia(con(90), visto(10), AHORA)).toBeNull();
+    expect(relevoAlDia(con(90), visto(400), AHORA)).not.toBeNull();
+    expect(relevoAlDia(con(null), visto(10), AHORA)).toBeNull();
+    expect(relevoAlDia(leido(PUNTO_RECIENTE_MS + 1), visto(20), AHORA)).toBeNull();
+    expect(relevoAlDia(leido(5_000, 0), visto(20), AHORA)).toBeNull();
+    // Si se alejó del punto que vio, no se cambia en silencio: unos 220 m sí, unos 440 m no.
+    expect(relevoAlDia(leido(5_000), visto(20, { lat: AQUI.lat + 0.002, lng: AQUI.lng }), AHORA)).not.toBeNull();
+    expect(relevoAlDia(leido(5_000), visto(20, { lat: AQUI.lat + 0.004, lng: AQUI.lng }), AHORA)).toBeNull();
   });
 });
 
@@ -180,13 +185,14 @@ describe("las pantallas no usan un punto viejo sin decirlo", () => {
     expect(flujo).toMatch(
       /if \(fallo === "sin_permiso" \|\| !esReciente\(leidoEn\.current, Date\.now\(\)\)\) \{\s*ponerPunto\(null\);/,
     );
-    expect(flujo).toMatch(/\{coordenada \? \(\s*<>[\s\S]{0,250}\{estadoGps === "error" \? \(\s*<div role="alert"/);
-    expect(flujo).toMatch(/Si ya te moviste, toca «Reintentar GPS» antes de publicar/);
+    // Se anuncia, dice que es el último y que vale poco, y qué hacer si se movió (VS-101).
+    expect(flujo).toMatch(/\{!alDia \? \(\s*<p role="alert" className="text-ambar">\s*\{TEXTO_ULTIMO_PUNTO\}/);
+    expect(flujo).toMatch(/último punto y vale pocos minutos\. Si te moviste, toca «Reintentar GPS» antes de publicar/);
   });
 
   it("al publicar vuelve a mirar la edad: vencido y sin relevo, no sale, lo explica y lee otro", () => {
     expect(flujo).toMatch(
-      /const enviar = async \(\) => \{\s*if \(!categoria \|\| !coordenada\) return;\s*let desde = coordenada;\s*if \(!esReciente\(leidoEn\.current, Date\.now\(\)\)\) \{\s*const relevo = relevoAlDia\(compartida, precisionM, Date\.now\(\)\);\s*if \(!relevo\) \{\s*vibrar\(180\);\s*setPuntoVencido\(true\);\s*setPaso\("detalle"\);\s*soltarPuntoVencido\(\);\s*return;/,
+      /const enviar = async \(\) => \{\s*if \(!categoria \|\| !coordenada\) return;\s*let desde = coordenada;\s*if \(!esReciente\(leidoEn\.current, Date\.now\(\)\)\) \{\s*const relevo = relevoAlDia\(compartida, \{ coordenada, precisionM \}, Date\.now\(\)\);\s*if \(!relevo\) \{\s*vibrar\(180\);\s*setPuntoVencido\(true\);\s*setPaso\("detalle"\);\s*soltarPuntoVencido\(\);\s*return;/,
     );
     expect(flujo).toMatch(/ponerPunto\(relevo\);\s*desde = relevo\.coordenada;/);
     expect(flujo).toContain("coordenada: desde,");
@@ -194,24 +200,97 @@ describe("las pantallas no usan un punto viejo sin decirlo", () => {
     // Si el GPS no contesta, el motivo va en la tarjeta y no pegado al fondo, donde tapaba «Reintentar GPS» (V2-075).
     expect(flujo).toMatch(/\{estadoGps === "error" \? motivoVencido : ""\}[\s\S]{0,80}"Lo que escribiste y tu foto/);
     // Si el envío anterior quizá salió, no afirma que no se publicó (ADR-157).
-    expect(flujo).toContain("const motivoVencido = enDudaHasta === null ? MOTIVO_PUNTO_VENCIDO : MOTIVO_SIN_REINTENTAR;");
+    expect(flujo).toContain("const motivoVencido = enDuda === null ? MOTIVO_PUNTO_VENCIDO : MOTIVO_SIN_REINTENTAR;");
     // Eso va al comienzo del paso, a la vista, y cambia solo al llegar la hora (V2-142).
-    const duda = flujo.indexOf('textoEnvioEnDuda(enDudaHasta, "Publicar aviso", Date.now())');
+    const duda = flujo.indexOf('frase={textoDeLaDuda(porComprobar ? COMPROBAR : "Publicar aviso")}');
     expect(duda).toBeGreaterThan(flujo.indexOf('aria-label="Paso 1'));
     expect(duda).toBeLessThan(flujo.indexOf("Cambiar categoría"));
-    expect(flujo).toContain("useRedibujarA(enDudaHasta);");
+    expect(flujo).toContain("useRedibujarA(enDuda?.hasta ?? null);");
     expect(readFileSync("src/components/reportar/useRedibujarA.ts", "utf8")).toMatch(/window\.setTimeout\(redibujar, Math\.max\(0, hora - Date\.now\(\)\) \+ 50\);\s*document\.addEventListener\("visibilitychange", redibujar\);/);
     expect(flujo).toMatch(/\{puntoVencido && estadoGps !== "error" \? \(\s*<p role="alert"/);
     // «Reintentar» pasa por `enviar`; «Volver a mi aviso» suelta el punto vencido al volver.
-    expect(flujo).toMatch(/if \(esFalloTecnico\) void enviar\(\);\s*else if \(!esReciente\([^)]*\(\)\)\) soltarPuntoVencido\(\);/);
+    expect(flujo).toMatch(/\} else if \(esFalloTecnico\) void enviar\(\);\s*else if \(!esReciente\([^)]*\(\)\)\) soltarPuntoVencido\(\);/);
+  });
+
+  it("un aviso retomado dice qué es y su lugar va pegado a «Publicar», que lo lee también (ADR-178)", () => {
+    expect(flujo).toMatch(/: !\(retomado \|\| puntoVencido\)\s*\? null/);
+    expect(flujo.indexOf('id="lugar-del-aviso"')).toBeGreaterThan(flujo.indexOf('<div className="sticky bottom-'));
+    expect(flujo.indexOf('id="lugar-del-aviso"')).toBeLessThan(flujo.indexOf("onClick={publicar}"));
+    expect(flujo).toContain('aria-describedby={lugar ? "lugar-del-aviso" : undefined}');
+    const desde = flujo.indexOf("{retomado ? (");
+    const tarjeta = flujo.slice(desde, flujo.indexOf("</Tarjeta>", desde));
+    expect(tarjeta).toMatch(/etiqueta="Empezar de nuevo"[\s\S]*onConfirmar=\{reiniciar\}/);
+    // Con un envío en duda no dice que lo borra: dice que es solo de aquí y lleva a donde se borra (V2-213).
+    expect(tarjeta).toContain("enDuda.salio ? TEXTO_BORRAR_Y_SI_SALIO : TEXTO_BORRAR_EN_DUDA");
+    expect(tarjeta).toContain('enDuda === null ? "Sí, borrar" : "Sí, borrar de aquí"');
+    expect(tarjeta).toContain('href: "/cuenta#reportes"');
+    for (const texto of [TEXTO_BORRAR_EN_DUDA, TEXTO_BORRAR_Y_SI_SALIO]) {
+      expect(texto).toMatch(/^Se borra solo .*aquí.*publicado.*Cuenta, en «Tus avisos»\.$/);
+    }
+    // El texto usa todo el ancho: el botón va debajo, no al lado (V2-212).
+    expect(tarjeta).not.toContain("flex");
+    // La pregunta del navegador al recargar se pondría delante de la llamada al 105.
+    expect(flujo).not.toContain('"beforeunload"');
+  });
+
+  it("con un envío en duda, el botón comprueba ese mismo y no depende de la ubicación de ahora (V2-207)", () => {
+    expect(flujo).toMatch(
+      /const publicar = \(\) => \{\s*if \(yaSalio\) verElQueSalio\(yaSalio\);\s*else if \(porComprobar\) void mandar\(porComprobar\);/,
+    );
+    expect(flujo).toMatch(/if \(porComprobar\) \{\s*if \(esFalloTecnico\) void mandar\(porComprobar\);/);
+    expect(flujo).toContain("disabled={!listoParaEnviar && !porComprobar && !yaSalio}");
+    // Dice dónde se mandó, no dónde está la persona; usar otro lugar es otro aviso.
+    expect(flujo).toMatch(/\? `Lugar del aviso: \$\{dondeLoMande\}, donde lo mandaste\.`/);
+    expect(flujo).toMatch(/onClick=\{\(\) => setOtroLugarQue\(enDuda\.clave\)\}[^>]*>\s*Usar mi ubicación de ahora/);
+    expect(flujo).toContain('"Publicar como otro"');
+    // Donde la barra no va pegada, el botón está también junto a la frase, y solo sirve para comprobar.
+    expect(flujo).toMatch(/\[@media\(min-height:25\.5rem\)\]:hidden \$\{porComprobar \|\| yaSalio \? "" : "invisible"\}/);
+  });
+
+  it("mientras se publica, el pie con sus enlaces no queda donde estaba «Publicar aviso» (V2-209)", () => {
+    expect(flujo).toMatch(/aria-label="Enviando tu aviso"[\s\S]{0,200}className=\{`min-h-dvh /);
+  });
+
+  it("si el aviso en duda aparece en la lista, la frase cambia en su sitio y nada se mueve (VS-99)", () => {
+    const pieza = flujo.slice(flujo.indexOf("function FraseConSitio"), flujo.indexOf("/** navigator.vibrate"));
+    expect(pieza).toContain("*:col-start-1 *:row-start-1");
+    expect(pieza).toMatch(/aria-hidden="true" className=\{`invisible \$\{className\}`\}>\s*\{otra\}/);
+    expect(flujo.match(/<FraseConSitio/g)).toHaveLength(3);
+  });
+
+  it("la línea del lugar guarda el sitio de la frase más larga: al llegar la ubicación nada se mueve (VS-99)", () => {
+    const bloque = flujo.slice(flujo.indexOf("{lugar ? ("), flujo.indexOf('<span id="lugar-del-aviso">'));
+    expect(bloque).toContain("grid");
+    expect(bloque).toContain("*:col-start-1 *:row-start-1");
+    expect(bloque).toMatch(/LUGARES_QUE_MAS_OCUPAN\.map\(\(frase\) => \(\s*<span key=\{frase\} aria-hidden="true" className="invisible">/);
+    const final = /LUGARES_QUE_MAS_OCUPAN = DISTRITOS_QUE_MAS_OCUPAN\.map\(\(d\) => `Lugar del aviso: Cerca de \$\{d\}, ([^`]+)\.`/.exec(flujo)?.[1] ?? "";
+    const cuando = [...(/const cuando = .+;/.exec(flujo)?.[0] ?? "").matchAll(/\? "([^"]+)"|: "([^"]+)"/g)].map((m) => m[1] ?? m[2] ?? "");
+    expect(cuando).toHaveLength(3);
+    expect(final).toBe([...cuando].sort((a, b) => b.length - a.length)[0]);
+  });
+
+  it("la tarjeta de ubicación guarda su sitio: ni al llegar el punto ni si el GPS falla se mueve lo de abajo (VS-101)", () => {
+    const tarjeta = flujo.slice(flujo.indexOf(") : coordenada || buscando ? ("), flujo.indexOf("{esperaPunto ? ("));
+    // La primera búsqueda usa la misma tarjeta, con el distrito apagado (V2-211).
+    expect(tarjeta).not.toBe("");
+    expect(flujo).toContain("disabled={!zona}");
+    // El sitio de «Reintentar GPS» está siempre; el botón se ve y se alcanza solo si falla.
+    expect(tarjeta).toMatch(/<span className=\{alDia \? "invisible" : undefined\}>\s*<Boton[\s\S]{0,500}Reintentar GPS/);
+    // Las tres frases comparten sitio, y lo guarda la más larga.
+    expect(tarjeta).toMatch(/grid [^"]*\*:col-start-1 \*:row-start-1">\s*<span aria-hidden="true" className="invisible">\s*\{TEXTO_ULTIMO_PUNTO\}/);
+    expect(tarjeta.match(/Buscando una ubicación más reciente…|Se redondea a unos 100 m/g)).toHaveLength(2);
+  });
+
+  it("mientras llega el punto, «Publicar aviso» no dice nada más largo que él con letra grande (V2-214)", () => {
+    expect(flujo).toContain('const UBICANDO = "Ubicándote…";');
+    expect(flujo).toMatch(/className="invisible">\s*Publicar aviso\s*<\/span>\s*<span>\{esperaPunto \? "Afinando el punto…" : buscando \? UBICANDO : "Falta la ubicación"\}/);
   });
 
   it("con un punto en pantalla siempre se ve su margen, también mientras busca otro (V2-073)", () => {
-    // El «Buscando…» que reemplaza a la tarjeta sale solo si no hay ningún punto.
-    expect(flujo).toMatch(/\) : buscando \? \(\s*<p className="text-base text-suave">Buscando tu ubicación…<\/p>/);
+    expect(flujo).toMatch(/className=\{`font-mono text-xs text-tenue \$\{coordenada \? "" : "invisible"\}`\}/);
     expect(flujo).toContain("const esperaPunto = coordenada !== null && esperaMejorPunto(buscando, precisionM);");
     expect(flujo).toMatch(/\{esperaPunto \? \([\s\S]{0,300}margen de ±\{Math\.round\(precisionM \?\? 0\)\} m[\s\S]{0,900}Usar este punto/);
-    expect(flujo).toContain('"Buscando un punto más exacto…"');
+    expect(flujo).toContain('"Afinando el punto…"');
   });
 
   it("aceptar el punto o publicarlo suelta la lectura en camino: no lo cambia después sin verse", () => {
@@ -219,7 +298,7 @@ describe("las pantallas no usan un punto viejo sin decirlo", () => {
       /const quedarseConEstePunto = \(\) => \{\s*lecturaVigente\.current \+= 1;\s*setReintentando\(false\);\s*setEstadoGps\("listo"\);/,
     );
     expect(flujo).toMatch(
-      /if \(estadoGps === "buscando"\) quedarseConEstePunto\(\);\s*setPuntoVencido\(false\);\s*setPaso\("enviando"\);/,
+      /if \(estadoGps === "buscando"\) quedarseConEstePunto\(\);\s*await mandar\(\{/,
     );
   });
 
@@ -229,6 +308,10 @@ describe("las pantallas no usan un punto viejo sin decirlo", () => {
     );
     // Sin punto, con el último punto y con un margen grande.
     expect(flujo.match(/onClick=\{reintentarGps\}/g)).toHaveLength(3);
+    // Los tres botones se van mientras busca: el foco se queda en el paso (VS-101).
+    expect(flujo).toMatch(/const reintentarGps = [^\n]*\{\s*\/\/[^\n]*\s*document\.getElementById\("paso-reporte"\)\?\.focus\(\{ preventScroll: true \}\);/);
+    // Sin ningún punto, la falla también se anuncia.
+    expect(flujo).toMatch(/<p role=\{estadoGps === "error" \? "alert" : undefined\}[^>]*>\s*\{estadoGps === "error"\s*\? "No pudimos saber dónde estás/);
     expect(flujo).toMatch(/\) : precisionPobre \? \([\s\S]{0,600}puede fallar por unos[\s\S]{0,300}\{alDia \? \(\s*<Boton onClick=\{reintentarGps\}/);
     expect(flujo.match(/setReintentando\(true\)/g)).toHaveLength(1);
   });
