@@ -4,7 +4,7 @@
 
 Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o por el equipo se registra aquí ANTES o AL MOMENTO de escribir el código que la implementa. `docs/DECISIONES.md` se genera desde este archivo (npm run docs) y la pestaña Arquitectura de la app lo renderiza.
 
-**132 decisiones registradas · 77 esperan validacion humana**
+**133 decisiones registradas · 77 esperan validacion humana**
 
 ## Esperan que una persona decida
 
@@ -224,6 +224,7 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 | [ADR-176](#adr-176) | Lo que cruza la entrada con Google se guarda en localStorage, por minutos | IA+Humano | propuesta | alta | Implementacion tecnica, Producto y UX |
 | [ADR-177](#adr-177) | Por qué sismos ya vibró el teléfono se recuerda en localStorage, por una hora | IA+Humano | propuesta | alta | Problema e impacto, Producto y UX, Implementacion tecnica |
 | [ADR-179](#adr-179) | «Hospitales cerca» va debajo de los tres números de Inicio, y la advertencia y las fuentes acompañan a la lista | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
+| [ADR-180](#adr-180) | Lo que llega tarde no mueve a la persona que ya siguió deslizando | IA | propuesta | alta | Producto y UX, Implementacion tecnica |
 
 ---
 
@@ -4545,3 +4546,33 @@ Bitácora auditable de decisiones. Toda decisión no trivial tomada por la IA o 
 **Evidencia en el codigo.** `src/app/page.tsx`, `src/components/inicio/AccesoHospitales.tsx`, `src/components/emergencia/HospitalesCercanos.tsx`, `src/components/emergencia/hospitales-cercanos.test.ts`, `src/components/emergencia/emergencia-en-pantallas.test.ts`
 
 > **Necesita decision humana:** Confirmar que basta con mostrar las fuentes y licencias junto a la lista de hospitales: es una lectura del texto de las licencias, no una opinión legal.
+
+---
+
+## ADR-180
+
+### Lo que llega tarde no mueve a la persona que ya siguió deslizando
+
+`2027-01-01` · autor: **IA** · estado: **propuesta** · reversibilidad: **alta**
+
+**Contexto.** Una respuesta del servidor puede tardar varios segundos. En Círculo, al llegar llevaba la pantalla a la respuesta aunque la persona ya estuviera en otra parte, y la frase de la invitación cerrada aparecía después que los botones y los bajaba.
+
+**Alternativas descartadas.**
+
+- *Llevar siempre la vista a la respuesta* — Mueve la pantalla bajo el dedo de quien ya está tocando otra cosa.
+- *No llevar la vista nunca* — Quien espera sin tocar nada no vería el código ni el permiso recién dado, que quedan fuera de la pantalla.
+- *Decir la invitación cerrada con el aviso breve que flota* — Se cierra solo y es una indicación que hay que alcanzar a leer.
+
+**Decision.** Crear un código, aceptar una invitación y «Reintentar» llevan la vista a la respuesta, o a su fallo, solo si la página sigue donde estaba al tocar; si no, va el foco y la pantalla se queda. La frase de la invitación cerrada tiene su sitio guardado desde que se pinta la pantalla, y se trae a la vista solo si nadie deslizó desde que abrió.
+
+**Consecuencias.**
+
+- Quien deslizó mientras esperaba vuelve por su cuenta a ver la respuesta; un lector de pantalla la oye igual.
+- Lo que cambia de alto arriba de lo que se está mirando lo compensa el navegador cuando sabe anclar el desplazamiento; no todos saben.
+- Si la frase resulta ser para otra cuenta, su sitio se suelta y lo de abajo sube.
+
+**Costo de revertir.** Bajo: una condición antes de mover la pantalla; no cambia la API ni los datos.
+
+**Sirve a.** Producto y UX, Implementacion tecnica
+
+**Evidencia en el codigo.** `src/lib/foco-aviso.ts`, `src/lib/foco-aviso.test.ts`, `src/components/circulo/VincularCirculo.tsx`, `src/lib/notas-de-salida.ts`, `src/lib/notas-de-salida.test.ts`

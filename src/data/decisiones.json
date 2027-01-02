@@ -5769,6 +5769,48 @@
       ],
       "requiere_validacion_humana": true,
       "nota_para_humano": "Confirmar que basta con mostrar las fuentes y licencias junto a la lista de hospitales: es una lectura del texto de las licencias, no una opinión legal."
+    },
+    {
+      "id": "ADR-180",
+      "titulo": "Lo que llega tarde no mueve a la persona que ya siguió deslizando",
+      "fecha": "2027-01-01",
+      "autor": "IA",
+      "estado": "propuesta",
+      "contexto": "Una respuesta del servidor puede tardar varios segundos. En Círculo, al llegar llevaba la pantalla a la respuesta aunque la persona ya estuviera en otra parte, y la frase de la invitación cerrada aparecía después que los botones y los bajaba.",
+      "opciones": [
+        {
+          "nombre": "Llevar siempre la vista a la respuesta",
+          "descartada_porque": "Mueve la pantalla bajo el dedo de quien ya está tocando otra cosa."
+        },
+        {
+          "nombre": "No llevar la vista nunca",
+          "descartada_porque": "Quien espera sin tocar nada no vería el código ni el permiso recién dado, que quedan fuera de la pantalla."
+        },
+        {
+          "nombre": "Decir la invitación cerrada con el aviso breve que flota",
+          "descartada_porque": "Se cierra solo y es una indicación que hay que alcanzar a leer."
+        }
+      ],
+      "decision": "Crear un código, aceptar una invitación y «Reintentar» llevan la vista a la respuesta, o a su fallo, solo si la página sigue donde estaba al tocar; si no, va el foco y la pantalla se queda. La frase de la invitación cerrada tiene su sitio guardado desde que se pinta la pantalla, y se trae a la vista solo si nadie deslizó desde que abrió.",
+      "consecuencias": [
+        "Quien deslizó mientras esperaba vuelve por su cuenta a ver la respuesta; un lector de pantalla la oye igual.",
+        "Lo que cambia de alto arriba de lo que se está mirando lo compensa el navegador cuando sabe anclar el desplazamiento; no todos saben.",
+        "Si la frase resulta ser para otra cuenta, su sitio se suelta y lo de abajo sube."
+      ],
+      "reversibilidad": "alta",
+      "costo_de_revertir": "Bajo: una condición antes de mover la pantalla; no cambia la API ni los datos.",
+      "criterios_rubrica": [
+        "ux",
+        "tecnica"
+      ],
+      "evidencia": [
+        "src/lib/foco-aviso.ts",
+        "src/lib/foco-aviso.test.ts",
+        "src/components/circulo/VincularCirculo.tsx",
+        "src/lib/notas-de-salida.ts",
+        "src/lib/notas-de-salida.test.ts"
+      ],
+      "requiere_validacion_humana": false
     }
   ]
 }
