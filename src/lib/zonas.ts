@@ -133,6 +133,13 @@ export function listaDistritos(): string[] {
   return REFERENCIAS.map((r) => r.nombre).sort((a, b) => a.localeCompare(b, "es"));
 }
 
+/**
+ * Para guardar el sitio de una frase que lleva el distrito antes de saber cuál es: a cualquier ancho, uno de estos dos
+ * pide tantos renglones como el que más (medido en Chrome). Contar letras no sirve: «Villa María del Triunfo» tiene
+ * más y ocupa menos, y «Lurigancho-Chosica» casi no se parte.
+ */
+export const DISTRITOS_QUE_MAS_OCUPAN = ["San Juan de Lurigancho", "Lurigancho-Chosica"] as const;
+
 /** Centro de referencia de un distrito de la lista local, para llevar el mapa hasta allí. */
 export function coordenadaDeDistrito(nombre: string): Coordenada | null {
   return REFERENCIAS.find((r) => r.nombre === nombre)?.coordenada ?? null;
