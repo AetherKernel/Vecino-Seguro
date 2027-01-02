@@ -154,6 +154,18 @@ export function guardarInvitacionAlSalir(
   ventana.history.replaceState({}, "", pathname + search);
 }
 
+/** Si quizá haya que decir que una invitación se cerró sola, antes de saber la cuenta: para guardarle el sitio (ADR-180). */
+export function puedeHaberInvitacionVencida(almacen: AlmacenDeNotas, ahora: number): boolean {
+  try {
+    return [CLAVE_INVITACION_PENDIENTE, CLAVE_INVITACION_VENCIDA].some((clave) => {
+      const guardado = almacen().getItem(clave);
+      return guardado !== null && seRecuerda(leer(guardado).en, ahora);
+    });
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Si hay que decirle a esta cuenta que su invitación se cerró sola: solo si nadie la había leído o la leyó ella.
  * No borra la marca: eso es al haberlo dicho (`olvidarInvitacion`).

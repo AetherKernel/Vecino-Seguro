@@ -5,7 +5,9 @@ import { describe, expect, it } from "vitest";
 const f = readFileSync("src/components/circulo/VincularCirculo.tsx", "utf8").replace(/\r\n/g, "\n");
 
 describe("la entrada de los paneles del Círculo (VS-93)", () => {
-  it("los dos paneles entran por la derecha, en una caja que no se vuelve a montar con ellos", () => {
+  it("los tres paneles entran por la derecha, en una caja que no se vuelve a montar con ellos", () => {
+    // El del permiso también: era el único que aparecía de golpe (V2-201).
+    expect(f).toMatch(/<div className="paso-entra">\s*<Consentimiento\s/);
     expect(f).toMatch(/<div className="paso-entra">\s*<MostrarCodigo\s/);
     expect(f).toMatch(/<div className="paso-entra">\s*<LeerCodigo\s/);
   });

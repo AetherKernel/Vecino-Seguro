@@ -31,6 +31,6 @@ describe("un botón del Círculo que se apaga mientras espera y falla (V2-167)",
   });
 
   it("espera a que el botón se encienda: apagado no recibe el foco", () => {
-    expect(compartida).toMatch(/if \(error && !ocupado && aviso\.current && boton\.current\) mostrarFallo\(aviso\.current, boton\.current, document\);/);
+    expect(compartida).toMatch(/if \(error && !ocupado && aviso\.current && boton\.current\) mostrarFallo\(aviso\.current, boton\.current, document, !error\.seFue\);/);
   });
 });

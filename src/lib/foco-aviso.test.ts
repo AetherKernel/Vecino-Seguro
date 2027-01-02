@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { focoLibre, fueUnToque, llevarA, mostrarFallo, soltarFoco } from "./foco-aviso";
+import { dondeEstaba, focoLibre, fueUnToque, llevarA, mostrarFallo, soltarFoco } from "./foco-aviso";
 
 const nodo = (top = 100) =>
   ({ focus: vi.fn(), scrollIntoView: vi.fn(), getBoundingClientRect: () => ({ top }) }) as unknown as HTMLElement;
@@ -15,6 +15,33 @@ function pagina() {
   };
   return { doc, contenido, miCirculo };
 }
+
+describe("lo que llega tarde no mueve a quien ya deslizó (VS-97)", () => {
+  it("sabe si la página sigue donde estaba al tocar", () => {
+    const ventana = { scrollY: 348 };
+    const sigue = dondeEstaba(ventana);
+    expect(sigue()).toBe(true);
+    ventana.scrollY = 348.5;
+    expect(sigue()).toBe(true);
+    ventana.scrollY = 320;
+    expect(sigue()).toBe(false);
+  });
+
+  it("entonces el foco va igual, pero la pantalla se queda", () => {
+    const titulo = nodo();
+    llevarA(titulo, false);
+    expect(titulo.scrollIntoView).not.toHaveBeenCalled();
+    expect(titulo.focus).toHaveBeenCalledWith({ preventScroll: true });
+
+    const { doc } = pagina();
+    const aviso = nodo(-40);
+    const boton = nodo();
+    mostrarFallo(aviso, boton, doc, false);
+    expect(aviso.scrollIntoView).not.toHaveBeenCalled();
+    expect(boton.scrollIntoView).not.toHaveBeenCalled();
+    expect(boton.focus).toHaveBeenCalledWith({ preventScroll: true });
+  });
+});
 
 describe("el aviso que aparece fuera de la pantalla (V2-070)", () => {
   it("trae la vista a su inicio, sin animación, y luego el foco sin otro salto", () => {

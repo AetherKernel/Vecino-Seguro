@@ -9,8 +9,8 @@ import { useEntrarConGoogle } from "./useEntrarConGoogle";
 import { useGoogleDisponible } from "@/components/proveedores/SesionProvider";
 import { LlamadaUrgente } from "@/components/emergencia/LlamadaUrgente";
 import { BotonEnlace } from "@/components/ui/BotonEnlace";
+import { bajoDemanda } from "@/components/ui/bajoDemanda";
 import { Icono } from "@/components/ui/Icono";
-import { Aviso } from "@/components/ui/primitivos";
 import { SimboloMarca } from "@/components/ui/SimboloMarca";
 import { LogoGoogle } from "@/components/ui/LogoGoogle";
 import { rutaRequiereSesion } from "@/lib/acceso";
@@ -72,6 +72,11 @@ const COPY_POR_DEFECTO = {
   titulo: "Esta sección pide entrar",
   bajada: "Tu nombre y tu correo no se publican: la red solo ve un alias.",
 };
+
+/** El aviso al cerrar sesión se descarga solo entonces; si no llega, no se dice nada y la pantalla sigue. */
+const AvisoDeSalida = bajoDemanda<object>(() => import("./AvisoDeSalida").then((m) => m.AvisoDeSalida), {
+  fallo: () => null,
+});
 
 export function PuertaAcceso({ children }: { children: ReactNode }) {
   const { status } = useSession();
@@ -143,16 +148,8 @@ export function PuertaAcceso({ children }: { children: ReactNode }) {
               </div>
             </div>
           ) : null}
-          {/* Está desde antes, vacío: si naciera con el texto, algunos lectores de pantalla no lo leerían. */}
-          <div role="status">
-            {salioEn === pathname && status === "unauthenticated" ? (
-              <div className="mx-auto max-w-lg px-4 pt-3">
-                <Aviso tono="exito" icono="check">
-                  Cerraste tu sesión.
-                </Aviso>
-              </div>
-            ) : null}
-          </div>
+          {/* Llega tarde y flota: metido en la pantalla empujaba los números de emergencia (V2-198). */}
+          {salioEn === pathname && status === "unauthenticated" ? <AvisoDeSalida /> : null}
         </>
         {children}
       </ErrorDeAcceso>

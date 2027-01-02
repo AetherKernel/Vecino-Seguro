@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useSession } from "next-auth/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { BotonConfirmar } from "@/components/ui/BotonConfirmar";
 import { BotonDeGoogle, MotivoParaEntrar } from "@/components/acceso/EntrarParaSeguir";
@@ -55,7 +55,7 @@ import {
 } from "@/lib/circulo-compartir";
 import { validarTelefono, type ContactoCirculo } from "@/lib/circulo";
 import { accionDeCodigo } from "@/lib/circulo-invitacion";
-import { llevarA } from "@/lib/foco-aviso";
+import { dondeEstaba, llevarA } from "@/lib/foco-aviso";
 import { horaDelServidor, pedirHora } from "@/lib/hora-servidor";
 import type { CodigoPorCrear } from "@/lib/codigo-por-crear";
 import { consultarCanal } from "@/lib/circulo-transporte";
@@ -63,6 +63,7 @@ import {
   anotarInvitacionLeida,
   hayInvitacionGuardada,
   hayInvitacionVencida,
+  puedeHaberInvitacionVencida,
   invitacionGuardada,
   olvidarInvitacion,
 } from "@/lib/notas-de-salida";
@@ -130,7 +131,7 @@ function MostrarCodigo({
   const [qr, setQr] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
   const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState<{ texto: string } | null>(null);
+  const [error, setError] = useState<{ texto: string; seFue?: boolean } | null>(null);
   const { aviso: avisoDeError, boton: botonGenerar } = useFalloALaVista(error, ocupado);
   const [sinCanal, setSinCanal] = useState(false);
   const [copiaManual, setCopiaManual] = useState(false);
@@ -138,10 +139,12 @@ function MostrarCodigo({
   const [canalApagado, setCanalApagado] = useState(false);
   // El botón tocado ya no está cuando sale el código: el foco pasa a su título, si nadie lo movió a otra cosa.
   const tituloCodigo = useRef<HTMLParagraphElement>(null);
+  /** El servidor contestó cuando la persona ya había deslizado (VS-97). */
+  const seFue = useRef(false);
   useEffect(() => {
     const titulo = tituloCodigo.current;
     const activo = document.activeElement;
-    if (enlace && titulo && (activo === null || activo.contains(titulo))) llevarA(titulo);
+    if (enlace && titulo && (activo === null || activo.contains(titulo))) llevarA(titulo, !seFue.current);
   }, [enlace]);
   useEffect(() => {
     let vigente = true;
@@ -194,6 +197,7 @@ function MostrarCodigo({
     }
     setOcupado(true);
     setError(null);
+    const sigueAhi = dondeEstaba();
     try {
       const creada = await crearInvitacion({
         nombre,
@@ -202,13 +206,14 @@ function MostrarCodigo({
         radioAvisoM: 0,
         ...(para ? { reemplazaId: para.id } : {}),
       });
+      seFue.current = !sigueAhi();
       if (creada.canal === "sin_sesion" && googleDisponible) {
         setSinSesion(true);
         anotar();
         return;
       }
       if (!("enlace" in creada)) {
-        setError({ texto: TEXTO_CODIGO_NO_CREADO[creada.canal] });
+        setError({ texto: TEXTO_CODIGO_NO_CREADO[creada.canal], seFue: seFue.current });
         return;
       }
       setSinCanal(creada.canal === "no_disponible");
@@ -293,7 +298,7 @@ function MostrarCodigo({
           {sinSesion ? (
             // Corto: al 200 % en 360×640 caben el motivo y el botón encima de la barra.
             <div className="scroll-mt-4 space-y-3">
-              <MotivoParaEntrar enfocar>
+              <MotivoParaEntrar enfocar seFue={seFue.current}>
                 Tu sesión se cerró. Para crear el código, entra otra vez con tu cuenta.
               </MotivoParaEntrar>
               <BotonDeGoogle
@@ -386,7 +391,10 @@ function MostrarCodigo({
 
 /** Quien quiere que lo vean no crea el código: lo pide. Se abre el menú de compartir o se copia; nada sale solo. */
 function PedirCodigo() {
-  const [copia, setCopia] = useState<{ mensaje: string; hecha: boolean } | null>(null);
+  /** Otro objeto en cada toque, para volver a traerlo a la vista. */
+  const [copia, setCopia] = useState<{ texto: string; hecha: boolean } | null>(null);
+  // Con letra grande el resultado sale debajo de la barra y parece que el toque no hizo nada (V2-200).
+  const { aviso: resultado, boton } = useFalloALaVista(copia, false);
   const pedir = async () => {
     const url = `${window.location.origin}/circulo`;
     if (navigator.share) {
@@ -401,28 +409,31 @@ function PedirCodigo() {
     const mensaje = `${TEXTO_PEDIR_CODIGO} ${url}`;
     try {
       await navigator.clipboard.writeText(mensaje);
-      setCopia({ mensaje, hecha: true });
+      setCopia({ texto: mensaje, hecha: true });
     } catch {
-      setCopia({ mensaje, hecha: false });
+      setCopia({ texto: mensaje, hecha: false });
     }
   };
   return (
     <>
-      <Boton onClick={() => void pedir()} className="w-full">
+      <Boton ref={boton} onClick={() => void pedir()} className="w-full">
         <Icono nombre="enlace" className="h-4 w-4" />
         Pedirlo por mensaje
       </Boton>
-      <p role="status" className="text-base leading-relaxed text-suave empty:hidden">
-        {copia?.hecha ? "Mensaje copiado: pégalo en su chat y envíalo." : null}
-      </p>
-      {copia && !copia.hecha ? (
-        <CampoTexto
-          etiqueta="No pudimos copiarlo solos. Mantén apretado el mensaje para copiarlo:"
-          readOnly
-          value={copia.mensaje}
-          onFocus={(e) => e.currentTarget.select()}
-        />
-      ) : null}
+      {/* Está desde antes, vacío, para que lo que entre se anuncie. */}
+      <div ref={resultado} role="status" className="scroll-mt-4 empty:mb-0">
+        {copia?.hecha ? (
+          <p className="text-base leading-relaxed text-suave">Mensaje copiado: pégalo en su chat y envíalo.</p>
+        ) : null}
+        {copia && !copia.hecha ? (
+          <CampoTexto
+            etiqueta="No pudimos copiarlo solos. Mantén apretado el mensaje para copiarlo:"
+            readOnly
+            value={copia.texto}
+            onFocus={(e) => e.currentTarget.select()}
+          />
+        ) : null}
+      </div>
     </>
   );
 }
@@ -542,22 +553,37 @@ function LeerCodigo({
 
   useEffect(() => () => pararRef.current(), []);
 
+  // Al abrirse la cámara, su panel sube hasta arriba: si no, «Cancelar» quedaba bajo la barra (V2-199). El botón
+  // tocado ya no está, así que el foco pasa al título.
+  const titulo = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (!escaneando) return;
+    titulo.current?.focus({ preventScroll: true });
+    titulo.current?.scrollIntoView({ block: "start" });
+  }, [escaneando]);
+
   return (
     <Tarjeta como="div" className="space-y-3">
-      <p tabIndex={-1} data-titulo-panel className="scroll-mt-4 text-base font-medium text-texto outline-none">
-        Pídele un código a la persona que quieres que te vea
+      <p tabIndex={-1} data-titulo-panel ref={titulo} className="scroll-mt-4 text-base font-medium text-texto outline-none">
+        {escaneando ? "Escanea su código" : "Pídele un código a la persona que quieres que te vea"}
       </p>
-      <p className="text-base leading-relaxed text-suave">
-        Lo crea esa persona en su teléfono. Cuando lo aceptes, verá tu ubicación por el tiempo que elijas.
-      </p>
-      {escaneando ? null : <PedirCodigo />}
-      <p className="border-t border-borde pt-3 text-base font-medium text-texto">¿Ya te mandó su código?</p>
+      {/* Con la cámara abierta sobra todo esto: empujaba «Cancelar» bajo la barra (V2-199). */}
+      {escaneando ? null : (
+        <>
+          <p className="text-base leading-relaxed text-suave">
+            Lo crea esa persona en su teléfono. Cuando lo aceptes, verá tu ubicación por el tiempo que elijas.
+          </p>
+          <PedirCodigo />
+          <p className="border-t border-borde pt-3 text-base font-medium text-texto">¿Ya te mandó su código?</p>
+        </>
+      )}
 
       {/* Siempre montado: el arreglo de la camara depende de que el ref exista ANTES
           de escanear. Oculto no ocupa sitio ni pide nada. */}
       <video
         ref={videoRef}
-        className={escaneando ? "w-full rounded-xl" : "hidden"}
+        // La cámara de un teléfono en vertical es más alta que ancha: se recorta a la vista, no para leer el código.
+        className={escaneando ? "max-h-[45dvh] w-full rounded-xl object-cover" : "hidden"}
         muted
         playsInline
         aria-label="Vista de la cámara para escanear el código QR"
@@ -642,12 +668,12 @@ function Consentimiento({
 }: {
   invitacion: InvitacionCirculo;
   onCerrar: () => void;
-  onAceptada: () => void;
+  onAceptada: (seFue: boolean) => void;
 }) {
   const { aceptarInvitacion, otorgamientos, envios } = useCirculo();
   const { solicitar } = useUbicacion();
   const [duracion, setDuracion] = useState("1h");
-  const [error, setError] = useState<{ texto: string } | null>(null);
+  const [error, setError] = useState<{ texto: string; seFue?: boolean } | null>(null);
   const [abiertoEn] = useState(() => horaDelServidor() ?? Date.now());
   const [ocupado, setOcupado] = useState(false);
   const { aviso: avisoDeError, boton: botonCompartir } = useFalloALaVista(error, ocupado);
@@ -709,15 +735,18 @@ function Consentimiento({
           disabled={ocupado}
           onClick={async () => {
             setError(null);
+            const sigueAhi = dondeEstaba();
             // El permiso de ubicación se pide en este mismo toque: sin él, el navegador no
             // entrega ninguna posición y no se compartiría nada (V1-009).
             solicitar();
             setOcupado(true);
             const resultado = await aceptarInvitacion(invitacion, duracion);
             setOcupado(false);
-            if (resultado === "ok") onAceptada();
+            const seFue = !sigueAhi();
+            if (resultado === "ok") onAceptada(seFue);
             else {
               setError({
+                seFue,
                 texto:
                   resultado === "vencida"
                     ? TEXTO_VENCIDA
@@ -800,11 +829,11 @@ export function VincularCirculo({
   const [enlaceRoto, setEnlaceRoto] = useState(false);
   const seccion = useRef<HTMLElement>(null);
   /** El permiso que se acaba de dar en esta pantalla. Otro objeto en cada aceptación, aunque sea el mismo vínculo. */
-  const [aceptado, setAceptado] = useState<{ vinculoId: string } | null>(null);
+  const [aceptado, setAceptado] = useState<{ vinculoId: string; seFue: boolean } | null>(null);
   const comparto = useRef<HTMLDivElement>(null);
   // La tarjeta con el botón tocado ya no está: sin esto la persona quedaba más abajo y sin foco (V2-153).
   useEffect(() => {
-    if (aceptado && comparto.current) llevarA(comparto.current);
+    if (aceptado && comparto.current) llevarA(comparto.current, !aceptado.seFue);
   }, [aceptado]);
 
   // Está más arriba que el botón de cortar: que se vea sin tener que subir.
@@ -879,6 +908,7 @@ export function VincularCirculo({
     if (leida && aceptoTerminos) olvidarInvitacion(() => window.localStorage);
   }, [leida, aceptoTerminos]);
   const pidioReleer = useRef(false);
+  const sigueAlReleer = useRef<() => boolean>(() => true);
 
   // Si la persona llego con un enlace de invitacion (#v=...), se abre el consentimiento
   // directo: es el gesto de "el otro lo lee" hecho por WhatsApp en vez de camara.
@@ -907,7 +937,7 @@ export function VincularCirculo({
       if (hora === null) return setSinLeer((antes) => (antes && !pidio ? antes : { vez: (antes?.vez ?? 0) + 1 }));
       setSinLeer(null);
       // El botón se va: el foco pasa a donde sale la respuesta.
-      if (pidio && seccion.current) llevarA(seccion.current);
+      if (pidio && seccion.current) llevarA(seccion.current, sigueAlReleer.current());
       const lectura = leerInvitacion(crudo, hora);
       // Con sesión, la invitación queda guardada, no en la dirección: cerrar sesión la borra (ADR-176).
       if (conSesion.current) {
@@ -934,12 +964,22 @@ export function VincularCirculo({
   // La invitación que venció sin decidirse se dice una vez (ADR-176). Hasta que conste que aceptó los Términos, que
   // desmontan el Círculo, la marca se queda.
   const cuentaConSesion = status === "authenticated" ? (sesion?.user?.id ?? null) : null;
+  // Saberlo tarda (hay que derivar la cuenta): mientras, se le guarda el sitio para que al llegar no baje los botones.
+  const [guardaSitio, setGuardaSitio] = useState(false);
+  const sigueAlAbrir = useRef<() => boolean>(() => true);
+  useLayoutEffect(() => {
+    sigueAlAbrir.current = dondeEstaba();
+    if (window.location.hash.startsWith("#v=")) return;
+    setGuardaSitio(puedeHaberInvitacionVencida(() => window.localStorage, Date.now()));
+  }, []);
   useEffect(() => {
     // Con el enlace en la dirección ya volvió a abrirlo: no hay nada que decirle.
     if (cuentaConSesion === null || window.location.hash.startsWith("#v=")) return;
     let sigueAbierto = true;
     void cuentaDe(cuentaConSesion).then((cuenta) => {
-      if (!sigueAbierto || !hayInvitacionVencida(() => window.localStorage, Date.now(), cuenta)) return;
+      if (!sigueAbierto) return;
+      setGuardaSitio(false);
+      if (!hayInvitacionVencida(() => window.localStorage, Date.now(), cuenta)) return;
       setAviso(TEXTO_INVITACION_CERRADA);
       if (aceptoTerminos) olvidarInvitacion(() => window.localStorage);
     });
@@ -951,7 +991,8 @@ export function VincularCirculo({
   // Con letra grande queda debajo de la pantalla, y se dice una sola vez: se trae a la vista.
   const dondeSeAvisa = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (aviso === TEXTO_INVITACION_CERRADA) dondeSeAvisa.current?.scrollIntoView({ block: "nearest" });
+    if (aviso !== TEXTO_INVITACION_CERRADA || !sigueAlAbrir.current()) return;
+    dondeSeAvisa.current?.scrollIntoView({ block: "nearest" });
   }, [aviso, aceptoTerminos]);
 
   // Se relee solo al volver la red o la vista. Con otra cosa abierta espera: no se la empuja hacia abajo.
@@ -1005,6 +1046,13 @@ export function VincularCirculo({
             {aviso}
           </Aviso>
         </div>
+      ) : guardaSitio && status !== "unauthenticated" ? (
+        // Ni se ve ni se lee: ocupa lo mismo que la frase que puede venir.
+        <div aria-hidden className="invisible">
+          <Aviso tono="alerta" icono="alerta">
+            {TEXTO_INVITACION_CERRADA}
+          </Aviso>
+        </div>
       ) : null}
       {sinLeer ? (
         <div className="space-y-2">
@@ -1016,6 +1064,7 @@ export function VincularCirculo({
           {/* No se apaga mientras espera: perdería el foco. */}
           <Boton
             onClick={() => {
+              sigueAlReleer.current = dondeEstaba();
               pidioReleer.current = true;
               setLeyendo(true);
               leerEnlace();
@@ -1071,19 +1120,21 @@ export function VincularCirculo({
       ) : null}
 
       {pendiente ? (
-        <Consentimiento
-          invitacion={pendiente}
-          onCerrar={() => {
-            quitarEnlace();
-            focoPendiente.current = "vean";
-            setPendiente(null);
-          }}
-          onAceptada={() => {
-            quitarEnlace();
-            setPendiente(null);
-            setAceptado({ vinculoId: pendiente.id });
-          }}
-        />
+        <div className="paso-entra">
+          <Consentimiento
+            invitacion={pendiente}
+            onCerrar={() => {
+              quitarEnlace();
+              focoPendiente.current = "vean";
+              setPendiente(null);
+            }}
+            onAceptada={(seFue) => {
+              quitarEnlace();
+              setPendiente(null);
+              setAceptado({ vinculoId: pendiente.id, seFue });
+            }}
+          />
+        </div>
       ) : null}
 
       {vista === "cerrado" && !pendiente && !para ? (

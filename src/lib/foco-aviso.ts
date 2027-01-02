@@ -27,9 +27,18 @@ export const focoLibre = (doc: Documento): boolean =>
   doc.activeElement === contenido(doc) ||
   doc.activeElement === doc.getElementById(ID_MI_CIRCULO);
 
+/**
+ * Se llama al tocar. Lo que devuelve dice, cuando llega la respuesta, si la página sigue donde estaba: si la persona
+ * ya deslizó, se fue de ahí y no se la mueve. Hay que preguntarlo antes de pintar la respuesta.
+ */
+export function dondeEstaba(ventana: Pick<Window, "scrollY"> = window): () => boolean {
+  const alTocar = ventana.scrollY;
+  return () => Math.abs(ventana.scrollY - alTocar) < 2;
+}
+
 /** Sin animación, para todos: el salto es inmediato también con movimiento reducido. */
-export function llevarA(nodo: Nodo): void {
-  nodo.scrollIntoView({ block: "start", behavior: "auto" });
+export function llevarA(nodo: Nodo, mover = true): void {
+  if (mover) nodo.scrollIntoView({ block: "start", behavior: "auto" });
   nodo.focus({ preventScroll: true });
 }
 
@@ -41,10 +50,13 @@ export function mostrarFallo(
   aviso: Nodo & Pick<HTMLElement, "getBoundingClientRect">,
   boton: Nodo,
   doc: Documento,
+  mover = true,
 ): void {
-  for (const nodo of [boton, aviso]) nodo.scrollIntoView({ block: "nearest", behavior: "auto" });
-  // Más alto que lo que queda libre (letra al 200 %): se ve desde el comienzo, no desde el final.
-  if (aviso.getBoundingClientRect().top < 0) aviso.scrollIntoView({ block: "start", behavior: "auto" });
+  if (mover) {
+    for (const nodo of [boton, aviso]) nodo.scrollIntoView({ block: "nearest", behavior: "auto" });
+    // Más alto que lo que queda libre (letra al 200 %): se ve desde el comienzo, no desde el final.
+    if (aviso.getBoundingClientRect().top < 0) aviso.scrollIntoView({ block: "start", behavior: "auto" });
+  }
   if (focoLibre(doc)) boton.focus({ preventScroll: true });
 }
 
