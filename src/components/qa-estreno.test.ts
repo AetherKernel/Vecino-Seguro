@@ -392,6 +392,13 @@ describe("Últimos leves de la v2 (V2-010, 013, 014, 017)", () => {
     expect(f).toContain('className="flex shrink-0 items-start gap-2 px-3 py-3 @max-[14rem]:flex-col [@media(max-height:500px)]:@min-[14rem]:py-2"');
   });
 
+  it("«Ubicación aproximada» se esconde por el alto del mapa, no por el de la pantalla (V2-205)", () => {
+    const f = leer("./mapa/MapaReportes.tsx");
+    expect(f).toContain("chip-ubicacion [@media(orientation:portrait)]:[@container(max-height:8.75rem)]:sr-only");
+    // Sin esto el recuadro solo mide su ancho y la regla del alto no corre.
+    expect(f).toContain('<div className="[container-type:size] pointer-events-none absolute inset-0');
+  });
+
   it("el mapa y el buscador hablan español (V2-013)", () => {
     const m = leer("./mapa/mapcn/mapa.tsx");
     expect(m).toContain('"Map.Title": "Mapa de avisos"');
