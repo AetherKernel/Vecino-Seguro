@@ -617,7 +617,11 @@ export function FlujoReporte() {
               className={`mt-2 [@media(min-height:25.5rem)]:hidden ${porComprobar || yaSalio ? "" : "invisible"}`}
             >
               <Boton onClick={() => publicar()} inmediato className="w-full">
-                {yaSalio ? "Ver mi aviso" : COMPROBAR}
+                {/* El texto cambia solo cuando llega la lista: los dos ocupan el mismo sitio. */}
+                <span className="grid *:col-start-1 *:row-start-1">
+                  <span className={yaSalio ? "invisible" : undefined}>{COMPROBAR}</span>
+                  <span className={yaSalio ? undefined : "invisible"}>Ver mi aviso</span>
+                </span>
               </Boton>
             </div>
             {!esElQueMande && !enDuda.salio && envioParaRepetir(enDuda, Date.now()) ? (
