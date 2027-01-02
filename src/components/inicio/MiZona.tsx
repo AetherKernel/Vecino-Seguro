@@ -14,7 +14,18 @@ import { fraseDeMargen, puntoDemasiadoImpreciso } from "@/lib/margen-ubicacion";
 import { ESPERA_PUNTO_MS, distritoPropuesto, esperandoAlGps, respuestaDelGps } from "@/lib/pedido-de-zona";
 import { alCambiarZonaElegida, guardarZonaElegida, leerZonaElegida } from "@/lib/zona-elegida";
 import { frasesDelResumen, resumirZona } from "@/lib/zona-resumen";
-import { describirZona, listaDistritos } from "@/lib/zonas";
+import { describirZona, DISTRITOS_QUE_MAS_OCUPAN, listaDistritos } from "@/lib/zonas";
+
+/** Lo que pasa hasta aquí después de un toque se siente como su respuesta; más tarde, la pantalla no se mueve. */
+const RESPUESTA_AL_TOQUE_MS = 500;
+
+const ASI_FUNCIONA = "Así te mostramos los avisos de tu zona. Se guarda solo en tu teléfono.";
+const ELIGE_DE_LA_LISTA = "Elige tu distrito de la lista.";
+const SIN_PERMISO = `Tu navegador no nos dejó usar la ubicación. ${ELIGE_DE_LA_LISTA}`;
+const SIN_LECTURA = `No pudimos saber dónde estás. ${ELIGE_DE_LA_LISTA}`;
+const SIN_COBERTURA = `Todavía no cubrimos tu ciudad. ${CONFIG.haySismos ? "Los sismos y los" : "Los"} teléfonos de emergencia sí funcionan.`;
+const IMPRECISA = (precisionM: number) => `Tu ubicación falla por unos ${enCientos(precisionM)}. ${ELIGE_DE_LA_LISTA}`;
+const HALLADO = (distrito: string) => `Por tu ubicación elegimos ${distrito}. Si no es el tuyo, cámbialo aquí.`;
 
 /**
  * "Tu zona": los avisos de tu distrito en los últimos 7 días.
@@ -27,10 +38,17 @@ import { describirZona, listaDistritos } from "@/lib/zonas";
  */
 export function MiZona() {
   const { reportes, completaDesde, cargando, sinLista, recargarReportes } = useApp();
-  const { coordenada, precisionM, sinLecturaDesde, estado, solicitar } = useUbicacion();
+  const { coordenada, precisionM, sinLecturaDesde, estado, permitida, solicitar } = useUbicacion();
   const [distrito, setDistrito] = useState<string | null>(null);
   const [cambiando, setCambiando] = useState(false);
   const [quiereGps, setQuiereGps] = useState(false);
+  const tocadoEn = useRef(0);
+  /** Tocó «Usar mi ubicación»: la tarjeta guarda desde ese momento el sitio de cualquier respuesta. */
+  const [pidio, setPidio] = useState(false);
+  /** El distrito llegó tarde: queda elegido en la lista y el resumen, que es más alto, se abre con un toque (VS-99). */
+  const [porVer, setPorVer] = useState<"nuevo" | "cambio" | null>(null);
+  /** El permiso ya estaba dado: se guarda el sitio de «¿Vives en…?», que llega después que la pantalla. */
+  const [esperaPropuesta, setEsperaPropuesta] = useState(false);
   /** En qué terminó el pedido al GPS, cuando no dio un distrito. */
   const [sinDistrito, setSinDistrito] = useState<"denegada" | "error" | "fuera" | "imprecisa" | null>(null);
   /** Se esperó un punto mejor y no llegó. */
@@ -65,6 +83,7 @@ export function MiZona() {
       focoPendiente.current = null;
       setQuiereGps(false);
       setSinDistrito(null);
+      setPorVer(null);
       setCambiando(false);
     });
   }, []);
@@ -107,24 +126,30 @@ export function MiZona() {
     if (!respuesta) return;
     setQuiereGps(false);
     // El botón se apaga mientras se busca y el foco queda suelto: se recoge, salvo que la persona ya esté en otra
-    // parte. La pantalla solo se mueve si la tarjeta sigue a la vista.
+    // parte o la tarjeta no se vea. La pantalla no se mueve.
     const tarjeta = titulo.current?.closest(".tarjeta");
     const activo = document.activeElement;
-    const libre = activo === document.body || (tarjeta?.contains(activo) ?? false);
+    const caja = tarjeta?.getBoundingClientRect();
+    const aLaVista = caja !== undefined && caja.bottom > 0 && caja.top < window.innerHeight;
+    const libre = aLaVista && (activo === document.body || (tarjeta?.contains(activo) ?? false));
     if ("sinDistrito" in respuesta) {
       setSinDistrito(respuesta.sinDistrito);
       if (libre) titulo.current?.focus({ preventScroll: true });
       return;
     }
-    if (libre) {
-      const caja = tarjeta?.getBoundingClientRect();
-      focoPendiente.current = caja && caja.bottom > 0 && caja.top < window.innerHeight ? "titulo" : "titulo_quieto";
-    }
+    if (libre) focoPendiente.current = "titulo_quieto";
     guardarAqui(respuesta.distrito);
     setDistrito(respuesta.distrito);
     setMargenDelDistrito(fraseDeMargen(precisionM));
-    setCambiando(false);
-  }, [quiereGps, estado, zonaDelGps, sinLecturaDesde, precisionM, sinEsperarMas]);
+    // Pasado un momento ya no es la respuesta al toque: abrir el resumen movería lo que la persona va a tocar.
+    const tarde = Date.now() - tocadoEn.current > RESPUESTA_AL_TOQUE_MS;
+    setPorVer(tarde ? (distrito === null ? "nuevo" : "cambio") : null);
+    setCambiando(tarde);
+  }, [quiereGps, estado, zonaDelGps, sinLecturaDesde, precisionM, sinEsperarMas, distrito]);
+
+  useEffect(() => {
+    if (permitida && !pidio && distrito === null) setEsperaPropuesta(true);
+  }, [permitida, pidio, distrito]);
 
   // El tope corre desde que hay un punto y es demasiado impreciso; si llega uno bueno, se cancela.
   const afinando = quiereGps && impreciso && zonaDelGps !== null && estado !== "denegada";
@@ -138,6 +163,7 @@ export function MiZona() {
   const dejarElGps = () => {
     setQuiereGps(false);
     setSinDistrito(null);
+    setPorVer(null);
   };
 
   useEffect(() => {
@@ -162,117 +188,154 @@ export function MiZona() {
   if (!listo) return <Tarjeta como="div" relleno="ninguno" className="min-h-56" aria-hidden />;
 
   const elegir = distrito === null || cambiando;
+  // Con el permiso ya dado, la pregunta y la lista miden lo mismo: al llegar la ubicación, lo de abajo no se mueve.
+  const sitioDeLaPropuesta = esperaPropuesta
+    ? DISTRITOS_QUE_MAS_OCUPAN.map((d) => (
+        <div key={d} aria-hidden="true" inert className="invisible">
+          <PropuestaDeDistrito distrito={d} margen={null} onConfirmar={() => {}} onElegirOtro={() => {}} />
+        </div>
+      ))
+    : null;
   if (distrito === null && !cambiando && propuesta !== null) {
     return (
-      <PropuestaDeDistrito
-        distrito={propuesta}
-        margen={fraseDeMargen(precisionM)}
-        onConfirmar={() => {
-          focoPendiente.current = "titulo";
-          guardarAqui(propuesta);
-          setDistrito(propuesta);
-        }}
-        onElegirOtro={() => {
-          focoPendiente.current = "titulo";
-          setCambiando(true);
-        }}
-      />
+      <div className="grid *:col-start-1 *:row-start-1">
+        {sitioDeLaPropuesta}
+        <PropuestaDeDistrito
+          distrito={propuesta}
+          margen={fraseDeMargen(precisionM)}
+          onConfirmar={() => {
+            focoPendiente.current = "titulo";
+            guardarAqui(propuesta);
+            setDistrito(propuesta);
+          }}
+          onElegirOtro={() => {
+            focoPendiente.current = "titulo";
+            setCambiando(true);
+          }}
+        />
+      </div>
     );
   }
   if (elegir) {
+    const mensaje =
+      porVer !== null && distrito !== null
+        ? HALLADO(distrito)
+        : // Si luego llega un punto bueno, la frase deja de ser cierta y se quita.
+          sinDistrito === "imprecisa" && impreciso
+          ? IMPRECISA(precisionM ?? 0)
+          : sinDistrito === "denegada"
+            ? SIN_PERMISO
+            : sinDistrito === "error"
+              ? SIN_LECTURA
+              : sinDistrito === "fuera"
+                ? SIN_COBERTURA
+                : estado === "no_soportada"
+                  ? `Este navegador no puede dar tu ubicación. ${ELIGE_DE_LA_LISTA}`
+                  : null;
+    const enElBoton = porVer
+      ? "Ver mi zona"
+      : !esperando
+        ? "Usar mi ubicación"
+        : afinando
+          ? "Buscando un punto más exacto…"
+          : "Buscando tu ubicación…";
     return (
       // Quien ya está en la lista no la ve cambiar por una propuesta que llega tarde.
-      <Tarjeta como="div" className="space-y-3" onFocus={() => setCambiando(true)}>
-        <div>
-          <h3 ref={titulo} tabIndex={-1} className="scroll-mt-4 text-base font-semibold text-texto outline-none">
-            ¿En qué distrito vives?
-          </h3>
-          <p className="mt-0.5 text-base leading-relaxed text-suave">
-            Así te mostramos los avisos de tu zona. Se guarda solo en tu teléfono.
-          </p>
-        </div>
-        <CampoLista
-          etiqueta="Distrito"
-          etiquetaOculta
-          value={distrito ?? ""}
-          // Con la lista cerrada, algunos navegadores cambian el valor con cada flecha o letra.
-          onKeyDown={() => {
-            conTeclado.current = true;
-          }}
-          onPointerDown={() => {
-            conTeclado.current = false;
-          }}
-          onChange={(e) => {
-            const valor = e.target.value;
-            if (!valor) return;
-            dejarElGps();
-            setMargenDelDistrito(null);
-            guardarAqui(valor);
-            setDistrito(valor);
-            // Con el teclado no se cierra: la primera tecla no es la elección. No se espera a Enter porque con la
-            // lista abierta el navegador puede no avisar de esa tecla.
-            setGuardadoConTeclado(conTeclado.current);
-            setCambiando(conTeclado.current);
-            if (!conTeclado.current) focoPendiente.current = "titulo";
-          }}
-        >
-          <option value="">Elige tu distrito</option>
-          {distritos.map((d) => (
-            <option key={d} value={d}>
-              {d}
-            </option>
-          ))}
-        </CampoLista>
-        <button
-          type="button"
-          onClick={() => {
-            setSinDistrito(null);
-            setSinEsperarMas(false);
-            setQuiereGps(true);
-            solicitar();
-          }}
-          disabled={esperando || estado === "buscando" || estado === "no_soportada"}
-          className="toque w-full rounded-xl border border-borde text-sm font-medium text-suave disabled:opacity-60"
-        >
-          {!esperando ? "Usar mi ubicación" : afinando ? "Buscando un punto más exacto…" : "Buscando tu ubicación…"}
-        </button>
-        {/* Si luego llega un punto bueno, la frase deja de ser cierta y se quita. */}
-        {sinDistrito === "imprecisa" && impreciso ? (
-          <p role="status" className="text-base leading-relaxed text-ambar">
-            Tu ubicación falla por unos {enCientos(precisionM ?? 0)}. Elige tu distrito de la lista.
-          </p>
-        ) : null}
-        {sinDistrito === "denegada" ? (
-          <p className="text-base leading-relaxed text-tenue">
-            Tu navegador no nos dejó usar la ubicación. Elige tu distrito de la lista.
-          </p>
-        ) : null}
-        {sinDistrito === "error" || estado === "no_soportada" ? (
-          <p role="status" className="text-base leading-relaxed text-tenue">
-            {sinDistrito === "error" ? "No pudimos saber dónde estás." : "Este navegador no puede dar tu ubicación."}{" "}
-            Elige tu distrito de la lista.
-          </p>
-        ) : null}
-        {sinDistrito === "fuera" ? (
-          <p className="text-base leading-relaxed text-tenue">
-            Todavía no cubrimos tu ciudad. {CONFIG.haySismos ? "Los sismos y los" : "Los"} teléfonos de
-            emergencia sí funcionan.
-          </p>
-        ) : null}
-        {distrito !== null ? (
+      <div className="grid *:col-start-1 *:row-start-1" onFocus={() => setCambiando(true)}>
+        {sitioDeLaPropuesta}
+        <Tarjeta como="div" className="space-y-3">
+          <div>
+            <h3 ref={titulo} tabIndex={-1} className="scroll-mt-4 text-base font-semibold text-texto outline-none">
+              ¿En qué distrito vives?
+            </h3>
+            {/* Desde el toque, aquí caben todas las respuestas: la que llegue no mueve nada. */}
+            <div className="mt-0.5 grid text-base leading-relaxed text-suave *:col-start-1 *:row-start-1">
+              {pidio
+                ? [SIN_PERMISO, SIN_LECTURA, SIN_COBERTURA, IMPRECISA(999_000), ...DISTRITOS_QUE_MAS_OCUPAN.map(HALLADO)].map((t) => (
+                    <p key={t} aria-hidden="true" className="invisible">
+                      {t}
+                    </p>
+                  ))
+                : null}
+              {mensaje === null ? <p>{ASI_FUNCIONA}</p> : null}
+              <p role="status" className={sinDistrito === "imprecisa" ? "text-ambar" : undefined}>
+                {mensaje}
+              </p>
+            </div>
+          </div>
+          <CampoLista
+            etiqueta="Distrito"
+            etiquetaOculta
+            value={distrito ?? ""}
+            // Con la lista cerrada, algunos navegadores cambian el valor con cada flecha o letra.
+            onKeyDown={() => {
+              conTeclado.current = true;
+            }}
+            onPointerDown={() => {
+              conTeclado.current = false;
+            }}
+            onChange={(e) => {
+              const valor = e.target.value;
+              if (!valor) return;
+              dejarElGps();
+              setMargenDelDistrito(null);
+              guardarAqui(valor);
+              setDistrito(valor);
+              // Con el teclado no se cierra: la primera tecla no es la elección. No se espera a Enter porque con la
+              // lista abierta el navegador puede no avisar de esa tecla.
+              setGuardadoConTeclado(conTeclado.current);
+              setCambiando(conTeclado.current);
+              if (!conTeclado.current) focoPendiente.current = "titulo";
+            }}
+          >
+            <option value="">Elige tu distrito</option>
+            {distritos.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </CampoLista>
           <button
             type="button"
             onClick={() => {
-              focoPendiente.current = guardadoConTeclado ? "titulo" : "cambiar";
-              dejarElGps();
-              setCambiando(false);
+              if (porVer) {
+                focoPendiente.current = "titulo";
+                setPorVer(null);
+                setCambiando(false);
+                return;
+              }
+              tocadoEn.current = Date.now();
+              setPidio(true);
+              setSinDistrito(null);
+              setSinEsperarMas(false);
+              setQuiereGps(true);
+              solicitar();
             }}
-            className="toque w-full text-xs text-tenue underline"
+            disabled={porVer === null && (esperando || estado === "buscando" || estado === "no_soportada")}
+            className="toque grid w-full place-items-center rounded-xl border border-borde text-sm font-medium text-suave *:col-start-1 *:row-start-1 disabled:opacity-60"
           >
-            {guardadoConTeclado ? "Listo" : "Cancelar"}
+            {pidio ? (
+              <span aria-hidden="true" className="invisible">
+                Buscando un punto más exacto…
+              </span>
+            ) : null}
+            <span>{enElBoton}</span>
           </button>
-        ) : null}
-      </Tarjeta>
+          {distrito !== null && porVer !== "nuevo" ? (
+            <button
+              type="button"
+              onClick={() => {
+                focoPendiente.current = guardadoConTeclado ? "titulo" : "cambiar";
+                dejarElGps();
+                setCambiando(false);
+              }}
+              className="toque w-full text-xs text-tenue underline"
+            >
+              {guardadoConTeclado || porVer ? "Listo" : "Cancelar"}
+            </button>
+          ) : null}
+        </Tarjeta>
+      </div>
     );
   }
 
@@ -297,6 +360,7 @@ export function MiZona() {
           onClick={() => {
             focoPendiente.current = "titulo";
             setGuardadoConTeclado(false);
+            setPidio(false);
             setCambiando(true);
           }}
           className="toque shrink-0 px-1 text-xs font-medium text-suave underline"

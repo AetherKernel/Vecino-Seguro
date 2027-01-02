@@ -41,7 +41,7 @@ describe("al cambiar la tarjeta el foco no se pierde (V2-164)", () => {
   it("confirmar, pedir otro distrito, «Cambiar zona» y elegir de la lista lo llevan al título", () => {
     expect(zona).toMatch(/onConfirmar=\{\(\) => \{\s*focoPendiente\.current = "titulo";/);
     expect(zona).toMatch(/onElegirOtro=\{\(\) => \{\s*focoPendiente\.current = "titulo";\s*setCambiando\(true\);/);
-    expect(zona).toMatch(/focoPendiente\.current = "titulo";\s*setGuardadoConTeclado\(false\);\s*setCambiando\(true\);\s*\}\}\s*className="toque shrink-0/);
+    expect(zona).toMatch(/focoPendiente\.current = "titulo";\s*setGuardadoConTeclado\(false\);\s*setPidio\(false\);\s*setCambiando\(true\);\s*\}\}\s*className="toque shrink-0/);
     expect(zona).toContain('if (!conTeclado.current) focoPendiente.current = "titulo";');
     expect(zona).toMatch(/<h3 ref=\{titulo\} tabIndex=\{-1\}[^>]*>\s*¿En qué distrito vives\?/);
     expect(zona).toMatch(/<h3 ref=\{titulo\} tabIndex=\{-1\}[^>]*>\s*Tu zona:/);
@@ -53,9 +53,9 @@ describe("al cambiar la tarjeta el foco no se pierde (V2-164)", () => {
   });
 
   it("cuando responde el GPS lo recoge solo si la persona no lo puso en otra parte", () => {
-    expect(zona).toContain("const libre = activo === document.body || (tarjeta?.contains(activo) ?? false);");
+    expect(zona).toContain("const libre = aLaVista && (activo === document.body || (tarjeta?.contains(activo) ?? false));");
     expect(zona).toContain("if (libre) titulo.current?.focus({ preventScroll: true });");
-    expect(zona).toMatch(/if \(libre\) \{[\s\S]{0,200}"titulo_quieto"/);
+    expect(zona).toContain('if (libre) focoPendiente.current = "titulo_quieto";');
     expect(zona).toContain('if (destino !== "titulo_quieto") elemento?.scrollIntoView({ block: "nearest" });');
   });
 });
@@ -75,7 +75,7 @@ describe("la lista de distritos se puede recorrer con el teclado (VS-70)", () =>
   });
 
   it("tras guardar con teclado, «Cancelar» pasa a «Listo»", () => {
-    expect(zona).toContain('{guardadoConTeclado ? "Listo" : "Cancelar"}');
-    expect(zona).toMatch(/setGuardadoConTeclado\(false\);\s*setCambiando\(true\);/);
+    expect(zona).toContain('{guardadoConTeclado || porVer ? "Listo" : "Cancelar"}');
+    expect(zona).toMatch(/setGuardadoConTeclado\(false\);\s*setPidio\(false\);\s*setCambiando\(true\);/);
   });
 });
